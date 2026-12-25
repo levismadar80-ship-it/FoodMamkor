@@ -48,6 +48,9 @@ test.describe("MEH-3946 a chat chunk that fails to load does not take the page d
   test("chat chunk blocked: the page stays, with no launcher and no panel", async ({ page }) => {
     const { blocked, settle } = await blockChatChunk(page);
     await page.goto("/producers", { waitUntil: "load" });
+    // A phone asks for the chat only when the assistant is pressed (MEH-4821).
+    await assistantEntry(page).or(page.getByTestId("header-search")).first().waitFor();
+    if (await page.getByTestId("header-assistant").isVisible()) await assistantEntry(page).click();
     await expect.poll(() => blocked.count, { message: "the chat chunk must have been requested and blocked", timeout: 15_000 }).toBeGreaterThan(0);
 
     // Inverted wait: the error screen arrives within a frame or two of the
@@ -65,17 +68,19 @@ test.describe("MEH-3946 a chat chunk that fails to load does not take the page d
 
   // 17/12: a download that fails is tried once more after a second. Measured
   // in WebKit (iPhone 13) on a local build: the chat chunk is requested twice
-  // on load, and the launcher stayed away only when both failed. So the first
-  // two requests are dropped here; the launcher must still come, through the
-  // retry, with no give-up warning. Without the retry this case is red.
-  test("the first two downloads fail: the retry brings the assistant", async ({ page }) => {
-    const seen = { blocked: 0, served: 0, gaveUp: 0 };
+  // on load, and the launcher stayed away only when both failed. So every
+  // request of the first half second is dropped here (one or two of them); the
+  // assistant must still come, through the retry, with no give-up warning.
+  // Without the retry this case is red.
+  test("the first downloads fail: the retry brings the assistant", async ({ page }) => {
+    const seen = { blocked: 0, served: 0, gaveUp: 0, firstAt: 0 };
     page.on("console", (m) => {
       if (m.text().includes("[optional-chunk] ChatWidget")) seen.gaveUp += 1;
     });
     const { settle } = await routeChunks(page, JS_CHUNKS, async (route, body) => {
       if (!body.includes(CHAT_MARKER)) return;
-      if (seen.blocked < 2) {
+      seen.firstAt ||= Date.now();
+      if (Date.now() - seen.firstAt < 500) {
         seen.blocked += 1;
         await route.abort("failed");
         return "handled";
@@ -84,7 +89,7 @@ test.describe("MEH-3946 a chat chunk that fails to load does not take the page d
     });
     await page.goto("/producers", { waitUntil: "load" });
     await openAndCloseAssistant(page);
-    expect(seen.blocked, "both downloads on load were dropped").toBe(2);
+    expect(seen.blocked, "the first downloads were dropped").toBeGreaterThan(0);
     expect(seen.served, "the retry asked for the chunk again").toBeGreaterThan(0);
     expect(seen.gaveUp, "optionalChunk gave up before the retry").toBe(0);
     await settle();
