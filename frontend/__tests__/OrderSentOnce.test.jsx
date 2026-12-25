@@ -96,6 +96,20 @@ describe("an order whose answer got lost", () => {
     expect(two.idempotency_key).not.toBe(one.idempotency_key);
   });
 
+  it("stays the first order when she edited it, sent, and changed it back", async () => {
+    answers = [dropped(), dropped(), SENT];
+    for (const [index, qty] of [1, 2, 1].entries()) {
+      const { unmount } = openSheet(qty);
+      await send();
+      await waitFor(() => expect(sends()).toHaveLength(index + 1));
+      if (index < 2) await screen.findByText(words.no_answer);
+      unmount();
+    }
+    const [one, edited, back] = sends();
+    expect(back.idempotency_key).toBe(one.idempotency_key);
+    expect(edited.idempotency_key).not.toBe(one.idempotency_key);
+  });
+
   it("starts a new order after one that went through, even an equal one", async () => {
     answers = [SENT, SENT];
     const { unmount } = openSheet();
@@ -205,6 +219,64 @@ describe("sendOnce", () => {
       settled = await keyOf({ customer_name: "רות" });
     });
     expect(await keyOf({ customer_name: "רות" })).toBe(settled);
+  });
+
+  /** A server that saves by key; `answers: false` saves and loses the answer. */
+  function server() {
+    const saved = new Map();
+    const post = (answers) => async (sent) => {
+      if (!saved.has(sent.idempotency_key)) saved.set(sent.idempotency_key, sent.customer_name);
+      if (!answers) throw fails();
+      return saved.get(sent.idempotency_key);
+    };
+    return { saved, send: (name, answers) => sendOnce({ kind: "order", body: { ...body, customer_name: name } }, post(answers)).catch(() => null) };
+  }
+
+  it("three orders with lost answers, each sent again in any order, stay three", async () => {
+    const { saved, send: sendTo } = server();
+    for (const name of ["א", "ב", "ג"]) await sendTo(name, false);
+    for (const name of ["ב", "א", "ג"]) expect(await sendTo(name, true)).toBe(name);
+    expect([...saved.values()]).toEqual(["א", "ב", "ג"]);
+    // Settled: the same basket again is an order she wants, a fourth one.
+    await sendTo("א", true);
+    expect(saved.size).toBe(4);
+  });
+
+  it.each([
+    ["is full", ["setItem"]],
+    ["is blocked", ["getItem", "setItem", "removeItem"]],
+  ])("counts the same when the storage %s", async (_, names) => {
+    const spies = names.map((name) =>
+      vi.spyOn(Storage.prototype, name).mockImplementation(() => {
+        throw new Error("refused");
+      }),
+    );
+    const { saved, send: sendTo } = server();
+    for (const [who, answers] of [["א", false], ["ב", false], ["א", true], ["ב", true], ["א", true]]) await sendTo(who, answers);
+    for (const spy of spies) spy.mockRestore();
+    expect([...saved.values()]).toEqual(["א", "ב", "א"]);
+  });
+
+  it("two tabs with two carts keep both keys, and a tab that settles leaves the other's", async () => {
+    vi.resetModules();
+    const otherTab = await import("@/lib/send-once");
+    const { saved } = server();
+    const lose = async (sent) => {
+      saved.set(sent.idempotency_key, sent.customer_name);
+      throw fails();
+    };
+    const answer = async (sent) => saved.set(sent.idempotency_key, sent.customer_name);
+    const order = (name) => ({ kind: "order", body: { ...body, customer_name: name } });
+    await sendOnce(order("א"), lose).catch(() => {});
+    await otherTab.sendOnce(order("ב"), lose).catch(() => {});
+    await sendOnce(order("א"), answer);
+    await otherTab.sendOnce(order("ב"), answer);
+    expect([...saved.values()]).toEqual(["א", "ב"]);
+  });
+
+  it("does not stumble over a stored value it cannot read", async () => {
+    localStorage.setItem(`meh_send_order_${PRODUCER}`, '{"key":"x"}');
+    expect(await keyOf()).toBe(await keyOf());
   });
 
   it("keeps nothing personal in the browser", async () => {

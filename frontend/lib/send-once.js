@@ -9,11 +9,14 @@
  *           window: the same order sent again, after closing the sheet, after
  *           a reload or from a second tab, carries the same key and stays one
  *           order. Another cart, time or address gets a new key, so an edited
- *           order never comes back as the old one.
- * Touches:  localStorage `meh_send_<kind>_<producerId>`: the key, when it was
- *           made and a short number computed from the content. Never the
- *           content itself (it holds a name, a phone and an address). With
- *           storage blocked the same is kept in memory, until a reload.
+ *           order never comes back as the old one. Every unsettled order keeps
+ *           its own key: one edited, sent, and changed back is still the first
+ *           one, and two tabs with two carts do not erase each other's.
+ * Touches:  localStorage `meh_send_<kind>_<producerId>`: a list of the unsettled
+ *           sends, each with its key, when it was made and a short number
+ *           computed from the content. Never the content itself (it holds a
+ *           name, a phone and an address). With storage blocked the same is
+ *           kept in memory, until a reload.
  * Does NOT: decide that two orders are the same; the server does, by the key,
  *           for the same phone and business
  *           (backend/app/services/product_order_create.py `_replayed`): for
@@ -32,6 +35,9 @@ const DAY_MS = 86_400_000;
 /** The same basket a day later is a new order, not a lost answer. */
 export const SEND_KEY_MAX_AGE_MS = DAY_MS;
 
+/** More unsettled orders than this at one business: the oldest goes. */
+const MAX_KEPT = 10;
+
 const HASH_START = 5381;
 const HASH_STEP = 33;
 
@@ -41,37 +47,30 @@ const memory = new Map();
 /** Tests only: what a reload does to this module. */
 export const forgetSendMemory = () => memory.clear();
 
-/** @param {string} slot @returns {{ key: string, at: number, what: string } | null} */
+/** @typedef {{ key: string, at: number, what: string }} Kept one unsettled send */
+
+/** @param {string} slot @returns {Kept[]} */
 function readKept(slot) {
-  // Memory holds only what the storage refused, so it is the newer one.
-  if (memory.has(slot)) return JSON.parse(memory.get(slot) ?? "null");
   try {
+    // Memory holds only what the storage refused, so it is the newer one.
     // eslint-disable-next-line no-restricted-syntax -- read when she taps send; never painted
-    return JSON.parse(localStorage.getItem(slot) ?? "null");
+    const list = JSON.parse(memory.get(slot) ?? localStorage.getItem(slot) ?? "[]");
+    return Array.isArray(list) ? list : [];
   } catch {
-    return null;
+    return [];
   }
 }
 
-/** @param {string} slot @param {{ key: string, at: number, what: string }} kept */
-function writeKept(slot, kept) {
-  const text = JSON.stringify(kept);
+/** @param {string} slot @param {Kept[]} list */
+function writeKept(slot, list) {
+  memory.delete(slot);
+  const text = JSON.stringify(list);
   try {
-    localStorage.setItem(slot, text);
-    memory.delete(slot);
+    if (list.length === 0) localStorage.removeItem(slot);
+    else localStorage.setItem(slot, text);
   } catch {
     // Blocked or full: the copy in memory holds until a reload.
     memory.set(slot, text);
-  }
-}
-
-/** @param {string} slot */
-function dropKept(slot) {
-  if (memory.delete(slot)) return;
-  try {
-    localStorage.removeItem(slot);
-  } catch {
-    // Blocked: nothing was kept there.
   }
 }
 
@@ -114,15 +113,13 @@ const SERVER_ERROR = 500;
 export async function sendOnce({ kind, body, now = Date.now() }, post) {
   const slot = `${PREFIX}${kind}_${body.producer_id}`;
   const what = whatIsSent(body);
-  const kept = readKept(slot);
   // `abs`: a device clock moved back must not keep a key for ever.
-  const same = kept?.what === what && Math.abs(now - kept.at) < SEND_KEY_MAX_AGE_MS;
-  const key = same ? kept.key : crypto.randomUUID();
-  if (!same) writeKept(slot, { key, at: now, what });
-  // Another tab may be waiting on a newer order by now: only this key goes.
-  const settle = () => {
-    if (readKept(slot)?.key === key) dropKept(slot);
-  };
+  const kept = readKept(slot).filter((one) => Math.abs(now - one.at) < SEND_KEY_MAX_AGE_MS);
+  const same = kept.find((one) => one.what === what);
+  const key = same?.key ?? crypto.randomUUID();
+  if (!same) writeKept(slot, [...kept, { key, at: now, what }].slice(-MAX_KEPT));
+  // Other orders may still be waiting for their answer: only this key goes.
+  const settle = () => writeKept(slot, readKept(slot).filter((one) => one.key !== key));
   try {
     const result = await post({ ...body, idempotency_key: key });
     settle();
