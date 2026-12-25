@@ -333,6 +333,7 @@ jobs:
               - 'frontend/package.json'
               - 'docs/privacy/**'
               - 'docs/DB_SCHEMA.md'
+              - 'docs/checks/**'                        # test_checks_tracker_values (a row per status value)
               # MEH-2486: the contract tool is covered by tests/ (pytest, incl.
               # --self-test) and by the static audit, both gated on this filter.
               # Without this line a PR touching only the tool skips both.
