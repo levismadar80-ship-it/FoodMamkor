@@ -98,8 +98,8 @@ import he from "../../../messages/he.json";
  *           delivery highlight chips) and TASK14 WhatsApp-share:1 (a separate
  *           WhatsApp share button) describe surfaces that no longer exist —
  *           MEH-1334 decision 4 removed the highlight strip, and
- *           `components/WhatsAppShareButton.jsx` has ZERO render sites in
- *           `frontend/app` today (grep, 04/09). TASK14 copy-link:2 (toast
+ *           `components/WhatsAppShareButton.jsx` had no render site and was
+ *           deleted (25/12). TASK14 copy-link:2 (toast
  *           «הקישור הועתק ✓») is superseded: MEH-1290 replaced the clipboard
  *           path with the wa.me fallback this spec asserts, and no toast
  *           fires. WhatsApp-normalization:14/15 (blank / letters-only phone →

@@ -1041,7 +1041,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `VideoChip.jsx` | The «סרטון» chip on a business page's cover (MEH-339). A YouTube video opens in a dialog and plays in the page; … |
 | `WebMcpTools.jsx` | MEH-2109 — offers the site's search to an AI agent running in the visitor's browser (WebMCP): one read-only tool, search_businesses, that answers through the … |
 | `WhatsAppQuestionChips.jsx` | — אין כותרת — |
-| `WhatsAppShareButton.jsx` | — אין כותרת — |
 | `WhatsAppUpdatesPill.jsx` | — אין כותרת — |
 | `WhatsThis.jsx` | Reusable tap-to-expand "מה זה?" disclosure (MEH-1115). Business owners hit domain terms ("ערוץ ראשי", "טופס הזמנות", "קבוצת רכש") with no explanation at the … |
 | `account-menu-icons.js` | The one icon per account-menu row, shared by the phone account sheet and the desktop avatar dropdown, so the two menus show the same picture for the same row … |

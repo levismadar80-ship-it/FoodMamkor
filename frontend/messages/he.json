@@ -5906,11 +5906,6 @@
       "default_message": "היי, ראיתי את \"{productTitle}\" במהמקור ואשמח לשמוע פרטים",
       "opening": "נפתח…"
     },
-    "share_button": {
-      "default_message": "גיליתי את {name} במהמקור: {url}",
-      "share_aria": "שיתוף עם חברים בוואטסאפ",
-      "share_to_friend": "שיתוף עם חברים"
-    },
     "question_chips": {
       "payment_q": "איך משלמים?",
       "payment_methods": {

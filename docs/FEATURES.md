@@ -381,7 +381,7 @@ column and use staging's `SECTIONS`-array layout with `font-headline` + `site-te
 |---|---|---|---|
 | ✅ | v1 | Newsletter signup (footer) — POST /newsletter, rate-limited 5/hour per IP + 3/hour per email; double opt-in via POST /newsletter/confirm from /newsletter/confirm (MEH-3300) | `backend/app/routers/marketing.py` |
 | ✅ | v1 | Contact form — standalone `/contact` page (migrated out of `/about`), POST /contact persists to `contact_messages` + sends SMTP email to CONTACT_EMAIL, fail-open if SMTP unconfigured, rate-limited 5/hour per IP, 12 pytest cases | `frontend/app/[locale]/contact/page.js`, `backend/app/routers/marketing.py::submit_contact`, `tests/test_api.py::TestContact` |
-| ✅ | v1 | WhatsApp share button on every producer page (viral loop) | `frontend/components/WhatsAppShareButton.jsx` |
+| ✅ | v1 | Share button on every producer page (viral loop) | `frontend/components/ShareButton.jsx` |
 | ✅ | v1 | Social proof line on the homepage: the `/stats` counts as a quiet strip, shown only at 5+ (`showStatsCounter`); it replaced the animated `AnimatedCounter` bar | `frontend/app/[locale]/home/HomeClient.jsx` |
 | ✅ | v1 | Sitemap.xml (auto-generated, includes producer slugs) | `frontend/app/sitemap.js` |
 | ✅ | v1 | robots.txt | `frontend/public/robots.txt` |
@@ -407,7 +407,7 @@ column and use staging's `SECTIONS`-array layout with `font-headline` + `site-te
 | 📋 | v1 | Sentry DSN hooked up in production | Scaffolding ready, just needs the env var |
 | 📋 | v1 | `whatsapp_clicks_week` real tracking on producer dashboard | Hardcoded to `0` — needs `producer_whatsapp_clicks` table |
 | 📋 | v1 | Smart cross-field search (name + category + city + product) | Currently the hero search routes the query as `delivery_city`, hack-tier |
-| ✅ | v1 | Producer page extras: opening hours, mini-map, share button | Shipped (verified in code 14/11: `opening_hours`, `MiniMap.jsx`, `WhatsAppShareButton.jsx`). The «→ חזרה» back link was removed on 15/12/2026 (Sapir, MEH-3080); «חזרה למפה» stays. The same day the trail «בית › קטגוריה» came back on a computer only (`Breadcrumb.jsx`, the business name for screen readers only). "Similar businesses" not built |
+| ✅ | v1 | Producer page extras: opening hours, mini-map, share button | Shipped (verified in code 14/11: `opening_hours`, `MiniMap.jsx`, `ShareButton.jsx`). The «→ חזרה» back link was removed on 15/12/2026 (Sapir, MEH-3080); «חזרה למפה» stays. The same day the trail «בית › קטגוריה» came back on a computer only (`Breadcrumb.jsx`, the business name for screen readers only). "Similar businesses" not built |
 | 📋 | v1 | Calendar view for `/events` (currently grid only) | — |
 
 ---

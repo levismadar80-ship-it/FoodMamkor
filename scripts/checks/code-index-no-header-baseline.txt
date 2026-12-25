@@ -165,7 +165,6 @@ frontend/components/Toaster.jsx
 frontend/components/TrustBadge.jsx
 frontend/components/VerifyBanner.jsx
 frontend/components/WhatsAppQuestionChips.jsx
-frontend/components/WhatsAppShareButton.jsx
 frontend/components/WhatsAppUpdatesPill.jsx
 frontend/components/admin/AdminAlcoholPanel.jsx
 frontend/components/admin/AdminLinkPanel.jsx

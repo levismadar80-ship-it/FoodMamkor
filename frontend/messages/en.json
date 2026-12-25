@@ -5912,11 +5912,6 @@
       "default_message": "Hi, I saw \"{productTitle}\" on Mehamakor and would love to hear more!",
       "opening": "Opening…"
     },
-    "share_button": {
-      "default_message": "I found {name} on Mehamakor: {url}",
-      "share_aria": "Share with friends on WhatsApp",
-      "share_to_friend": "Share with friends"
-    },
     "question_chips": {
       "payment_q": "How do I pay?",
       "payment_methods": {
