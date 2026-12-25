@@ -137,7 +137,7 @@ export function r2OgUrl(url) {
 // MEH-4837: a customer's review photo is ours only (never on Cloudinary), in
 // two sizes written by backend/app/services/people_photos.py: the photo, and a
 // 320px copy beside it. A profile photo has one size, 400px.
-const REVIEW_PHOTO = new RegExp(`^(${R2_IMAGE_HOST.replaceAll(".", "\\.")}/people/reviews/[0-9a-f]{20}/[0-9a-f]{32})\\.jpg$`);
+const REVIEW_PHOTO = new RegExp(`^(${R2_IMAGE_HOST.replaceAll(".", "\\.")}/people/(?:test/)?reviews/[0-9a-f]{20}/[0-9a-f]{32})\\.jpg$`);
 const REVIEW_THUMB_WIDTH = 320;
 
 /** @param {string} url @param {number | null} width */

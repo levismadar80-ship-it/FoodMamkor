@@ -17,11 +17,12 @@ History:  MEH-4837 (creation).
 """
 
 import logging
-from typing import Any
+import random
 from uuid import UUID
 
 import httpx
 
+from app.cloudinary_utils import destroy_image
 from app.models import ProducerReview, ReviewPhoto, User
 from app.services import image_mirror, people_photos, review_photos
 from app.services.image_ownership import owner_key
@@ -30,6 +31,8 @@ log = logging.getLogger("app.people_photos")
 
 # One night's work. Far above what exists; a bound all the same.
 MAX_PER_RUN = 200
+# So many failures in a row mean a service is down, not a bad photo.
+STOP_AFTER = 5
 
 
 def _to_move() -> list[tuple[str, str, UUID]]:
@@ -82,26 +85,29 @@ def _point_at(kind: str, old: str, new: str, whose: UUID) -> int:
     return int(changed)
 
 
-def _move_one(kind: str, url: str, whose: UUID, client: Any) -> bool:
+def _move_one(kind: str, url: str, whose: UUID) -> bool:
     """True when moved, False when the photo was replaced meanwhile. Raises on
-    a failure, with the database untouched."""
+    a failure. A copy that a failure left behind is not deleted here: after a
+    lost answer to the commit a row may already use it. The next night writes
+    the same address again, or the cleanup deletes it."""
+    from app.database import SessionLocal
+
     jpeg = _clean_photo(kind, url)
-    pid = people_photos.new_id(kind, owner_key(whose))
+    pid = people_photos.moved_id(kind, owner_key(whose), url)
     new = people_photos.store(pid, jpeg, original=url)
-    try:
-        # The way a visitor gets it, so an old Worker or a wrong address stops
-        # the move here and not on the site.
-        served = httpx.get(new, timeout=image_mirror.DOWNLOAD_TIMEOUT_S)
-        served.raise_for_status()
-        if served.content != jpeg:
-            raise people_photos.StoreFailed("read back differs")
-        moved = _point_at(kind, url, new, whose) > 0
-    except Exception:
-        image_mirror._delete_keys(client, people_photos.keys_of(pid))
-        raise
-    if not moved:  # replaced or removed while we copied: no row, no copy
-        image_mirror._delete_keys(client, people_photos.keys_of(pid))
-    return moved
+    # The way a visitor gets it, so an old Worker or a wrong address stops the
+    # move here and not on the site.
+    served = httpx.get(new, timeout=image_mirror.DOWNLOAD_TIMEOUT_S)
+    served.raise_for_status()
+    if served.content != jpeg:
+        raise people_photos.StoreFailed("read back differs")
+    if _point_at(kind, url, new, whose):
+        return True
+    # She replaced or removed it while we copied: the copy goes too, unless
+    # another run has just moved it and a row uses it.
+    with SessionLocal() as db:
+        destroy_image(new, context="people-photo-move", db=db)
+    return False
 
 
 def move_people_photos() -> tuple[int, int]:
@@ -109,20 +115,28 @@ def move_people_photos() -> tuple[int, int]:
     if not image_mirror.r2_configured():
         return (0, 0)
     try:
-        rows = _to_move()[:MAX_PER_RUN]
-        client = image_mirror._client() if rows else None
+        rows = _to_move()
     except Exception as exc:
         image_mirror._report_sweep(f"people photos listing: {type(exc).__name__}")
         return (0, 0)
-    moved = failed = 0
-    for kind, url, whose in rows:
+    # Another order every night, so photos that always fail never block the rest.
+    random.shuffle(rows)
+    moved = failed = in_a_row = 0
+    for kind, url, whose in rows[:MAX_PER_RUN]:
         try:
-            moved += _move_one(kind, url, whose, client)
+            moved += _move_one(kind, url, whose)
+            in_a_row = 0
         except Exception as exc:
             failed += 1
+            in_a_row += 1
             log.warning(
-                "[PEOPLE-PHOTOS] a %s photo was not moved: %s", kind, type(exc).__name__
+                "[PEOPLE-PHOTOS] a %s photo of user %s was not moved: %s",
+                kind,
+                whose,
+                type(exc).__name__,
             )
+            if in_a_row == STOP_AFTER:
+                break
     if rows:
         log.info("[PEOPLE-PHOTOS] moved %d, failed %d", moved, failed)
     if failed:

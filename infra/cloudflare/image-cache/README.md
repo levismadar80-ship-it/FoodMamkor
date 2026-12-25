@@ -15,7 +15,7 @@ the R2 bucket `mehamakor-images` (MEH-4190). The site builds the URLs in
   made and uploaded: `scripts/map-tiles/README.md`. Outside the drawn area: a
   plain land-coloured tile. A version whose `ready.txt` is not in the bucket:
   `404`, and the site shows OpenStreetMap's tiles.
-- `GET /people/<reviews|avatars>/<20 hex>/<32 hex>.jpg` (a review photo also as
+- `GET /people/[test/]<reviews|avatars>/<20 hex>/<32 hex>.jpg` (a review photo also as
   `<32 hex>-320.jpg`): a photo of a person (MEH-4837). The browser keeps it a
   day. It is stored nowhere else, so a missing one is `404`, never a redirect.
 - Anything else: `404`. Only `GET` and `HEAD`.

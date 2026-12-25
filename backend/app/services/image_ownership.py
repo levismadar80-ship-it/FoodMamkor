@@ -85,19 +85,22 @@ def _is_owned(pid: str, owned: tuple[str, ...]) -> bool:
     return False
 
 
+def _folded(url: str) -> str:
+    """The address as a browser may read it. Reviewer (rule 5a):
+    `res.cloudinar%79.com` and a full-width `ｃ` both resolve to
+    res.cloudinary.com, and a browser drops tabs, newlines and invisible
+    characters from a host name (MEH-4837), so only visible ASCII is left."""
+    text = unicodedata.normalize("NFKC", unquote(unquote(url))).casefold()
+    text = text.replace("\u3002", ".")
+    return "".join(c for c in text if "!" <= c <= "~")
+
+
 def _mentions_cloudinary(url: str) -> bool:
-    # Reviewer (rule 5a): `res.cloudinar%79.com` and a full-width `ｃ` both
-    # resolve to res.cloudinary.com in a browser, so decode and fold first.
-    folded = unicodedata.normalize("NFKC", unquote(unquote(url))).casefold()
-    return "cloudinary" in folded
+    return "cloudinary" in _folded(url)
 
 
 def _mentions_people_photo(url: str) -> bool:
-    # The folding above, and what a browser also drops or maps in a host name:
-    # tabs, newlines, invisible characters, the ideographic full stop.
-    folded = unicodedata.normalize("NFKC", unquote(unquote(url))).casefold()
-    folded = "".join(c for c in folded if unicodedata.category(c) not in ("Cc", "Cf"))
-    folded = folded.replace("\u3002", ".")
+    folded = _folded(url)
     return f"img.{MARKET.site_domain}" in folded and "people" in folded
 
 

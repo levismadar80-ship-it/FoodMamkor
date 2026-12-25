@@ -112,7 +112,7 @@ describe("image-cache Worker, photos of people (MEH-4837)", () => {
   const ID = "0123456789abcdef0123456789abcdef";
   const photo = `people/reviews/${OWNER}/${ID}.jpg`;
 
-  it.each([photo, `people/reviews/${OWNER}/${ID}-320.jpg`, `people/avatars/${OWNER}/${ID}.jpg`])(
+  it.each([photo, `people/reviews/${OWNER}/${ID}-320.jpg`, `people/avatars/${OWNER}/${ID}.jpg`, `people/test/avatars/${OWNER}/${ID}.jpg`])(
     "serves %s for a day, not a year",
     async (key) => {
       const res = await call(`/${key}`, bucket([key]));

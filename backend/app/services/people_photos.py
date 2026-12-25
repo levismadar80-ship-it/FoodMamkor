@@ -14,10 +14,13 @@ Does NOT: decide who may upload or what is allowed on a photo (routers/upload.py
 Related:  backend/app/cloudinary_utils.py (extract_public_id and destroy_image
           read these URLs too, so every cleanup path frees them),
           backend/app/services/image_ownership.py (whose photo it is),
-          backend/app/services/people_photos_move.py (the photos from before).
+          backend/app/services/people_photos_move.py (the photos from before),
+          backend/app/services/people_photos_cleanup.py (photos no row uses).
 History:  MEH-4837 (creation).
 """
 
+import hashlib
+import hmac
 import io
 import logging
 import re
@@ -28,13 +31,16 @@ from PIL import Image, ImageOps
 
 from app.config import settings
 from app.market import MARKET
+from app.services.outbound_guard import is_production
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
 log = logging.getLogger("app.people_photos")
 
-PREFIX = "people/"
+# Staging and production share one bucket. Everything outside production has a
+# folder of its own, so neither can show, delete or clean up the other's photos.
+PREFIX = "people/" if is_production() else "people/test/"
 REVIEWS = "reviews"
 AVATARS = "avatars"
 AVATAR_SIDE = 400
@@ -76,6 +82,20 @@ def url_of(pid: str) -> str:
 
 def new_id(kind: str, owner: str) -> str:
     return f"{PREFIX}{kind}/{owner}/{uuid.uuid4().hex}"
+
+
+def moved_id(kind: str, owner: str, old_url: str) -> str:
+    """The id of a photo moved from `old_url`: always the same one, so a move
+    that stopped halfway is overwritten the next night and leaves no second
+    copy. Keyed with our secret, as hard to guess as a random id."""
+    message = f"person-photo:{owner}:{old_url}".encode()
+    digest = hmac.new(settings.secret_key.encode(), message, hashlib.sha256)
+    return f"{PREFIX}{kind}/{owner}/{digest.hexdigest()[:32]}"
+
+
+def id_of_key(key: str) -> str | None:
+    """The photo an object in the bucket belongs to, else None."""
+    return photo_id(f"{_HOST}{key.replace(f'{THUMB_SUFFIX}.jpg', '.jpg')}")
 
 
 def keys_of(pid: str) -> list[str]:
@@ -152,7 +172,14 @@ def _original(client: Any, pid: str) -> str | None:
 
 def destroy(pid: str, context: str = "", db: "Session | None" = None) -> bool:
     """Delete a photo, and the Cloudinary original it was moved from. False on
-    a real failure, with the photo still in place, so it can be tried again."""
+    a real failure, with the photo still in place; the nightly cleanup tries
+    again (people_photos_cleanup.py)."""
+    if db is None:
+        # The original is never destroyed without asking whether a row uses it.
+        from app.database import SessionLocal
+
+        with SessionLocal() as own:
+            return destroy(pid, context, own)
     from app.cloudinary_utils import destroy_image
     from app.services import image_mirror
 

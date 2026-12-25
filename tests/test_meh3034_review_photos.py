@@ -155,7 +155,7 @@ def test_upload_fail_open_stores_a_clean_photo_and_its_small_copy(
     assert r.status_code == 200, r.text
     pid = people_photos.photo_id(r.json()["url"])
     assert pid is not None
-    assert pid.startswith(f"people/reviews/{image_ownership.owner_key(user.id)}/")
+    assert pid.startswith(f"people/test/reviews/{image_ownership.owner_key(user.id)}/")
     # The photo itself last: nothing answers under its address before all is in.
     assert list(people_r2.objects) == [f"{pid}-320.jpg", f"{pid}.jpg"]
     sizes = [Image.open(io.BytesIO(p["Body"])).size for p in people_r2.objects.values()]

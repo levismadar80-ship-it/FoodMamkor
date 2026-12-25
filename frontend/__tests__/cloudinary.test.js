@@ -250,6 +250,11 @@ describe("photos of people (MEH-4837)", () => {
     expect(previewPhotoUrl(`${review}.jpg`)).toBe(`${review}-320.jpg`);
   });
 
+  it("staging's review photos, in their own folder, too", () => {
+    const test = review.replace("/people/", "/people/test/");
+    expect(optimizeCloudinary(`${test}.jpg`, { width: 128 })).toBe(`${test}-320.jpg`);
+  });
+
   it("a profile photo and an already small address stay as they are", () => {
     expect(optimizeCloudinary(avatar, { width: 68 })).toBe(avatar);
     expect(optimizeCloudinary(`${review}-320.jpg`, { width: 128 })).toBe(`${review}-320.jpg`);

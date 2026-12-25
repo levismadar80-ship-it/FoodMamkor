@@ -577,7 +577,7 @@ class TestUploadGoogleAvatarOrNone:
     def test_no_r2_returns_url_unchanged(self, monkeypatch):
         from app.routers.auth import _upload_google_avatar_or_none
         from app.config import settings
-        monkeypatch.setattr(settings, "cloudinary_cloud_name", None)
+        monkeypatch.setattr(settings, "r2_images_bucket", "")
         url = "https://lh3.googleusercontent.com/photo.jpg"
         assert _upload_google_avatar_or_none(url) == url
 
@@ -634,7 +634,7 @@ class TestUploadGoogleAvatarOrNone:
                 result = _upload_google_avatar_or_none("https://lh3.googleusercontent.com/photo.jpg")
         to_cloudinary.assert_not_called()
         pid = people_photos.photo_id(result)
-        assert pid is not None and pid.startswith("people/avatars/")
+        assert pid is not None and pid.startswith("people/test/avatars/")
         assert list(people_r2.objects) == [f"{pid}.jpg"]
 
     def test_avatar_aborts_oversized_stream(self, people_r2):

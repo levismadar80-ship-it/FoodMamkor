@@ -2,6 +2,7 @@
 what a head or a get answers, and a delete takes it away."""
 
 import io
+from datetime import UTC, datetime
 
 import pytest
 
@@ -16,9 +17,11 @@ class FakeBucket:
     def __init__(self):
         self.objects: dict[str, dict] = {}
         self.deleted: list[str] = []
+        self.written: dict[str, datetime] = {}
 
     def put_object(self, **kw):
         self.objects[kw["Key"]] = kw
+        self.written[kw["Key"]] = datetime.now(UTC)
 
     def head_object(self, **kw):
         if kw["Key"] not in self.objects:
@@ -29,6 +32,18 @@ class FakeBucket:
         if kw["Key"] not in self.objects:
             raise _NotFound
         return {"Body": io.BytesIO(self.objects[kw["Key"]]["Body"])}
+
+    def list_objects_v2(self, **kw):
+        """One key a page, so the caller's paging is exercised."""
+        keys = sorted(k for k in self.objects if k.startswith(kw["Prefix"]))
+        at = int(kw.get("ContinuationToken", 0))
+        return {
+            "Contents": [
+                {"Key": k, "LastModified": self.written[k]} for k in keys[at : at + 1]
+            ],
+            "IsTruncated": at + 1 < len(keys),
+            "NextContinuationToken": str(at + 1),
+        }
 
     def delete_objects(self, **kw):
         for key in [o["Key"] for o in kw["Delete"]["Objects"]]:

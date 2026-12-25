@@ -56,7 +56,7 @@ class TestAvatarUpload:
         url = resp.json()["url"]
         pid = people_photos.photo_id(url)
         assert pid is not None
-        assert pid.startswith(f"people/avatars/{image_ownership.owner_key(user.id)}/")
+        assert pid.startswith(f"people/test/avatars/{image_ownership.owner_key(user.id)}/")
         assert list(people_r2.objects) == [f"{pid}.jpg"]
         put = people_r2.objects[f"{pid}.jpg"]
         with Image.open(io.BytesIO(put["Body"])) as img:
