@@ -60,7 +60,10 @@ const EXTRA = "a side block that is left out; the page's own subject is on scree
 const SILENT: Record<string, Array<[read: RegExp, why: string]>> = {
   "/": [[/^\/api\/(holiday-mode|stats|producers)$/, FROM_SERVER]],
   "/producers": [[/^\/api\/categories$/, FROM_SERVER]],
-  "/producer/[id]": [[/^\/api\/(rescue\/offers|events|experiences|producers\/[^/]+\/recipes)$/, EXTRA]],
+  "/producer/[id]": [
+    [/^\/api\/producers\/[^/]+\/reviews$/, FROM_SERVER],
+    [/^\/api\/(rescue\/offers|events|experiences|producers\/[^/]+\/recipes)$/, EXTRA],
+  ],
   "/[slug]": [
     [/^\/api\/producers\/[^/]+\/(google-rating|reviews)$/, FROM_SERVER],
     [/^\/api\/(rescue\/offers|events|experiences|producers\/[^/]+\/recipes)$/, EXTRA],
@@ -84,9 +87,10 @@ const SAYS_FAILED = /לא הצלחנו|לא הצליח|שגיאה ב|נכשל|ה
  * A short line that says there is nothing. Not a question («אין עדיין
  * חשבון?»), not a sentence of a guide, and not «אין הטבה פעילה», a choice in
  * a form whose answer comes with the session read, nor «אין כאן עגלות» (the
- * cart is kept in the browser), nor «אין גלוטן במקום הייצור» (a tick box).
+ * cart is kept in the browser), nor «אין גלוטן במקום הייצור» (a tick box),
+ * nor «אין שעות קבועות» and «אין יותר מקומות» (facts the server drew).
  */
-const SAYS_NONE = /^(?=.{1,40}$)(?!.*\?)(?!אין הטבה פעילה|אין כאן עגלות|אין גלוטן)(.*עדיין )?(אין |.*לא מצאנו|.*לא נמצא)/;
+const SAYS_NONE = /^(?=.{1,40}$)(?!.*\?)(?!אין הטבה פעילה|אין כאן עגלות|אין גלוטן|אין שעות קבועות|אין יותר מקומות)(.*עדיין )?(אין |.*לא מצאנו|.*לא נמצא)/;
 
 type Reads = { held: Route[]; seen: string[]; release: () => Promise<void> };
 

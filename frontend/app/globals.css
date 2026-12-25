@@ -643,6 +643,15 @@ html:not([data-from-map]) [data-from-map-only] {
   display: none;
 }
 
+/* A link to /events or /experiences with a town: the page is prerendered
+   without the query, so the row with the town's name came after hydration and
+   pushed the list down 52px (layout shift 0.114). lib/offer-city-gate-inline.js
+   marks <html> before the row is parsed and this holds the row's place;
+   EventsClient drops the mark when it draws the row. */
+html[data-offer-city] [data-offer-city-slot] {
+  min-height: 3.25rem;
+}
+
 /* MEH-3887: a home URL with a filter (?city=, ?category=, a chip). The page is
    prerendered without the query, so its HTML holds the default list; the
    filtered one arrives after hydration. lib/home-filter-gate-inline.js sets
@@ -790,7 +799,9 @@ body:has([data-meets-footer]) footer[data-site-footer] {
      banner's part stays: the banner floats over the bottom of the map (the
      near-me pill sits there), and without it the pill can't be scrolled
      clear of the banner until consent. 0 once the banner is gone. */
-  body:has([data-map-shell]) {
+  /* The :not in this rule and the two below: after Back the router keeps the
+     map in the page, hidden by an inline style, and it still matched on home. */
+  body:has([data-map-shell]:not([style*="display: none"])) {
     padding-bottom: var(--cookie-banner-h, 0px);
   }
   /* MEH-3343: <main> is min-h-svh so the footer never starts inside the
@@ -799,12 +810,12 @@ body:has([data-meets-footer]) footer[data-site-footer] {
      the header's height as a scroll (measured 82px in E2E; 61px on a
      phone since the flat header, MEH-3200). The id selector
      outranks the .min-h-svh utility. */
-  #main-content:has([data-map-shell]) {
+  #main-content:has([data-map-shell]:not([style*="display: none"])) {
     min-height: 0;
   }
   /* The policy line (components/PolicyNotice.jsx) shows on every other page;
      here it would push the screen-tall map below the fold. */
-  #main-content:has([data-map-shell]) > [data-policy-notice] {
+  #main-content:has([data-map-shell]:not([style*="display: none"])) > [data-policy-notice] {
     display: none;
   }
 }
@@ -1667,7 +1678,8 @@ body:has([aria-modal="true"]:not(
   textarea {
     font-size: max(1rem, 1em);
   }
-  :is(input:not([type="file"]), select, textarea):is(.text-2xs, .text-xs, .text-sm, .sm\:text-xs, .sm\:text-sm) {
+  /* By part of the name, so a size given from a width up (md:text-sm) counts too. */
+  :is(input:not([type="file"]), select, textarea):is([class*="text-2xs"], [class*="text-xs"], [class*="text-sm"], [class*="text-compact"]) {
     font-size: 1rem;
   }
 }

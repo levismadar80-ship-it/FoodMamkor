@@ -293,7 +293,7 @@ async function openReject(page: Page, name: string): Promise<void> {
 
 /** The «items loaded» precondition — approve before it reads a different dialog. */
 async function waitForItems(page: Page, total: number): Promise<void> {
-  await expect(checklistToggle(page), "control: the checklist header never reported its item count").toContainText(`/${total})`);
+  await expect(checklistToggle(page), "control: the checklist header never reported its item count").toContainText(new RegExp(String.raw`[(/]${total}\)`));
 }
 
 /** Proves a POST did NOT leave the browser: waits for one and requires the wait to time out. */

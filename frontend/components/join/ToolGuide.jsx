@@ -191,8 +191,10 @@ function CustomerScreens({ ctx, keys }) {
       <SectionHeading>{t("customer_title")}</SectionHeading>
       <ol className="mt-6 grid gap-x-8 gap-y-12 md:mt-8 md:grid-cols-3">
         {keys.map((key, i) => (
-          <li key={key} className="flex flex-col gap-4">
-            <div className="flex items-baseline gap-3 md:min-h-[6.5rem]">
+          // The three pictures start on one line: the texts share a row (subgrid),
+          // so nothing holds space for a text that is shorter.
+          <li key={key} className="flex flex-col gap-4 md:row-span-2 md:grid md:grid-rows-subgrid">
+            <div className="flex items-baseline gap-3">
               <span aria-hidden="true" className="numeric font-headline-lg text-headline-lg font-bold leading-none text-primary">{i + 1}</span>
               <div>
                 <Heading level={3}>{t(key)}</Heading>

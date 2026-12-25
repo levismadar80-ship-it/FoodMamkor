@@ -193,7 +193,9 @@ test.describe("images card", () => {
 
   // MT:MEH-1099:4 — three tips, Hebrew, no emoji.
   test("three photo tips render under the zone, in Hebrew, without emoji", async ({ page }) => {
-    await stubEdit(page);
+    // From five photos on (components/dashboard/PhotoIdeas.jsx); below that the
+    // same place holds ideas for what to photograph.
+    await stubEdit(page, { profile: { ...BASE, images: ["a", "b", "c", "d", "e"].map((n) => IMG.replace("p.jpg", `${n}.jpg`)) } });
     await openAt(page, "images");
     const b = body(page, "images");
     for (const tip of ["אור טבעי, בלי פלאש", "תוצרת אמיתית כמו שהיא, בלי עיצוב מוגזם"]) await expect(b.getByText(tip)).toBeVisible();

@@ -269,7 +269,7 @@ test.describe("kashrut card", () => {
     await expect(b.getByText(/יש לעסק תעודת כשרות בתוקף\?/)).toBeVisible();
     await expect(select(page)).toHaveValue("");
     await expect(select(page).locator("option").first()).toHaveText("בחרו סוג כשרות");
-    await expect(b.getByText("צילום התעודה (JPG/PNG, עד 4MB)")).toBeVisible();
+    await expect(b.getByText("צילום ברור של התעודה, עד 4MB")).toBeVisible();
     await expect(page.getByTestId("kashrut-cert-input")).toHaveAttribute("accept", "image/*");
     await submit(page).click();
     await expect(b.getByRole("alert")).toHaveText("בחרו סוג כשרות");

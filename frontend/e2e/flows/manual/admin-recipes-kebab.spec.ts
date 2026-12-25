@@ -683,7 +683,7 @@ test.describe("approvals queue — request changes", () => {
     await stubAdmin(page, { rows: [row({ requested_changes: "תמונה ראשית חסרה", changes_requested_at: "2026-09-04T10:00:00Z" })], writes });
     await openQueue(page);
     await expect(rowOf(page, "עסק לבדיקה").getByText("ממתין להשלמה"), "control: the trail badge never rendered").toBeVisible();
-    await expect(page.getByRole("button", { name: /^רשימת בדיקה לפני אישור/ })).toContainText("/0)");
+    await expect(page.getByRole("button", { name: /^רשימת בדיקה לפני אישור/ })).toContainText(/[(/]0\)/);
     await rowOf(page, "עסק לבדיקה").getByRole("button", { name: "✓ אשר" }).click();
     await expect.poll(() => posts(writes, "/approve").length).toBe(1);
     await expect(page.getByText("העסק אושר")).toBeVisible();

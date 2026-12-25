@@ -495,7 +495,9 @@ test.describe("manual › /register split-editorial layout (MEH-788)", () => {
     const heading = page.getByTestId("register-heading");
     await layoutSettled(heading);
     const headingBox = (await heading.boundingBox())!;
-    expect(headingBox.y, "the heading starts in the first screen, not under a 30vh band").toBeLessThan(260);
+    // The policy line above every page (PolicyNotice, gone after its date) is not a band.
+    const notice = await page.evaluate(() => document.querySelector("[data-policy-notice]")?.getBoundingClientRect().height ?? 0);
+    expect(headingBox.y - notice, "the heading starts in the first screen, not under a 30vh band").toBeLessThan(260);
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

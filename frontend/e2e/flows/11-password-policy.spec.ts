@@ -166,6 +166,9 @@ test.describe.serial("Password policy wire-up (MEH-306 sub-B)", () => {
     // sub-12 first). This proves the schema-layer floor is in effect
     // without needing a real reset token. The form-level error div
     // surfaces the Hebrew message via passwordMessages.
+    // The page asks about the link on arrival and hides the form of a dead one,
+    // so only that question is answered here; the submit is the real backend's.
+    await page.route(/\/auth\/reset-password\/check$/, (route) => route.fulfill({ json: { ok: true } }));
     await page.goto("/reset-password?token=fake-token-for-floor-check");
     await expect(
       page.getByRole("heading", { name: /^סיסמה חדשה$/ }),

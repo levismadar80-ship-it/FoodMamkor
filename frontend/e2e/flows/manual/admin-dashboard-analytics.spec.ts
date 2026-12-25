@@ -396,7 +396,7 @@ test.describe("/admin/settings — vacation mode", () => {
     await expect(vacationSave(page)).toBeDisabled();
     const warn = page.getByText("חובה לציין תאריך חזרה כשמצב חופשה מופעל");
     await expect(warn).toBeVisible();
-    await expect(warn).toHaveClass(/text-danger-600/);
+    await expect(warn).toHaveClass(/text-error/);
     await pickDate(page, returnDate(page), "2026-10-01");
     await expect(warn).toHaveCount(0);
     await expect(vacationSave(page)).toBeEnabled();

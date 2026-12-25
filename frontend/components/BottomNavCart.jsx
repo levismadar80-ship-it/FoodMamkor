@@ -52,11 +52,13 @@ export default function BottomNavCart({ current, labelClassName }) {
       data-filled={count > 0 ? "true" : undefined}
       aria-current={current ? "page" : undefined}
       onClick={() => trackEvent("cart_opened", { from: "bottom_bar", items: count })}
-      className={`relative -mt-3 flex w-14 shrink-0 flex-col items-center justify-end gap-0.5 rounded-lg pb-1 focus-ring ${current ? "text-text" : "text-fg-muted"}`}
+      className={`relative flex w-14 shrink-0 flex-col items-center justify-end gap-0.5 rounded-lg pb-1 focus-ring ${current ? "text-text" : "text-fg-muted"}`}
     >
+      {/* The bag rises above the bar, not the link: the link's empty corners
+          there took taps meant for the page behind (200% text, spec 71). */}
       <span
         data-nav-cart-bag=""
-        className={`relative flex size-10 items-center justify-center rounded-full border border-primary/40 bg-surface text-primary transition-colors duration-fast ease-quart motion-reduce:transition-none ${
+        className={`relative -mt-3 flex size-10 items-center justify-center rounded-full border border-primary/40 bg-surface text-primary transition-colors duration-fast ease-quart motion-reduce:transition-none ${
           current ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""
         }`}
       >

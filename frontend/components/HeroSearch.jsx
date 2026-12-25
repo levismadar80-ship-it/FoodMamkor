@@ -633,10 +633,6 @@ export default function HeroSearch({
               }}
             />
           )}
-          {(loading || !resultsAreCurrent) && !hasAutoResults && (
-            // The rows below: the same thumbnail, two lines and padding.
-            <SkeletonRows lines={2} thumb="w-10 h-10 rounded-full" rowClassName="px-3 py-2.5" className="py-1" label={t("loading")} />
-          )}
           {/* MEH-1975: a no-results state has to offer a way out, not just
               report absence (NN/g: explain, then give one clear next action).
               This block used to be the bare sentence below — the highest-traffic
@@ -826,6 +822,11 @@ export default function HeroSearch({
             </Section>
           )}
           </div>
+          {(loading || !resultsAreCurrent) && !hasAutoResults && (
+            // The rows to come: the same thumbnail, two lines and padding. Under
+            // the list, so «לחפש …» keeps its place when the answer lands.
+            <SkeletonRows lines={2} thumb="w-10 h-10 rounded-full" rowClassName="px-3 py-2.5" className="py-1" label={t("loading")} />
+          )}
         </div>
       )}
 
