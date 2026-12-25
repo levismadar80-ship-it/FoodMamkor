@@ -26,6 +26,8 @@ import { Link } from "@/i18n/navigation";
 import { PHOTO_GUIDE_PATH } from "@/lib/owner-guides";
 import { GALLERY_MAX } from "@/lib/business-text-limits";
 import { useSeen } from "@/lib/use-seen";
+import { checkPhotos } from "@/lib/photo-coach-browser";
+import PhotoCoachDialog from "@/components/dashboard/PhotoCoachDialog";
 
 // ============================================================
 // Edit-tab chunk B: producer-facing gallery images editor.
@@ -59,6 +61,9 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   const [saved, setSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
   const [dragOver, setDragOver] = useState(false);
+  // MEH-4817: the picked photos, while she compares before and after.
+  const [checking, setChecking] = useState(false);
+  const [review, setReview] = useState(/** @type {import("@/lib/photo-coach-browser").CheckedPhoto[] | null} */ (null));
   // MEH-2911: whether the last-photo removal was refused. A boolean, not
   // an index: the note renders once, immediately after the thumbnail grid,
   // so it can only ever belong to the single remaining thumbnail — an index
@@ -109,6 +114,22 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
     if (!files.length) return;
     setSaved(false);
     setErrorMsg(null);
+    setUploading(true);
+    // MEH-4817: a photo with something to fix or say opens the before/after
+    // window; when no photo has, they go up as before, with no extra step.
+    setChecking(true);
+    const checked = await checkPhotos(files);
+    setChecking(false);
+    if (checked.some((p) => p.issues.length)) {
+      setUploading(false);
+      setReview(checked);
+      return;
+    }
+    await sendFiles(files);
+  };
+
+  const sendFiles = async (/** @type {File[]} */ files) => {
+    setReview(null);
     setUploading(true);
     try {
       const uploaded = [];
@@ -220,6 +241,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
 
   return (
     <div>
+      {review && <PhotoCoachDialog photos={review} onUpload={sendFiles} onClose={() => setReview(null)} />}
       {/* MEH-1116: card chrome + heading moved to the EditAccordionCard header. */}
       <p className="text-xs text-fg-muted mb-4">{t("subtitle")}</p>
       {/* MEH-1306: back-link to the public gallery section. */}
@@ -265,11 +287,13 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
         />
         {atCap
           ? t("zone_full")
-          : uploading
-            ? t("uploading")
-            : dragOver
-              ? t("drop_here")
-              : t("add_cta")}
+          : checking
+            ? t("coach.checking")
+            : uploading
+              ? t("uploading")
+              : dragOver
+                ? t("drop_here")
+                : t("add_cta")}
       </label>
 
       {/* MEH-1099: photography tips — wording from Brand Hub 05-photography-style
@@ -320,6 +344,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
               />
               <IconButton
                 onClick={() => removeImage(i)}
+                disabled={uploading}
                 className="absolute top-1 start-1 bg-error text-white rounded-full w-6 h-6 inline-flex items-center justify-center opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
                 label={`${t("remove_aria")} ${i + 1}`}
               >
