@@ -103,9 +103,11 @@ function SectionFetchError({ message, retryLabel, onRetry, testid }) {
 
 /**
  * A stopped page with nothing of its own left to add. The email has its own bar.
- * @param {boolean} stopped @param {boolean} isComplete @param {any} profile
+ * Paused by the team: no detail she adds brings it back, only talking to us.
+ * @param {string} status @param {boolean} stopped @param {boolean} isComplete @param {any} profile
  */
-function nothingLeftToFix(stopped, isComplete, profile) {
+function nothingLeftToFix(status, stopped, isComplete, profile) {
+  if (status === "inactive" && profile && !profile.requested_changes) return true;
   return stopped && isComplete
     && submissionMissingItems(profile).every((item) => item === MISSING_EMAIL_VERIFIED);
 }
@@ -513,13 +515,14 @@ export default function ProducerDashboardPage() {
   const welcomeStage = { draft: "draft", pending: "pending", approved: "live" }[producer.status] ?? null;
   // A stopped page keeps its checklist while a detail or a submit-gate item (a
   // product, the WhatsApp code) is missing. The email has its own bar.
-  const nothingToFix = nothingLeftToFix(stopped, isComplete, profile);
+  const nothingToFix = nothingLeftToFix(producer.status, stopped, isComplete, profile);
   const slotMoment = (slotOpenedWithAnalytics ?? (slotOpen && Boolean(analytics))) ? firstMoment.moment : null;
 
   /** The setup checklist; `embedded` inside the welcome card (MEH-4467). */
   const checklist = (embedded) => (
     <ProfileCompletenessCard
       embedded={embedded}
+      quiet={stopped}
       producer={profile}
       onPhoneVerified={() =>
         setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))

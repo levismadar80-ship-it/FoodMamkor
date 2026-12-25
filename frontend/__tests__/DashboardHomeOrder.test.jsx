@@ -208,10 +208,17 @@ describe("a page that stopped: one card says what to do (MEH-4467)", () => {
     expect(order("owner-welcome", "profile-completeness-card")).toEqual([]);
   });
 
-  it.each(STOPPED)("%s, a detail missing: the checklist stays, under the card", async (_n, state, over, card) => {
+  it.each(STOPPED.slice(0, 2))("%s, a detail missing: the checklist stays under the card, its button not filled", async (_n, state, over, card) => {
     Object.assign(st, state, { profile: { ...NEW, images: [], ...over } });
     await show();
     expect(order("owner-welcome", "profile-completeness-card", card)).toEqual([card, "profile-completeness-card"]);
+    expect(screen.getByTestId(/^completeness-open-cta-/).className).not.toContain("bg-action-primary");
+  });
+
+  it("paused by the team, a detail missing: no checklist, since only talking to us brings the shop back", async () => {
+    Object.assign(st, { status: "inactive", profile: { ...NEW, images: [] } });
+    await show();
+    expect(order("status-inactive-banner", "profile-completeness-card")).toEqual(["status-inactive-banner"]);
   });
 
   it.each([
