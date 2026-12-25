@@ -38,6 +38,7 @@ import Select from "@/components/ui/Select";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { Link } from "@/i18n/navigation";
 import { drawPost } from "./feed-post-draw";
+import CaptionPreview from "./CaptionPreview";
 import CopyLabel from "@/components/ui/CopyLabel";
 import Pressable from "@/components/ui/Pressable";
 
@@ -182,9 +183,8 @@ function usePostActions({ producer }) {
   return { download, share };
 }
 
-/** @param {{ t: (k: string) => string, failed: boolean, allOut: boolean, retry: () => void }} props */
-function EmptyOrError({ t, failed, allOut, retry }) {
-  const tWeek = useTranslations("dashboard.producer.orders.share");
+/** @param {{ t: (k: string) => string, failed: boolean, retry: () => void }} props */
+function EmptyOrError({ t, failed, retry }) {
   if (failed) {
     return (
       <div data-testid="feed-post-error" className="mt-3">
@@ -192,10 +192,6 @@ function EmptyOrError({ t, failed, allOut, retry }) {
         <Button variant="outlined" size="sm" onClick={retry}>{t("retry")}</Button>
       </div>
     );
-  }
-  if (allOut) {
-    // The same line «מה יש השבוע» in «הזמנות» shows for the same state.
-    return <p data-testid="feed-post-all-out" className="mt-3 text-sm text-fg-muted">{tWeek("empty")}</p>;
   }
   return (
     <p data-testid="feed-post-empty" className="mt-3 text-sm text-fg-muted">
@@ -275,6 +271,10 @@ export default function FeedPostCanvas({ producer }) {
       setTimeout(() => setCopied(false), COPIED_MS);
     });
 
+  // Everything is marked sold out: no post to offer, and the business marked it
+  // itself. The story card below names no product, so it stays.
+  if (allOut) return null;
+
   return (
     <div data-testid="feed-post" className="mt-4 pb-5 border-b border-border">
       <h3 className="font-bold text-text">{t("title")}</h3>
@@ -282,7 +282,7 @@ export default function FeedPostCanvas({ producer }) {
       {products === null && !failed ? (
         <p className="mt-3 text-sm text-fg-muted">{t("generating")}...</p>
       ) : !content ? (
-        <EmptyOrError t={t} failed={failed} allOut={allOut} retry={retry} />
+        <EmptyOrError t={t} failed={failed} retry={retry} />
       ) : (
         <>
           <MomentChips moments={moments} value={moment} onChange={setMoment} label={t("moments_label")} />
@@ -326,9 +326,7 @@ export default function FeedPostCanvas({ producer }) {
               <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />
             </Button>
           </div>
-          <pre dir="rtl" data-testid="feed-post-caption" className="mt-3 text-xs bg-green-50 rounded-sm p-3 whitespace-pre-wrap [overflow-wrap:anywhere] text-text font-body-md text-start">
-            {`${content.caption}\n${link}\n${tag}`}
-          </pre>
+          <CaptionPreview data-testid="feed-post-caption" className="mt-3" text={`${content.caption}\n${link}\n${tag}`} />
         </>
       )}
     </div>

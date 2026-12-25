@@ -102,6 +102,7 @@ describe("FeedPostCanvas", () => {
     render(<FeedPostCanvas producer={producer} />);
     const caption = await screen.findByTestId("feed-post-caption");
     expect(caption.textContent.trim().endsWith('story.canvas.owner.tag_line{"handle":"@mehamakor"}')).toBe(true);
+    expect(caption.querySelector("bdi[dir=ltr]").textContent).toBe("@mehamakor"); // the @ stays before the name
   });
 
   it("many products: the week caption carries only the first three; the picker opens on «מוצר חדש»", async () => {
@@ -163,13 +164,10 @@ describe("FeedPostCanvas", () => {
     expect(screen.getByTestId("feed-post-caption").textContent).not.toContain("לחם");
   });
 
-  it("all marked sold out: no post at all, and a line that says why", async () => {
+  it("all marked sold out: no ready post on the page", async () => {
     apiMock.get.mockImplementation(answer(ordering([A, false], [B, false])));
     render(<FeedPostCanvas producer={producer} />);
-    expect((await screen.findByTestId("feed-post-all-out")).textContent).toContain("orders.share.empty");
-    expect(screen.queryByTestId("feed-post-caption")).toBeNull();
-    expect(screen.queryByTestId("feed-post-moments")).toBeNull();
-    expect(screen.queryByTestId("feed-post-empty")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("feed-post")).toBeNull());
   });
 
   describe("with an order menu", () => {

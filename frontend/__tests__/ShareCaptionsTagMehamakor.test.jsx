@@ -64,8 +64,10 @@ describe("ready captions tag Mehamakor's Instagram", () => {
 
   it("owner story caption ends with the tag line", () => {
     render(<StoryCardCanvas producer={producer} mode="owner" />);
-    const endsWithTag = (content) => content.trim().endsWith(TAG);
-    expect(screen.getByText(endsWithTag)).toBeInTheDocument();
+    const caption = screen.getByTestId("story-card-caption");
+    expect(caption.textContent.trim().endsWith(TAG)).toBe(true);
+    // MEH-4467: the preview showed «mehamakor@», the @ on the far side.
+    expect(caption.querySelector("bdi[dir=ltr]").textContent).toBe(INSTAGRAM_HANDLE);
   });
 
   it("admin story caption does not tag Mehamakor (it is our own post)", () => {
