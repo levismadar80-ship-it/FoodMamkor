@@ -1,10 +1,11 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { ArrowRight, CaretDown } from "@phosphor-icons/react/ssr";
+import { ArrowRight } from "@phosphor-icons/react/ssr";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
+import JoinFaqRow from "@/components/join/JoinFaqRow";
 import JoinBenefits from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
 import OwnerLoginLink from "@/components/join/OwnerLoginLink";
@@ -111,27 +112,6 @@ function JoinVideo({ name, ariaLabel, sampleLabel, testId }) {
         {sampleLabel}
       </span>
     </div>
-  );
-}
-
-/**
- * One closed row of the FAQ list. Native <details>: keyboard, screen reader and
- * no-JS for free. REUSES: app/[locale]/about/for-businesses/page.js:183
- * @param {{ title: string, testId: string, open?: boolean, children: import("react").ReactNode }} props
- */
-function JoinFaqRow({ title, testId, open = false, children }) {
-  return (
-    <details data-testid={testId} open={open || undefined} className="group rounded-lg border border-border bg-surface-card">
-      <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-lg px-5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-        <h3 className="font-headline-md text-lg font-bold text-text">{title}</h3>
-        <CaretDown
-          aria-hidden="true"
-          size={20}
-          className="mt-1 shrink-0 text-primary transition-transform motion-reduce:transition-none group-open:rotate-180"
-        />
-      </summary>
-      <div className="px-5 pb-5">{children}</div>
-    </details>
   );
 }
 

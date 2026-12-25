@@ -32,6 +32,7 @@ duplicate	2	אוכל טוב לא שומרים לעצמנו
 duplicate	2	אושרה
 duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
+duplicate	2	איך מזמינים
 duplicate	2	איך נוכל לעזור?
 duplicate	2	אין במוצר אף אחד מ־15 האלרגנים העיקריים
 duplicate	2	אין בקשות ממתינות
@@ -136,6 +137,7 @@ duplicate	2	השמירה לא הצליחה. בדקו את החיבור ונסו 
 duplicate	2	התג הוסר
 duplicate	2	התחברו
 duplicate	2	התקשרו
+duplicate	2	זכרון יעקב
 duplicate	2	זמינות ב׳–ה׳ 9:00–17:00
 duplicate	2	חובה לבחור עיר
 duplicate	2	חובה לבחור תאריך
@@ -148,6 +150,7 @@ duplicate	2	חיוב
 duplicate	2	חיפוש בגוגל
 duplicate	2	חיפוש בכל האתר
 duplicate	2	חלב וגבינות
+duplicate	2	חלה קלועה לשבת
 duplicate	2	חנוכה
 duplicate	2	חנות או טופס הזמנות באתר אחר
 duplicate	2	חנות או טופס הזמנות באתר אחר (קישור)
@@ -198,6 +201,7 @@ duplicate	2	לבטל את ההזמנה
 duplicate	2	לבתי העסק
 duplicate	2	לבתי עסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
+duplicate	2	להזמנה באתר של העסק
 duplicate	2	להרשמה ←
 duplicate	2	להשלמת החנות שלכם
 duplicate	2	לוח שנה
@@ -209,6 +213,7 @@ duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	לסיפור המלא
 duplicate	2	לפחות {min} תווים
 duplicate	2	לקודי האיסוף
+duplicate	2	לקוחות חדשים
 duplicate	2	לקוחות שכבר קנו עלולים לפספס כשיש אצלכם משהו חדש
 duplicate	2	לקראת {holiday}
 duplicate	2	לתנאי השימוש
@@ -229,7 +234,6 @@ duplicate	2	מה להציג
 duplicate	2	מה מחכה לטיפול
 duplicate	2	מה קורה אם לא אספתי?
 duplicate	2	מה שנשלח כאן מיועד לפרסום באתר, אחרי בדיקה.
-duplicate	2	מהמקור
 duplicate	2	מהמקור / Mehamakor.
 duplicate	2	מובילת קהילה
 duplicate	2	מוחקים…
@@ -239,6 +243,7 @@ duplicate	2	מועד אחרון: {date}
 duplicate	2	מוצהר: בית העסק הצהיר שהוא מגדל את התוצרת בעצמו.
 duplicate	2	מוצר חדש
 duplicate	2	מוצר ראשון בקטלוג
+duplicate	2	מוצרים ומחירים
 duplicate	2	מוצרים מוכנים
 duplicate	2	מותססים וכבושים
 duplicate	2	מזומן
@@ -434,6 +439,7 @@ duplicate	3	מאושר
 duplicate	3	מאושרות
 duplicate	3	מאחורי העסק
 duplicate	3	מה קורה אצל בתי העסק
+duplicate	3	מהמקור
 duplicate	3	מהמקור | בתי עסק מקומיים בתחום המזון, כולם במקום אחד
 duplicate	3	מועדפים
 duplicate	3	מחיר התחלתי
