@@ -54,7 +54,7 @@ describe("business FAQ: organizers question (MEH-3000)", () => {
   // question is still last.
   it("renders 16 questions, the organizers one last, after «difference»", async () => {
     const { container } = render(await ForBusinessesPage(params));
-    const qs = [...container.querySelectorAll("details summary span")].map((s) => s.textContent);
+    const qs = [...container.querySelectorAll("details summary h3")].map((s) => s.textContent);
     expect(qs).toHaveLength(16);
     expect(qs[15]).toBe(Q);
     expect(qs[14]).toBe(he.about_business.faq.difference.q);

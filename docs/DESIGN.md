@@ -1639,6 +1639,16 @@ aloud and it cannot flip per locale. `BackLinkGuard.test.js` reds a `<Link>`/`<a
 whose text is a `back*` key, and a back label with a typed arrow. A link dressed
 as a button that goes home is an action (ActionShapeGuard), not a back link.
 
+## Question rows (24/12/2026)
+
+Every question that opens to its answer is `components/FaqRow.jsx` inside its
+`FaqList`: one box, a thin line between the questions, a 16px semibold question,
+a green caret at the end, closed on load. Never a box per question.
+Any other row that opens is `ui/DisclosureRow`. `/join` and the tool guides under
+it still draw their own and move over once the open changes to those files land.
+The one-line «how it works» on `/group-buys` is help beside the title, not a
+question list. `design-system/no-html-details` counts any new hand-written `<details>`.
+
 ## Struck prices (MEH-3465, 21/11/2026)
 
 An old or regular price shown crossed out beside the paid one is
