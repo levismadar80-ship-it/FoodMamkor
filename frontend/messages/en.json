@@ -362,7 +362,7 @@
           "tagline_label": "In one sentence",
           "tagline_placeholder": "The most important thing to know about you",
           "description_label": "Tell us about your business",
-          "description_hint": "A 100-300 word story: how did you start? What makes you special? What's closest to your heart?",
+          "description_hint": "About 100 words: how did you start? What makes you special? What's closest to your heart?",
           "phone": "0501234567",
           "phone_label": "WhatsApp phone",
           "phone_hint": "We'll send you a WhatsApp message to verify and complete your shop",
@@ -657,7 +657,7 @@
       "admin_reject_unsubmitted_blocked": "You can't reject a business that hasn't been submitted for review",
       "admin_rejection_reason_unknown": "Unknown rejection reason",
       "admin_revoke_linked_to_business": "You can't remove the permission while the user is linked to a business. Disconnect the ownership first.",
-      "admin_service_unknown": "Unknown service",
+      "admin_service_unknown": "We don't recognise this service. Pick one from the list.",
       "admin_suggestion_email_unverified": "The email on this suggestion doesn't belong to a verified account, so nothing was sent to it",
       "admin_suggestion_no_email": "This suggestion has no email address",
       "admin_suggestion_no_update_requested": "No update was requested on this suggestion",
@@ -677,7 +677,7 @@
       "category_system_rename_blocked": "This is a system category: its name is set in code and only changes in a migration, not from the admin screen. You can update the icon.",
       "event_not_found": "Event not found",
       "experience_not_found": "Experience not found",
-      "kashrut_badge_code_invalid": "Invalid badge code",
+      "kashrut_badge_code_invalid": "We don't recognise this badge. Pick one from the list.",
       "kashrut_only_approved_badge_revocable": "Only an approved badge can be revoked",
       "kashrut_organizer_no_badge": "Market and event organizers don't get a kashrut badge",
       "kashrut_request_already_handled": "The request has already been handled",
@@ -686,12 +686,12 @@
       "lead_source_invalid": "Invalid source",
       "lead_status_invalid": "Invalid status",
       "location_not_found": "Location not found",
-      "prefill_token_expired": "The token has expired",
-      "prefill_token_not_found": "Token not found",
+      "prefill_token_expired": "This link has expired. You can ask for a new one.",
+      "prefill_token_not_found": "We couldn't find this link. You can ask for a new one.",
       "product_not_found": "Product not found",
       "recipe_not_found": "Recipe not found",
       "review_request_link_needs_approved": "A review request link is only available for an approved business",
-      "user_not_found": "User not found",
+      "user_not_found": "We couldn't find this account. It may have been deleted.",
       "slot_alert_not_on_menu": "This time is no longer open for orders. You can pick another time.",
       "slot_alert_slot_open": "This time has opened up, and you can pick it now.",
       "slot_alert_cap": "You can ask for updates on up to {max} times at once. To add another, cancel an update for a different time.",
@@ -1555,7 +1555,7 @@
         "min_short": "{sum} more to reach the minimum order",
         "min_reached": "You reached the minimum order",
         "open_line": "You can order on the site",
-        "owner_line": "Ordering is off on your own site. Add an order you took by phone or WhatsApp in your dashboard.",
+        "owner_line": "You can't order from your own shop. Add an order you took by phone or WhatsApp in your dashboard.",
         "owner_link": "Add an order here",
         "cta": "Order",
         "add": "Add",
@@ -2447,7 +2447,7 @@
       "open_full": "Open the full map"
     },
     "component": {
-      "geo_invalid": "The location received is invalid",
+      "geo_invalid": "We couldn't work out your location. Try again, or search for a city.",
       "geo_failure": "We couldn't get your location",
       "marker_singular": "business",
       "marker_plural": "businesses"
@@ -4944,7 +4944,7 @@
       "submit_cta": "Submit for review",
       "toast_submitted": "Experience submitted for review",
       "toast_published": "Experience published on the site",
-      "error_title_short": "Title is too short",
+      "error_title_short": "The title is too short. Add a few more words",
       "error_description_short": "Description must be at least 20 characters",
       "error_date_required": "A date is required",
       "error_location_type_required": "Choose a location type",
@@ -5977,7 +5977,7 @@
   "story": {
     "canvas": {
       "kicker": "A new local business on Mehamakor",
-      "upload_error": "Cloudinary upload error",
+      "upload_error": "We couldn't save the image. Try again.",
       "default_country": "Israel",
       "caption_prefix": "A new business on Mehamakor!",
       "caption_link": "All the details: {url}",
@@ -6788,7 +6788,7 @@
         },
         "packSize": {
           "label": "Units in a pack",
-          "helper": "1 if each unit is sold on its own. For example 6 muffins in a box."
+          "helper": "1 if each unit is sold on its own. For example 6 muffins in a box or 13 cookies."
         },
         "packaging": {
           "label": "Packaging per unit",
@@ -6949,7 +6949,7 @@
           "i1": "Open with the moment it all began, not with «Welcome».",
           "i2": "Write one exact detail instead of a few general words: «a 36-hour rise» says more than «quality and fresh».",
           "i3": "Add real place names and a year: «flour from a mill in the Galilee», «since 2019».",
-          "i4": "Write in the first person, 150 to 300 words.",
+          "i4": "Write in the first person, about 100 words and up to 750 characters.",
           "i5": "Read it aloud before you save. If it sounds like an ad, start again."
         },
         "s1": "The three questions, with examples",
@@ -7618,7 +7618,7 @@
       "error_questions_save": "Save error. Please try again",
       "vanity_link": {
         "label": "Your business's shop",
-        "hint": "This is your shop. Put the link in your bio, on Google and on WhatsApp.",
+        "hint": "No website? You have an online shop on Mehamakor. Put the link in your bio, on Google and on WhatsApp.",
         "hint_orders": "This is your shop, orders included. Put the link in your bio, on Google and on WhatsApp.",
         "copied": "Copied!",
         "copy_cta": "Copy link",
@@ -7715,7 +7715,7 @@
       "holiday_catalog_cta": "Update the catalog →",
       "availability": {
         "heading": "Current status",
-        "intro": "A temporary update that overrides the schedule, like a note on the door.",
+        "intro": "Taking a break? Mark it here and pick a return date, or say there is no date yet. Until then customers see in your shop that you are on a break.",
         "options": {
           "accepting_orders": "Open to orders",
           "on_vacation": "On a break"
@@ -10493,7 +10493,7 @@
       "approval_time": "How long does approval take?"
     },
     "answers": {
-      "register": "You register through a short form at /register/producer, and it is free. After registering you complete your shop in the dashboard (a photo, your first product), send it for review, and our team checks and approves your business, usually within 3 business days, and then it appears on the site.",
+      "register": "You register through a short form at /register/producer, and it is free. After registering you complete your shop in the dashboard (a photo, a product or a workshop, a category and a location), confirm your WhatsApp and email, send it for review, and our team checks and approves your business, usually within 3 business days, and then it appears on the site.",
       "find_nearby": "There are two easy ways:\n\n1. /map: tap 'Near me' to see all the businesses around you, with filtering by category (meat, dairy, vegetables and so on).\n2. The home page: search by category or city.\n\nEvery business has a button for contacting it directly, usually WhatsApp, and sometimes phone or another channel the business chose"
     },
     "fallback_reply": "I couldn't understand the question. Could you rephrase it?",
