@@ -23,7 +23,7 @@ import Pressable from "@/components/ui/Pressable";
  * Does NOT: carry copy. Every string arrives from the caller's namespace.
  *
  * Actions:  `primary` / `secondary` = { label, href } for a link, or
- *           { label, onClick } for a button (retry). `testid` passes through.
+ *           { label, onClick, disabled? } for a button (retry, cancel a sign-up). `testid` passes through.
  *           `children` renders between the body and the actions.
  */
 const PRIMARY =
@@ -41,7 +41,7 @@ function Action({ action, className }) {
     );
   }
   return (
-    <Pressable type="button" onClick={action.onClick} data-testid={action.testid} className={className}>
+    <Pressable type="button" onClick={action.onClick} disabled={action.disabled} data-testid={action.testid} className={`${className} disabled:opacity-50`}>
       {action.label}
     </Pressable>
   );
@@ -53,7 +53,7 @@ function Action({ action, className }) {
 const SEED_ICON = "seed";
 const SEED_MARK_PX = 76;
 
-/** @param {{ icon?: import("react").ElementType | "seed", eyebrow?: import("react").ReactNode, title?: import("react").ReactNode, body?: import("react").ReactNode, bodyRole?: string, primary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, testid?: string }, secondary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, testid?: string }, children?: import("react").ReactNode, testid?: string, stickyActions?: boolean }} props */
+/** @param {{ icon?: import("react").ElementType | "seed", eyebrow?: import("react").ReactNode, title?: import("react").ReactNode, body?: import("react").ReactNode, bodyRole?: string, primary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, disabled?: boolean, testid?: string }, secondary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, testid?: string }, children?: import("react").ReactNode, testid?: string, stickyActions?: boolean }} props */
 export default function StatusPage({
   icon: Icon,
   eyebrow,
