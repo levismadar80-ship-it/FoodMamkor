@@ -16,6 +16,21 @@
  * server-side push replaces it).
  */
 
+/**
+ * The number on the installed app's icon (Badging API). Only a push that names
+ * a count touches it: the favorite alerts come through here too. Never throws
+ * and never rejects, so it cannot cost the notification.
+ */
+async function showCount(count) {
+  if (!Number.isInteger(count) || count < 0) return;
+  try {
+    if (count > 0) await self.navigator.setAppBadge(count);
+    else await self.navigator.clearAppBadge();
+  } catch {
+    // No badge in this browser, or it refused: the notification still says it.
+  }
+}
+
 self.addEventListener("push", (event) => {
   if (!event.data) return;
 
@@ -26,19 +41,22 @@ self.addEventListener("push", (event) => {
     payload = { title: "מהמקור", body: event.data.text(), url: "/" };
   }
 
-  const { title = "מהמקור", body = "", url = "/" } = payload;
+  const { title = "מהמקור", body = "", url = "/", app_badge: count } = payload;
 
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      icon: "/icon-192.png",
-      // MEH-2834: Android draws the badge from its alpha only — a one-colour
-      // seed silhouette on transparent, not the full-colour icon (a white square).
-      badge: "/badge-96.png",
-      data: { url },
-      dir: "rtl",
-      lang: "he",
-    })
+    Promise.all([
+      self.registration.showNotification(title, {
+        body,
+        icon: "/icon-192.png",
+        // MEH-2834: Android draws the badge from its alpha only — a one-colour
+        // seed silhouette on transparent, not the full-colour icon (a white square).
+        badge: "/badge-96.png",
+        data: { url },
+        dir: "rtl",
+        lang: "he",
+      }),
+      showCount(count),
+    ])
   );
 });
 

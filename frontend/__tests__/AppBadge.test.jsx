@@ -1,0 +1,150 @@
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { loadSettings, pendingCount } = vi.hoisted(() => ({ loadSettings: vi.fn(), pendingCount: vi.fn() }));
+vi.mock("@/lib/product-orders", () => ({
+  ORDERS_CHANGED_EVENT: "product-orders-changed",
+  loadSettings,
+  pendingCount,
+}));
+
+import { showWaitingOnIcon } from "@/lib/app-badge";
+import { runSignOutCleanups } from "@/lib/sign-out-cleanup";
+import { useOrdersTab } from "@/lib/use-orders-tab";
+
+let setAppBadge;
+let clearAppBadge;
+
+beforeEach(() => {
+  setAppBadge = vi.fn().mockResolvedValue(undefined);
+  clearAppBadge = vi.fn().mockResolvedValue(undefined);
+  Object.assign(navigator, { setAppBadge, clearAppBadge });
+  loadSettings.mockReset().mockResolvedValue({});
+  pendingCount.mockReset().mockResolvedValue(2);
+});
+
+afterEach(() => {
+  delete navigator.setAppBadge;
+  delete navigator.clearAppBadge;
+});
+
+describe("the number on the app icon, from the open site", () => {
+  it("shows the count, and takes it off at zero", () => {
+    showWaitingOnIcon(4);
+    expect(setAppBadge).toHaveBeenCalledWith(4);
+    showWaitingOnIcon(0);
+    expect(clearAppBadge).toHaveBeenCalledTimes(1);
+    expect(setAppBadge).toHaveBeenCalledTimes(1);
+  });
+
+  it("is silent where the browser has no badge, refuses it or throws", async () => {
+    setAppBadge.mockRejectedValue(new DOMException("no", "NotAllowedError"));
+    expect(() => showWaitingOnIcon(1)).not.toThrow();
+    setAppBadge.mockImplementation(() => {
+      throw new Error("boom");
+    });
+    expect(() => showWaitingOnIcon(1)).not.toThrow();
+    delete navigator.setAppBadge;
+    delete navigator.clearAppBadge;
+    expect(() => showWaitingOnIcon(1)).not.toThrow();
+    expect(() => showWaitingOnIcon(0)).not.toThrow();
+  });
+
+  it("comes off when she signs out: the next person on the phone is not her", () => {
+    runSignOutCleanups();
+    expect(clearAppBadge).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the dashboard keeps the number true", () => {
+  const options = { enabled: true, refreshKey: "/producer/dashboard" };
+
+  it("writes the real count after the read, and not before it", async () => {
+    let answer;
+    pendingCount.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    renderHook(() => useOrdersTab(options));
+    await waitFor(() => expect(pendingCount).toHaveBeenCalled());
+    expect(clearAppBadge).not.toHaveBeenCalled();
+    await act(async () => answer(2));
+    expect(setAppBadge).toHaveBeenCalledWith(2);
+  });
+
+  it("leaves the number alone when the read fails", async () => {
+    pendingCount.mockRejectedValue(new Error("offline"));
+    renderHook(() => useOrdersTab(options));
+    await waitFor(() => expect(pendingCount).toHaveBeenCalled());
+    await act(async () => {});
+    expect(setAppBadge).not.toHaveBeenCalled();
+    expect(clearAppBadge).not.toHaveBeenCalled();
+  });
+
+  it("does nothing for an account that takes no orders", async () => {
+    renderHook(() => useOrdersTab({ ...options, enabled: false }));
+    await act(async () => {});
+    expect(pendingCount).not.toHaveBeenCalled();
+    expect(clearAppBadge).not.toHaveBeenCalled();
+  });
+
+  it("writes it again when she comes back to the app, even if the count did not change", async () => {
+    // A push raised the icon to 3 while the app was in the background, and the
+    // order was answered on the computer: the screen still says 2, the icon not.
+    renderHook(() => useOrdersTab(options));
+    await waitFor(() => expect(setAppBadge).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(setAppBadge).toHaveBeenCalledTimes(2));
+    expect(setAppBadge).toHaveBeenLastCalledWith(2);
+  });
+});
+
+/** Runs public/sw.js as the browser does and hands it one push. */
+async function pushTo(payload, nav) {
+  const handlers = {};
+  const showNotification = vi.fn().mockResolvedValue(undefined);
+  const self = {
+    addEventListener: (name, fn) => (handlers[name] = fn),
+    registration: { showNotification },
+    navigator: nav,
+  };
+  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, "../public/sw.js"), "utf8"), { self, Promise });
+  let waited;
+  handlers.push({ data: { json: () => payload, text: () => "" }, waitUntil: (p) => (waited = p) });
+  await waited;
+  return showNotification;
+}
+
+describe("the service worker, with the site closed", () => {
+  const order = { title: "הזמנה חדשה", body: "דנה · 2 פריטים", url: "/he/producer/dashboard/orders" };
+
+  it("puts the count of an order push on the icon, next to the notification", async () => {
+    const shown = await pushTo({ ...order, app_badge: 3 }, { setAppBadge, clearAppBadge });
+    expect(setAppBadge).toHaveBeenCalledWith(3);
+    expect(shown).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes the number off when nothing waits", async () => {
+    await pushTo({ ...order, app_badge: 0 }, { setAppBadge, clearAppBadge });
+    expect(clearAppBadge).toHaveBeenCalledTimes(1);
+    expect(setAppBadge).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, null, "3", -1, 1.5])("leaves the number alone for app_badge %s", async (app_badge) => {
+    const shown = await pushTo({ ...order, app_badge }, { setAppBadge, clearAppBadge });
+    expect(setAppBadge).not.toHaveBeenCalled();
+    expect(clearAppBadge).not.toHaveBeenCalled();
+    expect(shown).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["has no badge", {}],
+    ["refuses it", { setAppBadge: () => Promise.reject(new Error("no")) }],
+    ["throws", { setAppBadge: () => { throw new Error("no"); } }],
+  ])("still shows the notification where the browser %s", async (_name, nav) => {
+    const shown = await pushTo({ ...order, app_badge: 3 }, nav);
+    expect(shown).toHaveBeenCalledTimes(1);
+  });
+});
