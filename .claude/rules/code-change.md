@@ -121,7 +121,7 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
 50. **A bug fix is proven, and says what prevents the next one (Sapir
     23/12/2026: «איך אני יודעת אם באמת תיקנת מהשורש או שמת פלסטר», then «כן
     ותאמץ את מה שגוגל עושה»).** A PR whose title starts with `fix` or `hotfix`
-    and changes product code carries two lines:
+    and changes product code carries three lines:
     - `Fix proof:` what `python scripts/pr/fix-proof.py` prints. It runs the
       PR's own tests with the fix taken out; a test that stays green does not
       hold the fix, so write one that goes red. A text-only fix says `n/a, <why>`. Where only an e2e spec can show
@@ -129,6 +129,25 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     - `Prevents:` the test, guard or default that stops this **kind** of bug,
       not only this case. A fix that only limits the damage says `mitigation
       only, <MEH-N or PR>` and links the real fix.
+    - `Siblings:` what `python scripts/pr/variant-hunt.py '<regex>'` prints:
+      every other place with the same wrong shape. The regex describes the
+      wrong code, not the file you happened to be in, and the script first
+      checks that it hits the bug you fixed. A bug that is something missing
+      takes `--without '<regex>'`. Places in the same class are fixed in the
+      same PR; one left says why, or names its card or PR. **A design or
+      wording fault gets the same search, unasked (Sapir's card, 24/12):**
+      where no regex finds it, look at every screen, or every string in
+      `messages/*.json`, and write `looked at N of M screens (states after an
+      action included), found X, fixed Y, left Z: <why or #PR>, not seen:
+      <which, or none>`. A case that cannot repeat says `one of a kind, <why>`.
+
+    **The order for a fix (Sapir 24/12/2026: «לאמץ את השילוב של מיקרוסופט
+    וגיטהאב ואת גוגל»):** a test that fails, the cause, the fix, the search for
+    the same shape everywhere, then a guard so it cannot be written again.
+    Prefer a lint rule or a type over a sentence in a rule file. The PR reports
+    found, fixed and left, and what the guard cannot see; it never says «there
+    are no more». [Sources and
+    precedent](../../docs/rules-notes/code-change.md).
 
     **The same failure a second time means the first fix was a plaster:** the
     second PR changes what allowed it (a default, a type, a generated file)
@@ -140,5 +159,5 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     message lost, or a release rolled back or hotfixed. Its actions are sorted
     into Mitigate, Repair, Prevent and Detect, each with an owner and a card or PR.
     `scripts/checks/fix-proof-guard.sh` (Repo guards) warns until 29/12/2026
-    and blocks from 30/12. It reads the lines; whether the cause is the real
-    one, the rule-5a reviewer reads.
+    and blocks from 30/12. It reads the lines; whether the cause is the real one
+    and the search wide enough, the rule-5a reviewer reads.

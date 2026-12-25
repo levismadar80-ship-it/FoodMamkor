@@ -16,18 +16,9 @@ vi.mock("next/image", () => ({ default: (p) => <img alt={p.alt} src={p.src} /> }
 // page now loads lazily resolve to the real components, so the tests still see them.
 // optionalChunk passes the loader through, so the mock below still reads its source (MEH-3946).
 vi.mock("@/lib/optional-chunk", () => ({ optionalChunk: (load) => load }));
-vi.mock("next/dynamic", async () => {
-  const { default: ProductSheet } = await import("@/components/public/ProductSheet");
-  const { default: ReportInfoModal } = await import("@/components/ReportInfoModal");
-  return {
-    default: (loader) => {
-      const src = String(loader);
-      if (src.includes("ProductSheet")) return ProductSheet;
-      if (src.includes("ReportInfoModal")) return ReportInfoModal;
-      return () => <div data-testid="minimap" />;
-    },
-  };
-});
+vi.mock("next/dynamic", async () => ({
+  default: (await import("./helpers/real-dynamic")).realDynamic(() => <div data-testid="minimap" />),
+}));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {})) } }));
 // MEH-2659: ProducerActivities (events + group buys) has its own test file.
 vi.mock("@/app/[locale]/producer/[id]/components/ProducerActivities", () => ({ default: () => null }));
@@ -39,7 +30,7 @@ vi.mock("@/lib/cloudinary", async (importOriginal) => ({
 // carry a forward chevron (LEFT in RTL) now that they open the detail sheet.
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
-  Basket: () => null,
+  Basket: () => null, ShoppingBagOpen: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
@@ -105,6 +96,12 @@ vi.mock("@/components/public/ProductFacts", () => ({ default: () => null }));
 import { pickedLine, pickedTotalAgorot, keepOrderable, rowEstimateAgorot } from "@/lib/order-cart";
 import { quoteBody } from "@/lib/order-sheet";
 import { lineKey, orderLineName, splitKey, variantPrice } from "@/lib/product-variants";
+import { showReal } from "./helpers/real-dynamic";
+import ProductSheet from "@/components/public/ProductSheet";
+import ReportInfoModal from "@/components/ReportInfoModal";
+import Lightbox from "@/components/Lightbox";
+
+showReal({ ProductSheet, ReportInfoModal, Lightbox });
 
 const A = "0a000000-0000-4000-8000-00000000000a";
 const S = "05000000-0000-4000-8000-000000000005";
@@ -191,6 +188,12 @@ describe("business page rows with variants (MEH-3617)", () => {
     fireEvent.click(rows[1].querySelector("[data-testid=order-add]"));
     expect(picksOf()).toEqual({ [lineKey(A, L)]: 1 });
     expect(screen.getByTestId("order-chosen").textContent).toBe("chosen");
+  });
+
+  it("MEH-4467: no price of its own, only the sizes': the row shows «מ-» and the lowest", () => {
+    const product = { ...pageProduct([pv(S, "קטנה", 2200), pv(L, "גדולה", 3800)]), price_min: null, price_max: null };
+    render(<Page page={product} menu={menuProduct([mv(S, "קטנה", 2200), mv(L, "גדולה", 3800)])} />);
+    expect(screen.getByTestId("product-price-from").parentElement.textContent).toMatch(/22\s₪/);
   });
 
   it("one variant sold out: shown disabled, the other can still be added", () => {

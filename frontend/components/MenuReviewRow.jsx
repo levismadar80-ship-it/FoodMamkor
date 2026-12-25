@@ -122,7 +122,7 @@ function MenuRowDiet({ row, onToggle }) {
 function CheckFlag({ flag }) {
   const t = useTranslations("settings.products.menu_import");
   if (!flag) return null;
-  return <span className="text-2xs font-medium text-warning-700 ms-1 whitespace-nowrap">{t("check")}</span>;
+  return <span className="text-xs font-medium text-warning-700 ms-1 whitespace-nowrap">{t("check")}</span>;
 }
 
 /**

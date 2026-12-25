@@ -97,6 +97,7 @@ const FORMS = [
     field: () => screen.queryByLabelText(/recommend\.field_name_label/),
     fill: () => {
       type(screen.getByLabelText(/recommend\.field_name_label/), "המאפייה של רותי");
+      type(screen.getByLabelText("town"), "חיפה");
       type(screen.getByLabelText(/recommend\.field_phone_label/), "0521234567");
     },
   },
@@ -131,7 +132,8 @@ describe("a sent form is a form again after leaving the page", () => {
     fill();
     // Control: the message replaces the form while she is there.
     await send(field);
-    expect(api.post).toHaveBeenCalledTimes(1);
+    // /reset-password also asks on arrival whether its link still works.
+    expect(api.post.mock.calls.filter(([url]) => !url.endsWith("/check"))).toHaveLength(1);
 
     await hideAndShow(view, Form);
     expect(field()).not.toBeNull();

@@ -15,6 +15,7 @@ import {
   trackProducerView,
 } from "@/lib/contact-tracking";
 import { recordContact } from "@/lib/contact-history";
+import { setViewer } from "@/lib/viewer";
 
 const DAY = 24 * 60 * 60 * 1000;
 const names = () => trackEvent.mock.calls.map((c) => c[0]);
@@ -23,6 +24,7 @@ const propsOf = (name) => trackEvent.mock.calls.find((c) => c[0] === name)?.[1];
 beforeEach(() => {
   localStorage.clear();
   trackEvent.mockReset();
+  setViewer(null); // MEH-4467: a guest whose session was read
   globalThis.fetch = vi.fn(() => Promise.resolve({ ok: true }));
 });
 

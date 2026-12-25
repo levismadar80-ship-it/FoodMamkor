@@ -141,7 +141,7 @@ asks also:
 - which sentence a business or a customer reads on the site (the FAQs, /join,
   emails, the chat prompt) this diff makes untrue (MEH-4459);
 - whether a new component or helper already exists under another name
-  (`docs/CODE_INDEX.md`, the `frontend/components/CLAUDE.md` catalog), or shows
+  (`scripts/code_index.py <words>`, the `frontend/components/CLAUDE.md` catalog), or shows
   a concept a second feature now shows, which the rule of two moves to `ui/`
   (MEH-3612; a re-implementation in other words passes `clone-ratchet`).
 
@@ -157,7 +157,8 @@ business owner or a customer it says in its own words what each string asks or
 tells, and which words can go without losing anything (COPY_STYLE.md §9, four
 questions). A string it explains wrongly, or one whose «ממנה» / «הזאת» / «זה»
 points at nothing on the screen, is rewritten and read again. The PR body
-records it: `Cold read: <who read, which screens, N strings, M fixed>`
+records it: `Cold read: <who read, which screens, N strings, M fixed>`; a finding
+left for later names its card there (MEH-4844)
 (`hebrew-copy-skills-guard.sh`).
 
 **RED-tier PRs: Sonnet first, Fable only when needed (Sapir 15/12/2026).** For a

@@ -9,9 +9,10 @@ Purpose:  MEH-3962 — the evening before, each business with orders for
 Touches:  reads product_orders (+ items), producers, users; queues one email
           per owner through services/email_outbox.enqueue_email (Resend,
           durable). No column is written.
-Does NOT: write on a Jewish festival either: the send hours avoid Shabbat
-          only (a festival guard is a follow-up). Does NOT: message the buyer (product_order_outbox.py owes her the day-before
-          WhatsApp). Does NOT send WhatsApp to the owner: a summary is email
+Does NOT: write inside Shabbat or a festival, but for the second of two rest
+          days that touch (hebrew_calendar.evening_hour, MEH-4467).
+          Does NOT message the buyer (product_order_outbox.py owes her the
+          day-before WhatsApp). Does NOT send WhatsApp to the owner: a summary is email
           only (.claude/rules/notifications.md). Does NOT hold the schedule
           (app/startup.py, job_heartbeat.OWNER_TOMORROW_CRON).
 Related:  services/admin_digest.py:128 (the advisory-lock shape),
@@ -38,6 +39,7 @@ from app.market import MARKET  # MEH-4444: the currency sign is the market's
 from app.models.models import Producer
 from app.models.product_orders import ProductOrder
 from app.services.email_outbox import enqueue_email
+from app.services.hebrew_calendar import is_evening_hour
 from app.services.product_order_copy import item_line_text
 from app.services.product_order_outbox import (
     _day,  # noqa: PLC2701 — «יום שישי 11.12», as the buyer's email writes it
@@ -71,11 +73,16 @@ GREETING = "שלום {business},"
 INTRO = "אלה ההזמנות שאישרתם ל{day}:"
 LINE = "{hours} · {name} · {items}"
 TOTAL = "סכום ההזמנות: {total} " + MARKET.currency_symbol
-OWED = "מתוכם עוד לא שולמו: {owed} " + MARKET.currency_symbol
+OWED = "עוד לא שולם: {owed} " + MARKET.currency_symbol
 WAITING_ONE = "הזמנה אחת למחר עוד מחכה לאישור שלכם."
 WAITING_MANY = "{count} הזמנות למחר עוד מחכות לאישור שלכם."
-LINK = "כל ההזמנות של מחר ורשימת ההכנה: {link}"
+LINK = "להזמנות ולרשימת ההכנה: {link}"
 SIGN = "צוות מהמקור"
+
+
+def _many(count: int) -> str:
+    """«שתי הזמנות», from three on the digits."""
+    return "שתי" if count == 2 else str(count)
 
 
 def _israel_midnight_utc(day: date) -> datetime:
@@ -104,12 +111,12 @@ def build_tomorrow_email(
     """(subject, body) for one business's tomorrow."""
     if listed:
         count = len(listed)
-        subject = SUBJECT_ONE if count == 1 else SUBJECT_MANY.format(count=count)
+        subject = SUBJECT_ONE if count == 1 else SUBJECT_MANY.format(count=_many(count))
     else:
         subject = (
             SUBJECT_WAITING_ONE
             if waiting == 1
-            else SUBJECT_WAITING.format(count=waiting)
+            else SUBJECT_WAITING.format(count=_many(waiting))
         )
     lines = [GREETING.format(business=_no_links(business))]
     if listed:
@@ -130,7 +137,7 @@ def build_tomorrow_email(
     if waiting:
         lines += [
             "",
-            WAITING_ONE if waiting == 1 else WAITING_MANY.format(count=waiting),
+            WAITING_ONE if waiting == 1 else WAITING_MANY.format(count=_many(waiting)),
         ]
     link = (
         f"{settings.frontend_url}/he/producer/dashboard/orders/day?d={day.isoformat()}"
@@ -139,14 +146,14 @@ def build_tomorrow_email(
     return subject, "\n".join(lines)
 
 
-# The hour of each Israel weekday (Monday = 0) the email goes out: Friday
-# before Shabbat, Saturday after it, so none is sent on Shabbat.
-SEND_HOUR = {0: 18, 1: 18, 2: 18, 3: 18, 4: 12, 5: 21, 6: 18}
+# The hour of a working day; the eve of a rest day and the day itself have
+# their own (hebrew_calendar.evening_hour).
+SEND_HOUR = 18
 
 
 def due(local: datetime) -> bool:
-    """True at the send hour of that weekday on the Israel clock."""
-    return local.hour == SEND_HOUR[local.weekday()]
+    """True at the send hour of that day on the Israel clock."""
+    return is_evening_hour(local, SEND_HOUR)
 
 
 def send_tomorrow_emails(db: Session, now: datetime | None = None) -> int:

@@ -17,6 +17,8 @@ History:  MEH-3296 on (the texts); MEH-4467 (moved as they were out of
 from app.market import MARKET  # MEH-4443
 
 ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
+DELIVERY_ADDRESS_LINE = "כתובת למשלוח: {address}\n"
+FEE_LINE = "דמי משלוח: {fee} " + MARKET.currency_symbol + "\n"
 # Screen survey 23/12, topic 9: the buyer's emails give one fact per line, so
 # the email frame draws them as a details card (email_layout.text_to_html),
 # like the business's new-order email. The labels are that email's.
@@ -35,14 +37,87 @@ BUYER_CANCELLED_SUBJECT = "הזמנה בוטלה"
 BUYER_CANT_COME_SUBJECT = "בקשה לתאם מועד איסוף אחר"
 BUYER_CANT_COME_BODY = (
     "התקבלה בקשה מ{customer}: לא מסתדר להגיע לאיסוף ב{day}, {hours}. "
-    "כדאי לחזור לתיאום: {link}"
+    "כדאי לחזור לתיאום.\nלפרטי ההזמנה: {link}"
 )
+# MEH-4467 (Fable's wording, approved by Sapir 24/12): what the business hears,
+# by email, about a move it did not make. A custom request got a price, not a
+# change, and has its own words. «ההזמנה … בוטלה כי» names the reason, so the
+# owner knows if an answer of hers was missing or the buyer's.
+ORDER_NEWS = {
+    "change_accepted": {
+        "order": (
+            "השינוי שהצעתם אושר",
+            (
+                "השינוי שהצעתם להזמנה של {customer} אושר, וההזמנה מאושרת ל{day}. "
+                "לפרטי ההזמנה: {link}"
+            ),
+        ),
+        "custom": (
+            "המחיר שהצעתם אושר",
+            (
+                "המחיר שהצעתם לבקשה של {customer} אושר, וההזמנה מאושרת ל{day}. "
+                "לפרטי ההזמנה: {link}"
+            ),
+        ),
+    },
+    "expired": {
+        "order": (
+            "הזמנה בוטלה כי לא נענתה בזמן",
+            (
+                "ההזמנה של {customer} ל{day} לא נענתה בזמן, ולכן בוטלה. "
+                "לפרטי ההזמנה: {link}"
+            ),
+        ),
+        "custom": (
+            "בקשה אישית בוטלה כי לא נענתה בזמן",
+            (
+                "הבקשה האישית של {customer} ל{day} לא קיבלה מחיר בזמן, ולכן בוטלה. "
+                "לפרטי הבקשה: {link}"
+            ),
+        ),
+    },
+    "change_unanswered": {
+        "order": (
+            "הזמנה בוטלה: אין תשובה על השינוי שהצעתם",
+            (
+                "לא קיבלנו בזמן תשובה מ{customer} על השינוי שהצעתם להזמנה שנקבעה ל{day}, "
+                "ולכן ההזמנה בוטלה. לפרטי ההזמנה: {link}"
+            ),
+        ),
+        "custom": (
+            "בקשה אישית בוטלה: אין תשובה על המחיר שהצעתם",
+            (
+                "לא קיבלנו בזמן תשובה מ{customer} על המחיר שהצעתם לבקשה ל{day}, "
+                "ולכן הבקשה בוטלה. לפרטי הבקשה: {link}"
+            ),
+        ),
+    },
+}
+# The buyer's email when the «change» WhatsApp cannot reach her (same approval).
+CHANGE_EMAIL = {
+    "order": (
+        "{business_name} הציעו שינוי בהזמנה שלכם",
+        (
+            "{business_name} הציעו שינוי בהזמנה שלכם, שנקבעה ל{day}. "
+            "צריך לאשר את השינוי או לבטל את ההזמנה עד {deadline}. "
+            "בלי תשובה עד אז, ההזמנה תתבטל. לצפייה בשינוי: {link}"
+        ),
+    ),
+    "custom": (
+        "{business_name} שלחו מחיר לבקשה שלכם",
+        (
+            "{business_name} שלחו מחיר לבקשה שלכם ל{day}. "
+            "צריך לאשר את המחיר או לוותר על הבקשה עד {deadline}. "
+            "בלי תשובה עד אז, הבקשה תתבטל. לצפייה במחיר: {link}"
+        ),
+    ),
+}
 # Email-structure doc 13/12: the inbox line says the sum and the day, and the
 # first line says what is needed (Postmark / Litmus order-email practice).
 NEW_ORDER_SUMMARY = "{total} " + MARKET.currency_symbol + ", {fulfilment} ב{day}"
 NEW_ORDER_OPENING = "הזמנה חדשה ממהמקור מחכה לאישור שלכם."
 NEW_ORDER_OPENING_BY = "הזמנה חדשה ממהמקור מחכה לאישור שלכם עד {deadline}."
-NEW_ORDER_AUTO_OPENING = "הזמנה חדשה ממהמקור אושרה אוטומטית. אין צורך לעשות כלום."
+NEW_ORDER_AUTO_OPENING = "הזמנה חדשה ממהמקור אושרה אוטומטית. אין צורך לאשר אותה."
 BUSINESS_ITEMS_HEADING = "מה הוזמן:"
 # MEH-3691 (04/12): every email to the business opens with its own name.
 BUSINESS_SUBJECT = "{business_name}: {subject}"
@@ -59,19 +134,40 @@ REVIEW_REQUEST_BODY = (
 # cannot carry it, so the email does, and the order page its link opens.
 CONFIRMED_SUBJECT = "ההזמנה אושרה: {business_name}"
 CONFIRMED_BODY = (
-    "{business_name} אישרו את ההזמנה.\n{facts}פרטי ההזמנה: {link}\n\n{seller}"
+    "בית העסק אישר את ההזמנה.\n{facts}{cancel}לפרטי ההזמנה: {link}\n\n{seller}"
 )
+CANCEL_UNTIL_LINE = "אפשר לבטל עד {cutoff}.\n"
 SELLER_LINE = "המוכר: {name} · מס׳ עוסק / ת״ז {number}. מהמקור לא המוכרת ולא צד לעסקה."
 SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ולא צד לעסקה."
 
+# Refs MEH-4467 (Sapir 24/12): a weekly order whose sum changed. One line right
+# under the email's opening. No colon: «label: value» would become a table row.
+_SUM = " " + MARKET.currency_symbol
+REPEAT_PRICE_BUYER = (
+    "הסכום של ההזמנה הקבועה השתנה מ-{before}" + _SUM + " ל-{after}" + _SUM + ". "
+    "אם זה לא מתאים לכם, אפשר לבטל בעמוד ההזמנה את ההזמנה של השבוע, "
+    "או לעצור את ההזמנה הקבועה מהשבוע הבא."
+)
+# Approved, and the business's cancellation time has passed.
+REPEAT_PRICE_BUYER_LATE = (
+    "הסכום של ההזמנה הקבועה השתנה מ-{before}" + _SUM + " ל-{after}" + _SUM + ". "
+    "את ההזמנה של השבוע כבר אי אפשר לבטל באתר. אם הסכום לא מתאים לכם, "
+    "אפשר לעצור בעמוד ההזמנה את ההזמנה הקבועה מהשבוע הבא."
+)
+REPEAT_PRICE_BUSINESS = (
+    "זו הזמנה קבועה, והסכום שלה השתנה מ-{before}" + _SUM + " ל-{after}" + _SUM + "."
+)
+REPEAT_PRICE_WHY_WAITING = " לכן צריך לאשר אותה, גם כשהאישור האוטומטי פעיל."
+
 # MEH-4066: what the big sites send a buyer with an account. Copy drafted
-# 30/11; Sapir's word-for-word approval is recorded in the PR (rule 22). «פרטי ההזמנה: <link>» and «פרטים: <link>» sit on their
-# own line, so the email frame (email_layout.text_to_html) draws a button.
+# 30/11; Sapir's word-for-word approval is recorded in the PR (rule 22). «לפרטי ההזמנה: <link>» sits on its own
+# line, so the email frame (email_layout.text_to_html) draws a button. One
+# button text for one order in every email (Fable's check, 24/12/2026).
 RECEIVED_SUBJECT = "ההזמנה נשלחה אל {business_name}"
 RECEIVED_BODY = (
-    "ההזמנה שלכם נשלחה אל {business_name} ומחכה לאישור שלהם. נעדכן אתכם כשיענו.\n"
+    "ההזמנה שלכם נשלחה אל {business_name} ומחכה לאישור. נעדכן אתכם כשתהיה תשובה.\n"
     # The pay line is the approved WhatsApp template's (whatsapp_template_bodies.py).
-    "{facts}התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\nפרטי ההזמנה: {link}"
+    "{facts}התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\nלפרטי ההזמנה: {link}\n\n{seller}"
 )
 # MEH-4390: a custom request has no lines and no price yet, so the order
 # wording («X פריטים» with a sum, «לאישור») does not fit it. Email and the site only:
@@ -81,7 +177,7 @@ CUSTOM_NEW_SUBJECT = "בקשה אישית חדשה מחכה למחיר"
 CUSTOM_NEW_BODY = (
     "בקשה אישית חדשה ממהמקור: {customer}, ל-{guests} מוזמנים, "
     "{fulfilment} ב{day}.\nמה ביקשו: {note}\n"
-    "כדי לענות שולחים מחיר, והלקוחה מאשרת אותו.\nלבקשה: {link}"
+    "כדי לענות שולחים מחיר, והלקוח מאשר אותו.\nלבקשה: {link}"
 )
 CUSTOM_WAITING_SUBJECT = "בקשה אישית מחכה למחיר"
 CUSTOM_WAITING_BODY = (
@@ -89,9 +185,9 @@ CUSTOM_WAITING_BODY = (
 )
 CUSTOM_RECEIVED_SUBJECT = "הבקשה נשלחה אל {business_name}"
 CUSTOM_RECEIVED_BODY = (
-    "הבקשה שלכם נשלחה אל {business_name}. הם יחזרו אליכם עם מחיר, "
+    "הבקשה שלכם נשלחה אל {business_name}. בית העסק יחזור אליכם עם מחיר, "
     "ואז תוכלו לאשר אותו או לוותר.\n"
-    "{fulfilment} ב{day}, ל-{guests} מוזמנים.\nפרטי הבקשה: {link}"
+    "{fulfilment} ב{day}, ל-{guests} מוזמנים.\nלפרטי הבקשה: {link}"
 )
 ITEMS_HEADING = "מה הזמנתם:"
 ITEM_LINE = "{qty} × {name}"
@@ -111,19 +207,21 @@ ITEM_VARIANT = " · {variant}"
 ITEM_OPTIONS = " · {options}"
 ITEM_OPTION_QTY = "{qty} × {name}"
 
-# Subject and opening line per way an order closes without a hand-over.
+# Subject and opening line per way an order closes without a hand-over. The
+# subject names the business; the line says «בית העסק» with a singular verb,
+# because a plural verb after a name reads oddly (Fable, 24/12/2026).
 CLOSED_EMAIL = {
     "declined": (
-        "{business_name} לא יכולים למלא את ההזמנה",
-        "{business_name} לא יכולים למלא את ההזמנה שלכם ל{day}. לא חויבתם.",
+        "ההזמנה מ{business_name} לא אושרה",
+        "בית העסק לא יכול למלא את ההזמנה שלכם ל{day}. לא חויבתם.",
     ),
     "cancelled": (
         "ההזמנה מ{business_name} בוטלה",
-        "{business_name} ביטלו את ההזמנה שלכם ל{day}. לא חויבתם.",
+        "בית העסק ביטל את ההזמנה שלכם ל{day}. לא חויבתם.",
     ),
     "expired": (
         "ההזמנה מ{business_name} לא אושרה בזמן",
-        "{business_name} לא ענו על ההזמנה בזמן, ולכן היא בוטלה. לא חויבתם.",
+        "בית העסק לא ענה על ההזמנה בזמן, ולכן היא בוטלה. לא חויבתם.",
     ),
     # Neither the business's decline nor its silence: the site took the
     # business off (a system cancel), or the buyer did not answer the change
@@ -139,14 +237,39 @@ READY_SUBJECT = "ההזמנה מ{business_name} מוכנה"
 READY_BODY = {
     "pickup": (
         "ההזמנה שלכם מ{business_name} מוכנה לאיסוף. מחכים לכם.\n"
-        "{facts}פרטי ההזמנה: {link}"
+        "{facts}לפרטי ההזמנה: {link}\n\n{seller}"
     ),
     "delivery": (
-        "ההזמנה שלכם מ{business_name} מוכנה, ותגיע אליכם במשלוח.\n{facts}פרטי ההזמנה: {link}"
+        "ההזמנה שלכם מ{business_name} מוכנה, ותגיע אליכם במשלוח.\n"
+        "{facts}לפרטי ההזמנה: {link}\n\n{seller}"
     ),
 }
-CLOSED_NOTE_LINE = "מה כתבו: {note}"
-CLOSED_LINK_LINE = "פרטים: {link}"
+# True only of an order the business never took on. Once confirmed the site
+# cannot know (she may have paid the business directly), so it is cut.
+NOT_CHARGED = " לא חויבתם."
+CLOSED_NOTE_LINE = "בית העסק כתב: {note}"
+CLOSED_LINK_LINE = "לפרטי ההזמנה: {link}"
+# MEH-3180: the business marked «לא הגיע». {times} and {days} are the phone
+# block's own numbers (product_order_create.NO_SHOW_LIMIT / NO_SHOW_WINDOW).
+NO_SHOW_SUBJECT = "בית העסק {business_name} סימן שלא הגעתם לקבל את ההזמנה"
+NO_SHOW_BODY = (
+    "בית העסק {business_name} סימן שלא הגעתם לקבל את ההזמנה ל{day}.\n"
+    "אם זו טעות, אפשר לעדכן אותנו בעמוד ההזמנה.\n"
+    "אחרי {times} שלא מגיעים בתוך {days} יום, אי אפשר להזמין באתר מאותו מספר טלפון. "
+    "אם תעדכנו שהגעתם, ההזמנה הזאת לא תיספר.\n"
+    "לפרטי ההזמנה: {link}"
+)
+
+
+def no_show_text(
+    name: str, day: str, link: str, limit: int, days: int
+) -> tuple[str, str]:
+    """Subject and body of the «לא הגיע» email (MEH-3180)."""
+    times = {2: "פעמיים"}.get(limit, f"{limit} פעמים")  # Hebrew has a word for «twice»
+    body = NO_SHOW_BODY.format(
+        business_name=name, day=day, link=link, times=times, days=days
+    )
+    return NO_SHOW_SUBJECT.format(business_name=name), body
 
 
 def item_line_text(qty: int, name: str, price_unit: str | None) -> str:

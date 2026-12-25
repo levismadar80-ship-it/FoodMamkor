@@ -129,7 +129,7 @@ The reviewer is rule 5a.
     | The PR… | Update | Checked by |
     |---|---|---|
     | adds/changes an endpoint, model or `auth.py` | `docs/DATA.md` + `.ai/diagrams/` (rule 12) | `api-docs-route-guard.sh` (DATA.md paths only) |
-    | adds a page | `docs/FEATURES.md` «route inventory»; `frontend/e2e/axe-routes.ts` (accessibility scan) | `features-route-guard.sh`, `AxeRouteCoverage.test.js` |
+    | adds a page | `docs/FEATURES.md` «route inventory»; `frontend/e2e/axe-routes.ts` (accessibility scan); a row in `docs/checks/rows/` | `features-route-guard.sh`, `AxeRouteCoverage.test.js`, `checks-tracker-guard.sh` |
     | changes a feature's routes, key files, flags or guard test | `docs/features/<slug>.md` ([feature-docs.md](./feature-docs.md)) | `feature-docs-guard.sh` (paths only) |
     | adds a status, transition, service, store or load limit | STATE_MACHINES / SYSTEM_MAP ([system-map.md](./system-map.md)) | `test_state_machines_doc_sync.py` (status columns only) |
     | adds or removes an external service, account, token, app or other asset someone must own (Meta, Cloudflare, Railway, a SaaS) | `docs/ACCESS.md`: the row (owner, access, secret **name**, expiry), and its date in §9 | `expiry-register-check.sh` (dates only); the rule-5a reviewer |
@@ -204,7 +204,7 @@ Read [code-change.md](./code-change.md) before editing product code.
 ## Bug Protocol (unified)
 
 1. **Identify the root cause** — document *why*, not just the symptom; prove the fix and name what prevents a repeat ([code-change.md](./code-change.md) rule 50).
-2. **Grep for siblings (MANDATORY before closing task)** and report them.
+2. **Grep for siblings (MANDATORY before closing task)** with `scripts/pr/variant-hunt.py`; fix them in the same class, `Siblings:` line (rule 50).
    - **2a — i18n copy siblings (MEH-1308):** a changed user-visible string →
      grep the rendered VALUE in `messages/he.json` + `en.json`.
    - **2b — VRT baselines (MEH-1328):** a changed `he.json` value on a VRT route
@@ -436,7 +436,8 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
       `clarify` and a `Cold read:` line (testing.md «Rule 5a»;
       `hebrew-copy-skills-guard.sh`).
     - A new component, hook or helper module needs a `Reuse:` line: what
-      existing code was checked first (`reuse-line-guard.sh` warns). A new
+      existing code was checked first (`reuse-line-guard.sh` warns), and a new test file
+      a `New tests:` line (testing-specs.md «Three questions»). A new
       primitive (overlay, positioning, form handling, date or calendar, email
       rendering, auth glue) also names the maintained open-source library it
       checked, with license, size and RTL support, or why none fits; when one
@@ -454,13 +455,13 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
     | Signup / registration / onboarding | `signup-flow-cro`, `onboarding-cro`, `form-cro` |
     | Metadata, landing pages, sitemap, JSON-LD | `seo-audit`, `schema-markup`, `ai-seo`; Small Business plugin: `small-business:seo-ai-visibility` for showing up in Google and AI answers (MEH-4735) |
     | Email flows | `email-sequence` |
-    | Mehamakor outreach to businesses, business pages, social replies, scripts, Instagram posts, reels (MEH-3757; these win over the generic `cold-email` / `social-content` / `copywriting`) | `mehamakor-daily-outreach`, `mehamakor-business-page`, `hebrew-human-comments`, `hebrew-spoken-script`, `mehamakor-instagram-posts`, `mehamakor-voice-reel` |
+    | Mehamakor outreach to businesses, business pages, social replies, scripts, Instagram posts, reels (MEH-3757; these win over the generic `cold-email` / `social-content` / `copywriting`) | `mehamakor-daily-outreach`, `mehamakor-business-page`, `mehamakor-business-photos`, `hebrew-human-comments`, `hebrew-spoken-script`, `mehamakor-instagram-posts`, `mehamakor-voice-reel` |
     | Pricing, plans, upgrade prompts | `pricing-strategy`, `paywall-upgrade-cro` |
     | Personal data, consent, terms, legal | `israeli-privacy-shield`, `israeli-ecommerce-compliance`, `hebrew-legal-research` |
     | RTL / i18n | `hebrew-rtl-best-practices`, `hebrew-i18n` |
     | Any task that takes screenshots (QA, PR evidence, a gallery, a bug report) | `screenshot-review` (MEH-3816) |
     | Errors, edge cases, empty states | `harden` |
-    | Design refinement: mobile layout, drift from the design system, motion, first-run screens, a whole-screen sweep, a screen too loud or too plain | `adapt`, `normalize`, `animate`, `onboard`, `audit`, `quieter` / `bolder` / `colorize` / `delight`; each reads `frontend-design` first; `emil-design-eng` for how a component feels: press, popover origin, transitions and their timing (`docs/DESIGN.md` wins where they differ) |
+    | Design refinement: mobile layout, drift from the design system, motion, first-run screens, a whole-screen sweep, a screen too loud or too plain | `arrange` (order, grouping, which button leads: on every new or changed screen), `adapt`, `normalize`, `animate`, `onboard`, `audit`, `quieter` / `bolder` / `colorize` / `delight`; each reads `frontend-design` first; `emil-design-eng` for how a component feels: press, popover origin, transitions and their timing (`docs/DESIGN.md` wins where they differ) |
     | Speed | `optimize`, `vercel-react-best-practices`; for slow App Router requests, navigation or heavy client JavaScript, use the pinned `next-performance` / `next-bundle-optimizer` guidance under the restrictions below |
     | Big or ambiguous feature | `grilling` (rule 4 interview) |
     | Linear grooming | `backlog-groom` |

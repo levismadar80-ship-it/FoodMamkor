@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { detailToMessage } from "@/lib/errors";
 import { MAX_GROUPS_PER_DISH, loadGroups, setDishGroups } from "@/lib/option-groups";
@@ -43,8 +44,10 @@ export function orderedIds(library, ticked) {
  */
 export default function ProductOptionGroupsField({ productId, linked = [], onSaved }) {
   const t = useTranslations("option_groups");
-  const { data: library, error: loadError } = useKeyedRead(`option-groups:${productId}`, loadGroups);
+  const [attempt, setAttempt] = useState(0);
+  const { data: library, error: loadError } = useKeyedRead(`option-groups:${productId}:${attempt}`, loadGroups);
   const [ticked, setTicked] = useState(() => new Set(linked.map((g) => g.id)));
+  const [opened, setOpened] = useState(() => linked.map((g) => g.id)); // MEH-3625
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -64,7 +67,12 @@ export default function ProductOptionGroupsField({ productId, linked = [], onSav
     setSaving(true);
     setError("");
     try {
-      onSaved(await setDishGroups(productId, orderedIds(library ?? [], ticked)));
+      const saved = await setDishGroups(productId, orderedIds(library ?? [], ticked), opened);
+      // Another window's groups may have been kept: show what is stored.
+      const ids = saved.map((g) => g.id);
+      setOpened(ids);
+      setTicked(new Set(ids));
+      onSaved(saved);
       showToast.success(t("dish_saved"));
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("save_failed"));
@@ -76,7 +84,7 @@ export default function ProductOptionGroupsField({ productId, linked = [], onSav
   return (
     <fieldset className="space-y-2" data-testid="product-option-groups-field">
       <legend className="text-sm font-medium text-text">{t("dish_legend")}</legend>
-      {loadError ? <InlineMessage tone="error">{t("load_failed")}</InlineMessage> : null}
+      {loadError ? <ListLoadError inline message={t("load_failed")} onRetry={() => setAttempt((n) => n + 1)} testId="product-option-groups-load-error" /> : null}
       {!library && !loadError && <SkeletonBlock className="block h-10 w-full" data-testid="product-option-groups-loading" />}
       {library && library.length === 0 && <p className="text-xs text-fg-muted" data-testid="product-option-groups-none">{t("dish_none")}</p>}
       {library && library.length > 0 && (
@@ -88,7 +96,7 @@ export default function ProductOptionGroupsField({ productId, linked = [], onSav
               {g.name}
             </Checkbox>
           ))}
-          <Button type="button" size="sm" onClick={save} disabled={saving} data-testid="product-option-groups-save">{t("dish_save")}</Button>
+          <Button type="button" size="sm" onClick={save} busy={saving} data-testid="product-option-groups-save">{t("dish_save")}</Button>
         </>
       )}
       {error && <InlineMessage tone="error">{error}</InlineMessage>}

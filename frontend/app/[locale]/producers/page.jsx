@@ -56,10 +56,12 @@ async function fetchPage(page) {
     { next: { revalidate: CATALOG_REVALIDATE_SECONDS } },
   );
   if (!res.ok) throw new Error(`GET /producers ${res.status}`);
-  const total = Number(res.headers.get("x-total-count") || 0);
+  // `count` is null when the header is missing or unreadable: not the same as 0.
+  const raw = res.headers.get("x-total-count");
+  const count = raw && /^\d+$/.test(raw) ? Number(raw) : null;
   const items = await res.json();
   // MEH-3891: the cards need only the distinct delivery fees, not every city.
-  return { items: Array.isArray(items) ? slimCardList(items) : [], total };
+  return { items: Array.isArray(items) ? slimCardList(items) : [], total: count ?? 0, count };
 }
 
 /**
@@ -147,7 +149,15 @@ export async function generateMetadata(props) {
     ? t("index_meta.description_types", { types })
     : t("index_meta.description");
 
+  // A page past the end has no businesses: keep it out of search. A failed
+  // read says nothing about the end, so it changes nothing.
+  const listed = page > 1 ? await fetchPage(page).catch(() => null) : null;
+  // An empty catalogue still has its page 1.
+  const count = listed?.count ?? null;
+  const pastEnd = count !== null && page > Math.max(1, Math.ceil(count / PER_PAGE));
+
   return {
+    ...(pastEnd ? { robots: { index: false, follow: true } } : {}),
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title,
     description,
@@ -209,7 +219,10 @@ export default async function ProducersIndexPage(props) {
   // max-md:min-h-svh keeps the rail pinned until <main> itself ends.
   return (
     <div className="max-w-7xl mx-auto px-4 pb-8 pt-3 md:pt-8 max-md:min-h-svh">
-      <Suspense fallback={<SkeletonProducerGrid count={8} />}>
+      {/* data-route-loader: no footer until the list is in (globals.css). The
+          placeholder is shorter than the list, so the footer sat on screen for
+          a reader who had scrolled, and the cards pushed it away. */}
+      <Suspense fallback={<div data-route-loader=""><SkeletonProducerGrid count={8} /></div>}>
         <ProducersClient
           initialItems={items}
           initialTotal={total}

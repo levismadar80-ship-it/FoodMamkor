@@ -253,6 +253,14 @@ CITY_ALIASES: dict[str, str] = {
     "רעות": "מודיעין-מכבים-רעות",
     "תל אביב": "תל אביב-יפו",
     'ת"א': "תל אביב-יפו",
+    # The short names people type. «ראשל"צ», «פ"ת» found nothing on 24/12/2026.
+    'ראשל"צ': "ראשון לציון",
+    "ראשלצ": "ראשון לציון",
+    'פ"ת': "פתח תקווה",
+    'ב"ש': "באר שבע",
+    'כ"ס': "כפר סבא",
+    'ר"ג': "רמת גן",
+    'רמה"ש': "רמת השרון",
     "פרדס חנה": "פרדס חנה-כרכור",
     "כרכור": "פרדס חנה-כרכור",
     # MEH-4158: a live row is stored with a space («סנדרה פירות»), so the
@@ -283,6 +291,13 @@ def canonical_city(value: str | None) -> str | None:
         return cleaned
     key = city_key(cleaned)
     return _ALIAS_BY_KEY.get(key) or STATIC_SPELLING_BY_KEY.get(key) or cleaned
+
+
+def town_key(value: str | None) -> str:
+    """The form two city strings are compared in: «בנימינה» and
+    «בנימינה-גבעת עדה» are one town. `city_key` alone evens out dashes, quotes
+    and case, not the everyday names. In SQL use `city_variants`."""
+    return city_key(canonical_city(value))
 
 
 def alias_targets(value: str | None) -> list[str]:

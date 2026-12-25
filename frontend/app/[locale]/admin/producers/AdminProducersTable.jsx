@@ -12,6 +12,7 @@ import InfoTooltip from "@/components/InfoTooltip";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import TestBusinessTag from "@/components/admin/TestBusinessTag"; // MEH-2952
 import AdminReviewChecklist from "./AdminReviewChecklist";
+import AdminViewLink from "./AdminViewLink";
 import { CopyClaimMessageButton, DraftOwnerBadge } from "./AdminDraftClaimActions";
 import { DraftMissing } from "./AdminDraftMissing";
 import { DraftLinkAge } from "./AdminDraftLinkAge";
@@ -24,6 +25,7 @@ import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { formatDate } from "@/lib/format-date";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
+import { TABLE_HEAD, TABLE_HEAD_CELL, TABLE_ROW } from "@/components/ui/DataTable";
 
 // Phosphor icon size used in trait tags + the action row.
 const ICON_SIZE_SM = 16;
@@ -65,7 +67,7 @@ function StatusBadge({ status }) {
   const t = useTranslations("admin");
   const label = getProducerStatusLabel(status, t);
   const cls = getProducerStatusColor(status);
-  return <span className={`text-xs px-2 py-1 rounded-full ${cls}`}>{label}</span>;
+  return <span className={`text-compact px-2 py-1 rounded-full ${cls}`}>{label}</span>;
 }
 
 // MEH-1011 Chunk 2: "ממתין להשלמה" trail badge — shown when the admin has sent
@@ -80,7 +82,7 @@ export function AwaitingCompletionBadge({ producer }) {
     : null;
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full bg-warning-100 text-warning-800 px-2 py-0.5 text-2xs font-medium"
+      className="inline-flex items-center gap-1 rounded-full bg-warning-100 text-warning-800 px-2 py-0.5 text-compact font-medium"
       title={producer.requested_changes}
     >
       {t("producers.table.awaiting_completion")}
@@ -103,7 +105,7 @@ export function ResubmissionBadge({ producer }) {
   if (count <= 0 || producer.status !== "pending") return null;
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full bg-gold-on-dark/30 text-gold-deep px-2 py-0.5 text-2xs font-medium"
+      className="inline-flex items-center gap-1 rounded-full bg-gold-on-dark/30 text-gold-deep px-2 py-0.5 text-compact font-medium"
       title={producer.rejection_reason || undefined}
       data-testid="resubmission-badge"
       data-count={count}
@@ -162,7 +164,7 @@ export function WaitingBadge({ producer }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium ${cls}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-compact font-medium ${cls}`}
       data-testid="waiting-badge"
       data-days={days}
       title={title}
@@ -173,30 +175,26 @@ export function WaitingBadge({ producer }) {
 }
 
 // MEH-509 PR3: Anthropic-Haiku-backed risk score badge.
-// score=null → grey "אין מידע" (NULL = "not scored yet OR Anthropic call failed").
+// score=null → nothing: a pill on every unscored row said nothing (24/12).
 // score ≤ 30 → green "סיכון נמוך", 31-70 → yellow "סיכון בינוני", >70 → red "סיכון גבוה".
 // Tooltip surfaces the full reasoning when present.
 function RiskBadge({ score, reasoning }) {
   const t = useTranslations("admin");
-  let cls = "bg-background-alt text-fg-muted";
-  let label = t("producers.table.risk.unknown");
-  if (typeof score === "number") {
-    if (score <= RISK_LOW_MAX) {
-      cls = "bg-primary/20 text-primary";
-      label = t("producers.table.risk.low");
-    } else if (score <= RISK_MED_MAX) {
-      cls = "bg-warning-100 text-warning-800";
-      label = t("producers.table.risk.medium");
-    } else {
-      cls = "bg-danger-100 text-danger-700";
-      label = t("producers.table.risk.high");
-    }
+  if (typeof score !== "number") return null;
+  let cls = "bg-danger-100 text-danger-700";
+  let label = t("producers.table.risk.high");
+  if (score <= RISK_LOW_MAX) {
+    cls = "bg-primary/20 text-primary-dark";
+    label = t("producers.table.risk.low");
+  } else if (score <= RISK_MED_MAX) {
+    cls = "bg-warning-100 text-warning-800";
+    label = t("producers.table.risk.medium");
   }
-  const display = typeof score === "number" ? `${label} (${score})` : label;
+  const display = `${label} (${score})`;
   return (
     <span
       // MEH-3816: one line — a wrapped «אין מידע» split the pill into two clipped blobs.
-      className={`inline-block whitespace-nowrap text-xs px-2 py-1 rounded-full ${cls}`}
+      className={`inline-block whitespace-nowrap text-compact px-2 py-1 rounded-full ${cls}`}
       title={reasoning || t("producers.table.risk.no_reasoning")}
     >
       {display}
@@ -229,7 +227,7 @@ export function CompletenessBadge({ missing, priority }) {
         role="img"
         aria-label={t("producers.table.completeness.missing_aria")}
       >
-        <Circle size={ICON_SIZE_SM} weight="fill" className="text-warning-500" aria-hidden="true" />
+        <Circle size={ICON_SIZE_SM} weight="fill" className="text-warning-700" aria-hidden="true" />
       </span>
     );
   }
@@ -253,7 +251,7 @@ export function ProducerTags({ producer }) {
   const t = useTranslations("admin");
   const kosherBadge = useBadgeCopy()(BADGE_CONFIG.kosher);
   return (
-    <div className="flex gap-1 flex-wrap">
+    <div className="flex gap-2 flex-wrap">
       {/* MEH-2459: an organizer (markets / events, sells nothing) stays in the
           queue so the admin can approve it, but it is not a business — no
           license, no products, never «מאומת». The chip says so up front. */}
@@ -261,7 +259,7 @@ export function ProducerTags({ producer }) {
         <span
           title={t("producers.table.tags.organizer_title")}
           aria-label={t("producers.table.tags.organizer_title")}
-          className="inline-flex items-center rounded-full bg-primary/10 text-primary px-1.5 py-0.5 text-2xs font-medium"
+          className="inline-flex items-center rounded-full bg-primary/10 text-primary-dark px-1.5 py-0.5 text-compact font-medium"
         >
           {t("producers.table.tags.organizer")}
         </span>
@@ -286,7 +284,7 @@ export function ProducerTags({ producer }) {
         <span
           title={t("producers.table.tags.license_pending_title")}
           aria-label={t("producers.table.tags.license_pending_title")}
-          className="inline-flex items-center rounded-full bg-warning-100 text-warning-800 px-1.5 py-0.5 text-2xs font-medium"
+          className="inline-flex items-center rounded-full bg-warning-100 text-warning-800 px-1.5 py-0.5 text-compact font-medium"
         >
           {t("producers.table.tags.license_pending")}
         </span>
@@ -297,7 +295,7 @@ export function ProducerTags({ producer }) {
         <span
           title={t(dedupTitleKey(producer._dup))}
           aria-label={t("producers.table.tags.dedup")}
-          className="inline-flex items-center gap-0.5 rounded-full bg-warning-100 text-warning-800 px-1.5 py-0.5 text-2xs font-medium"
+          className="inline-flex items-center gap-0.5 rounded-full bg-warning-100 text-warning-800 px-1.5 py-0.5 text-compact font-medium"
         >
           <Warning size={ICON_SIZE_SM} weight="fill" aria-hidden="true" />
           {t("producers.table.tags.dedup")}
@@ -335,7 +333,7 @@ function ReferralSource({ producer }) {
     if (other) value = `${tOpt("other")}: ${other}`;
   }
   return (
-    <div className="text-2xs text-muted mt-0.5">
+    <div className="text-xs text-muted mt-0.5">
       {t("producers.table.referral.label")}: {value}
     </div>
   );
@@ -360,24 +358,20 @@ export function ProducerActions({ producer, isStoryOpen, onQuickApprove, onReque
           MEH-1011 Chunk 2: pass the full producer so the approve-422 handler
           can open request-changes prefilled with the gate-matched chip. */}
       {isPending && (
-        <Pressable onClick={() => onQuickApprove(p)} disabled={busy(`approve:${p.id}`)} className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline">
+        <Pressable onClick={() => onQuickApprove(p)} busy={busy(`approve:${p.id}`)} className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline">
           {t("producers.table.actions.approve_short")}
         </Pressable>
       )}
       {/* MEH-1011 Chunk 2: non-terminal "please complete" request — pending only. */}
       {isPending && (
-        <Pressable onClick={() => onRequestChanges(p)} disabled={busy(`request-changes:${p.id}`)} className="text-accent underline decoration-[1.5px] underline-offset-[5px] decoration-accent/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline">
+        <Pressable onClick={() => onRequestChanges(p)} busy={busy(`request-changes:${p.id}`)} className="text-accent underline decoration-[1.5px] underline-offset-[5px] decoration-accent/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline">
           {t("producers.table.actions.request_changes")}
         </Pressable>
       )}
-      <Link href={`/admin/producers/${p.id}/edit`} className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs">
+      <Link href={`/admin/producers/${p.id}/edit`} className="inline-flex items-center justify-center min-w-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs">
         {t("common.edit")}
       </Link>
-      {p.slug && (
-        <Link href={`/${p.slug}`} target="_blank" className="text-muted hover:text-primary text-xs">
-          {t("common.view")}
-        </Link>
-      )}
+      <AdminViewLink producer={p} />
       {/* MEH-1027 Chunk A: secondary + destructive actions live in the kebab
           (MEH-1023 pattern) — same guards, same handlers, same busy keys as
           the inline buttons they replace; only the trigger location moved.
@@ -391,7 +385,7 @@ export function ProducerActions({ producer, isStoryOpen, onQuickApprove, onReque
                 key: "status",
                 label: p.status === "approved" ? t("producers.table.actions.suspend") : t("producers.table.actions.activate"),
                 disabled: busy(`status:${p.id}`),
-                onSelect: () => onToggleStatus(p.id),
+                onSelect: () => onToggleStatus(p),
               }]
             : []),
           ...(p.status === "approved" && p.slug
@@ -508,7 +502,7 @@ function PendingPhotoStrip({ producer }) {
   const extra = images.length - shown.length;
   return (
     <div className="flex items-center gap-2 pt-1">
-      <span className="text-2xs text-muted me-1">{t("producers.table.photo_preview.label")}</span>
+      <span className="text-xs text-muted me-1">{t("producers.table.photo_preview.label")}</span>
       {shown.map((url, i) => (
         <PendingPhotoThumb key={`${url}-${i}`} url={url} index={i} producerName={producer.name} t={t} />
       ))}
@@ -538,7 +532,7 @@ function AdminProducersRow({ producer, isStoryOpen, handlers, checklist }) {
     !!checklist && PENDING_PHOTO_STATUSES.includes(p.status);
   return (
     <React.Fragment>
-      <tr className={`border-t hover:bg-background/50 ${PHONE_ROW}`}>
+      <tr className={`${TABLE_ROW} ${PHONE_ROW}`}>
         <td className="px-4 py-3 font-medium max-md:flex-1 max-md:min-w-0">
           <div className="flex items-center gap-2">
             <CompletenessBadge missing={missing} priority={priority} />
@@ -641,26 +635,26 @@ function TableHead() {
     </>
   );
   return (
-    <thead className="bg-background max-md:block">
+    <thead className={`${TABLE_HEAD} max-md:block`}>
       <tr className={PHONE_ROW}>
         {/* MEH-3818: below md the name column takes all the width the other two
             leave, and they keep their own content's width. Shared out by the
             browser instead, a search that swapped the rows re-divided it and
             slid every cell sideways (CLS 0.14 on a phone, MEH-3809 guard). */}
-        <th className="text-start px-4 py-3 font-medium text-muted max-md:flex-1">{t("producers.table.columns.name")}</th>
-        <th className="hidden md:table-cell text-start px-4 py-3 font-medium text-muted">{t("producers.table.columns.city")}</th>
-        <th className="hidden md:table-cell text-start px-4 py-3 font-medium text-muted">{t("producers.table.columns.categories")}</th>
-        <th className="hidden md:table-cell text-start px-4 py-3 font-medium text-muted">{t("producers.table.columns.tags")}</th>
+        <th scope="col" className={`${TABLE_HEAD_CELL} max-md:flex-1`}>{t("producers.table.columns.name")}</th>
+        <th scope="col" className={`hidden md:table-cell ${TABLE_HEAD_CELL}`}>{t("producers.table.columns.city")}</th>
+        <th scope="col" className={`hidden md:table-cell ${TABLE_HEAD_CELL}`}>{t("producers.table.columns.categories")}</th>
+        <th scope="col" className={`hidden md:table-cell ${TABLE_HEAD_CELL}`}>{t("producers.table.columns.tags")}</th>
         {/* MEH-3818: no wrap. On a phone the label and its (i) broke onto two
             lines whenever the rows below narrowed the column, so a search
             result moved the whole table 20px (CLS 0.17, MEH-3809 guard). */}
-        <th className="text-start px-4 py-3 font-medium text-muted whitespace-nowrap max-md:shrink-0">
+        <th scope="col" className={`${TABLE_HEAD_CELL} whitespace-nowrap max-md:shrink-0`}>
           {t("producers.table.columns.status")}
           <InfoTooltip content={statusTooltip} label={t("producers.table.status_tooltip_label")} position="bottom" />
         </th>
-        <th className="hidden md:table-cell text-start px-4 py-3 font-medium text-muted">{t("producers.table.columns.risk")}</th>
+        <th scope="col" className={`hidden md:table-cell ${TABLE_HEAD_CELL}`}>{t("producers.table.columns.risk")}</th>
         {/* Below md the actions are the second line of each row, under its name. */}
-        <th className="hidden md:table-cell text-start px-4 py-3 font-medium text-muted">{t("producers.table.columns.actions")}</th>
+        <th scope="col" className={`hidden md:table-cell ${TABLE_HEAD_CELL}`}>{t("producers.table.columns.actions")}</th>
       </tr>
     </thead>
   );

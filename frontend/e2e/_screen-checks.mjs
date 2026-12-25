@@ -700,7 +700,7 @@ export async function placementChecks(page) {
       ["join", '[data-testid="join-cta"]'],
     ];
     const KEY_ACTION_LABEL =
-      /^(להזמנה|הזמנה ב|להזמנת מקום|להרשמה|הרשמה ל|הרשמה בוואטסאפ|אני רוצה להצטרף|כניסה להצטרפות|להצטרף לרשימת|לשריין|מצטרפים|הצטרפו|שליחת הודעה בוואטסאפ|התקשרו|לשאול את)/;
+      /^(להזמנה|הזמנה ב|להזמנת מקום|להרשמה|הרשמה ל|הרשמה בוואטסאפ|אני רוצה להצטרף|כניסה להצטרפות|להצטרף לרשימת|לשריין|פותחים חנות|הצטרפו|שליחת הודעה בוואטסאפ|התקשרו|לשאול את)/;
     const CONTROLS = 'a[href],button,[role="button"]';
     const REPEATED = 'li,tr,[role="listitem"],[role="row"],[role="option"]';
     const EXCLUDED = 'nav,[role="navigation"],[inert],[hidden],[aria-hidden="true"],[role="dialog"],dialog';
@@ -895,6 +895,112 @@ export async function numberRowChecks(page) {
 }
 
 /**
+ * A small button that takes a whole row of every card (Sapir 24/12, MEH-4467).
+ *
+ * The «הוספה» button of the search results sat alone on a row of its own, in
+ * card after card, beside a price line with room for it. It overflows nothing
+ * and is big enough to tap, so no other check here sees it. This one reads
+ * every button and boxed or underlined link inside a repeated item (a sibling with the
+ * same tag and classes), and reports one that is narrower than
+ * LONE_MAX_SHARE of the item and has nothing beside it, when two items or
+ * more of the same list have one.
+ *
+ * Phone widths only (under 768). A WARN: a row of its own can be the right
+ * choice (a reply link under a review), so the eye decides.
+ * Not seen: a card shown once or under LONE_MIN_ITEM px high, cards whose
+ * classes differ by state, a wide button, a control inside a dialog or the
+ * card's own header or footer, and a button beside a photo as tall as the card.
+ * @param {import("@playwright/test").Page} page
+ */
+export async function loneButtonChecks(page) {
+  return page.evaluate(() => {
+    const PHONE_MAX = 768;
+    const LONE_MAX_SHARE = 0.6;
+    const LONE_MIN_ITEM = 60;
+    const LONE_MAX_HEIGHT = 70;
+    if (window.innerWidth >= PHONE_MAX) return { out: [], metrics: { measured: false, controls: 0 } };
+    const shown = (el) => {
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      return r.width > 4 && r.height > 4 && s.visibility === "visible" && s.opacity !== "0";
+    };
+    const looksLikeControl = (el) => {
+      if (el.tagName === "BUTTON") return true;
+      const s = getComputedStyle(el);
+      return s.backgroundColor !== "rgba(0, 0, 0, 0)" || parseFloat(s.borderTopWidth) > 0 || s.textDecorationLine.includes("underline");
+    };
+    const main = document.querySelector("main") || document.body;
+    // Sections and forms that share a class are parts of a page, not cards.
+    const canBeCard = (el) => !/^(SECTION|FORM|FIELDSET)$/.test(el.tagName);
+    // Counted once per parent, so a list of thousands stays linear.
+    const twinsByParent = new Map();
+    const twinsOf = (el) => {
+      const parent = el.parentElement;
+      if (!twinsByParent.has(parent)) {
+        const counts = new Map();
+        for (const x of parent.children) {
+          if (!shown(x)) continue;
+          const kind = `${x.tagName}|${x.className}`;
+          counts.set(kind, (counts.get(kind) || 0) + 1);
+        }
+        twinsByParent.set(parent, counts);
+      }
+      return twinsByParent.get(parent).get(`${el.tagName}|${el.className}`) || 0;
+    };
+    const itemOf = (el) => {
+      for (let p = el.parentElement; p && p !== main && p.parentElement; p = p.parentElement) {
+        if (canBeCard(p) && p.getBoundingClientRect().height > LONE_MIN_ITEM && twinsOf(p) >= 2) return p;
+      }
+      return null;
+    };
+    // Every line of text, picture and control of the item that is not the button.
+    const othersIn = (item, el) => {
+      const rects = [];
+      const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (el.contains(n) || !n.data.trim() || !shown(n.parentElement)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        rects.push(...range.getClientRects());
+      }
+      item.querySelectorAll("img,svg,input,select,textarea,button,a").forEach((m) => {
+        if (!el.contains(m) && !m.contains(el) && shown(m)) rects.push(m.getBoundingClientRect());
+      });
+      return rects;
+    };
+    let controls = 0;
+    const found = new Map();
+    main.querySelectorAll('button,a[href],[role="button"]').forEach((el) => {
+      if (!shown(el) || !looksLikeControl(el) || el.closest('nav,header,footer,[role="dialog"],[aria-hidden="true"]')) return;
+      const item = itemOf(el);
+      if (!item) return;
+      controls++;
+      const r = el.getBoundingClientRect();
+      const box = item.getBoundingClientRect();
+      if (r.height > LONE_MAX_HEIGHT || r.width > box.width * LONE_MAX_SHARE) return;
+      const others = othersIn(item, el);
+      const beside = others.some((o) => Math.min(o.bottom, r.bottom) - Math.max(o.top, r.top) > Math.min(o.height, r.height) * 0.4);
+      if (!others.length || beside) return;
+      const text = (el.innerText || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 40);
+      // One list is one finding, whatever its buttons say: «סגירת הקבוצה» in one card, «הגדרות» in the next.
+      const key = item.parentElement;
+      const hit = found.get(key) || { text, items: new Set(), w: Math.round(r.width), card: Math.round(box.width), h: Math.round(r.height), y: Math.round(r.top + scrollY) };
+      hit.items.add(item);
+      found.set(key, hit);
+    });
+    const hits = [...found.values()].filter((f) => f.items.size >= 2);
+    const out = hits.length
+      ? [{
+          severity: "WARN",
+          checkName: "Small button alone on a row, card after card",
+          detail: hits.slice(0, 3).map((f) => `"${f.text}" ${f.w}px of ${f.card}px, ${f.h}px high, in ${f.items.size} cards from y=${f.y}`).join(" | "),
+        }]
+      : [];
+    return { out, metrics: { measured: true, controls } };
+  });
+}
+
+/**
  * Everything a screenshot review measures, in one call.
  * `problems` is the list to read; an empty list means the measurable half
  * passed, not that the screen is right (the checklist is the other half).
@@ -908,6 +1014,7 @@ export async function screenChecks(page, label = "") {
   const discovery = await discoveryChecks(page);
   const placement = await placementChecks(page);
   const numberRows = await numberRowChecks(page);
+  const loneButtons = await loneButtonChecks(page);
   const problems = [
     ...layout.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...images.broken.map((s) => `[HIGH] Broken image: ${s}`),
@@ -916,6 +1023,7 @@ export async function screenChecks(page, label = "") {
     ...discovery.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...placement.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...numberRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...loneButtons.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
   ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows };
+  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons };
 }

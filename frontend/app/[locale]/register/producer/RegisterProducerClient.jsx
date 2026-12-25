@@ -2,9 +2,10 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { CheckCircle, Leaf } from "@phosphor-icons/react";
+import { Leaf } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { renumberTitle, stepNumberOf } from "@/lib/wizard-step-numbers";
@@ -60,7 +61,7 @@ import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
 import { useNow } from "@/lib/use-israel-today";
 import PageTitle from "@/components/ui/PageTitle";
-import Button from "@/components/ui/Button";
+import StatusPage from "@/components/StatusPage";
 import Pressable from "@/components/ui/Pressable";
 import { useHistoryStep } from "@/lib/use-history-step";
 
@@ -940,31 +941,26 @@ function RegisterProducerPageBody({ routeKind }) {
   // because `submitted` is false until a submit has actually succeeded.
   if (!submitted && user?.role === "producer") {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-12">
-        <div className="bg-surface rounded-md p-8 text-center" data-testid="register-producer-gate">
-          <div className="mb-4 flex justify-center">
-            <CheckCircle size={64} weight="fill" className="text-primary" aria-hidden="true" />
-          </div>
-          <PageTitle kind="page" className="mb-2">{t("auth.register.producer.gate.producer_heading")}</PageTitle>
-          <p className="text-fg-muted mb-6">{t("auth.register.producer.gate.producer_body")}</p>
-          {/* CTA reuses the account-menu dashboard label (single owner, no new key). */}
-          <Button variant="outlined" size="lg" onClick={() => router.push("/producer/dashboard")}>
-            {t("account.menu.dashboard")}
-          </Button>
-        </div>
-      </div>
+      <StatusPage
+        icon="seed"
+        title={t("auth.register.producer.gate.producer_heading")}
+        body={t("auth.register.producer.gate.producer_body")}
+        // The same words as the button on both sign-up «done» screens.
+        primary={{ href: "/producer/dashboard", label: t("auth.register.producer.success.cta") }}
+        testid="register-producer-gate"
+      />
     );
   }
   if (!submitted && user?.role === "admin") {
     // No dashboard CTA — an admin's daily-work account has no producer page to
     // manage; the message points them at creating a separate business account.
     return (
-      <div className="max-w-2xl mx-auto px-4 py-12">
-        <div className="bg-surface rounded-md p-8 text-center" data-testid="register-producer-gate-admin">
-          <PageTitle kind="page" className="mb-2">{t("auth.register.producer.gate.admin_heading")}</PageTitle>
-          <p className="text-fg-muted">{t("auth.register.producer.gate.admin_body")}</p>
-        </div>
-      </div>
+      <StatusPage
+        icon="seed"
+        title={t("auth.register.producer.gate.admin_heading")}
+        body={t("auth.register.producer.gate.admin_body")}
+        testid="register-producer-gate-admin"
+      />
     );
   }
 
@@ -982,9 +978,10 @@ function RegisterProducerPageBody({ routeKind }) {
 
   // MEH-2565: below md the form sits on the page, not in a white card — the
   // card's padding plus the inner boxes cost ~60px of a 375px screen.
+  // MEH-4467: the answer after sending sits on the page too, like every other one.
   return (
     <div className="max-w-2xl mx-auto px-4 py-12">
-      <div className="md:bg-surface md:rounded-md md:p-8">
+      <div className={step < STEP.CONFIRM ? "md:bg-surface md:rounded-md md:p-8" : ""}>
         {/* MEH-960: hero pitch is wizard chrome — hide on CONFIRM so it doesn't
             double up with the success-screen heading. Mirrors the
             step < STEP.CONFIRM guard on the banners + stepper. */}
@@ -1036,7 +1033,7 @@ function RegisterProducerPageBody({ routeKind }) {
             Stepper is gated on !isUpgrade — upgrade users start at DETAILS and
             never see it, so there is no separate 3-step variant to render. */}
         {step < STEP.CONFIRM && !isUpgrade && (
-          <div className="flex justify-center gap-4 mb-8">
+          <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 mb-5">
             {[
               { s: STEP.ACCOUNT, caption: t("auth.register.producer.step_captions.account") },
               { s: STEP.DETAILS, caption: t(isOrganizer ? "auth.register.producer.step_captions.details_organizer" : "auth.register.producer.step_captions.details") },
@@ -1050,15 +1047,15 @@ function RegisterProducerPageBody({ routeKind }) {
               <div
                 key={s}
                 aria-current={s === step ? "step" : undefined}
-                className={`flex flex-col items-center gap-1 ${s <= step ? "text-accent" : "text-fg-muted"}`}
+                className={`flex items-baseline gap-1.5 border-b-2 pb-1.5 ${s === step ? "border-accent text-accent" : "border-transparent text-fg-muted"}`}
               >
-                <span dir="ltr" className="font-english italic text-2xl leading-none">
+                <span dir="ltr" className="numeric text-base font-semibold leading-none">
                   {/* MEH-0000: the VISIBLE position, not the enum value. The
                       `s <= step` and `aria-current` comparisons above stay on
                       the enum — only the printed digit is derived. */}
-                  {String(stepNumber(s)).padStart(2, "0")}
+                  {stepNumber(s)}
                 </span>
-                <span className="text-xs font-medium leading-none">{caption}</span>
+                <span className={`text-xs leading-none ${s === step ? "font-bold" : "font-medium"}`}>{caption}</span>
               </div>
             ))}
           </div>
@@ -1268,6 +1265,7 @@ function RegisterProducerPageBody({ routeKind }) {
         )}
         {step === STEP.CONFIRM && !didUpgrade && (
           <ConfirmInboxStep
+            email={form.email}
             router={router}
             t={t}
           />

@@ -50,9 +50,13 @@ vi.mock("next-intl", () => {
     "recommend.field_suggester_name_label": "השם שלכם (לא חובה)",
     "recommend.wants_update_label": "עדכנו אותי כשבית העסק עולה לאתר",
     "recommend.submit": "שליחת ההמלצה",
-    "recommend.success": "תודה, קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.",
+    "recommend.success_title": "תודה, קיבלנו את ההמלצה",
+    "recommend.success": "נבדוק ונפנה לבית העסק.",
     "recommend.success_wants_update":
-      "תודה, קיבלנו את ההמלצה. אם בית העסק יצטרף, נעדכן אתכם במייל.",
+      "אם בית העסק יצטרף, נעדכן אתכם במייל.",
+    "recommend.error_name_missing": "יש למלא את שם בית העסק",
+    "recommend.error_city_missing": "יש למלא את העיר",
+    "recommend.error_website_invalid": "כתובת האתר לא תקינה",
     "recommend.error_contact_missing": "צריך לפחות דרך אחת ליצור קשר עם בית העסק",
     "recommend.error_rate_limited": "קיבלנו כבר כמה המלצות מכם. אפשר לנסות שוב בעוד שעה.",
     "recommend.error_generic": "משהו השתבש. נסו שוב בעוד רגע.",
@@ -196,16 +200,23 @@ describe("RecommendClient", () => {
     expect(body.wants_update).toBe(false);
   });
 
-  it("keeps the browser's empty-field gate: no noValidate, native required", () => {
-    // Adversarial review, finding 2. jsdom's fireEvent.submit does NOT run
-    // constraint validation, so there is no honest way to assert "an empty
-    // name is blocked" here — a test that claimed to would be measuring
-    // nothing. What IS checkable is the structure the native gate needs:
-    // the form must not opt out, and the field must carry the real attribute
-    // (ui/Input forwards `required`, MEH-2015). Both reds on the old code.
+  it("an empty name and city show our own messages, and NOTHING is posted", async () => {
     render(<RecommendClient />);
-    expect(screen.getByTestId("recommend-form").hasAttribute("novalidate")).toBe(false);
-    expect(document.getElementById("recommend-name").required).toBe(true);
+    fireEvent.change(screen.getByLabelText("אינסטגרם"), { target: { value: "hazeitim" } });
+    fireEvent.submit(screen.getByTestId("recommend-form"));
+    expect(await screen.findByText("יש למלא את שם בית העסק")).toBeInTheDocument();
+    expect(screen.getByText("יש למלא את העיר")).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.getByTestId("recommend-form").hasAttribute("novalidate")).toBe(true);
+  });
+
+  it("a website typed without a scheme is sent with https", async () => {
+    render(<RecommendClient />);
+    fillValid();
+    fireEvent.change(screen.getByLabelText("אתר"), { target: { value: "zeitim.co.il" } });
+    fireEvent.submit(screen.getByTestId("recommend-form"));
+    await screen.findByTestId("recommend-success");
+    expect(api.post.mock.calls[0][1].website).toBe("https://zeitim.co.il");
   });
 
   it("uses the canonical CitySearch, not a hand-rolled city input", () => {
@@ -241,6 +252,7 @@ describe("RecommendClient", () => {
   it("a phone alone satisfies the contact rule", async () => {
     render(<RecommendClient />);
     fireEvent.change(screen.getByLabelText(/שם בית העסק/), { target: { value: "מעדנייה" } });
+    fireEvent.change(screen.getByTestId("recommend-city-search"), { target: { value: "חיפה" } });
     fireEvent.change(screen.getByLabelText("טלפון"), { target: { value: "0521234567" } });
     fireEvent.submit(screen.getByTestId("recommend-form"));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
@@ -258,31 +270,21 @@ describe("RecommendClient", () => {
       "/business-suggestions",
       expect.objectContaining({ name: "מעדניית הזיתים", city: "חיפה", instagram: "hazeitim" })
     );
-    expect(screen.getByText("תודה, קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.")).toBeInTheDocument();
+    expect(screen.getByText("נבדוק ונפנה לבית העסק.")).toBeInTheDocument();
     expect(screen.queryByTestId("recommend-form")).toBeNull();
   });
 
-  it("success opens the light seed burst right above the success panel (MEH-2833)", async () => {
-    render(<RecommendClient />);
-    expect(screen.queryByTestId("seed-burst")).toBeNull();
-    fillValid();
-    fireEvent.submit(screen.getByTestId("recommend-form"));
-    const panel = await screen.findByTestId("recommend-success");
-    const burst = panel.previousElementSibling;
-    expect(burst.getAttribute("data-testid")).toBe("seed-burst");
-    expect(burst.getAttribute("data-variant")).toBe("light");
-  });
-
-  // MEH-2844 (Sapir 08/11): one success mark — the burst. The ✓ that sat in
-  // the panel under it is gone; heading and text unchanged.
-  it("success shows ONE mark: the burst, no ✓ in the panel", async () => {
+  // 24/12 (MEH-4467): every «נשלח» screen has one look, words and buttons from
+  // the same edge, so the petal burst (MEH-2833, MEH-2844) is gone from here.
+  it("success is the shared message, with no mark of its own", async () => {
     render(<RecommendClient />);
     fillValid();
     fireEvent.submit(screen.getByTestId("recommend-form"));
     const panel = await screen.findByTestId("recommend-success");
+    expect(panel).toHaveAttribute("data-done-message");
     expect(panel.querySelectorAll("svg")).toHaveLength(0);
-    expect(screen.getAllByTestId("seed-burst")).toHaveLength(1);
-    expect(screen.getByText("תודה, קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.")).toBeInTheDocument();
+    expect(screen.queryByTestId("seed-burst")).toBeNull();
+    expect(screen.getByText("נבדוק ונפנה לבית העסק.")).toBeInTheDocument();
   });
 
   it("opting in swaps the success copy for the email promise", async () => {
@@ -294,11 +296,11 @@ describe("RecommendClient", () => {
 
     await screen.findByTestId("recommend-success");
     expect(
-      screen.getByText("תודה, קיבלנו את ההמלצה. אם בית העסק יצטרף, נעדכן אתכם במייל.")
+      screen.getByText("אם בית העסק יצטרף, נעדכן אתכם במייל.")
     ).toBeInTheDocument();
     // Discriminates the two success strings: a single hard-coded panel would
     // pass the test above and fail here.
-    expect(screen.queryByText("תודה, קיבלנו את ההמלצה. נבדוק ונפנה לבית העסק.")).toBeNull();
+    expect(screen.queryByText("נבדוק ונפנה לבית העסק.")).toBeNull();
   });
 
   // ---------- state 5: rate limited, distinct from state 4 ----------
@@ -382,5 +384,48 @@ describe("MEH-3112 — signed in: only the recommender's own fields are prefille
     } finally {
       authState.user = null;
     }
+  });
+});
+
+describe("recommend form: focus and the website field", () => {
+  beforeEach(() => vi.clearAllMocks());
+  const field = (label) => screen.getByRole("textbox", { name: new RegExp(`^${label}`) });
+  const type = (label, value) => fireEvent.change(field(label), { target: { value } });
+  const send = () => fireEvent.submit(screen.getByTestId("recommend-form"));
+
+  it("moves focus to the first missing field, then to the first contact field", () => {
+    render(<RecommendClient />);
+    send();
+    expect(field("שם בית העסק")).toHaveFocus();
+    type("שם בית העסק", "משק");
+    send();
+    expect(field("עיר")).toHaveFocus();
+    type("עיר", "חדרה");
+    send();
+    expect(field("אינסטגרם")).toHaveFocus();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("brings the missing field to the middle, clear of the sticky header", () => {
+    const seen = [];
+    const before = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (options) { seen.push([this.id, options]); };
+    try {
+      render(<RecommendClient />);
+      send();
+      expect(seen).toEqual([["recommend-name", { block: "center" }]]);
+    } finally {
+      Element.prototype.scrollIntoView = before;
+    }
+  });
+
+  it("does not send words as a website", () => {
+    render(<RecommendClient />);
+    type("שם בית העסק", "משק");
+    type("עיר", "חדרה");
+    type("אתר", "אין לי");
+    send();
+    expect(screen.getByText("כתובת האתר לא תקינה")).toBeTruthy();
+    expect(api.post).not.toHaveBeenCalled();
   });
 });

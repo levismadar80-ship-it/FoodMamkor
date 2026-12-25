@@ -31,7 +31,7 @@
  *           MEH-3816 (this compact screen).
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 
@@ -51,6 +51,7 @@ import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines";
 import { orderProducts } from "@/lib/product-display-order";
 import { SEARCH_FROM, visibleProducts } from "@/lib/product-menu-filter";
 import { optionalChunk } from "@/lib/optional-chunk";
+import { hasNumericPrice } from "@/lib/product-price";
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";
 import { MissingStepLine, useMissingStep } from "../preview/OrderPreviewClient";
 
@@ -60,10 +61,19 @@ const ProductSheet = dynamic(optionalChunk(() => import("@/components/public/Pro
 const NO_GROUPS = new Set();
 
 /**
- * @param {{ producer: any }} props
+ * @param {{ producer: any, attempt: number }} props `attempt` goes up on «נסו שוב»
  */
-function ManualOrderForm({ producer }) {
+function ManualOrderForm({ producer, attempt }) {
   const orderCart = useOrderCart(producer);
+  // Read the menu again only when it is the menu that failed: a form that has
+  // one keeps what she already picked.
+  const { menu, reload } = orderCart;
+  const readOn = useRef(attempt);
+  useEffect(() => {
+    if (readOn.current === attempt) return;
+    readOn.current = attempt;
+    if (!menu) reload();
+  }, [attempt, menu, reload]);
   const free = useFreeLines(); // MEH-4518
   const [sheetOpen, setSheetOpen] = useOrderSheetOpen(orderCart.count);
   const [query, setQuery] = useState("");
@@ -99,15 +109,15 @@ function ManualOrderForm({ producer }) {
             const orderable = orderCart.byId.get(String(product.id));
             if (!orderable) return null;
             return (
-              <li key={product.id} className="flex items-center gap-3 py-2 min-h-[72px] border-b border-border" data-testid="manual-product">
+              <li key={product.id} className="flex flex-wrap items-center justify-end gap-3 py-2 min-h-[72px] border-b border-border" data-testid="manual-product">
                 <ProductThumb src={product.image_url} name={product.name} px={56} className="w-14 h-14 max-w-[56px] max-h-[56px] rounded-md" />
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 basis-20 min-w-0">
                   <p className="font-medium text-text break-words">{product.name}</p>
                   {variantsOf(product).length > 0 && (
                     <p className="text-xs text-fg-muted mt-0.5">{variantNamesLine(product)}</p>
                   )}
-                  {product.price_min != null && (
-                    <p className="text-sm text-accent font-medium mt-0.5"><ProductPrice product={product} /></p>
+                  {hasNumericPrice(product) && (
+                    <p className="text-sm text-text font-medium mt-0.5"><ProductPrice product={product} /></p>
                   )}
                 </div>
                 <div className="shrink-0">
@@ -141,6 +151,7 @@ function ManualOrderForm({ producer }) {
           onClose={() => setOpenId(null)}
           onPrev={undefined}
           onNext={undefined}
+          listHasPhoto={all.some((p) => Boolean(p.image_url))}
           order={orderCart.menu ? {
             orderable: orderCart.byId.get(String(openProduct.id)) ?? null,
             picks: orderCart.picks,
@@ -172,7 +183,8 @@ export default function ManualOrderClient() {
   const t = useTranslations("dashboard.producer.orders");
   const { user, loading } = useAuth();
   const producerId = user?.producer_id;
-  const step = useMissingStep(producerId);
+  const [attempt, setAttempt] = useState(0);
+  const step = useMissingStep(producerId, attempt);
   const [producer, setProducer] = useState(/** @type {any} */ (null));
   // The business read failed: the same «could not load» line as a failed menu.
   const [readFailed, setReadFailed] = useState(false);
@@ -189,7 +201,12 @@ export default function ManualOrderClient() {
     return () => {
       live = false;
     };
-  }, [producerId]);
+  }, [producerId, attempt]);
+  // One tap reads both again: the page and the order menu.
+  const retry = () => {
+    setReadFailed(false);
+    setAttempt((n) => n + 1);
+  };
   // The dashboard layout owns the auth gate; this is only the window before
   // `user` arrives.
   if (loading || !producerId) return null;
@@ -204,13 +221,13 @@ export default function ManualOrderClient() {
       description={t("manual_banner")}
     >
       {readFailed && step !== "failed" ? (
-        <MissingStepLine step="failed" />
+        <MissingStepLine step="failed" className="mb-6" onRetry={retry} />
       ) : (
-        step && step !== "loading" && <MissingStepLine step={step} />
+        step && step !== "loading" && <MissingStepLine step={step} className="mb-6" onRetry={retry} />
       )}
       {producer && (
         <PreviewModeProvider ownerOrderMenu manualOrder>
-          <ManualOrderForm producer={producer} />
+          <ManualOrderForm attempt={attempt} producer={producer} />
         </PreviewModeProvider>
       )}
     </DashboardPage>

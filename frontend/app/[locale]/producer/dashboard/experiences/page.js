@@ -16,7 +16,7 @@
 import { Link } from "@/i18n/navigation";
 import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { Check, Plus, Ticket } from "@phosphor-icons/react";
+import { Plus, Ticket } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useOwnerList } from "@/lib/use-owner-list";
 import { showToast } from "@/lib/toast";
@@ -33,11 +33,14 @@ import DashboardPage from "@/components/ui/DashboardPage";
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
-import Input from "@/components/ui/Input";
+import SignupCountField from "@/components/dashboard/SignupCountField";
+import WorkshopDateCounts, { countsPerDate } from "@/components/dashboard/WorkshopDateCounts";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
 import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
-import { courseStarted, experienceDay, experiencePast, splitOwnerExperiences } from "@/lib/owner-lists";
+import { deleteMayMail, courseStarted, experienceDay, experiencePast, splitOwnerExperiences } from "@/lib/owner-lists";
 import useRevealRow from "@/lib/reveal-row";
+import { useAskFirst } from "@/lib/use-ask-first";
+import { useUndoRows } from "@/lib/use-undo-rows";
 
 const STATUS_STYLE = {
   approved: STATUS_CLASSES.success,
@@ -56,90 +59,34 @@ const KNOWN_STATUSES = ["pending", "approved", "rejected", "changes_requested"];
 // MEH-2766: with «טופס הרשמה באתר» the site counts its own sign-ups, so this
 // field becomes the OTHER ones only («נרשמו מחוץ לאתר») and its ceiling is
 // what the site sign-ups leave.
-// MEH-4451: the rule behind the field («מופיע בדף החוויה כשנשארו 3 מקומות או
-// פחות») is the same for every row, so it is rendered ONCE above the list
+// MEH-4451: the rule behind the field («כשנשארים 3 מקומות או פחות, דף החוויה מציג
+// כמה נשארו») is the same for every row, so it is rendered ONCE above the list
 // (SIGNUP_HINT_ID) and every field points at it with aria-describedby.
+// MEH-4799: a workshop with dates has places per date, so it has a number per
+// date (WorkshopDateCounts) and never this one: nothing would count it. With
+// dates and sign-up off the site, nothing reads a number at all: no field.
 const SIGNUP_HINT_ID = "experience-signup-hint";
 
-/** An experience row shows the sign-up count field. */
+const takesSignups = (ex, today) => ex.status === "approved" && ex.is_active && !experiencePast(ex, today);
+
+/** An experience row shows the one sign-up count field. */
 function showsSignupField(ex, today) {
-  return ex.status === "approved" && ex.is_active && !experiencePast(ex, today) && ex.max_participants != null;
-}
-
-function SignupCountField({ ex, t, onSaved, label, max }) {
-  const [value, setValue] = useState(String(ex.participants_count ?? 0));
-  const [state, setState] = useState("idle"); // idle | saving | saved
-  const id = `signed-up-${ex.id}`;
-  const hintId = SIGNUP_HINT_ID;
-
-  const save = async () => {
-    const n = Number(value);
-    const current = ex.participants_count ?? 0;
-    // Focus + leave without typing is not an edit — never let the clamp below
-    // lower a stored tally that is above today's ceiling.
-    if (value === String(current)) return;
-    if (value.trim() === "" || !Number.isInteger(n) || n < 0) {
-      setValue(String(current));
-      return;
-    }
-    const clamped = Math.min(n, max);
-    if (clamped === current) {
-      setValue(String(current));
-      return;
-    }
-    setState("saving");
-    try {
-      const r = await api.put(`/experiences/${ex.id}`, { participants_count: clamped });
-      setValue(String(r.data.participants_count ?? clamped));
-      onSaved(r.data);
-      setState("saved");
-    } catch (err) {
-      setValue(String(current));
-      setState("idle");
-      showToast.error(detailToMessage(err.response?.data?.detail) || t("action_error"));
-    }
-  };
-
-  return (
-    <div className="mt-3 pt-3 border-t border-border flex items-center gap-3 flex-wrap" data-testid="experience-signup-count">
-      <label htmlFor={id} className="text-sm font-medium text-text">
-        {label}
-      </label>
-      <div className="flex items-center gap-2">
-        <Input inline size="md"
-          id={id}
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={max}
-          value={value}
-          aria-describedby={hintId}
-          disabled={state === "saving"}
-          onChange={(e) => {
-            setValue(e.target.value);
-            setState("idle");
-          }}
-          onBlur={save}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-          className="w-20 text-center numeric"
-        />
-        <span className="text-sm text-fg-muted numeric" aria-hidden="true">/ {ex.max_participants}</span>
-        {state === "saved" && <Check size={18} weight="bold" className="text-primary" aria-hidden="true" />}
-      </div>
-    </div>
-  );
+  return takesSignups(ex, today) && ex.max_participants != null && !(ex.sessions ?? []).length;
 }
 
 export default function ManageExperiencesPage() {
   const t = useTranslations("dashboard.producer.manage_experiences");
+  const tAsk = useTranslations("ask_first");
+  const tPosts = useTranslations("producer.posts"); // one text for a delete that failed
+  const { ask, question } = useAskFirst();
   const tReg = useTranslations("registration.list");
   const tWhen = useTranslations("experiences.new"); // MEH-4020
   const reveal = useRevealRow();
   const today = useIsraelToday(); // MEH-3861: same day in both renders
   const locale = useLocale();
-  const { allowed, items, setItems, loadFailed, retry } = useOwnerList("/experiences/mine");
+  const { allowed, items: all, setItems, loadFailed, retry } = useOwnerList("/experiences/mine");
+  const undoable = useUndoRows(all);
+  const items = undoable.shown;
   const [busyId, setBusyId] = useState(null);
 
   if (!allowed) return null;
@@ -164,7 +111,6 @@ export default function ManageExperiencesPage() {
   };
 
   const remove = async (ex) => {
-    if (!window.confirm(t("delete_confirm", { title: ex.title }))) return;
     setBusyId(ex.id);
     try {
       await api.delete(`/experiences/${ex.id}`);
@@ -176,9 +122,44 @@ export default function ManageExperiencesPage() {
     }
   };
 
+  // Switching off cancels every sign-up and mails them; switching on harms no one.
+  const askToToggle = (ex) => {
+    if (!ex.is_active) { toggleActive(ex); return; }
+    ask({ title: tAsk("experience.cancel_title", { title: ex.title }), body: tAsk("event.cancel_body"), confirm: tAsk("experience.cancel_confirm"), run: () => toggleActive(ex) });
+  };
+
   const statusLabel = (s) => (KNOWN_STATUSES.includes(s) ? t(`status_${s}`) : s);
 
+  // People may have signed up: deleting mails them, so it asks. Otherwise
+  // «ביטול המחיקה» in the toast is enough.
+  const askOrRemove = (ex) => {
+    if (deleteMayMail(ex, experiencePast(ex, today))) {
+      ask({ title: tAsk("experience.title", { title: ex.title }), body: tAsk("experience.body"), confirm: tAsk("experience.confirm"), run: () => remove(ex) });
+      return;
+    }
+    undoable.remove({
+      id: ex.id,
+      url: `/experiences/${ex.id}`,
+      message: t("toast_deleted"),
+      failed: tPosts("delete_error"),
+      after: () => setItems((list) => list.filter((other) => other.id !== ex.id)),
+    });
+  };
+
   const split = splitOwnerExperiences(items ?? [], today);
+
+  const keep = (id, saved) => setItems((list) => list.map((e) => (e.id === id ? { ...e, ...saved } : e)));
+
+  // MEH-2663: a bare count, which the server keeps out of moderation.
+  const saveCount = async (ex, n) => {
+    try {
+      const { data } = await api.put(`/experiences/${ex.id}`, { participants_count: n });
+      keep(ex.id, data);
+    } catch (err) {
+      showToast.error(detailToMessage(err.response?.data?.detail) || t("action_error"));
+      throw err;
+    }
+  };
 
   /** @param {any} ex @param {boolean} ended a plain row inside the closed section */
   const renderRow = (ex, ended) => {
@@ -207,18 +188,18 @@ export default function ManageExperiencesPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="font-semibold text-text truncate">{ex.title}</h2>
             {past ? (
-              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.neutral}`}>
+              <span className={`text-compact px-2 py-0.5 rounded-full ${STATUS_CLASSES.neutral}`}>
                 {t("badge_past")}
               </span>
             ) : cancelled ? null : (
               // MEH-4467: cancelled shows one badge, «מבוטלת», below —
               // «מאושרת» beside it read as two answers to one question.
-              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_STYLE[ex.status] || STATUS_CLASSES.neutral}`}>
+              <span className={`text-compact px-2 py-0.5 rounded-full ${STATUS_STYLE[ex.status] || STATUS_CLASSES.neutral}`}>
                 {statusLabel(ex.status)}
               </span>
             )}
             {cancelled && (
-              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
+              <span className={`text-compact px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
                 {t("badge_inactive")}
               </span>
             )}
@@ -237,21 +218,27 @@ export default function ManageExperiencesPage() {
           editHref={`/producer/dashboard/experiences/${ex.id}/edit`}
           duplicateHref={`/producer/dashboard/experiences/new?from=${ex.id}`}
           duplicateTestId={`duplicate-${ex.id}`}
-          toggle={ex.status === "approved" && !past && !courseStarted(ex, today) ? { active: ex.is_active, onSelect: () => toggleActive(ex) } : null}
-          onDelete={() => remove(ex)}
+          toggle={ex.status === "approved" && !past && !courseStarted(ex, today) ? { active: ex.is_active, onSelect: () => askToToggle(ex) } : null}
+          onDelete={() => askOrRemove(ex)}
           busy={busyId === ex.id}
         />
       </div>
       {showsSignupField(ex, today) && (
         <SignupCountField
-          ex={ex}
-          t={t}
+          id={`signed-up-${ex.id}`}
           label={siteForm || (ex.registered_count ?? 0) > 0 ? tReg("offline_label") : t("signed_up_label")}
+          value={ex.participants_count ?? 0}
           max={Math.max(0, ex.max_participants - (ex.registered_count ?? 0))}
-          onSaved={(saved) =>
-            setItems((list) => list.map((e) => (e.id === ex.id ? { ...e, ...saved } : e)))
-          }
+          cap={ex.max_participants}
+          onSave={(n) => saveCount(ex, n)}
+          describedBy={SIGNUP_HINT_ID}
+          className="mt-3 pt-3 border-t border-border flex-wrap"
+          labelClassName="font-medium"
+          data-testid="experience-signup-count"
         />
+      )}
+      {takesSignups(ex, today) && countsPerDate(ex) && (
+        <WorkshopDateCounts ex={ex} onSaved={(saved) => keep(ex.id, saved)} />
       )}
       {/* MEH-2766: «טופס הרשמה באתר» sign-ups, closed by default. */}
       {/* Shown after a switch away too: earlier sign-ups still hold
@@ -291,7 +278,7 @@ export default function ManageExperiencesPage() {
       ) : items === null ? (
         <SkeletonList count={4} label={t("loading")} className="py-4" />
       ) : items.length === 0 ? (
-        <EmptyState
+        <EmptyState headingLevel={2}
           icon={Ticket}
           title={t("empty_title")}
           description={t("empty_description")}
@@ -308,6 +295,7 @@ export default function ManageExperiencesPage() {
           <OwnerSplitList split={split} renderRow={renderRow} noneActive={t("none_active")} />
         </>
       )}
+      {question}
     </DashboardPage>
   );
 }

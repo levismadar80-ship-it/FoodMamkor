@@ -124,8 +124,8 @@ QUESTION_LINE = "שאלה שלקוחות שואלים הרבה פעמים עסק
 # «כן, הכול נכון» link confirms it too (its id is in the signed token).
 OLD_ANSWER_LINE = """\
 ויש גם תשובה שכתובה בחנות שלכם כבר יותר מחצי שנה. היא עדיין נכונה?
-{question}
-{answer}
+השאלה: {question}
+התשובה שלכם: {answer}
 
 """
 
@@ -153,8 +153,11 @@ def build_email(  # noqa: PLR0913 — one mail, its optional parts
     if old_answer:
         q, a = OLD_ANSWER_LINE.split("{question}")
         old = q + old_answer[0] + a.replace("{answer}", old_answer[1])
+    # Under the answers, not above them: an open question on top of «כן, הכול
+    # נכון» made the one-click answer read as an answer to it.
+    letter, sign = links.split("צוות מהמקור")
     line = QUESTION_LINE.replace("{question}", question) if question else ""
-    return subject, head + lead.block + line + ask + old + links
+    return subject, head + lead.block + ask + old + letter + line + "צוות מהמקור" + sign
 
 
 # ---------------------------------------------------------------------------

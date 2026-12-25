@@ -3,7 +3,6 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations } from "next-intl";
@@ -35,11 +34,10 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
 // omission MEH-1083 fixed once for the diet keys. Deriving removes the class.
 const HOME_CHIP_KEYS = CHIPS_CONFIG.map((c) => c.key);
 // MEH-1774: attribute chips deep-link to /producers instead of filtering here.
-// The LOCALE-AWARE router is required, not the next/navigation one imported
-// above: under localePrefix "as-needed" a bare push("/producers?…") drops an
+// The LOCALE-AWARE router is required, not next/navigation's: under localePrefix "as-needed" a bare push("/producers?…") drops an
 // /en session onto the default locale — the class MEH-1157 closed on the
 // dashboard login redirect.
-import { useRouter as useLocaleRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
 import { isFridayMode } from "@/lib/friday-mode";
 import { selectFeaturedProducer } from "@/lib/featured-producer";
@@ -55,6 +53,7 @@ import { stashHomeReturnPosition } from "@/lib/home-return-position";
 // Server Component can import (constants of this "use client" file reach the
 // server only as client references).
 import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 // Exported so the hero's photo row (HomeHero.jsx) can skip the grid's first page.
 const PAGE_SIZE = HOME_FIRST_PAGE;
@@ -222,9 +221,8 @@ export function useHomePage({
   const { user } = useAuth();
   // MEH-1288: real navigation to a random producer page (a page change, unlike
   // the MEH-1293 same-URL History-API mirroring below — push is correct here).
+  // MEH-1774: locale-preserving (see import note), for the chip deep-link too.
   const router = useRouter();
-  // MEH-1774: locale-preserving push for the chip deep-link (see import note).
-  const localeRouter = useLocaleRouter();
   // MEH-3139: the old flat-key remap is gone; callers pass next-intl keys.
   const t = useTranslations();
   // MEH-2714: set once by the mount effect — read by the scroll restore below.
@@ -636,7 +634,7 @@ export function useHomePage({
     // empty result — don't read it again. `regionFallback` is deliberately not
     // a dependency: it is this dedupe guard only, and the effect must run on a
     // new result or city, not on its own write.
-    if (regionFallback?.city === city) return;
+    if (regionFallback?.city === city) return; // guard-ok: is the answer the one for the town now picked
     let cancelled = false;
     fetchRegionFallback(city).then((fallback) => {
       if (!cancelled) setRegionFallback(fallback);
@@ -656,7 +654,7 @@ export function useHomePage({
   // (brand LOCK), and nothing on the page called it.
 
   const scrollToProducers = () => {
-    document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById("producers-grid")?.scrollIntoView({ behavior: scrollBehavior() });
   };
 
   // MEH-1774: an attribute chip is a DEEP-LINK, not an in-place filter. One
@@ -712,7 +710,7 @@ export function useHomePage({
       (filters.delivery_days || []).forEach((d) => params.append("delivery_days", d));
     }
     if (filters.available_on) params.set("available_on", filters.available_on);
-    localeRouter.push(`/producers?${params.toString()}`);
+    router.push(`/producers?${params.toString()}`);
   };
 
   // MEH-1269: geographic listing fetch with a one-shot empty-guard. Runs the
@@ -810,7 +808,7 @@ export function useHomePage({
     setGeoFilter({ lat, lng });
     rememberNearMe(true);
     updateURL(newFilters);
-    if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
+    if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: scrollBehavior() });
   };
 
   // A fresh, explicit near-me choice is not a saved delivery destination.
@@ -890,7 +888,7 @@ export function useHomePage({
       ...homeLocationParams(newFilters),
       ...buildChipParams(chips),
     });
-    if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
+    if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: scrollBehavior() });
   };
 
   // MEH-2036: drop the WHOLE day set at once (days reach home only from an

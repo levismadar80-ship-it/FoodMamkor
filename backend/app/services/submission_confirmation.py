@@ -21,8 +21,8 @@ honour it. The body invites the owner to "פשוט להשיב למייל הזה"
 (config.py:88 — `.online` until MEH-2123; either way it is a `noreply` mailbox,
 which is what makes the point) and Phase 0 found NO reply-to configured in the
 backend. Sending this copy from that address would promise a channel that
-bounces. Every send therefore sets an explicit reply-to (ruling 18/08), which
-`send_email` gained an optional parameter for.
+bounces. Since MEH-4467 every email we send carries that reply address by
+default (services/email.py SUPPORT_REPLY_TO), this one included.
 
 MEH-2112 shipped that reply-to as `support@mehamakor.online` — an address
 chosen to match the dashboard's support modal, which was itself promising the
@@ -42,22 +42,9 @@ from __future__ import annotations
 from datetime import datetime
 
 from app.config import settings
-from app.market import MARKET  # MEH-4443
 from app.services.email import send_email
 from app.utils.clock import ISRAEL_TZ
 from app.models.utc_datetime import as_utc
-
-# MEH-2113: the address the site ALREADY promises publicly — the contact page
-# renders it (frontend/messages/he.json "item_email") and the dashboard's
-# support modal offers it (frontend .../producer/dashboard/page.js:137). The
-# body's closing line ("יש שאלה? אפשר פשוט להשיב למייל הזה") is a promise that
-# a human reads the reply, so this must be an inbox that exists on the canonical
-# domain — not a plausible-looking address on a domain nobody receives mail on.
-#
-# Deliberately a module constant and NOT a new env var: regression rule 8
-# requires env additions to be listed and confirmed first, and this address is
-# already hardcoded on the two surfaces it mirrors.
-SUPPORT_REPLY_TO = f"contact@{MARKET.site_domain}"
 
 # Copy is Sapir-approved (17/08) and reproduced VERBATIM. Rule 22 makes
 # user-facing copy her gate — do not reword, re-punctuate or "improve" it here.
@@ -66,16 +53,15 @@ _SUBJECT = "קיבלנו את החנות שלכם. תשובה בדרך כלל ת
 _BODY = """החנות של {business_name} נשלחה לבדיקה ב-{submitted_date}.
 מה עכשיו? הצוות שלנו עובר על הפרטים ומאשר, בדרך כלל תוך 3 ימי עסקים. כשהחנות תאושר היא תעלה לאוויר, ונעדכן אתכם במייל.
 בינתיים אפשר להמשיך לעדכן את החנות בלוח הבקרה. כל שינוי נשמר.
-{dashboard_url}
+ללוח הבקרה: {dashboard_url}
 יש שאלה? אפשר פשוט להשיב למייל הזה."""
 
 
 def _format_date(submitted_at: datetime) -> str:
-    """Render the submission date as dd/mm/yyyy in ISRAEL local time.
+    """Render the submission date as dd.mm.yyyy in ISRAEL local time.
 
-    The house format for a Hebrew-facing date is `%d/%m/%Y`
-    (admin_kashrut.py:220). The timezone conversion is the part that matters:
-    the caller stamps `datetime.now(timezone.utc)`, and a submission at 23:30
+    The site's date form, as in email_dates.py. The timezone conversion is the part
+    that matters: the caller stamps `datetime.now(timezone.utc)`, and a submission at 23:30
     UTC is already the NEXT day in Israel — rendering the UTC date would tell
     the owner she submitted on a day she did not.
 
@@ -84,7 +70,7 @@ def _format_date(submitted_at: datetime) -> str:
     a raise here would be a fail-open promise broken over a formatting detail.
     """
     submitted_at = as_utc(submitted_at)
-    return submitted_at.astimezone(ISRAEL_TZ).strftime("%d/%m/%Y")
+    return submitted_at.astimezone(ISRAEL_TZ).strftime("%d.%m.%Y")
 
 
 def build_submission_confirmation(
@@ -119,7 +105,6 @@ def send_submission_confirmation(
         to,
         subject,
         body,
-        reply_to=SUPPORT_REPLY_TO,
         test_cause=test_cause,
         kind="submission_received",
     )

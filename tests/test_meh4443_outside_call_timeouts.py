@@ -160,7 +160,7 @@ def test_a_holiday_campaign_holds_no_transaction_while_it_sends(db, monkeypatch)
             NewsletterSubscriber(
                 email=addr,
                 consented_at=datetime(2026, 12, 1, tzinfo=UTC),
-                consent_version="2026-12-footer-v1",
+                consent_version="2026-12-footer-v6",
             )
         )
     c = HolidayCampaign(

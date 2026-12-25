@@ -26,13 +26,16 @@ import { CheckCircle, LinkBreak, PlugsConnected } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { errorMessage } from "@/lib/errors";
+import { errorMessage, isRefusal } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
-import { getPasskeyAssertion } from "@/lib/webauthn";
+import { getPasskeyAssertion, passkeysSupported } from "@/lib/webauthn";
 import { OAuthCheckSchema, OAuthDecisionSchema } from "@/lib/api-responses";
+import LoadFailedPage from "@/components/LoadFailedPage";
 import StatusPage from "@/components/StatusPage";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Link from "@/components/ui/Link";
 import BrandLoader from "@/components/BrandLoader";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
 
 const OAUTH_KEYS = [
   "response_type",
@@ -94,9 +97,11 @@ function readParams(search) {
   return out;
 }
 
-// The server's verdict on the request: "loading" | "invalid" | the check body.
+// The server's verdict on the request: "loading" | "invalid" | "failed" (no
+// verdict: the check itself did not go through) | the check body.
 function useCheck(params) {
   const [check, setCheck] = useState(/** @type {any} */ ("loading"));
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     api
@@ -107,12 +112,16 @@ function useCheck(params) {
         if (parsed.success && parsed.data.redirect_to) window.location.assign(parsed.data.redirect_to);
         else setCheck(parsed.success && parsed.data.ok ? parsed.data : "invalid");
       })
-      .catch(() => live && setCheck("invalid"));
+      .catch((error) => live && setCheck(isRefusal(error) ? "invalid" : "failed"));
     return () => {
       live = false;
     };
-  }, [params]);
-  return check;
+  }, [params, attempt]);
+  const retry = () => {
+    setCheck("loading");
+    setAttempt((n) => n + 1);
+  };
+  return { check, retry };
 }
 
 /**
@@ -125,41 +134,59 @@ async function adminPasskeyProof() {
   return { ticket: data.ticket, credential: await getPasskeyAssertion(data.options) };
 }
 
+/** The passkey card, carrying this request so she can come back to it. */
+function passkeySettingsHref() {
+  const { pathname, search } = window.location;
+  return `/admin/settings?return=${encodeURIComponent(pathname + search)}#passkeys`;
+}
+
 /** @param {Record<string, string>} params @param {boolean} admin */
 function useDecision(params, admin) {
   const t = useTranslations("oauth_authorize");
   const tErr = useTranslations("error");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // MEH-4804: the way on when this device has no passkey of the account.
+  const [needsPasskey, setNeedsPasskey] = useState(false);
   const decide = async (path) => {
     setBusy(true);
     setError("");
+    setNeedsPasskey(false);
+    const approving = path === "/oauth/authorize/approve";
+    if (admin && approving && !passkeysSupported()) {
+      setError(t("passkey_unsupported"));
+      setBusy(false);
+      return;
+    }
     try {
-      const approving = path === "/oauth/authorize/approve";
       const body = admin && approving ? { ...params, passkey: await adminPasskeyProof() } : params;
       const res = await api.post(path, body);
       const parsed = OAuthDecisionSchema.safeParse(res.data);
       if (!parsed.success) throw new Error("bad answer");
       window.location.assign(parsed.data.redirect_to);
     } catch (err) {
-      setError(errorMessage(err, tErr) || t("error_generic"));
+      // The device's own refusal: no passkey here, or the prompt was closed.
+      const refused = err?.name === "NotAllowedError";
+      setError(refused ? t("passkey_elsewhere") : errorMessage(err, tErr) || t("error_generic"));
+      setNeedsPasskey(refused || err?.response?.data?.detail?.code === "oauth_admin_needs_passkey");
       setBusy(false);
     }
   };
-  return { busy, error, decide };
+  return { busy, error, needsPasskey, decide };
 }
 
 /** @param {{ check: any, params: Record<string, string> }} props */
 function Consent({ check, params }) {
   const t = useTranslations("oauth_authorize");
   const { user } = useAuth();
-  const { busy, error, decide } = useDecision(params, check.audience === "admin");
+  const { busy, error, needsPasskey, decide } = useDecision(params, check.audience === "admin");
   const customer = isCustomer(check);
   return (
     <StatusPage
       icon={PlugsConnected}
       title={t(audienceKeys(check).title, { app: check.client_name })}
       testid="oauth-consent"
+      stickyActions
       primary={{
         label: t("approve"),
         onClick: () => !busy && decide("/oauth/authorize/approve"),
@@ -173,7 +200,16 @@ function Consent({ check, params }) {
           {check.scopes.map((scope) => (
             <li key={scope} className="flex gap-2 text-fg-muted">
               <CheckCircle size={20} className="shrink-0 text-primary mt-0.5" aria-hidden="true" />
-              <span>{t(scopeKey(scope, check))}</span>
+              {/* Same words, one sentence to a line: as one block it was not read. */}
+              <span>
+                {t(scopeKey(scope, check))
+                  .split(/(?<=\.)\s+/)
+                  .map((sentence, i) => (
+                    <span key={sentence} className={i ? "mt-1.5 block" : "block"}>
+                      {sentence}
+                    </span>
+                  ))}
+              </span>
             </li>
           ))}
         </ul>
@@ -182,9 +218,18 @@ function Consent({ check, params }) {
         <p className="mt-1 text-sm text-fg-muted">{t("account_note", { email: user?.email || "" })}</p>
         <p className="mt-1 text-sm text-fg-muted">{t("return_note", { host: check.client_host })}</p>
         {error && (
-          <InlineMessage tone="error" variant="box" className="mt-4">
+          <InlineMessage tone="error" variant="box" className="mt-4 rounded-md px-4 py-3">
             {error}
           </InlineMessage>
+        )}
+        {needsPasskey && (
+          <Link
+            href={passkeySettingsHref()}
+            className="mt-2 inline-flex min-h-touch items-center"
+            data-testid="oauth-add-passkey"
+          >
+            {t("passkey_add_link")}
+          </Link>
         )}
       </div>
     </StatusPage>
@@ -233,12 +278,15 @@ function AuthorizeBody() {
   const t = useTranslations("oauth_authorize");
   const search = useSearchParams();
   const [params] = useState(() => readParams(search));
-  const check = useCheck(params);
-  const { user, loading } = useAuth();
+  const { check, retry } = useCheck(params);
+  const { user, loading, authUnreachable } = useAuth();
   if (check === "loading" || loading) return <BrandLoader label={t("loading")} className="min-h-[calc(100svh-200px)]" />;
+  if (check === "failed") return <LoadFailedPage testid="oauth-load-failed" onRetry={retry} />;
   if (check === "invalid") {
-    return <StatusPage icon={LinkBreak} title={t("invalid_title")} body={t("invalid_body")} testid="oauth-invalid" />;
+    return <StatusPage icon={LinkBreak} title={t("invalid_title")} body={t("invalid_body")} primary={{ href: "/", label: t("home") }} testid="oauth-invalid" />;
   }
+  // MEH-4467: a session the server could not confirm is not a guest.
+  if (!user && authUnreachable) return <AuthUnreachableState />;
   if (!user) return <SignInFirst check={check} />;
   // Only an owner connection needs a business; the server checks every
   // audience again (an admin connection: the role and a passkey).

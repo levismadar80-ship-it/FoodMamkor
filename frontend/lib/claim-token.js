@@ -254,8 +254,12 @@ const CLAIM_QUERY_ENCODED = new RegExp(String.raw`((?:%3F|%26)claim%3D)${SHORT_C
 // (/reset-password, ResetPasswordClient reads it and leaves it in the address),
 // and a Back to that page sends a back_first_frame event with $current_url.
 // Any `token` query value is a credential here: redact it whole.
-const TOKEN_QUERY = /([?&]token=)[^&#\s"']+/g;
-const TOKEN_QUERY_ENCODED = /((?:%3F|%26)token%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
+const TOKEN_QUERY = /([?&](?:token|rt|prefill)=)[^&#\s"']+/g;
+const TOKEN_QUERY_ENCODED = /((?:%3F|%26)(?:token|rt|prefill)%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
+
+// MEH-4467: GET /register/producer/prefill/<token>, the request that link makes;
+// it answers with the name and phone we hold for the business.
+const PREFILL_PATH = /(\/prefill\/)[^&#/?\s"']+/g;
 
 export function redactClaimPath(value) {
   if (typeof value !== "string") return value;
@@ -279,7 +283,8 @@ export function redactClaimPath(value) {
     .replace(CLAIM_QUERY, "$1[token]")
     .replace(CLAIM_QUERY_ENCODED, "$1[token]")
     .replace(TOKEN_QUERY, "$1[token]")
-    .replace(TOKEN_QUERY_ENCODED, "$1[token]");
+    .replace(TOKEN_QUERY_ENCODED, "$1[token]")
+    .replace(PREFILL_PATH, "$1[token]");
 }
 
 // Walks a telemetry payload (a Sentry event, a Speed Insights beacon) and

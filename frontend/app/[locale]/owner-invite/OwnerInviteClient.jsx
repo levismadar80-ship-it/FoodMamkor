@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import { firstFailureMessage } from "@/lib/password-messages";
 import { OwnerInvitePublicSchema } from "@/lib/api-responses";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -33,8 +33,10 @@ import { loginHrefBackHere } from "@/lib/safe-redirect";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import OwnerInviteExistingAccount from "./OwnerInviteExistingAccount";
 import PageTitle from "@/components/ui/PageTitle";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
 import SHARED from "@/lib/server-constants.json";
 import { useCityLabel } from "@/lib/place-names-context";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
  * Module:   OwnerInviteClient
@@ -86,6 +88,13 @@ const VIEW = {
   READY: "ready",
 };
 
+/** @param {unknown} user @param {boolean} unreachable */
+const isSessionUnknown = (user, unreachable) => !user && unreachable;
+
+/** @param {string} view @param {boolean} authLoading */
+const isWaiting = (view, authLoading) =>
+  view === VIEW.LOADING || (view === VIEW.READY && authLoading);
+
 export default function OwnerInviteClient({ tokenFromPath = null }) {
   const t = useTranslations("owner_invite");
   const tReg = useTranslations("auth.register.producer");
@@ -104,7 +113,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   useEffect(() => {
     routerRef.current = router;
   });
-  const { user, loading: authLoading, refreshUser } = useAuth();
+  const { user, loading: authLoading, authUnreachable, refreshUser } = useAuth();
   // MEH-3675: the Google credential from a sign-in on THIS page. The
   // existing-account form sends it instead of an email code; the server
   // takes it only while it is a few minutes old.
@@ -263,7 +272,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         setView(VIEW.INVALID);
         return;
       }
-      setSubmitError(detailToMessage(error?.response?.data?.detail) || tErr("generic"));
+      setSubmitError(formErrorMessage(error, tErr, tErr("generic")));
     } finally {
       setSendingCode(false);
     }
@@ -325,7 +334,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
         setSubmitError(firstFailureMessage(detail.failures, tPasswordValidation));
         return;
       }
-      setSubmitError(detailToMessage(detail) || t("submit_error"));
+      setSubmitError(formErrorMessage(error, tErr, t("submit_error")));
     } finally {
       setSubmitting(false);
     }
@@ -333,7 +342,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
 
   // MEH-3256 (D8): wait for the session before choosing a form, or a
   // signed-in owner sees the new-account form flash first.
-  if (view === VIEW.LOADING || (view === VIEW.READY && authLoading)) {
+  if (isWaiting(view, authLoading)) {
     return (
       <Shell>
         <BrandLoader label={t("loading")} testId="owner-invite-loading" className="min-h-0 py-8" />
@@ -343,16 +352,11 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
 
   if (view === VIEW.INVALID) {
     return (
-      // Body only, no heading. The approved copy for this state is ONE
-      // sentence (<hebrew_copy>: «הקישור כבר לא בתוקף. אפשר להשיב למייל
-      // ההזמנה ונשלח קישור חדש.»), and the first draft put a heading above it
-      // that said the same thing in fewer words — a string nobody approved,
-      // stating twice what the approved sentence already says. The screenshot
-      // is what made that obvious. StatusPage renders body-only (the claim
-      // page's load-error state does the same).
+      // The same title as every other link that stopped working.
       <StatusPage
         testid="owner-invite-invalid"
         icon={LinkBreak}
+        title={t("invalid.title")}
         body={t("invalid.body")}
         primary={{ href: "/contact?topic=business", label: t("invalid.contact") }}
       />
@@ -374,6 +378,10 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
       />
     );
   }
+
+  // MEH-4467: signed in, but the server could not confirm it: a retry, not the
+  // new-account form.
+  if (isSessionUnknown(user, authUnreachable)) return <AuthUnreachableState />;
 
   return (
     <Shell
@@ -599,7 +607,7 @@ function Preview({ preview }) {
       </p>
       {preview.city && <p className="text-fg-muted mt-1">{cityLabel(preview.city)}</p>}
       {preview.short_description && (
-        <p className="text-text mt-3">{preview.short_description}</p>
+        <p className="text-text mt-3" lang={hebrewLang(preview.short_description)}>{preview.short_description}</p>
       )}
     </div>
   );

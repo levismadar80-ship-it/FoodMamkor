@@ -42,7 +42,7 @@ fails when the rule is broken — review is the only gate. (MEH-3654, 21/11/2026
 | «אימייל» vs «מייל» | §3 below | Not enforced. **Open: see §3** |
 | Forward arrow `→` vs `←` | §4 below | Not enforced. **Open: see §4** |
 | Approved strings and why | [COPY_BANK.md](./COPY_BANK.md) | Record, not a check |
-| Say a thing once: a help line adds to its title, and what every row shares is written once above the list | §7 below (MEH-4451) | Partly: `scripts/checks/copy-repeat-guard.sh` (he.json: a repeated word pair in one string, a description that restates its title; ratchet) and `frontend/e2e/flows/68-repeated-copy.spec.ts` (the same he.json sentence shown 3+ times on one rendered page). A repeat built from two different keys is review only |
+| Say a thing once: a help line adds to its title, and what every row shares is written once above the list | §7 below (MEH-4451) | Partly: `scripts/checks/copy-repeat-guard.sh` (he.json: a repeated word pair in one string, a description that restates its title; ratchet) and `frontend/e2e/flows/68-repeated-copy.spec.ts` (the same he.json sentence shown 3+ times on one rendered page; a button or link drawn once in each row of a list counts once). A repeat built from two different keys is review only |
 | A working screen explains only what is needed now; the rest is behind a «?» | §9 below | Partly: `scripts/checks/help-length-guard.sh` (he.json: a new explanation over 14 words on an owner, admin or form screen, where only keys named as one count (…hint, intro, help, body), and any new line over 14 words on a customer screen, toast or error; ratchet). Whether a short line is needed is review only, with the monthly count of `scripts/qa/text-sweep.mjs` |
 
 Voice and tone stay in BRAND.md §4–7. This file owns the mechanics.
@@ -166,6 +166,14 @@ swept the product to `מייל` and `brand-lexicon-guard.sh` (rule `email-term`)
 now fails a new `אימייל` in shipped copy.
 
 ---
+
+### English capitals (24/12/2026)
+
+English labels, headings and buttons are in sentence case: a capital only for the
+first word and for names («Sign in», «Bread & baking»). Names are Mehamakor,
+other companies, places, businesses, a legal document called by its title
+(Terms of Use, Privacy Policy, Accessibility Statement), and a button or tab
+quoted as it reads on the screen. Guard: `EnglishSentenceCase.test.jsx`.
 
 ## 4. RTL directional-arrow rule
 
@@ -307,6 +315,14 @@ if a field stays right is visible, never inside a tip.
 
 **Four questions for every text, pages people read included** (Sapir 23/12/2026,
 «בכללי לאתר»). The cold read (`.claude/rules/testing.md` «Rule 5a») asks them:
+
+Before the four, **who does it speak to** (Sapir 24/12/2026, «למה דווקא בחרת
+אינסטגרם או וואטסאפ»). The reader gets only the page title, the first paragraph
+and the first choice on the screen, and answers for each type in
+`docs/business-types.md` that the text addresses: «is this about me?». One «no»
+means the opening assumes something. Name every way, or say it without naming
+one. An example deeper on the page may be one type's. An assumption about how
+people sell or buy that nobody measured is written in the PR as an assumption.
 
 1. **Short:** which words can go without the reader losing anything?
 2. **Scannable:** does someone who reads only the headings and the first words of

@@ -182,6 +182,22 @@ describe("ChipScrollRow — the keyboard its role=toolbar promises (MEH-2199 chu
     const evt = new KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true });
     first.dispatchEvent(evt);
     expect(evt.defaultPrevented).toBe(false);
-    expect(document.activeElement).toBe(first);
+    expect(first).toHaveFocus();
+  });
+});
+
+describe("ChipScrollRow — left-to-right pages (/en)", () => {
+  it("follows the page direction and mirrors the arrows", () => {
+    document.documentElement.setAttribute("dir", "ltr");
+    try {
+      renderRow();
+      // No dir of its own: the row reads in the page's direction.
+      expect(screen.getByRole("toolbar")).not.toHaveAttribute("dir");
+      chipButtons()[0].focus();
+      fireEvent.keyDown(chipButtons()[0], { key: "ArrowRight" });
+      expect(chipButtons()[1]).toHaveFocus();
+    } finally {
+      document.documentElement.removeAttribute("dir");
+    }
   });
 });

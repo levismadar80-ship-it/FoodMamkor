@@ -20,10 +20,12 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import true
+from sqlalchemy import and_, or_, true
 from sqlalchemy.orm import Query as OrmQuery, Session, selectinload
 
-from app.schemas.payment_link import prepay_link
+from app import pricing
+from app.schemas.payment_link import prepay_link, shown_timing
+from app.services.prepay_refunds import bag_may_have_paid
 from app.data.cities import canonical_city
 from app.models.utc_datetime import as_utc
 from app.models.models import (
@@ -33,6 +35,7 @@ from app.models.models import (
     RescueOrder,
     RescueTypicalItems,
 )
+from app.services.listing_delivery_filters import _city_matches
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_listing import not_test_producer  # MEH-2952
 from app.utils.clock import utc_now
@@ -189,7 +192,7 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
         canonical = canonical_city(city)
         if not town_in_pilot(canonical, pilot):
             return []
-        q = q.filter(ProducerLocation.city == canonical)
+        q = q.filter(_city_matches(ProducerLocation.city, city))
 
     offers = q.order_by(RescueOffer.pickup_start.asc()).all()
 
@@ -382,6 +385,15 @@ def offer_detail(
     return out
 
 
+def order_timing(order: RescueOrder, producer: Producer | None) -> str | None:
+    """MEH-4467: how this reservation is paid ahead, by its own terms."""
+    return shown_timing(
+        order.prepay_timing,  # type: ignore[arg-type]
+        producer.payment_info if producer else None,
+        order.paid_at is not None,
+    )
+
+
 def my_reservations(db: Session, *, user_id: Any, today: date) -> list[dict[str, Any]]:
     """The caller's own live reservations on today's bags (MEH-2680).
 
@@ -401,7 +413,9 @@ def my_reservations(db: Session, *, user_id: Any, today: date) -> list[dict[str,
         db.query(RescueOrder)
         .join(RescueOffer, RescueOrder.offer_id == RescueOffer.id)
         .options(
-            selectinload(RescueOrder.offer).selectinload(RescueOffer.location),
+            selectinload(RescueOrder.offer)
+            .selectinload(RescueOffer.location)
+            .selectinload(ProducerLocation.producer),
             selectinload(RescueOrder.review),
         )
         .filter(
@@ -432,6 +446,7 @@ def my_reservations(db: Session, *, user_id: Any, today: date) -> list[dict[str,
             "handed_at": o.handed_at,
             "cancelled_at": o.cancelled_at,
             "paid_at": o.paid_at,
+            "prepay_timing": order_timing(o, o.offer.location.producer),
             "created_at": o.created_at,
             "price_agorot": o.offer.price_agorot,
             "cancel_until": o.offer.cancel_until,
@@ -440,6 +455,7 @@ def my_reservations(db: Session, *, user_id: Any, today: date) -> list[dict[str,
             "reviewed": o.review is not None,
             "producer_id": o.offer.location.producer_id,
             "cancelled_by_business": o.id in by_business,
+            "may_have_paid": bag_may_have_paid(o, o.offer.location.producer),
         }
         for o in rows
     ]
@@ -533,6 +549,11 @@ def business_cancelled_ids(db: Session, offer_ids: set[Any]) -> set[Any]:
     return found
 
 
+# How long a past bag that nobody marked stays on the owner's list: until the
+# summary of its month is closed (a month, and the days to report it).
+UNMARKED_BAG_DAYS = 45
+
+
 def business_orders_today(
     db: Session, *, producer_id: Any, today: date
 ) -> list[dict[str, Any]]:
@@ -544,8 +565,22 @@ def business_orders_today(
     included — a business that sees four codes and three people should be able
     to tell which one cancelled rather than wonder.
 
+    MEH-3180: once an unmarked bag is counted for the commission, a past one
+    nobody marked is listed too, after today and tomorrow, so the business can
+    still say what happened with it.
+
     No buyer identity is returned; see RescueOwnerOrderOut for why.
     """
+    days: Any = RescueOffer.date.between(*reserve_days(today))
+    if pricing.UNMARKED_ORDERS_COUNT:
+        days = or_(
+            days,
+            and_(
+                RescueOrder.status == "reserved",
+                RescueOffer.date < today,
+                RescueOffer.date >= today - timedelta(days=UNMARKED_BAG_DAYS),
+            ),
+        )
     producer = db.get(Producer, producer_id)
     prepay = bool(producer and prepay_link(producer.payment_info))
     rows = (
@@ -557,9 +592,13 @@ def business_orders_today(
         )
         .filter(
             ProducerLocation.producer_id == producer_id,
-            RescueOffer.date.between(*reserve_days(today)),
+            days,
         )
-        .order_by(RescueOffer.date.asc(), RescueOrder.created_at.asc())
+        .order_by(
+            (RescueOffer.date < today).asc(),
+            RescueOffer.date.asc(),
+            RescueOrder.created_at.asc(),
+        )
         .all()
     )
     return [
@@ -579,6 +618,7 @@ def business_orders_today(
             # MEH-3897: the dashboard offers «סמן כשולם» only to a business
             # that asks buyers to pay ahead through its own link.
             "prepay": prepay,
+            "prepay_timing": order_timing(order, producer),
         }
         for order, offer in rows
     ]

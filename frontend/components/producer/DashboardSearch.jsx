@@ -154,7 +154,7 @@ export default function DashboardSearch({ canAsk = false, ordersTab = false }) {
                 className="flex items-center justify-between gap-3 min-h-touch px-4 py-2 text-sm text-text hover:bg-green-50 focus-ring"
               >
                 <span>{item.label}</span>
-                <CaretLeft size={16} aria-hidden="true" className="text-fg-muted shrink-0" />
+                <CaretLeft size={16} aria-hidden="true" className="ltr:rotate-180 text-fg-muted shrink-0" />
               </Link>
             </li>
           ))}

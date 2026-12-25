@@ -38,8 +38,9 @@ import { showToast } from "@/lib/toast";
 import { shareOrCopy } from "@/lib/share-link";
 import { copyOrThrow } from "@/lib/clipboard";
 import TrafficSourcesCard from "@/components/producer/TrafficSourcesCard";
-import AiAppearancesCard from "@/components/producer/AiAppearancesCard";
-import SearchTermsCard from "@/components/producer/SearchTermsCard";
+import AiAppearancesCard, { noAiAppearances } from "@/components/producer/AiAppearancesCard";
+import SearchTermsCard, { noSearchTerms } from "@/components/producer/SearchTermsCard";
+import InsightsNotYet from "@/components/producer/InsightsNotYet";
 import SuggestionsCard from "@/components/producer/SuggestionsCard";
 import AiGapsCard, { shownGapKeys } from "@/components/producer/AiGapsCard";
 import AiVisibilityCard from "@/components/producer/AiVisibilityCard";
@@ -225,16 +226,21 @@ function DeepAnalyticsSection({ analytics, profile }) {
     // MEH-4036: absent on a pre-MEH-4036 payload → no comparison line.
     previous_windows: previous = {},
   } = analytics;
+  /** @type {("agent_appearances" | "search_terms" | "coverage_requests")[]} */
+  const notYet = [];
+  if (noAiAppearances(agent_appearances)) notYet.push("agent_appearances");
+  if (noSearchTerms(search_terms)) notYet.push("search_terms");
+  if (!coverage_requests?.length) notYet.push("coverage_requests");
 
   return (
-    <div className="space-y-8 mb-10">
+    <div className="space-y-8 mb-8">
       {/* Row 1: the period switcher, then one number per windowed card. */}
       <div className="space-y-4">
       <div
         role="group"
         aria-label={tp("label")}
         data-testid="insights-period"
-        className="inline-flex gap-1 rounded-full bg-background-alt p-1"
+        className="inline-flex flex-wrap gap-1 rounded-full bg-background-alt p-1"
       >
         {PERIODS.map((p) => (
           <Pressable
@@ -253,7 +259,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       </div>
       {/* MEH-4467: the four numbers sit in ONE card, hairline-divided
           (gap-px over the border colour), not four separate boxes. */}
-      <div className={METRIC_GROUP + " grid-cols-2 lg:grid-cols-4"} data-testid="insights-metrics">
+      <div className={METRIC_GROUP + " grid-cols-[repeat(auto-fit,minmax(min(100%,max(8.5rem,34%)),1fr))] lg:grid-cols-4"} data-testid="insights-metrics">
         <WindowedMetricCard
           label={t("windowed.profile_views")}
           corner={METRIC_CORNERS[0]}
@@ -324,7 +330,8 @@ function DeepAnalyticsSection({ analytics, profile }) {
           corner="rounded-s-lg"
           icon={Leaf}
           value={follower_count}
-          sub={signedSub(t("simple_cards.followers_sub_template", { count: new_followers_this_week }))}
+          // «+0 השבוע» says nothing (MEH-4467): the line shows only when someone joined.
+          sub={new_followers_this_week > 0 ? signedSub(t("simple_cards.followers_sub_template", { count: new_followers_this_week })) : null}
           // MEH-1101: 0 followers rendered "0 · 0+ השבוע" — a double-zero that
           // reads as failure. Replace with a share invitation; the share text
           // links to the public page when one exists (approved + slug).
@@ -339,7 +346,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
                     type="button"
                     onClick={shareFollowersPage}
                     data-testid="followers-share"
-                    className="text-primary underline underline-offset-2"
+                    className="tap-area text-primary underline underline-offset-2"
                   >
                     {t("simple_cards.followers_zero_share")}
                   </Pressable>
@@ -409,6 +416,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       {/* MEH-2674: the people behind that demand who offered to host a
           pickup point — only those who clicked the confirmation mail. */}
       <PickupHostsCard data={pickup_hosts} />
+      <InsightsNotYet keys={notYet} />
     </div>
   );
 }
@@ -464,43 +472,35 @@ function PickupHostsCard({ data }) {
 /**
  * MEH-1676 — "ביקוש מאזורים חדשים": one row per city whose visitors tapped
  * «לשאול בוואטסאפ» in the last 30 days, most requested first (server
- * order). Three count states (0 / 1 / many) per the 5-state rule; no
- * open/closed state. The scope line follows the
+ * order). Three count states per the 5-state rule: 0 → no card, a line in
+ * InsightsNotYet (MEH-4467); 1 and many → rows. No open/closed state. The scope line follows the
  * Google Business Profile pattern: name the action counted, say what the
  * number does not capture.
  */
 function CoverageRequestsCard({ data }) {
   const t = useTranslations("dashboard.producer.analytics.coverage_requests");
   const rows = Array.isArray(data) ? data : [];
+  if (rows.length === 0) return null;
   return (
     <div
       className="bg-surface border border-border rounded-lg p-5"
       data-testid="coverage-requests-card"
     >
       <h2 className="font-headline-md text-lg font-bold mb-3">{t("title")}</h2>
-      {rows.length === 0 ? (
-        <p className="text-sm text-fg-muted">{t("empty")}</p>
-      ) : (
-        <ul className="space-y-2">
-          {rows.map((row) => (
-            <li
-              key={row.city}
-              className="text-sm text-text"
-              data-testid="coverage-request-row"
-            >
-              {row.count === 1
-                ? t("row_one", { city: row.city })
-                : t("row_many", { count: row.count, city: row.city })}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="space-y-2">
+        {rows.map((row) => (
+          <li key={row.city} className="text-sm text-text" data-testid="coverage-request-row">
+            {row.count === 1 ? t("row_one", { city: row.city }) : t("row_many", { count: row.count, city: row.city })}
+          </li>
+        ))}
+      </ul>
       <p className="text-xs text-fg-muted mt-3">{t("scope")}</p>
     </div>
   );
 }
 
-// Outer corners per cell: 2×2 on a phone, one row from lg.
+// Outer corners per cell: 2×2 on a phone, one row from lg. The grid itself drops
+// to one column when a cell is narrower than 8.5rem (text at 200%, MEH-4467).
 const METRIC_CORNERS = [
   "rounded-ss-lg lg:rounded-es-lg",
   "rounded-se-lg lg:rounded-se-none",
@@ -524,8 +524,14 @@ function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, per
       <p className="flex items-start gap-1.5 text-sm text-fg-muted mb-2">
         <Icon size={18} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
         <span>
-          {label}
-          {tooltip && <InfoTooltip content={tooltip} />}
+          {tooltip ? label.slice(0, label.lastIndexOf(" ") + 1) : label}
+          {/* The ⓘ stays on the line of the last word, never alone on the next one. */}
+          {tooltip && (
+            <span className="whitespace-nowrap">
+              {label.slice(label.lastIndexOf(" ") + 1)}
+              <InfoTooltip content={tooltip} />
+            </span>
+          )}
         </span>
       </p>
       {/* MEH-2570: one full number for the chosen period. Full, not compact
@@ -651,7 +657,7 @@ function ViewsLineChart({ data }) {
             <text
               x={plotLeft - 4}
               y={y + 3}
-              fontSize="9"
+              fontSize="12"
               textAnchor="end"
               className="text-fg-muted"
               fill="currentColor"
@@ -684,7 +690,7 @@ function ViewsLineChart({ data }) {
               <text
                 x={x}
                 y={H + 14}
-                fontSize="10"
+                fontSize="12"
                 textAnchor={anchorFor(i)}
                 className="text-fg-muted"
                 fill="currentColor"

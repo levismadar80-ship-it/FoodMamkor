@@ -94,7 +94,8 @@ export const CORE_NAMESPACES = [
   "share",
   "share_page",
   "sweep_tail",
-  "terms",
+  "terms", // MEH-4815: nothing of it (CORE_SUBTREES); listed so `auth…terms.*` reads stay core
+  "terms_business", // MEH-4815: only sections.pricing (CORE_SUBTREES)
 ];
 
 /**
@@ -120,6 +121,7 @@ export const ROUTE_NAMESPACES = {
     "home", // DiscoveryEntryRow (MEH-3080)
     "map",
     "product_price",
+    "price_unit",
   ],
   "/": [
     "badges",
@@ -183,7 +185,7 @@ export const ROUTE_NAMESPACES = {
     "sweep_tail",
   ],
   // MEH-4088: the recipe page used to inherit the whole business-page set.
-  "[slug]/recipes/[recipe_id]": ["favorites", "group_buys", "handover_choice", "opening_hours", "price_unit", "product_variants", "dish_choice", "recipes", "report", "producer"],
+  "[slug]/recipes/[recipe_id]": ["favorites", "forms", "group_buys", "handover_choice", "opening_hours", "price_unit", "product_variants", "dish_choice", "recipes", "report", "producer"],
   "about": ["about", "about_badges", "badges", "common", "contact", "process", "story", "trust"],
   "about/badges": ["rescue"],
   // MEH-4519: the page imports JOIN_TOOLS_PATH from components/join/JoinBenefits.jsx, which reads `join`.
@@ -276,13 +278,13 @@ export const ROUTE_NAMESPACES = {
     "producer",
     "sweep_tail",
   ],
-  "events/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "product_price", "registration", "report"],
-  "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "product_price", "registration", "report"],
-  "favorites": ["badges", "common", "events", "experiences", "favorites", "group_buys", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail"],
-  "freshness/confirm": ["page_freshness"],
+  "events/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "product_price", "registration", "report", "price_unit"],
+  "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "price_unit", "product_price", "registration", "report"],
+  "favorites": ["badges", "common", "events", "experiences", "favorites", "group_buys", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail", "price_unit"],
+  "freshness/confirm": ["page_freshness", "claim"],
   "holiday-hours/confirm": ["page_freshness", "producer"], // MEH-4568: reuses its «שומרים…»
   "group-buys": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
-  "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp", "producer"],
+  "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp", "producer", "price_unit"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
   "join/check": ["join", "presence_check"],
   // MEH-4619: /join/for/<type>, one page per kind of food business.
@@ -297,7 +299,7 @@ export const ROUTE_NAMESPACES = {
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
   "order/handover": ["common", "map", "order_handover", "order_status"], // MEH-4232
   "order/[id]": ["common", "events", "favorites", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "rescue", "producer", "sweep_tail"],
-  "organizers/[slug]": ["badges", "events", "experiences", "favorites", "gallery", "group_buys", "handover_choice", "opening_hours", "product_price", "producer"],
+  "organizers/[slug]": ["badges", "events", "experiences", "favorites", "gallery", "group_buys", "handover_choice", "opening_hours", "product_price", "producer", "price_unit"],
   "owner-invite": ["auth", "forms", "owner_invite"],
   "producer/[id]": [
     "badges",
@@ -471,8 +473,12 @@ export const CORE_SUBTREES = {
     "detail.sections.products.search_clear", // MEH-4300: BusinessQuickFind in the header
   ],
   // The site layout, and the account menu (lib/nav-registry.js).
-  sweep_tail: ["layout", "event_new.crumb_dashboard"],
-  terms: ["sections.pricing"],
+  // «ביטול» closes the phone's search screen, which opens on every page.
+  sweep_tail: ["layout", "event_new.crumb_dashboard", "event_new.cancel"],
+  // MEH-4815: the pricing clauses (PRICING_COPY_KEYS) moved from terms to the
+  // business terms; the chrome reads nothing else of either.
+  terms: [],
+  terms_business: ["sections.pricing"],
 };
 
 /** @param {any} tree @param {string[]} paths */
@@ -524,6 +530,29 @@ export function routeScopedMessages(messages) {
 }
 
 /**
+ * The business page and its previews show a customer nothing of the owner's
+ * screens: the rescue and group-buys dashboard strings and all of the settings
+ * namespace but the product form (the allergen names, ProductFacts.jsx).
+ * __tests__/RouteMessagesScope.test.jsx fails when a file those routes reach
+ * reads one of these.
+ */
+export const CUSTOMER_PAGE_ROUTES = ["[slug]", "producer/[id]", "v/[token]", "draft-preview/[token]"];
+export const CUSTOMER_PAGE_OMITS = { group_buys: ["dashboard"], rescue: ["dashboard"] };
+export const CUSTOMER_PAGE_KEEPS = { settings: ["products.form"] };
+
+/** @param {string} route @param {Record<string, any>} picked */
+function trimForRoute(route, picked) {
+  if (!CUSTOMER_PAGE_ROUTES.includes(route)) return picked;
+  for (const [ns, keys] of Object.entries(CUSTOMER_PAGE_OMITS)) {
+    if (ns in picked) picked[ns] = Object.fromEntries(Object.entries(picked[ns]).filter(([k]) => !keys.includes(k)));
+  }
+  for (const [ns, paths] of Object.entries(CUSTOMER_PAGE_KEEPS)) {
+    if (ns in picked) picked[ns] = pickSubtrees(picked[ns], paths);
+  }
+  return picked;
+}
+
+/**
  * MEH-4088: the pick for one route's own namespaces (ROUTE_NAMESPACES).
  * An unknown route throws at render, so a typo fails the build, not a page.
  * @param {string} route
@@ -534,7 +563,7 @@ export function routeMessages(route) {
   // MEH-4088: what the page mounts itself stays out of the layout's segment.
   const own = new Set(PAGE_NAMESPACES[route] ?? []);
   const layout = namespaces.filter((ns) => !own.has(ns));
-  return (/** @type {Record<string, any>} */ messages) => pickNamespaces(messages, layout);
+  return (/** @type {Record<string, any>} */ messages) => trimForRoute(route, pickNamespaces(messages, layout));
 }
 
 /**
@@ -572,7 +601,7 @@ export const PAGE_NAMESPACES = {
 export function routePageMessages(route) {
   const namespaces = PAGE_NAMESPACES[route];
   if (!namespaces) throw new Error(`routePageMessages: no PAGE_NAMESPACES entry for "${route}"`);
-  return (/** @type {Record<string, any>} */ messages) => pickNamespaces(messages, namespaces);
+  return (/** @type {Record<string, any>} */ messages) => trimForRoute(route, pickNamespaces(messages, namespaces));
 }
 
 /** What /register/producer adds: the admin form-field labels its form reuses. */
@@ -590,5 +619,6 @@ export function registerProducerMessages(messages) {
 export function clientMessagesFor(route, messages) {
   const parts = route === "/" ? ["/"] : route.split("/").map((_, i, all) => all.slice(0, i + 1).join("/"));
   const extra = parts.flatMap((k) => ROUTE_NAMESPACES[/** @type {keyof typeof ROUTE_NAMESPACES} */ (k)] ?? []);
-  return { ...rootClientMessages(messages), ...pickNamespaces(messages, extra) };
+  const trimmed = trimForRoute(route, pickNamespaces(messages, extra));
+  return { ...rootClientMessages(messages), ...trimmed };
 }

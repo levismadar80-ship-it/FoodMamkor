@@ -196,9 +196,9 @@ function useOpenAddedOrder(lists, setCurrent) {
  * (lib/owner-tool-items.js toolLists).
  * MEH-4461: `handOver` — the staff view: each group buy and bag shows its
  * codes with «נמסר» in place, instead of a link to the owner's screen.
- * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: { today: any[], done: any[] }, handOver?: boolean }} props
+ * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: { today: any[], done: any[] }, handOver?: boolean, searchable?: boolean }} props
  */
-export default function OrdersBoard({ orders, onChanged, payLink = null, tools = NO_TOOLS, handOver = false }) {
+export default function OrdersBoard({ orders, onChanged, payLink = null, tools = NO_TOOLS, handOver = false, searchable = true }) {
   const t = useTranslations("dashboard.producer.orders");
   const lists = groupOrders(orders);
   /** @type {Record<string, any[]>} */
@@ -223,7 +223,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   };
 
   if (orders.length === 0 && tools.today.length + tools.done.length === 0) {
-    return <Empty icon={Basket} circle title={t("title")} description={t("empty")} />;
+    return <Empty icon={Basket} circle title={t("empty_title")} description={t("empty")} />;
   }
   const only = picked && picks[picked].length > 0 ? picked : null;
   const shown = lists[current];
@@ -232,7 +232,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   const shownKind = kinds.includes(/** @type {any} */ (kind)) ? kind : "all";
   return (
     <section className="space-y-3" data-testid="orders-board">
-      <OrderSearchField search={search} />
+      {searchable && <OrderSearchField search={search} />}
       {search.active ? (
         <OrderSearchResults search={search} board={orders} onChanged={onChanged} payLink={payLink} />
       ) : (
@@ -269,7 +269,7 @@ function BoardLists({ counted, picks, only, current, pick, shown, shownTools, ki
           <ListTabs lists={counted} current={current} onPick={pick} />
           <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(current)} className="space-y-3">
             <KindFilter kinds={kinds} value={shownKind} onChange={setKind} />
-            <OrdersBulkSelect key={current} list={current} orders={shown} onChanged={onChanged}>
+            <OrdersBulkSelect key={current} list={current} orders={shown} others={shownTools.length} onChanged={onChanged}>
               {shown.length + shownTools.length === 0 ? (
                 <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-empty-list">{t("empty_list")}</p>
               ) : (

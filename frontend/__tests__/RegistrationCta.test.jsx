@@ -126,6 +126,51 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     expect(api.post.mock.calls[0][1].party_size).toBe(4);
   });
 
+  it.each([
+    [8, 8],
+    [1, 1],
+    [30, 10],
+    [null, 10],
+  ])("max %s participants → the party list ends at %s", (maxParty, last) => {
+    cta({ method: "site_form", maxParty });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    const party = screen.getByLabelText(S.party_size, { exact: false });
+    const values = within(party).getAllByRole("option").map((o) => o.textContent);
+    expect(values).toEqual(Array.from({ length: last }, (_, i) => String(i + 1)));
+  });
+
+  // Skills sweep 24/12, finding 4: several people, one visible total.
+  it.each([
+    [220, "4", "סה״כ: 4 × 220\u00A0₪ = 880\u00A0₪"],
+    [220, "1", null],
+    [null, "4", null],
+    [0, "4", null],
+  ])("price %s for %s people → total line %s", (pricePerPerson, people, line) => {
+    cta({ method: "site_form", pricePerPerson });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    fireEvent.change(screen.getByLabelText(S.party_size, { exact: false }), { target: { value: people } });
+    expect(screen.queryByTestId("registration-total")?.textContent ?? null).toBe(line);
+  });
+
+  it("a full workshop (waitlist) shows no total: nothing is being paid for", () => {
+    cta({ method: "site_form", pricePerPerson: 220, isFull: true });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    fireEvent.change(screen.getByLabelText(S.party_size, { exact: false }), { target: { value: "4" } });
+    expect(screen.queryByTestId("registration-total")).toBeNull();
+  });
+
+  it.each([
+    ["a paid sign-up", { paid: true }, true],
+    ["a free one", { paid: false }, false],
+    ["a paid one that is full (waitlist)", { paid: true, isFull: true }, false],
+    ["a paid workshop with no date yet", { paid: true, interest: true }, false],
+  ])("%s: the cancel terms beside the button = %s", (_name, props, shown) => {
+    cta({ method: "site_form", ...props });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    expect(screen.getByTestId("registration-submit")).toBeInTheDocument(); // control: the form is open
+    expect(Boolean(screen.queryByText(S.cancel_terms))).toBe(shown);
+  });
+
   it("not enough places → the server's «נשארו רק 2 מקומות» in the banner", async () => {
     api.post.mockRejectedValue({ response: { status: 409, data: { detail: { code: "registration_not_enough", message: "נשארו רק 2 מקומות" } } } });
     cta({ method: "site_form" });
@@ -139,7 +184,7 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     api.post.mockReset();
     api.post.mockResolvedValue({ data: { status: "waitlisted" } });
     fireEvent.click(screen.getByTestId("registration-join-waitlist"));
-    await waitFor(() => expect(screen.getByTestId("registration-success").textContent).toBe(S.waitlist_success));
+    await waitFor(() => expect(screen.getByTestId("registration-success").textContent).toBe(S.waitlist_success_title + S.waitlist_success));
     expect(api.post.mock.calls[0][1].waitlist).toBe(true);
   });
 
@@ -153,6 +198,18 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     fireEvent.click(screen.getByTestId("registration-submit"));
     expect(await screen.findByText("ההרשמה נסגרה")).toBeInTheDocument();
     expect(screen.queryByTestId("registration-join-waitlist")).toBeNull();
+  });
+  it("a full waiting list removes the form: there is nothing left to send", async () => {
+    api.post.mockRejectedValue({ response: { status: 409, data: { detail: { code: "waitlist_full", message: "רשימת ההמתנה מלאה" } } } });
+    cta({ method: "site_form" });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    fireEvent.change(document.getElementById("signup-name"), { target: { value: "נועה כהן" } });
+    fireEvent.change(document.getElementById("signup-phone"), { target: { value: "050-1112233" } });
+    fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
+    fireEvent.click(screen.getByTestId("registration-submit"));
+    expect(await screen.findByText("רשימת ההמתנה מלאה")).toBeInTheDocument();
+    expect(screen.queryByTestId("registration-join-waitlist")).toBeNull();
+    expect(screen.queryByTestId("registration-form")).toBeNull();
   });
 });
 
@@ -181,7 +238,7 @@ describe("MEH-3314 — a full on-site form is the waitlist", () => {
     fireEvent.change(document.getElementById("signup-phone"), { target: { value: "050-1112233" } });
     fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
     fireEvent.click(screen.getByTestId("registration-submit"));
-    await waitFor(() => expect(screen.getByTestId("registration-success").textContent).toBe(S.waitlist_success));
+    await waitFor(() => expect(screen.getByTestId("registration-success").textContent).toBe(S.waitlist_success_title + S.waitlist_success));
     expect(api.post).toHaveBeenCalledWith("/experiences/x1/registrations", {
       name: "נועה כהן",
       phone: "050-1112233",
@@ -199,7 +256,7 @@ describe("MEH-3314 — a full on-site form is the waitlist", () => {
     fireEvent.change(document.getElementById("signup-phone"), { target: { value: "050-1112233" } });
     fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
     fireEvent.click(screen.getByTestId("registration-submit"));
-    await waitFor(() => expect(screen.getByTestId("registration-success").textContent).toBe(S.success));
+    await waitFor(() => expect(screen.getByTestId("registration-success").textContent).toBe(S.success_title + S.success));
   });
 });
 
@@ -289,7 +346,7 @@ describe("RegistrationCta — the on-site form", () => {
     openForm();
     fill("  נועה כהן ", "050-1112233", " noa@example.com ");
     send();
-    await waitFor(() => expect(screen.getByTestId("registration-success").textContent).toBe(S.success));
+    await waitFor(() => expect(screen.getByTestId("registration-success").textContent).toBe(S.success_title + S.success));
     expect(api.post).toHaveBeenCalledWith("/experiences/x1/registrations", {
       name: "נועה כהן",
       phone: "050-1112233",
@@ -396,16 +453,16 @@ describe("MEH-3043 — open and close", () => {
     const last = screen.getByTestId("registration-question");
     last.focus();
     fireEvent.keyDown(document, { key: "Tab" });
-    expect(document.activeElement).toBe(close);
+    expect(close).toHaveFocus();
     fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
-    expect(document.activeElement).toBe(last);
+    expect(last).toHaveFocus();
     document.body.focus();
     document.activeElement.blur();
     fireEvent.keyDown(document, { key: "Tab" });
     expect(sheet.contains(document.activeElement)).toBe(true);
   });
 
-  it("phone: a sign-up inside the sheet confirms there, and the card keeps it after closing", async () => {
+  it("phone: a sign-up closes the sheet, and the card carries the confirmation", async () => {
     phoneWidth();
     api.post.mockResolvedValueOnce({ data: {} });
     cta({ method: "site_form", phone: null });
@@ -415,8 +472,8 @@ describe("MEH-3043 — open and close", () => {
     fireEvent.change(document.getElementById("signup-email"), { target: { value: "a@example.com" } });
     fireEvent.click(screen.getByTestId("registration-submit"));
     const ok = await screen.findByTestId("registration-success");
-    expect(screen.getByTestId("registration-sheet").contains(ok)).toBe(true);
-    fireEvent.click(screen.getByTestId("registration-sheet-close"));
+    expect(screen.queryByTestId("registration-sheet")).toBeNull();
+    expect(ok).toHaveFocus();
     expect(screen.getAllByTestId("registration-success")).toHaveLength(1);
     expect(screen.queryByTestId("registration-open")).toBeNull();
   });

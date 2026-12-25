@@ -22,16 +22,26 @@ vi.mock("@/lib/clipboard", () => clip);
 const shareMock = vi.hoisted(() => ({ shareFile: vi.fn(() => Promise.resolve("shared")) }));
 vi.mock("@/lib/share-link", async (orig) => ({ ...(await orig()), shareFile: shareMock.shareFile }));
 vi.mock("@/lib/holidays", () => ({ getUpcomingHoliday: () => null }));
-vi.mock("@/components/producer/feed-post-draw", () => ({ drawPost: () => Promise.resolve(true) }));
+const draw = vi.hoisted(() => ({ drawPost: vi.fn(() => Promise.resolve(true)) }));
+vi.mock("@/components/producer/feed-post-draw", () => draw);
 
 // Keys resolve to their path + values, so the assertion names the key.
-vi.mock("next-intl", () => ({
-  useTranslations: (ns) => {
-    const t = (k, v) => `${ns ? `${ns}.${k}` : k}${v ? JSON.stringify(v) : ""}`;
-    t.rich = (k) => (ns ? `${ns}.${k}` : k);
-    return t;
-  },
-}));
+// One function per namespace, as next-intl gives: with a new `t` on every render
+// FeedPostCanvas redraws without end, its share button goes off and on, and a
+// click that lands while it is off is lost (PR 7627, 24/12).
+vi.mock("next-intl", () => {
+  const made = new Map();
+  return {
+    useTranslations: (ns) => {
+      if (!made.has(ns)) {
+        const t = (k, v) => `${ns ? `${ns}.${k}` : k}${v ? JSON.stringify(v) : ""}`;
+        t.rich = (k) => (ns ? `${ns}.${k}` : k);
+        made.set(ns, t);
+      }
+      return made.get(ns);
+    },
+  };
+});
 
 beforeAll(() => {
   const ctxStub = new Proxy({}, { get: (_, p) => (p === "measureText" ? () => ({ width: 0 }) : p === "createLinearGradient" ? () => ({ addColorStop: () => {} }) : () => {}) });
@@ -54,8 +64,10 @@ describe("ready captions tag Mehamakor's Instagram", () => {
 
   it("owner story caption ends with the tag line", () => {
     render(<StoryCardCanvas producer={producer} mode="owner" />);
-    const endsWithTag = (content) => content.trim().endsWith(TAG);
-    expect(screen.getByText(endsWithTag)).toBeInTheDocument();
+    const caption = screen.getByTestId("story-card-caption");
+    expect(caption.textContent.trim().endsWith(TAG)).toBe(true);
+    // MEH-4467: the preview showed «mehamakor@», the @ on the far side.
+    expect(caption.querySelector("bdi[dir=ltr]").textContent).toBe(INSTAGRAM_HANDLE);
   });
 
   it("admin story caption does not tag Mehamakor (it is our own post)", () => {
@@ -77,7 +89,10 @@ describe("ready captions tag Mehamakor's Instagram", () => {
   });
 
   it("feed post: the copied text and the share-sheet text end with the tag, after the link", async () => {
-    apiMock.get.mockResolvedValue({ data: [{ id: "a", name: "לחם", price_min: 28, price_max: 28 }] });
+    // A site with no ordering: only her product list answers.
+    apiMock.get.mockImplementation((url) => url === "/producers/me/products"
+      ? Promise.resolve({ data: [{ id: "a", name: "לחם", price_min: 28, price_max: 28 }] })
+      : Promise.reject(Object.assign(new Error("404"), { response: { status: 404 } })));
     render(<FeedPostCanvas producer={producer} />);
     const shareBtn = await screen.findByTestId("feed-post-share");
     await waitFor(() => expect(shareBtn).not.toBeDisabled());
@@ -85,6 +100,8 @@ describe("ready captions tag Mehamakor's Instagram", () => {
     await waitFor(() => expect(clip.copyText).toHaveBeenCalled());
     const copied = clip.copyText.mock.calls.at(-1)[0];
     expect(copied.endsWith(TAG)).toBe(true);
+    // Control: the picture is at rest, so the share button is not going off and on.
+    expect(draw.drawPost, "the post was redrawn with nothing changed").toHaveBeenCalledTimes(1);
     fireEvent.click(shareBtn);
     await waitFor(() => expect(shareMock.shareFile).toHaveBeenCalled());
     const sent = shareMock.shareFile.mock.calls.at(-1)[0];

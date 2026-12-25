@@ -63,7 +63,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
-  Basket: () => null,
+  Basket: () => null, ShoppingBagOpen: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,

@@ -182,7 +182,9 @@ for (const locale of ["he", "en"] as const) {
 // prefetch={false} on purpose (MEH-2850, +137 KB per page otherwise), so a
 // no-loader assertion would test a prefetch that is switched off. What this
 // pins instead is the split itself: the link leaves the opportunities group
-// and lands in the events group, whose tab row shows events tabs only.
+// and lands in the events group. MEH-4821: a tab of the other group shows when
+// that group has something to show, since the phone's bar has one tab for both;
+// so what is pinned here is the page and its one selected tab, not the row's length.
 const EVENTS_GROUP = /\/(events|experiences)$/;
 for (const locale of ["he", "en"] as const) {
   const prefix = locale === "en" ? "/en" : "";
@@ -194,7 +196,6 @@ for (const locale of ["he", "en"] as const) {
     // readiness signal here. The hub's H1 is server-rendered with the page;
     // once it shows, a 0 below is not 0 merely because nothing rendered yet.
     await expect(liveH1(page)).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('[data-tab-value="events"], [data-tab-value="experiences"]')).toHaveCount(0);
     const link = page
       // Header on desktop, the pill on mobile (the header copy is hidden
       // there); the first visible link into the events group either way.
@@ -210,7 +211,7 @@ for (const locale of ["he", "en"] as const) {
     // The events hub also carries its list/calendar view switch (its own
     // tablist, `toolbar` in ListingHubTabs), so count the group tabs only.
     await expect(hub.locator('[role="tab"][aria-selected="true"]:is([data-tab-value="events"], [data-tab-value="experiences"])')).toHaveCount(1);
-    await expect(hub.locator('[data-tab-value="groupBuys"], [data-tab-value="rescue"]')).toHaveCount(0);
+    await expect(hub.locator('[data-tab-value="groupBuys"][aria-selected="true"], [data-tab-value="rescue"][aria-selected="true"]')).toHaveCount(0);
     await expect(liveH1(page)).toBeVisible();
   });
 }

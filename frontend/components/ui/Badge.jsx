@@ -38,11 +38,12 @@ const VARIANT_CLASSES = {
   accent: "bg-accent text-white",
   secondary: "bg-primary text-background", // KNOWN DEBT #1 — collapses to primary.
   muted: "bg-surface-card text-green-700 border border-border",
+  danger: "bg-danger-100 text-danger-800 border border-danger-200", // MEH-4467: something stopped working.
 };
 
 const SIZE_CLASSES = {
-  md: "text-xs px-2.5 py-0.5", // BadgeRow.jsx:80 shipped size.
-  sm: "text-2xs px-1.5 py-0.5",
+  md: "text-compact px-2.5 py-0.5", // BadgeRow.jsx:80 shipped size.
+  sm: "text-compact px-1.5 py-0.5",
 };
 
 /** @param {{ variant?: string, size?: string, tooltip?: import("react").ReactNode, className?: string, children?: import("react").ReactNode }} props */

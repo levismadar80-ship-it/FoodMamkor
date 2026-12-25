@@ -78,6 +78,7 @@ def proves(db: Session, cookie: str | None, phone: str) -> bool:
     row = db.get(ProductOrderPhoneCode, proof_id)
     if (
         row is None
+        # guard-ok: both sides are the stored notation
         or str(row.phone) != phone
         or row.used_at is None
         or row.used_at <= utc_now() - REMEMBER_FOR

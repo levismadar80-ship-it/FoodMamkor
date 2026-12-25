@@ -28,7 +28,6 @@ import { useTranslations, useLocale } from "next-intl";
 import { useHydrated } from "@/lib/use-client-store";
 import LogoLockup from "@/components/brand/LogoLockup";
 import SeedMark from "@/components/brand/SeedMark";
-import { Sparkle } from "@phosphor-icons/react";
 import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySearchBar";
 import { requestDiscoveryLocation, useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { SEARCH_SCOPES } from "@/lib/offer-search";
@@ -38,7 +37,11 @@ import "@/lib/use-back-closes"; // its popstate listener has to be added before 
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
+import HeaderAccountButton from "@/components/HeaderAccountButton";
+import AssistantButton from "@/components/AssistantButton";
+import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
+import { hasBottomNav, isAdminRoute, isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
@@ -87,6 +90,20 @@ function orderedForSurface(surface, state, order) {
     itemsForSurface(surface, state).map((entry) => [entry.item.id, entry]),
   );
   return order.map((id) => byId.get(id)).filter(Boolean);
+}
+
+const isWorkArea = (pathname) => isAdminRoute(pathname) || isOwnerDashboardRoute(pathname);
+
+/** On a phone the cart is here only where there is no bottom bar and the
+ *  screen is a shopper's (MEH-4821). */
+const cartLinkClass = (pathname) => (hasBottomNav(pathname) || isWorkArea(pathname) ? "max-md:hidden" : "");
+
+/** The phone's account button in the owner dashboard and the admin (MEH-4821). */
+function WorkAreaAccount({ user, authLoading, logout }) {
+  if (user) return <HeaderAccountButton user={user} logout={logout} />;
+  if (!authLoading) return null;
+  // Its place while /auth/me answers, so the search beside it does not shrink.
+  return <span aria-hidden="true" data-testid="header-account-slot" className="size-touch shrink-0 md:hidden" />;
 }
 
 /**
@@ -227,18 +244,14 @@ export default function Header() {
   // change to one cannot leak into the other.
   const desktopSearchLabel = committedSearch || searchLabel || t("home.search.sr_label");
   const mobileSearchName = searchActionLabel.includes(visibleSearchLabel) ? searchActionLabel : `${visibleSearchLabel} · ${searchActionLabel}`;
-  const assistantButton = mobileToolbar?.askBusiness ? (
-    <Pressable type="button" aria-haspopup="dialog" aria-label={t("chat.business.find_ask")}
-      title={t("chat.business.find_ask")}
-      onClick={(event) => { event.currentTarget.focus(); mobileToolbar.askBusiness?.(); }}
-      className="grid size-touch shrink-0 place-items-center rounded-full border border-border bg-surface text-primary focus-ring"
-      data-testid="header-business-assistant">
-      <Sparkle size={20} aria-hidden="true" />
-    </Pressable>
-  ) : null;
   // A hub's city narrows its offers, not the separate global business search.
   const mobileSearchScope = fromHome || pathname === "/map" || pathname === "/producers" ? mobileToolbar?.scopeLabel : undefined;
   const intent = useIntentPrefetch(); // MEH-3628
+  const inWorkArea = isWorkArea(pathname);
+  // MEH-4821: beside the search on every phone page (HomeHero draws home's).
+  // From md up only a business page has it; elsewhere the corner button is on.
+  const askBusiness = mobileToolbar?.askBusiness;
+  const showAssistant = askBusiness || (!inWorkArea && !fromHome);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef(null);
   const headerRef = useRef(null);
@@ -331,9 +344,9 @@ export default function Header() {
   };
   // Fetch the sheet's chunk once the browser is idle, so the first tap opens
   // it in the same task and iOS raises the keyboard on the focused field
-  // (focus() outside the tap's task does not open it).
+  // (focus() outside the tap's task does not open it). No network then: a tap once online asks again.
   useEffect(() => {
-    const load = () => void import("@/components/HeaderSearchSheet");
+    const load = () => void optionalChunk(() => import("@/components/HeaderSearchSheet"), "HeaderSearchSheet preload")();
     if (typeof window.requestIdleCallback === "function") {
       const id = window.requestIdleCallback(load, { timeout: 4000 });
       return () => window.cancelIdleCallback(id);
@@ -614,13 +627,18 @@ export default function Header() {
                 onSearch={(target) => openSearch(target)}
                 toolbar={mobileToolbar} reserveFilter={reserveFilter} />
             )}
-            {/* One assistant button at every width (it was rendered twice, one
-                per breakpoint). Before the cart, so the cart keeps its place on
-                a business page too. */}
-            {assistantButton}
-            {/* The cart closes the row on a phone on every page (Sapir 22/12, as
-                decided 14/12); on desktop the account follows it. */}
-            <HeaderCartLink />
+            {/* Before the cart, so the cart keeps its place on a business page. */}
+            {showAssistant && <AssistantButton askBusiness={askBusiness} className={askBusiness ? "" : "md:hidden"} />}
+            {/* On a phone the owner's dashboard puts its «עוזרת» here, in the same
+                place and shape (OwnerAssistant portals it in). */}
+            <span id="header-owner-tools" className="contents" />
+            {/* On a phone the bottom bar has the cart (MEH-4821); the header
+                keeps it where there is no bar, such as a business page. The
+                owner dashboard and the admin have no bar either, but there the
+                phone shows the account, not a shopper's cart. On desktop the
+                cart is always here and the account follows it. */}
+            <HeaderCartLink className={cartLinkClass(pathname)} />
+            {inWorkArea && <WorkAreaAccount user={user} authLoading={authLoading} logout={logout} />}
             {user ? (
               <UserMenu
                 user={user}
@@ -664,6 +682,9 @@ export default function Header() {
         scopedSearch={mobileToolbar?.scopedSearch}
         scopeSearchLabel={offerSearchKey ? searchLabel : undefined}
         onSearch={mobileToolbar?.onSearch ? (query) => { mobileToolbar.onSearch?.(query); setSearchOpen(false); } : undefined}
+        // The row sits in the search of the whole site, so it opens the chat
+        // about the whole site, on a business page too.
+        onAskAssistant={inWorkArea ? undefined : openSiteChat}
         onClose={() => setSearchOpen(false)} />
     )}
     </>
@@ -671,8 +692,8 @@ export default function Header() {
 }
 
 /**
- * The guest's one account entry, «כניסה» (MEH-643 / MEH-732; since 13/12 the
- * filled pill, and the header's only guest button). Hidden on /login (gated at
+ * The guest's one account entry, «כניסה» (MEH-643 / MEH-732; since 13/12 an
+ * outlined pill, and the header's only guest button). Hidden on /login (gated at
  * the call site via isLoginPage). Desktop only: on a phone the AccountSheet
  * owns the account entries.
  */
@@ -686,11 +707,12 @@ function LoginAccount({ label, href = "/login" }) {
       // than only the one that happens to be present.
       data-testid="header-login-link"
       // 13/12 (Sapir's staging review, «למה הכניסה וההרשמה הם כפתורים
-      // שונים?»): one guest button, «כניסה», the bar's one filled pill.
+      // שונים?»): one guest button, «כניסה», one pill.
       // /login offers «הרשמה» to a new visitor, as Airbnb, Wolt and
       // Booking do with one «Log in or sign up» entry. Replaces MEH-1964's
       // separate «הרשמה» pill (MEH-3080 had made it the filled one).
-      className={buttonLook("primary", "md").replace("inline-flex", "hidden md:inline-flex")}
+      // MEH-4821: outlined, so the search button is the bar's one filled shape.
+      className={buttonLook("outlined", "md").replace("inline-flex", "hidden md:inline-flex")}
     >
       {label}
     </Link>

@@ -76,6 +76,12 @@ export default function DiscoverySearchBar({
   const cityLabel = useCityLabel();
   const offeredName = offered ? cityLabel(offered) : null;
   const place = locationLabel || empty;
+  // «Choose a town» needs two lines under 360px, so the narrowest phones read
+  // «Town». Hebrew is short in both.
+  const short = t("home.location.choose_locality_short");
+  const shownPlace = locationLabel || short === empty ? place : (
+    <><span className="min-[360px]:hidden">{short}</span><span className="max-[359px]:hidden">{empty}</span></>
+  );
   const placeName = place === locationAriaName ? place : `${locationAriaName} · ${place}`;
   return (
     <div className={`flex min-w-0 items-center ${wide ? "h-12" : "h-11"} rounded-full border border-border bg-surface ${className}`}
@@ -88,10 +94,10 @@ export default function DiscoverySearchBar({
             if (offered) savedCity?.onPick(offered);
             else onLocation();
           }}
-          className={`focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw,calc(100%-104px))] shrink-0 items-center gap-1 border-e border-border font-semibold text-primary ${wide ? "ps-4 pe-3 text-sm" : "ps-2 pe-1.5 text-xs"}`}>
+          className={`focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw,calc(100%-104px))] shrink-0 items-center gap-1 border-e border-border font-semibold text-primary ${wide ? "ps-4 pe-3 text-sm" : "ps-2 pe-1.5 text-compact"}`}>
           <MapPin size={16} aria-hidden="true" className="shrink-0" />
           {/* A long city left «חיפוש» beside it one letter on a phone. */}
-          <SavedCityPlace place={place} offered={offeredName} pending={pending} twoLines maxWidth={wide ? "max-w-full" : "max-w-[min(4.5rem,19vw)]"} />
+          <SavedCityPlace place={shownPlace} offered={offeredName} pending={pending} twoLines maxWidth={wide ? "100%" : "min(4.5rem, 19vw)"} />
         </Pressable>
       )}
       <Pressable

@@ -28,10 +28,6 @@ from app.services.job_heartbeat import (
     WATCHDOG_INTERVAL_MINUTES,
     WEEKLY_OWNER_SUMMARY_CRON,
     WEEKLY_OWNER_SUMMARY_TZ,
-    REGISTRATION_REMINDER_CRON,
-    REGISTRATION_REMINDER_TZ,
-    GROUP_BUY_PICKUP_REMINDER_CRON,
-    GROUP_BUY_PICKUP_REMINDER_TZ,
     OWNER_TOMORROW_CRON,
     OWNER_TOMORROW_TZ,
     RESCUE_EVENING_REMINDER_CRON,
@@ -478,31 +474,7 @@ def _run_admin_pending_reminder_job() -> None:
         db.close()
 
 
-# MEH-3155: Sentry Crons heartbeat — a missed evening raises an issue.
-@heartbeat(
-    "registration-reminder-daily",
-    cron_monitor_config(REGISTRATION_REMINDER_CRON, timezone=REGISTRATION_REMINDER_TZ),
-)
-def _run_registration_reminder_job() -> None:
-    """MEH-3312: the evening-before reminder to on-site registrants. Fresh
-    session per run; any exception is swallowed so the scheduler thread
-    never dies."""
-    from app.database import SessionLocal
-    from app.services.registration_reminders import send_registration_reminders
-
-    db = SessionLocal()
-    try:
-        sent = send_registration_reminders(db)
-        log.info("[REG-REMINDER] daily run complete sent=%s", sent)
-    except Exception as exc:
-        db.rollback()
-        capture_background_exception(exc, task="registration_reminder")
-        log.error("[REG-REMINDER] daily run crashed", exc_info=True)
-    finally:
-        db.close()
-
-
-# MEH-3413: monthly «הגיע הזמן» email (terms §11 enforcement audit).
+# MEH-3413: monthly «הגיע הזמן» email (business terms §4 enforcement audit).
 @heartbeat(
     "billing-start-signal-monthly", cron_monitor_config(BILLING_START_SIGNAL_CRON)
 )
@@ -642,7 +614,7 @@ def _run_semantic_refresh_job() -> None:
 @heartbeat("group-buy-expiry-daily", cron_monitor_config(GROUP_BUY_EXPIRY_CRON))
 def _run_group_buy_expiry_job() -> None:
     """MEH-3287: close open group buys whose deadline passed below their minimum, and
-    mail the participants; MEH-4416: freeze the final price of funded groups with price
+    mail the participants and the business; MEH-4416: freeze the final price of funded groups with price
     tiers, and mail it; MEH-4406: end «בחירת העורכות» marks older than a year. Same shape:
     fresh session, own Sentry tag, exception swallowed so the scheduler thread
     never dies. A crashed run costs nothing: the next one selects the same
@@ -672,32 +644,6 @@ def _run_group_buy_expiry_job() -> None:
         db.close()
 
 
-# MEH-3610: the evening reminder before a group buy's pickup.
-@heartbeat(
-    "group-buy-pickup-reminder-daily",
-    cron_monitor_config(
-        GROUP_BUY_PICKUP_REMINDER_CRON, timezone=GROUP_BUY_PICKUP_REMINDER_TZ
-    ),
-)
-def _run_group_buy_pickup_reminder_job() -> None:
-    """MEH-3610: mail each participant of a funded group before its pickup.
-    Fresh session per run; any exception is swallowed so the scheduler thread
-    never dies. The stamp makes a rerun send nothing twice."""
-    from app.database import SessionLocal
-    from app.services.group_buy_pickup_reminder import send_pickup_reminders
-
-    db = SessionLocal()
-    try:
-        count = send_pickup_reminders(db)
-        log.info("[GROUP-BUY-PICKUP] daily run complete reminded=%s", count)
-    except Exception as exc:
-        db.rollback()
-        capture_background_exception(exc, task="group_buy_pickup_reminder")
-        log.error("[GROUP-BUY-PICKUP] daily run crashed", exc_info=True)
-    finally:
-        db.close()
-
-
 # MEH-3962: «מחר אצלכם», the evening-before email to each business with orders.
 @heartbeat(
     "owner-orders-tomorrow",
@@ -705,7 +651,7 @@ def _run_group_buy_pickup_reminder_job() -> None:
 )
 def _run_owner_tomorrow_job() -> None:
     """Fresh session per run; any exception is swallowed so the scheduler
-    thread never dies. The service sends only at the weekday's hour, once."""
+    thread never dies. The service sends only at the day's hour, once."""
     from app.database import SessionLocal
     from app.services.owner_tomorrow_email import send_tomorrow_emails
 
@@ -1112,20 +1058,6 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         coalesce=True,
         misfire_grace_time=3 * 3600,
     )
-    # MEH-3312: evening-before reminder, 17:00 Israel (the zone travels with
-    # the schedule, so DST moves the UTC fire time). coalesce + a 3h grace: a
-    # deploy over 17:00 sends it a little late rather than skipping the day.
-    followup_scheduler.add_job(
-        _run_registration_reminder_job,
-        CronTrigger.from_crontab(
-            REGISTRATION_REMINDER_CRON, timezone=REGISTRATION_REMINDER_TZ
-        ),
-        id="meh_3312_registration_reminder_daily",
-        replace_existing=True,
-        max_instances=1,
-        coalesce=True,
-        misfire_grace_time=3 * 3600,
-    )
     # MEH-3413: billing-start signal, mornings of the 1st–3rd (see the cron's
     # comment); the service sends at most once per month per process.
     followup_scheduler.add_job(
@@ -1216,18 +1148,6 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         max_instances=1,
         coalesce=True,
         misfire_grace_time=6 * 3600,
-    )
-    # MEH-3610: the group-buy pickup reminder, 17:00 Israel like MEH-3312's.
-    followup_scheduler.add_job(
-        _run_group_buy_pickup_reminder_job,
-        CronTrigger.from_crontab(
-            GROUP_BUY_PICKUP_REMINDER_CRON, timezone=GROUP_BUY_PICKUP_REMINDER_TZ
-        ),
-        id="meh_3610_group_buy_pickup_reminder_daily",
-        replace_existing=True,
-        max_instances=1,
-        coalesce=True,
-        misfire_grace_time=3 * 3600,
     )
     # MEH-3962: «מחר אצלכם». A late fire past its hour sends nothing (the
     # service checks the hour), so the grace is under an hour.
@@ -1320,26 +1240,32 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     from app.services import product_order_repeat_job
 
     product_order_repeat_job.register_order_repeats(followup_scheduler)
-    # MEH-4210: holiday email campaigns, hourly 10-19 Israel. Sends only what
-    # an admin approved; with none approved the run is a no-op.
+    # MEH-4210: holiday campaigns, hourly 10-19 Israel; only what an admin approved.
     # MEH-4406: licence and kashrut expiry email, 09:00 Israel daily.
     # Refs MEH-4069: one reminder email about a cart left at a business,
     # hourly 09-20 Israel, only to buyers who asked for it.
     # MEH-4189: daily Cloudinary credits check, email at 75%, production only.
-    # (One import for the four, to stay under ruff's 50-statement cap.)
+    # MEH-3312, MEH-3610: the evening before an event and a group-buy pickup.
+    # (One import for them all, to stay under ruff's 50-statement cap.)
     from app.services import (
+        billing_month,
         billing_notice,
         cart_reminder_job,
         cloudinary_usage_alert,
         document_expiry_email,
+        group_buy_pickup_reminder,
         holiday_campaigns_job,
+        registration_reminders,
     )
 
     for register in (
         holiday_campaigns_job.register_holiday_campaigns,
         document_expiry_email.register_document_expiry,
         billing_notice.register_billing_notice,
+        billing_month.register_billing_month,
         cart_reminder_job.register_cart_reminders,
+        registration_reminders.register_registration_reminders,
+        group_buy_pickup_reminder.register_pickup_reminders,
     ):
         register(followup_scheduler)
     cloudinary_usage_alert.register_cloudinary_usage_check(followup_scheduler)

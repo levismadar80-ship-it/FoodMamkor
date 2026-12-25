@@ -10,9 +10,9 @@ import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 describe("DiscoveryFilterButton slot", () => {
   it("holds a slot only until the page registers", () => {
     const { container, rerender } = render(<DiscoveryFilterButton toolbar={null} reserve />);
-    expect(container.querySelector("[data-filter-slot-pending]")).not.toBeNull();
+    expect(container.innerHTML).toContain("data-filter-slot-pending");
     rerender(<DiscoveryFilterButton toolbar={{ route: "/experiences" }} reserve />);
-    expect(container.querySelector("[data-filter-slot-pending]")).toBeNull();
+    expect(container.innerHTML).not.toContain("data-filter-slot-pending");
     expect(screen.queryByRole("button")).toBeNull();
   });
 

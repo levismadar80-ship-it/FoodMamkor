@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useState } from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
+import { confirmAsked } from "./helpers/ask-first";
 
 // MEH-1421 (MEH-1388 chunk 4a): owner location CRUD editor. Verifies the
 // Rule-19 safeParse gate (an out-of-bounds coord toasts + never POSTs) and the
@@ -168,7 +169,8 @@ describe("LocationsEditor (MEH-1421)", () => {
 
   it("POSTs a valid location and reloads the list", async () => {
     await openAddForm();
-    // Default form (kind=branch, blank optional fields) is valid.
+    // A name is enough: the town and the address may stay empty.
+    fireEvent.change(screen.getByLabelText("settings.locations.form.label_label"), { target: { value: "הסניף בצפון" } });
     fireEvent.click(screen.getByTestId("location-save"));
 
     await waitFor(() =>
@@ -181,6 +183,15 @@ describe("LocationsEditor (MEH-1421)", () => {
     // the locations endpoint alone: CitySearch's GET /cities is a third call
     // that has nothing to do with what this assertion is about.
     await waitFor(() => expect(locationGets()).toBe(2));
+    // The form is gone, so a toast is what says it was saved.
+    expect(toastMock.success).toHaveBeenCalledWith("dashboard.producer.location.saved");
+  });
+
+  it("a location with nothing written in it is not sent (it went up as «סניף» alone)", async () => {
+    await openAddForm();
+    fireEvent.click(screen.getByTestId("location-save"));
+    expect(await screen.findByTestId("location-form-error")).toHaveTextContent("validation.city_required");
+    expect(apiMock.post).not.toHaveBeenCalled();
   });
 });
 
@@ -196,6 +207,7 @@ describe("live count for the accordion summary (MEH-2937)", () => {
     fireEvent.click(screen.getByText("settings.locations.empty_cta"));
     await waitFor(() => screen.getByTestId("location-form"));
     apiMock.state.locations = [{ id: 1, kind: "branch", is_primary: true }, { id: 2, kind: "branch", is_primary: false }];
+    fireEvent.change(screen.getByLabelText("settings.locations.form.label_label"), { target: { value: "הסניף בצפון" } });
     fireEvent.click(screen.getByTestId("location-save"));
     await waitFor(() => expect(lastCount()).toBe(2));
   });
@@ -487,6 +499,7 @@ describe("save errors render in the form, not in the bottom strip (MEH-1940)", (
     await waitFor(() => screen.getByLabelText("settings.locations.delete_aria"));
     apiMock.delete.mockRejectedValueOnce({ response: { status: 500, data: {} } });
     fireEvent.click(screen.getByLabelText("settings.locations.delete_aria"));
+    confirmAsked(apiMock.delete);
 
     await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
     expect(screen.queryByTestId("location-form-error")).toBeNull();
@@ -604,7 +617,7 @@ describe("primary-location errors render from code (MEH-1943)", () => {
     return waitFor(() => screen.getByTestId("location-form-error"));
   }
 
-  for (const code of ["one_primary_required", "primary_must_be_branch", "last_market_stand"]) {
+  for (const code of ["one_primary_required", "primary_must_be_branch", "last_market_stand", "location_has_reserved_bags"]) {
     it(`${code} → settings.locations.errors.${code}`, async () => {
       const box = await submitAndFail({
         response: { status: 422, data: { detail: { code, message: "SERVER-SENTENCE", params: {} } } },
@@ -647,6 +660,7 @@ describe("pickup schedule (MEH-3512)", () => {
   it("a branch shows no pickup block and sends the fields empty", async () => {
     await openAddForm();
     expect(screen.queryByTestId("pickup-schedule")).toBeNull();
+    fireEvent.change(screen.getByLabelText("settings.locations.form.label_label"), { target: { value: "הסניף בצפון" } });
     fireEvent.click(screen.getByTestId("location-save"));
     await waitFor(() =>
       expect(apiMock.post).toHaveBeenCalledWith(

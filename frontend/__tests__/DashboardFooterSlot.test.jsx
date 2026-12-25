@@ -109,8 +109,27 @@ describe("FooterSlot routing (MEH-1954)", () => {
     const links = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(links).toContain("/accessibility");
     expect(links).toContain("/terms");
+    // MEH-4815: a business's own terms sit one tap from the dashboard.
+    expect(links).toContain("/terms/business");
     expect(links).toContain("/privacy");
     expect(links).toContain("/contact");
     expect(links).not.toContain("/about#contact");
+  });
+});
+
+describe("FooterSlot on one-task pages (MEH-4467)", () => {
+  it("renders the slim footer with the language switch and the site-footer reserve", () => {
+    mockPathname = "/login";
+    render(<FooterSlot />);
+    const footer = screen.getByTestId("dashboard-footer");
+    expect(footer).toHaveAttribute("data-site-footer");
+    expect(screen.getByTestId("language-toggle")).toBeInTheDocument();
+  });
+
+  it("keeps the dashboard footer without either", () => {
+    mockPathname = "/producer/dashboard";
+    render(<FooterSlot />);
+    expect(screen.getByTestId("dashboard-footer")).not.toHaveAttribute("data-site-footer");
+    expect(screen.queryByTestId("language-toggle")).not.toBeInTheDocument();
   });
 });

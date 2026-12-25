@@ -46,7 +46,7 @@ const biz = (i) => ({ id: `b${i}`, name: `עסק ${i}`, slug: `biz-${i}`, logo_u
 const ok = (rows) => ({ ok: true, json: async () => rows });
 
 async function renderType(type) {
-  render(await JoinTypePage({ params: Promise.resolve({ locale: "he", type }) }));
+  return render(await JoinTypePage({ params: Promise.resolve({ locale: "he", type }) }));
 }
 
 beforeEach(() => {
@@ -69,7 +69,7 @@ describe("join types config", () => {
   });
 
   it("has every string of every type in Hebrew and English", () => {
-    const keys = ["nav_label", "h1", "intro", "list_heading",
+    const keys = ["nav_label", "h1", "intro", "list_heading", "screen_alt",
       ...JOIN_TYPE_POINTS.flatMap((p) => [`${p}_title`, `${p}_body`]),
       ...JOIN_TYPE_FAQ.flatMap((q) => [`${q}_q`, `${q}_a`])];
     const missing = [];
@@ -107,6 +107,22 @@ describe("/join/for/<type> page", () => {
     await renderType("farm");
     expect(screen.getAllByTestId("join-type-businesses-item")).toHaveLength(3);
     expect(fetchMock.mock.calls[0][0]).toContain("category=13&category=14");
+  });
+
+  // The logo row is the only place a listed business stands on these pages:
+  // its photo needs a written yes first (24/12/2026).
+  it("shows a marked sample beside the title and no listed business's photo", async () => {
+    fetchMock.mockResolvedValue(ok([1, 2, 3].map((i) => ({ ...biz(i), images: [`https://res.cloudinary.com/x/image/upload/p${i}.jpg`] }))));
+    const { container } = await renderType("farm");
+    expect(screen.getByTestId("join-type-picture").textContent).toContain("join.features.sample_label");
+    expect(container.innerHTML).not.toMatch(/upload\/[^"]*p1\.jpg/);
+    expect(screen.getAllByTestId("join-type-businesses-item")).toHaveLength(3);
+  });
+
+  it("says the prep list on the cooked-to-order page is the owner's screen", async () => {
+    fetchMock.mockResolvedValue(ok([]));
+    await renderType("cooked-to-order");
+    expect(screen.getByText("join_types.cooked.screen_note")).toBeTruthy();
   });
 
   it("hides the list with two businesses, and when the API is down", async () => {

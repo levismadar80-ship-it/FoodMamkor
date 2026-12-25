@@ -22,9 +22,10 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>,
 }));
 const fixture = { status: "approved", user: { id: "u1", role: "producer", email_verified: false } };
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: fixture.user, loading: false }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: fixture.user, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 vi.mock("@/lib/api", () => ({
   default: {
     get: vi.fn((url) => {
@@ -76,4 +77,20 @@ describe("group-buys form — verified-email notice up front (MEH-2918)", () => 
     expect(screen.queryByText(OPEN)).toBeNull();
     expect(screen.queryAllByText(GATE)).toHaveLength(0);
   });
+});
+
+it("a group price that is not lower takes the owner back to that field, and sends nothing", async () => {
+  fixture.user = { id: "u1", role: "producer", email_verified: true };
+  const { default: api } = await import("@/lib/api");
+  render(<ProducerGroupBuysPage />);
+  fireEvent.click(await screen.findByText(OPEN));
+  const F = "group_buys.dashboard.form";
+  const group = screen.getByLabelText(new RegExp(`${F}.price_group_label`));
+  fireEvent.change(screen.getByLabelText(new RegExp(`${F}.price_regular_label`)), { target: { value: "25" } });
+  fireEvent.change(group, { target: { value: "25" } });
+  const submit = screen.getByRole("button", { name: `${F}.submit` });
+  expect(submit).toBeEnabled();
+  fireEvent.submit(submit.closest("form"));
+  expect(group).toHaveFocus();
+  expect(api.post).not.toHaveBeenCalled();
 });

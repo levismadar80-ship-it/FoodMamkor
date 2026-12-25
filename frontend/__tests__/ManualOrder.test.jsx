@@ -7,6 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 
 const push = vi.fn();
+const who = vi.hoisted(() => ({ staff: /** @type {any} */ (null) }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }), Link: ({ children, href, ...rest }) => <a href={String(href)} {...rest}>{children}</a> }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(async () => ({ data: { events: [] } })), post: vi.fn(), put: vi.fn() } }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
@@ -15,7 +16,7 @@ vi.mock("@/lib/auth-context", () => {
   // reach an order she adds for someone else. One object, as the real
   // context gives: a new one per render would loop the sheet's fill effect.
   const auth = { user: { name: "ספיר הבעלים", phone: "0509999999", phone_verified: true } };
-  return { useOptionalAuth: () => auth };
+  return { useOptionalAuth: () => who.staff ?? auth };
 });
 
 import { takeOrderSent } from "@/lib/order-sent-mark";
@@ -72,6 +73,7 @@ describe("OrderSheet when the owner adds an order", () => {
     expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
     // The returns line is for a buyer, not for the owner typing an order in.
     expect(screen.queryByTestId("order-sheet-refund")).toBeNull();
+    expect(screen.queryByTestId("order-sheet-privacy")).toBeNull();
     expect(screen.queryByTestId("order-sheet-handover-line")).toBeNull(); // MEH-4232
   });
 
@@ -182,6 +184,14 @@ describe("order dialogs on an added order", () => {
     expect(screen.getByText(a.no_show_lead)).toBeInTheDocument();
     cleanup();
     open(NoShowDialog, "owner");
+    expect(screen.getByText(a.no_show_lead_manual)).toBeInTheDocument();
+    expect(screen.queryByText(a.no_show_lead)).toBeNull();
+  });
+
+  it("the order staff read only that the order closes: their mark does not count (MEH-4467)", () => {
+    who.staff = { user: { role: "consumer", staff_of: { producer_id: PRODUCER, name: "מאפייה" } } };
+    open(NoShowDialog, "site");
+    who.staff = null;
     expect(screen.getByText(a.no_show_lead_manual)).toBeInTheDocument();
     expect(screen.queryByText(a.no_show_lead)).toBeNull();
   });

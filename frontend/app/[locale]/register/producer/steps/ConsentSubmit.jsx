@@ -10,6 +10,7 @@
  */
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
+import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import Button from "@/components/ui/Button";
@@ -41,7 +42,7 @@ function RequiredConsent({ id, error, children, ...box }) {
       >
         {children}
       </Checkbox>
-      {error && <p id={`${id}-error`} className="ps-7 text-xs text-error text-start">{error}</p>}
+      {error && <p id={`${id}-error`} className="ps-7 mt-1 text-xs text-error text-start">{error}</p>}
     </div>
   );
 }
@@ -117,7 +118,9 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
       >
         <span className="leading-relaxed text-fg-muted">
           {t("auth.register.producer.terms.intro")}{" "}
-          <Link href="/terms" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.terms.tos_link")}</Link>{" "}
+          <Link href="/terms" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.terms.tos_link")}</Link>,{" "}
+          {/* MEH-4815: the business terms are part of /terms; a business accepts both when it joins. */}
+          <Link href={BUSINESS_TERMS_PATH} target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.terms.btos_link")}</Link>{" "}
           {t("auth.register.producer.terms.and")}<Link href="/privacy" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.terms.privacy_link")}</Link>
         </span>
       </RequiredConsent>

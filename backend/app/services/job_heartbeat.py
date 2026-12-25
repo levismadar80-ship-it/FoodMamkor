@@ -77,16 +77,19 @@ EMAIL_OUTBOX_INTERVAL_MINUTES = 1  # MEH-3535: the durable email queue
 # schedule so DST moves the UTC fire time, in the trigger and the monitor alike.
 WEEKLY_OWNER_SUMMARY_CRON = "0 8 * * sun"
 WEEKLY_OWNER_SUMMARY_TZ = MARKET.time_zone
-# MEH-3312: the evening-before reminder, 17:00 on the Israel clock.
-REGISTRATION_REMINDER_CRON = "0 17 * * *"
+# MEH-3312: the evening-before reminder, 17:00 on the Israel clock; noon on the
+# eve of Shabbat or a festival, 21:00 when it is over (MEH-4467). The cron fires
+# at all three and startup.py runs the job at the hour of that day only.
+EVENING_REMINDER_HOUR = 17
+REGISTRATION_REMINDER_CRON = "0 12,17,21 * * *"
 REGISTRATION_REMINDER_TZ = MARKET.time_zone
-# MEH-3610: the group-buy pickup reminder, the same evening hour.
-GROUP_BUY_PICKUP_REMINDER_CRON = "0 17 * * *"
+# MEH-3610: the group-buy pickup reminder, the same hours.
+GROUP_BUY_PICKUP_REMINDER_CRON = "0 12,17,21 * * *"
 GROUP_BUY_PICKUP_REMINDER_TZ = MARKET.time_zone
 # MEH-3962: «מחר אצלכם» to each business with orders tomorrow. It fires three
-# times a day; services/owner_tomorrow_email.py sends only at the hour of
-# that weekday (Sunday–Thursday 18:00, Friday 12:00 before Shabbat, Saturday
-# 21:00 after it), so no email goes out on Shabbat.
+# times a day; services/owner_tomorrow_email.py sends only at the hour of that
+# day (18:00, noon on the eve of Shabbat or a festival, 21:00 when it is over;
+# hebrew_calendar.evening_hour says what happens when two rest days touch).
 OWNER_TOMORROW_CRON = "0 12,18,21 * * *"
 OWNER_TOMORROW_TZ = MARKET.time_zone
 # MEH-4406: the owner's licence / kashrut certificate expiry email, 09:00 on
@@ -97,6 +100,10 @@ DOCUMENT_EXPIRY_TZ = MARKET.time_zone
 # clock (services/billing_notice.py skips Shabbat and festivals).
 BILLING_NOTICE_CRON = "10 9 * * *"
 BILLING_NOTICE_TZ = MARKET.time_zone
+# MEH-3180 stage 4: the month's billing summary, 09:20, after the notices ended
+# (services/billing_month.py skips Shabbat and festivals).
+BILLING_MONTH_CRON = "20 9 * * *"
+BILLING_MONTH_TZ = MARKET.time_zone
 # MEH-3702: the morning-of reminder for a rescue bag reserved on an earlier
 # day, 08:00 on the Israel clock. Once a day: see services/rescue_reminders.py.
 RESCUE_REMINDER_CRON = "0 8 * * *"

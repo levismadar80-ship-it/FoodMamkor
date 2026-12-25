@@ -6,8 +6,9 @@ import { Truck, Phone, Clock } from "@phosphor-icons/react";
 import { WazeGlyph, GoogleMapsGlyph } from "@/components/NavAppGlyphs";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
-import { labelNamesCity } from "@/lib/address-line";
+import { labelNamesCity } from "@/lib/label-names-city";
 import { telHref } from "@/lib/contact-method";
+import { trackPrimaryCtaClick } from "@/lib/contact-tracking"; // MEH-4467
 import { groupDeliveryAreas } from "@/lib/delivery-groups";
 import { daysText } from "@/lib/delivery-days";
 import { resolveDeliveryFee } from "@/lib/delivery-fee";
@@ -17,7 +18,7 @@ import NextDeliveryLine from "@/components/NextDeliveryLine";
 import PickupSchedule from "@/components/PickupSchedule"; // MEH-3512
 import DeliveryTerms from "@/components/DeliveryTerms"; // MEH-3511
 import NationwideZones from "@/components/NationwideZones"; // MEH-3511
-import AreaTermsRow, { LIST_CARD } from "@/components/AreaTermsRow"; // MEH-3511
+import AreaTermsRow, { LIST_ROWS } from "@/components/AreaTermsRow"; // MEH-3511
 import { cutoffOfRow, daysOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
 import { isDeliveryCheckerUsable } from "@/lib/delivery-coverage";
 import WhatsAppUpdatesPill, { whatsappUpdatesHref } from "@/components/WhatsAppUpdatesPill";
@@ -31,8 +32,8 @@ import { collator } from "@/lib/intl-cache";
 import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
 import { pickupPointsOf } from "@/lib/producer-points";
 
-// MEH-2592 C: every row list in the block (areas and pickup) sits in one soft
-// card instead of between hairlines, and rows carry their own side padding.
+// MEH-4467: every row list in the block (areas and pickup) is plain rows with a
+// line between them (AreaTermsRow's LIST_ROWS), no frame.
 // MEH-2592 C: the 44px logo circles (Waze, Google Maps) on each pickup stop.
 const NAV_CIRCLE =
   "inline-flex items-center justify-center w-11 h-11 rounded-full border border-border bg-surface transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary";
@@ -237,7 +238,7 @@ function AreaGroup({ label, rows, t, feeOf = () => null, days = null, producer =
 function AreaList({ rows, feeOf, days, producer, allRows = rows, keyOf }) {
   const shared = sharedCutoff(allRows);
   return (
-    <ul className={LIST_CARD}>
+    <ul className={LIST_ROWS}>
       {bucketRows(rows, keyOf).map((bucket) => (
         <AreaTermsRow
           key={bucket[0].id ?? bucket[0].city}
@@ -342,8 +343,8 @@ function PickupRow({ loc, t, tMap, producer = null }) {
   const phone = (loc.phone || "").trim();
   const telLink = telHref(phone); // MEH-3461: the one tel: builder
   return (
-    <li className="flex items-center justify-between gap-3 px-3.5 py-3 text-sm">
-      <div className="min-w-0">
+    <li className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+      <div className="min-w-0 flex-1 basis-28">
         {/* Sapir 20/11 («עמוס»): the city joins the name's line, muted, only
             when a distinct label owns it. MEH-4016: not when the label already
             names the city («באר שבע · איסוף בתיאום מראש · באר שבע»). */}
@@ -371,6 +372,7 @@ function PickupRow({ loc, t, tMap, producer = null }) {
         {telLink && (
           <ExternalLink
             href={telLink}
+            onClick={() => trackPrimaryCtaClick(producer?.id, "phone")}
             dir="ltr"
             className="inline-flex items-center gap-1 min-h-touch text-sm font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary rounded"
           >
@@ -437,8 +439,8 @@ function PickupRows({ locations, t, tMap, producer = null }) {
   const visible = expanded || !overLimit ? sorted : sorted.slice(0, PICKUP_PREVIEW_LIMIT);
   const hiddenCount = sorted.length - PICKUP_PREVIEW_LIMIT;
   return (
-    <div className="mb-4">
-      <ul className={LIST_CARD}>
+    <div>
+      <ul className={LIST_ROWS}>
         {visible.map((loc, i) => (
           <PickupRow key={`${loc.city ?? ""}-${loc.label ?? ""}-${i}`} loc={loc} t={t} tMap={tMap} producer={producer} />
         ))}
@@ -475,16 +477,13 @@ function PickupRows({ locations, t, tMap, producer = null }) {
 // states a condition on something already unconditional. The free fact wins.
 //
 // Returns an array of {before, amount, after} segments rather than a string, so
-// each ₪ amount can be rendered inside <bdi> — the HTML-native bidi isolate.
-//
-// Same intent as AreaTermsRow's `<span dir="ltr">{formatPrice(...)}</span>` above
-// (MEH-1168 P1: RTL otherwise reorders "35₪"), but the amount here sits INSIDE a
-// Hebrew sentence, so dir="ltr" on the whole line would reorder the Hebrew
-// around it. <bdi> isolates the number alone and leaves the sentence RTL.
+// each ₪ amount sits in its own isolated span. The span inherits the page's
+// direction, so ₪ is on the same side as in every price (24/12). Not <bdi>:
+// «35 ₪» has no letters, so <bdi> resolves to left-to-right.
 //
 // Not the Unicode isolate characters (U+2066/U+2069): those work, but they land
 // in textContent, where they are invisible and silently break any getByText /
-// Playwright assertion written against the rendered copy. <bdi> leaves the text
+// Playwright assertion written against the rendered copy. A span leaves the text
 // clean. The sentinel split is what lets a translated string carry an element in
 // the middle without next-intl rich-text plumbing for a two-word line.
 // Written as the ESCAPE "\u0000", never a literal NUL byte in the source: a
@@ -730,9 +729,7 @@ export default function DeliveryBlock({
       {/* MEH-1577: cost before geography — the reader's first question is
           "what does delivery cost", not "where do they go" (Baymard: surprise
           costs are the #1 abandonment driver). Absent from the DOM entirely
-          when the owner has stated neither value. The ₪ amounts are bidi-
-          isolated for the same reason AreaTermsRow's min_order is (MEH-1168 P1):
-          RTL otherwise reorders "35₪". */}
+          when the owner has stated neither value. */}
       {feeSegments && (
         <FactLine icon={Truck} className="text-sm text-text mb-4" data-testid="delivery-fee-line">
           <span>
@@ -740,7 +737,7 @@ export default function DeliveryBlock({
               <span key={seg.before || i}>
                 {i > 0 && " · "}
                 {seg.before}
-                {seg.amount != null && <bdi>{seg.amount}</bdi>}
+                {seg.amount != null && <span className="[unicode-bidi:isolate]">{seg.amount}</span>}
                 {seg.after}
               </span>
             ))}
@@ -753,7 +750,7 @@ export default function DeliveryBlock({
         daysMax={producer?.delivery_days_max}
         minOrder={producer?.delivery_min_order}
         // One «·» line, not a stack (Sapir 20/11).
-        className="-mt-2 mb-4 flex flex-wrap gap-x-1.5 text-sm text-fg-muted [&>*:not(:last-child)]:after:ms-1.5 [&>*:not(:last-child)]:after:content-['·']"
+        className={`${feeSegments ? "-mt-2 " : ""}mb-4 flex flex-wrap gap-x-1.5 text-sm text-fg-muted [&>*:not(:last-child)]:after:ms-1.5 [&>*:not(:last-child)]:after:content-['·']`}
         testid="delivery-business-terms"
       />
 

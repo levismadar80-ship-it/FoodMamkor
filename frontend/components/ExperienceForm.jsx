@@ -38,33 +38,37 @@
 
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import { Warning, Lightbulb, XCircle } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 import Input from "@/components/ui/Input";
+import InlineMessage from "@/components/ui/InlineMessage";
+import revealOnMount from "@/lib/reveal-on-mount";
 import DateField from "@/components/ui/DateField";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import CollectionNotice from "@/components/CollectionNotice";
 import RegistrationMethodField from "@/components/RegistrationMethodField";
 import { EXPERIENCE_CATEGORIES } from "@/lib/event-categories";
-import Button from "@/components/ui/Button";
+import SubmitCancelRow from "@/components/SubmitCancelRow";
 import ExperienceSessionsField, { isHalfSession, courseMeetingsPayload, COURSE_MIN } from "@/components/ExperienceSessionsField";
 import Checkbox from "@/components/ui/Checkbox";
 import ExperienceWhenField, { whenMode, fieldsForMode } from "@/components/ExperienceWhenField";
 import ExperienceMoreFields from "@/components/ExperienceMoreFields";
 import FormSection from "@/components/ui/FormSection";
 import FormFillBox from "@/components/FormFillBox";
+import { formKey, useKeptDraft } from "@/lib/use-kept-draft";
 import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -318,17 +322,14 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   const tEvent = useTranslations("sweep_tail.event_new"); // MEH-4467: one label for the two forms
   // MEH-3876: the admin's confirmation that the business agreed, every save.
   const [ownerConsent, setOwnerConsent] = useState(false);
-  const [form, setForm] = useState(() => seed(initial));
+  // Leaving the page unsaved keeps what she wrote; «ביטול» drops it.
+  const [form, setForm, forgetForm] = useKeptDraft(formKey("experience", adminProducerId, mode, initial), seed(initial));
   const [verdict, setVerdict] = useState(null); // { status, reason, suggestion }
   const [checking, setChecking] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState("");
   const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [unverifiedHits, setUnverifiedHits] = useState(0); // MEH-2918: 403 count, re-mounts the notice
-  // MEH-2012: an upload is in flight. Gates submit — a form posted mid-upload
-  // would save the PREVIOUS image_url while the owner is watching a new one
-  // upload, which reads as the upload having been ignored.
-  const [uploading, setUploading] = useState(false);
   const debounceRef = useRef(null);
   const isEdit = mode === "edit";
 
@@ -356,50 +357,29 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
     // Same "a field being corrected stops shouting" rule as setField — city
     // does not go through it because CitySearch reports a value, not an event.
     setFieldErrors((errs) => (errs.city ? { ...errs, city: undefined } : errs));
-  }, []);
+  }, [setForm]);
 
   const setLocationType = useCallback((value) => {
     setForm((f) => ({ ...f, location_type: value }));
     setFieldErrors((errs) => (errs.location_type ? { ...errs, location_type: undefined } : errs));
-  }, []);
+  }, [setForm]);
 
   // MEH-2012: click-to-upload replaces the raw Cloudinary-URL input. Experiences
   // were the LAST surface still asking a business owner to paste a CDN URL she
   // has no way to produce — every other one (products, avatar, owner photo,
   // kashrut cert, events) already posts to /upload/image.
   //
-  // REUSES: components/EventForm.jsx:158-173 (handleImageUpload). Two deliberate
-  // departures from it, both because this form is the MEH-1809 inline-error one:
-  //   1. failure renders inline on the field, not as a toast, so it lands where
-  //      the eye already is and matches every other error in this form;
-  //   2. the previous image_url survives a failed retry — `setForm` is never
-  //      touched on the error path, so a re-upload that fails does not silently
-  //      strip an image the owner had already attached.
-  const handleImageUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    setFieldErrors((errs) => (errs.image_url ? { ...errs, image_url: undefined } : errs));
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await api.post("/upload/image", formData);
-      setForm((f) => ({ ...f, image_url: res.data.url }));
-    } catch (err) {
-      // The endpoint's own Hebrew detail when it has one (file too large,
-      // wrong type: a real sentence the owner needs) — otherwise ours.
-      const detail = err?.response?.data?.detail;
-      setFieldErrors((errs) => ({
-        ...errs,
-        image_url: detailToMessage(detail) || t("error_image_upload"),
-      }));
-    } finally {
-      setUploading(false);
-      // Let the same file be re-picked after a failure; without this the input
-      // holds the old value and onChange never fires again.
-      e.target.value = "";
-    }
-  };
+  // Two differences from EventForm, both because this form shows its errors
+  // inline (MEH-1809): a failure lands on the field and not in a toast, and
+  // the photo already attached stays when a new one fails.
+  // MEH-2012: an upload is in flight. Gates submit — a form posted mid-upload
+  // would save the PREVIOUS image_url while the owner is watching a new one
+  // upload, which reads as the upload having been ignored.
+  const { uploading, pick } = useImageUpload({
+    words: { failed: t("error_image_upload") },
+    onError: (m) => setFieldErrors((errs) => (m || errs.image_url ? { ...errs, image_url: m ?? undefined } : errs)),
+  });
+  const handleImageUpload = (e) => pick(e, (image_url) => setForm((f) => ({ ...f, image_url })));
 
   // Debounced real-time moderation check (create + edit both re-validate).
   const checkContent = useMemo(
@@ -465,7 +445,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       const firstInvalid = EXPERIENCE_FIELD_ORDER.find((field) => errors[field]);
       const el = document.getElementById(EXPERIENCE_FIELD_ID[firstInvalid]);
       el?.focus();
-      el?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      el?.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
       return;
     }
     setFieldErrors({});
@@ -523,6 +503,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         : isEdit
           ? await api.put(`/experiences/${initial.id}`, withSeen(payload, initial))
           : await api.post("/experiences", payload);
+      forgetForm();
       onSuccess?.(r.data);
     } catch (err) {
       const detail = err.response?.data?.detail;
@@ -541,7 +522,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
     <form onSubmit={submit} noValidate className="space-y-5">
       {(unverifiedHits > 0 || emailUnverified) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
       {serverError && (
-        <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md p-3 text-sm">{serverError}</div>
+        <InlineMessage ref={revealOnMount} as="div" variant="box" className="rounded-md p-3">{serverError}</InlineMessage>
       )}
 
       {/* MEH-3751 follow-up: the paste-to-fill box, where EventForm has it —
@@ -723,8 +704,10 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           usualDays={form.recurring_schedule}
           onUsualDays={(v) => setField("recurring_schedule")({ target: { value: v } })}
         />
+        {/* MEH-4467: on a phone the two sit one under the other; side by
+            side «בחירת תאריך» wrapped inside its button. */}
         {!form.is_course && !form.by_arrangement && (
-          <div className="grid grid-cols-2 gap-3 md:gap-4 items-start">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4 items-start">
             <DateField
               size="md"
               id="experience-date"
@@ -735,7 +718,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
               helperText={fieldErrors.event_date}
               invalid={Boolean(fieldErrors.event_date)}
             />
-            <TimeOfDaySelect label={t("field_time")} ariaLabel={t("field_time")} optional value={form.event_time} onChange={(v) => setField("event_time")({ target: { value: v } })} />
+            <TimeOfDaySelect size="md" label={t("field_time")} ariaLabel={t("field_time")} optional value={form.event_time} onChange={(v) => setField("event_time")({ target: { value: v } })} />
           </div>
         )}
         {/* MEH-3898: a course swaps the one date for its list of meetings, in
@@ -900,7 +883,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       </FormSection>
 
       <FormSection title={tEventForm("sections.price_signup")}>
-        <div className="grid grid-cols-2 gap-3 md:gap-4 items-start">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-3 md:gap-4 items-start">
           <div>
             <Input
               id="experience-price"
@@ -990,35 +973,25 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
         </div>
       )}
 
-      <div className="flex items-center justify-between pt-2">
-        {onCancel ? (
-          <Button type="button" variant="outlined" onClick={onCancel}>
-            {t("cancel")}
-          </Button>
-        ) : (
-          <Link href={cancelHref} className="tap-area text-sm text-fg-muted hover:text-primary">
-            {t("cancel")}
-          </Link>
-        )}
-        <Button
-          type="submit"
-          // MEH-2012: `uploading` joins the gate. Submitting mid-upload would
-          // save the PREVIOUS image_url while the owner watches a new one
-          // upload — which reads as the upload having been ignored.
-          disabled={submitting || uploading || verdict?.status === "REJECTED"}
-          variant="primary" size="lg"
-        >
-          {submitting
-            ? t("submitting")
-            : uploading
-              ? t("field_image_uploading")
-              : verdict?.status === "REJECTED"
-                ? t("cannot_publish")
-                : isEdit
-                  ? t("save_cta")
-                  : t("submit_cta")}
-        </Button>
-      </div>
+      {/* MEH-2012: `uploading` joins the gate. Submitting mid-upload would
+          save the PREVIOUS image_url while the owner watches a new one
+          upload — which reads as the upload having been ignored. */}
+      <SubmitCancelRow
+        submitLabel={submitting
+          ? t("submitting")
+          : uploading
+          ? t("field_image_uploading")
+          : verdict?.status === "REJECTED"
+          ? t("cannot_publish")
+          : isEdit
+          ? t("save_cta")
+          : t("submit_cta")}
+        disabled={submitting || uploading || verdict?.status === "REJECTED"}
+        cancelLabel={t("cancel")}
+        beforeCancel={forgetForm}
+        onCancel={onCancel}
+        cancelHref={cancelHref}
+      />
     </form>
   );
 }

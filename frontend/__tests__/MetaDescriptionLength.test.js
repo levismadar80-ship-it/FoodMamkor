@@ -1,8 +1,11 @@
 // MEH-4459: Bing's site scan (08/12) flagged short meta descriptions. Every
 // description below is what a search result shows under the link of a page in
 // the sitemap; each stays between 100 and 160 characters, in both languages.
-// Templates are measured with realistic values filled in.
+// Templates are measured with realistic values filled in, by the same
+// formatter the page uses, once for each count form (MEH-4467: a plural
+// message was measured as its source text, all forms together).
 import { describe, it, expect, vi } from "vitest";
+import { createTranslator } from "next-intl";
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ cacheLife: () => {} }));
 import he from "@/messages/he.json";
@@ -10,7 +13,6 @@ import en from "@/messages/en.json";
 import { rankCategorySlugs, topCategoryList } from "@/lib/top-categories";
 
 const get = (msgs, path) => path.split(".").reduce((o, k) => o?.[k], msgs);
-const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
 
 const KEYS = [
   "seo.site.description_types",
@@ -29,17 +31,20 @@ const KEYS = [
   "category_pages.meta_description",
 ];
 const VARS = {
-  he: { types: "דבש, שמנים, עוגות וקינוחים, פירות", count: "12", region_in: "בשרון", category: "דבש", tagline: "פירות הארץ ומוצרי עונה טריים", name: "סוכות" },
-  en: { types: "Honey, Oils, Cakes and desserts, Fruit", count: "12", region_in: "the Sharon", category: "honey", tagline: "Fruit of the land and fresh seasonal produce", name: "Sukkot" },
+  he: { types: "דבש, שמנים, עוגות וקינוחים, פירות", region_in: "בשרון", category: "דבש", tagline: "פירות הארץ ומוצרי עונה טריים", name: "סוכות" },
+  en: { types: "Honey, Oils, Cakes and desserts, Fruit", region_in: "the Sharon", category: "honey", tagline: "Fruit of the land and fresh seasonal produce", name: "Sukkot" },
 };
 
 describe.each([["he", he], ["en", en]])("meta descriptions (%s)", (locale, msgs) => {
   it.each(KEYS)("%s is 100–160 characters", (key) => {
     const raw = get(msgs, key);
     expect(typeof raw).toBe("string");
-    const text = fill(raw, VARS[locale]);
-    expect(text.length).toBeGreaterThanOrEqual(100);
-    expect(text.length).toBeLessThanOrEqual(160);
+    const t = createTranslator({ locale, messages: msgs });
+    for (const count of raw.includes("{count") ? [1, 2, 12] : [0]) {
+      const text = t(key, { ...VARS[locale], count });
+      expect(text.length, `${count}: ${text}`).toBeGreaterThanOrEqual(100);
+      expect(text.length, `${count}: ${text}`).toBeLessThanOrEqual(160);
+    }
   });
 });
 

@@ -43,6 +43,7 @@ import { useNow } from "@/lib/use-israel-today";
 import MyOrdersRow from "./MyOrdersRow";
 import GuestOrdersByPhone from "./GuestOrdersByPhone";
 import PageTitle from "@/components/ui/PageTitle";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
@@ -97,26 +98,29 @@ export default function MyOrdersClient() {
   const t = useTranslations("my_orders");
   const tRoot = useTranslations();
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, authUnreachable } = useAuth();
   const [state, setState] = useState(/** @type {{ lists: Record<string, any[]>, failed: number } | null} */ (null));
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (authLoading) return;
     if (!user) {
-      router.push(loginHrefBackHere());
+      // MEH-4467: a session the server could not confirm is not signed out.
+      if (!authUnreachable) router.push(loginHrefBackHere());
       return;
     }
     let live = true;
     readAll().then((next) => { if (live) setState(next); });
     return () => { live = false; };
-  }, [user, authLoading, router, attempt]);
+  }, [user, authLoading, authUnreachable, router, attempt]);
 
   const retry = () => { setState(null); setAttempt((a) => a + 1); };
   const allFailed = state?.failed === SOURCES.length;
   const now = useNow();
   const merged = state && !allFailed ? mergeMyOrders(state.lists, { now, today: israelToday(now) }) : null;
   const empty = merged && merged.active.length === 0 && merged.past.length === 0;
+
+  if (!authLoading && !user && authUnreachable) return <AuthUnreachableState />;
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8" data-testid="my-orders">
@@ -135,7 +139,7 @@ export default function MyOrdersClient() {
       ) : !merged ? (
         <Skeleton />
       ) : empty ? (
-        <EmptyState icon={Receipt} title={t("empty")} ctaLabel={t("empty_cta")} ctaHref="/producers" />
+        <EmptyState headingLevel={2} icon={Receipt} title={t("empty")} ctaLabel={t("empty_cta")} ctaHref="/producers" />
       ) : (
         <>
           {state.failed > 0 && (

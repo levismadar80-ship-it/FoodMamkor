@@ -17,7 +17,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Link as RouterLink } from "@/i18n/navigation";
-import FaqRow from "@/components/FaqRow";
+import FaqRow, { FaqList } from "@/components/FaqRow";
 import EmptyState from "@/components/ui/EmptyState";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
@@ -101,7 +101,7 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
                         <li key={g.id}>
                           <RouterLink href={g.href} className="block min-h-touch px-4 py-3 rounded-lg hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                             <span className="block font-semibold text-primary">{g.title}</span>
-                            <span className="block text-sm text-fg-muted">{g.preview}</span>
+                            <span className="block max-w-read text-sm text-fg-muted">{g.preview}</span>
                           </RouterLink>
                         </li>
                       ))}
@@ -111,7 +111,7 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
               </Part>
             )}
             <p className="mt-10 rounded-lg bg-background-alt p-5 text-base">
-              {t.rich("ask", { link: (chunks) => <Link href="/contact">{chunks}</Link> })}
+              {t.rich("ask", { link: (chunks) => <Link href="/contact" className="text-primary-dark">{chunks}</Link> })}
             </p>
           </>
         )}
@@ -131,7 +131,7 @@ function Part({ id, title, groups, open, children = null }) {
         {groups.map((g) => (
           <div key={g.key}>
             <Heading level={3} className="mb-3">{g.title}</Heading>
-            <div className="space-y-2">
+            <FaqList>
               {g.topics.map((r) => (
                 // The key carries `open`, so a row a search opened is closed
                 // again when the search changes.
@@ -139,7 +139,7 @@ function Part({ id, title, groups, open, children = null }) {
                   {r.answer}
                 </FaqRow>
               ))}
-            </div>
+            </FaqList>
           </div>
         ))}
       </div>

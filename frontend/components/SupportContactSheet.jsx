@@ -16,15 +16,17 @@ import { useTranslations } from "next-intl";
 import { ChatText, EnvelopeSimple, WhatsappLogo } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
+import useBackCloses from "@/lib/use-back-closes";
 import { env } from "@/lib/env";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import { getWhatsAppChatHref } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
+import HoursText from "@/components/HoursText";
 import EmailAddress from "@/components/ui/EmailAddress";
 import Pressable from "@/components/ui/Pressable";
 
 const ROW =
-  "flex items-center gap-3 rounded-lg border border-border px-4 py-3 hover:bg-green-50 transition";
+  "flex min-h-16 items-center gap-3 rounded-lg border border-border px-4 py-3 hover:bg-green-50 transition";
 
 /** @param {{ onClose: () => void }} props */
 export default function SupportContactSheet({ onClose }) {
@@ -32,6 +34,7 @@ export default function SupportContactSheet({ onClose }) {
   const dialogRef = useRef(null);
   useDialogFocus(dialogRef, true);
   useDialogEscape(true, onClose);
+  useBackCloses(true, onClose); // MEH-4467: the phone's Back closes the sheet
   return (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- backdrop-click dismiss; Escape (useDialogEscape) and the close button are the keyboard path
     <div
@@ -43,7 +46,7 @@ export default function SupportContactSheet({ onClose }) {
       data-testid="support-contact-sheet"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="vv-pin enter-sheet sm:enter-dialog bg-surface rounded-t-xl sm:rounded-xl w-full max-w-sm p-6 space-y-4">
+      <div className="vv-pin enter-sheet sm:enter-dialog bg-surface rounded-t-xl sm:rounded-xl w-full max-w-sm max-h-[90dvh] overflow-y-auto p-6 space-y-4">
         <h2 className="font-semibold text-text text-lg">{t("heading")}</h2>
         <p className="text-sm text-fg-muted">{t("body")}</p>
         <ExternalLink
@@ -55,7 +58,7 @@ export default function SupportContactSheet({ onClose }) {
           <WhatsappLogo size={24} weight="fill" className="text-[#25D366] shrink-0" aria-hidden="true" />
           <div>
             <p className="text-sm font-medium">{t("whatsapp_label")}</p>
-            <p className="text-xs text-fg-muted">{t("whatsapp_hours")}</p>
+            <p className="text-xs text-fg-muted"><HoursText text={t("whatsapp_hours")} /></p>
           </div>
         </ExternalLink>
         <ExternalLink href={`mailto:${CONTACT_EMAIL}`} data-testid="support-email" className={ROW}>

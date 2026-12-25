@@ -103,7 +103,7 @@ class TestNumbers:
             ContactClick(producer_id=p.id, method="phone", clicked_at=_naive(IN_LAST))
         )
         db.commit()
-        # A rescue order counts each collected bag (billing_summary._BOOKINGS).
+        # A rescue order counts each collected bag (billing_summary._bookings).
         assert fmn.month_numbers(db, p.id, LAST) == {
             "bookings": 4,
             "value_agorot": 15050,
@@ -212,10 +212,7 @@ class TestEmail:
             "היי גבינות הגליל,\n\n"
             f"כך נראה {name} בחנות של גבינות הגליל במהמקור:\n"
             "הזמנות והרשמות דרך האתר: 1\nשווי ההזמנות: 86 ₪\n\n"
-            # MEH-4463: the page has no payment method yet, so the customer
-            # question line comes after the block, before the question.
-            + pf.QUESTION_LINE.replace("{question}", "איך משלמים?")
-            + "פעם בחודש אנחנו מוודאים"
+            "פעם בחודש אנחנו מוודאים"
         )
 
     def test_quiet_month_is_the_approved_email(self, db, sent):
@@ -223,9 +220,13 @@ class TestEmail:
         pf.send_freshness_emails(db, now=NOW)
         assert sent[0]["subject"] == "החנות של גבינות הגליל במהמקור: הכול עדיין נכון?"
         assert sent[0]["body"].startswith(
-            "היי גבינות הגליל,\n\n"
-            + pf.QUESTION_LINE.replace("{question}", "איך משלמים?")  # MEH-4463
-            + "פעם בחודש אנחנו מוודאים"
+            "היי גבינות הגליל,\n\nפעם בחודש אנחנו מוודאים"
+        )
+        # MEH-4463: the page has no payment method yet; the question comes
+        # under the two answers, right before the sign-off.
+        assert (
+            pf.QUESTION_LINE.replace("{question}", "איך משלמים?") + "צוות מהמקור"
+            in sent[0]["body"]
         )
 
     def test_name_with_placeholders_is_text(self):

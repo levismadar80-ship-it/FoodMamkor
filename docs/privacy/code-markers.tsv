@@ -93,6 +93,7 @@ env:TURNSTILE_SECRET_KEY	cloudflare	asks Cloudflare whether a public form was se
 env:VAPID_PRIVATE_KEY	push	signs web push messages
 env:VAPID_PUBLIC_KEY	push	web push subscription
 env:VAPID_SUBJECT	push	web push contact
+env:VERCEL_AUTOMATION_BYPASS_SECRET	none	lets our own page-refresh call pass the staging site's login wall; sent only to our own site address, no personal data
 env:VERCEL_ENV	none	environment name
 env:VERCEL_GIT_COMMIT_REF	none	branch name
 env:WATCHDOG_ENABLED	none	feature switch
@@ -199,7 +200,7 @@ npm:@sentry/nextjs	sentry	Sentry SDK in the browser and Next.js server
 npm:@t3-oss/env-nextjs	none	env validation
 npm:@vercel/speed-insights	infra	page speed metrics to Vercel
 npm:framer-motion	none	animation
-npm:leaflet	osm	map tiles from OpenStreetMap
+npm:leaflet	osm	map tiles from our own image host, OpenStreetMap when ours do not load
 npm:leaflet-defaulticon-compatibility	osm	map marker icons (no network of its own)
 npm:leaflet.markercluster	osm	map marker clustering (no network of its own)
 npm:lenis	none	scrolling
@@ -210,7 +211,7 @@ npm:qrcode	none	draws QR codes in the browser
 npm:react	none	framework
 npm:react-day-picker	none	calendar date picker, bundled; sends nothing out
 npm:react-dom	none	framework
-npm:react-leaflet	osm	map tiles from OpenStreetMap
+npm:react-leaflet	osm	map tiles from our own image host, OpenStreetMap when ours do not load
 npm:server-only	none	build marker
 npm:swr	none	data fetching from our own API
 npm:zod	none	validation

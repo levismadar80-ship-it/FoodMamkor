@@ -8,7 +8,7 @@
  * Does NOT: own copy, remember what is open, or grow a list («הצגת עוד» is
  *           ui/ShowMore). A row that is always open from lg, with an icon and
  *           a line of its own, is ui/InfoDisclosureRow.
- * Related:  components/FaqRow.jsx (question rows with the same look) ·
+ * Related:  components/FaqRow.jsx (question rows, in one divided list) ·
  *           components/GuideDetails.jsx (opens by itself for a #hash) ·
  *           app/[locale]/about/AboutClient.jsx · app/[locale]/mcp/page.js ·
  *           components/producer/OwnerGuidesCard.jsx (guide groups) ·
@@ -30,13 +30,13 @@ const LOOK = {
   card: {
     box: "rounded-lg border border-border bg-surface",
     summary: "justify-between gap-4 px-4 py-3 text-text rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-    body: "px-4 pb-4 pt-1 text-base leading-relaxed text-text/90",
+    body: "read-lines px-4 pb-4 pt-1 text-base leading-relaxed text-text/90",
   },
   /** A link-like line inside a card or a paragraph. */
   inline: {
     box: "",
     summary: "w-fit gap-1.5 text-primary rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-    body: "pt-1 text-base leading-relaxed text-text/90",
+    body: "read-lines pt-1 text-base leading-relaxed text-text/90",
   },
 };
 

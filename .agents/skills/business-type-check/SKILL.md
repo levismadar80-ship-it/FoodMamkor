@@ -1,6 +1,6 @@
 ---
 name: business-type-check
-description: Walk a Mehamakor feature, plan or card through the ten business types (farm, egg farm, bakery, made-to-order cakes, home cook, shelf producer, shop, workshop host, market stand, market organizer) with real values, before code and in review. Use for any new or changed feature a business owner uses or a customer sees on a business page, when writing a card's acceptance criteria, and when the PR needs its «Business types:» line.
+description: "Walk a Mehamakor feature, plan or card through the ten business types (farm, bakery, cakes to order, home cook, shop, workshop host, market…) with real values. Use for any feature an owner uses or a customer sees on a business page, before code, in review, and for the PR's «Business types:» line."
 ---
 
 # business-type-check — every feature, every kind of business
@@ -39,6 +39,9 @@ finds them.
      «kitchen», «grew it myself»)?
    - Does the customer see something false (free, open now, delivers, exact
      address of a private home)?
+   For a text that addresses owners, first read only its title, first paragraph
+   and first choice as each type: does she see herself there? An answer deeper
+   on the page does not fix an opening that leaves her out (24/12/2026).
 3. **Check the cross-cutting traits** in the roster: no licence, private
    address, Shabbat-observant, no products, no hours, unknown price, missing
    unit.

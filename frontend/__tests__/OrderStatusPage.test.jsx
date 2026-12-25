@@ -5,7 +5,7 @@
  * proposal's two buttons. Rendered with the real he.json (approved copy).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -87,7 +87,7 @@ describe("one approved headline per status", () => {
     ["ready", "ההזמנה מוכנה לאיסוף"],
     ["declined", "בית העסק לא יכול למלא את ההזמנה הזאת."],
     ["cancelled", "ההזמנה מ\u2068המאפייה של רותי\u2069 בוטלה."],
-    ["expired", "בית העסק לא ענה בזמן, ולכן הבקשה בוטלה. לא חויבתם."],
+    ["expired", "הבקשה לא אושרה בזמן"],
     ["handed", "נמסר. בתיאבון."],
   ];
   it.each(cases)("%s", (status, text) => {
@@ -140,7 +140,7 @@ describe("what each status shows", () => {
     show(order({ pickup_address: "הרצל 12, רחובות" }));
     const asked = screen.getByTestId("order-requested").textContent;
     // The whole line, isolates included, so a dropped placeholder goes red.
-    expect(asked).toMatch(/^ביקשתם איסוף ביום \S+ \d{1,2}\.\d{1,2}, \u206609:00–10:00\u2069$/);
+    expect(asked).toMatch(/^ביקשתם איסוף ביום \S+ \d{1,2}\.\d{1,2}, \u206609:00–\u206010:00\u2069$/);
     expect(asked).not.toContain("הרצל");
     expect(screen.queryByTestId("order-add-to-calendar")).toBeNull();
   });
@@ -155,7 +155,7 @@ describe("what each status shows", () => {
   it("pending pickup at a point: the line ends with the point she chose", () => {
     show(order({ place_label: "גינת השכונה, גבעתיים", pickup_address: "הרצל 12, רחובות" }));
     const asked = screen.getByTestId("order-requested").textContent;
-    expect(asked).toMatch(/09:00–10:00\u2069 · \u2068גינת השכונה, גבעתיים\u2069$/);
+    expect(asked).toMatch(/09:00–\u206010:00\u2069 · \u2068גינת השכונה, גבעתיים\u2069$/);
     expect(asked).not.toContain("הרצל");
   });
 
@@ -284,7 +284,7 @@ describe("acting on the order", () => {
     const onChange = vi.fn();
     show(order(), onChange);
     fireEvent.click(screen.getByTestId("order-cancel"));
-    expect(screen.getByText("לבטל את ההזמנה? בית העסק יקבל על כך הודעה.")).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "לבטל את ההזמנה?" })).toHaveTextContent("בית העסק יקבל הודעה על הביטול.");
     expect(api.post).not.toHaveBeenCalled();
     await act(async () => fireEvent.click(screen.getByTestId("order-cancel-confirm")));
     expect(api.post).toHaveBeenCalledWith("/product-orders/status/cancel", { token: TOKEN }, { _noAuth: true });
@@ -304,9 +304,29 @@ describe("acting on the order", () => {
     expect(screen.getByText("נשארה חלה אחת")).toBeTruthy();
     expect(screen.getAllByText(/^לתשלום לבית העסק/).map((n) => n.textContent)).toEqual(["לתשלום לבית העסק: 50\u00A0₪"]);
     expect(screen.queryByTestId("order-cancel")).toBeNull(); // the proposal carries its own
+    // MEH-4467: what the new sum and hour replace.
+    expect(screen.getByTestId("order-proposal-was-total").textContent).toBe("במקום 56\u00A0₪");
+    expect(screen.getByTestId("order-proposal-was-time").textContent).toMatch(/^במקום .*09:00–10:00/);
     await act(async () => fireEvent.click(screen.getByTestId("order-accept")));
     expect(api.post).toHaveBeenCalledWith("/product-orders/status/accept-change", { token: TOKEN }, { _noAuth: true });
     expect(onChange).toHaveBeenCalled();
+  });
+
+  it("a custom request's first quote replaces no sum (MEH-4467)", () => {
+    show(order({ status: "change_proposed", is_custom: true, items: [], estimated_total_agorot: 0, proposal: { slot_start: null, slot_end: null, total_agorot: 18000, note: "" } }));
+    expect(screen.queryByTestId("order-proposal-was-total")).toBeNull();
+  });
+
+  it("a day order moved to another day names the day she asked for (MEH-4467)", () => {
+    show(order({ status: "change_proposed", time_coordinated: true, proposal: { slot_start: "2026-11-22T07:00:00Z", slot_end: "2026-11-22T08:00:00Z", total_agorot: null, note: "" } }));
+    expect(screen.getByTestId("order-proposal-was-time").textContent).toMatch(/^במקום /);
+    expect(screen.getByTestId("order-proposal-was-time").textContent).not.toMatch(/\d\d:\d\d/);
+  });
+
+  it("a proposal that changes neither sum nor hour says nothing about before (MEH-4467)", () => {
+    show(order({ status: "change_proposed", proposal: { slot_start: "2026-11-20T07:00:00Z", slot_end: "2026-11-20T08:00:00Z", total_agorot: null, note: "אין לנו קינמון" } }));
+    expect(screen.queryByTestId("order-proposal-was-total")).toBeNull();
+    expect(screen.queryByTestId("order-proposal-was-time")).toBeNull();
   });
 
   it("a refused action shows the server's Hebrew reason", async () => {
@@ -373,7 +393,7 @@ describe("the page around it", () => {
     expect(api.post).toHaveBeenCalledWith("/product-orders/status", { order_id: ID }, undefined);
   });
 
-  it.each([401, 404, 422])("a %s (wrong link, expired, ordering off) is the site's 404", async (status) => {
+  it.each([401, 422])("a %s (not signed in, not an order) is the site's 404", async (status) => {
     api.post.mockRejectedValue({ response: { status } });
     await act(async () => mount(`#t=${TOKEN}`));
     expect(notFound).toHaveBeenCalled();
@@ -391,11 +411,21 @@ describe("the page around it", () => {
     localStorage.removeItem("token");
   });
 
-  it("an old link, no saved login: the 404 stands and nothing is asked by id", async () => {
+  it("an old link, no saved login: says the link stopped working and where the order is", async () => {
     api.post.mockReset();
     api.post.mockRejectedValue({ response: { status: 404 } });
     await act(async () => mount(`#t=${TOKEN}`));
     expect(api.post).toHaveBeenCalledTimes(1);
+    expect(notFound).not.toHaveBeenCalled();
+    const box = screen.getByTestId("order-link-inactive");
+    expect(box.textContent).toContain("הקישור להזמנה הזאת כבר לא פעיל.");
+    expect(within(box).getByRole("link")).toHaveAttribute("href", "/my-orders");
+  });
+
+  it("a 404 with no token in the link is the site's 404", async () => {
+    api.post.mockReset();
+    api.post.mockRejectedValue({ response: { status: 404 } });
+    await act(async () => mount(""));
     expect(notFound).toHaveBeenCalled();
   });
 
@@ -443,6 +473,14 @@ describe("the business photo", () => {
     expect(screen.queryByTestId("order-business-name")).toBeNull();
   });
 
+  it("a cancelled order she may have paid for says whom to ask about the money", () => {
+    show(order({ status: "cancelled", can_cancel: false, refund_note: true }));
+    expect(screen.getByTestId("order-refund-note").textContent).toMatch(/^אם כבר שילמתם, הכסף עבר ישירות אל .*המאפייה של רותי.*\. פנו אליהם לגבי ההחזר\.$/);
+    cleanup();
+    show(order({ status: "cancelled", can_cancel: false, refund_note: false }));
+    expect(screen.queryByTestId("order-refund-note")).toBeNull();
+  });
+
   it("shows the business's initial when it has no photo", () => {
     show(order({ producer_image_url: null }));
     const cell = screen.getByTestId("order-business-photo");
@@ -463,9 +501,14 @@ describe("a photo beside each dish (MEH-4518)", () => {
   const dish = (name, image_url) => ({ name, qty: 1, unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false, image_url });
   const cells = () => [...screen.getByTestId("order-lines").querySelectorAll('[data-testid="product-thumb"]')];
 
-  it("no photo: the line keeps its initial cell, hidden from screen readers", () => {
+  it("no photo on any line: text rows, no letter squares (MEH-4467)", () => {
     show(order({ items: [dish("חלה", null)] }));
-    expect(cells()).toHaveLength(1);
+    expect(cells()).toHaveLength(0);
+  });
+
+  it("no photo beside one that has: the line keeps its initial cell, hidden from screen readers", () => {
+    show(order({ items: [dish("חלה", null), dish("פיתה", PHOTO)] }));
+    expect(cells()).toHaveLength(2);
     expect(cells()[0].querySelector("img")).toBeNull();
     expect(cells()[0].textContent).toContain("ח");
     expect(cells()[0].querySelector('[aria-hidden="true"]')).not.toBeNull();
@@ -492,7 +535,7 @@ describe("a custom request (MEH-4389)", () => {
 
   it("while pending: says a price is coming, shows guests and the request, and no amount", () => {
     show(custom());
-    expect(screen.getByTestId("order-headline").textContent).toContain("ישלחו לכם מחיר");
+    expect(screen.getByTestId("order-headline").textContent).toContain("מחכה למחיר");
     expect(screen.getByTestId("order-custom").textContent).toContain("ל-40 מוזמנים");
     expect(screen.getByTestId("order-custom").textContent).toContain("עוגת שוקולד ליום הולדת");
     expect(document.body.textContent).not.toContain("₪");
@@ -509,5 +552,81 @@ describe("a custom request (MEH-4389)", () => {
   it("once she accepted a price: shows that amount", () => {
     show(custom({ status: "confirmed", final_total_agorot: 32000 }));
     expect(document.body.textContent).toContain("320\u00A0₪");
+  });
+});
+
+// MEH-4467: the cancel deadline is said again after sending.
+describe("until when to cancel", () => {
+  it("shows the server's deadline on an open order, worded for one not yet confirmed", () => {
+    show(order({ cancel_until: "2026-11-19T07:00:00Z" }));
+    expect(screen.getByTestId("order-cancel-until").textContent).toBe("אפשר לבטל גם אחרי שההזמנה תאושר, עד יום חמישי 19.11\u00a0\u200f09:00.");
+  });
+
+  it("never leaves a bare no-break space between two numbers (RTL would swap them)", () => {
+    show(order({ cancel_until: "2026-11-19T07:00:00Z" }));
+    expect(screen.getByTestId("order-cancel-until").textContent).not.toMatch(/\d\u00a0\d/);
+  });
+
+  it("a proposed change: the line sits in the proposal card, above its buttons, once", () => {
+    const proposal = { slot_start: "2026-11-21T07:00:00Z", slot_end: "2026-11-21T08:00:00Z", total_agorot: 5000, note: null };
+    show(order({ status: "change_proposed", proposal, cancel_until: "2026-11-20T07:00:00Z" }));
+    const line = screen.getByTestId("order-cancel-until");
+    expect(screen.getByTestId("order-proposal").contains(line)).toBe(true);
+    expect(line.nextElementSibling.querySelector("[data-testid='order-accept']")).not.toBeNull();
+  });
+
+  it("a confirmed order gets the plain line", () => {
+    show(order({ status: "confirmed", cancel_until: "2026-11-19T07:00:00Z" }));
+    expect(screen.getByTestId("order-cancel-until").textContent).toBe("אפשר לבטל עד יום חמישי 19.11\u00a0\u200f09:00.");
+  });
+
+  it("no line without a deadline, or once it can no longer be cancelled", () => {
+    show(order({ status: "confirmed", cancel_until: null }));
+    expect(screen.queryByTestId("order-cancel-until")).toBeNull();
+    cleanup();
+    show(order({ status: "confirmed", can_cancel: false, cancel_until: "2026-11-19T07:00:00Z" }));
+    expect(screen.queryByTestId("order-cancel-until")).toBeNull();
+  });
+});
+
+describe("what the sum is made of (real-screens check 23/12)", () => {
+  const parts = () => screen.queryByTestId("order-price-parts")?.textContent ?? null;
+  const DELIVERY = { fulfilment: "delivery", delivery_fee_agorot: 2900, delivery_city: "תל אביב-יפו" };
+  // isolate() wraps the city in direction marks, which she does not see.
+  const plain = (/** @type {string | null} */ text) => text?.replace(/[\u2066-\u2069]/g, "").replace(/\u00a0/g, " ") ?? null;
+
+  it("names the products and the delivery to her city, which add up to the sum", () => {
+    const { container } = show(order(DELIVERY));
+    expect(plain(parts())).toBe("מוצרים: 56 ₪משלוח לתל אביב-יפו: 29 ₪");
+    expect(plain(container.textContent)).toContain("לתשלום לבית העסק: 85 ₪");
+  });
+
+  it("uses the final price once the business set it", () => {
+    show(order({ ...DELIVERY, status: "confirmed", final_total_agorot: 5000 }));
+    expect(plain(parts())).toContain("מוצרים: 50 ₪");
+  });
+
+  it("says «עד» while a weighed product has no final price", () => {
+    const items = [{ name: "עוף", qty: 1, unit_price_agorot: 5600, price_unit: "kg", price_is_estimate: true, contains_alcohol: false }];
+    show(order({ ...DELIVERY, items }));
+    expect(plain(parts())).toContain("מוצרים: עד 56 ₪");
+  });
+
+  it("is not shown without a delivery fee", () => {
+    show(order({ fulfilment: "delivery", delivery_city: "חיפה" }));
+    expect(parts()).toBeNull();
+    cleanup();
+    show(order());
+    expect(parts()).toBeNull();
+  });
+});
+
+// MEH-4467: the site has no paid mark on the buyer's side, so after hand-over
+// the sum is not asked for.
+describe("the sum after hand-over", () => {
+  it("reads «סה״כ», not «לתשלום»", () => {
+    show(order({ status: "handed", can_cancel: false }));
+    expect(screen.queryByText(/לתשלום לבית העסק/)).toBeNull();
+    expect(screen.getByText(/^סה״כ:/)).toBeTruthy();
   });
 });

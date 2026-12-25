@@ -16,7 +16,7 @@ vi.mock("next-intl", () => ({
       submit: "שליחה",
       submit_loading: "בשליחה…",
       close: "סגרו",
-      "toasts.success": "תודה, נבדוק ונעדכן בהקדם",
+      "toasts.success": "תודה, נבדוק תוך 3 ימי עסקים",
       "toasts.error": "שגיאה בשליחה. נסו שוב",
     };
     return flat[key] ?? key;
@@ -154,10 +154,10 @@ describe("ReportInfoModal dialog contract (MEH-2039)", () => {
 
     last.focus();
     fireEvent.keyDown(document, { key: "Tab" });
-    expect(document.activeElement).toBe(first);
+    expect(first).toHaveFocus();
 
     fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
-    expect(document.activeElement).toBe(last);
+    expect(last).toHaveFocus();
   });
 
   it("locks body scroll while open and restores it on unmount", () => {

@@ -26,7 +26,7 @@ vi.mock("@/lib/cloudinary", async (importOriginal) => ({
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Trash: () => null, // MEH-4619: «−» at 1 in OrderStepper
-  Basket: () => null,
+  Basket: () => null, ShoppingBagOpen: () => null,
   CheckCircle: () => null, // kept for any icon a rendered child may import
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
@@ -98,7 +98,7 @@ const producer = {
   name: "מאפייה",
   slug: "bakery",
   products: [
-    { id: A, name: "חלה", image_url: null, price_min: 25, price_max: 25 },
+    { id: A, name: "חלה", image_url: "https://res.cloudinary.com/x/image/upload/a.jpg", price_min: 25, price_max: 25 },
     { id: B, name: "עוגה", image_url: null, price_min: 60, price_max: 80 },
     { id: C, name: "יין", image_url: null, price_min: 90, price_max: 90 },
     { id: "d", name: "לא להזמנה", image_url: null, price_min: 10, price_max: 10 },

@@ -23,12 +23,12 @@ import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency 
 import { useEffect, useMemo, useRef, useState } from "react";
 // MEH-2491: focus trap + return for the two confirm dialogs below.
 import useDialogFocus from "@/hooks/useDialogFocus";
+import useBackCloses from "@/lib/use-back-closes";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Package, Pencil, Plus, Star, Trash, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
-import { prepareUpload } from "@/lib/prepare-upload";
+import useImageUpload from "@/lib/image-upload";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { useUndoDelete } from "@/lib/use-undo-delete";
@@ -42,6 +42,9 @@ import { costErrors, costFormFields, costPayload } from "@/components/dashboard/
 import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
+import { Link } from "@/i18n/navigation";
+import InlineMessage from "@/components/ui/InlineMessage";
+import revealOnMount from "@/lib/reveal-on-mount";
 import MenuImport from "@/components/MenuImport";
 import { clearPendingImport, usePendingImport } from "@/lib/signup-import"; // MEH-297
 import CatalogSync from "@/components/CatalogSync";
@@ -49,12 +52,15 @@ import ProductOrganizer from "@/components/ProductOrganizer";
 import OptionGroupsPanel from "@/components/dashboard/options/OptionGroupsPanel"; // MEH-4572
 import ProductOptionGroupsField from "@/components/dashboard/options/ProductOptionGroupsField"; // MEH-4572
 import { orderProducts } from "@/lib/product-display-order";
+import { hasNumericPrice } from "@/lib/product-price";
 import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
-import { useSeen } from "@/lib/use-seen";
+import { useSeen, withSeen } from "@/lib/use-seen";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -89,7 +95,7 @@ function focusFirstInvalidProductField(errors, idPrefix) {
   if (!first) return;
   const el = document.getElementById(`${idPrefix}-${PRODUCT_FIELD_ID_SUFFIX[first]}`);
   el?.focus();
-  el?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  el?.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
 }
 
 // MEH-3261: the backend's own Hebrew sentence for a refused save (409 cap,
@@ -122,6 +128,7 @@ function clearFieldError(setErrors, field) {
 // instead of leaving it stale until reload.
 /**
  * @typedef {{
+ *   id?: string,
  *   name: string, description: string, image_url: string,
  *   price_min: string | number, price_max: string | number, price_unit: string,
  *   is_gluten_free: boolean, is_vegan: boolean, is_vegetarian: boolean,
@@ -144,6 +151,7 @@ function clearFieldError(setErrors, field) {
  *   onDelivery?: ((rows: import("@/lib/menu-delivery").DeliveryRow[]) => void) | null,
  *   onOpenDelivery?: (() => void) | null,
  *   accountEmail?: string | null,
+ *   hasWorkshops?: boolean,
  * }} [props]
  */
 export default function ProductsSection({
@@ -162,6 +170,7 @@ export default function ProductsSection({
   onDelivery = null,
   onOpenDelivery = null,
   accountEmail = null,
+  hasWorkshops = false, // MEH-4467: she already found the other way to start
 } = {}) {
   const t = useTranslations("settings.products");
   const tForm = useTranslations("settings.products.form");
@@ -179,8 +188,8 @@ export default function ProductsSection({
   const [cameFromSignup, setCameFromSignup] = useState(false);
   if (signupRows && !cameFromSignup) setCameFromSignup(true);
   const [adding, setAdding] = useState(false);
+  const [justAddedId, setJustAddedId] = useState(/** @type {unknown} */ (null));
   const [form, setForm] = useState({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null });
-  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [formErrors, setFormErrors] = useState(/** @type {Record<string, string>} */ ({}));
@@ -198,7 +207,6 @@ export default function ProductsSection({
   // where false is the safe answer; here it is the destructive one. Same
   // direction MEH-1250 already took in GroupBuyDetailClient.
   const [confirmDuplicate, setConfirmDuplicate] = useState(false);
-  const [editUploading, setEditUploading] = useState(false);
   // MEH-1261 F1: a failed catalog fetch is NOT an empty catalog. `loadError`
   // renders a distinct error card + retry instead of the "no products yet"
   // EmptyState; `reloadKey` re-fires the mount fetch on retry.
@@ -308,40 +316,18 @@ export default function ProductsSection({
     if (products !== null) onCountChange?.(products.length);
   }, [products, onCountChange]);
 
-  const handleImageUpload = async (e) => {
-    const picked = e.target.files?.[0];
-    if (!picked) return;
-    // MEH-3400: a big camera photo is shrunk first, so the size check below
-    // only refuses what still is too large after that.
-    const file = await prepareUpload(picked);
-    const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-    if (!ALLOWED.includes(file.type)) {
-      setError(tErr("upload_type"));
-      e.target.value = "";
-      return;
-    }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setError(tErr("upload_size"));
-      e.target.value = "";
-      return;
-    }
-    setUploading(true);
-    setError("");
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post("/upload/image", fd, { headers: { "Content-Type": "multipart/form-data" } });
-      // MEH-1261 F3: no auto-persist here (unlike the edit form) — the product
-      // doesn't exist yet, so there is nothing to PUT until the Add submit
-      // creates it. Closing the form discards the whole draft, image included.
-      setForm((f) => ({ ...f, image_url: r.data.url }));
-    } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || tErr("upload_failed_fallback"));
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
+  const uploadOptions = {
+    words: { failed: tErr("upload_failed_fallback"), type: tErr("upload_type"), size: tErr("upload_size") },
+    // The form was left meanwhile: a toast, so the line of another product's form stays clean.
+    onError: (/** @type {string | null} */ m, /** @type {() => boolean} */ stillOpen) => (stillOpen() ? setError(m ?? "") : showToast.error(m)),
   };
+  const { uploading, pick } = useImageUpload({ ...uploadOptions, form: adding });
+  const { uploading: editUploading, pick: pickEdit } = useImageUpload({ ...uploadOptions, form: editingId });
+
+  // MEH-1261 F3: no auto-persist here (unlike the edit form) — the product
+  // doesn't exist yet, so there is nothing to PUT until the Add submit
+  // creates it. Closing the form discards the whole draft, image included.
+  const handleImageUpload = (e) => pick(e, (image_url) => setForm((f) => ({ ...f, image_url })));
 
   const handleAdd = async (e) => {
     e.preventDefault();
@@ -408,6 +394,7 @@ export default function ProductsSection({
       if (deleting) await deleting;
       const r = await api.post("/producers/me/products", body);
       setProducts((p) => [...(p || []), r.data]);
+      setJustAddedId(r.data.id);
       setForm({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null });
       setAdding(false);
       showToast.success(t("toast_added")); // MEH-1446
@@ -425,6 +412,7 @@ export default function ProductsSection({
     seen.open(product);
     setEditingId(product.id);
     setEditForm({
+      id: product.id, // whose values these are
       name: product.name,
       description: product.description || "",
       image_url: product.image_url || "",
@@ -453,36 +441,21 @@ export default function ProductsSection({
     setEditFormErrors({});
   };
 
+  // A row's late answer (its stamp photo still going up) changes only its own form.
+  const setFormOf = (/** @type {any} */ id) => (/** @type {(f: any) => any} */ next) =>
+    setEditForm((f) => (f.id === id ? next(f) : f));
+
   const cancelEdit = () => {
     setEditingId(null);
     setError("");
     setEditFormErrors({});
   };
 
-  const handleEditImageUpload = async (e) => {
-    const picked = e.target.files?.[0];
-    if (!picked) return;
-    // MEH-3400: a big camera photo is shrunk first, so the size check below
-    // only refuses what still is too large after that.
-    const file = await prepareUpload(picked);
-    const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-    if (!ALLOWED.includes(file.type)) {
-      setError(tErr("upload_type"));
-      e.target.value = "";
-      return;
-    }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setError(tErr("upload_size"));
-      e.target.value = "";
-      return;
-    }
-    setEditUploading(true);
-    setError("");
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post("/upload/image", fd, { headers: { "Content-Type": "multipart/form-data" } });
-      setEditForm((f) => ({ ...f, image_url: r.data.url }));
+  const handleEditImageUpload = (e) =>
+    pickEdit(e, async (image_url, stillOpen) => {
+      // The photo is saved on the product that was open when it was picked. The
+      // form, its opening values and its error line may belong to another one by now.
+      setFormOf(editingId)((f) => ({ ...f, image_url }));
       // MEH-1261 F3: kill the upload≠save trap on the edit form — the image
       // used to persist only on the explicit Save, so closing via X orphaned
       // the upload and the change looked lost. Auto-persist the image alone
@@ -490,22 +463,18 @@ export default function ProductsSection({
       // removal keeps the explicit-Save intent too).
       // REUSES: edit/cards.jsx ImagesCard uploadFiles (MEH-1236, PR #1787).
       try {
-        const image = { image_url: r.data.url };
-        const saved = await api.put(`/producers/me/products/${editingId}`, seen.add(image));
-        seen.saved(image, saved);
+        const image = { image_url };
+        const body = stillOpen() ? seen.add(image) : withSeen(image, products.find((x) => x.id === editingId));
+        const saved = await api.put(`/producers/me/products/${editingId}`, body);
+        if (stillOpen()) seen.saved(image, saved);
         setProducts((p) => p.map((x) => (x.id === editingId ? saved.data : x)));
       } catch {
         // Uploaded to Cloudinary but the product save failed — the form still
         // holds the image (dirty), so the explicit Save can retry. Never silent.
-        setError(tErr("image_autosave_failed"));
+        if (stillOpen()) setError(tErr("image_autosave_failed"));
+        else showToast.error(tErr("upload_failed_fallback")); // no «שמירה» to press any more
       }
-    } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || tErr("upload_failed_fallback"));
-    } finally {
-      setEditUploading(false);
-      e.target.value = "";
-    }
-  };
+    });
 
   const handleEdit = async (productId, e) => {
     e.preventDefault();
@@ -597,6 +566,10 @@ export default function ProductsSection({
   const sectionRef = useRef(null);
   useDialogFocus(deleteDialogRef, !!confirmDelete, () => sectionRef.current);
   useDialogFocus(duplicateDialogRef, confirmDuplicate, () => sectionRef.current);
+  // MEH-4467: the phone's Back declines, as Escape does. Without it Back left
+  // the page, and a product she was filling in went with it.
+  useBackCloses(!!confirmDelete, () => setConfirmDelete(null));
+  useBackCloses(confirmDuplicate && !saving, () => setConfirmDuplicate(false));
 
   // MEH-1447: Escape closes the delete-confirm dialog. Mirrors
   // admin/producers DeleteConfirmDialog (MEH-1023/1027).
@@ -655,7 +628,7 @@ export default function ProductsSection({
           name, description and price all surface in the same public list. */}
       <p className="text-xs text-fg-muted mb-3">{t("where")}</p>
 
-      {/* MEH-3430: «העלו תפריט» — a strip at 0–2 products, a button at 3+.
+      {/* MEH-3430: «העלאת תפריט» — a strip at 0–2 products, a button at 3+.
           Steps aside while a product form is open; a review in progress stays. */}
       {products && !loadError && (
         <MenuImport
@@ -697,7 +670,7 @@ export default function ProductsSection({
         </p>
       )}
 
-      {error && <p className="text-sm text-error mb-3">{error}</p>}
+      {error && <InlineMessage ref={revealOnMount} className="mb-3">{error}</InlineMessage>}
 
       {/* MEH-1261 F1: load failure gets its own state — never the EmptyState
           (which invites adding a product to a catalog that may already exist). */}
@@ -719,6 +692,7 @@ export default function ProductsSection({
       )}
 
       {products?.length === 0 && !adding && (
+        <>
         <EmptyState
           title={t("empty.title")}
           description={t("empty.description")}
@@ -728,7 +702,7 @@ export default function ProductsSection({
             // MEH-1172: no floating decorative icon — the example card IS the
             // visual (Carbon empty-state pattern). Full opacity, slightly wider.
             <div className="w-full max-w-sm text-start">
-              <p className="text-2xs text-fg-muted mb-1">{t("empty.sample_label")}</p>
+              <p className="text-xs text-fg-muted mb-1">{t("empty.sample_label")}</p>
               <div className="border border-border rounded-md p-3 bg-surface-card flex items-center gap-3">
                 <div className="w-14 h-14 rounded-sm bg-green-50 flex items-center justify-center shrink-0">
                   <Package size={24} className="text-fg-muted" aria-hidden="true" />
@@ -741,6 +715,16 @@ export default function ProductsSection({
             </div>
           }
         />
+        {/* MEH-4467: a workshop counts like a first product (submission_gate
+            `_has_offering`), and every «מוצר ראשון או סדנה» row lands here. */}
+        {!hasWorkshops && (
+          <p className="text-center -mt-6 mb-4">
+            <Link href="/producer/dashboard/experiences/new" className="min-h-touch inline-flex items-center text-sm text-primary underline underline-offset-2 hover:text-primary-dark focus-ring rounded">
+              {t("empty.workshop_link")}
+            </Link>
+          </p>
+        )}
+        </>
       )}
 
       <div className="space-y-3 mb-4">
@@ -829,7 +813,7 @@ export default function ProductsSection({
                 />
               </div>
               {/* MEH-4007: unit, sizes, diet, allergens, storage, days — behind «פרטים נוספים». */}
-              <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setEditForm} tForm={tForm} tErr={tErr} variants={product.variants}>
+              <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setFormOf(product.id)} tForm={tForm} tErr={tErr} variants={product.variants}>
                 {/* MEH-3617: sizes or flavours, saved on their own button. */}
                 <ProductVariantsField productId={product.id} variants={product.variants}
                   onSaved={(v) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, variants: v } : x)))} />
@@ -838,26 +822,28 @@ export default function ProductsSection({
                     onSaved={(g) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, option_groups: g } : x)))} />
                 )}
               </ProductMoreFields>
-              <div className="flex gap-2">
+              <ActionRow>
                 <Button
                   type="submit"
                   disabled={savingEdit || editUploading}
-                  variant="primary" size="sm" className="flex-1"
+                  variant="primary" size="sm"
                 >
                   {savingEdit ? t("save_edit_saving") : t("save_edit_cta")}
                 </Button>
-                <Pressable
+                <Button
                   type="button"
                   onClick={cancelEdit}
-                  className="min-h-touch md:min-h-0 px-4 bg-surface border border-border text-text rounded-sm py-2 text-sm font-medium hover:bg-green-50 transition"
+                  variant="outlined" size="sm"
                 >
                   {t("cancel_edit_cta")}
-                </Pressable>
-              </div>
+                </Button>
+              </ActionRow>
             </form>
           ) : (
             <div
               key={product.id}
+              // The long form closes above the new row, so the page would stay far below it.
+              ref={product.id === justAddedId ? revealOnMount : undefined}
               data-testid={isTopProduct(product) ? "product-row-top" : "product-row"}
               // MEH-2094: the marked row is distinguishable AT REST (ring +
               // tinted fill), not only on hover — a hover-only cue is invisible
@@ -892,19 +878,19 @@ export default function ProductsSection({
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm text-text truncate">{product.name}</p>
                 {isTopProduct(product) && (
-                  <p className="text-2xs font-medium text-primary">{t("card.top_product_badge")}</p>
+                  <p className="text-xs font-medium text-primary">{t("card.top_product_badge")}</p>
                 )}
                 {/* MEH-3926: the admin hid it; she sees why it is not on her page. */}
                 {product.hidden_by_admin_at && (
-                  <p className="text-2xs font-medium text-error" data-testid="product-hidden-by-admin">
+                  <p className="text-xs font-medium text-error" data-testid="product-hidden-by-admin">
                     {t("card.hidden_by_admin")}
                   </p>
                 )}
                 {(() => {
-                  if (product.price_min != null)
-                    return <p className="text-xs text-accent"><ProductPrice product={product} /></p>;
+                  if (hasNumericPrice(product))
+                    return <p className="text-xs text-text"><ProductPrice product={product} /></p>;
                   if (product.price_range)
-                    return <p className="text-xs text-accent">{priceLabelText(product.price_range)}</p>;
+                    return <p className="text-xs text-text">{priceLabelText(product.price_range)}</p>;
                   // MEH-2924: no price at all = a seasonal price, said in words.
                   return <p className="text-xs text-fg-muted">{tPrice("varies")}</p>;
                 })()}
@@ -1080,13 +1066,13 @@ export default function ProductsSection({
             role="dialog"
             aria-modal="true"
             aria-labelledby="product-delete-title"
-            className="enter-dialog bg-surface rounded-lg shadow-xl p-6 max-w-sm w-full text-start space-y-3"
+            className="enter-dialog bg-surface rounded-lg shadow-xl p-6 max-w-sm w-full max-h-[90dvh] overflow-y-auto text-start space-y-3"
           >
             <p id="product-delete-title" className="font-medium text-base text-text">
               {t("delete_confirm.title", { name: confirmDelete.name })}
             </p>
             <p className="text-sm text-fg-muted">{t("delete_confirm.body")}</p>
-            <div className="flex gap-3 justify-start pt-1">
+            <ActionRow>
               <Button
                 type="button"
                 onClick={() => handleDelete(confirmDelete.id)}
@@ -1094,15 +1080,15 @@ export default function ProductsSection({
               >
                 {t("delete_confirm.confirm")}
               </Button>
-              <Pressable
+              <Button
                 type="button"
                 data-autofocus
                 onClick={() => setConfirmDelete(null)}
-                className="px-4 py-2 rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
+                variant="outlined" size="sm"
               >
                 {t("delete_confirm.cancel")}
-              </Pressable>
-            </div>
+              </Button>
+            </ActionRow>
           </div>
         </div>
       )}
@@ -1118,16 +1104,16 @@ export default function ProductsSection({
             role="dialog"
             aria-modal="true"
             aria-labelledby="product-duplicate-title"
-            className="enter-dialog bg-surface rounded-lg shadow-xl p-6 max-w-sm w-full text-start space-y-3"
+            className="enter-dialog bg-surface rounded-lg shadow-xl p-6 max-w-sm w-full max-h-[90dvh] overflow-y-auto text-start space-y-3"
           >
             <p id="product-duplicate-title" className="font-medium text-base text-text">
               {t("duplicate_name_confirm.title")}
             </p>
-            <div className="flex gap-3 justify-start pt-1">
+            <ActionRow>
               <Button
                 type="button"
                 data-testid="duplicate-confirm"
-                disabled={saving}
+                busy={saving}
                 onClick={() => {
                   setConfirmDuplicate(false);
                   submitAdd();
@@ -1136,17 +1122,17 @@ export default function ProductsSection({
               >
                 {t("duplicate_name_confirm.confirm")}
               </Button>
-              <Pressable
+              <Button
                 type="button"
                 data-testid="duplicate-cancel"
                 data-autofocus
                 disabled={saving}
                 onClick={() => setConfirmDuplicate(false)}
-                className="px-4 py-2 rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
+                variant="outlined" size="sm"
               >
                 {t("duplicate_name_confirm.cancel")}
-              </Pressable>
-            </div>
+              </Button>
+            </ActionRow>
           </div>
         </div>
       )}

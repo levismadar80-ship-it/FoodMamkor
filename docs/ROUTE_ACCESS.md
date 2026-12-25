@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-570 routes. admin: 178 · verified business owner: 17 · business owner: 111 · signed in: 114 · anyone (sign-in optional): 25 · anyone: 125
+580 routes. admin: 182 · verified business owner: 19 · business owner: 113 · signed in: 114 · anyone (sign-in optional): 26 · anyone: 126
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -40,6 +40,10 @@
 | GET | `/admin/analytics/liquidity` | admin | — |
 | GET | `/admin/audit-log` | admin | — |
 | GET | `/admin/billing/overview` | admin | 60 per 1 minute |
+| POST | `/admin/billing/reports/{report_id}/answer` | admin | 60 per 1 minute |
+| GET | `/admin/billing/signals` | admin | 60 per 1 minute |
+| GET | `/admin/billing/statements` | admin | 60 per 1 minute |
+| POST | `/admin/billing/statements/{statement_id}/lower` | admin | 60 per 1 minute |
 | GET | `/admin/categories` | admin | — |
 | POST | `/admin/categories` | admin | — |
 | DELETE | `/admin/categories/{category_id}` | admin | — |
@@ -233,6 +237,7 @@
 | POST | `/auth/register/producer/oauth` | anyone | 10 per 1 minute |
 | POST | `/auth/resend-verify` | signed in | 3 per 1 hour |
 | POST | `/auth/reset-password` | anyone | 10 per 15 minute |
+| POST | `/auth/reset-password/check` | anyone | 20 per 15 minute |
 | GET | `/auth/verify-email` | anyone | 10 per 1 minute |
 | POST | `/auth/verify-email` | anyone | 10 per 1 minute |
 | POST | `/business-suggestions` | anyone (sign-in optional) | 5 per 1 hour |
@@ -345,12 +350,16 @@
 | GET | `/producers/me` | business owner | — |
 | PUT | `/producers/me` | business owner | 30 per 1 hour |
 | POST | `/producers/me/ai-fill-image` | business owner | 20 per 1 day; 10 per 1 hour |
-| POST | `/producers/me/ai-fill/{form}` | business owner | 20 per 1 day; 10 per 1 hour |
+| POST | `/producers/me/ai-fill/{form}` | business owner | 10 per 1 hour; 20 per 1 day |
 | GET | `/producers/me/alert-reach` | business owner | 120 per 1 minute |
 | GET | `/producers/me/analytics` | business owner | — |
 | POST | `/producers/me/availability-confirm` | business owner | 20 per 1 hour |
 | POST | `/producers/me/availability-state` | business owner | 20 per 1 hour |
 | GET | `/producers/me/billing/account` | business owner | 60 per 1 minute |
+| POST | `/producers/me/billing/receipt-details` | verified business owner | 20 per 1 hour |
+| GET | `/producers/me/billing/statements` | business owner | 60 per 1 minute |
+| GET | `/producers/me/billing/statements/{statement_id}` | business owner | 60 per 1 minute |
+| POST | `/producers/me/billing/statements/{statement_id}/reports` | verified business owner | 60 per 1 hour |
 | GET | `/producers/me/billing/summary` | business owner | 60 per 1 minute |
 | POST | `/producers/me/billing/track` | verified business owner | 20 per 1 hour |
 | POST | `/producers/me/bio/generate` | business owner | 20 per 1 day; 5 per 1 hour |
@@ -395,7 +404,7 @@
 | GET | `/producers/me/order-destinations` | business owner | 120 per 1 minute |
 | POST | `/producers/me/order-destinations` | verified business owner | 10 per 1 day; 20 per 1 day |
 | DELETE | `/producers/me/order-destinations/{destination_id}` | business owner | 60 per 1 hour |
-| POST | `/producers/me/order-destinations/{destination_id}/sample` | verified business owner | 10 per 1 day; 1 per 10 minute |
+| POST | `/producers/me/order-destinations/{destination_id}/sample` | verified business owner | 1 per 10 minute; 10 per 1 day |
 | POST | `/producers/me/order-destinations/{destination_id}/send-code` | verified business owner | 10 per 1 day; 10 per 1 hour |
 | GET | `/producers/me/order-menu/preview` | business owner | 60 per 1 minute |
 | GET | `/producers/me/order-settings` | business owner | 120 per 1 minute |
@@ -520,6 +529,7 @@
 | POST | `/product-orders/status/accept-change` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/cancel` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/repeat/stop` | anyone (sign-in optional) | 30 per 1 hour |
+| POST | `/product-orders/status/report` | anyone (sign-in optional) | 30 per 1 hour |
 | PUT | `/products/{product_id}/option-groups` | signed in | 120 per 1 hour |
 | DELETE | `/products/{product_id}/restock-request` | signed in | 30 per 1 hour |
 | PUT | `/products/{product_id}/restock-request` | signed in | 30 per 1 hour |
@@ -551,7 +561,7 @@
 | GET | `/reviews` | anyone (sign-in optional) | 60 per 1 minute |
 | DELETE | `/reviews/{review_id}` | signed in | 30 per 1 hour |
 | PUT | `/reviews/{review_id}/reply` | signed in | 30 per 1 hour |
-| POST | `/reviews/{review_id}/reply/suggest` | signed in | 30 per 1 day; 10 per 1 hour |
+| POST | `/reviews/{review_id}/reply/suggest` | signed in | 10 per 1 hour; 30 per 1 day |
 | GET | `/search` | anyone | 60 per 1 minute |
 | GET | `/search/products` | anyone | 60 per 1 minute |
 | GET | `/shared-favorites/{token}` | anyone | 300 per 1 minute |

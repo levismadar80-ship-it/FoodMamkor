@@ -21,12 +21,13 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, func
-from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.orm import Session, selectinload
 
 from app.models import Producer, Product, User
 from app.services.producer_queries import business_not_found
 from app.schemas.schemas import LicenseExpiryReminderOut, LicenseExpiryReminderRow
 from app.services.admin_draft_missing import attach_draft_missing  # MEH-3409
+from app.services.listing_delivery_filters import city_contains
 from app.services.page_freshness import stale_clause
 from app.services.producer_duplicates import attach_duplicate_signals  # MEH-3408
 from app.services.draft_twins import attach_draft_twins  # MEH-3865
@@ -158,12 +159,15 @@ def admin_producer_list(
 ) -> list[Producer]:
     """GET /admin/producers: filter, queue order, then per-row enrichment."""
     q = db.query(Producer).options(
-        joinedload(Producer.categories),
-        joinedload(Producer.products),
-        joinedload(Producer.delivery_areas),
+        # MEH-4819: one SELECT per collection. Joined together they multiply:
+        # one business with 3 categories, 16 products and 191 delivery areas
+        # came back as 9,168 full rows, and each load of this list left the
+        # production process 50-200 MB bigger.
+        selectinload(Producer.categories),
+        selectinload(Producer.products),
+        selectinload(Producer.delivery_areas),
         # MEH-2060: needed by attach_badge_fields' pickup_points/offers_pickup
-        # derivation below. selectinload (not joinedload) — a 4th collection
-        # joinedload here would widen the existing 3-way cartesian.
+        # derivation below.
         selectinload(Producer.locations),
         # MEH-2541: ProducerListOut.active_offer reads this collection; without
         # it every row paid one producer_offers SELECT (Sentry N+1).
@@ -197,7 +201,7 @@ def admin_producer_list(
         like = f"%{escape_like(search)}%"
         q = q.filter(
             Producer.name.ilike(like, escape=LIKE_ESCAPE)
-            | Producer.city.ilike(like, escape=LIKE_ESCAPE)
+            | city_contains(Producer.city, search)
         )
     if recommended_review_due:
         q = q.filter(recommended_review_due_clause())
@@ -254,12 +258,11 @@ def admin_producer_or_404(db: Session, producer_id: UUID) -> Producer:
     producer = (
         db.query(Producer)
         .options(
-            joinedload(Producer.categories),
-            joinedload(Producer.products),
-            joinedload(Producer.delivery_areas),
-            # selectinload, matching admin_producer_list above — a 4th collection
-            # joinedload would widen the existing 3-way cartesian. Needed by
-            # attach_badge_fields' pickup_points/offers_pickup derivation.
+            selectinload(Producer.categories),
+            selectinload(Producer.products),
+            selectinload(Producer.delivery_areas),
+            # Needed by attach_badge_fields' pickup_points/offers_pickup
+            # derivation. selectinload throughout, as in admin_producer_list.
             selectinload(Producer.locations),
         )
         .filter(Producer.id == producer_id)

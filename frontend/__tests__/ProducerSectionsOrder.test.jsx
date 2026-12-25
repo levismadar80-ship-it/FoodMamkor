@@ -16,18 +16,9 @@ vi.mock("next/image", () => ({ default: (p) => <img alt={p.alt} src={p.src} /> }
 // page now loads lazily resolve to the real components, so the tests still see them.
 // optionalChunk passes the loader through, so the mock below still reads its source (MEH-3946).
 vi.mock("@/lib/optional-chunk", () => ({ optionalChunk: (load) => load }));
-vi.mock("next/dynamic", async () => {
-  const { default: ProductSheet } = await import("@/components/public/ProductSheet");
-  const { default: ReportInfoModal } = await import("@/components/ReportInfoModal");
-  return {
-    default: (loader) => {
-      const src = String(loader);
-      if (src.includes("ProductSheet")) return ProductSheet;
-      if (src.includes("ReportInfoModal")) return ReportInfoModal;
-      return () => <div data-testid="minimap" />;
-    },
-  };
-});
+vi.mock("next/dynamic", async () => ({
+  default: (await import("./helpers/real-dynamic")).realDynamic(() => <div data-testid="minimap" />),
+}));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {})) } }));
 // MEH-2659: ProducerActivities (events + group buys) has its own test file.
 vi.mock("@/app/[locale]/producer/[id]/components/ProducerActivities", () => ({ default: () => null }));
@@ -39,7 +30,7 @@ vi.mock("@/lib/cloudinary", async (importOriginal) => ({
 // carry a forward chevron (LEFT in RTL) now that they open the detail sheet.
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
-  Basket: () => null,
+  Basket: () => null, ShoppingBagOpen: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
@@ -95,6 +86,12 @@ vi.mock("@/components/FadeInSection", () => ({
 }));
 
 import ProducerSections from "@/app/[locale]/producer/[id]/components/ProducerSections";
+import { showReal } from "./helpers/real-dynamic";
+import ProductSheet from "@/components/public/ProductSheet";
+import ReportInfoModal from "@/components/ReportInfoModal";
+import Lightbox from "@/components/Lightbox";
+
+showReal({ ProductSheet, ReportInfoModal, Lightbox });
 
 const before = (a, b) =>
   !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);

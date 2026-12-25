@@ -48,13 +48,14 @@ import { openExtraService } from "@/lib/extra-hours";
 import useImageLoads from "@/lib/use-image-loads";
 import { PHOTO_FLIGHT_CLASS, usePhotoFlight } from "@/lib/use-photo-flight";
 import { TAGLINE_MAX } from "@/lib/business-text-limits";
-import { producerCardTagline } from "@/lib/producer-card-tagline";
+import { addsCardFact } from "@/lib/producer-card-tagline";
 import Pressable from "@/components/ui/Pressable";
 import CardHeart from "./CardHeart";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 /**
  * @param {object} props
@@ -209,7 +210,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // up to 828 — the first entry in Next's default `deviceSizes`, so the
   // optimizer's most likely request is a pass-through rather than an upscale.
   const imgSrc = optimizeCloudinary(producer.images?.[0], {
-    aspectRatio: IMAGE_RATIOS.card,
+    aspectRatio: IMAGE_RATIOS.square,
     width: 828,
   });
   // MEH-1211: a present-but-dead image URL renders the browser broken-glyph +
@@ -236,7 +237,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const [loadedImgSrc, setLoadedImgSrc] = useState(/** @type {string | null} */ (null));
   const imgPreview =
     imgSrc && !imgError && loadedImgSrc !== imgSrc
-      ? previewPhotoUrl(producer.images?.[0], { aspectRatio: IMAGE_RATIOS.card })
+      ? previewPhotoUrl(producer.images?.[0], { aspectRatio: IMAGE_RATIOS.square })
       : null;
   // Same as the photo: eager on a first-screen card, else next/image's lazy.
   // DO NOT scale the preview up to hide the blur's soft edge: a transform on
@@ -296,11 +297,12 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // 6/11). The state stays on the business page. Only the vacation check
   // below still reads it, to hide the order-window line.
   const isOnVacation = deriveAvailability(producer) === "on_vacation";
-  // MEH-2440: the line under the name holds the category, plus the distance
-  // only when there is no city line to carry it. With neither, it is skipped
-  // instead of rendering an empty row (claude[bot] review on #3694).
-  const mobileTagline = producerCardTagline(producer, category);
-  const hasLocationText = Boolean(category || (!producer.city && distanceLabel));
+  // Sapir 23/12: under the name every card says what the business makes (up to
+  // two lines), then where it is. A description that only repeats the name,
+  // the category or the city gives way to the category, so no fact is said
+  // twice. The category joins the place line from sm, where there is room.
+  const leadText = addsCardFact(descriptionText, producer, category) ? descriptionText : "";
+  const showsContext = Boolean((leadText && category) || producer.city || distanceLabel);
 
   // MEH-1880 — derived "open for orders" line.
   //
@@ -405,7 +407,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   };
 
   return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- bare-surface tap only; the image and name <Link>s are the keyboard path to the page
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- bare-surface tap only; the name <Link> is the keyboard path to the page
     <article
       onClickCapture={flight.onClickCapture}
       onClick={handleRootClick}
@@ -417,26 +419,34 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         // MEH-991 (CARD-22): pressed feedback is opacity .95 only. No scale (15/12):
         // iOS holds :active while a finger scrolls the list, so one card sat 2%
         // smaller than its row neighbour (Sapir's phone shot).
-        `${CARD_SURFACE} ${CARD_SURFACE_HOVER} min-w-0 flex flex-col grid-cols-1 h-full group active:opacity-95`,
+        // `relative`: the card holds its own sr-only lines (`absolute`). Without
+        // it «N שמרו» escaped a sideways shelf and widened the whole phone page.
+        `${CARD_SURFACE} ${CARD_SURFACE_HOVER} relative min-w-0 flex flex-col grid-cols-1 h-full group active:opacity-95`,
         active ? "ring-2 ring-primary" : "",
         onClick ? "cursor-pointer" : "",
       ].join(" ")}
     >
       <BusinessCardActionSurface className="relative" hasPhoto={Boolean(imgSrc && !imgError)}>
-        {/* MEH-991 (CARD-23): inset ring — the card's overflow-hidden clips the
-            outward .focus-ring box-shadow on this edge-flush link (ImageGallery.jsx:100 idiom). */}
+        {/* A second way in for a tap or a click only. A screen reader read the
+            business twice on every card and Tab stopped twice (measured 25/12,
+            240 cards), so the name's link below is the one they get. */}
         <Link
           prefetch={false}
           {...intent}
           href={producerHref}
-          className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+          aria-hidden="true"
+          tabIndex={-1}
+          className="block outline-none"
         >
           {/* min-h in rem: the badge pills on the photo grow with the text,
-              the 4:3 photo of a narrow card did not. At 200% text the pills
+              the photo of a narrow card did not. At 200% text the pills
               covered the middle of the photo link (flows/71 E, MEH-3080).
-              6rem is under the 4:3 height of every phone card at 100%. */}
+              6rem is under the photo height of every phone card at 100%. */}
+          {/* Sapir 23/12: a taller photo (was 4:3), the same on every card and
+              with no wide card among them; square from sm, where the card is
+              wide enough. SkeletonProducerCard draws the same box. */}
           <ViewTransition name={showsPhoto ? flight.name : undefined} share={PHOTO_FLIGHT_CLASS} default="none">
-          <BusinessCardPhoto data-testid="producer-card-media" className="relative w-full aspect-[4/3] min-h-[6rem] overflow-hidden bg-background">
+          <BusinessCardPhoto data-testid="producer-card-media" className="relative w-full aspect-[25/27] sm:aspect-square min-h-[6rem] overflow-hidden bg-background">
             {imgPreview && (
               <Image
                 src={imgPreview}
@@ -489,8 +499,6 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 // name clears it — pt-20 (80px) / sm:pt-20.
                 data-card-name-container=""
                 className={`absolute inset-0 flex flex-col justify-end bg-background-alt p-4 sm:p-5 ${earnedBadges > 0 ? "pb-12 sm:pb-14" : ""} ${logoSrc && !startCornerControl ? "pt-20 sm:pt-20" : "pt-12 sm:pt-16"}`}
-                role="img"
-                aria-label={t("producer.card.aria.image_missing", { name: producer.name })}
               >
                 {/* MEH-2833 (seed layer, board 7): one seed in the business's own
                     colour (seedColorFor(producer.id) — fixed per business),
@@ -652,7 +660,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   the labels so the list stays the primary content; the
                   role="list"/"listitem" tree below is untouched, and the
                   heading sits outside it so it is not announced as an item. */}
-              <span className="mb-1.5 block text-2xs font-medium text-fg-muted">
+              <span className="mb-1.5 block text-xs font-medium text-fg-muted">
                 {t("producer.card.badges.overflow_heading")}
               </span>
               {/* The overflow used to read `b.label` straight off BADGE_CONFIG,
@@ -758,48 +766,50 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         </div>
 
         <div className="min-w-0 flex flex-col gap-1" data-testid="card-context-zone">
-        {(mobileTagline || hasLocationText || producer.city) && (
+        {leadText ? (
+          // Two lines are kept even for a short text, so the place line sits at
+          // the same height on neighbouring cards. MEH-2487: line-clamp works
+          // only on display:-webkit-box; never add a display utility here.
+          <p className="min-h-[2lh] text-sm leading-snug text-text/85 line-clamp-2 [overflow-wrap:anywhere]" data-testid="card-description" lang={hebrewLang(leadText)}>
+            {/* bdi: on /en a Hebrew sentence keeps its full stop at its own end. */}
+            <bdi>{keepNumbersWhole(leadText)}</bdi>
+          </p>
+        ) : category ? (
+          <p className="min-h-[2lh] text-sm leading-snug text-text/85" data-testid="location-line">{category}</p>
+        ) : null}
+        {showsContext && (
           // One line, like every card line on Wolt and Airbnb (measured
-          // 15/12): the lead text gives way with «…», and the place keeps
+          // 15/12): the category gives way with «…», and the place keeps
           // its room, so a city never drops to a line of its own.
           // On /en names are longer («Pardes Hanna-Karkur»): what does not fit
           // side by side takes a second line, so neither is cut (MEH-4467).
-          <div className={`flex min-w-0 items-baseline text-xs font-medium leading-snug text-fg-muted ${locale === "en" ? "flex-wrap" : ""}`} data-testid="card-context">
-            <span className="flex min-w-0 max-w-full items-baseline">
-            <span className="min-w-0 truncate">
-            {mobileTagline && (
-              <bdi className="sm:hidden" data-testid="card-mobile-tagline">{mobileTagline}</bdi>
-            )}
-            {hasLocationText && (
-              <span data-testid="location-line" className={mobileTagline ? "max-sm:hidden" : undefined}>
-                {category}
-                {!producer.city && distanceLabel && (
-                  <>{category ? " · " : null}<span data-testid="distance-pill">{distanceLabel}</span></>
+          <div
+            className={`min-w-0 items-baseline text-xs font-medium leading-snug text-fg-muted ${locale === "en" ? "flex-wrap" : ""} ${producer.city || distanceLabel ? "flex" : "hidden sm:flex"}`}
+            data-testid="card-context"
+          >
+            {leadText && category && (
+              <span className="flex min-w-0 max-w-full items-baseline">
+                <span className="min-w-0 truncate max-sm:hidden" data-testid="location-line">{category}</span>
+                {/* The dot sits outside the truncating text, so «…» never
+                    swallows it: «לחמים וא… · בנימינה». */}
+                {(producer.city || distanceLabel) && (
+                  <span aria-hidden="true" className="shrink-0 max-sm:hidden">{"\u00a0·\u00a0"}</span>
                 )}
               </span>
             )}
-            {mobileTagline && !producer.city && distanceLabel && <span className="sm:hidden" aria-hidden="true">{" ·\u00a0"}</span>}
-            {mobileTagline && !producer.city && distanceLabel && (
-              <span className="sm:hidden">{distanceLabel}</span>
-            )}
-            </span>
-            {/* The dot sits outside the truncating text, so «…» never
-                swallows it: «לחמים וא… · בנימינה». */}
-            {producer.city && (mobileTagline || hasLocationText) && (
-              <span aria-hidden="true" className={`shrink-0 ${hasLocationText ? "" : "sm:hidden"}`}>{"\u00a0·\u00a0"}</span>
-            )}
-            </span>
-            {producer.city && (
-              <span data-testid="card-place" className={`shrink-0 ${locale === "en" ? "max-w-full" : "max-w-[70%] truncate"}`}>
+            {producer.city ? (
+              <span data-testid="card-place" className={`shrink-0 max-w-full ${locale === "en" ? "" : "sm:truncate sm:max-w-[70%]"}`}>
                 <bdi>{cityLabel(producer.city)}</bdi>
                 {distanceLabel && <> · <span data-testid="distance-pill">{distanceLabel}</span></>}
               </span>
-            )}
+            ) : distanceLabel ? (
+              <span className="shrink-0" data-testid="distance-pill">{distanceLabel}</span>
+            ) : null}
           </div>
         )}
 
         {/* MEH-3508: the recognition tier (a business fact, not a BADGE_CONFIG
-            badge) stays in the body under the category line, so the photo
+            badge) stays in the body under the place line, so the photo
             strip is always one line. «משלוחים בלבד» moved into the delivery
             fact line below. Rendered only with content. */}
         {hasMetaPills && (
@@ -816,19 +826,6 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             <TrustBadge tier={producer.trust_tier} compact avoidRef={cardBodyRef} />
           )}
         </div>
-        )}
-
-        {descriptionText && (
-          // Mobile uses its compact label above; keep the existing roomy desktop description. MEH-2487: at most two
-          // lines. The sm: display must be -webkit-box, never `block`: line-clamp
-          // only works on -webkit-box, and `sm:block` silently switched it off.
-          <p
-            className="hidden sm:[display:-webkit-box] text-sm text-text/85 line-clamp-2"
-            data-testid="card-description"
-            lang={hebrewLang(descriptionText)}
-          >
-            {descriptionText}
-          </p>
         )}
         </div>
         </div>
@@ -859,7 +856,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
         {fridgeOpen && (
           <p
-            className="self-start rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary"
+            className="self-start rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary-dark"
             data-testid="card-extra-open"
           >
             {statusText}

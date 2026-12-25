@@ -2,12 +2,12 @@
 "use client";
 /**
  * Module:   InfoDisclosureRow
- * Purpose:  One row of a facts card: icon, title and a one-line summary. On a
+ * Purpose:  One row of a facts list: icon, title and a one-line summary. On a
  *           phone a tap opens the full details under it; from lg the details
  *           are always open and there is nothing to tap.
  * Does NOT: keep the open state (the caller owns it, so a link to the row can
  *           open it), read the screen width (CSS only: the server HTML is
- *           right on every width), or draw the card around the rows.
+ *           right on every width), or draw the lines between the rows.
  * Related:  app/[locale]/producer/[id]/components/BusinessInfo.jsx (caller),
  *           ui/DisclosureRow.jsx (a plain closed row on <details>),
  *           EditAccordionCard.jsx (the owner's edit cards: closed on every
@@ -17,6 +17,11 @@
 import { useId } from "react";
 import { CaretDown } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
+
+// The details end on a «show more», however deep it sits: its 44px tap area
+// already holds the gap, so the panel adds almost none.
+const ENDS_ON_TOGGLE =
+  "has-[>:last-child>[data-show-more]:last-child,>:last-child>:last-child>[data-show-more]:last-child,>:last-child>:last-child>:last-child>[data-show-more]:last-child,>:last-child>:last-child>:last-child>:last-child>[data-show-more]:last-child]:pb-1";
 
 /**
  * With no `children` the row says everything in its summary and has no toggle.
@@ -41,13 +46,12 @@ export default function InfoDisclosureRow({ id, icon: Icon, title, summary = nul
   const expandable = children !== null;
   return (
     <div id={id} className={className} data-testid={testid} data-open={expandable ? open : undefined}>
-      <div className="relative flex min-h-16 items-center gap-3 px-4 py-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-green-50 text-primary" aria-hidden="true">
-          <Icon size={18} />
-        </span>
+      <div className="[container:info-row/inline-size] relative flex min-h-16 items-center gap-3 py-3">
+        {/* Decorative: gives its room to the words when the text is enlarged. */}
+        <Icon size={20} className="shrink-0 text-primary [@container_info-row_(max-width:12rem)]:hidden" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h3 id={titleId} className="text-base font-bold leading-snug text-text">{title}</h3>
-          {summary && <p id={summaryId} className="mt-0.5 text-sm leading-snug text-fg-muted">{summary}</p>}
+          {summary && <p id={summaryId} className="mt-0.5 max-w-read text-sm leading-snug text-fg-muted">{summary}</p>}
         </div>
         {expandable && (
           <>
@@ -65,7 +69,7 @@ export default function InfoDisclosureRow({ id, icon: Icon, title, summary = nul
               aria-controls={panelId}
               aria-labelledby={summary ? `${titleId} ${summaryId}` : titleId}
               data-testid={testid ? `${testid}-toggle` : undefined}
-              className="absolute inset-0 rounded-lg hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary lg:hidden"
+              className="absolute -inset-x-2 inset-y-0 rounded-lg hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary lg:hidden"
             />
           </>
         )}
@@ -74,7 +78,9 @@ export default function InfoDisclosureRow({ id, icon: Icon, title, summary = nul
         {action && <div className="relative z-10 shrink-0 empty:hidden">{action}</div>}
       </div>
       {expandable && (
-        <div id={panelId} className={`px-3 pb-4 pt-1 sm:px-4 lg:block ${open ? "" : "hidden"}`}>
+        // ps-8: the details and their lines start under the title, not the
+        // icon, so an inner line never reads as the next row's line.
+        <div id={panelId} className={`ps-8 pb-5 pt-1 ${ENDS_ON_TOGGLE} lg:block ${open ? "" : "hidden"}`}>
           {children}
         </div>
       )}

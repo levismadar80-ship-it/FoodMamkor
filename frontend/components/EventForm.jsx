@@ -31,11 +31,11 @@
  */
 
 import { useState } from "react";
-import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import { showToast } from "@/lib/toast";
 import Input from "@/components/ui/Input";
 import DateField from "@/components/ui/DateField";
@@ -43,20 +43,23 @@ import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import CollectionNotice from "@/components/CollectionNotice";
 import { EVENT_CATEGORIES as CATEGORY_KEYS } from "@/lib/event-categories";
-import Button from "@/components/ui/Button";
+import SubmitCancelRow from "@/components/SubmitCancelRow";
 import RegistrationMethodField from "@/components/RegistrationMethodField";
 import InlineMessage from "@/components/ui/InlineMessage";
+import revealOnMount from "@/lib/reveal-on-mount";
 import FormFillBox from "@/components/FormFillBox";
 import Checkbox from "@/components/ui/Checkbox"; // MEH-3873
 import EventPlaceField, { useEventPlace, EVENT_PLACE_ID } from "@/components/EventPlaceField";
 import FormSection from "@/components/ui/FormSection";
 import EventRepeatField, { repeatProblem } from "@/components/EventRepeatField"; // MEH-4082
+import { formKey, useKeptDraft } from "@/lib/use-kept-draft";
 import { applyEventDraft, eventDraftKeys } from "@/lib/event-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 const DEFAULTS = {
   title: "",
@@ -205,20 +208,26 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
   const tAdmin = useTranslations("admin.business_events"); // MEH-3873
   const tRepeat = useTranslations("events.form.repeat"); // MEH-4082
   const tPrice = useTranslations("product_price"); // MEH-4423
-  const tExp = useTranslations("experiences.new"); // MEH-4467: «שעת התחלה», one key for the two forms
+  const tExp = useTranslations("experiences.new"); // MEH-4467: «שעת התחלה» and the price hint, one key for the two forms
   // MEH-4082: «האירוע חוזר כל שבוע» — a new event only; each week is its own row.
-  const [repeat, setRepeat] = useState(false);
-  const [repeatUntil, setRepeatUntil] = useState("");
+  // Leaving the page unsaved keeps what she wrote; «ביטול» drops it.
+  // `of`: the choice belongs to the event it was made on, not to the next new one.
+  const draftKey = formKey("event", adminProducerId, mode, initial);
+  const [{ on: repeat, until: repeatUntil }, setRepeatChoice, forgetRepeat] = useKeptDraft(`${draftKey}:repeat`, { on: false, until: "", of: seed(initial) });
   // MEH-3873: the admin's confirmation that the business agreed, every save.
   const [ownerConsent, setOwnerConsent] = useState(false);
 
-  const [form, setForm] = useState(() => seed(initial));
+  const [form, setForm, forgetForm] = useKeptDraft(draftKey, seed(initial));
+  const forget = () => {
+    forgetForm();
+    forgetRepeat();
+  };
   const place = useEventPlace({ adminProducerId, hasPlace: Boolean(form.location || form.city) });
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [unverifiedHits, setUnverifiedHits] = useState(0); // MEH-2918: 403 count, re-mounts the notice
   const [submitting, setSubmitting] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const { uploading, pick } = useImageUpload({ words: { failed: t("image_upload_error") }, onError: (m) => m && showToast.error(m) });
 
   const isEdit = mode === "edit";
   // MEH-3751: a draft replaces what it fills; a drafted address is no longer
@@ -241,22 +250,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
   };
 
   // MEH-988: click-to-upload replaces the raw Cloudinary-URL input.
-  const handleImageUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await api.post("/upload/image", formData);
-      setForm((f) => ({ ...f, image_url: res.data.url }));
-    } catch (err) {
-      showToast.error(detailToMessage(err.response?.data?.detail) || t("image_upload_error"));
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
-  };
+  const handleImageUpload = (e) => pick(e, (image_url) => setForm((f) => ({ ...f, image_url })));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -281,7 +275,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
       setFieldErrors(errors);
       const el = document.getElementById(pickPlace ? EVENT_PLACE_ID : firstInvalid);
       el?.focus();
-      el?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      el?.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
       return;
     }
     setFieldErrors({});
@@ -317,6 +311,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
       // where to land (events/new may still be asking for the business status).
       // MEH-4082: a weekly repeat says how many events it made.
       if (r.data?.repeat_count > 1) showToast.success(tRepeat("created", { count: r.data.repeat_count }));
+      forget();
       await onSuccess?.(r.data);
     } catch (err) {
       if (isUnverifiedEmailError(err)) {
@@ -333,7 +328,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
     <>
       {(unverifiedHits > 0 || emailUnverified) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} className="mb-4" />}
       {error && (
-        <InlineMessage as="div" variant="box" className="rounded-sm p-3 mb-4">
+        <InlineMessage ref={revealOnMount} as="div" variant="box" className="rounded-sm p-3 mb-4">
           {error}
         </InlineMessage>
       )}
@@ -421,7 +416,6 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
                 <Pressable
                   type="button"
                   onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
-                  aria-label={t("image_remove_aria")}
                   className="inline-flex items-center gap-1 text-sm text-danger-600 hover:underline"
                 >
                   <X size={14} weight="bold" aria-hidden="true" />
@@ -466,10 +460,11 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
               helperText={fieldErrors.event_date}
               invalid={Boolean(fieldErrors.event_date)}
             />
-            <div className="grid grid-cols-2 gap-3 items-start">
-              <TimeOfDaySelect id="event_time" optional label={tExp("field_time")} value={form.event_time} onChange={(v) => update("event_time")({ target: { value: v } })} />
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-3 items-start">
+              <TimeOfDaySelect size="md" id="event_time" optional label={tExp("field_time")} value={form.event_time} onChange={(v) => update("event_time")({ target: { value: v } })} />
               {/* MEH-2469: optional end time — shown as «09:30–15:00». */}
               <TimeOfDaySelect
+                size="md"
                 id="end_time"
                 optional
                 label={t("field_end_time_label")}
@@ -483,8 +478,8 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
             <EventRepeatField
               repeat={repeat}
               until={repeatUntil}
-              onRepeatChange={setRepeat}
-              onUntilChange={setRepeatUntil}
+              onRepeatChange={(/** @type {boolean} */ on) => setRepeatChoice((old) => ({ ...old, on }))}
+              onUntilChange={(/** @type {string} */ until) => setRepeatChoice((old) => ({ ...old, until }))}
               error={fieldErrors.repeat_until}
             />
           )}
@@ -502,7 +497,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         </FormSection>
 
         <FormSection title={tForm("sections.price_signup")}>
-          <div className="grid grid-cols-2 gap-3 md:gap-5 items-start">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-3 md:gap-5 items-start">
             <div>
               <Input
                 id="price"
@@ -513,7 +508,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
                 onChange={update("price")}
                 disabled={form.price_on_request}
                 error={form.price_on_request ? undefined : fieldErrors.price}
-                helperText={form.price_on_request ? undefined : t("field_price_hint")}
+                helperText={form.price_on_request ? undefined : tExp("field_price_hint")}
               />
               {/* MEH-4423: a tasting or a class priced per request — the page
                   says «מחיר בפנייה» (the product wording), never «חינם». */}
@@ -592,27 +587,14 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           </div>
         )}
 
-        <div className="flex gap-3 pt-4">
-          <Button
-            type="submit"
-            disabled={submitting || uploading}
-            variant="primary" size="lg"
-          >
-            {submitting ? (isEdit ? t("saving") : t("submit_publishing")) : isEdit ? t("save") : t("submit")}
-          </Button>
-          {onCancel ? (
-            <Button type="button" variant="outlined" size="lg" onClick={onCancel}>
-              {t("cancel")}
-            </Button>
-          ) : (
-            <Link
-              href={cancelHref}
-              className="border border-border text-text px-6 py-3 rounded-sm hover:bg-green-50 transition"
-            >
-              {t("cancel")}
-            </Link>
-          )}
-        </div>
+        <SubmitCancelRow
+          submitLabel={submitting ? (isEdit ? t("saving") : t("submit_publishing")) : isEdit ? t("save") : t("submit")}
+          disabled={submitting || uploading}
+          cancelLabel={t("cancel")}
+          beforeCancel={forget}
+          onCancel={onCancel}
+          cancelHref={cancelHref}
+        />
       </form>
     </>
   );

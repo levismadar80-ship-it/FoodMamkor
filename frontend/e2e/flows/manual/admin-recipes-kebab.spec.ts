@@ -2,6 +2,7 @@ import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Route } from "@playwright/test";
 import { signInAs } from "../_real-session";
 import { openRowMenu } from "../_row-menu";
+import { openAdminNav } from "../_admin-nav";
 
 /**
  * Spec:     manual/admin-recipes-kebab — MEH-1249 chunk 12d
@@ -197,7 +198,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<void> {
     const status = new URL(r.request().url()).searchParams.get("moderation_status");
     return json(r, !status || status === "all" ? recipes : recipes.filter((x) => x.moderation_status === status));
   });
-  await page.route(/\/api\/admin\/recipes\/([^/]+)\/(approve|request-changes|reject)$/, (r) => {
+  await page.route(/\/api\/admin\/recipes\/([^/]+)\/(approve|request-changes|reject)(\?.*)?$/, (r) => {
     rec(r, writes);
     const [, id, action] = new URL(r.request().url()).pathname.match(/\/api\/admin\/recipes\/([^/]+)\/(approve|request-changes|reject)$/)!;
     const body = (() => { try { return r.request().postDataJSON() as { feedback?: string }; } catch { return {}; } })();
@@ -213,7 +214,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<void> {
   // The queue's reads (the 12a/12b inventory) and the actions this chunk exercises.
   await page.route("**/admin/checklist-items", (r) => json(r, []));
   await page.route("**/admin/producers/*/review-checks", (r) => json(r, { checks: [] }));
-  await page.route("**/admin/producers/*/approve", (r) => {
+  await page.route("**/admin/producers/*/approve*", (r) => {
     rec(r, writes);
     const id = Number(new URL(r.request().url()).pathname.match(/producers\/(\d+)\/approve/)![1]);
     rows = rows.map((x) => (x.id === id ? { ...x, requested_changes: null, changes_requested_at: null } : x));
@@ -228,7 +229,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<void> {
   });
   // MEH-2509: the ambassador toggle is gone; suspend (toggle-status) is the
   // in-flight write the busy-item case below exercises.
-  await page.route("**/admin/producers/*/toggle-status", async (r) => {
+  await page.route("**/admin/producers/*/toggle-status*", async (r) => {
     rec(r, writes);
     const id = Number(new URL(r.request().url()).pathname.match(/producers\/(\d+)\/toggle-status/)![1]);
     await sleep(delayMs);
@@ -320,8 +321,8 @@ test.describe("recipes moderation — /admin/recipes", () => {
     await stubAdmin(page, { recipes: [recipe()] });
     await page.goto("/admin");
     // MEH-2359: the entry carries the awaiting-review pill (part of its accessible name), and the
-    // home lists a «מתכונים» queue row too — so: the admin nav (sidebar / phone strip), name prefix.
-    const link = page.locator("aside nav, div.md\\:hidden > nav").getByRole("link", { name: /^מתכונים/ });
+    // home lists a «מתכונים» queue row too — so: the admin nav, name prefix.
+    const link = (await openAdminNav(page)).getByRole("link", { name: /^מתכונים/ });
     await expect(link, "control: the admin nav never rendered its recipes link").toBeVisible({ timeout: 15_000 });
     await expect(link).toHaveAttribute("href", /\/admin\/recipes$/);
     await link.click();
@@ -351,12 +352,11 @@ test.describe("recipes moderation — /admin/recipes", () => {
   test("the «מתכונים» queue entry carries the awaiting-review count", async ({ page }) => {
     await stubAdmin(page, { recipes: [recipe()], pendingModeration: 3 });
     await openRecipes(page);
-    // Two navs carry the badge (sidebar + the phone's horizontal nav); only the
-    // one for the current project is visible, so filter on visibility.
-    const badge = page.locator('[aria-label="3 פריטים לאישור"]:visible');
+    const nav = await openAdminNav(page);
+    const badge = nav.locator('[aria-label="3 פריטים לאישור"]:visible');
     await expect(badge).toHaveCount(1);
     await expect(badge).toHaveText("3");
-    await expect(page.getByRole("link", { name: /^מתכונים/ }).filter({ has: badge })).toHaveCount(1);
+    await expect(nav.getByRole("link", { name: /^מתכונים/ }).filter({ has: page.locator('[aria-label="3 פריטים לאישור"]') })).toHaveCount(1);
   });
 
   // MEH-2359 — the queue entry is count-gated, except for the page the admin is on:
@@ -364,7 +364,7 @@ test.describe("recipes moderation — /admin/recipes", () => {
   test("with nothing pending the «מתכונים» entry stays in the nav while the admin is on it", async ({ page }) => {
     await stubAdmin(page, { recipes: [], pendingModeration: 0 });
     await openRecipes(page);
-    const link = page.locator("aside nav, div.md\\:hidden > nav").getByRole("link", { name: /^מתכונים/ });
+    const link = (await openAdminNav(page)).getByRole("link", { name: /^מתכונים/ });
     await expect(link).toHaveCount(1);
     await expect(link).toHaveAttribute("aria-current", "page");
     await expect(link.locator('[aria-label$="לאישור"]'), "no pill at 0").toHaveCount(0);
@@ -395,12 +395,12 @@ test.describe("recipes moderation — /admin/recipes", () => {
     const m = recipeModal(page);
     await expect(m.getByRole("heading", { name: "בקשי שינויים" })).toBeVisible();
     await expect(m.getByText('"חלה מתוקה של שבת"')).toBeVisible();
-    await m.getByRole("button", { name: "אישור" }).click();
+    await m.getByRole("button", { name: "שליחת ההערות" }).click();
     await expect(page.getByText("יש למלא הערה")).toBeVisible();
     expect(posts(writes, "/request-changes")).toHaveLength(0);
     await expect(m).toBeVisible();
     await m.getByRole("textbox").fill("חסרות כמויות מדויקות במרכיבים");
-    await m.getByRole("button", { name: "אישור" }).click();
+    await m.getByRole("button", { name: "שליחת ההערות" }).click();
     await expect(page.getByText("נשלחה בקשה לשינויים")).toBeVisible();
     expect(posts(writes, "/request-changes")[0]).toMatchObject({ url: "/admin/recipes/r-1/request-changes", body: { feedback: "חסרות כמויות מדויקות במרכיבים" } });
     await expect(m).toHaveCount(0);
@@ -421,7 +421,7 @@ test.describe("recipes moderation — /admin/recipes", () => {
     const m = recipeModal(page);
     await expect(m.getByRole("heading", { name: "דחי מתכון" })).toBeVisible();
     await m.getByRole("textbox").fill("תוכן לא רלוונטי לפלטפורמה");
-    await m.getByRole("button", { name: "אישור" }).click();
+    await m.getByRole("button", { name: "דחיית המתכון" }).click();
     await expect(page.getByText("המתכון נדחה")).toBeVisible();
     expect(posts(writes, "/reject")[0]).toMatchObject({ url: "/admin/recipes/r-1/reject", body: { feedback: "תוכן לא רלוונטי לפלטפורמה" } });
     await expect(page.getByTestId("admin-recipes-empty")).toBeVisible();

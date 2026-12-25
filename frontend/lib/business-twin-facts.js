@@ -16,7 +16,7 @@
  */
 import { createTranslator } from "next-intl";
 import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format";
-import { labelNamesCity } from "./address-line.js";
+import { labelNamesCity } from "./label-names-city.js";
 import { ALLERGEN_CODES, allergensDeclared } from "./allergens.js";
 import { isOnVacation } from "./availability.js";
 import { contactHref } from "./contact-method.js";
@@ -136,7 +136,8 @@ function timeTerms(row, t) {
   const time = deliveryTimeMessage(row.delivery_days_min, row.delivery_days_max);
   const cutoff = cutoffOfRow(row);
   return [
-    time && t(`${DELIVERY}.${time.key}`, time.values),
+    // Plain Markdown for a reader that is not a screen: no direction marks.
+    time && t(`${DELIVERY}.${time.key}`, time.values).replace(/[\u2066\u2069]/g, ""),
     cutoff && t(`${DELIVERY}.order_cutoff`, { day: t(`opening_hours.weekdays.${DAY_KEYS[cutoff.dayIndex]}`), time: cutoff.close }),
   ];
 }
@@ -315,4 +316,36 @@ export function businessSections(p, locale, now) {
     ...section(t("whatsapp.question_chips.payment_q"), paymentLines(p, t)),
     ...section(t(`${PRODUCTS}.heading`), productLines(p, t)),
   ];
+}
+
+/** «איסוף — שוק האיכרים» under the heading «איסוף עצמי» says it twice. */
+const PICKUP_WORD = /^(?:איסוף(?: עצמי)?|pick-?up)\s*[\p{Pd}:]\s*/iu;
+
+/**
+ * The same facts for the owner's monthly «הכול נכון?» page (MEH-4467): only
+ * what goes stale (hours, delivery and pickup, prices, phone), no descriptions.
+ * @param {any} p the business's detail payload
+ * @param {"he" | "en"} locale
+ * @param {Date} now
+ * @returns {{ title: string, lines: string[] }[]}
+ */
+export function factsToConfirm(p, locale, now) {
+  const t = translator(locale);
+  const prices = (p.products || [])
+    .filter((/** @type {any} */ x) => oneLine(x?.name))
+    .map((/** @type {any} */ x) => `${oneLine(x.name)}: ${twinPriceText(x, t)}`);
+  const status = twinStatusLine(p, locale, now);
+  const bare = (/** @type {string[]} */ lines) => lines.map((line) => line.replace(/^- /, ""));
+  // Nine pickup places say «איסוף עצמי» once, as their heading.
+  const delivery = bare(deliveryLines(p, t));
+  const pickup = `${t(`${DELIVERY}.pickup`)}: `;
+  // A shop with no pickup place saved says only «איסוף עצמי»: that is pickup too, not delivery.
+  const isPickup = (/** @type {string} */ line) => `${line}: `.startsWith(pickup);
+  return [
+    { title: t(`${HOURS}.heading`), lines: [...(status ? [status] : []), ...bare(twinHoursLines(p, t, now))] },
+    { title: t(`${DELIVERY}.heading`), lines: delivery.filter((line) => !isPickup(line)) },
+    { title: t(`${DELIVERY}.pickup`), lines: delivery.filter(isPickup).map((line) => line.slice(pickup.length).replace(PICKUP_WORD, "") || line) },
+    { title: t(`${PRODUCTS}.heading`), lines: prices },
+    { title: t("settings.locations.form.phone_label"), lines: [oneLine(p.phone)].filter(Boolean) },
+  ].filter((group) => group.lines.length > 0);
 }

@@ -11,8 +11,7 @@ import logging
 from html import escape as _html_escape
 
 from app.config import settings
-from app.services.email_layout import frame, greeting_html
-from app.services.onboarding_followup import SITE_DOMAIN
+from app.services.email_layout import button, frame, greeting_html
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +106,7 @@ def _producer_approved_body(name: str, slug: str | None) -> str:
 
     The community invite rides in THIS email rather than the registration
     form (just-in-time beats upfront, and the group is for *approved*
-    businesses) and rather than the `producer_approved_v1` WhatsApp template
+    businesses) and rather than the `producer_approved_v2` WhatsApp template
     (Meta approved it with one parameter and no buttons; adding a URL button
     means re-approval — MEH-509 PR1 got a 400 for exactly that).
 
@@ -346,7 +345,7 @@ def _producer_rejected_html(
     reason_block = (
         (
             '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
-            'margin:0 0 24px;direction:rtl;">'
+            'margin:0 0 12px;direction:rtl;">'
             f"הסיבה: {_html_escape(reason)}</p>\n"
         )
         if reason
@@ -356,19 +355,14 @@ def _producer_rejected_html(
     return frame(
         f"בקשת ההצטרפות של &quot;{safe_name}&quot; לא אושרה בשלב זה",
         greeting_html(f"שלום {_single_line(name)},")
-        + '<p style="color:#1C1A17;font-size:17px;line-height:1.8;'
-        'margin:0 0 24px;direction:rtl;">'
+        + '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
+        'margin:0 0 12px;direction:rtl;">'
         "תודה על הבקשה להצטרף למהמקור. בשלב זה לא אישרנו אותה.</p>\n"
         f"{reason_block}"
-        '<p style="margin:0 0 24px;direction:rtl;">'
-        "אפשר לתקן ולשלוח שוב מלוח הבקרה: "
-        f'<a href="{_html_escape(link)}" style="color:#2e6853;'
-        'font-size:15px;text-decoration:underline;direction:rtl;">'
-        f"{_html_escape(link)}</a></p>\n"
-        '<hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">\n'
         '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
         'margin:0;direction:rtl;">'
-        f"{_html_escape(SITE_DOMAIN)}</p>\n",
+        "אפשר לתקן ולשלוח שוב מלוח הבקרה.</p>\n",
+        button(link, "לתיקון ולשליחה מחדש") + '<tr><td style="height:16px;"></td></tr>',
         preheader="תודה על הבקשה להצטרף למהמקור. בשלב זה לא אישרנו אותה.",
     )
 

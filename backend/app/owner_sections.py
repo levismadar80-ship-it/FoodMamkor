@@ -102,7 +102,12 @@ SECTIONS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "הטבה",
         "הטבה ללקוחות, למשל בהזמנה הראשונה, עם תאריך סיום.",
     ),
-    ("followers", f"{_D}/followers", "עוקבים", "מי עוקב אחרי העסק ומקבל עדכונים."),
+    (
+        "followers",
+        f"{_D}/followers",
+        "עוקבים",
+        "מספר האנשים ששמרו את העסק ומקבלים ממנו עדכונים.",
+    ),
     ("whats_new", f"{_D}/whats-new", "מה חדש", "כלים חדשים שנוספו ללוח הבקרה."),
 )
 
@@ -113,7 +118,8 @@ RESCUE_KEY: Final = "rescue"
 # Sub-pages that are a step inside a screen above (the widget sends the
 # parent, frontend/lib/business-features.js DASHBOARD_SUBPAGES).
 NOT_A_SECTION: Final[dict[str, str]] = {
-    f"{_D}/billing": "opens only once billing starts (MEH-3180), from the overview",
+    f"{_D}/billing": "opens only while a written billing notice runs, and none is "
+    "sent yet (MEH-3180); when notices open it becomes a section",
     f"{_D}/events/new": "a form inside «אירועים»",
     f"{_D}/experiences/new": "a form inside «חוויות»",
     f"{_D}/orders/preview": "a preview inside «הזמנות»",
@@ -142,6 +148,7 @@ EDIT_ANCHORS: Final[tuple[tuple[str, str], ...]] = (
     ("kashrut", "כשרות"),
     ("owner-story", "מאחורי העסק"),
     ("questions", "שאלות נפוצות"),
+    ("faq", "שאלות ותשובות שלכם"),  # a section inside «שאלות נפוצות»
 )
 
 PATHS: Final = frozenset(path for _, path, _, _ in SECTIONS)

@@ -27,6 +27,8 @@ import { contactHref } from "@/lib/contact-method";
 import { trackChannelClick } from "@/lib/contact-tracking";
 import { formatDuration } from "@/lib/experience-format";
 import api from "@/lib/api";
+import { settleFailedLoad } from "@/lib/errors";
+import { FailedOrGone } from "@/components/LoadFailedPage";
 import Breadcrumb from "@/components/Breadcrumb";
 import DateTile from "@/components/DateTile";
 import ShareButton from "@/components/ShareButton";
@@ -96,6 +98,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const t = useTranslations("experiences.detail");
   const cityLabel = useCityLabel();
   const tPrice = useTranslations("product_price"); // MEH-4423
+  const tUnit = useTranslations("price_unit");
   // MEH-2476: the place-type labels are the form's own («בבית פרטי» / «מקום ציבורי»).
   const tForm = useTranslations("experiences.new");
   // MEH-2549: the event page's shared strings (time chip, calendar).
@@ -113,25 +116,39 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const [ex, setEx] = useState(initialExperience);
   const [loading, setLoading] = useState(!initialExperience);
   const [notFound, setNotFound] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!id) return;
     api
       .get(`/experiences/${id}`)
       .then((r) => setEx(r.data))
-      // MEH-3199: a failed refetch never blanks a page the server already drew.
-      .catch(() => {
-        if (!initialExperience) setNotFound(true);
-      })
+      // MEH-3199: a failed refetch never blanks a page the server already drew,
+      // unless the answer is that the workshop is no longer public.
+      .catch((error) =>
+        settleFailedLoad(error, {
+          drawn: Boolean(initialExperience),
+          onGone: () => setNotFound(true),
+          onFailed: () => setFailed(true),
+        }),
+      )
       .finally(() => setLoading(false));
-  }, [id, initialExperience]);
+  }, [id, initialExperience, attempt]);
+
+  const retry = () => {
+    setFailed(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
 
   // MEH-1140: free semantics stay here; numeric formatting is lib/utils canon.
   // MEH-4423: «מחיר בפנייה» (the product wording) before the free rule.
   const priceDisplay = (p, onRequest) => {
     if (onRequest) return tPrice("varies");
     if (p == null || Number(p) === 0) return t("free");
-    return formatPrice(p);
+    // «לאדם»: the number alone reads as the price of the whole booking.
+    return `${formatPrice(p)} ${tUnit("person")}`;
   };
 
   if (loading) {
@@ -142,15 +159,17 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
 
   if (notFound || !ex) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <div className="mb-4 flex justify-center">
-          <SeedMark size={76} />
+      <FailedOrGone failed={failed} onRetry={retry} testid="experience-load-failed">
+        <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+          <div className="mb-4 flex justify-center">
+            <SeedMark size={76} />
+          </div>
+          <p className="text-fg-muted mb-6">{t("not_found")}</p>
+          <Link href="/experiences" className="text-primary hover:underline">
+            {t("back_to_all")}
+          </Link>
         </div>
-        <p className="text-fg-muted mb-6">{t("not_found")}</p>
-        <Link href="/experiences" className="text-primary hover:underline">
-          {t("back_to_all")}
-        </Link>
-      </div>
+      </FailedOrGone>
     );
   }
 
@@ -217,6 +236,10 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const shownTime = firstSession ? firstSession.time : ex.event_time;
   const isCourse = meetings.length > 0;
   const isPast = when === "past";
+  // A course is over after its last meeting, not after the first.
+  const lastMeeting = meetings[meetings.length - 1];
+  const ended = isCourse ? eventWhen(lastMeeting.date, today) === "past" : isPast;
+  const isCancelled = ex.is_active === false;
   const hasCoords = ex.lat != null && ex.lng != null;
   // Address-built Waze / Google only for a public venue: a home address is
   // gated (MEH-1417) and must not leak through a link either.
@@ -235,8 +258,10 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const showMin = ex.min_participants != null && ex.min_participants > 1 && !isPast;
   // MEH-2768: the host's own tally plus the on-site sign-ups.
   const signedUp = (ex.participants_count ?? 0) + (ex.registered_count ?? 0);
-  const minReached = showMin && signedUp >= ex.min_participants;
-  const canCalendar = isApproved && !ex.is_recurring && !byArrangement && !isCourse && !isPast;
+  // MEH-4799: with dates the minimum is per date, and this sum mixes them all:
+  // it would say «reached» for a date nobody booked.
+  const minReached = showMin && !(ex.sessions ?? []).length && signedUp >= ex.min_participants;
+  const canCalendar = isApproved && !isCancelled && !ex.is_recurring && !byArrangement && !isCourse && !isPast;
   const icsEvent = {
     id: `experience-${ex.id}`,
     title: ex.title,
@@ -261,7 +286,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
         alt={ex.title}
         tone="accent"
         Icon={CatIcon}
-        actions={<SaveButton itemType="experience" itemId={ex.id} />}
+        actions={<SaveButton itemType="experience" itemId={ex.id} itemName={ex.title} />}
         testIdPrefix="experience"
       />
 
@@ -312,7 +337,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             <Link
               href={`/experiences?category=${encodeURIComponent(cat.key)}`}
               data-testid="experience-category"
-              className="inline-flex items-center gap-1 bg-surface-card text-accent text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+              className="tap-area inline-flex items-center gap-1 md:mt-2 bg-surface-card text-accent text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
             >
               <CatIcon size={12} weight="bold" aria-hidden="true" />
               {tCat(cat.labelKey)}
@@ -349,6 +374,15 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                 {t("host_label")} {hostName}
               </p>
             )
+          )}
+          {/* The page stays up after a cancel or the date, so it says which. */}
+          {(isCancelled || ended) && (
+            <p
+              className="mt-5 rounded-md bg-surface-card px-4 py-3 text-sm text-text"
+              data-testid={isCancelled ? "experience-cancelled-notice" : "experience-past-notice"}
+            >
+              {t(isCancelled ? "cancelled_notice" : "past_notice")}
+            </p>
           )}
         </div>
 
@@ -430,7 +464,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             )}
             <div className={`${infoRow} border-t border-border`}>
               <span className={infoIcon}><CurrencyCircleDollar size={18} aria-hidden="true" /></span>
-              <p className="font-semibold text-accent">{priceDisplay(ex.price_per_person, ex.price_on_request)}</p>
+              <p className="font-semibold text-text" data-testid="experience-price">{priceDisplay(ex.price_per_person, ex.price_on_request)}</p>
             </div>
             {(ex.max_participants != null || showMin) && (
               <div className={`${infoRow} border-t border-border`}>
@@ -466,8 +500,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
               </div>
             )}
             {isApproved && (
-              <div className="border-t border-border p-4 space-y-3">
-                {/* MEH-2768: the CTA follows the host's «איך נרשמים?» choice.
+              <div className="border-t border-border p-4 space-y-3" data-chat-hide={showCta ? "" : undefined}>
+                {/* MEH-4821: the mark moves the phone's chat button aside for
+                    the sign-up. MEH-2768: the CTA follows the host's «איך נרשמים?» choice.
                     A full workshop keeps the WhatsApp waitlist, but only when
                     there is a mobile to reach. */}
                 {showCta && (
@@ -482,10 +517,13 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     url={ex.registration_url}
                     isFull={isFull}
                     sessions={ex.sessions ?? []}
+                    maxParty={ex.max_participants}
+                    pricePerPerson={ex.price_on_request ? null : ex.price_per_person}
                     waitlistHref={waitlistHref}
                     onWaitlistClick={() => trackChannelClick(hostBiz?.producer_id, "whatsapp")}
                     waitlistLabel={t("waitlist_cta")}
                     interest={interest}
+                    paid={Boolean(ex.price_on_request || ex.price_per_person > 0)}
                     barNote={interest ? t("by_arrangement") : [
                       formatEventDate(shownDate, locale, BAR_DATE_OPTIONS),
                       shownTime ? formatTime(shownTime) : null,
@@ -493,7 +531,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                   />
                 )}
                 {/* MEH-2549: share + add-to-calendar, as on the event page. */}
-                <div className="flex gap-3" data-testid="experience-actions">
+                <div className="flex flex-wrap gap-3" data-testid="experience-actions">
                   <ShareButton
                     variant="outline"
                     subject="experience"
@@ -541,8 +579,8 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           )}
 
           {ex.description && (
-            <div className="bg-surface border border-border rounded-lg p-6 leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(ex.description)}>
-              {ex.description}
+            <div className="w-fit bg-surface border border-border rounded-lg p-6 leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(ex.description)}>
+              <div className="max-w-read">{ex.description}</div>
             </div>
           )}
 

@@ -142,12 +142,21 @@ The prompt-injection patterns target LLM canaries: `ignore previous`,
 
 ### Pass 6 — description bloat detection (MEH-714)
 
+Every description is in every session's skill listing, which cuts a long one
+at about 500 characters, from the end. So write what it does and when to use it
+first, then the nearest similar skill by name; a `mehamakor-*` skill wins over a
+generic one, and the generic one says so. Descriptions of vendored skills are
+ours: keep them when upstream updates. After changing one, run
+`python3 scripts/skills/pick_check.py` (does the right skill get picked?).
+
 `audit-skills.sh` also measures each frontmatter `description:` (single-line,
 quoted or block-scalar) against Anthropic's 1024-character maximum; every
 character is loaded at every startup.
 
 | Finding | Threshold | Effect |
 |---|---|---|
+| `[DESC-LONG]` | `> 350` chars | **blocks** in `skills-layout-guard.sh` (Repo guards) |
+| `[DESC-TOTAL]` | all together `> 20,800` chars | **blocks** there too: shorten or propose a removal, don't raise it |
 | `[DESC-BLOAT-FAIL]` | `> 1024` chars | CRITICAL — hard-fails the audit (exit 1) |
 | `[DESC-BLOAT-WARN]` | `> 500` chars | info-only (exit unaffected) |
 | `[DESC-FIRST-PERSON]` | opener `^(I \| I'm \| I can \| You can \| Use me )` | info-only |

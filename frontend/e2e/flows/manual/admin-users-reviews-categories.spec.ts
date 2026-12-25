@@ -439,14 +439,14 @@ test.describe("/admin/users — pagination", () => {
     await page.getByRole("button", { name: "הבא" }).click();
     await expect(page.getByText("עמוד 2 מתוך 3")).toBeVisible();
     const row = userRow(page, "משתמשת 30");
-    await row.getByRole("button", { name: "חסום", exact: true }).click();
+    await row.getByRole("button", { name: "חסימה", exact: true }).click();
     // MEH-3375: blocking asks first; nothing is written until the confirm.
     const confirmBlock = page.getByTestId("block-confirm-submit");
     await expect(confirmBlock).toBeEnabled();
     expect(writes, "the «חסום» click alone must not block").toEqual([]);
     await confirmBlock.click();
     await expect.poll(() => writes.map((w) => `${w.method} ${w.url}`)).toEqual([`POST /admin/users/${uuid(130)}/block`]);
-    await expect(row.getByRole("button", { name: "שחרר חסימה" }), "the reload shows the blocked state").toBeVisible();
+    await expect(row.getByRole("button", { name: "שחרור חסימה" }), "the reload shows the blocked state").toBeVisible();
     await expect(row).toHaveClass(/bg-danger-50/);
     await expect(page.getByText("עמוד 2 מתוך 3"), "still on page 2 after the reload").toBeVisible();
     await openKebab(row);
@@ -471,7 +471,7 @@ test.describe("/admin/users — the role kebab", () => {
     await stubAdmin(page);
     await openUsers(page);
     const row = userRow(page, "משתמשת 4");
-    await expect(row.getByRole("button", { name: "חסום", exact: true })).toBeVisible();
+    await expect(row.getByRole("button", { name: "חסימה", exact: true })).toBeVisible();
     await expect(kebab(row)).toBeVisible();
     await expect(kebab(row)).toHaveAttribute("aria-haspopup", "menu");
     await expect(page.getByRole("button", { name: "העלי לאדמין" }), "promote is not an inline button on any row").toHaveCount(0);
@@ -557,7 +557,7 @@ test.describe("/admin/users — the role kebab", () => {
   });
 
   // MT:MEH-530:46 — promote through the menu → the same confirm dialog → PUT role=admin.
-  test("«העלי לאדמין» opens the confirm and «אישור» PUTs role=admin, then the badge reads «אדמין»", async ({ page }) => {
+  test("«העלי לאדמין» opens the confirm, and pressing it there PUTs role=admin, then the badge reads «אדמין»", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes });
     await openUsers(page);
@@ -566,7 +566,7 @@ test.describe("/admin/users — the role kebab", () => {
     await openKebab(row);
     await menu(page).getByRole("menuitem", { name: "העלי לאדמין" }).click();
     await expect(roleDialog(page, "את בטוחה שברצונך להעניק הרשאות אדמין למשתמשת 4?")).toBeVisible();
-    await page.getByRole("button", { name: "אישור" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "העלי לאדמין" }).click();
     await expect.poll(() => writes).toEqual([{ method: "PUT", url: `/admin/users/${uuid(104)}/role`, body: { role: "admin" } }]);
     await expect(roleDialog(page), "the dialog closes on success").toHaveCount(0);
     await expect(row.getByText("אדמין", { exact: true })).toBeVisible();
@@ -608,7 +608,7 @@ test.describe("/admin/users — the role kebab", () => {
     await expect(menu(page).getByRole("menuitem")).toHaveText(["הסירי הרשאות"]);
     await demote.click();
     await expect(roleDialog(page, "את בטוחה שברצונך להסיר הרשאות אדמין מרונית אדמין?")).toBeVisible();
-    await page.getByRole("button", { name: "אישור" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "הסירי הרשאות" }).click();
     await expect.poll(() => writes).toEqual([{ method: "PUT", url: `/admin/users/${uuid(102)}/role`, body: { role: "consumer" } }]);
     await expect(row.getByText("צרכן")).toBeVisible();
   });

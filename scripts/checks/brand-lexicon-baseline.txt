@@ -76,6 +76,7 @@
 #     vacation/after-hours). The copy must equal what Meta holds, or the
 #     body-vs-class tests lie. Rewording means a new template version in WhatsApp
 #     Manager plus Sapir's word-for-word OK; until then these lines record it.
+#     Since MEH-4407 (24/12/2026) only producer_welcome_v1 is left of them.
 #
 # ADDED 15/12/2026 (pickup confirm, PR #6638, Refs MEH-4467)
 #
@@ -113,12 +114,7 @@ backend/app/services/pricing_reader.py	licensed-term	מורשה
 backend/app/services/producer_recipe_moderation.py	yatzran	יצרנית
 backend/app/services/producer_recipe_moderation.py	yatzran	יצרנית
 backend/app/services/producer_risk.py	marketplace	marketplace
-backend/app/services/whatsapp_template_bodies.py	feminine-address	אלייך
-backend/app/services/whatsapp_template_bodies.py	feminine-address	אלייך
-backend/app/services/whatsapp_template_bodies.py	feminine-address	אלייך
 backend/app/services/whatsapp_template_bodies.py	singular-address	 אותך
-backend/app/services/whatsapp_template_bodies.py	singular-address	 אותך
-backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
 backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
 backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
 backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
@@ -127,20 +123,9 @@ backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה
 backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
 backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
 frontend/app/[locale]/dev/components/page.jsx	singular-address	 לך
-frontend/messages/he.json	feminine-address	אלייך
 frontend/messages/he.json	licensed-term	מורשה
 frontend/messages/he.json	licensed-term	מורשה
-frontend/messages/he.json	singular-address	 אותך
-frontend/messages/he.json	singular-address	 אותך
 frontend/messages/he.json	singular-address	 לך
-frontend/messages/he.json	singular-address	 לך
-frontend/messages/he.json	singular-address	 לך
-frontend/messages/he.json	singular-address	 לך
-frontend/messages/he.json	singular-address	 לך
-frontend/messages/he.json	singular-address	 לך
-frontend/messages/he.json	singular-address	 לך
-frontend/messages/he.json	singular-address	 שלך
-frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך

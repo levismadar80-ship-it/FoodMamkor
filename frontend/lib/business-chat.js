@@ -10,10 +10,12 @@
  *           a name in the question wins, else this page).
  * History:  MEH-3489 (creation); MEH-3505 (the page's suggested questions
  *           travel with the request); MEH-3513 (the page's «ask the business»
- *           link travels with it too)
+ *           link travels with it too); MEH-4821 (openSiteChat: the same
+ *           channel opens the chat about the whole site)
  */
 
 import { useEffect } from "react";
+import { trackEvent } from "@/lib/analytics";
 
 /**
  * What one chat message may hold, in every chat box (the site chat, the
@@ -32,12 +34,15 @@ const REPLAY_MS = 10_000;
  * @typedef {{ id: string, values?: Record<string, string> }} BusinessPrompt
  * @typedef {{ id: string, name: string, prompts: BusinessPrompt[], ask?: string, handoff?: import("@/lib/business-chat-handoff").BusinessHandoff | null }} BusinessChatTarget
  */
-/** @type {{ business: BusinessChatTarget, at: number } | null} */
+/** business: null = the chat about the whole site.
+ * @type {{ business: BusinessChatTarget | null, at: number } | null} */
 let pending = null;
 
-/** @param {{ id: string, name: string, prompts?: BusinessPrompt[], ask?: string, handoff?: import("@/lib/business-chat-handoff").BusinessHandoff | null }} business */
-export function openBusinessChat(business) {
+/** @param {{ id: string, name: string, prompts?: BusinessPrompt[], ask?: string, handoff?: import("@/lib/business-chat-handoff").BusinessHandoff | null }} business
+ * @param {"page" | "header" | "search"} [from] where it was opened, for the count (never which business) */
+export function openBusinessChat(business, from = "page") {
   if (typeof window === "undefined" || !business?.id) return;
+  trackEvent("assistant_opened", { from, about: "business" });
   const prompts = Array.isArray(business.prompts) ? business.prompts : [];
   // MEH-3505: a question tapped on the page is sent as the panel opens.
   const ask = typeof business.ask === "string" && business.ask.trim() ? business.ask : undefined;
@@ -48,10 +53,24 @@ export function openBusinessChat(business) {
 }
 
 /**
- * Calls `onOpen({ id, name, prompts })` each time a page asks for the business chat.
- * @param {(business: BusinessChatTarget) => void} onOpen
+ * Opens the assistant about the whole site (MEH-4821), and counts where it was
+ * opened from.
+ * @param {"header" | "search" | "no_results" | "account_menu"} from
  */
-export function useBusinessChatRequest(onOpen) {
+export function openSiteChat(from) {
+  if (typeof window === "undefined") return;
+  trackEvent("assistant_opened", { from, about: "site" });
+  pending = { business: null, at: Date.now() };
+  window.dispatchEvent(new CustomEvent(BUSINESS_CHAT_EVENT, { detail: null }));
+}
+
+/**
+ * Calls `onOpen({ id, name, prompts })` each time a page asks for the business
+ * chat, and `onOpenSite()` each time something asks for the site chat.
+ * @param {(business: BusinessChatTarget) => void} onOpen
+ * @param {() => void} onOpenSite
+ */
+export function useBusinessChatRequest(onOpen, onOpenSite) {
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
     /** @param {Event} e */
@@ -59,13 +78,15 @@ export function useBusinessChatRequest(onOpen) {
       const detail = /** @type {CustomEvent} */ (e).detail;
       pending = null;
       if (detail?.id) onOpen(detail);
+      else onOpenSite();
     };
     window.addEventListener(BUSINESS_CHAT_EVENT, handler);
     if (pending && Date.now() - pending.at < REPLAY_MS) {
       const { business } = pending;
       pending = null;
-      onOpen(business);
+      if (business) onOpen(business);
+      else onOpenSite();
     }
     return () => window.removeEventListener(BUSINESS_CHAT_EVENT, handler);
-  }, [onOpen]);
+  }, [onOpen, onOpenSite]);
 }

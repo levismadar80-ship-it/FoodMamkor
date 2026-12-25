@@ -19,17 +19,20 @@ import ApiErrorCopyBridge from "@/components/ApiErrorCopyBridge";
 import CookieBanner from "@/components/CookieBanner";
 import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
 import IosViewportPin from "@/components/IosViewportPin";
+import FocusedFieldInView from "@/components/FocusedFieldInView";
 import SmoothScrollProvider from "@/components/SmoothScrollProvider";
 import NavigationProgress from "@/components/NavigationProgress";
 import CustomCursor from "@/components/CustomCursor";
 import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 import InstallPrompt from "@/components/InstallPrompt";
+import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import { PREHYDRATION_CAPTURE_SCRIPT } from "@/lib/prehydration-capture-inline";
 import { CALL_LINK_WHILE_LOADING_SCRIPT } from "@/lib/call-link-while-loading-inline";
 import { PREHYDRATION_TAP_SCRIPT } from "@/lib/prehydration-tap-inline";
 import { REVEAL_GATE_SCRIPT } from "@/lib/reveal-gate-inline";
 import { OLD_BROWSER_CLEAR_SCRIPT, OLD_BROWSER_MARK_SCRIPT } from "@/lib/old-browser-gate-inline";
 import OldBrowserNotice from "@/components/OldBrowserNotice";
+import PolicyNotice from "@/components/PolicyNotice";
 import PrehydrationInputReplay from "@/components/PrehydrationInputReplay";
 import RevealReady from "@/components/RevealReady";
 import BackFirstFrameMetric from "@/components/BackFirstFrameMetric";
@@ -383,7 +386,7 @@ export default async function LocaleLayout({ children, params }) {
                     it jumped below the fold: 1.58 CLS on a business page
                     (phone), 0.53 on /login. MEH-2754 did the same for the
                     route loading boundary; this covers every other stage. */}
-                <main id="main-content" tabIndex={-1} className="flex-1 min-h-svh focus:outline-none"><VerifyBanner /><ForgetOnSignOut>{children}</ForgetOnSignOut></main>
+                <main id="main-content" tabIndex={-1} className="flex-1 min-h-svh focus:outline-none"><PolicyNotice t={tSweep} today={israelToday(new Date(renderedAt))} /><VerifyBanner /><ForgetOnSignOut>{children}</ForgetOnSignOut></main>
                 <FooterSlot year={israelYearOf(renderedAt)} />
                 <BottomNav />
                 <Toaster />
@@ -392,8 +395,10 @@ export default async function LocaleLayout({ children, params }) {
                 <CustomCursor />
                 <ForgetOnSignOut><Suspense fallback={null}><ChatWidgetLazy /></Suspense></ForgetOnSignOut>
                 <InstallPrompt />
+                <ServiceWorkerRegister />
                 {/* iOS drift pin: iOS 26 Safari fixed-bottom drift compensation (publishes --vv-shift for .vv-pin layers). */}
                 <IosViewportPin />
+                <FocusedFieldInView />
                 {/* MEH-4135: the app hydrated, so the head gate keeps data-reveal. */}
                 <RevealReady />
                 {/* MEH-4167: «Back to first frame» field metric (PostHog back_first_frame). */}

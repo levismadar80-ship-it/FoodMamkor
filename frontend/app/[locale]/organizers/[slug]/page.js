@@ -29,6 +29,8 @@ import { brandNameFor } from "@/lib/constants";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { toEventEntry } from "@/lib/event-entry";
 import EventEntryRow from "@/components/EventEntryRow";
+import { Link } from "@/i18n/navigation";
+import { buttonLook } from "@/components/ui/button-look";
 import { OrganizerPageSchema } from "@/lib/schemas";
 // MEH-3459: the business page's contact card — primary button + the round
 // channel icons — instead of this page's own button-and-pills copy.
@@ -40,7 +42,7 @@ import OwnerCard from "@/app/[locale]/producer/[id]/components/OwnerCard";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar, { avatarInitial } from "@/components/ui/Avatar";
 import { siteOgImageUrl } from "@/lib/og-site-image";
-import { buildOrganizerJsonLd, serializeJsonLd, clampDescription, joinSentences } from "@/lib/seo"; // MEH-3348
+import { buildOrganizerJsonLd, serializeJsonLd, clampDescription, joinSentences, ogImage } from "@/lib/seo"; // MEH-3348
 import { cityLabelFor } from "@/lib/city-label-server";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -110,6 +112,8 @@ export async function generateMetadata(props) {
   const ownText = joinSentences([organizer.short_description, organizer.description]);
   const description =
     clampDescription(ownText) || t("meta_description_fallback", { name: organizer.name });
+  // MEH-2590: site image when none (an omitted key is not inherited).
+  const shareImage = [ogImage(organizer.images?.[0]) || siteOgImageUrl(locale)];
   return {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title: organizer.name,
@@ -122,9 +126,10 @@ export async function generateMetadata(props) {
       url: alternates.canonical,
       siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
-      // MEH-2590: site image when none (an omitted key is not inherited).
-      images: organizer.images?.[0] ? [{ url: organizer.images[0] }] : [siteOgImageUrl(locale)],
+      images: shareImage,
     },
+    // Without its own block X shows the layout's site card (MEH-1062).
+    twitter: { card: "summary_large_image", title: buildEntityTitle(organizer.name, locale), description, images: shareImage },
     alternates,
     ...(untranslatedRobots ? { robots: untranslatedRobots } : {}),
   };
@@ -145,6 +150,7 @@ export default async function OrganizerPage(props) {
   if (!organizer) notFound();
   const t = await getTranslations({ locale, namespace: "organizers.page" });
   const tList = await getTranslations({ locale, namespace: "events.list" });
+  const tDetail = await getTranslations({ locale, namespace: "events.detail" });
   const events = organizer.upcoming_events || [];
   const image = organizer.images?.[0];
   const initial = avatarInitial(organizer.name, "");
@@ -164,13 +170,14 @@ export default async function OrganizerPage(props) {
         />
       )}
     <div className="max-w-3xl mx-auto pb-10 space-y-8" data-testid="organizer-page">
-      {/* MEH-2547: a masthead — the organizer's first photo as a cover (a
-          green band when there is none), and a round initial overlapping its
-          edge, the way Meetup and Luma head a group/calendar page. */}
+      {/* MEH-2547: a masthead, the organizer's first photo as a cover and a
+          round initial overlapping its edge (Meetup, Luma). 24/12/2026: with
+          no photo there is no band (it read as a cover that failed to load);
+          the initial and the share button share a plain row. */}
       <header>
-        <div className="relative md:px-4 md:pt-6">
-          {image ? (
-            // eslint-disable-next-line @next/next/no-img-element -- Cloudinary URL, sized by the helper
+        {image ? (
+          <div className="relative md:px-4 md:pt-6">
+            {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary URL, sized by the helper */}
             <img
               src={optimizeCloudinary(image, { aspectRatio: "16:9", width: COVER_W })}
               // MEH-4605: the delivered size (16:9 at COVER_W). The classes
@@ -182,50 +189,64 @@ export default async function OrganizerPage(props) {
               data-testid="organizer-cover"
               className="w-full h-[170px] md:h-[320px] object-cover md:rounded-xl bg-border"
             />
-          ) : (
-            <div
-              aria-hidden="true"
-              data-testid="organizer-cover-band"
-              className="w-full h-[96px] md:h-[140px] md:rounded-xl bg-green-50"
-            />
-          )}
-          {/* MEH-3018: share, where the recipe and business pages put it — the
-              white circle in the cover's inline-END corner (top-left in RTL,
-              MEH-2671), on the green band too, so it never depends on a photo. */}
-          <div className="absolute top-3 end-3 md:top-9 md:end-7 z-10">
-            <ShareButton
-              variant="overlay"
-              subject="organizer"
-              url={pageUrl}
-              title={organizer.name}
-              description={organizer.short_description || organizer.description}
-              city={organizer.city}
-            />
-          </div>
-          {/* MEH-3341: every photo the organizer uploaded, through the
-              business page's Lightbox — a pill in the cover's bottom inline-END
-              corner (the avatar holds the start corner). Renders nothing for
-              0 or 1 photos. */}
-          {image && (
+            {/* MEH-3018: share, where the recipe and business pages put it: the
+                white circle in the cover's inline-END corner (MEH-2671). */}
+            <div className="absolute top-3 end-3 md:top-9 md:end-7 z-10">
+              <ShareButton
+                variant="overlay"
+                subject="organizer"
+                url={pageUrl}
+                title={organizer.name}
+                description={organizer.short_description || organizer.description}
+                city={organizer.city}
+              />
+            </div>
+            {/* MEH-3341: every photo the organizer uploaded, through the
+                business page's Lightbox: a pill in the cover's bottom inline-END
+                corner (the avatar holds the start corner). Renders nothing for
+                0 or 1 photos. */}
             <GalleryViewAllButton
               images={organizer.images}
               className="absolute bottom-3 end-3 md:end-7 z-10"
             />
-          )}
-          {initial && (
-            // MEH-3461: the shared Avatar (was a hand-drawn circle).
-            <Avatar
-              name={organizer.name}
-              fallback=""
-              size={80}
-              aria-hidden="true"
-              data-testid="organizer-avatar"
-              className="absolute -bottom-10 start-4 md:start-14 ring-4 ring-background"
-              letterClassName="font-headline-md text-3xl font-bold"
-            />
-          )}
-        </div>
-        <div className="px-4 pt-14 space-y-4 md:px-14">
+            {initial && (
+              // MEH-3461: the shared Avatar (was a hand-drawn circle).
+              <Avatar
+                name={organizer.name}
+                fallback=""
+                size={80}
+                aria-hidden="true"
+                data-testid="organizer-avatar"
+                className="absolute -bottom-10 start-4 md:start-14 ring-4 ring-background"
+                letterClassName="font-headline-md text-3xl font-bold"
+              />
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center gap-3 px-4 pt-6 md:px-14" data-testid="organizer-plain-top">
+            {initial && (
+              <Avatar
+                name={organizer.name}
+                fallback=""
+                size={80}
+                aria-hidden="true"
+                data-testid="organizer-avatar"
+                letterClassName="font-headline-md text-3xl font-bold"
+              />
+            )}
+            <div className="ms-auto">
+              <ShareButton
+                variant="overlay"
+                subject="organizer"
+                url={pageUrl}
+                title={organizer.name}
+                description={organizer.short_description || organizer.description}
+                city={organizer.city}
+              />
+            </div>
+          </div>
+        )}
+        <div className={`px-4 space-y-4 md:px-14 ${image ? "pt-14" : "pt-4"}`}>
           <PageTitle kind="page" lang={hebrewLang(organizer.name)}>{organizer.name}</PageTitle>
           {(organizer.city || organizer.established_year) && (
             <p className="text-sm text-fg-muted">
@@ -242,7 +263,7 @@ export default async function OrganizerPage(props) {
             </p>
           )}
           {organizer.description && (
-            <p className="text-base leading-relaxed text-text whitespace-pre-line" lang={hebrewLang(organizer.description)}>
+            <p className="max-w-read text-base leading-relaxed text-text whitespace-pre-line" lang={hebrewLang(organizer.description)}>
               {organizer.description}
             </p>
           )}
@@ -261,9 +282,13 @@ export default async function OrganizerPage(props) {
             {t("events_heading")}
           </SectionHeading>
           {events.length === 0 ? (
-            <p className="text-fg-muted" data-testid="organizer-events-empty">
-              {t("empty")}
-            </p>
+            // 24/12/2026: a next step under the line, not a dead end.
+            <div data-testid="organizer-events-empty">
+              <p className="text-fg-muted">{t("empty")}</p>
+              <Link href="/events" className={`${buttonLook("outlined", "sm")} mt-3`}>
+                {tDetail("all_events")}
+              </Link>
+            </div>
           ) : (
             // MEH-2547: the same date-rail row as /events and the home preview.
             // The «who» line is dropped here — every row is this organizer's.

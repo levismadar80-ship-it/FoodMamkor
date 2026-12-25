@@ -141,10 +141,9 @@ export default function MobileSheetSelectedCard({
           </span>
         </div>
       ) : null}
-      {/* dir="rtl": MapProducerCard forces `direction: rtl` on itself (photo on
-          the right in every locale), so `end-0` must resolve in the same
-          direction, or on /en the X would land on the photo. */}
-      <div dir="rtl" className="relative rounded-md bg-background shadow-lg">
+      {/* The card and the X's `end-0` both follow the page's direction, so the
+          X never lands on the photo (Hebrew or /en). */}
+      <div className="relative rounded-md bg-background shadow-lg">
         <MapProducerCard producer={selectedProducer} active />
         {/* MEH-4622 (Sapir 11/12): open now and live offers, as text. */}
         <MapPickedCardExtras producer={selectedProducer} location={selectedLocation} />

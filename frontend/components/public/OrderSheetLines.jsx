@@ -50,17 +50,20 @@ const LINE_NOTE_MAX = SHARED.order_line_note_max;
  */
 export default function OrderSheetLines({ picks, byId, onChange, notes = {}, onNote, cartLook = false }) {
   const list = useListFold(Object.keys(picks), cartLook);
+  // MEH-4467: a list with no photo at all is text rows. One photo keeps a cell
+  // on every line, so the names start at one edge.
+  const withPhotos = Object.keys(picks).some((key) => byId.get(splitKey(key).productId)?.image_url);
   return (
     <ul ref={list} className="divide-y divide-border-subtle text-sm" data-testid="order-sheet-lines">
       {Object.entries(picks).map(([key, qty]) => (
-        <Line key={key} pickKey={key} qty={qty} picks={picks} byId={byId} onChange={onChange} note={notes[key] ?? ""} onNote={onNote} cartLook={cartLook} />
+        <Line key={key} withPhotos={withPhotos} pickKey={key} qty={qty} picks={picks} byId={byId} onChange={onChange} note={notes[key] ?? ""} onNote={onNote} cartLook={cartLook} />
       ))}
     </ul>
   );
 }
 
-/** @param {{ pickKey: string, qty: number, picks: Record<string, number>, byId: Map<string, any>, onChange: (key: string, qty: number) => void, note: string, onNote?: (key: string, note: string) => void, cartLook: boolean }} props */
-function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook }) {
+/** @param {{ pickKey: string, qty: number, picks: Record<string, number>, byId: Map<string, any>, onChange: (key: string, qty: number) => void, note: string, onNote?: (key: string, note: string) => void, cartLook: boolean, withPhotos: boolean }} props */
+function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, withPhotos }) {
   const t = useTranslations("producer.detail.order_sheet");
   const tUnit = useTranslations("price_unit");
   const line = pickedLine(byId, pickKey);
@@ -76,9 +79,9 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook }) {
   const [asked, setAsked] = useState(false);
   return (
     <li className="py-2" data-testid="order-sheet-line">
-      <div className="flex items-center gap-3">
-        <ProductThumb src={product?.image_url} name={product?.name ?? ""} px={THUMB_PX} className="w-11 h-11 rounded-lg" initialClassName="text-lg" decorative />
-        <span className="flex-1 min-w-0">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {withPhotos && <ProductThumb src={product?.image_url} name={product?.name ?? ""} px={THUMB_PX} className="w-11 h-11 rounded-lg" initialClassName="text-lg" decorative />}
+        <span className="flex-1 basis-20 min-w-0">
           <span className="block text-text">{name}</span>
           {picked && (
             <span className="block text-xs text-fg-muted" data-testid="order-sheet-line-options">
@@ -92,7 +95,7 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook }) {
             </span>
           )}
           {onNote && !noteOpen && (
-            <Button type="button" variant="text" size="sm" onClick={() => { setNoteOpen(true); setAsked(true); }} className="-ms-2 self-start underline" data-testid="order-sheet-add-line-note">
+            <Button type="button" variant="text" size="sm" onClick={() => { setNoteOpen(true); setAsked(true); }} className="-ms-2 -my-1 min-h-touch self-start whitespace-nowrap underline" data-testid="order-sheet-add-line-note">
               {t("add_line_note")}
             </Button>
           )}

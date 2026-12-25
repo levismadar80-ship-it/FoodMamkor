@@ -59,6 +59,7 @@ narrowest file that is read when the rule matters:**
 | code, tests, review, CI, model choice | `.claude/rules/<topic>.md` | that topic's files are touched |
 | one product decision (what a screen shows) | `docs/features/<slug>.md`, or an ADR when it binds the whole site | someone works on that feature |
 | a recurring check | `docs/ops/recurring-checks.md` | the scheduled task runs |
+| what was checked on the site, and what was not (Sapir 25/12: one place, no second list) | `docs/checks/README.md`; record with `scripts/ops/check_tracker.py mark` | `checks-tracker-guard.sh` |
 
 - **Shape of a rule:** a bold name, when it applies, what to do, and the check
   that holds it (a guard, a test) or «no check». Nothing else. The date, her
@@ -207,7 +208,7 @@ narrowest file that is read when the rule matters:**
   Group only dependent changes in a small integration PR and record its member
   PRs and heads. The `merge-queue` label goes on last, after rule 38's
   self-check and with the PR's required checks green on its head. Mergify tests
-  up to 5 queued PRs together (`.mergify.yml`; ci-and-merge.md rules 38 and 40). A red batch is split until the PR that broke it leaves the queue; that
+  up to 10 queued PRs together (`.mergify.yml`; ci-and-merge.md rules 38 and 40). A red batch is split until the PR that broke it leaves the queue; that
   thread quotes the failing run and fixes it. On a conflict the owning thread
   merges the new base in, pushes once and verifies the new checks before
   requeueing. Keep all approval holds above. Verify each member landed before

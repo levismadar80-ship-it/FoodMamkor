@@ -6,11 +6,13 @@ import AdminOutreachPage from "@/app/[locale]/admin/outreach/page";
 vi.mock("@/lib/admin-host", () => ({ publicOrigin: () => "https://public.example" }));
 import { FreshSwr } from "./helpers/fresh-swr";
 
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: { id: "admin-1", role: "admin" }, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
+import { confirmAsked } from "./helpers/ask-first";
 
 // Mock api
 const listRef = { current: { data: [] } };
@@ -55,18 +57,14 @@ vi.mock("next-intl", () => {
     "admin.outreach.status.replied": "ענו",
     "admin.outreach.status.registered": "נרשמה",
     "admin.outreach.status.declined": "סירבה",
-    "admin.outreach.actions.prefill": "הכן פרופיל",
+    "admin.outreach.actions.prefill": "קישור הרשמה",
     "admin.outreach.actions.whatsapp": "וואטסאפ", // MEH-2837 PR 2
     "admin.outreach.actions.delete": "מחקי",
     "admin.outreach.confirm_delete": "למחוק את הליד הזה לצמיתות?",
     "admin.outreach.modal_script.title": "תסריט שיחה",
     "admin.outreach.modal_script.close": "סגור",
-    "admin.outreach.wa_templates.warm_title": "חמותה",
-    "admin.outreach.wa_templates.professional_title": "מקצועי",
-    "admin.outreach.wa_templates.short_title": "קצר",
-    "admin.outreach.wa_templates.warm_body": "היי {name},\n{prefillUrl}",
-    "admin.outreach.wa_templates.professional_body": "שלום {name}\n{prefillUrl}",
-    "admin.outreach.wa_templates.short_body": "{name}, {prefillUrl}",
+    "admin.outreach.wa_templates.signup_title": "הרשמה",
+    "admin.outreach.wa_templates.signup_body": "היי {name},\n{prefillUrl}",
     "admin.outreach.empty": 'אין לידים להצגה. לחצי על "+ ליד חדש" כדי להתחיל.',
     "admin.outreach.modal_add.title": "ליד חדש",
     "admin.outreach.modal_add.name_placeholder": "שם העסק *",
@@ -249,12 +247,12 @@ describe("AdminOutreachPage", () => {
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await waitFor(() => screen.getByText("וואטסאפ"));
     fireEvent.click(screen.getByText("וואטסאפ"));
-    // All three templates appear in the modal
-    await waitFor(() => {
-      expect(screen.getByText("חמותה")).toBeInTheDocument();
-      expect(screen.getByText("מקצועי")).toBeInTheDocument();
-      expect(screen.getByText("קצר")).toBeInTheDocument();
-    });
+    expect(await screen.findByText("הרשמה")).toBeInTheDocument();
+    expect(screen.getAllByText("העתק")).toHaveLength(1);
+    // The preview reads like the message that goes out, never with raw {name}.
+    const preview = screen.getByText(/register\/producer\?prefill=/);
+    expect(preview).toHaveTextContent(`היי ${sampleLead.name},`);
+    expect(preview.textContent).not.toMatch(/[{}]/);
   });
 
   it("both template buttons send the public site's link (MEH-4467)", async () => {
@@ -273,17 +271,17 @@ describe("AdminOutreachPage", () => {
     api.post.mockResolvedValue({ data: {} });
   });
 
-  // MEH-3103: «הכן פרופיל» used to toast «הקישור הועתק» even when the copy
+  // MEH-3103: «קישור הרשמה» used to toast «הקישור הועתק» even when the copy
   // had failed (the rejection was swallowed). The toast now follows the copy.
-  describe("«הכן פרופיל» copy feedback", () => {
+  describe("«קישור הרשמה» copy feedback", () => {
     const setClipboard = (value) =>
       Object.defineProperty(navigator, "clipboard", { value, configurable: true });
     const mint = async () => {
       const api = (await import("@/lib/api")).default;
       api.post.mockResolvedValueOnce({ data: { ...sampleLead, prefill_token: "tok-1" } });
       render(<AdminOutreachPage />, { wrapper: FreshSwr });
-      await waitFor(() => screen.getByText("הכן פרופיל"));
-      fireEvent.click(screen.getByText("הכן פרופיל"));
+      await waitFor(() => screen.getByText("קישור הרשמה"));
+      fireEvent.click(screen.getByText("קישור הרשמה"));
     };
     beforeEach(() => {
       showToast.success.mockClear();
@@ -294,7 +292,7 @@ describe("AdminOutreachPage", () => {
       const writeText = vi.fn().mockResolvedValue(undefined);
       setClipboard({ writeText });
       await mint();
-      await waitFor(() => expect(showToast.success).toHaveBeenCalledWith("admin.outreach.toasts.link_copied"));
+      await waitFor(() => expect(showToast.success).toHaveBeenCalledWith("share.copied_toast"));
       expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/public\.example\/register\/producer\?prefill=/));
       expect(showToast.error).not.toHaveBeenCalled();
     });
@@ -303,32 +301,30 @@ describe("AdminOutreachPage", () => {
       setClipboard(undefined);
       await mint();
       await waitFor(() => expect(showToast.error).toHaveBeenCalledWith("admin.outreach.toasts.copy_failed"));
-      expect(showToast.success).not.toHaveBeenCalledWith("admin.outreach.toasts.link_copied");
+      expect(showToast.success).not.toHaveBeenCalledWith("share.copied_toast");
     });
   });
 
   it("delete row is confirm-gated", async () => {
     const api = (await import("@/lib/api")).default;
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     api.delete.mockClear();
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await waitFor(() => screen.getByText("מחקי"));
     fireEvent.click(screen.getByText("מחקי"));
+    confirmAsked(api.delete);
     await waitFor(() =>
       expect(api.delete).toHaveBeenCalledWith("/admin/outreach/lead-1"),
     );
-    confirmSpy.mockRestore();
   });
 
   it("delete is a no-op when confirm is cancelled", async () => {
     const api = (await import("@/lib/api")).default;
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
     api.delete.mockClear();
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await waitFor(() => screen.getByText("מחקי"));
     fireEvent.click(screen.getByText("מחקי"));
+    fireEvent.click(screen.getByTestId("ask-first-cancel"));
     expect(api.delete).not.toHaveBeenCalled();
-    confirmSpy.mockRestore();
   });
 });
 
@@ -487,6 +483,28 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
       // the date in its reason — it used to be removed entirely. A second
       // send is still impossible because it is disabled.
       expect(screen.getByTestId("thank-suggester-lead-2")).toBeDisabled();
+    });
+
+    it("a thank-you that got no answer says so in words, not in an empty message", async () => {
+      showToast.error.mockClear();
+      listRef.current = { data: [communityLead] };
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
+      await screen.findByText("מעדניית הזיתים");
+      api.post.mockRejectedValueOnce(new Error("Network Error"));
+      fireEvent.click(screen.getByTestId("thank-suggester-lead-2"));
+      await waitFor(() => expect(showToast.error).toHaveBeenCalledTimes(1));
+      expect(showToast.error.mock.calls[0][0]).toMatch(/\S/);
+    });
+
+    it("a second press while the first thank-you is out sends nothing", async () => {
+      listRef.current = { data: [communityLead] };
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
+      const btn = await screen.findByTestId("thank-suggester-lead-2");
+      api.post.mockClear();
+      api.post.mockReturnValueOnce(new Promise(() => {}));
+      fireEvent.click(btn);
+      fireEvent.click(btn);
+      expect(api.post).toHaveBeenCalledTimes(1);
     });
 
     it("thank button is DISABLED when the suggester asked for no update", async () => {

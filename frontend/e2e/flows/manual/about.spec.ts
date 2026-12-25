@@ -369,10 +369,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
     await expect(em).toHaveCount(1);
     await expect(em).toHaveText(emText);
     expect(await computed(em, "font-style")).toBe("normal");
-    // "gold": the em shares the accent token with the eyebrow and differs from the h1's own ink.
-    const eyebrow = hero.getByText(PROCESS_HE.hero.eyebrow, { exact: true });
-    await expect(eyebrow).toHaveCount(1);
-    expect(await computed(em, "color")).toBe(await computed(eyebrow, "color"));
+    // "gold": the em differs from the h1's own ink.
     expect(await computed(em, "color")).not.toBe(await computed(h1, "color"));
     // Unclipped: inside the viewport on both edges, no internal overflow.
     const vw = page.viewportSize()!.width;
@@ -402,7 +399,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
     for (let i = 0; i < STEP_TITLES_HE.length; i += 1) {
       const item = items.nth(i);
       await expect(item.getByTestId("process-step-seed")).toHaveText(`${i + 1}`);
-      await expect(item.getByRole("heading", { level: 3 })).toHaveText(STEP_TITLES_HE[i]);
+      await expect(item.getByRole("heading", { level: 2 })).toHaveText(STEP_TITLES_HE[i]);
       await expect(item.locator("svg:not([data-seed-color])")).toHaveCount(1);
       boxes.push(await box(item));
     }
@@ -458,7 +455,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
     expect(everyoneBg).not.toBe(heroBg);
   });
 
-  // MT:MEH-534:5 — badge section: «מאומת» chip with the seal icon + the illustrative tooltip (date isolated so it does not flip); the "אין תג מאומת? זה לא אומר פחות" block with its kicker.
+  // MT:MEH-534:5 — badge section: «מאומת» chip with the seal icon + the illustrative tooltip (date isolated so it does not flip); the "אין תג מאומת?" block with its kicker.
   //   (The checklist calls the kicker gold; the page renders it `text-primary-dark` — colour not asserted, drift recorded.)
   test("badge section: verified chip with icon, tooltip with a bidi-isolated example date, the affirmative-absence block", async ({
     page,
@@ -483,9 +480,9 @@ test.describe("manual › /about/process (MEH-534)", () => {
     await expect(badge).toContainText(PROCESS_HE.badge.absence_kicker);
   });
 
-  // MT:MEH-534:6 — matrix group A: every category carries the «מאומת» tag; the honey row reads "שלושה רישיונות יחד…".
+  // MT:MEH-534:6 — matrix group A: every category carries the «מאומת» tag.
   //   Count is DERIVED (9 today — the checklist's "8" predates MEH-927's meat/fish split).
-  test("matrix group A: one row per licensed category, all tagged verified, honey's three-licence line", async ({
+  test("matrix group A: one row per licensed category, all tagged verified", async ({
     page,
   }) => {
     await gotoProcess(page);
@@ -502,7 +499,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
       seen.push(label);
       await expect(row.getByText(PROCESS_HE.tier.verified, { exact: true })).toHaveCount(1);
       await expect(row.getByText(PROCESS_HE.tier.declared, { exact: true })).toHaveCount(0);
-      await expect(row).toContainText(label === CAT_A_HE.honey ? PROCESS_HE.matrix.honey_doc : PROCESS_HE.matrix.groupA_doc);
+      await expect(row).toContainText(PROCESS_HE.matrix.groupA_doc);
     }
     expect([...seen].sort(), "every group-A category from the copy renders exactly once").toEqual(
       [...expectedLabels].sort(),
@@ -653,9 +650,9 @@ test.describe("manual › /about/why-local (MEH-1289)", () => {
     const text = (await article.textContent()) ?? "";
     expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
     expect(await computed(article, "direction")).toBe("rtl");
-    // The reason headings are brand green — the same token the closing band
-    // fills with (MEH-2827: the CTA moved onto that band, cream on green).
-    expect(await computed(h2s.first(), "color")).toBe(
+    // The numbers beside the reasons are brand green — the same token the closing
+    // band fills with (MEH-4467: the headings themselves are the text colour).
+    expect(await computed(article.getByTestId("why-local-numeral").first(), "color")).toBe(
       await computed(page.locator("[data-meets-footer]"), "background-color"),
     );
   });
@@ -679,7 +676,7 @@ test.describe("manual › /about/why-local (MEH-1289)", () => {
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", /noopener/);
     expect(await computed(link, "text-decoration-line")).toContain("underline");
-    expect(await computed(link, "color")).toBe(await computed(money.getByRole("heading", { level: 2 }), "color"));
+    expect(await computed(link, "color")).toBe(await computed(money.getByTestId("why-local-numeral"), "color"));
   });
 
   // MT:MEH-1289:3 — CTA «גלו בתי עסק באזור שלכם» → /map (he); /en → /en/map is asserted in the /en test.

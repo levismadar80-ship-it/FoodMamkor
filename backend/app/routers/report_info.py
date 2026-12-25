@@ -99,8 +99,8 @@ def report_producer_info(
         "דיווח על פרטים שגויים",
         f"""\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 8px;">בית עסק: <strong>{name_html}</strong></p>
-            <p style="color:#5C584F;font-size:13px;line-height:1.7;margin:0 0 4px;">מזהה: {slug_html}</p>
-            <p style="color:#5C584F;font-size:13px;line-height:1.7;margin:0 0 20px;">{reply_html}</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.7;margin:0 0 4px;">מזהה: {slug_html}</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.7;margin:0 0 20px;">{reply_html}</p>
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0;">{message_html}</p>
         """,
@@ -112,6 +112,7 @@ def report_producer_info(
         subject,
         text_body,
         html=html_body,
+        reply_to=data.reporter_email,
         test_cause=bool(producer.is_test),
         kind="admin_report",
     )
@@ -178,6 +179,7 @@ def report_review(
         subject,
         text_body,
         html=html_body,
+        reply_to=data.reporter_email,
         test_cause=bool(producer.is_test),
         kind="admin_report",
     )

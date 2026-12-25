@@ -10,6 +10,7 @@ import { producersToMapQuery, readDiscoveryScope, discoveryApiScope, discoveryFu
 import { useTranslations } from "next-intl";
 import { FilterEmptyState } from "@/components/ProducersFilterEmptyState";
 import Breadcrumb from "@/components/Breadcrumb";
+import BusinessListHeading from "@/components/BusinessListHeading";
 import ProducerCard from "@/components/ProducerCard";
 import SearchProductRow, { useSearchProducts } from "@/components/SearchProductRow"; // 14/12/2026 product results
 import SearchOfferRow, { useSearchOffers } from "@/components/SearchOffers";
@@ -55,6 +56,7 @@ import { withChipIcons } from "@/lib/chip-icons";
 import { readUserCity, useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import { useUserLocation } from "@/lib/user-location";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
+import { cityMatchKey } from "@/lib/order-delivery-days";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useSeededState } from "@/lib/use-seeded-state";
 import { useOrderReset } from "@/lib/use-order-reset";
@@ -120,6 +122,10 @@ function initDaysFromParams(searchParams) {
 const askCatalogEarly = () => {
   fetchCatalogSnapshot().catch(() => {});
 };
+
+// MEH-4467: the list's title, so the cards' h3 have an h2 above them. A role,
+// not a tag: with no count the line is empty and is no heading.
+const countHeadingProps = (text) => (text ? { role: "heading", "aria-level": 2 } : {});
 
 export default function ProducersClient({
   initialItems,
@@ -1075,7 +1081,7 @@ export default function ProducersClient({
   const emptyNamesFilters = showFilterEmpty && appliedFilters.length > 0;
   // The city narrows the offers too; the other filters (kosher, category…) say
   // nothing about an event or a group, so with one of them the row is not drawn.
-  const shownOffers = activeRefinements > (cityFilter ? 2 : 1) ? [] : offers.offers.filter((offer) => !cityFilter || offer.city === cityFilter);
+  const shownOffers = activeRefinements > (cityFilter ? 2 : 1) ? [] : offers.offers.filter((offer) => !cityFilter || cityMatchKey(offer.city) === cityMatchKey(cityFilter));
   const showFilterSummary = !emptyNamesFilters && (activeChipDefs.length > 0 || Boolean(searchQ) || showReset || Boolean(orderDate) || dayFilters.length > 0);
 
   return (
@@ -1126,7 +1132,7 @@ export default function ProducersClient({
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder={t("search_input.placeholder")}
-            className="flex-1 min-w-0 -my-3 py-3 md:my-0 md:py-0 bg-transparent outline-none text-text placeholder:text-fg-muted text-sm"
+            className="flex-1 min-w-0 -my-3 py-3 md:my-0 md:py-0 bg-transparent outline-none text-text placeholder:text-muted text-sm"
           />
         </div>
         <Button
@@ -1242,7 +1248,7 @@ export default function ProducersClient({
         data-testid="producers-filter-bar"
       >
       <div
-        className="-mx-4 -mt-1 flex items-center gap-2 min-w-0 overflow-x-auto overscroll-x-none px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:-mx-1 lg:px-1 lg:overflow-visible lg:flex-wrap"
+        className="relative -mx-4 -mt-1 flex items-center gap-2 min-w-0 overflow-x-auto overscroll-x-none px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:-mx-1 lg:px-1 lg:overflow-visible lg:flex-wrap"
         data-testid="producers-filter-row"
         // MEH-3080: read as a discovery bar by e2e spec 76 (same slots as
         // components/DiscoveryBar.jsx), so its city and «סינון» are held to
@@ -1345,16 +1351,26 @@ export default function ProducersClient({
           the cards (Etsy, Wolt); only search and categories stay pinned. */}
       </div>
 
-      {/* One mount of each action, below the pinned rows. MEH-3080
+      {/* MEH-3080 (Sapir 15/12): the map floats at the bottom centre on
+          desktop instead of sitting beside the sort. */}
+      <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" floating />
+      {/* 14/12/2026: matching products from several businesses, above them; nothing if none match. */}
+      {searchQ && !showFilterEmpty && !listLoading && !products.pending && !offers.pending && <SearchProductRow cards={products.cards} />}
+      {/* Sapir 22/12: also when no business matches, a workshop may be all there is. */}
+      {searchQ && !listLoading && !products.pending && !offers.pending && <SearchOfferRow offers={shownOffers} />}
+
+      {/* One mount of each action, below the pinned rows and, on a search, below
+          the product and offer rows, so the count sits on the businesses it counts. MEH-3080
           (Sapir 15/12, «להסיר את השורה»): with the header connected the phone
           drops this row like Airbnb / Wolt: the count rides «סינון»'s show
           button and is the list's title line with the category (card 15/12 17:17), sort moves into the
           sheet, and the map is in the bottom nav. */}
       {(counterText || hasActiveChips || sortedPage.status !== "ok") && (
-        <div className={`mb-3 text-sm ${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
+        <div className={`mb-3 text-sm ${searchQ && (products.pending || offers.pending) ? "invisible " : ""}${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
           <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
             {/* MEH-4709: holds the count's place while a filtered list loads. */}
-            <span className={`min-w-0 flex-1 line-clamp-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:text-base max-md:font-semibold max-md:text-text" : ""}`} aria-live="polite">
+            <span className={`min-w-0 flex-1 line-clamp-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:text-base max-md:font-semibold max-md:text-text" : ""}`} aria-live="polite"
+              {...countHeadingProps(counterText)}>
               <ProducersResultsCount text={counterText} loading={hasActiveChips && listLoading} withDot={false} />
             </span>
             <div className={headerConnected ? "contents max-lg:hidden" : "contents"}>
@@ -1363,14 +1379,6 @@ export default function ProducersClient({
           </div>
         </div>
       )}
-
-      {/* MEH-3080 (Sapir 15/12): the map floats at the bottom centre on
-          desktop instead of sitting beside the sort. */}
-      <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" floating />
-      {/* 14/12/2026: matching products from several businesses, above them; nothing if none match. */}
-      {searchQ && !showFilterEmpty && !listLoading && !products.pending && !offers.pending && <SearchProductRow cards={products.cards} />}
-      {/* Sapir 22/12: also when no business matches, a workshop may be all there is. */}
-      {searchQ && !listLoading && !products.pending && !offers.pending && <SearchOfferRow offers={shownOffers} />}
 
       {/* Content area */}
       {listLoading || products.pending || offers.pending ? (
@@ -1400,6 +1408,7 @@ export default function ProducersClient({
         // down by every page, and an empty block that moves counts as a shift.
         // A failed page drops the room, or a fast scroll ends on a blank screen below the retry.
         <div className={!hasActiveChips && hasMore && !moreFailed ? "pb-[100svh]" : undefined} data-testid="producers-list" data-footer-anchor={!hasActiveChips || undefined}>
+          <BusinessListHeading />
           <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="producers-grid">
             {shownItems.map((p, i) => (
               <Fragment key={p.id}>
@@ -1411,7 +1420,7 @@ export default function ProducersClient({
                 />
                 {/* MEH-4360: after the card in the DOM, so it paints above it with no z-index. */}
                 {match.matchIds.has(p.id) && (
-                  <span className="absolute -top-2 start-2 rounded-full bg-primary px-2 py-0.5 text-2xs font-medium text-background" data-testid="personal-match-label">
+                  <span className="absolute -top-2 start-2 rounded-full bg-primary px-2 py-0.5 text-compact font-medium text-background" data-testid="personal-match-label">
                     {t("personal_match.label")}
                   </span>
                 )}

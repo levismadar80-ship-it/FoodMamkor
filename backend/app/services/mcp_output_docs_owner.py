@@ -166,6 +166,7 @@ _ORDER_SETTINGS: Docs = {
     "business_id_number": "Her business or ID number (9 digits), shown on the order form; null if none.",
     "auto_confirm": "Orders are approved by themselves, up to auto_confirm_slot_cap per slot.",
     "auto_confirm_slot_cap": "How many orders per slot are approved by themselves; null when auto_confirm is off.",
+    "auto_confirm_repeats": "With auto_confirm off: the later weeks of a weekly order she approved once are approved by themselves.",
     "cancel_cutoff_hours": "Until how many hours before hand-over a customer may cancel.",
     "shabbat_observant": "No orders on Shabbat.",
     "min_order_ils": f"Smallest order, in {_CUR}; null for none.",
@@ -214,6 +215,7 @@ _EVENT: Docs = {
     "registration_method": "How people sign up: site_form, whatsapp, phone, external_url or none.",
     "registration_url": "The outside sign-up link; null if none.",
     "registered_count": "How many signed up on the site.",
+    "participants_count": "Her own count of people who signed up off the site.",
     "spots_left": "Places left; null for no limit.",
     "is_active": "False when the event was cancelled.",
     "url": "The event's page on the site.",
@@ -236,11 +238,13 @@ _GROUP_BUY: Docs = {
     "deadline": "When joining closes, ISO 8601.",
     "city": "The town.",
     "status": "open, funded (enough joined), fulfilled (handed over) or cancelled.",
-    "commits_count": "How many people joined.",
+    "commits_count": "How many people joined on the site.",
+    "outside_participants": "Her own count of people who joined off the site; they count toward the minimum and the limit.",
+    "outside_units": "Units those people ordered; they count toward the unit limit, never toward the price.",
     "units_left": "Units still free; null for no limit.",
     "pickup_starts_at": "When pickup starts; null if not set.",
     "pickup_ends_at": "When pickup ends; null if not set.",
-    "units_total": "How many units were ordered in all.",
+    "units_total": "How many units were ordered on the site.",
     "url": "The group buy's page on the site.",
 }
 _GROUP_BUY_ARGS: Docs = {
@@ -346,15 +350,15 @@ _WORKSHOP: Docs = {
     "city": "The town.",
     "max_participants": "Most people per date; null for no limit.",
     "min_participants": "Fewest people for it to take place; null if none.",
-    "participants_count": "Her own count of people who signed up off the site.",
+    "participants_count": "Her own count of people who signed up off the site. Takes places only on a workshop without dates.",
     "registered_count": "How many signed up on the site.",
     "spots_left": "Places left; null for no limit or when it has several dates.",
     "sessions": "Its dates, when it has several.",
     "sessions[]": "One date.",
     "sessions[].date": "The day, YYYY-MM-DD.",
     "sessions[].time": "Start time.",
-    "sessions[].participants_count": "Her own count for that date.",
-    "sessions[].registered_count": "Signed up on the site for that date.",
+    "sessions[].participants_count": "Her own count of off-site sign-ups for that date; it takes places.",
+    "sessions[].registered": "People who signed up on the site for that date, the waitlist included; removing the date cancels them.",
     "sessions[].spots_left": "Places left on that date; null for no limit.",
     "price_per_person": "Price per person in shekels; null or 0 is free unless price_on_request.",
     "price_on_request": "True when the page says the price is given on request.",
@@ -379,7 +383,7 @@ _WORKSHOP_ARGS: Docs = {
         "url",
         "admin_feedback",
     )
-    and not k.endswith((".registered_count", ".spots_left"))
+    and not k.endswith(".spots_left")
 }
 _ORDERABLE: Docs = {
     "customers_can_order": "True when a customer can order on her page right now.",
@@ -631,6 +635,7 @@ OUTPUT_DOCS.update(
             **_PAGE_WRITE_ENVELOPE,
             **_states(("will_apply", "before", "after"), _WORKSHOP_ARGS),
             "will_apply.workshop_id": "The workshop it will change.",
+            "before.sessions[].spots_left": _WORKSHOP["sessions[].spots_left"],
             "note": "Something she should know before she says yes.",
             "workshop": "The workshop as saved.",
             **_under("workshop.", _WORKSHOP),

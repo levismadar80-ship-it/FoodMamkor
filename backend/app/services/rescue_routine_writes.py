@@ -23,7 +23,7 @@ History:  MEH-3537 (moved verbatim from routers/rescue.py; the clock and the
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -31,14 +31,22 @@ from sqlalchemy.orm import Session
 
 from app.models.models import ProducerLocation, RescueOffer, RescueOrder, User
 from app.schemas.rescue_schedule import (  # MEH-3703
+    SKIP_DAYS_AHEAD,
+    RescueScheduleEditIn,
     RescueScheduleIn,
     RescueScheduleRow,
     RescueSkipRangeIn,
     weekday_bit,
 )
+from app.services.edit_conflict import (  # MEH-3625
+    RESCUE_ROUTINE_LINKED,
+    edit_conflict_error,
+    merge_whole,
+)
 from app.services.rescue_schedule import (  # MEH-3703
     can_host,
     cancelled_days_in_reach,
+    no_bag_days,
     publish_due,
     save_routine,
     set_skip,
@@ -83,6 +91,12 @@ def owned_location(db: Session, user: User, location_id: UUID) -> ProducerLocati
 def schedule_row(
     db: Session, location: ProducerLocation, call: RoutineCall
 ) -> RescueScheduleRow:
+    routine = stored_routine(location)
+    closed = set(cancelled_days_in_reach(db, location.id, call.today))
+    if routine is not None:
+        # As far as the dashboard lists days to skip.
+        last = call.today + timedelta(days=SKIP_DAYS_AHEAD)
+        closed.update(no_bag_days(db, location, routine, call.today, last))
     return RescueScheduleRow(
         producer_location_id=location.id,
         label=location.label,
@@ -90,8 +104,8 @@ def schedule_row(
         city=location.city,
         exact=location.location_precision == "exact",
         publishing=can_host(db, location, call.in_pilot),
-        closed_days=cancelled_days_in_reach(db, location.id, call.today),
-        schedule=stored_routine(location),
+        closed_days=sorted(closed),
+        schedule=routine,
     )
 
 
@@ -108,10 +122,33 @@ def schedule_rows(
     return [schedule_row(db, p, call) for p in points]
 
 
+def _keep_newer(
+    db: Session, location: ProducerLocation, body: RescueScheduleEditIn
+) -> RescueScheduleIn:
+    """MEH-3625: `body` with what another window changed since this form was
+    opened, or 409 when both changed the same thing. A point with no routine
+    reads as blank fields, so «no routine» is compared too."""
+    if not body.seen:
+        return body
+    db.refresh(location, with_for_update={"of": ProducerLocation})
+    held = stored_routine(location)
+    if held is None:
+        if any(value is not None for value in body.seen.values()):
+            raise edit_conflict_error()  # stopped in another window
+        return body
+    merged = merge_whole(
+        body, held.model_dump(mode="json"), linked=RESCUE_ROUTINE_LINKED
+    )
+    # Read again as a whole: the filled-in values are plain JSON.
+    return RescueScheduleIn.model_validate(
+        merged.model_dump(mode="json", warnings=False)
+    )
+
+
 def save_schedule(
     db: Session,
     location: ProducerLocation,
-    body: RescueScheduleIn,
+    body: RescueScheduleEditIn,
     call: RoutineCall,
 ) -> RescueScheduleRow:
     """Set or change the routine, then publish any day already in reach."""
@@ -130,7 +167,7 @@ def save_schedule(
                 "rescue_city_not_open", "סלי הפתעה עדיין לא פתוחים ביישוב הזה"
             ),
         )
-    save_routine(location, body, call.today)
+    save_routine(location, _keep_newer(db, location, body), call.today)
     db.commit()
     publish_due(
         db,

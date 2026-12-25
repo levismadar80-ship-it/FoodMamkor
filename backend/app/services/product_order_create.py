@@ -23,7 +23,8 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3617 (a line may
           MEH-3933 (`repeat_id`: an order the weekly-repeat job makes, with no
           phone code; `repeat_weekly`: the buyer's first order starts one);
           MEH-3684 (`device`: a guest whose browser spent a code to this phone
-          in the last 30 days sends without a new one)
+          in the last 30 days sends without a new one); MEH-4467 (only the
+          owner's «לא הגיע» counts toward the ninety-day block)
 """
 
 import base64
@@ -35,7 +36,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import func
+from sqlalchemy import exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -48,6 +49,7 @@ from app.models.product_orders import (
     WEIGHED_PRICE_UNITS,
     ProducerOrderSettings,
     ProductOrder,
+    ProductOrderEvent,
     ProductOrderItem,
     ProductOrderPhoneCode,
 )
@@ -73,6 +75,7 @@ from app.services import product_lead_days  # MEH-3932
 from app.services import product_group_hours  # MEH-4572 chunk D
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services.product_order_actions import assign_pickup_code
+from app.services.product_order_buyer_answer import uncontested  # MEH-3180
 from app.services.product_order_free_lines import free_lines  # MEH-4518
 from app.services.product_order_margin import line_cost  # MEH-3962
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
@@ -200,6 +203,26 @@ def _replayed(db: Session, body: OrderCreateIn, phone: str) -> ProductOrder | No
     return existing
 
 
+def _marked_by_the_owner() -> Any:
+    """MEH-4467 (approved 24/12/2026): only a «לא הגיע» of the business's own
+    account counts against a phone. The order staff may mark one too, and it
+    closes the order, but two of them would shut a customer out of every
+    business on the site. Read from the log's last mark, so an owner who
+    undoes a staff mark and marks again is counted."""
+    who = (
+        select(ProductOrderEvent.actor_user_id)
+        .where(
+            ProductOrderEvent.order_id == ProductOrder.id,
+            ProductOrderEvent.to_status == "no_show",
+        )
+        .order_by(ProductOrderEvent.created_at.desc())
+        .limit(1)
+        .correlate(ProductOrder)
+        .scalar_subquery()
+    )
+    return exists().where(User.id == who, User.producer_id == ProductOrder.producer_id)
+
+
 def _check_phone_standing(
     db: Session, phone: str, now: datetime, repeat_id: Any = None
 ) -> None:
@@ -212,6 +235,8 @@ def _check_phone_standing(
             ProductOrder.source == "site",
             ProductOrder.status == "no_show",
             ProductOrder.closed_at >= now - NO_SHOW_WINDOW,
+            _marked_by_the_owner(),
+            uncontested(),  # MEH-3180: she says she came
         )
         .scalar()
     )
@@ -387,7 +412,7 @@ def _pick(
     if body.fulfilment != "delivery":
         return _slot(slots, body)
     city = order_delivery_days.city_days(db, producer_id, body.delivery_city)
-    fitting = order_delivery_days.for_city(slots, city)
+    fitting = order_delivery_days.for_city(slots, city, utc_now())
     try:
         return _slot(fitting, body)
     except HTTPException:
@@ -425,15 +450,34 @@ def _delivery_fee(
     return fee, city, body.delivery_address
 
 
+def _repeat_price_changed(db: Session, order: ProductOrder) -> bool:
+    """Refs MEH-4467: a weekly order at a new price waits for the business."""
+    from app.services.product_order_repeat import price_change  # import cycle
+
+    return price_change(db, order) is not None
+
+
+def _repeat_confirms(
+    db: Session, row: ProducerOrderSettings, order: ProductOrder
+) -> bool:
+    from app.services.product_order_repeat import confirms_repeat  # import cycle
+
+    return confirms_repeat(db, row, order)
+
+
 def _may_auto_confirm(
     db: Session, row: ProducerOrderSettings, order: ProductOrder, has_estimate: bool
 ) -> bool:
     """Automatic confirmation needs the business's own cap per slot, room
-    under it, and a total that is already final."""
-    if not auto_confirms(row) or has_estimate:
+    under it, and a total that is already final. A business that approves by
+    hand may leave it on for the weekly orders it approved once (no cap needed
+    there; one it did set still holds)."""
+    if has_estimate or not (auto_confirms(row) or _repeat_confirms(db, row, order)):
         return False
     if order.time_coordinated:
         # MEH-4012: a day order waits for the business to agree an hour.
+        return False
+    if _repeat_price_changed(db, order):
         return False
     # MEH-4196: counted at the order's own place, as the menu counts it.
     load = order_places.load_between(
@@ -445,7 +489,8 @@ def _may_auto_confirm(
     )
     place = order_places.place_key(order.pickup_location_id, order.delivery_zone_name)
     taken = load.taken(order.slot_start, order.fulfilment, place)  # type: ignore[arg-type]
-    return taken < int(row.auto_confirm_slot_cap)
+    cap = row.auto_confirm_slot_cap
+    return cap is None or taken < int(cap)
 
 
 def _single_order_buyer(

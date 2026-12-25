@@ -278,8 +278,14 @@ class Wire:
         self.headers = []
 
         def fake_mail(  # noqa: PLR0913 — the signature of send_email_result
-            to, subject, body, html=None, reply_to=None, test_cause=False,
-            kind=None, headers=None,
+            to,
+            subject,
+            body,
+            html=None,
+            reply_to=None,
+            test_cause=False,
+            kind=None,
+            headers=None,
         ):
             self.mail.append((to, subject, body, test_cause))
             self.headers.append(headers)
@@ -406,7 +412,9 @@ def test_an_observant_business_sends_nothing_during_shabbat(db, monkeypatch):
     db.expire_all()
     held = db.get(ProductOrderNotification, row.id)
     assert (held.outcome, held.attempts) == ("pending", 0)
-    assert held.send_after == datetime(2026, 11, 21, 19, tzinfo=UTC)  # Saturday 21:00 Israel
+    assert held.send_after == datetime(
+        2026, 11, 21, 19, tzinfo=UTC
+    )  # Saturday 21:00 Israel
     assert wire.wa == []
 
 
@@ -431,7 +439,7 @@ def test_the_business_gets_the_approved_new_order_text_by_email(db, monkeypatch)
     assert "₪" in subject  # email-structure doc 13/12: the sum in the inbox line
     assert body.startswith("הזמנה חדשה ממהמקור מחכה לאישור שלכם")
     assert "\nלקוח: דנה לוי\nטלפון: " in body and "\nלתשלום: " in body
-    assert "לאישור ההזמנה: " in body
+    assert "לאישור או לדחייה: " in body
     assert "/he/producer/dashboard/orders" in body
 
 
@@ -452,7 +460,8 @@ def test_an_unanswered_request_expires_and_the_buyer_is_told(db):
         "pending",
         "confirmed",
     ]
-    assert owed(db, late.id) == [("closed", "whatsapp")]
+    # MEH-4467: and the business, by email (test_order_answer_emails).
+    assert owed(db, late.id) == [("closed", "whatsapp"), ("expired", "email")]
 
 
 def test_an_observant_business_takes_no_order_during_a_festival(
@@ -606,7 +615,9 @@ def test_an_auto_confirmed_order_is_not_announced_as_waiting(db, monkeypatch):
     assert outcome_of(db, wa) == ("skipped", "auto_confirmed", 0)
     assert wire.wa == []
     _, subject, body, _ = wire.mail[0]
-    assert subject.startswith(f"{shop.producer.name}: {outbox.NEW_ORDER_AUTO_SUBJECT} · ")
+    assert subject.startswith(
+        f"{shop.producer.name}: {outbox.NEW_ORDER_AUTO_SUBJECT} · "
+    )
     assert "לאישור" not in body and "לפרטי ההזמנה: " in body
     assert body.startswith(outbox.NEW_ORDER_AUTO_OPENING)
 
@@ -631,7 +642,50 @@ def test_the_buyer_cancelled_email_reads_about_the_order_not_a_person(db, monkey
     _, subject, body, _ = wire.mail[0]
     assert subject == f"{shop.producer.name}: הזמנה בוטלה"
     assert body.startswith("ההזמנה של דנה לוי ל")
-    assert " בוטלה. פרטים: " in body
+    assert " בוטלה לבקשת הלקוח.\nלפרטי ההזמנה: " in body
+
+
+@pytest.mark.parametrize(
+    ("over", "link", "line"),
+    [
+        (
+            {"confirmed_at": utc_now()},
+            "deposit",
+            "אם המקדמה כבר התקבלה, ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.",
+        ),
+        ({}, "advance", None),  # never confirmed: the pay link was not shown
+        ({"confirmed_at": utc_now()}, None, None),  # pays at pickup
+        (
+            {"confirmed_at": utc_now()},
+            "advance",
+            "אם התשלום מראש כבר התקבל, ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.",
+        ),
+        (
+            {"confirmed_at": utc_now(), "paid_at": utc_now()},
+            None,
+            "סימנתם שהתקבל תשלום. ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.",
+        ),
+    ],
+)
+def test_the_buyer_cancelled_email_says_what_to_return(
+    db, monkeypatch, over, link, line
+):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    if link:
+        shop.producer.payment_info = {
+            "methods": ["bit"],
+            "timing": link,
+            "note": None,
+            "link": "https://www.bitpay.co.il/app/me/ABCDEF",
+        }
+    owe_now(db, due_order(db, shop, "cancelled", **over), "buyer_cancelled", "email")
+    outbox.dispatch_due(db)
+    body = wire.mail[0][2]
+    if line is None:
+        assert "החזר" not in body
+    else:
+        assert body.endswith(f"\n{line}")
 
 
 def test_inside_a_three_day_stretch_the_end_is_the_stretch_end():

@@ -153,7 +153,9 @@ def _order_out(
         "id": str(order.id),
         "business": view["producer_name"],
         "status": order.status,
-        "status_he": STATUS_HE.get(str(order.status), str(order.status)),
+        "status_he": "בוטלה כי השינוי שבית העסק הציע לא אושר בזמן"
+        if view.get("lapsed_proposal")
+        else STATUS_HE.get(str(order.status), str(order.status)),
         "fulfilment": order.fulfilment,
         "slot_start": _iso_time(view["slot_start"]),
         "slot_end": _iso_time(view["slot_end"]),
@@ -186,6 +188,7 @@ def _order_out(
         "can_cancel": view["can_cancel"],
         "pickup_code": view["pickup_code"],
         "business_note": view["business_note"],
+        "refund_note": bool(view["refund_note"]),
         "proposal": None
         if proposal is None
         else {

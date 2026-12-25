@@ -110,6 +110,8 @@ const GATED = [
   "react-runtime/",
   // MEH-4100: the clock read while a public client component renders. Born at 0.
   "clock/",
+  // MEH-4467: a direction pinned to rtl on a public screen. Born at 0.
+  "page-direction/",
   // MEH-4467: a second file doing a job one file owns (one-owner-per-job.json).
   "one-owner/",
   // MEH-4467 (Sapir 15/12/2026): test quality. Born at today's counts,

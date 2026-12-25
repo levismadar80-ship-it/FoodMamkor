@@ -39,6 +39,7 @@ import {
 import { shekelsText } from "@/lib/product-orders";
 import { lineKey, pickedOf, variantsOf } from "@/lib/product-variants";
 import { MARKET } from "@/lib/site-region";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-ring disabled:opacity-50";
 
@@ -80,8 +81,7 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
     if (missingSize || missing) {
       setTried(true);
       const target = root.current?.querySelector(`[data-group="${missingSize ? "size" : missing?.id}"]`);
-      const still = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      target?.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+      target?.scrollIntoView({ block: "center", behavior: scrollBehavior() });
       // A stepper group has buttons and no input.
       /** @type {HTMLElement | null | undefined} */ (target?.querySelector("input:not(:disabled), button:not(:disabled)"))?.focus({ preventScroll: true });
       return;
@@ -307,11 +307,20 @@ function Group({ id, legend, rule, required, missing, missingId, children }) {
  */
 function ChoiceRow({ soldOut, price, priceId, priceIsTotal = false, children }) {
   const tCart = useTranslations("producer.detail.order_cart");
-  const priceText = priceIsTotal ? `${shekelsText(price)}\u00A0${MARKET.currencySymbol}` : price > 0 ? `+${shekelsText(price)}\u00A0${MARKET.currencySymbol}` : "";
+  // The «+» stays on its number (isolated, left-to-right); the currency sign
+  // follows the page's direction, as in every price (24/12).
+  const priceText = priceIsTotal ? (
+    `${shekelsText(price)}\u00A0${MARKET.currencySymbol}`
+  ) : price > 0 ? (
+    <>
+      <bdi dir="ltr">+{shekelsText(price)}</bdi>
+      {`\u00A0${MARKET.currencySymbol}`}
+    </>
+  ) : null;
   return (
     <div className={`flex items-center gap-3 min-h-touch py-1 ${soldOut ? "text-fg-muted" : "text-text"}`} data-testid="dish-choice-row">
       {children}
-      <span id={priceId} className={`ms-auto text-sm shrink-0 ${soldOut ? "" : "text-accent"}`} dir={soldOut ? undefined : "ltr"}>
+      <span id={priceId} className="ms-auto text-sm shrink-0">
         {soldOut ? tCart("sold_out") : priceText}
       </span>
     </div>

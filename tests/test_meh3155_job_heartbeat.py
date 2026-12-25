@@ -14,10 +14,13 @@ import pytest
 from app import startup
 from app.services import job_heartbeat
 from app.services import (
+    billing_month,
     billing_notice,
     cart_reminder_job,
     cloudinary_usage_alert,
     document_expiry_email,
+    group_buy_pickup_reminder,
+    registration_reminders,
     request_photo_purge,
     social_publisher,
     holiday_campaigns_job,
@@ -206,13 +209,13 @@ JOBS = [
         job_heartbeat.WEEKLY_OWNER_SUMMARY_CRON,
     ),
     (
-        "_run_registration_reminder_job",
+        "run_registration_reminder_job",
         "registration-reminder-daily",
         "crontab",
         job_heartbeat.REGISTRATION_REMINDER_CRON,
     ),
     (
-        "_run_group_buy_pickup_reminder_job",
+        "run_group_buy_pickup_reminder_job",
         "group-buy-pickup-reminder-daily",
         "crontab",
         job_heartbeat.GROUP_BUY_PICKUP_REMINDER_CRON,
@@ -236,6 +239,12 @@ JOBS = [
         "billing-notice-daily",
         "crontab",
         job_heartbeat.BILLING_NOTICE_CRON,
+    ),
+    (
+        "run_billing_month_job",
+        "billing-month-daily",
+        "crontab",
+        job_heartbeat.BILLING_MONTH_CRON,
     ),
     (
         "_run_product_order_jobs",
@@ -305,13 +314,16 @@ def _job(func_name: str):
     """A job is a startup function, or (MEH-3933) its own module's."""
     for module in (
         startup,
+        billing_month,
         billing_notice,
         product_order_repeat_job,
         cart_reminder_job,
         cloudinary_usage_alert,
         document_expiry_email,
+        group_buy_pickup_reminder,
         holiday_campaigns_job,
         image_mirror,
+        registration_reminders,
         request_photo_purge,
         social_publisher,
     ):

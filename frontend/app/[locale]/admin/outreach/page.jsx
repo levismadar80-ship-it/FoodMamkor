@@ -6,8 +6,11 @@ import Dialog from "@/components/ui/Dialog";
 import { Phone } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useUserApi } from "@/lib/use-api";
+import { useAdminAction } from "@/lib/use-admin-action";
 import { useAdminList } from "@/lib/use-admin-list";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
 import { getWhatsAppHref, normalizePhone } from "@/lib/utils";
@@ -16,6 +19,7 @@ import { instagramHandle, instagramUrl } from "@/lib/social-links";
 import Input from "@/components/ui/Input";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import Pagination from "@/components/Pagination";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -28,6 +32,7 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { SkeletonTable } from "@/components/Skeleton";
+import DataTable from "@/components/ui/DataTable";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -36,9 +41,9 @@ import { SkeletonTable } from "@/components/Skeleton";
  *   1. Admin adds leads manually (city + category + name + phone/instagram).
  *   2. Each lead advances through a status pipeline: new → contacted →
  *      replied → registered (or declined).
- *   3. "הכן פרופיל" mints a single-use prefill token that pre-populates
+ *   3. "קישור הרשמה" mints a single-use prefill token that pre-populates
  *      the /register/producer form — prospect's only friction is a password.
- *   4. Three WhatsApp templates per spec: חמותה / מקצועי / קצר.
+ *   4. One WhatsApp message with the prefilled signup link (MEH-4407).
  *   5. Call-script modal shown before the admin picks up the phone.
  *   6. Top-of-page counters: פניתי / ענו / נרשמו.
  *
@@ -57,7 +62,9 @@ const STATUS_ORDER = ["new", "contacted", "replied", "registered", "declined"];
 // MEH-475: template metadata only — titles/bodies resolved at render
 // via next-intl. Bodies use t.raw() so {name} and {prefillUrl}
 // placeholders survive verbatim for client-side replaceAll.
-const WA_TEMPLATE_KEYS = [{ key: "warm" }, { key: "professional" }, { key: "short" }];
+// MEH-4407: one message per stage, in the wording of the mehamakor-daily-outreach
+// skill (its facts sheet). The first contact itself goes out by that skill.
+const WA_TEMPLATE_KEYS = [{ key: "signup" }];
 
 // MEH-2566: staging carried 323 leads in one render (82,000px on a phone).
 // The list is paged client-side — the endpoint already returns the filtered
@@ -66,6 +73,9 @@ const PAGE_SIZE = 25;
 
 export default function AdminOutreachPage() {
   const t = useTranslations("admin");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
+  const tShare = useTranslations("share");
   const locale = useLocale();
   const [cityFilter, setCityFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -75,6 +85,7 @@ export default function AdminOutreachPage() {
   // complement of this one.
   const [sourceFilter, setSourceFilter] = useState(null);
   const [page, setPage] = useState(1);
+  const { run } = useAdminAction();
   const [addOpen, setAddOpen] = useState(false);
   const [scriptOpen, setScriptOpen] = useState(false);
   const [waLeadId, setWaLeadId] = useState(null);
@@ -113,14 +124,15 @@ export default function AdminOutreachPage() {
   // backend's own Hebrew `detail` (the 409 rules each have their own
   // sentence in admin_outreach.thank_suggester), so this adds no frontend copy
   // and cannot drift from what the server actually enforced.
-  const handleThankSuggester = async (id) => {
+  // MEH-4467: `run` drops a second press on the same lead while the first is out.
+  const handleThankSuggester = (id) => run(`thank:${id}`, async () => {
     try {
       await api.post(`/admin/outreach/${id}/thank-suggester`);
       load();
     } catch (err) {
-      showToast.error(detailToMessage(err.response?.data?.detail));
+      showToast.error(detailToMessage(err.response?.data?.detail) || t("outreach.toasts.generic_error"));
     }
-  };
+  });
 
   const handleStatusChange = async (id, status) => {
     await api
@@ -132,7 +144,7 @@ export default function AdminOutreachPage() {
       .catch(() => showToast.error(t("outreach.toasts.status_failed")));
   };
 
-  const handleMintToken = async (id) => {
+  const handleMintToken = (id) => run(`mint:${id}`, async () => {
     try {
       const r = await api.post(`/admin/outreach/${id}/prefill-token`);
       setLeads((prev) => prev.map((l) => (l.id === id ? r.data : l)));
@@ -141,15 +153,14 @@ export default function AdminOutreachPage() {
       const url = `${publicOrigin()}/register/producer?prefill=${r.data.prefill_token}`;
       // The prefill was created either way; the toast says whether the link
       // really reached the clipboard (it used to say «הועתק» on a failed copy).
-      if (await copyText(url)) showToast.success(t("outreach.toasts.link_copied"));
+      if (await copyText(url)) showToast.success(tShare("copied_toast"));
       else showToast.error(t("outreach.toasts.copy_failed"));
     } catch {
       showToast.error(t("outreach.toasts.prefill_failed"));
     }
-  };
+  });
 
-  const handleDelete = async (id) => {
-    if (!window.confirm(t("outreach.confirm_delete"))) return;
+  const handleDelete = (id) => run(`delete:${id}`, async () => {
     try {
       await api.delete(`/admin/outreach/${id}`);
       showToast.success(t("outreach.toasts.lead_deleted"));
@@ -157,7 +168,7 @@ export default function AdminOutreachPage() {
     } catch {
       showToast.error(t("outreach.toasts.delete_failed"));
     }
-  };
+  });
 
   const activeWaLead = useMemo(
     () => leads.find((l) => l.id === waLeadId) || null,
@@ -166,6 +177,7 @@ export default function AdminOutreachPage() {
 
   return (
     <div className="space-y-6">
+      {question}
       {/* Header + aggregate metrics */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <PageTitle kind="tool">{t("outreach.title")}</PageTitle>
@@ -241,21 +253,17 @@ export default function AdminOutreachPage() {
       </div>
 
       {/* Leads table */}
-      <div className="bg-surface border border-border rounded-md overflow-hidden">
-        <div className="overflow-x-auto">
-          {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
-          <table className="w-full text-sm">
-            <thead className="bg-background">
-              <tr>
-                <th className="text-start px-3 py-3 font-medium text-muted">{t("outreach.columns.name")}</th>
-                <th className="text-start px-3 py-3 font-medium text-muted">{t("outreach.columns.city")}</th>
-                <th className="text-start px-3 py-3 font-medium text-muted">{t("outreach.columns.category")}</th>
-                <th className="text-start px-3 py-3 font-medium text-muted">{t("outreach.columns.phone")}</th>
-                <th className="text-start px-3 py-3 font-medium text-muted">{t("outreach.columns.instagram")}</th>
-                <th className="text-start px-3 py-3 font-medium text-muted">{t("outreach.columns.status")}</th>
-                <th className="text-start px-3 py-3 font-medium text-muted">{t("outreach.columns.actions")}</th>
-              </tr>
-            </thead>
+      <DataTable
+        columns={[
+          t("outreach.columns.name"),
+          t("outreach.columns.city"),
+          t("outreach.columns.category"),
+          t("outreach.columns.phone"),
+          t("outreach.columns.instagram"),
+          t("outreach.columns.status"),
+          t("outreach.columns.actions"),
+        ]}
+      >
             <tbody>
               {loading && (
                 <tr>
@@ -280,12 +288,12 @@ export default function AdminOutreachPage() {
               )}
               {!loading &&
                 pageLeads.map((lead) => (
-                  <tr key={lead.id} className="border-t align-top">
+                  <tr key={lead.id} className="align-top">
                     <td className="px-3 py-3 font-medium">
                       {lead.name}
                       {lead.source === "community" && (
                         <span
-                          className="ms-2 align-middle inline-block text-2xs px-2 py-0.5 rounded-full bg-green-50 text-primary border border-border"
+                          className="ms-2 align-middle inline-block text-compact px-2 py-0.5 rounded-full bg-green-50 text-primary border border-border"
                           data-testid={`community-badge-${lead.id}`}
                         >
                           {t("outreach.badge_community")}
@@ -317,20 +325,20 @@ export default function AdminOutreachPage() {
                         </p>
                       )}
                     </td>
-                    <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.city")}>{lead.city || "—"}</td>
-                    <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.category")}>{lead.category || "—"}</td>
+                    <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.city")} data-empty={lead.city ? undefined : ""}>{lead.city || "—"}</td>
+                    <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.category")} data-empty={lead.category ? undefined : ""}>{lead.category || "—"}</td>
                     {/* MEH-2426: dir="ltr" moved from the <td> to the value, so
                         the stacked-card label keeps the RTL start side. */}
-                    <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.phone")}>
+                    <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.phone")} data-empty={lead.phone ? undefined : ""}>
                       {lead.phone ? (
-                        <ExternalLink href={telHref(lead.phone) ?? undefined} dir="ltr" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+                        <ExternalLink href={telHref(lead.phone) ?? undefined} dir="ltr" className="inline-flex items-center min-h-touch md:min-h-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
                           {lead.phone}
                         </ExternalLink>
                       ) : (
                         "—"
                       )}
                     </td>
-                    <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.instagram")}>
+                    <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.instagram")} data-empty={instagramHandle(lead.instagram) ? undefined : ""}>
                       {instagramHandle(lead.instagram) ? (
                         <ExternalLink
                           dir="ltr"
@@ -390,7 +398,7 @@ export default function AdminOutreachPage() {
                         )}
                         <Pressable
                           type="button"
-                          onClick={() => handleDelete(lead.id)}
+                          onClick={() => ask({ title: tAsk("lead.title", { name: lead.name }), body: tAsk("no_restore"), confirm: tAsk("lead.confirm"), run: () => handleDelete(lead.id) })}
                           className="text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 min-h-touch md:min-h-8"
                         >
                           {t("outreach.actions.delete")}
@@ -400,9 +408,7 @@ export default function AdminOutreachPage() {
                   </tr>
                 ))}
             </tbody>
-          </table>
-        </div>
-      </div>
+      </DataTable>
 
       {!loading && !loadError && totalPages > 1 && (
         <Pagination
@@ -531,7 +537,7 @@ function StatusChip({ id, label, count, active, onClick }) {
       }`}
     >
       {label}
-      <span className={`numeric text-xs font-bold ${active ? "text-white/85" : "text-fg-muted"}`}>
+      <span className={`numeric text-xs font-bold ${active ? "text-white" : "text-fg-muted"}`}>
         {/* Unknown yet is not zero: a digit-wide space holds the place (MEH-3068). */}
         {count ?? "\u2007"}
       </span>
@@ -541,7 +547,7 @@ function StatusChip({ id, label, count, active, onClick }) {
 
 function AddLeadModal({ onClose, onCreated }) {
   const t = useTranslations("admin");
-  const [form, setForm] = useState({
+  const [form, setForm, forgetForm] = useKeptDraft("outreach-lead", {
     name: "",
     phone: "",
     instagram: "",
@@ -564,6 +570,7 @@ function AddLeadModal({ onClose, onCreated }) {
     setSaving(true);
     try {
       await api.post("/admin/outreach", form);
+      forgetForm();
       showToast.success(t("outreach.toasts.lead_added"));
       onCreated();
     } catch (err) {
@@ -642,22 +649,22 @@ function AddLeadModal({ onClose, onCreated }) {
           className="w-full"
         />
         {error && <InlineMessage>{error}</InlineMessage>}
-        <div className="flex gap-2">
-          <Pressable
-            type="button"
-            onClick={onClose}
-            className="min-h-touch md:min-h-0 flex-1 border border-border rounded-md py-2 text-sm hover:bg-green-50"
-          >
-            {t("common.cancel")}
-          </Pressable>
+        <ActionRow>
           <Button
             type="submit"
             disabled={saving}
-            variant="primary" size="sm" className="flex-1"
+            variant="primary" size="sm"
           >
             {saving ? t("outreach.modal_add.submit_saving") : t("outreach.modal_add.submit")}
           </Button>
-        </div>
+          <Button
+            type="button"
+            onClick={() => { forgetForm(); onClose(); }}
+            variant="outlined" size="sm"
+          >
+            {t("common.cancel")}
+          </Button>
+        </ActionRow>
     </Dialog>
   );
 }
@@ -700,13 +707,19 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
     }
   };
 
+  // MEH-475: t.raw() keeps literal {name}/{prefillUrl} for replaceAll. The
+  // preview uses it too, before the link exists: the token is minted on send.
+  const fillTemplate = (tpl, target) =>
+    t.raw(`outreach.wa_templates.${tpl.key}_body`)
+      .replaceAll("{name}", target.name)
+      .replaceAll(
+        "{prefillUrl}",
+        `${publicOrigin()}/register/producer?prefill=${target.prefill_token || "…"}`
+      );
+
   const openTemplate = async (tpl) => {
     const fresh = await ensureToken();
-    const url = `${publicOrigin()}/register/producer?prefill=${fresh.prefill_token}`;
-    // MEH-475: t.raw() keeps literal {name}/{prefillUrl} for replaceAll.
-    const body = t.raw(`outreach.wa_templates.${tpl.key}_body`)
-      .replaceAll("{name}", fresh.name)
-      .replaceAll("{prefillUrl}", url);
+    const body = fillTemplate(tpl, fresh);
     const phone = normalizePhone(fresh.phone);
     window.open(getWhatsAppHref(phone, body), "_blank", "noopener,noreferrer");
     onClose();
@@ -714,11 +727,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
 
   const copyTemplate = async (tpl) => {
     const fresh = await ensureToken();
-    const url = `${publicOrigin()}/register/producer?prefill=${fresh.prefill_token}`;
-    // MEH-475: t.raw() keeps literal {name}/{prefillUrl} for replaceAll.
-    const body = t.raw(`outreach.wa_templates.${tpl.key}_body`)
-      .replaceAll("{name}", fresh.name)
-      .replaceAll("{prefillUrl}", url);
+    const body = fillTemplate(tpl, fresh);
     if (await copyText(body)) showToast.success(t("outreach.toasts.copied"));
     else showToast.error(t("outreach.toasts.copy_failed"));
   };
@@ -755,8 +764,8 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
                 </Pressable>
               </div>
             </div>
-            <p className="text-sm text-text whitespace-pre-wrap leading-relaxed">
-              {t.raw(`outreach.wa_templates.${tpl.key}_body`)}
+            <p className="text-sm text-text whitespace-pre-wrap break-words leading-relaxed">
+              {fillTemplate(tpl, lead)}
             </p>
           </div>
         ))}

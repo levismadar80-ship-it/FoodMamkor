@@ -101,6 +101,7 @@ from app.schemas.schemas import (
     LoginRequest,
     RegisterAck,
     ResetPasswordRequest,
+    ResetTokenCheckRequest,
     Token,
     UserOut,
     UserRegister,
@@ -865,21 +866,8 @@ async def reset_password(
     """Consume a reset token and update the password. Token is single-use, expires 1 hour."""
     # MEH-4715: the token lookup and the commit run in a thread, off the
     # event loop; HIBP and bcrypt are awaited between them.
-    user = await run_db_worker_for_session(db, _user_by_reset_token, db, data.token)
-    if not user:
-        logger.warning("[RESET] token_not_found token_prefix=%s", data.token[:8])
-        raise HTTPException(status_code=404, detail="הקישור לא תקין")
-    now = utc_now()
-    if not user.reset_token_expires_at or user.reset_token_expires_at < now:
-        logger.warning(
-            "[RESET] token_expired user_id=%s expires=%s now=%s",
-            user.id,
-            user.reset_token_expires_at,
-            now,
-        )
-        raise HTTPException(
-            status_code=410, detail="קישור האיפוס פג תוקף. בקשו קישור חדש"
-        )
+    found = await run_db_worker_for_session(db, _user_by_reset_token, db, data.token)
+    user = _live_reset_user(found, data.token)
     # MEH-306: full policy + reuse check. current_hash passed so user can't
     # re-set the same password (frequent attacker target on credential-stuffing
     # incidents). HIBP fail-open is internal to validate_password.
@@ -906,6 +894,40 @@ async def reset_password(
         test_cause=bool(user.is_test),
     )
     return {"detail": "הסיסמה עודכנה בהצלחה"}
+
+
+@router.post("/reset-password/check", response_model=None)
+# Read-only twin of /reset-password, so the page can say a link is dead before
+# asking for a new password. Same per-IP token-guessing cap, a little wider.
+@limiter.limit("20/15 minutes")
+async def check_reset_token(
+    request: Request,
+    data: ResetTokenCheckRequest,
+    db: Session = Depends(get_db),
+) -> dict[str, bool]:
+    """404 unknown or used link, 410 expired, else {"ok": true}. Changes nothing."""
+    found = await run_db_worker_for_session(db, _user_by_reset_token, db, data.token)
+    _live_reset_user(found, data.token)
+    return {"ok": True}
+
+
+def _live_reset_user(user: User | None, token: str) -> User:
+    """The user a reset link still works for; 404 / 410 otherwise."""
+    if not user:
+        logger.warning("[RESET] token_not_found token_prefix=%s", token[:8])
+        raise HTTPException(status_code=404, detail="הקישור לא תקין")
+    now = utc_now()
+    if not user.reset_token_expires_at or user.reset_token_expires_at < now:
+        logger.warning(
+            "[RESET] token_expired user_id=%s expires=%s now=%s",
+            user.id,
+            user.reset_token_expires_at,
+            now,
+        )
+        raise HTTPException(
+            status_code=410, detail="קישור האיפוס פג תוקף. בקשו קישור חדש"
+        )
+    return user
 
 
 def _user_by_reset_token(db: Session, token: str) -> User | None:

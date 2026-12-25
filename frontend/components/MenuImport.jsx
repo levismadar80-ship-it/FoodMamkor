@@ -3,7 +3,7 @@
 
 /**
  * Module:   MenuImport
- * Purpose:  «העלו תפריט» on the products card (MEH-3430). The owner picks
+ * Purpose:  «העלאת תפריט» on the products card (MEH-3430). The owner picks
  *           photos or a PDF of her menu, the server reads it with Claude and
  *           returns rows, she checks and edits them here, and publishes.
  *           Placement (rule 37, decided 18/11): 0–2 products → a strip with a
@@ -34,6 +34,7 @@ import api from "@/lib/api";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
 import { shrinkMenuImage } from "@/lib/menu-image";
+import AiNotice from "@/components/AiNotice";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import MenuReview from "@/components/MenuReview";
@@ -52,7 +53,7 @@ import {
 // The ways to import are equal choices: one look, and on a phone each row of
 // them fills the width (Sapir 23/12/2026). The row ends with the same 8px, as
 // the next button of the group is CatalogSync's.
-const ENTRY_ROW = "flex flex-wrap items-center gap-2 [&>button]:flex-auto sm:[&>button]:flex-none";
+const ENTRY_ROW = "grid gap-2 sm:grid-cols-[repeat(3,minmax(0,13rem))]";
 const STRIP_UNTIL = 2; // 0–2 products → the strip; 3+ → the button
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 /** @typedef {import("./MenuReview").ReadInfo} ReadInfo */
@@ -259,6 +260,8 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
   const strip = productCount <= STRIP_UNTIL;
   const entry = (
     <>
+      {/* Above the buttons: a picked file is sent at once. */}
+      <AiNotice kind="ai_fill_file" testId="menu-import-notice" className="basis-full" />
       <Button type="button" variant="outlined" size="sm" loading={phase === "reading"} loadingText={t("reading")}
         leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
         onClick={() => inputRef.current?.click()} disabled={phase === "reading"}>
@@ -267,7 +270,7 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
       <ScreenshotEntries busy={phase === "reading"} onFiles={onFiles} />
       <input ref={inputRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
         aria-hidden="true" data-testid="menu-file-input" onChange={(e) => onFiles(e.target.files)} />
-      {error && <InlineMessage size="sm" className="basis-full">{error}</InlineMessage>}
+      {error && <InlineMessage size="sm" className="col-span-full">{error}</InlineMessage>}
     </>
   );
   return (

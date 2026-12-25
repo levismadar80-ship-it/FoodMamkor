@@ -81,6 +81,239 @@
         "title": "AccountDeleteRequest",
         "type": "object"
       },
+      "AdminBillingAnswerIn": {
+        "properties": {
+          "accept": {
+            "title": "Accept",
+            "type": "boolean"
+          },
+          "answer": {
+            "maxLength": 1000,
+            "pattern": "^[^\\x00]*$",
+            "title": "Answer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accept",
+          "answer"
+        ],
+        "title": "AdminBillingAnswerIn",
+        "type": "object"
+      },
+      "AdminBillingLowerIn": {
+        "properties": {
+          "amount_agorot": {
+            "exclusiveMinimum": 0.0,
+            "title": "Amount Agorot",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 1000,
+            "pattern": "^[^\\x00]*$",
+            "title": "Reason",
+            "type": "string"
+          },
+          "seen_total_agorot": {
+            "title": "Seen Total Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount_agorot",
+          "reason",
+          "seen_total_agorot"
+        ],
+        "title": "AdminBillingLowerIn",
+        "type": "object"
+      },
+      "AdminBillingReportOut": {
+        "properties": {
+          "business": {
+            "title": "Business",
+            "type": "string"
+          },
+          "counted_at": {
+            "format": "date-time",
+            "title": "Counted At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reported_on": {
+            "format": "date",
+            "title": "Reported On",
+            "type": "string"
+          },
+          "value_agorot": {
+            "title": "Value Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "business",
+          "month",
+          "kind",
+          "name",
+          "counted_at",
+          "value_agorot",
+          "reason",
+          "reported_on"
+        ],
+        "title": "AdminBillingReportOut",
+        "type": "object"
+      },
+      "AdminBillingStatementOut": {
+        "properties": {
+          "adjustment_agorot": {
+            "title": "Adjustment Agorot",
+            "type": "integer"
+          },
+          "bookings": {
+            "title": "Bookings",
+            "type": "integer"
+          },
+          "business": {
+            "title": "Business",
+            "type": "string"
+          },
+          "can_report": {
+            "title": "Can Report",
+            "type": "boolean"
+          },
+          "commission_agorot": {
+            "title": "Commission Agorot",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "open_reports": {
+            "title": "Open Reports",
+            "type": "integer"
+          },
+          "report_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Until"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "sent",
+              "due",
+              "paid",
+              "unpaid",
+              "nothing_due"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subscription_fee_agorot": {
+            "title": "Subscription Fee Agorot",
+            "type": "integer"
+          },
+          "threshold_agorot": {
+            "title": "Threshold Agorot",
+            "type": "integer"
+          },
+          "total_agorot": {
+            "title": "Total Agorot",
+            "type": "integer"
+          },
+          "value_agorot": {
+            "title": "Value Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "month",
+          "status",
+          "bookings",
+          "value_agorot",
+          "threshold_agorot",
+          "commission_agorot",
+          "subscription_fee_agorot",
+          "adjustment_agorot",
+          "total_agorot",
+          "report_until",
+          "can_report",
+          "open_reports",
+          "business"
+        ],
+        "title": "AdminBillingStatementOut",
+        "type": "object"
+      },
+      "AdminBillingStatementsOut": {
+        "properties": {
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/AdminBillingReportOut"
+            },
+            "title": "Reports",
+            "type": "array"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/AdminBillingStatementOut"
+            },
+            "title": "Statements",
+            "type": "array"
+          }
+        },
+        "required": [
+          "month",
+          "statements",
+          "reports"
+        ],
+        "title": "AdminBillingStatementsOut",
+        "type": "object"
+      },
       "AdminChecklistItemIn": {
         "description": "One item in a full-list PUT.\n\n`id` is optional: present = update that row, absent = create a new item.\nThat is what lets the settings screen add, edit and reorder in one request\nwithout a separate POST — the admin drags three rows and saves once.\n\nThere is deliberately NO delete. Retirement is `active: false`, and the DB\nenforces it (`producer_review_checks.item_id` is ON DELETE RESTRICT), so a\ndelete endpoint would only ever produce a 500 on any item with history.",
         "properties": {
@@ -537,6 +770,19 @@
               }
             ],
             "title": "Owner Consent"
+          },
+          "participants_count": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participants Count"
           },
           "price": {
             "anyOf": [
@@ -2679,6 +2925,10 @@
       },
       "BillingAccountOut": {
         "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
           "choose_until": {
             "anyOf": [
               {
@@ -2691,17 +2941,12 @@
             ],
             "title": "Choose Until"
           },
-          "must_choose": {
-            "title": "Must Choose",
-            "type": "boolean"
-          },
           "offered": {
             "items": {
               "enum": [
                 "monthly",
                 "yearly",
-                "commission",
-                "page_only"
+                "commission"
               ],
               "type": "string"
             },
@@ -2710,6 +2955,24 @@
           },
           "prices": {
             "$ref": "#/components/schemas/BillingPricesOut"
+          },
+          "receipt_details": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingReceiptDetailsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "receipts_open": {
+            "title": "Receipts Open",
+            "type": "boolean"
+          },
+          "reduced_ended": {
+            "title": "Reduced Ended",
+            "type": "boolean"
           },
           "reduced_rate": {
             "title": "Reduced Rate",
@@ -2726,14 +2989,25 @@
             "title": "State",
             "type": "string"
           },
+          "stopped_since": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped Since"
+          },
           "track": {
             "anyOf": [
               {
                 "enum": [
                   "monthly",
                   "yearly",
-                  "commission",
-                  "page_only"
+                  "commission"
                 ],
                 "type": "string"
               },
@@ -2759,12 +3033,16 @@
         "required": [
           "state",
           "choose_until",
+          "stopped_since",
+          "reduced_ended",
           "offered",
-          "must_choose",
+          "approved",
           "reduced_rate",
           "track",
           "track_starts_on",
-          "prices"
+          "prices",
+          "receipts_open",
+          "receipt_details"
         ],
         "title": "BillingAccountOut",
         "type": "object"
@@ -3050,6 +3328,481 @@
         "title": "BillingPricesOut",
         "type": "object"
       },
+      "BillingReceiptDetailsIn": {
+        "properties": {
+          "consent": {
+            "const": true,
+            "title": "Consent",
+            "type": "boolean"
+          },
+          "consent_version": {
+            "maxLength": 20,
+            "title": "Consent Version",
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "maxLength": 200,
+            "title": "Email",
+            "type": "string"
+          },
+          "payer_name": {
+            "maxLength": 200,
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+            "title": "Payer Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payer_name",
+          "email",
+          "consent",
+          "consent_version"
+        ],
+        "title": "BillingReceiptDetailsIn",
+        "type": "object"
+      },
+      "BillingReceiptDetailsOut": {
+        "properties": {
+          "consented_on": {
+            "format": "date",
+            "title": "Consented On",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "payer_name": {
+            "title": "Payer Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payer_name",
+          "email",
+          "consented_on"
+        ],
+        "title": "BillingReceiptDetailsOut",
+        "type": "object"
+      },
+      "BillingReportIn": {
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 1000,
+            "pattern": "^[^\\x00]*$",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "reason"
+        ],
+        "title": "BillingReportIn",
+        "type": "object"
+      },
+      "BillingReportOut": {
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "accepted",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "answer"
+        ],
+        "title": "BillingReportOut",
+        "type": "object"
+      },
+      "BillingSignalRowOut": {
+        "description": "What there is to look at about one business. Counts, never a customer;\nnone of them proves anything by itself.",
+        "properties": {
+          "accepted_orders": {
+            "title": "Accepted Orders",
+            "type": "integer"
+          },
+          "called_off_items": {
+            "title": "Called Off Items",
+            "type": "integer"
+          },
+          "called_off_sign_ups": {
+            "title": "Called Off Sign Ups",
+            "type": "integer"
+          },
+          "cancelled_orders": {
+            "title": "Cancelled Orders",
+            "type": "integer"
+          },
+          "contested_no_shows": {
+            "title": "Contested No Shows",
+            "type": "integer"
+          },
+          "high_delivery_fee": {
+            "title": "High Delivery Fee",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "no_shows": {
+            "title": "No Shows",
+            "type": "integer"
+          },
+          "not_received": {
+            "title": "Not Received",
+            "type": "integer"
+          },
+          "paid_more": {
+            "title": "Paid More",
+            "type": "integer"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "received_though_cancelled": {
+            "title": "Received Though Cancelled",
+            "type": "integer"
+          },
+          "reentered_orders": {
+            "title": "Reentered Orders",
+            "type": "integer"
+          },
+          "shares_contact_with": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Shares Contact With",
+            "type": "array"
+          }
+        },
+        "required": [
+          "producer_id",
+          "name",
+          "accepted_orders",
+          "cancelled_orders",
+          "reentered_orders",
+          "high_delivery_fee",
+          "no_shows",
+          "contested_no_shows",
+          "not_received",
+          "paid_more",
+          "received_though_cancelled",
+          "called_off_items",
+          "called_off_sign_ups",
+          "shares_contact_with"
+        ],
+        "title": "BillingSignalRowOut",
+        "type": "object"
+      },
+      "BillingSignalsOut": {
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BillingSignalRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "rows"
+        ],
+        "title": "BillingSignalsOut",
+        "type": "object"
+      },
+      "BillingStatementDetailOut": {
+        "properties": {
+          "adjustment_agorot": {
+            "title": "Adjustment Agorot",
+            "type": "integer"
+          },
+          "bookings": {
+            "title": "Bookings",
+            "type": "integer"
+          },
+          "can_report": {
+            "title": "Can Report",
+            "type": "boolean"
+          },
+          "commission_agorot": {
+            "title": "Commission Agorot",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "open_reports": {
+            "title": "Open Reports",
+            "type": "integer"
+          },
+          "report_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Until"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BillingStatementRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "sent",
+              "due",
+              "paid",
+              "unpaid",
+              "nothing_due"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subscription_fee_agorot": {
+            "title": "Subscription Fee Agorot",
+            "type": "integer"
+          },
+          "threshold_agorot": {
+            "title": "Threshold Agorot",
+            "type": "integer"
+          },
+          "total_agorot": {
+            "title": "Total Agorot",
+            "type": "integer"
+          },
+          "value_agorot": {
+            "title": "Value Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "month",
+          "status",
+          "bookings",
+          "value_agorot",
+          "threshold_agorot",
+          "commission_agorot",
+          "subscription_fee_agorot",
+          "adjustment_agorot",
+          "total_agorot",
+          "report_until",
+          "can_report",
+          "open_reports",
+          "rows"
+        ],
+        "title": "BillingStatementDetailOut",
+        "type": "object"
+      },
+      "BillingStatementOut": {
+        "properties": {
+          "adjustment_agorot": {
+            "title": "Adjustment Agorot",
+            "type": "integer"
+          },
+          "bookings": {
+            "title": "Bookings",
+            "type": "integer"
+          },
+          "can_report": {
+            "title": "Can Report",
+            "type": "boolean"
+          },
+          "commission_agorot": {
+            "title": "Commission Agorot",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "open_reports": {
+            "title": "Open Reports",
+            "type": "integer"
+          },
+          "report_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Until"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "sent",
+              "due",
+              "paid",
+              "unpaid",
+              "nothing_due"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subscription_fee_agorot": {
+            "title": "Subscription Fee Agorot",
+            "type": "integer"
+          },
+          "threshold_agorot": {
+            "title": "Threshold Agorot",
+            "type": "integer"
+          },
+          "total_agorot": {
+            "title": "Total Agorot",
+            "type": "integer"
+          },
+          "value_agorot": {
+            "title": "Value Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "month",
+          "status",
+          "bookings",
+          "value_agorot",
+          "threshold_agorot",
+          "commission_agorot",
+          "subscription_fee_agorot",
+          "adjustment_agorot",
+          "total_agorot",
+          "report_until",
+          "can_report",
+          "open_reports"
+        ],
+        "title": "BillingStatementOut",
+        "type": "object"
+      },
+      "BillingStatementRowOut": {
+        "description": "One counted booking: its item and date, never who booked.",
+        "properties": {
+          "cancelled": {
+            "title": "Cancelled",
+            "type": "boolean"
+          },
+          "commission_agorot": {
+            "title": "Commission Agorot",
+            "type": "integer"
+          },
+          "counted_at": {
+            "format": "date-time",
+            "title": "Counted At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingReportOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "value_agorot": {
+            "title": "Value Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "counted_at",
+          "quantity",
+          "value_agorot",
+          "commission_agorot",
+          "cancelled",
+          "report"
+        ],
+        "title": "BillingStatementRowOut",
+        "type": "object"
+      },
       "BillingSummaryOut": {
         "properties": {
           "bookings": {
@@ -3136,12 +3889,15 @@
             "title": "Price List Version",
             "type": "integer"
           },
+          "terms_accepted": {
+            "title": "Terms Accepted",
+            "type": "boolean"
+          },
           "track": {
             "enum": [
               "monthly",
               "yearly",
-              "commission",
-              "page_only"
+              "commission"
             ],
             "title": "Track",
             "type": "string"
@@ -3149,7 +3905,8 @@
         },
         "required": [
           "track",
-          "price_list_version"
+          "price_list_version",
+          "terms_accepted"
         ],
         "title": "BillingTrackIn",
         "type": "object"
@@ -3780,6 +4537,11 @@
             ],
             "title": "Arrival Confirmed At"
           },
+          "buyer_says_came": {
+            "default": false,
+            "title": "Buyer Says Came",
+            "type": "boolean"
+          },
           "can_mark_sold_out": {
             "default": false,
             "title": "Can Mark Sold Out",
@@ -4324,6 +5086,20 @@
       },
       "BuyerOrderOut": {
         "properties": {
+          "answer_options": {
+            "default": [],
+            "items": {
+              "enum": [
+                "came",
+                "received",
+                "not_received",
+                "paid_more"
+              ],
+              "type": "string"
+            },
+            "title": "Answer Options",
+            "type": "array"
+          },
           "business_note": {
             "anyOf": [
               {
@@ -4335,9 +5111,38 @@
             ],
             "title": "Business Note"
           },
+          "buyer_answer": {
+            "anyOf": [
+              {
+                "enum": [
+                  "came",
+                  "received",
+                  "not_received",
+                  "paid_more"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Answer"
+          },
           "can_cancel": {
             "title": "Can Cancel",
             "type": "boolean"
+          },
+          "cancel_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Until"
           },
           "created_at": {
             "format": "date-time",
@@ -4457,6 +5262,11 @@
             "title": "Items",
             "type": "array"
           },
+          "lapsed_proposal": {
+            "default": false,
+            "title": "Lapsed Proposal",
+            "type": "boolean"
+          },
           "note": {
             "anyOf": [
               {
@@ -4567,6 +5377,11 @@
                 "type": "null"
               }
             ]
+          },
+          "refund_note": {
+            "default": false,
+            "title": "Refund Note",
+            "type": "boolean"
           },
           "repeat": {
             "anyOf": [
@@ -4697,6 +5512,51 @@
           }
         },
         "title": "BuyerRefIn",
+        "type": "object"
+      },
+      "BuyerReportIn": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "enum": [
+              "came",
+              "received",
+              "not_received",
+              "paid_more"
+            ],
+            "title": "Answer",
+            "type": "string"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "title": "BuyerReportIn",
         "type": "object"
       },
       "CartReminderOut": {
@@ -7060,6 +7920,11 @@
             ],
             "title": "Owner Slug"
           },
+          "participants_count": {
+            "default": 0,
+            "title": "Participants Count",
+            "type": "integer"
+          },
           "price": {
             "title": "Price",
             "type": "integer"
@@ -7304,6 +8169,11 @@
             ],
             "title": "Owner Slug"
           },
+          "participants_count": {
+            "default": 0,
+            "title": "Participants Count",
+            "type": "integer"
+          },
           "price": {
             "title": "Price",
             "type": "integer"
@@ -7528,6 +8398,19 @@
               }
             ],
             "title": "Max Participants"
+          },
+          "participants_count": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participants Count"
           },
           "price": {
             "anyOf": [
@@ -8521,6 +9404,18 @@
       "ExperienceModerationAction": {
         "description": "Admin action payload for reject / request-changes.",
         "properties": {
+          "expected_status": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Status"
+          },
           "feedback": {
             "anyOf": [
               {
@@ -10054,6 +10949,11 @@
             "title": "Min Participants",
             "type": "integer"
           },
+          "missed_deadline": {
+            "default": false,
+            "title": "Missed Deadline",
+            "type": "boolean"
+          },
           "next_tier": {
             "anyOf": [
               {
@@ -10063,6 +10963,22 @@
                 "type": "null"
               }
             ]
+          },
+          "outside_participants": {
+            "default": 0,
+            "title": "Outside Participants",
+            "type": "integer"
+          },
+          "outside_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outside Units"
           },
           "payment_open": {
             "default": false,
@@ -10166,6 +11082,11 @@
           "product_name": {
             "title": "Product Name",
             "type": "string"
+          },
+          "refund_note": {
+            "default": false,
+            "title": "Refund Note",
+            "type": "boolean"
           },
           "status": {
             "title": "Status",
@@ -10399,6 +11320,11 @@
             "title": "Min Participants",
             "type": "integer"
           },
+          "missed_deadline": {
+            "default": false,
+            "title": "Missed Deadline",
+            "type": "boolean"
+          },
           "next_tier": {
             "anyOf": [
               {
@@ -10408,6 +11334,22 @@
                 "type": "null"
               }
             ]
+          },
+          "outside_participants": {
+            "default": 0,
+            "title": "Outside Participants",
+            "type": "integer"
+          },
+          "outside_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outside Units"
           },
           "payment_open": {
             "default": false,
@@ -10819,6 +11761,32 @@
               }
             ],
             "title": "Max Units"
+          },
+          "outside_participants": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outside Participants"
+          },
+          "outside_units": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outside Units"
           },
           "pickup_ends_at": {
             "anyOf": [
@@ -13850,6 +14818,18 @@
             "maxItems": 500,
             "title": "Product Ids",
             "type": "array"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "title": "OptionGroupProductsIn",
@@ -14026,6 +15006,20 @@
       },
       "OrderCreatedOut": {
         "properties": {
+          "answer_options": {
+            "default": [],
+            "items": {
+              "enum": [
+                "came",
+                "received",
+                "not_received",
+                "paid_more"
+              ],
+              "type": "string"
+            },
+            "title": "Answer Options",
+            "type": "array"
+          },
           "business_note": {
             "anyOf": [
               {
@@ -14037,9 +15031,38 @@
             ],
             "title": "Business Note"
           },
+          "buyer_answer": {
+            "anyOf": [
+              {
+                "enum": [
+                  "came",
+                  "received",
+                  "not_received",
+                  "paid_more"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Answer"
+          },
           "can_cancel": {
             "title": "Can Cancel",
             "type": "boolean"
+          },
+          "cancel_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Until"
           },
           "created_at": {
             "format": "date-time",
@@ -14159,6 +15182,11 @@
             "title": "Items",
             "type": "array"
           },
+          "lapsed_proposal": {
+            "default": false,
+            "title": "Lapsed Proposal",
+            "type": "boolean"
+          },
           "note": {
             "anyOf": [
               {
@@ -14269,6 +15297,11 @@
                 "type": "null"
               }
             ]
+          },
+          "refund_note": {
+            "default": false,
+            "title": "Refund Note",
+            "type": "boolean"
           },
           "repeat": {
             "anyOf": [
@@ -15663,6 +16696,18 @@
         "additionalProperties": false,
         "description": "The whole week. PUT replaces every window of the business.",
         "properties": {
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
+          },
           "windows": {
             "items": {
               "$ref": "#/components/schemas/OrderWindowIn"
@@ -15717,6 +16762,28 @@
       },
       "OrdersMonthOut": {
         "properties": {
+          "accepted_orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Orders"
+          },
+          "cancelled_by_business": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled By Business"
+          },
           "channels": {
             "additionalProperties": {
               "type": "integer"
@@ -17404,6 +18471,11 @@
               }
             ],
             "title": "Arrival Confirmed At"
+          },
+          "buyer_says_came": {
+            "default": false,
+            "title": "Buyer Says Came",
+            "type": "boolean"
           },
           "can_mark_sold_out": {
             "default": false,
@@ -19377,6 +20449,17 @@
             "title": "As Draft",
             "type": "boolean"
           },
+          "availability_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Availability State"
+          },
           "by_arrangement": {
             "default": false,
             "title": "By Arrangement",
@@ -19468,6 +20551,17 @@
             ],
             "title": "Description"
           },
+          "established_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Established Year"
+          },
           "external_order_form": {
             "anyOf": [
               {
@@ -19492,6 +20586,28 @@
             ],
             "title": "Facebook"
           },
+          "gluten_free_facility": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gluten Free Facility"
+          },
+          "google_place_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Google Place Id"
+          },
           "grass_fed": {
             "default": false,
             "title": "Grass Fed",
@@ -19514,6 +20630,18 @@
             "maxItems": 20,
             "title": "Images",
             "type": "array"
+          },
+          "in_season_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Season Until"
           },
           "instagram": {
             "anyOf": [
@@ -19543,6 +20671,17 @@
             ],
             "title": "Kosher"
           },
+          "lactose_free_facility": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lactose Free Facility"
+          },
           "lat": {
             "anyOf": [
               {
@@ -19553,6 +20692,18 @@
               }
             ],
             "title": "Lat"
+          },
+          "license_expires_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Expires At"
           },
           "lng": {
             "anyOf": [
@@ -19607,6 +20758,17 @@
             ],
             "title": "Opening Date"
           },
+          "opening_hours": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Hours"
+          },
           "organic_certified": {
             "default": false,
             "title": "Organic Certified",
@@ -19622,6 +20784,18 @@
               }
             ],
             "title": "Owner Bio"
+          },
+          "owner_photo_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Photo Url"
           },
           "partner_stores": {
             "items": {
@@ -19675,6 +20849,18 @@
               }
             ],
             "title": "Producer License Number"
+          },
+          "recommended_note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Note"
           },
           "reservation_url": {
             "anyOf": [
@@ -19760,6 +20946,40 @@
               }
             ],
             "title": "Top Product Name"
+          },
+          "vacation_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vacation Until"
+          },
+          "vegan_scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vegan Scope"
+          },
+          "vegetarian_scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vegetarian Scope"
           },
           "website": {
             "anyOf": [
@@ -23539,7 +24759,8 @@
         "title": "ProducerDetailOut",
         "type": "object"
       },
-      "ProducerFaqIn": {
+      "ProducerFaqEditIn": {
+        "description": "An edit also says what the form was opened with (MEH-3625).",
         "properties": {
           "answer": {
             "maxLength": 2000,
@@ -23552,13 +24773,25 @@
             "minLength": 1,
             "title": "Question",
             "type": "string"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "required": [
           "question",
           "answer"
         ],
-        "title": "ProducerFaqIn",
+        "title": "ProducerFaqEditIn",
         "type": "object"
       },
       "ProducerFaqNewIn": {
@@ -25405,6 +26638,71 @@
         "title": "ProducerNameChangeRequestOut",
         "type": "object"
       },
+      "ProducerNameChangeRequestOwnerOut": {
+        "description": "What the business owner reads: no admin note.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "current_name": {
+            "title": "Current Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "requested_name": {
+            "title": "Requested Name",
+            "type": "string"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "producer_id",
+          "current_name",
+          "requested_name",
+          "status",
+          "created_at"
+        ],
+        "title": "ProducerNameChangeRequestOwnerOut",
+        "type": "object"
+      },
       "ProducerNameChangeRequestUpdate": {
         "properties": {
           "admin_notes": {
@@ -25417,6 +26715,18 @@
               }
             ],
             "title": "Admin Notes"
+          },
+          "reason_for_business": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason For Business"
           },
           "status": {
             "pattern": "^(approved|rejected)$",
@@ -25641,6 +26951,11 @@
             "title": "Auto Confirm",
             "type": "boolean"
           },
+          "auto_confirm_repeats": {
+            "default": false,
+            "title": "Auto Confirm Repeats",
+            "type": "boolean"
+          },
           "auto_confirm_slot_cap": {
             "anyOf": [
               {
@@ -25713,6 +27028,18 @@
               }
             ],
             "title": "Min Order Agorot"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           },
           "shabbat_observant": {
             "title": "Shabbat Observant",
@@ -25798,6 +27125,11 @@
           },
           "auto_confirm": {
             "title": "Auto Confirm",
+            "type": "boolean"
+          },
+          "auto_confirm_repeats": {
+            "default": false,
+            "title": "Auto Confirm Repeats",
             "type": "boolean"
           },
           "auto_confirm_slot_cap": {
@@ -27402,8 +28734,20 @@
         "type": "object"
       },
       "ProducerRecipeModerationAction": {
-        "description": "Admin action payload for /admin/recipes/{id}/{action}.\n\nREUSES: schemas.py:925-928 ExperienceModerationAction shape — single\noptional `feedback` field. The action verb (approve / request-changes\n/ reject) lives in the URL path, not the body.",
+        "description": "Admin action payload for /admin/recipes/{id}/{action}.\n\nREUSES: schemas.py:925-928 ExperienceModerationAction shape — optional\n`feedback` and `expected_status`. The action verb (approve / request-changes\n/ reject) lives in the URL path, not the body.",
         "properties": {
+          "expected_status": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Status"
+          },
           "feedback": {
             "anyOf": [
               {
@@ -28030,6 +29374,18 @@
       "ProducerRejectIn": {
         "description": "MEH-226: admin \"reject\" payload — preset key + optional free text.\n\nREUSES: schemas.py:2473 RequestChangesIn — same shape (optional free text\nemailed to the producer verbatim, handler owns the emptiness rule). The\nadded `preset_key` selects one of the five canonical rejection reasons;\nthe label itself lives in the BACKEND\n(`admin.py::PRODUCER_REJECTION_PRESETS`), not here and not in the\nfrontend, so the persisted text, the email and the admin UI cannot drift\napart (workflow.md Smell #1). Key validity is checked in the handler\nalongside the \"other requires free text\" rule, mirroring\nrequest_producer_changes' handler-side 400.\n\nBack-compatible with the pre-MEH-226 body `{\"reason\": \"...\"}` — the\nendpoint took `reason: str = Body(\"\", embed=True)`, which parses into\nthis model unchanged.",
         "properties": {
+          "expected_status": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Status"
+          },
           "preset_key": {
             "anyOf": [
               {
@@ -29117,7 +30473,7 @@
         "type": "object"
       },
       "ProductCardOut": {
-        "description": "A product card on the search results page (GET /search/products).\n\n`can_add`: one tap can put it in its business's cart (the business takes\nsite orders, the product needs no size, option or weight); otherwise the\ncard opens the business page. Prices are shekels, as on the product row.",
+        "description": "A product card on the search results page (GET /search/products).\n\n`can_add`: one tap can put it in its business's cart (the business takes\nsite orders, the product needs no size, option or weight); otherwise the\ncard opens the business page. Prices are shekels, as on the product row;\n`variants` are its sizes, so two prices read «מ-» here too.",
         "properties": {
           "can_add": {
             "default": false,
@@ -29207,6 +30563,14 @@
               }
             ],
             "title": "Producer Slug"
+          },
+          "variants": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProductVariantOut"
+            },
+            "title": "Variants",
+            "type": "array"
           }
         },
         "required": [
@@ -30057,6 +31421,18 @@
             "minItems": 1,
             "title": "Options",
             "type": "array"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "required": [
@@ -30172,6 +31548,18 @@
             "maxItems": 8,
             "title": "Group Ids",
             "type": "array"
+          },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
           }
         },
         "title": "ProductOptionLinksIn",
@@ -32349,6 +33737,11 @@
             "title": "Id",
             "type": "string"
           },
+          "may_have_paid": {
+            "default": false,
+            "title": "May Have Paid",
+            "type": "boolean"
+          },
           "offer_id": {
             "format": "uuid",
             "title": "Offer Id",
@@ -32382,6 +33775,21 @@
             "format": "date-time",
             "title": "Pickup Start",
             "type": "string"
+          },
+          "prepay_timing": {
+            "anyOf": [
+              {
+                "enum": [
+                  "advance",
+                  "deposit"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepay Timing"
           },
           "price_agorot": {
             "title": "Price Agorot",
@@ -33643,6 +35051,21 @@
             "title": "Prepay",
             "type": "boolean"
           },
+          "prepay_timing": {
+            "anyOf": [
+              {
+                "enum": [
+                  "advance",
+                  "deposit"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prepay Timing"
+          },
           "qty": {
             "title": "Qty",
             "type": "integer"
@@ -34138,8 +35561,8 @@
         "title": "RescueReviewOut",
         "type": "object"
       },
-      "RescueScheduleIn": {
-        "description": "What the business sets once. Hours are the Israel wall clock.",
+      "RescueScheduleEditIn": {
+        "description": "A save also says what the form was opened with (MEH-3625).",
         "properties": {
           "cancel_minutes": {
             "default": 60,
@@ -34183,6 +35606,18 @@
             "title": "Qty",
             "type": "integer"
           },
+          "seen": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen"
+          },
           "value_max_agorot": {
             "anyOf": [
               {
@@ -34223,7 +35658,7 @@
           "qty",
           "price_agorot"
         ],
-        "title": "RescueScheduleIn",
+        "title": "RescueScheduleEditIn",
         "type": "object"
       },
       "RescueScheduleRow": {
@@ -34593,6 +36028,20 @@
           "new_password"
         ],
         "title": "ResetPasswordRequest",
+        "type": "object"
+      },
+      "ResetTokenCheckRequest": {
+        "properties": {
+          "token": {
+            "maxLength": 200,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "ResetTokenCheckRequest",
         "type": "object"
       },
       "ReviewCreateNested": {
@@ -35078,6 +36527,11 @@
               }
             ],
             "title": "Owner Slug"
+          },
+          "participants_count": {
+            "default": 0,
+            "title": "Participants Count",
+            "type": "integer"
           },
           "price": {
             "title": "Price",
@@ -37937,6 +39391,193 @@
         ]
       }
     },
+    "/admin/billing/reports/{report_id}/answer": {
+      "post": {
+        "operationId": "admin_answer_billing_report_admin_billing_reports__report_id__answer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminBillingAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Answer Billing Report",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/billing/signals": {
+      "get": {
+        "description": "MEH-3180: what is worth a look. It binds nobody.",
+        "operationId": "admin_billing_signals_admin_billing_signals_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSignalsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Billing Signals",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/billing/statements": {
+      "get": {
+        "operationId": "admin_billing_statements_admin_billing_statements_get",
+        "parameters": [
+          {
+            "description": "YYYY-MM (Israel month)",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[0-9]{4}-[0-9]{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "YYYY-MM (Israel month)",
+              "title": "Month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBillingStatementsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Billing Statements",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/billing/statements/{statement_id}/lower": {
+      "post": {
+        "description": "Take an amount off a sent summary, with a written reason. Never adds.",
+        "operationId": "admin_lower_billing_statement_admin_billing_statements__statement_id__lower_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Statement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminBillingLowerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Lower Billing Statement",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/admin/categories": {
       "get": {
         "operationId": "list_categories_admin_admin_categories_get",
@@ -38666,6 +40307,23 @@
               "format": "uuid",
               "title": "Experience Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Status"
             }
           }
         ],
@@ -39797,7 +41455,7 @@
         ]
       },
       "post": {
-        "description": "Create a lead. Soft-unique on (lower(name), lower(city)) — returns\n409 with the existing lead's id when a duplicate is detected so the\nadmin can navigate to it instead of creating a near-duplicate.",
+        "description": "Create a lead. Soft-unique on (lower(name), town) — returns\n409 with the existing lead's id when a duplicate is detected so the\nadmin can navigate to it instead of creating a near-duplicate.",
         "operationId": "create_lead_admin_outreach_post",
         "requestBody": {
           "content": {
@@ -40800,6 +42458,23 @@
               ],
               "title": "Slug"
             }
+          },
+          {
+            "in": "query",
+            "name": "expected_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Status"
+            }
           }
         ],
         "responses": {
@@ -40835,7 +42510,7 @@
     },
     "/admin/producers/{producer_id}/billing/notice": {
       "post": {
-        "description": "Send one business the written notice of terms §11. Once per business.",
+        "description": "Send one business the written notice of business terms §4. Once per business.",
         "operationId": "admin_send_billing_notice_admin_producers__producer_id__billing_notice_post",
         "parameters": [
           {
@@ -44321,6 +45996,23 @@
               "title": "Producer Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "expected_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Status"
+            }
           }
         ],
         "responses": {
@@ -44814,6 +46506,23 @@
               "format": "uuid",
               "title": "Recipe Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Status"
             }
           }
         ],
@@ -45432,7 +47141,7 @@
     },
     "/admin/reviews/{review_id}/unhide": {
       "put": {
-        "description": "MEH-2348: set is_hidden=False — the only way a hidden review returns.\nRecomputes producer aggregates.",
+        "description": "MEH-2348: set is_hidden=False — the only way a hidden review returns.\nRecomputes producer aggregates.\n\nMEH-4467: `seen` as in hide_review: a text its author edited after the\nadmin's page loaded is not published unread. Empty = the page showed no\nedit; left out = not checked.",
         "operationId": "unhide_review_admin_reviews__review_id__unhide_put",
         "parameters": [
           {
@@ -45443,6 +47152,23 @@
               "format": "uuid",
               "title": "Review Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seen",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Seen"
             }
           }
         ],
@@ -47585,6 +49311,46 @@
           }
         },
         "summary": "Reset Password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/reset-password/check": {
+      "post": {
+        "description": "404 unknown or used link, 410 expired, else {\"ok\": true}. Changes nothing.",
+        "operationId": "check_reset_token_auth_reset_password_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetTokenCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Reset Token",
         "tags": [
           "auth"
         ]
@@ -50485,7 +52251,7 @@
     },
     "/newsletter": {
       "post": {
-        "description": "MEH-3300 (D13): double opt-in. Nothing is written here.\n\nA new address gets a confirmation email; the row, the Resend sync and the\nwelcome email wait for POST /newsletter/confirm. An address already on the\nlist gets no email (grandfathered) and the same answer, so the response\nnever reveals who is subscribed.",
+        "description": "MEH-3300 (D13): double opt-in. Nothing is written here.\n\nA new address gets a confirmation email; the row, the Resend sync and the\nwelcome email wait for POST /newsletter/confirm. An address on the list\nthat already agreed to advertising gets no email; one that agreed to an\nolder wording gets the confirmation, the only way it can agree to this one\n(MEH-4467). The answer is the same for all, so it never reveals who is\nsubscribed.",
         "operationId": "subscribe_newsletter_newsletter_post",
         "requestBody": {
           "content": {
@@ -53057,7 +54823,7 @@
     },
     "/producers/me/analytics": {
       "get": {
-        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days\n  - traffic_sources (MEH-4609): {last_7d, last_30d: [{key, count}]} unique\n    views by where they came from (producer_insights.SOURCE_KEYS order)\n  - agent_appearances (MEH-4610): {last_7d, last_30d: {shown, opened,\n    assistants: [{name, shown, opened}]}} how often AI assistants showed\n    the business in their search results and opened its card\n  - search_terms (MEH-4613): {this_month, last_month: [{term, shown,\n    clicked, contacted} | {term, rare: true}]} what site searches showed\n    the business, and how many of those went on to open and contact it\n  - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the\n    business that its card leaves empty (agent_gaps.GAP_KEYS order)\n  - page_payoffs (MEH-4617): [{key, with_per_100, without_per_100}] what\n    the page is missing (gallery, product photos, owner photo) and the\n    site-wide WhatsApp taps per 100 views with and without it, numbers\n    null unless the sample is large and the difference clear\n  - busy_times (MEH-4621): {days: [{weekday, views, contacts}] Sunday\n    first, top_weekday, top_from_hour, top_to_hour} last 28 Israel days,\n    Israel time; null under 50 views\n  - ai_visibility (AI-visibility test): the newest finished test of how\n    Gemini and Claude answer customer questions about the business, or\n    None (ai_visibility_runner.latest_summary)\n  - item_interest (MEH-4623): {products: [{id, name, clicks}], photos:\n    [{url, clicks}]} the most-opened products and gallery photos on the\n    business page, last 30 days, top 5 each\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
+        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days\n  - traffic_sources (MEH-4609): {last_7d, last_30d: [{key, count}]} unique\n    views by where they came from (producer_insights.SOURCE_KEYS order)\n  - agent_appearances (MEH-4610): {last_7d, last_30d: {shown, opened,\n    assistants: [{name, shown, opened}]}} how often AI assistants showed\n    the business in their search results and opened its card\n  - search_terms (MEH-4613): {this_month, last_month: [{term, shown,\n    clicked, contacted} | {term, rare: true}]} what site searches showed\n    the business, and how many of those went on to open and contact it\n  - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the\n    business that its card leaves empty (agent_gaps.GAP_KEYS order)\n  - page_payoffs (MEH-4617): [{key, with_per_100, without_per_100,\n    missing_count, total}] (the last two for product photos only) what\n    the page is missing (gallery, product photos, owner photo) and the\n    site-wide WhatsApp taps per 100 views with and without it, numbers\n    null unless the sample is large and the difference clear\n  - busy_times (MEH-4621): {days: [{weekday, views, contacts}] Sunday\n    first, top_weekday, top_from_hour, top_to_hour} last 28 Israel days,\n    Israel time; null under 50 views\n  - ai_visibility (AI-visibility test): the newest finished test of how\n    Gemini and Claude answer customer questions about the business, or\n    None (ai_visibility_runner.latest_summary)\n  - item_interest (MEH-4623): {products: [{id, name, clicks}], photos:\n    [{url, clicks}]} the most-opened products and gallery photos on the\n    business page, last 30 days, top 5 each\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
         "operationId": "producer_analytics_producers_me_analytics_get",
         "responses": {
           "200": {
@@ -53170,6 +54936,190 @@
           }
         ],
         "summary": "My Billing Account",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/producers/me/billing/receipt-details": {
+      "post": {
+        "description": "On whose name the caller's receipts are issued and where they are sent.",
+        "operationId": "save_billing_receipt_details_producers_me_billing_receipt_details_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingReceiptDetailsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Save Billing Receipt Details",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/producers/me/billing/statements": {
+      "get": {
+        "operationId": "my_billing_statements_producers_me_billing_statements_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BillingStatementOut"
+                  },
+                  "title": "Response My Billing Statements Producers Me Billing Statements Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "My Billing Statements",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/producers/me/billing/statements/{statement_id}": {
+      "get": {
+        "operationId": "my_billing_statement_producers_me_billing_statements__statement_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Statement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingStatementDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "My Billing Statement",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/producers/me/billing/statements/{statement_id}/reports": {
+      "post": {
+        "description": "Report a booking that did not take place. Once per booking.",
+        "operationId": "report_billed_booking_producers_me_billing_statements__statement_id__reports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Statement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingStatementDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Report Billed Booking",
         "tags": [
           "billing"
         ]
@@ -53787,7 +55737,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProducerFaqIn"
+                "$ref": "#/components/schemas/ProducerFaqEditIn"
               }
             }
           },
@@ -54582,7 +56532,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ProducerNameChangeRequestOut"
+                    "$ref": "#/components/schemas/ProducerNameChangeRequestOwnerOut"
                   },
                   "title": "Response List Own Name Change Requests Producers Me Name Change Requests Get",
                   "type": "array"
@@ -54620,7 +56570,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProducerNameChangeRequestOut"
+                  "$ref": "#/components/schemas/ProducerNameChangeRequestOwnerOut"
                 }
               }
             },
@@ -58179,7 +60129,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RescueScheduleIn"
+                "$ref": "#/components/schemas/RescueScheduleEditIn"
               }
             }
           },
@@ -59700,7 +61650,7 @@
     },
     "/producers/{producer_id}/restock-requests/mine": {
       "get": {
-        "description": "The products of this business the caller waits for (for the button's\n«נשלח מייל כשיחזור» state). Only the caller's own rows.",
+        "description": "The products of this business the caller waits for (for the button's\n«נשלח לכם מייל כשיחזור» state). Only the caller's own rows.",
         "operationId": "get_my_restock_requests_producers__producer_id__restock_requests_mine_get",
         "parameters": [
           {
@@ -60739,6 +62689,53 @@
           }
         ],
         "summary": "Stop Own Repeat",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/product-orders/status/report": {
+      "post": {
+        "description": "MEH-3180: what happened with the order, in the buyer's words.",
+        "operationId": "report_own_order_product_orders_status_report_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyerReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Report Own Order",
         "tags": [
           "product-orders"
         ]
@@ -62994,15 +64991,11 @@
         "parameters": [
           {
             "in": "query",
-            "name": "source",
-            "required": false,
+            "name": "wording",
+            "required": true,
             "schema": {
-              "default": "settings",
-              "enum": [
-                "order_sheet",
-                "settings"
-              ],
-              "title": "Source",
+              "maxLength": 60,
+              "title": "Wording",
               "type": "string"
             }
           }

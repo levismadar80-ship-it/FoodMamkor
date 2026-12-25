@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 // MEH-2836: the same overflow signal ChipScrollRow uses for its edge fades.
 import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { useLocale } from "next-intl";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 // MEH-2836: ChipScrollRow's mask depths (MEH-1572), same approach — a CSS
 // mask (.chip-scroll-fade-mask in globals.css) whose edge is transparent only
@@ -46,9 +47,9 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
   const affordance = useScrollAffordance();
   const { scrollRef: rowRef, canScrollStart, canScrollEnd } = affordance;
   // .chip-scroll-fade-mask's gradient runs `to left`: its --chip-fade-start
-  // stop is the physical RIGHT edge. ChipScrollRow pins dir="rtl", so right is
-  // always its start; this row follows the page's direction instead (/en is
-  // LTR, where the start is the LEFT edge), so the two depths swap sides there.
+  // stop is the physical RIGHT edge. The row follows the page's
+  // direction (/en is LTR, where the start is the LEFT edge), so the two depths
+  // swap sides there. ChipScrollRow does the same.
   const isRtl = useLocale() !== "en";
   const startPx = canScrollStart ? START_FADE_PX : 0;
   const endPx = canScrollEnd ? END_FADE_PX : 0;
@@ -127,7 +128,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
     let delta = 0;
     if (p.left < r.left) delta = p.left - r.left;
     else if (p.right > r.right) delta = p.right - r.right;
-    if (delta !== 0) row.scrollBy({ left: delta, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    if (delta !== 0) row.scrollBy({ left: delta, behavior: scrollBehavior() });
   }, [effectiveActive, rowRef]);
 
   if (visible.length === 0) return null;
@@ -137,7 +138,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
     if (!target) return; // let the native anchor do whatever it can
     event.preventDefault();
     target.scrollIntoView({
-      behavior: prefersReducedMotion() ? "auto" : "smooth",
+      behavior: scrollBehavior(),
       block: "start",
     });
     setActiveId(id);
@@ -160,7 +161,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
       <div
         ref={rowRef}
         data-testid="section-nav-row"
-        className="flex gap-1 overflow-x-auto scrollbar-hide min-w-0 snap-x snap-proximity chip-scroll-fade-mask"
+        className="flex gap-1 overflow-x-auto scrollbar-hide min-w-0 snap-x snap-proximity scroll-pe-12 [@media(hover:hover)]:scroll-ps-10 chip-scroll-fade-mask"
         style={fadeVars}
       >
         {visible.map(({ id, label }) => {
@@ -224,12 +225,4 @@ function inUntabbedGap(targets) {
   const above = rects.filter((r) => r.top < bandTop);
   if (above.length === 0) return false;
   return above[above.length - 1].bottom < bandTop;
-}
-
-function prefersReducedMotion() {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    !!window.matchMedia("(prefers-reduced-motion: reduce)")?.matches
-  );
 }

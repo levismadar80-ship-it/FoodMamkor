@@ -29,9 +29,15 @@ from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
 from app.models.models import Producer, RescueOffer, RescueOrder, User
+from app.services.hour_ranges import plain_range  # MEH-4467
 from app.services.prepay_copy import prepay_from_info
 from app.services.address_line import address_line  # MEH-3959
-from app.services.prepay_refunds import bag_business_cancel_mails, queue_mails
+from app.services.prepay_refunds import (
+    bag_business_cancel_mails,
+    bag_may_have_paid,
+    bag_payers,
+    queue_mails,
+)
 from app.services.rescue_emails import (
     ReservationEmail,
     day_word,
@@ -72,7 +78,10 @@ def queue_new_rescue_alert(
         return  # not today, or the pickup window is already over
     from app.routers.alerts import AlertContent, fire_alerts
 
-    window = f"{israel_hhmm(offer.pickup_start)}–{israel_hhmm(offer.pickup_end)}"  # type: ignore[arg-type]
+    window = plain_range(
+        israel_hhmm(offer.pickup_start),  # type: ignore[arg-type]
+        israel_hhmm(offer.pickup_end),  # type: ignore[arg-type]
+    )
     if offer.item_name:
         # «טוב שנשאר» (Sapir 13/12): a single item is named, never «סלים».
         content = AlertContent(
@@ -122,6 +131,7 @@ def queue_business_cancel_emails(
             if email
         }
     )
+    paid_ahead = bag_payers(db, offer, buyer_ids)
     for email in emails:
         background_tasks.add_task(
             send_business_cancel_email,
@@ -129,6 +139,7 @@ def queue_business_cancel_emails(
             producer.name or "",
             test_cause=bool(producer.is_test),  # MEH-2952
             tomorrow=day_word(offer.date, today) == "מחר",  # type: ignore[arg-type]  # MEH-3702
+            may_have_paid=email in paid_ahead,
         )
     # MEH-3897: a business that takes the money ahead is told what to return.
     queue_mails(background_tasks, bag_business_cancel_mails(db, offer, buyer_ids))
@@ -199,7 +210,10 @@ def queue_reservation_email(
 
 
 def queue_cancel_email(
-    background_tasks: BackgroundTasks, user: User, offer: RescueOffer
+    background_tasks: BackgroundTasks,
+    user: User,
+    offer: RescueOffer,
+    order: RescueOrder,
 ) -> None:
     """MEH-2737: tell the buyer the cancel went through.
 
@@ -215,4 +229,5 @@ def queue_cancel_email(
         user.email,  # type: ignore[arg-type]
         producer.name or "",
         test_cause=bool(producer.is_test or user.is_test),  # MEH-2952
+        may_have_paid=bag_may_have_paid(order, producer),
     )

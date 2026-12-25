@@ -17,6 +17,7 @@ POST /auth/register	account creation happens before there is an account	bots che
 POST /auth/register/producer	business signup creates the account	bots checked
 POST /auth/register/producer/oauth	business signup with Google; provider token verified in the handler	bots no: the caller must already hold a token, a cookie or a signature
 POST /auth/reset-password	the e-mailed reset token is the credential	bots no: the caller must already hold a token, a cookie or a signature
+POST /auth/reset-password/check	read-only: says whether an e-mailed reset token still works	bots no: the caller must already hold a token, a cookie or a signature
 POST /auth/verify-email	the one-time token from the verification e-mail is the credential; 10/minute per IP; refused when another site starts it	bots no: the caller must already hold a token, a cookie or a signature
 POST /business-suggestions	writes to or merges into the private outreach lead queue (never shown publicly); honeypot field; 5/hour per IP	bots checked
 POST /category-requests	a business asks for a category during signup, before it has an account; admin reviews	bots checked
@@ -65,6 +66,7 @@ POST /product-orders/phone-known	a read sent as POST so the phone stays out of t
 POST /product-orders/quote	price preview for the order form; stores nothing	bots no: stores nothing, sends nothing, costs nothing
 POST /product-orders/status	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/status/accept-change	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
+POST /product-orders/status/report	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/status/cancel	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /product-orders/status/repeat/stop	the order's own token is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /registrations/{token}/cancel	the registration token in the path is the credential	bots no: the caller must already hold a token, a cookie or a signature
@@ -80,5 +82,5 @@ POST /owner-emails/unsubscribe/one-click	RFC 8058 one-click unsubscribe; the tok
 POST /upload/request-photo	a business asking for a sample page has no account yet (MEH-4399); 10/hour per IP, 5 MB cap, magic bytes, EXIF/GPS stripped, fresh UUID in mehamakor/requests; never shown on the site, only the admin sees the URL	bots checked
 POST /cart-reminders/unsubscribe	the buyer stops the cart reminder email; the e-mailed token is the credential; 20/hour per IP (Refs MEH-4069)	bots no: the caller must already hold a token, a cookie or a signature
 POST /cart-reminders/unsubscribe/one-click	RFC 8058 one-click unsubscribe from the cart reminder email; the token is the credential (Refs MEH-4069)	bots no: the caller must already hold a token, a cookie or a signature
-POST /register/producer/import/read	read of the menu files a new owner uploads before signup, nothing saved (MEH-297); refused without the ownership tick, 4/hour and 8/day per IP, 40 reads a day site-wide	bots checked
+POST /register/producer/import/read	read of the menu files a new owner uploads before signup, nothing saved (MEH-297); refused without the ownership tick, 8/hour and 12/day per IP, 40 reads a day site-wide	bots checked
 POST /register/producer/import/scan	read of the web page a new owner names before signup, nothing saved (MEH-297); refused without the ownership tick, 6/hour and 20/day per IP, outside_fetch guard	bots checked

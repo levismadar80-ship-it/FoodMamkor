@@ -63,7 +63,7 @@ class OutreachLead(Base):
     status = Column(
         String(20), default="new"
     )  # new | contacted | replied | registered | declined
-    # Prefill token — minted on demand for "הכן פרופיל". Single-use is
+    # Prefill token — minted on demand for "קישור הרשמה". Single-use is
     # not enforced; the token expires 30 days after mint and is rotated
     # whenever the admin clicks the button again.
     prefill_token = Column(String(64), unique=True, nullable=True, index=True)
@@ -197,8 +197,8 @@ class KashrutBadgeRequest(UpdatedAt, Base):
     notes = Column(Text, nullable=True)
     created_at = Column(UtcDateTime, default=utc_now, nullable=False)
     # MEH-4159: the expiry printed on an approved certificate badge (organic,
-    # olive oil). Kashrut rows leave it NULL and keep the business's one
-    # producers.kashrut_expires_at. Paired migration: d8a3f6c2b1e4.
+    # olive oil). Since MEH-4467 on a kashrut badge too; older kashrut rows are
+    # NULL. The page shows the business's one producers.kashrut_expires_at. Paired migration: d8a3f6c2b1e4.
     expires_on = Column(Date, nullable=True)
 
     # MEH-773 (Chunk B): passive_deletes defers to DB ON DELETE CASCADE —
@@ -286,8 +286,8 @@ class InboundMessage(CreatedAt, UpdatedAt, Base):
     /webhook/whatsapp). Consumed by the auto-reply watchdog in
     app/services/auto_reply_watchdog.py, which scans every 5 min for
     rows with `bot_replied=False AND human_replied=False` received in
-    the last 30 min, then dispatches `vacation_response_he_v2` or
-    `after_hours_response_he` and flips `bot_replied=True`.
+    the last 30 min, then dispatches `vacation_response_he_v3` or
+    `after_hours_response_he_v2` and flips `bot_replied=True`.
 
     `meta_message_id` is UNIQUE for webhook idempotency (Meta delivers
     at-least-once). `bot_template_sent` is audit-trail-only so we can

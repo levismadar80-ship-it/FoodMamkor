@@ -140,13 +140,13 @@ describe("ProductSheet — open / close contract", () => {
     const trigger = document.createElement("button");
     document.body.appendChild(trigger);
     trigger.focus();
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
 
     const { unmount } = renderSheet();
-    expect(document.activeElement).toBe(screen.getByTestId("product-sheet-close"));
+    expect(screen.getByTestId("product-sheet-close")).toHaveFocus();
 
     unmount();
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
     trigger.remove();
   });
 });
@@ -200,13 +200,17 @@ describe("ProductSheet — diet chips render only true flags", () => {
 });
 
 describe("ProductSheet — price follows MEH-1305 F verbatim", () => {
-  it("numeric price → formatPriceRange inside a dir=ltr span", () => {
+  it("numeric price → formatPriceRange, with no forced direction", () => {
     renderSheet({ ...baseProduct, price_min: 35, price_max: 50 });
     const price = screen.getByTestId("product-sheet-price");
-    const span = price.querySelector("span[dir='ltr']");
-    expect(span).not.toBeNull();
-    expect(span.textContent).toContain("35");
-    expect(span.textContent).toContain("50");
+    expect(price.textContent).toContain("\u206635–50\u2069\u00A0₪");
+    expect(price.querySelector("[dir]")).toBeNull();
+  });
+
+  it("MEH-4467: a product priced only per size shows «מ-» and the lowest, not «מחיר בפנייה»", () => {
+    const variants = [{ id: "s", name: "קטן", price_agorot: 5500, in_stock: true }, { id: "l", name: "גדול", price_agorot: 7500, in_stock: true }];
+    renderSheet({ ...baseProduct, price_min: null, price_range: null, variants });
+    expect(screen.getByTestId("product-sheet-price")).toHaveTextContent("product_variants.from55 ₪");
   });
 
   it("MEH-3076: a free-text price that is only a number shows with the shekel sign", () => {
@@ -226,7 +230,8 @@ describe("ProductSheet — price follows MEH-1305 F verbatim", () => {
     renderSheet({ ...baseProduct, price_min: 35, price_range: "מ-30₪ לחבילה" });
     const prices = screen.getAllByTestId("product-sheet-price");
     expect(prices).toHaveLength(1);
-    expect(prices[0].querySelector("span[dir='ltr']")).not.toBeNull();
+    expect(prices[0].textContent).toContain("35\u00A0₪");
+    expect(prices[0].textContent).not.toContain("לחבילה");
   });
 });
 
@@ -449,10 +454,13 @@ describe("ProductSheet — image", () => {
     expect(screen.getByTestId("product-sheet-media").className).toContain("aspect-[4/3]");
   });
 
-  it("no photo → the typographic no-photo cell (product initial), no next/image", () => {
+  it("no photo anywhere in the list → no grey band, no letter, a short bar for the controls", () => {
     renderSheet({ ...baseProduct, image_url: null });
     expect(screen.queryByTestId("sheet-image")).not.toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /תמונה חסרה/ })).toBeInTheDocument();
-    expect(screen.getByText("ג")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /תמונה חסרה/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("ג")).not.toBeInTheDocument();
+    const media = screen.getByTestId("product-sheet-media").className;
+    expect(media).toContain("h-16");
+    expect(media).not.toContain("bg-background");
   });
 });

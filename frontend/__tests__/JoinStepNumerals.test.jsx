@@ -43,7 +43,7 @@ describe("MEH-2564 · /join step numerals", () => {
     expect(nums.map((n) => n.textContent)).toEqual(["1", "2", "3", "4"]);
     for (const n of nums) {
       const cls = n.className.split(/\s+/);
-      expect(cls).toContain("text-primary");
+      expect(cls).toContain("text-primary-dark");
       expect(cls).not.toContain("font-english");
       expect(cls).not.toContain("text-accent");
       expect(cls.some((c) => /^text-(3xl|4xl|5xl|6xl)$/.test(c))).toBe(false);
@@ -175,9 +175,12 @@ describe("MEH-2799 · /join v2 structure", () => {
       expect(video.hasAttribute("controls")).toBe(true);
       expect(video.getAttribute("preload")).toBe("none");
       expect(video.hasAttribute("autoplay")).toBe(false);
-      expect(video.getAttribute("src")).toBe("/images/join/video-page.mp4");
+      expect(video.getAttribute("src")).toBe("/images/join/video-shop.mp4");
     }
     expect(screen.getAllByTestId("join-sample-label")).toHaveLength(1);
+    // MEH-4467: the label stands above the picture, not on it.
+    expect(screen.getByTestId("join-sample-label").parentElement.querySelector("video")).toBeTruthy();
+    expect(videos[0].parentElement.contains(screen.getByTestId("join-sample-label"))).toBe(false);
   });
 
   // MEH-4619: the video shows a sample business, so the link under it opens

@@ -23,9 +23,10 @@
 * `frontend/lib/claim-return.js` — בעלת עסק שנרשמת במייל מדף השיוך: הקוד הקצר של הקישור (`/c/<code>`) נשלח עם ההרשמה ונוסף לקישור האימות במייל (`&claim=`), ודף האימות מחזיר אותה ל-`/claim` מכל דפדפן (MEH-3975).
 * `frontend/lib/prehydration-flags-inline.js` — סקריפט inline ראשון ב-`<head>`: מסמן `data-cookie-answered` / `data-has-token` / `data-friday-mode` / `data-from-map` (MEH-3856) / `data-came-from-site` (MEH-3944, «→ חזרה» מהציור הראשון) / `data-theme` (MEH-4353, ערכת הצבעים שנבחרה) / `data-greeting` (MEH-4418, הברכה בשורה שמתחת לכותרת דף הבית לפי שעה או חג; השומר: `frontend/__tests__/HomeGreetingBeforePaint.test.jsx`) על `<html>` לפני ה-hydration, וחוסם שליחה נייטיבית של טופס `data-no-native-submit` (הסיסמה לא תגיע ל-URL). `/login` נבנה סטטי עם הטופס ב-HTML (MEH-2233).
 * `frontend/lib/stream-settled.js` — ה-`AuthProvider` מפרסם את מצב הכניסה הראשון רק אחרי שכל חלקי הדף שהגיעו בהזרמה נחשפו. עדכון מוקדם יותר גרם ל-React לזרוק את ה-HTML מהשרת ולצייר את הדף שוב בדפדפן, ליד עותק מוסתר (MEH-3718). השומר: `frontend/e2e/flows/52-streamed-page-hydrates.spec.ts`.
+* `frontend/lib/storage-fallback.js` — דפדפן שחוסם שמירת נתונים זורק שגיאה כבר בקריאה של `window.localStorage`, ובדיקת הכניסה קוראת אותו בכל דף, אז כל האתר היה מסך שגיאה. הקובץ נותן אחסון זמני בזיכרון לפני שהאפליקציה עולה: הדף נפתח, והכניסה והסל נשכחים בטעינה הבאה (MEH-4467). השומרים: `frontend/__tests__/storageFallback.test.js`, `frontend/e2e/flows/93-blocked-storage.spec.ts`.
 * `backend/app/services/one_time_secret.py` — המקום היחיד שמייצר, שומר ובודק סוד חד-פעמי: קישור איפוס סיסמה, קישור אימות מייל, קוד טלפון וקוד הזמנת בעלים. במסד נשמר רק hash (MEH-4258).
 * `backend/app/routers/users_me.py` + `backend/app/services/email_change_guard.py` — שינוי מייל: דורש סיסמה, 5 סיסמאות שגויות לשעה לכל חשבון, ומנתק את שאר המכשירים (MEH-3104, MEH-3425).
-* **מפתח גישה לחשבון אדמין (MEH-3305).** `backend/app/services/admin_passkey.py` (בדיקות WebAuthn, כרטיס חד-פעמי, קודי שחזור), `backend/app/routers/admin_passkey.py` (‏`/auth/passkey/*`), `frontend/lib/webauthn.js`, `frontend/components/PasskeyRecoveryPanel.jsx` (שלב קוד השחזור ב-`/login`), `frontend/app/[locale]/admin/settings/PasskeySettings.jsx` (הוספה, הסרה, קודים). אדמין עם מפתח לא מקבל סשן מ-`/auth/login` / Google / Apple עד שהמפתח (או קוד) מאשר.
+* **מפתח גישה לחשבון אדמין (MEH-3305).** `backend/app/services/admin_passkey.py` (בדיקות WebAuthn, כרטיס חד-פעמי, קודי שחזור), `backend/app/routers/admin_passkey.py` (‏`/auth/passkey/*`), `frontend/lib/webauthn.js`, `frontend/components/PasskeyRecoveryPanel.jsx` (שלב קוד השחזור ב-`/login`), `frontend/app/[locale]/admin/settings/PasskeySettings.jsx` (הוספה, הסרה, קודים). אדמין עם מפתח לא מקבל סשן מ-`/auth/login` / Google / Apple עד שהמפתח (או קוד) מאשר. מכשיר שני (MEH-4804): כשהמפתח היחיד שמור במכשיר אחר, הכרטיס בהגדרות מבקש קוד שחזור, ובקשת יצירה שנעצרה ממשיכה בלחיצה נוספת בלי קוד נוסף; מסך אישור החיבור של עוזרת AI מפנה לשם וחזרה (`?return=`, רק ל-`/oauth/authorize`).
 
 **Flags.** ‏`WEBAUTHN_RP_ID` + `WEBAUTHN_ORIGIN` — ריקים = מפתח הגישה כבוי (מקומי, תצוגות vercel.app). ‏OAuth מושבת בחן כשה-client id לא מוגדר (`tests/test_oauth_unconfigured.py`).
 
@@ -47,12 +48,14 @@
 * `tests/test_meh3690_google_code_exchange.py` — החלפת הקוד: טוקן של אפליקציה אחרת נדחה, מייל לא מאומת נדחה, בלי הסוד 503 (MEH-3690).
 * `tests/test_meh4467_request_origin.py` — אתר אחר לא יכול לנתק אותה או לאמת מייל בשמה, ואימות המייל נשלח ב-POST (MEH-4467).
 * `frontend/e2e/flows/_google-code-stub.ts` — תחליף ל-Google בבדיקות הדפדפן: החלון מחזיר קוד שהבדיקה בוחרת (MEH-3690).
+* `frontend/__tests__/SignOutOtherTabs.test.jsx` — התנתקות בלשונית אחת מנתקת גם את האחרות, ומי שנכנסת אחריה מוצגת בכולן. סשן שרק פג לא מוחק מה שנכתב בלשונית אחרת.
 * `frontend/__tests__/SignInPagesForgetPassword.test.jsx` — התנתקות זורקת את כל העמודים שנשארו חיים ברקע (`frontend/components/ForgetOnSignOut.jsx`): בלי זה האימייל והסיסמה חיכו ב-/login למי שפתחה אותו אחריה. סשן שרק פג לא מוחק טופס באמצע.
 * `frontend/__tests__/use-google-sign-in.test.jsx` — טעינת הסקריפט של Google פעם אחת, וטעינה חוזרת אחרי כישלון (MEH-3690).
 * `frontend/__tests__/GoogleCodeSignIn.test.jsx` — הכפתור שלנו מופיע לפני שהסקריפט נטען, לחיצה פותחת את החלון, הקוד מוחלף, וסגירת החלון אינה שגיאה (MEH-3690).
 * `frontend/__tests__/GsiPreload.test.jsx` — טעינה מראש לאורחות בלבד (MEH-3744).
 * `frontend/__tests__/PrehydrationFlags.test.jsx` — הדגלים, חסימת השליחה הנייטיבית, וטופס ההתחברות ב-HTML של השרת.
 * `frontend/__tests__/AuthBootstrapTransient.test.jsx` · `frontend/__tests__/api-refresh-retry.test.js` — תקלת רשת, 5xx או חסימה של Vercel לא מנתקות; 401/403 של השרת שלנו כן (MEH-2467).
+* `frontend/__tests__/AuthUnreachablePages.test.jsx` — כשבדיקת ההתחברות לא הגיעה לשרת, ההגדרות, «ההזמנות שלי», דף הבעלות, ההזמנה לצוות, הזמנת הבעלים ודף החיבור לעוזר AI מציגים «נסו שוב» (`AuthUnreachableState`), ולא שולחים לכניסה (MEH-4467).
 * `frontend/__tests__/AuthHydrationNoFallback.test.jsx` — ההגדרה הראשונה של מצב ההתחברות לא מחזירה דף שעדיין בהידרציה למסך הטעינה (`startTransition` ב-`frontend/lib/auth-context.js`, MEH-3828).
 
 **מזהי רישום שזה מכסה.** `social_signup`.

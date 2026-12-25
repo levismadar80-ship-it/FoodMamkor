@@ -11,8 +11,9 @@ on it:
 
 - Allergens: `public/ProductFacts.jsx:38` (reads `lib/allergens.js`) and
   `offer-detail/AllergenSection.jsx:42` (its own `allergen_${code}` lookup).
-- Price with the regular price struck through: `rescue/BagRow.jsx:125`,
-  `HomeWhatsOn.jsx:533`, `app/[locale]/map/components/MapRescueRow.jsx`, and
+- Price with the regular price struck through: `rescue/RescueRowPrice.jsx`
+  (one item in the bag list and on the map; a bag's worth is words),
+  `HomeWhatsOn.jsx:533`, and
   the group-buy pages
   (`app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx:293`,
   `app/[locale]/group-buys/GroupBuysClient.jsx:105`).

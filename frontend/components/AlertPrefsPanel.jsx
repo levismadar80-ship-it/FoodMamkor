@@ -7,9 +7,10 @@
  */
 
 import { useEffect, useId, useState } from "react";
-import { Basket, Bell, BellSlash, Check, Confetti, CookingPot, Handbag, Megaphone, Truck, ChatCircle, ShoppingCart } from "@phosphor-icons/react";
+import { ShoppingBagOpen, Bell, BellSlash, Check, Confetti, CookingPot, Handbag, Megaphone, Truck, ChatCircle, UsersThree } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { putFavoriteAlerts } from "@/lib/favorite-save";
 import { showToast } from "@/lib/toast";
 import { useAuth } from "@/lib/auth-context";
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
@@ -96,7 +97,10 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
         return;
       }
       setPushStatus(Notification.permission === "granted" ? "granted" : "prompt");
-    })();
+    })().catch(() => {
+      // The code did not download (lost network): no button, as with no key.
+      if (alive) setPushStatus("unsupported");
+    });
     return () => {
       alive = false;
     };
@@ -121,7 +125,12 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
   };
 
   const enablePush = async () => {
-    const { requestPushPermission, subscribeToPush } = await import("@/lib/push");
+    const push = await import("@/lib/push").catch(() => null);
+    if (!push) {
+      showToast.error(tError("generic"));
+      return;
+    }
+    const { requestPushPermission, subscribeToPush } = push;
     const granted = await requestPushPermission();
     if (!granted) {
       setPushStatus("denied");
@@ -148,7 +157,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
         const { subscribeToPush } = await import("@/lib/push");
         push_subscription = await subscribeToPush();
       }
-      await api.put(`/users/me/favorites/${producerId}/alerts`, {
+      await putFavoriteAlerts(producerId, {
         notify_new_event: effective.notify_new_event,
         notify_new_product: effective.notify_new_product,
         notify_delivery_area: effective.notify_delivery_area,
@@ -224,7 +233,6 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
       role="group"
       aria-labelledby={headingId}
       className="rounded-md border border-border bg-surface p-4 space-y-3 shadow-sm max-h-[70vh] overflow-y-auto"
-      dir="rtl"
     >
       <div className="flex items-center justify-between gap-2">
         {/* MEH-1359: the fixed "הודיעו לי כש…" label (+ bell) stays shrink-0 so it
@@ -264,10 +272,10 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
           {toggleRow("notify_new_product", t("row_new_product"), Handbag)}
           {toggleRow("notify_delivery_area", t("row_delivery_area"), Truck)}
           {toggleRow("notify_new_recipe", t("row_new_recipe"), CookingPot)}
-          {toggleRow("notify_new_group_buy", t("row_new_group_buy"), ShoppingCart)}
+          {toggleRow("notify_new_group_buy", t("row_new_group_buy"), UsersThree)}
           {/* MEH-3117: only where the pilot is on — no toggle for a feature
               the site does not show (off in production by default). */}
-          {rescueBagsEnabled() && toggleRow("notify_new_rescue", t("row_new_rescue"), Basket)}
+          {rescueBagsEnabled() && toggleRow("notify_new_rescue", t("row_new_rescue"), ShoppingBagOpen)}
           {toggleRow("notify_new_post", t("row_new_post"), Megaphone)}
         </div>
       </div>

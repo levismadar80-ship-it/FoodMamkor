@@ -83,6 +83,17 @@ describe("/contact — topic select", () => {
     expect(body.topic).toBe("business");
   });
 
+  it("after sending, the page starts at its top and the thank-you takes focus", async () => {
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    at("");
+    renderContact();
+    await submit();
+    const done = await screen.findByTestId("contact-success");
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    expect(done).toHaveFocus();
+    scrollTo.mockRestore();
+  });
+
   it("?topic=bogus → general, silently (no error on the page)", async () => {
     at("?topic=bogus");
     renderContact();
@@ -111,6 +122,17 @@ describe("/contact — topic select", () => {
     fireEvent.change(screen.getByTestId("contact-topic"), { target: { value: "correction" } });
     const [, body] = await submit();
     expect(body.topic).toBe("correction");
+  });
+});
+
+describe("/contact — a failed send is announced (sweep 24/12, 03#6)", () => {
+  it("the error box is an alert", async () => {
+    post.mockClear();
+    post.mockRejectedValueOnce(new Error("down"));
+    at("");
+    renderContact();
+    await submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(he.contact.open_mail_fallback);
   });
 });
 

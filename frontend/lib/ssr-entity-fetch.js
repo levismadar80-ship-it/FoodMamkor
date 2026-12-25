@@ -19,9 +19,11 @@ import * as Sentry from "@sentry/nextjs";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * `null` means ONE thing: the entity does not exist (404, or 422 = the backend
- * rejected the id itself). Every other failure is reported and THROWN, so it
+ * `null` means ONE thing: the entity does not exist (404, 422 = the backend
+ * rejected the id itself, or a word that is another backend route). Every other failure is reported and THROWN, so it
  * reaches app/[locale]/error.js with a 5xx — a 404 would tell Google the page
  * is gone (MEH-2101).
  *
@@ -35,11 +37,13 @@ import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transien
  *   route: string,
  *   noun: string,
  *   schema: { safeParse: (data: unknown) => { success: boolean, error?: { issues: unknown } } },
- * }} opts  path e.g. "/events"; noun names the entity in the thrown message
+ *   fresh?: boolean,
+ * }} opts  fresh (MEH-4467): past the 60 s cache, whose first read after a
+ *   quiet month is the old entry; path e.g. "/events"; noun names the entity in the thrown message
  * @returns {Promise<any>}
  */
-export function fetchSsrEntity({ path, id, route, noun, schema }) {
-  return fetchSsrEntityOnce(path, id, route, noun, schema);
+export function fetchSsrEntity({ path, id, route, noun, schema, fresh = false }) {
+  return fetchSsrEntityOnce(path, id, route, noun, schema, fresh);
 }
 
 // Vercel React best practices «server-cache-react» (15/12/2026 audit):
@@ -51,12 +55,10 @@ export function fetchSsrEntity({ path, id, route, noun, schema }) {
 // by identity: path/id/route/noun are strings and each schema is a module
 // constant, so the two calls share one result. Outside a server render it
 // passes straight through.
-const fetchSsrEntityOnce = cache(async function fetchSsrEntityOnce(path, id, route, noun, schema) {
+const fetchSsrEntityOnce = cache(async function fetchSsrEntityOnce(path, id, route, noun, schema, fresh) {
   let res;
   try {
-    res = await serverFetch(`${API_URL}${path}/${id}`, {
-      next: { revalidate: 60 },
-    });
+    res = await serverFetch(`${API_URL}${path}/${id}`, fresh ? { cache: "no-store" } : { next: { revalidate: 60 } });
   } catch (err) {
     // Network failure or timeout — not a missing entity. Report, then rethrow.
     Sentry.captureException(err, { extra: { route, id } });
@@ -64,6 +66,9 @@ const fetchSsrEntityOnce = cache(async function fetchSsrEntityOnce(path, id, rou
   }
 
   if (res.status === 404 || res.status === 422) return null;
+  // «/events/mine» is the owner's own list: signed out it answers 401, and no
+  // public entity does, so the word names nothing here.
+  if (res.status === 401 && !UUID.test(id)) return null;
 
   if (!res.ok) {
     Sentry.captureMessage("SSR fetch failed", {
@@ -79,6 +84,10 @@ const fetchSsrEntityOnce = cache(async function fetchSsrEntityOnce(path, id, rou
   }
 
   const data = await res.json();
+  // «/events/upcoming», «/experiences/count»: the last word is also a backend
+  // list or count route, so the answer is a 200 that is no entity. Drawn as one
+  // it was a page with an empty heading (11 times in a week, 24/12/2026).
+  if (!UUID.test(id) && !data?.id) return null;
   const parsed = schema.safeParse(data);
   if (!parsed.success) {
     Sentry.captureMessage("SSR payload failed schema validation", {

@@ -21,7 +21,9 @@ Related:  app/models/product_order_repeats.py, app/routers/product_order_buyer.p
 History:  MEH-3933 (creation, 27/11/2026); review round 1: a logged-in buyer
           only, no alcohol, a declined or unanswered week counts as skipped,
           weeks missed while the job was off are passed over, not counted;
-          MEH-4012 (no repeat for a product asked for over a week ahead)
+          MEH-4012 (no repeat for a product asked for over a week ahead);
+          Refs MEH-4467 (24/12/2026: price_change, a week at a new price waits
+          for the business and both sides' emails say the old and new sum)
 """
 
 import logging
@@ -31,7 +33,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import func
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -39,14 +41,29 @@ from app.limits import enforce_cap
 from app.models.catalog import Product
 from app.models.models import Producer, User
 from app.models.product_order_repeats import ProductOrderRepeat
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import (
+    ProducerOrderSettings,
+    ProductOrder,
+    ProductOrderEvent,
+    ProductOrderItem,
+    ProductOrderNotification,
+)
 from app.models.utc_datetime import as_utc
 from app.schemas.product_order_buy import OrderCreateIn
 from app.sentry import capture_background_exception
+from app.services.email_dates import day_he
 from app.services.email_outbox import enqueue_email
+from app.services.product_order_copy import (
+    BUSINESS_SUBJECT,  # MEH-3691
+    REPEAT_PRICE_BUSINESS,
+    REPEAT_PRICE_BUYER,
+    REPEAT_PRICE_BUYER_LATE,
+    REPEAT_PRICE_WHY_WAITING,
+)
+from app.services.product_order_menu import auto_confirms
 from app.services.product_order_outbox import _local  # one Israel-clock owner
-from app.services.product_order_copy import BUSINESS_SUBJECT  # MEH-3691
 from app.utils.clock import ISRAEL_TZ, utc_now
+from app.utils.money import shekels_text
 
 log = logging.getLogger(__name__)
 
@@ -74,6 +91,10 @@ ALCOHOL_DETAIL = (
 )
 # A week the business declined or let expire did not work either (review M3).
 _FAILED_WEEK_STATUSES = ("declined", "expired")
+# The weeks the business approved, at the price they had (price_change). A few
+# are enough: an older one is read only for a line the newer ones do not hold.
+_APPROVED_WEEK_STATUSES = ("confirmed", "ready", "handed", "no_show")
+_WEEKS_COMPARED = 5
 _NOT_TAKING_REASON = "בית העסק לא מקבל כרגע הזמנות באתר"
 
 
@@ -185,6 +206,165 @@ def stop_repeat(db: Session, order: ProductOrder, by: str) -> ProductOrderRepeat
     return repeat  # type: ignore[no-any-return]
 
 
+# ---- the price since the last approved week -----------------------------------------
+
+
+@dataclass(frozen=True)
+class PriceChange:
+    """This week's basket at the last approved prices and at today's, delivery
+    included. `before` is None when a line has no earlier price to compare."""
+
+    before: int | None
+    after: int
+
+
+def _line_key(line: ProductOrderItem) -> tuple[Any, ...]:
+    """What was ordered, without its price: a dearer option is the same line."""
+    options: Any = line.options or []
+    picks = sorted(
+        (str(o.get("group", "")), str(o.get("name", "")), int(o.get("qty", 1) or 1))
+        for o in options
+    )
+    return (line.product_id, line.variant_id, tuple(picks))
+
+
+def _agreed_apart(order: ProductOrder) -> bool:
+    """The two sides agreed on a sum other than its lines' prices (a proposal
+    the buyer accepted), or a weighed total was set: its lines do not say what
+    was paid."""
+    final: Any = order.final_total_agorot
+    return final is not None and int(final) != int(order.estimated_total_agorot)
+
+
+def _earlier_weeks(db: Session, order: ProductOrder) -> list[ProductOrder]:
+    """The weeks to compare with: the approved ones, newest first, then the
+    order the buyer sent herself. A week that expired or was declined at a new
+    price is left out, so that price does not become the known one."""
+    earlier = db.query(ProductOrder).filter(
+        ProductOrder.repeat_id == order.repeat_id,
+        ProductOrder.id != order.id,
+        ProductOrder.slot_start < order.slot_start,
+    )
+    approved = (
+        earlier.filter(ProductOrder.status.in_(_APPROVED_WEEK_STATUSES))
+        .order_by(ProductOrder.slot_start.desc())
+        .limit(_WEEKS_COMPARED)
+        .all()
+    )
+    first = earlier.order_by(ProductOrder.slot_start).first()
+    return approved if first is None else [*approved, first]
+
+
+def price_change(db: Session, order: ProductOrder) -> PriceChange | None:
+    """What changed in the price of a weekly order since the last approved
+    week, or None: nothing did, or there is no earlier week. The one rule the
+    automatic approval and the emails share.
+
+    This week's basket is priced twice, at the earlier unit prices and fee and
+    at today's; the earlier orders' own totals are not read: a product that ran
+    out lowers a total, not a price. Changes that cancel out leave the buyer
+    paying the same, so they are no change. A week agreed at a sum of its own
+    teaches no price (a one-time discount is not the new price), except a
+    weighed one, whose unit prices still hold."""
+    if order.repeat_id is None:
+        return None
+    weeks = _earlier_weeks(db, order)
+    if not weeks:
+        return None
+    fee = int(order.delivery_fee_agorot or 0)
+    after = fee + sum(int(ln.unit_price_agorot) * int(ln.qty) for ln in order.items)
+    weeks = [w for w in weeks if not _agreed_apart(w) or _weighed(w)]
+    known: dict[tuple[Any, ...], int] = {}
+    for week in weeks:
+        for line in week.items:
+            known.setdefault(_line_key(line), int(line.unit_price_agorot))
+    if any(_line_key(line) not in known for line in order.items):
+        return PriceChange(before=None, after=after)
+    old_fee = int(weeks[0].delivery_fee_agorot or 0)
+    before = old_fee + sum(known[_line_key(ln)] * int(ln.qty) for ln in order.items)
+    return None if before == after else PriceChange(before=before, after=after)
+
+
+def _weighed(order: ProductOrder) -> bool:
+    return any(line.price_is_estimate for line in order.items)
+
+
+def _buyer_line(db: Session, order: ProductOrder) -> str:
+    """Offers to cancel this week only while the buyer still can."""
+    from app.services import product_order_actions as actions  # import cycle
+
+    if actions.buyer_can_cancel(order, actions.cutoff_hours(db, order), utc_now()):
+        return REPEAT_PRICE_BUYER
+    return REPEAT_PRICE_BUYER_LATE
+
+
+def repeats_confirm(row: ProducerOrderSettings) -> bool:
+    """The business lets its weekly orders be approved by themselves. Not in
+    auto_confirms(): that one also tells every buyer her order is answered at
+    once, which is not true of a first order here."""
+    return bool(row.auto_confirm_repeats and row.time_mode != "day")
+
+
+def confirms_repeat(
+    db: Session, row: ProducerOrderSettings, order: ProductOrder
+) -> bool:
+    """The last answer the business itself gave to this weekly order was a yes
+    (Refs MEH-4467). An approval by the site, a buyer's yes to a proposal or an
+    undone «no show» is not an answer of hers. After a week she declined or
+    cancelled, the next one waits until she approves again."""
+    if order.repeat_id is None or not repeats_confirm(row):
+        return False
+    answer = (
+        db.query(ProductOrderEvent.to_status)
+        .join(ProductOrder, ProductOrder.id == ProductOrderEvent.order_id)
+        .filter(
+            ProductOrder.repeat_id == order.repeat_id,
+            ProductOrder.id != order.id,
+            ProductOrderEvent.actor == "business",
+            or_(
+                ProductOrderEvent.to_status.in_(("declined", "cancelled")),
+                and_(
+                    ProductOrderEvent.from_status == "pending",
+                    ProductOrderEvent.to_status == "confirmed",
+                ),
+            ),
+        )
+        # By week first: the newest week she answered decides.
+        .order_by(ProductOrder.slot_start.desc(), ProductOrderEvent.created_at.desc())
+        .first()
+    )
+    return answer is not None and answer[0] == "confirmed"
+
+
+def _told_on_sending(db: Session, order: ProductOrder) -> bool:
+    """The buyer's «נשלחה» email went out and said it. It is dropped when the
+    order is answered first, and then «אושרה» is the one to say it."""
+    sent = db.query(ProductOrderNotification.id).filter_by(
+        order_id=order.id, kind="received", outcome="sent"
+    )
+    return sent.first() is not None
+
+
+def with_price_line(db: Session, order: ProductOrder, body: str, reader: str) -> str:
+    """An order email's text with the changed price under its opening line, for
+    the "buyer" or the "business"; unchanged when the price is."""
+    change = price_change(db, order)
+    if change is None or change.before is None or _agreed_apart(order):
+        return body
+    if reader == "buyer" and _told_on_sending(db, order):
+        return body
+    line = _buyer_line(db, order) if reader == "buyer" else REPEAT_PRICE_BUSINESS
+    line = line.format(
+        before=shekels_text(change.before), after=shekels_text(change.after)
+    )
+    if reader == "business" and str(order.status) == "pending":
+        row = db.get(ProducerOrderSettings, order.producer_id)
+        if row is not None and (auto_confirms(row) or confirms_repeat(db, row, order)):
+            line += REPEAT_PRICE_WHY_WAITING
+    opening, rest = body.split("\n", 1)
+    return f"{opening}\n{line}\n{rest}"
+
+
 def _stop(db: Session, repeat: ProductOrderRepeat, by: str, now: datetime) -> None:
     repeat.state = "stopped"  # type: ignore[assignment]
     repeat.stopped_by = by  # type: ignore[assignment]
@@ -220,15 +400,26 @@ def _is_test(db: Session, producer: Producer | None) -> bool:
 
 
 def _when(start: datetime) -> str:
-    from app.services.product_order_outbox import _day, _hhmm
+    from app.services.product_order_outbox import _hhmm
 
-    return f"{_day(start)} בשעה {_hhmm(start)}"
+    return f"{_repeat_day(start)} בשעה {_hhmm(start)}"
+
+
+def _repeat_day(start: datetime) -> str:
+    """«יום שישי, 01.01.2027,»: the date and not «השבוע», because the email
+    can go out in the week before it."""
+    return f"{day_he(start.astimezone(ISRAEL_TZ).date())},"
 
 
 def _page_link(producer: Producer | None) -> str:
     if producer is None:
         return f"{settings.frontend_url}/he"
     return f"{settings.frontend_url}/he/{producer.slug or producer.id}"
+
+
+def _weeks(count: int) -> str:
+    """«שבועיים», «3 שבועות»."""
+    return "שבועיים" if count == 2 else f"{count} שבועות"
 
 
 def _mail_skipped(
@@ -241,9 +432,9 @@ def _mail_skipped(
     when = _when(start)
     left = SKIP_LIMIT - int(repeat.skipped_in_row)
     warning = (
-        f"אם עוד {left} שבועות ברצף לא יצליחו, ההזמנה הקבועה תיעצר."
+        f"אם ההזמנה לא תצא לפועל עוד {_weeks(left)} ברצף, ההזמנה הקבועה תיעצר."
         if left > 1
-        else "אם גם בשבוע הבא היא לא תצליח, ההזמנה הקבועה תיעצר."
+        else "אם ההזמנה לא תצא לפועל גם בשבוע שאחריו, ההזמנה הקבועה תיעצר."
     )
     test = _is_test(db, producer)
     enqueue_email(
@@ -252,29 +443,34 @@ def _mail_skipped(
         _business_owner_email(db, repeat.producer_id),
         BUSINESS_SUBJECT.format(
             business_name=name,
-            subject=f"הזמנה קבועה לא נוצרה השבוע: {repeat.customer_name}",
+            subject=f"ההזמנה הקבועה של {repeat.customer_name} "
+            f"ל{_repeat_day(start)} לא נוצרה",
         ),
         f"ההזמנה הקבועה של {repeat.customer_name} ל{when} לא נוצרה.\n"
-        f"הסיבה: {reason}\n\n{warning}\n\nההזמנות: {business_link()}",
+        f"הסיבה: {reason}\n\n{warning}\n\nלכל ההזמנות: {business_link()}",
         test_cause=test,
     )
     enqueue_email(
         db,
         "order_repeat_skipped_buyer",
         _buyer_email(db, repeat),
-        f"ההזמנה הקבועה מ{name} לא נוצרה השבוע",
+        f"ההזמנה הקבועה מ{name} ל{_repeat_day(start)} לא נוצרה",
         f"לא הצלחנו ליצור את ההזמנה הקבועה ל{when}.\nהסיבה: {reason}\n\n"
-        f"אפשר להזמין בעמוד של בית העסק: {_page_link(producer)}\n\n{warning}",
+        f"{warning}\n\nאפשר להזמין בעצמכם בעמוד של בית העסק.\n"
+        f"לעמוד של בית העסק: {_page_link(producer)}",
         test_cause=test,
     )
 
 
 def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
+    from app.services.product_order_outbox import business_link
+
     producer = db.get(Producer, repeat.producer_id)
     name = producer.name if producer is not None else ""
     test = _is_test(db, producer)
     if by == "system":
-        why = f"{SKIP_LIMIT} שבועות ברצף לא הצליחו"
+        # A week the business declined or let expire counts too, so not «נוצרה».
+        why = f"היא לא יצאה לפועל {_weeks(SKIP_LIMIT)} ברצף"
         subject = "הזמנה קבועה נעצרה"
         enqueue_email(
             db,
@@ -284,7 +480,8 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
                 business_name=name, subject=f"{subject}: {repeat.customer_name}"
             ),
             f"ההזמנה הקבועה של {repeat.customer_name} נעצרה, כי {why}. "
-            "מעכשיו לא תיווצר ממנה הזמנה חדשה כל שבוע.",
+            "מעכשיו לא תיווצר ממנה הזמנה חדשה כל שבוע.\n"
+            f"לכל ההזמנות: {business_link()}",
             test_cause=test,
         )
         enqueue_email(
@@ -293,7 +490,8 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             _buyer_email(db, repeat),
             f"ההזמנה הקבועה מ{name} נעצרה",
             f"ההזמנה הקבועה מ{name} נעצרה, כי {why}. "
-            f"אפשר להזמין שוב בעמוד של בית העסק: {_page_link(producer)}",
+            "אפשר להזמין שוב.\n"
+            f"לעמוד של בית העסק: {_page_link(producer)}",
             test_cause=test,
         )
     elif by == "customer":
@@ -304,9 +502,10 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             BUSINESS_SUBJECT.format(
                 business_name=name, subject=f"הזמנה קבועה בוטלה: {repeat.customer_name}"
             ),
-            f"{repeat.customer_name} ביטלו את ההזמנה הקבועה. "
+            f"ההזמנה הקבועה של {repeat.customer_name} בוטלה לבקשת הלקוח. "
             "מעכשיו לא תיווצר ממנה הזמנה חדשה כל שבוע. "
-            "הזמנות שכבר נוצרו ממנה לא השתנו.",
+            "הזמנות שכבר נוצרו ממנה לא השתנו.\n"
+            f"לכל ההזמנות: {business_link()}",
             test_cause=test,
         )
     else:
@@ -317,7 +516,8 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             f"ההזמנה הקבועה מ{name} נעצרה",
             f"בית העסק {name} עצר את ההזמנה הקבועה. "
             "הזמנות שכבר נוצרו ממנה לא השתנו. "
-            f"אפשר להזמין שוב בעמוד של בית העסק: {_page_link(producer)}",
+            "אפשר להזמין שוב.\n"
+            f"לעמוד של בית העסק: {_page_link(producer)}",
             test_cause=test,
         )
 

@@ -68,7 +68,7 @@ describe("AdminPackagingStamps", () => {
   it("a payload off the contract → the load error, no rows", async () => {
     get.mockResolvedValue({ data: [{ product_id: 5 }] });
     render(<AdminPackagingStamps />);
-    expect(await screen.findByText("לא הצלחנו לטעון את החותמות. נסו לרענן.")).toBeTruthy();
+    expect(await screen.findByText("לא הצלחנו לטעון את החותמות.")).toBeTruthy();
     expect(screen.queryByTestId("admin-product-stamp-row")).toBeNull();
   });
 });

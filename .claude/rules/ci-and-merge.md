@@ -145,7 +145,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
        - Choose what is shot with body lines: `Screenshot pages: /a, /b` (a
          dynamic page needs a real URL; `/admin` and `/producer/dashboard` are
          shot as the staging demo account) and `Screenshot state: <route> click
-         <selector>` for a state no URL opens. The other steps are in the
+         <selector>` for a state no URL opens. The other steps (a failed load,
+         a build setting, a crashed page) are in the
          header of `scripts/ci/pr-screenshots.mjs`.
        - The status `PR screenshots` is green only for a 2xx shot that ended on
          the asked page, in both browsers.
@@ -198,9 +199,14 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 40. **A PR that touches `frontend/` or `backend/app` gets the full E2E
     before it reaches staging, once per merge-queue batch (Sapir 13/12,
     MEH-4440; was: a `run-e2e` label on every PR, Sapir 11/11).** It gets the
-    `merge-queue` label; Mergify tests up to 5 queued PRs together on a
+    `merge-queue` label; Mergify tests up to 10 queued PRs together on a
     `mergify/merge-queue/*` draft PR, where `E2E gate` is a merge condition. A
     red batch is split until the PR that broke it leaves the queue.
+    - **A PR that left the queue (label `dequeued`) is handled in the turn that
+      shows it (MEH-4844):** read why, fix it or bring the branch up to date with
+      staging, check its new CI, and see it `queued` again (a `do-not-merge` or
+      another hold still wins, rule 30). If it cannot go back, tell Sapir in one
+      line.
     - `run-e2e` is an optional early run for a risky PR; the suite is cut to the
       specs the change can reach (`scripts/ci/e2e-select-specs.mjs`). A push to a
       PR starts no suite and no `E2E gate`. A batch, staging, the nightly and a
@@ -276,6 +282,13 @@ a queue condition, so the light green never queues a PR. CodeQL runs on the
 batch, staging pushes and weekly; the E2E burn-in only with `merge-queue` or
 `run-e2e`. Before the label, run the tests the change touches locally
 (`python scripts/test_related.py`, `scripts/prepush.sh`).
+
+On a PR's own full run, pytest and vitest run only the files its change can
+affect (`scripts/ci/select-unit-tests.mjs`, step `pick`, Sapir 25/12/2026); any
+backend code, manifest or shared test file runs the whole suite. The batch, a
+release PR and a manual run always run every test, and only there do the
+coverage floors apply. So a red unit test or a coverage drop can first show on
+the batch: fix it in the PR that caused it.
 
 `protect-staging` (ruleset 15240090) requires exactly two aggregators: `CI gate`
 and `Deploy gate`. Named jobs skip on docs/config-only diffs and a skipped leg

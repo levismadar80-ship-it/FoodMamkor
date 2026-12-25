@@ -136,12 +136,12 @@ describe("OrderMonthCard: never another month's numbers", () => {
     expect(screen.getByTestId("orders-month-label")).toHaveTextContent("נובמבר");
   });
 
-  it("a failed read says so, and «לנסות שוב» reads again", async () => {
+  it("a failed read says so, and «נסו שוב» reads again", async () => {
     api.get.mockRejectedValueOnce(new Error("429"));
     api.get.mockResolvedValueOnce({ data: month() });
     renderCard();
     expect(await screen.findByTestId("orders-month-error")).toHaveTextContent("לא הצלחנו לטעון את ההזמנות. נסו שוב.");
-    fireEvent.click(screen.getByRole("button", { name: "לנסות שוב" }));
+    fireEvent.click(screen.getByRole("button", { name: "נסו שוב" }));
     expect(await screen.findByTestId("orders-month-empty")).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledTimes(2);
   });
@@ -227,5 +227,36 @@ describe("OrderMonthCard: מה נמכר הכי הרבה (MEH-4572)", () => {
     renderCard();
     const rows = (await screen.findByTestId("orders-month-top")).querySelectorAll("li");
     expect([...rows].map((r) => r.firstChild.textContent)).toEqual(["עוגת גבינה", "חלה", "עוגת גבינה (קטנה)"]);
+  });
+});
+
+describe("OrderMonthCard: orders the business cancelled (MEH-3180)", () => {
+  beforeEach(() => api.get.mockReset());
+
+  it.each([
+    ["switched off", {}],
+    ["none cancelled", { accepted_orders: 20, cancelled_by_business: 0 }],
+    ["none accepted", { accepted_orders: 0, cancelled_by_business: 0 }],
+  ])("%s: no line", async (_name, numbers) => {
+    api.get.mockResolvedValue({ data: month({ orders: 3, ...numbers }) });
+    renderCard();
+    await screen.findByTestId("orders-month-orders");
+    expect(screen.queryByTestId("orders-month-cancelled")).toBeNull();
+  });
+
+  it("says how many of how many", async () => {
+    api.get.mockResolvedValue({ data: month({ orders: 18, accepted_orders: 20, cancelled_by_business: 2 }) });
+    renderCard();
+    expect(await screen.findByTestId("orders-month-cancelled")).toHaveTextContent(
+      "הזמנות שביטלתם אחרי האישור: 2 מתוך 20",
+    );
+  });
+
+  it("a month whose every order was cancelled says so, not «no orders»", async () => {
+    api.get.mockResolvedValue({ data: month({ accepted_orders: 1, cancelled_by_business: 1 }) });
+    renderCard();
+    expect(await screen.findByTestId("orders-month-cancelled")).toHaveTextContent("1 מתוך 1");
+    expect(screen.getByTestId("orders-month-orders")).toHaveTextContent("הזמנות: 0");
+    expect(screen.queryByTestId("orders-month-empty")).toBeNull();
   });
 });

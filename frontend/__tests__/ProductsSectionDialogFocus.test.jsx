@@ -13,6 +13,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
+import { expectBackCloses, standOnPage } from "./helpers/phone-back";
 
 // MEH-4281: the reach line reads its own API under AuthProvider; its own test is AlertReachLine.test.jsx.
 vi.mock("@/components/producer/AlertReachLine", () => ({ default: () => null }));
@@ -55,9 +56,9 @@ describe("product delete confirm — focus (MEH-2491)", () => {
     const [first, last] = dialog.querySelectorAll("button");
     last.focus();
     fireEvent.keyDown(window, { key: "Tab" });
-    expect(document.activeElement).toBe(first);
+    expect(first).toHaveFocus();
     fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
-    expect(document.activeElement).toBe(last);
+    expect(last).toHaveFocus();
   });
 
   // Each close test first puts focus inside the dialog, as a keyboard user's
@@ -67,7 +68,7 @@ describe("product delete confirm — focus (MEH-2491)", () => {
     dialog.querySelector("button").focus();
     fireEvent.click(screen.getByRole("button", { name: P.delete_confirm.cancel }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
   });
 
   it("Escape also returns focus to the row's delete button", async () => {
@@ -75,7 +76,7 @@ describe("product delete confirm — focus (MEH-2491)", () => {
     dialog.querySelector("button").focus();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
   });
 });
 
@@ -103,26 +104,26 @@ describe("product delete confirmed — focus lands on the section (MEH-2491)", (
   });
 });
 
-describe("duplicate-name confirm — focus (MEH-2491)", () => {
-  async function openDuplicate() {
-    render(
-      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-        <ProductsSection />
-      </NextIntlClientProvider>,
-    );
-    await screen.findByText(NAME);
-    fireEvent.click(screen.getByRole("button", { name: P.add_cta }));
-    fireEvent.change(document.getElementById("new-product-name"), { target: { value: NAME } });
-    fireEvent.change(document.getElementById("new-product-price-min"), { target: { value: "30" } });
-    const submit = document.querySelector('form button[type="submit"]');
-    submit.focus();
-    fireEvent.click(submit);
-    return { submit, dialog: await screen.findByRole("dialog") };
-  }
+async function openDuplicate() {
+  render(
+    <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+      <ProductsSection />
+    </NextIntlClientProvider>,
+  );
+  await screen.findByText(NAME);
+  fireEvent.click(screen.getByRole("button", { name: P.add_cta }));
+  fireEvent.change(document.getElementById("new-product-name"), { target: { value: NAME } });
+  fireEvent.change(document.getElementById("new-product-price-min"), { target: { value: "30" } });
+  const submit = document.querySelector('form button[type="submit"]');
+  submit.focus();
+  fireEvent.click(submit);
+  return { submit, dialog: await screen.findByRole("dialog") };
+}
 
+describe("duplicate-name confirm — focus (MEH-2491)", () => {
   it("focus starts on «בטלו», the choice that sends nothing", async () => {
     await openDuplicate();
-    expect(document.activeElement).toBe(screen.getByTestId("duplicate-cancel"));
+    expect(screen.getByTestId("duplicate-cancel")).toHaveFocus();
   });
 
   // CI review on #3780: confirming starts the save, which disables the submit
@@ -143,6 +144,25 @@ describe("duplicate-name confirm — focus (MEH-2491)", () => {
     const { submit } = await openDuplicate();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(submit);
+    expect(submit).toHaveFocus();
+  });
+});
+
+describe("the phone's Back (MEH-4467)", () => {
+  const isOpen = () => screen.queryByRole("dialog") !== null;
+
+  it("declines the delete and stays on the page", async () => {
+    standOnPage();
+    await openDelete();
+    await expectBackCloses(isOpen);
+    expect(api.delete).not.toHaveBeenCalled();
+  });
+
+  it("declines the duplicate name, sends nothing and keeps the form filled", async () => {
+    standOnPage();
+    await openDuplicate();
+    await expectBackCloses(isOpen);
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue(NAME)).toBeInTheDocument();
   });
 });

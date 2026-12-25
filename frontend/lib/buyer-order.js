@@ -4,7 +4,8 @@
  * Purpose:  The buyer's side of one on-site order: read it, cancel it, accept
  *           the business's proposed change, and decide which approved
  *           sentences the status page shows for each status.
- * Touches:  POST /product-orders/status · /status/cancel · /status/accept-change
+ * Touches:  POST /product-orders/status · /status/cancel · /status/accept-change ·
+ *           /status/report
  *           (the token goes in the body, never in a URL).
  * Does NOT: hold copy — `order_status.*` keys in messages; or format money
  *           and time — lib/product-orders.js owns those.
@@ -18,6 +19,7 @@ import {
   AcceptProposedChangeProductOrdersStatusAcceptChangePostResponse,
   CancelOwnOrderProductOrdersStatusCancelPostResponse,
   ReadOrderStatusProductOrdersStatusPostResponse,
+  ReportOwnOrderProductOrdersStatusReportPostResponse,
 } from "@/lib/generated/api.zod";
 
 // The server's BuyerRefIn: a token is 20..100 characters.
@@ -77,6 +79,16 @@ export async function acceptChange(ref) {
   return AcceptProposedChangeProductOrdersStatusAcceptChangePostResponse.parse(data);
 }
 
+/**
+ * MEH-3180: what happened with the order, in her words.
+ * @param {object} ref
+ * @param {string} answer one of the order's `answer_options`
+ */
+export async function reportOrder(ref, answer) {
+  const { data } = await api.post("/product-orders/status/report", { ...ref, answer }, authFor(ref));
+  return ReportOwnOrderProductOrdersStatusReportPostResponse.parse(data);
+}
+
 const OPEN = ["pending", "change_proposed", "confirmed", "ready"];
 /** The business can still change this order. @param {string} status */
 export const isOpenOrder = (status) => OPEN.includes(status);
@@ -103,14 +115,9 @@ export function progressStep(/** @type {string} */ status) {
   return Object.hasOwn(PROGRESS_AT, status) ? PROGRESS_AT[/** @type {keyof typeof PROGRESS_AT} */ (status)] : null;
 }
 
-/**
- * What the page says for this order, as message keys under `order_status`.
- * One headline per status; `when` = the confirmed hand-over line; `code` =
- * the pickup code block; `cancel` = the cancel button, or `too_late` when
- * the order is still open but past the cutoff.
- * @param {any} order
- */
-export function statusView(order) {
+/** The one headline for this order's status. @param {any} order */
+function headlineOf(order) {
+  if (order.lapsed_proposal) return "expired_proposal";
   const headline = {
     pending: "sent",
     change_proposed: "proposal",
@@ -119,17 +126,30 @@ export function statusView(order) {
     declined: "declined",
     cancelled: "cancelled",
     expired: "expired",
-    no_show: "no_show", // MEH-3976: not «בוטלה»; she was marked as not coming
+    // MEH-3976: not «בוטלה»; she was marked as not coming. When she can answer
+    // on this page (MEH-3180) it does not send her to the business.
+    no_show: order.answer_options?.length ? "no_show_ask" : "no_show",
     handed: "handed",
   }[/** @type {string} */ (order.status)] ?? "cancelled";
+  // MEH-4389: a custom request waits for a price, not for a yes.
+  if (order.is_custom && headline === "sent") return "sent_custom";
+  return headline === "ready" && order.fulfilment !== "pickup" ? "confirmed" : headline;
+}
+
+/**
+ * What the page says for this order, as message keys under `order_status`.
+ * One headline per status; `when` = the confirmed hand-over line; `code` =
+ * the pickup code block; `cancel` = the cancel button, or `too_late` when
+ * the order is still open but past the cutoff.
+ * @param {any} order
+ */
+export function statusView(order) {
   const open = isOpenOrder(order.status);
   const committed = order.status === "confirmed" || order.status === "ready";
   let cancel = null;
   if (open) cancel = order.can_cancel ? "cancel" : "too_late";
   return {
-    // MEH-4389: a custom request waits for a price, not for a yes.
-    headline: order.is_custom && headline === "sent" ? "sent_custom"
-      : headline === "ready" && order.fulfilment !== "pickup" ? "confirmed" : headline,
+    headline: headlineOf(order),
     waiting: order.status === "pending",
     when: committed ? `when_${order.fulfilment === "pickup" ? "pickup" : order.fulfilment}` : null, // MEH-4293: when_shipping
     // MEH-3960: while she waits, the time she asked for (not yet agreed, so

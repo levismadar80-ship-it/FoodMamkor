@@ -261,9 +261,9 @@ async function renderWizard({ as = "producer" } = {}) {
 async function fillAccountToDetails() {
   fireEvent.change(ph("name"), { target: { value: "טסט" } });
   fireEvent.change(ph("email"), { target: { value: "t@example.com" } });
-  fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } }); // ≥12 (passwordValid)
+  fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } }); // ≥12 (passwordValid)
   fireEvent.click(nextBtn());
-  await screen.findByText(`${K}.steps.business.title`); // DETAILS marker
+  await screen.findByTestId("register-details-name"); // DETAILS marker, either door
 }
 
 
@@ -387,6 +387,17 @@ describe("MEH-2460 / MEH-2640 — registering as a markets / events organizer", 
     expect(body.producer_license_number).toBe("");
   });
 
+  // MEH-4467: the details step called an organizer's market «העסק שלכם».
+  it.each([["organizer", "_organizer"], ["producer", ""]])("%s door: the details step names what it asks about", async (as, end) => {
+    await renderWizard({ as });
+    await fillAccountToDetails();
+    const step = screen.getByTestId("register-frame-details").textContent;
+    for (const key of ["steps.business.title", "fields.producer_name_label", "fields.phone_hint"]) {
+      expect(step).toContain(`${K}.${key}${end}`);
+      expect(step.includes(`${K}.${key}_organizer`)).toBe(end !== "");
+    }
+  });
+
   it("organizer door: DETAILS goes straight to STORY, and the stepper drops CATEGORY", async () => {
     await renderWizard({ as: "organizer" });
     await fillAccountToDetails();
@@ -471,19 +482,19 @@ describe("MEH-0000: the stepper numerals are the VISIBLE position", () => {
       .map((el) => el.querySelector(":scope > span[dir='ltr']").textContent.trim());
 
   // MEH-3656: the business path is three frames now — the story step left it.
-  it("the business wizard shows 01 02 03 (account, business, category)", async () => {
+  it("the business wizard shows 1 2 3 (account, business, category)", async () => {
     await renderWizard();
     await screen.findByTestId("register-frame-account");
-    expect(numerals()).toEqual(["01", "02", "03"]);
+    expect(numerals()).toEqual(["1", "2", "3"]);
   });
 
-  it("an organizer shows 01 02 03 — not 01 02 04", async () => {
+  it("an organizer shows 1 2 3 — not 1 2 4", async () => {
     render(<RegisterProducerClient kind="organizer" />, { wrapper: FreshSwr });
     await screen.findByTestId("register-frame-account");
     const got = numerals();
-    expect(got).toEqual(["01", "02", "03"]);
+    expect(got).toEqual(["1", "2", "3"]);
     // The defect, named so it cannot come back quietly.
-    expect(got).not.toContain("04");
+    expect(got).not.toContain("4");
     // Three steps, because CATEGORY is not one of them for an organizer.
     expect(got).toHaveLength(3);
   });

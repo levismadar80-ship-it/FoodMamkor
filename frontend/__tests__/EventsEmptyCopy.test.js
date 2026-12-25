@@ -15,9 +15,4 @@ describe("events empty-dataset copy (MEH-2421)", () => {
       expect(L[key]).not.toMatch(/סינון|לסנן|לנקות|הקטגוריה|להרחיב/);
     },
   );
-
-  it.each(["eyebrow_events", "eyebrow_experiences"])("%s is Hebrew only, like every other eyebrow", (key) => {
-    expect(L[key]).toBeTruthy();
-    expect(L[key]).not.toMatch(/[A-Za-z]/);
-  });
 });

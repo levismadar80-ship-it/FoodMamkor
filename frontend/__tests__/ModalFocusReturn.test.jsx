@@ -41,7 +41,7 @@ vi.mock("next-intl", () => ({
       "report.reason_placeholder": "מה הבעיה? כמה מילים מספיקות…",
       "report.submit": "שלח דיווח",
       "report.cancel": "ביטול",
-      "report.error_generic": "שגיאה בשליחה",
+      "report.error_generic": "לא הצלחנו לשלוח את הדיווח. נסו שוב.",
       "report.success_title": "תודה על הדיווח",
       "report.success_message": "נבדוק את הדיווח תוך 3 ימי עסקים.",
       "report.success_close": "סגור",
@@ -99,12 +99,12 @@ describe("LocationModal focus return (MEH-158)", () => {
     render(<LocationWrapper />);
     const trigger = screen.getByTestId("trigger");
     trigger.focus();
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
 
     await act(async () => { fireEvent.click(trigger); });
     await act(async () => { fireEvent.click(screen.getByText("דלגו לעכשיו")); });
 
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
   });
 
   it("returns focus to trigger when closed via Escape", async () => {
@@ -115,7 +115,7 @@ describe("LocationModal focus return (MEH-158)", () => {
     await act(async () => { fireEvent.click(trigger); });
     await act(async () => { fireEvent.keyDown(document, { key: "Escape" }); });
 
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
   });
 });
 
@@ -136,12 +136,12 @@ describe("LoginPromptModal focus return (MEH-158)", () => {
     render(<LoginWrapper />);
     const trigger = screen.getByTestId("trigger");
     trigger.focus();
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
 
     await act(async () => { fireEvent.click(trigger); });
     await act(async () => { fireEvent.click(screen.getByText("אולי אחר כך")); });
 
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
   });
 });
 
@@ -152,12 +152,12 @@ describe("ReportButton focus return + dialog semantics (MEH-158)", () => {
     render(<ReportButton producerId={1} />);
     const trigger = screen.getByText("דיווח על עסק");
     trigger.focus();
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
 
     await act(async () => { fireEvent.click(trigger); });
     await act(async () => { fireEvent.click(screen.getByText("ביטול")); });
 
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
   });
 
   it("modal has role=dialog and aria-modal", async () => {
@@ -200,7 +200,7 @@ describe("modal focus — MEH-3271", () => {
     expect(document.activeElement).not.toBe(trigger);
 
     await act(async () => { fireEvent.click(screen.getByTestId("remove")); });
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
   });
 
   it("LoginPromptModal: Tab with focus outside the panel is pulled back inside", async () => {

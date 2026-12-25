@@ -2,7 +2,7 @@
  * MEH-3199 — the event page's first HTML carries the event.
  * Cells: server copy + no client answer yet (SSR string) · server copy + refetch
  * fails (kept) · server copy + refetch succeeds (replaced) · no server copy +
- * refetch fails (client «not found», as before) · page.js wiring.
+ * 404 (client «not found»; a failed read: FailedLoadIsNotMissing.test.jsx) · page.js wiring.
  * Harness: EventDetailEndTime.test.jsx.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -29,7 +29,7 @@ vi.mock("next-intl", () => ({
 }));
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => null;
-  return { Basket: Stub, CalendarBlank: Stub, CookingPot: Stub, ChalkboardTeacher: Stub, Ticket: Stub, ForkKnife: Stub, MapTrifold: Stub, Path: Stub, Plant: Stub, Storefront: Stub, Calendar: Stub, CalendarPlus: Stub, CaretLeft: Stub, Coins: Stub, Leaf: Stub, MapPin: Stub, UsersThree: Stub };
+  return { Basket: Stub, ShoppingBagOpen: Stub, CalendarBlank: Stub, CookingPot: Stub, ChalkboardTeacher: Stub, Ticket: Stub, ForkKnife: Stub, MapTrifold: Stub, Path: Stub, Plant: Stub, Storefront: Stub, Calendar: Stub, CalendarPlus: Stub, CaretLeft: Stub, Coins: Stub, Leaf: Stub, MapPin: Stub, UsersThree: Stub };
 });
 vi.mock("@/components/ShareButton", () => ({ default: () => null }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
@@ -79,8 +79,8 @@ describe("MEH-3199 — event page SSR", () => {
     expect(await screen.findByText("שוק גלם — עודכן")).toBeInTheDocument();
   });
 
-  it("no server copy + refetch fails: the client «not found» (unchanged)", async () => {
-    api.get.mockRejectedValue(new Error("404"));
+  it("no server copy + the server answers 404: the client «not found»", async () => {
+    api.get.mockRejectedValue(Object.assign(new Error("404"), { response: { status: 404 } }));
     render(<EventDetailClient />);
     await waitFor(() => expect(document.body.textContent).toContain("events.detail.not_found"));
   });

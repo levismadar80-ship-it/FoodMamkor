@@ -56,7 +56,7 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
           <Pressable
             type="button"
             onClick={() => act("leave")}
-            disabled={busy || waiting}
+            busy={busy} disabled={waiting}
             className="w-full text-sm text-fg-muted hover:text-error transition text-center"
           >
             {t("waitlist_leave")}
@@ -64,7 +64,7 @@ export default function GroupBuyWaitlistPanel({ gb, user, waiting = false, onCha
         </>
       ) : (
         <>
-          <Button variant="outlined" size="lg" className="w-full" disabled={busy || waiting} onClick={() => act("join")} data-testid="group-buy-waitlist-join">
+          <Button variant="outlined" size="lg" className="w-full" busy={busy} disabled={waiting} onClick={() => act("join")} data-testid="group-buy-waitlist-join">
             {t("waitlist_cta")}
           </Button>
           <p className="text-xs text-fg-muted text-center">{t("waitlist_hint")}</p>

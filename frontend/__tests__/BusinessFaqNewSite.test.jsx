@@ -5,9 +5,9 @@ import he from "../messages/he.json";
 import en from "../messages/en.json";
 
 /**
- * MEH-3869 — the business FAQs answer «the site is new, will it bring me
+ * MEH-3869 — the business FAQs answer «will it really bring me
  * customers?». Approved word for word by Sapir (25/11, revised the same evening to name the tools; 13/12 the
- * answering sentence first; 9/12-approved short version swapped in 14/12, MEH-4467). On /about/for-businesses it follows «visibility»; on /join it is fifth.
+ * answering sentence first; 9/12-approved short version swapped in 14/12, MEH-4467; 24/12 «the site is new» dropped, MEH-4574). On /about/for-businesses it follows «visibility»; on /join it is fifth.
  */
 
 const lookup = (ns) => (key) => `${ns ? `${ns}.` : ""}${key}`.split(".").reduce((o, k) => o?.[k], he);
@@ -46,9 +46,9 @@ import ForBusinessesPage from "@/app/[locale]/about/for-businesses/page";
 import JoinPage from "@/app/[locale]/join/page";
 
 const params = { params: Promise.resolve({ locale: "he" }) };
-const Q = "האתר עוד חדש. זה באמת יביא לי לקוחות?";
+const Q = "זה באמת יביא לי לקוחות?";
 const A =
-  "החנות שלכם עובדת מהיום הראשון: הסיפור, התמונות, המוצרים והמחירים במקום אחד, וקישור אחד לשלוח במקום לענות על אותן שאלות. אם אתם מסכימים, נספר עליכם באינסטגרם ובפייסבוק של מהמקור. החנות שלכם פתוחה לחיפוש בגוגל ובצ'אטים כמו ChatGPT. בלוח הבקרה רואים כמה נכנסו אליה וכמה פנו אליכם.";
+  "לקוחות אי אפשר להבטיח מראש. מה שמקבלים מהיום הראשון: הסיפור, התמונות, המוצרים והמחירים במקום אחד, וקישור אחד לשלוח במקום לענות על אותן שאלות. אם אתם מסכימים, נספר עליכם באינסטגרם ובפייסבוק של מהמקור. החנות שלכם פתוחה לחיפוש בגוגל ובצ'אטים כמו ChatGPT. בלוח הבקרה רואים כמה נכנסו אליה וכמה פנו אליכם.";
 const TOOLS = he.pricing.page.tools_link;
 
 // MEH-4459: the «?» after «ChatGPT» is a widget inside the answer; compare
@@ -76,7 +76,7 @@ describe("business FAQ: «will it bring me customers?» (MEH-3869)", () => {
 
   it("/about/for-businesses: right after «visibility», one short paragraph, and in the FAQPage JSON-LD", async () => {
     const { container } = render(await ForBusinessesPage(params));
-    const qs = [...container.querySelectorAll("details summary span")].map((s) => s.textContent);
+    const qs = [...container.querySelectorAll("details summary h3")].map((s) => s.textContent);
     const i = qs.indexOf(Q);
     expect(i).toBeGreaterThan(0);
     expect(qs[i - 1]).toBe(he.about_business.faq.visibility.q);

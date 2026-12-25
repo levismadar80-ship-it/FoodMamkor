@@ -25,11 +25,11 @@ import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import Button from "@/components/ui/Button";
+import DoneMessage from "@/components/ui/DoneMessage";
 import CitySearch from "@/components/CitySearch";
 import ContactChannelFields from "@/components/ContactChannelFields";
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker";
 import InlineMessage from "@/components/ui/InlineMessage";
-import SeedBurst from "@/components/brand/SeedBurst";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check"; // MEH-4467
 import { trackEvent } from "@/lib/analytics";
@@ -56,6 +56,7 @@ const EMPTY = {
 export default function OwnBusinessRequestClient() {
   const t = useTranslations("recommend");
   const tContact = useTranslations("contact");
+  const tHome = useTranslations("errors.not_found");
   const [form, setForm] = useState(EMPTY);
   const [status, setStatus] = useState("idle");
   const [refusal, setRefusal] = useState(/** @type {string | null} */ (null)); // MEH-4467
@@ -91,11 +92,14 @@ export default function OwnBusinessRequestClient() {
   if (status === "success") {
     return (
       <section>
-        <div className="max-w-2xl mx-auto px-4 py-16 text-center" data-testid="own-request-success">
-          <SeedBurst variant="light" className="mb-2" />
-          <p className="text-fg-muted" role="status">
-            {t("own.success")}
-          </p>
+        <div className="max-w-2xl mx-auto px-4 py-16">
+          <DoneMessage
+            heading="page"
+            testId="own-request-success"
+            title={t("own.success_title")}
+            body={t("own.success")}
+            secondary={{ href: "/", label: tHome("home") }}
+          />
         </div>
       </section>
     );

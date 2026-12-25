@@ -57,6 +57,7 @@ import {
   CaretLeft,
 } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4467
 import { useAuth } from "@/lib/auth-context";
 import EditAccordionCard, {
   EditAccordionKindContext,
@@ -112,6 +113,7 @@ import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 // MEH-1408: hub-and-spoke group layer OVER the existing accordion. The card
 // keys and anchor contract above are UNCHANGED — this only assigns each card to
@@ -322,7 +324,7 @@ function EditPageInner() {
       requestAnimationFrame(() => {
         document
           .getElementById(KEY_TO_ANCHOR[key])
-          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+          ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
       });
     },
     [group, enterGroup]
@@ -405,7 +407,7 @@ function EditPageInner() {
       requestAnimationFrame(() => {
         document
           .getElementById(KEY_TO_ANCHOR[key])
-          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+          ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
       });
     };
     if (followedHashRef.current !== window.location.hash) applyHash();
@@ -424,7 +426,7 @@ function EditPageInner() {
     requestAnimationFrame(() => {
       document
         .getElementById(KEY_TO_ANCHOR[key])
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     });
   }, [group]);
 
@@ -470,12 +472,12 @@ function EditPageInner() {
         ? "categories"
         : !(profile.description || "").trim() || isDefaultDescription(profile.description)
           ? "bio"
-          : !isOrganizer && productsForMarker < 3
+          : !isOrganizer && productsForMarker < 3 && (productsForMarker > 0 || !hasWorkshops(profile))
             ? "products"
             : !(profile.phone || "").trim()
               ? "contact"
               : null;
-  // ADR-019 / ADR-024: incomplete-affordance is gold (bg-accent = #896714),
+  // ADR-019 / ADR-024: incomplete-affordance is gold (bg-accent),
   // never red — a partial profile is progress. role=img + aria-label so the
   // marker is announced; RTL logical margin-start (ms-*) keeps it beside the
   // title on both directions.
@@ -483,7 +485,7 @@ function EditPageInner() {
     <span
       role="img"
       aria-label={tAcc("next_step_aria")}
-      className="inline-block w-2 h-2 rounded-full bg-accent align-middle ms-1.5 shrink-0"
+      className="inline-block w-2 h-2 rounded-full bg-current text-accent align-middle ms-1.5 shrink-0"
     />
   );
 
@@ -558,19 +560,13 @@ function EditPageInner() {
     ) : (
       <PreviewEmpty />
     ),
-    pricing:
-      profile.top_product_name || profile.price_range ? (
-        <PreviewChips
-          items={[profile.top_product_name, profile.price_range].filter(Boolean)}
-        />
-      ) : (
-        <PreviewEmpty />
-      ),
+    // No `pricing` peek: the card's summary line already is the product and the
+    // price, and chips under it said them again (MEH-4467).
     // MEH-1258: never the full number in the collapsed header (it scrolls
     // past shoulders/screenshots); the open card shows it. MEH-2430: the chip
     // says "רישיון ✓" instead of a masked fragment.
     license: licenseSummary ? (
-      <span className="inline-block px-2 py-0.5 rounded-full border border-border text-xs font-normal text-fg-muted">
+      <span className="inline-block px-2 py-0.5 rounded-full border border-border text-compact font-normal text-fg-muted">
         {licenseSummary}
       </span>
     ) : (
@@ -673,10 +669,12 @@ function EditPageInner() {
     organizerCity: t("organizer_city.heading"),
     // MEH-2729: dietary scope + grass-fed are one «תגים» card now.
     tags: t("tags.heading"),
+    ownerStory: t("owner_story.heading"),
+    locations: tLoc("section_heading"),
   };
   // Stable order (matches the accordion render order below), filtered to dirty.
   const DIRTY_ORDER = [
-    "images", "categories", "license", "kashrut", "certificates", "bio", "products", "contact", "pricing", "tags", "delivery", "hours", "extraHours", "orderWindow", "specialHours", "faq", "questions", "paymentInfo", "organizerCity",
+    "images", "categories", "license", "kashrut", "certificates", "bio", "ownerStory", "products", "contact", "pricing", "tags", "locations", "delivery", "hours", "extraHours", "orderWindow", "specialHours", "faq", "questions", "paymentInfo", "organizerCity",
   ];
   const dirtyKeys = DIRTY_ORDER.filter((k) => dirtyMap[k]);
 
@@ -694,6 +692,14 @@ function EditPageInner() {
       <CaretLeft size={16} aria-hidden="true" className="rtl:rotate-180" />
       {tAcc("hub_back")}
     </Pressable>
+  );
+  // Which section is open, under the way back: the title was on the hub only, so
+  // an open section had no heading at all (MEH-4467).
+  const groupHead = (/** @type {string} */ key) => (
+    <div className="space-y-2">
+      {backLink}
+      <PageTitle kind="tool">{tAcc(`hub_group_${key}`)}</PageTitle>
+    </div>
   );
 
   return (
@@ -795,7 +801,7 @@ function EditPageInner() {
         className="space-y-6"
         data-testid="group-profile"
       >
-        {backLink}
+        {groupHead("profile")}
 
         {/* ① Edit-tab chunk B — producer-facing gallery images editor */}
         <EditAccordionCard
@@ -930,7 +936,7 @@ function EditPageInner() {
         className="space-y-6"
         data-testid="group-products"
       >
-        {backLink}
+        {groupHead("products")}
 
         {/* ⑤ MEH-999 follow-up — producer-facing product-catalog editor. Self-
             fetching (no profile prop): full CRUD against /producers/me/products.
@@ -945,6 +951,7 @@ function EditPageInner() {
           })}
           preview={previews.products}
           marker={nextStepKey === "products" ? nextStepDot : undefined}
+          metElsewhere={hasWorkshops(profile)}
           open={openKey === "products"}
           onToggle={() => toggleKey("products")}
         >
@@ -966,6 +973,7 @@ function EditPageInner() {
             onDelivery={takeCatalogDelivery}
             onOpenDelivery={openDelivery}
             accountEmail={user.email}
+            hasWorkshops={hasWorkshops(profile)}
           />
         </EditAccordionCard>
 
@@ -982,7 +990,6 @@ function EditPageInner() {
               .filter(Boolean)
               .join(" · ") || tAcc("pricing_summary_empty")
           }
-          preview={previews.pricing}
           open={openKey === "pricing"}
           onToggle={() => toggleKey("pricing")}
         >
@@ -1046,7 +1053,7 @@ function EditPageInner() {
         className="space-y-6"
         data-testid="group-location"
       >
-        {backLink}
+        {groupHead("location")}
 
         {/* MEH-2058: the duplicate "מיקום על המפה" card (owner-facing
             Producer.lat/lng/city editor) was removed here — LocationsEditor
@@ -1124,7 +1131,7 @@ function EditPageInner() {
           onHoursSaved={() => setLocationsRefresh((n) => n + 1)}
           onGoToLocations={() => {
             setOpenKey("locations");
-            document.getElementById("locations")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            document.getElementById("locations")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
           }}
         />
       </div>
@@ -1135,7 +1142,7 @@ function EditPageInner() {
         className="space-y-6"
         data-testid="group-contact"
       >
-        {backLink}
+        {groupHead("contact")}
 
         {/* ⑥ MEH-296 Chunk 3b — producer-facing contact-channel editor */}
         <EditAccordionCard
@@ -1261,7 +1268,7 @@ function EditPageInner() {
         className="space-y-6"
         data-testid="group-trust"
       >
-        {backLink}
+        {groupHead("trust")}
 
         <EditAccordionCard
           anchorId="trust"

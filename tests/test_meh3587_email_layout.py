@@ -17,7 +17,6 @@ from app.services import group_buy_notifications
 from app.services.email_branding import EMAIL_LOGO_WIDTH
 from app.services.email_layout import (
     BARE_URL_LABEL,
-    INLINE_URL_LABEL,
     heading_from_subject,
     text_to_html,
 )
@@ -33,7 +32,7 @@ def _visible_text(html: str) -> str:
 
 def _buttons(html: str) -> list[tuple[str, str]]:
     return re.findall(
-        r'<a href="([^"]+)"[^>]*display:inline-block[^>]*>([^<]+)</a>', html
+        r'<a href="([^"]+)"[^>]*display:(?:inline-)?block[^>]*>([^<]+)</a>', html
     )
 
 
@@ -100,7 +99,7 @@ def test_text_to_html_shapes():
         ("https://x.example/b", BARE_URL_LABEL),
     ]
     assert (
-        f'<a href="https://x.example/c" style="color:#2e6853;font-weight:bold;">{INLINE_URL_LABEL}</a>.'
+        '<a href="https://x.example/c" style="color:#2e6853;font-weight:bold;">לא רוצה עדכונים?</a>.'
         in html
     )
     assert "פסקה ראשונה<br>שורה שנייה" in html
@@ -152,7 +151,7 @@ def test_a_label_ending_a_sentence_becomes_a_button():
         "הזמנה חדשה ממהמקור: דנה, 2 פריטים, 80 ₪, איסוף בשני 10:00–11:00. לאישור: https://x.example/o#t=abc",
     )
     assert _buttons(html) == [("https://x.example/o#t=abc", "לאישור")]
-    assert "10:00–11:00." in _visible_text(html)
+    assert "10:00–11:00 ." in _visible_text(html)
 
 
 def test_only_the_signoff_line_is_dropped():
@@ -175,7 +174,7 @@ def test_an_opt_out_is_never_the_filled_button():
         "להפסקת הסיכום השבועי: https://x.example/stop\n\nלכל הנתונים: https://x.example/all",
     )
     stop, all_ = re.findall(
-        r'<a href="[^"]+" style="display:inline-block;([^;]+);', html
+        r'<a href="[^"]+" style="display:(?:inline-)?block;([^;]+);', html
     )
     assert stop == "background:#ffffff" and all_ == "background:#2e6853"
 
@@ -206,7 +205,7 @@ _ORDER_BODY = (
 def test_facts_one_per_line_become_a_details_card():
     html = text_to_html("s", _ORDER_BODY)
     assert html.count("#faf7f2") == 1  # one card
-    assert ">דנה לוי</td>" in html and ">2 × חלה</td>" in html
+    assert ">דנה לוי</td>" in html and ">2\u00a0×\u00a0חלה</td>" in html
     assert _buttons(html) == [("https://x.example/o", "לאישור ההזמנה")]
 
 
@@ -219,7 +218,7 @@ def test_a_single_label_line_stays_a_sentence():
 
 def test_the_preheader_is_the_first_sentence_without_links():
     html = text_to_html("s", _ORDER_BODY)
-    assert 'display:none' in html
+    assert "display:none" in html
     assert "הזמנה חדשה ממהמקור מחכה לאישור שלכם." in html.split("<table", 1)[0]
 
 
@@ -228,19 +227,20 @@ def test_an_item_shows_its_photo_and_its_price_apart():
     html = text_to_html("s", body, ["https://img.example/h.jpg", None])
     assert html.count('src="https://img.example/h.jpg"') == 1
     assert 'alt=""' in html  # decorative: the name is beside it
-    assert ">חלה</td>" not in html and ">2 × חלה</td>" in html
-    assert ">24 ₪</td>" in html and ">כ-30 ₪</td>" in html
+    assert ">חלה</td>" not in html and ">2\u00a0×\u00a0חלה</td>" in html
+    assert ">24\u00a0₪</td>" in html and ">כ-30\u00a0₪</td>" in html
 
 
 def test_a_photo_that_is_not_https_is_dropped():
     html = text_to_html("s", "לקוח: דנה\n2 × חלה · 24 ₪", ["http://x/h.jpg"])
     assert "http://x/h.jpg" not in html
 
+
 def test_a_single_item_under_its_heading_keeps_its_photo():
     body = "ההזמנה נשלחה.\n\nמה הזמנתם:\n1 × חלה · 24 ₪\n\nלפרטי ההזמנה: https://x.example/o"
     html = text_to_html("s", body, ["https://img.example/first.jpg"])
     assert 'src="https://img.example/first.jpg"' in html
-    assert ">1 × חלה</td>" in html
+    assert ">1\u00a0×\u00a0חלה</td>" in html
     assert _buttons(html) == [("https://x.example/o", "לפרטי ההזמנה")]
 
 
@@ -249,7 +249,7 @@ def test_identical_item_lines_keep_separate_photo_slots():
     first = "https://img.example/first.jpg"
     last = "https://img.example/last.jpg"
     html = text_to_html("s", f"מה הזמנתם:\n{item}\n{item}\n{item}", [first, None, last])
-    _before, first_row, middle_row, last_row = html.split(">1 × חלה</td>")
+    _before, first_row, middle_row, last_row = html.split(">1\u00a0×\u00a0חלה</td>")
     assert html.count(f'src="{first}"') == 1
     assert html.count(f'src="{last}"') == 1
     assert first in _before

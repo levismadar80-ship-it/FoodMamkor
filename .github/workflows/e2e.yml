@@ -103,6 +103,8 @@ jobs:
         (github.event_name != 'pull_request' && (!(vars.CI_MODE == 'private' || github.event.repository.private) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) ||
         (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || contains(github.event.pull_request.labels.*.name, 'merge-queue') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main'))
       runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+      # MEH-4838: a stuck job holds a runner for GitHub's default 6 h. Normal run: about a minute.
+      timeout-minutes: 15
       # MEH-3507: actions: read lets the nightly-skip step below list this
       # workflow's earlier runs. Job-level, so it replaces the workflow-level
       # set for this job only (this job comments on nothing). pull-requests:
@@ -310,7 +312,9 @@ jobs:
     # shard is red.
     name: Playwright E2E (Vercel preview) ${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 3) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
-    timeout-minutes: 30
+    # Was 30: on 25/12 a staging shard whose 1,010 tests had all passed was cut
+    # at 30 minutes (run 51782950411), after 18 to 25 minutes earlier that day.
+    timeout-minutes: 45
     needs: filter
     strategy:
       fail-fast: false
@@ -1141,7 +1145,8 @@ jobs:
     timeout-minutes: 10
     needs: [filter, e2e]
     if: >-
-      always() && needs.e2e.result != 'skipped' &&
+      !(cancelled() && github.event_name == 'pull_request' && github.base_ref == 'staging') &&
+      needs.e2e.result != 'skipped' &&
       needs.e2e.result != 'cancelled'
     # MEH-4765: the one job that writes to the PR (the QA report comment).
     permissions:
@@ -1401,7 +1406,7 @@ jobs:
   # ─────────────────────────────────────────────────────────────────
   # E2E GATE (MEH-1201) — required-check aggregator for the E2E suite.
   # Mirrors ci-gate (pr-checks.yml) / deploy-gate (deploy.yml):
-  # `if: always()` + `needs`, so the gate reports its own status regardless of
+  # an `if` that also runs after a failed leg, so the gate reports its own status regardless of
   # whether the E2E job ran, skipped, or failed. On a docs-only PR the `e2e`
   # job skips via paths-filter (needs.filter.outputs.frontend == 'false') and a
   # skipped need evaluates as pass here — so docs-only merges clean.
@@ -1438,7 +1443,7 @@ jobs:
   # anything engine-specific, not that Safari is fine.
   # ─────────────────────────────────────────────────────────────────────────
   e2e-webkit:
-    name: Playwright E2E (WebKit — shadow, non-blocking)
+    name: Playwright E2E (WebKit — shadow, non-blocking) ${{ matrix.shard }}/2
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     # MEH-2972: was 20 and every run 10–12/11 hit it and was cancelled with no
     # report — 20 runner-minutes for zero information each time. The full
@@ -1446,8 +1451,19 @@ jobs:
     # fit in 30, MEH-2895), so it now runs nightly only, with room to finish.
     timeout-minutes: 60
     needs: filter
+    # MEH-4467: two halves since the night of 25/12, when the suite (1,807
+    # tests, 313 more than the night before) met a runner 1.5 times slower and
+    # was cancelled at 60 minutes, with no error text and no report. The time
+    # limit on the test step below ends a half that is still too slow with its
+    # results written.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     concurrency:
-      group: e2e-staging-backend-webkit
+      # Per half: one group would run them one after the other. Half 1 keeps
+      # the group it shares with the WebKit core job below.
+      group: e2e-staging-backend-webkit${{ matrix.shard == 2 && '-2' || '' }}
       cancel-in-progress: false
       queue: max
     # Never fails the workflow. See property 1 above.
@@ -1576,7 +1592,7 @@ jobs:
       # the strict flag (MEH-484) — that is the one that gates.
       - name: Run E2E tests (WebKit iPhone 13)
         id: e2e-webkit-run
-        run: npx playwright test --project=webkit-iphone13
+        run: npx playwright test --project=webkit-iphone13 --shard=${{ matrix.shard }}/2 --global-timeout=2700000
         working-directory: frontend
         env:
           PW_WEBKIT: "1"
@@ -1605,7 +1621,7 @@ jobs:
           EXECUTED=$((EXPECTED + UNEXPECTED + FLAKY))
           echo "WebKit iPhone 13 — executed=$EXECUTED (passed=$EXPECTED failed=$UNEXPECTED flaky=$FLAKY skipped=$SKIPPED)"
           {
-            echo "### WebKit (iPhone 13) — shadow run"
+            echo "### WebKit (iPhone 13) — shadow run ${{ matrix.shard }}/2"
             echo ""
             echo "| executed | passed | failed | flaky | skipped |"
             echo "| -- | -- | -- | -- | -- |"
@@ -1627,6 +1643,8 @@ jobs:
         working-directory: frontend
         env:
           GH_TOKEN: ${{ github.token }}
+          # One issue per half, or a green half would close the red one's issue.
+          HALF: ${{ matrix.shard }}/2
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           REPORT=playwright-report/results.json
@@ -1637,7 +1655,7 @@ jobs:
             FAILED=0; EXECUTED=0
           fi
           gh label create webkit-nightly --color d73a4a --description "MEH-3153 nightly WebKit/iPhone run" 2>/dev/null || true
-          title="webkit-nightly: iPhone (WebKit) run is red"
+          title="webkit-nightly: iPhone (WebKit) run, half $HALF, is red"
           if ! open=$(gh issue list --state open --label webkit-nightly --search "\"$title\" in:title" --json number --jq '.[0].number // empty'); then
             echo "::error::gh issue list failed; issue state left untouched."
             exit 1
@@ -1647,7 +1665,7 @@ jobs:
             if [ -n "$open" ]; then
               gh issue comment "$open" --body "still red: $summary"
             else
-              gh issue create --title "$title" --label webkit-nightly --body "The nightly WebKit/iPhone 13 run (non-blocking) is red: $summary. Failing tests are in the playwright-report-webkit artifact of that run."
+              gh issue create --title "$title" --label webkit-nightly --body "The nightly WebKit/iPhone 13 run (non-blocking) is red: $summary. Failing tests are in the playwright-report-webkit-${HALF%/2} artifact of that run."
             fi
           elif [ -n "$open" ]; then
             gh issue close "$open" --comment "green again: $summary"
@@ -1659,7 +1677,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.e2e-webkit-run.outcome == 'failure'
         with:
-          name: playwright-report-webkit
+          name: playwright-report-webkit-${{ matrix.shard }}
           path: |
             frontend/playwright-report/
             frontend/test-results/**/trace.zip
@@ -1907,15 +1925,25 @@ jobs:
           retention-days: 7
 
   e2e-gate:
-    name: E2E gate 
+    # A label other than run-e2e starts a run whose suite skips by design, so
+    # that run must not publish this name: GitHub and Mergify read the newest
+    # check of a name, and a skipped suite's green replaced the real red. On
+    # 24/12 the batch of #7543 merged that way (draft #7584: suite red at
+    # 17:01, the `fixes-staging-red` label's run green). Same split as the
+    # batch body edit in pr-checks.yml.
+    name: E2E gate${{ (github.event.action == 'labeled' && github.event.label.name != 'run-e2e') && ' (label event, not run)' || '' }}
     # MEH-3453: in private mode no gate job where nothing was meant to run; never on the weekly WebKit cron.
     # Sapir 21/12/2026: on a PR the gate runs only where the suite does (the
     # merge-queue batch, or `run-e2e`), in both modes, so a PR never shows a
     # green «E2E gate» for a suite that did not run. Not a required check on
     # the PR (protect-staging requires CI gate, Deploy gate, Staging health);
     # .mergify.yml reads it on the batch only (merge_conditions).
+    # MEH-4440: a cancelled staging PR run does not wait for a runner just to
+    # report itself (why: ci-gate in pr-checks.yml).
     if: >-
-      always() && github.event.schedule != '30 2 * * 0' &&
+      !(cancelled() && github.event_name == 'pull_request' && github.base_ref == 'staging') &&
+      github.event.schedule != '30 2 * * 0' &&
+      !(github.event.action == 'labeled' && github.event.label.name != 'run-e2e') &&
       ((!(vars.CI_MODE == 'private' || github.event.repository.private) && github.event_name != 'pull_request') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
        (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main'))) &&
       needs.filter.outputs.nightly_unchanged != 'true' &&
@@ -1948,7 +1976,8 @@ jobs:
           PRIVATE_MODE: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) }}
           MUST_RUN_PRIVATE: ${{ (contains(github.event.pull_request.labels.*.name, 'run-e2e') || startsWith(github.head_ref, 'mergify/merge-queue/') || github.base_ref == 'main') || github.event_name == 'workflow_dispatch' || github.event.schedule == '30 1 * * *' }}
           # A labeled event for another label skips the suite by design (the
-          # job's `labeled` guard); that run must not turn the gate red.
+          # job's `labeled` guard); since 24/12 this job does not run there at
+          # all (see its `if:`), so this is a second lock only.
           OTHER_LABEL: ${{ github.event.action == 'labeled' && github.event.label.name != 'run-e2e' }}
           # Dependabot is excluded from the suite by the job's own `if:`.
           IS_DEPENDABOT: ${{ github.actor == 'dependabot[bot]' }}

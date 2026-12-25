@@ -389,7 +389,7 @@ test.describe("manual › /register says nothing when a field is merely correct 
 
     await name.click();
     await email.click();
-    await expect(page.getByText("שם מלא הוא שדה חובה", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("register-name")).toHaveAccessibleDescription("שם מלא הוא שדה חובה");
 
     await email.fill("foo");
     await name.click();
@@ -515,7 +515,7 @@ test.describe("manual › /register split-editorial layout (MEH-788)", () => {
 
     await page.goto(REGISTER);
     const heading = page.getByTestId("register-heading");
-    await expect(heading).toHaveText("הצטרפו לקהילה");
+    await expect(heading).toHaveText("הרשמה למהמקור");
     expect(
       await heading.evaluate((el) => getComputedStyle(el).fontSize),
       "the register headline is on the same utility-page scale as /login's",
@@ -542,7 +542,7 @@ test.describe("manual › /register split-editorial layout (MEH-788)", () => {
       await expect(overlay).toBeVisible();
     }
     await expect(page.getByText("טרי · מקומי · מהמקור", { exact: true })).toHaveCount(0);
-    await expect(page.getByTestId("register-heading")).toHaveText("Join the community");
+    await expect(page.getByTestId("register-heading")).toHaveText("Sign up for Mehamakor");
   });
 });
 

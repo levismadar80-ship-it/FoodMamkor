@@ -60,10 +60,10 @@ function EditorsPickBody() {
     <>
       <p className={ITEM_TEXT_CLASS}>{t("body_1")}</p>
       <p className={ITEM_TEXT_CLASS}>{t("list_lead")}</p>
-      <ul className="grid gap-2">
+      <ul className="grid gap-2 max-w-read">
         {["item_1", "item_2"].map((item) => (
           <li key={item} className={`flex gap-2.5 ${ITEM_TEXT_CLASS}`}>
-            <span aria-hidden="true" className="mt-[0.7em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+            <span aria-hidden="true" className="mt-[0.7em] h-1.5 w-1.5 shrink-0 rounded-full bg-current text-accent" />
             <span>{t(item)}</span>
           </li>
         ))}
@@ -92,7 +92,7 @@ function CommunityLeaderItem() {
           with the real TrustBadge: AboutTrustCards.test.jsx. */}
       <span
         data-testid="community-chip"
-        className="justify-self-start inline-flex items-center rounded-full border font-medium text-xs px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200"
+        className="justify-self-start inline-flex items-center rounded-full border font-medium text-compact px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200"
       >
         {tTrust("tier_4.label")}
       </span>
@@ -111,7 +111,7 @@ function BadgeFace({ badge, icon }) {
   if (badge.key === "verified") return <VerifiedChip label={badge.label} className="justify-self-start" />;
   return (
     <span
-      className={`justify-self-start inline-flex items-center gap-1 px-2.5 text-xs py-0.5 rounded-full font-medium ${COLOR_CLASSES[badge.color] || COLOR_CLASSES.muted}`}
+      className={`justify-self-start inline-flex items-center gap-1 px-2.5 text-compact py-0.5 rounded-full font-medium ${COLOR_CLASSES[badge.color] || COLOR_CLASSES.muted}`}
     >
       {icon && <span aria-hidden="true" className="inline-flex">{icon}</span>}
       {badge.label}
@@ -134,7 +134,7 @@ export default function BadgesExplainer() {
 
   return (
     <section className="min-h-svh bg-background text-text">
-      <article data-testid="badges-explainer" className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+      <article data-testid="badges-explainer" className="read-lines max-w-read-page mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <header className="mb-8 sm:mb-10">
           <PageTitle kind="page" tone="primary" className="mb-5">
             {t("h1")}

@@ -3,17 +3,20 @@
  * the switch to OpenStreetMap when ours do not load, and the Worker that
  * serves a tile out of a pack file.
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { OSM_BASEMAP, addBasemap, basemapWatch, ownBasemap } from "@/lib/basemap";
+import { OSM_BASEMAP, addBasemap, basemapWatch, nameMap, ownBasemap } from "@/lib/basemap";
 import BasemapTiles from "@/components/BasemapTiles";
 import worker from "../../infra/cloudflare/image-cache/worker.js";
 import { LANGS } from "../../scripts/map-tiles/langs.mjs";
 import { MIN_ZOOM, covers, gridFor } from "../../scripts/map-tiles/coverage.mjs";
 
-const layer = vi.hoisted(() => ({ handlers: null }));
+const layer = vi.hoisted(() => ({ handlers: null, container: null }));
 vi.mock("react-leaflet", () => ({
+  useMap: () => ({ getContainer: () => layer.container }),
   TileLayer: ({ url, attribution, eventHandlers }) => {
     layer.handlers = eventHandlers;
     return <div data-testid="tiles" data-url={url} data-credit={attribution} />;
@@ -22,10 +25,23 @@ vi.mock("react-leaflet", () => ({
 
 const mount = (locale) =>
   render(
-    <NextIntlClientProvider locale={locale} messages={{}}>
+    <NextIntlClientProvider locale={locale} messages={{ nav: { map: "מפה" } }}>
       <BasemapTiles />
     </NextIntlClientProvider>,
   );
+
+describe("a map is a Tab stop, so it says what it is (MEH-4467)", () => {
+  it("on every react-leaflet map", () => {
+    layer.container = document.createElement("div");
+    mount("he");
+    expect(layer.container.getAttribute("role")).toBe("region");
+    expect(layer.container.getAttribute("aria-label")).toBe("מפה");
+  });
+
+  it("and stays quiet when the map is already gone", () => {
+    expect(() => nameMap(null, "מפה")).not.toThrow();
+  });
+});
 
 describe("the background a map asks for", () => {
   it("has Hebrew names on the Hebrew site and English names on the English one", () => {
@@ -37,6 +53,13 @@ describe("the background a map asks for", () => {
     const { maxNativeZoom, minZoom, zoomOffset } = ownBasemap(lang).options;
     expect(maxNativeZoom + zoomOffset).toBe(LANGS[lang]);
     expect(minZoom + zoomOffset).toBe(MIN_ZOOM);
+  });
+
+  // Here and not in pytest: a PR that only changes VERSION runs no backend tests.
+  it("is of the drawing the uptime check asks for", () => {
+    const check = readFileSync(path.resolve(import.meta.dirname, "../../scripts/checks/smoke_production.py"), "utf8");
+    const [, asked] = check.match(/^MAP_TILES = "(.+)"$/m);
+    expect(ownBasemap("he").url.replace("{z}/{x}/{y}.webp", "14")).toBe(asked);
   });
 
   it.each([ownBasemap("he"), OSM_BASEMAP])("credits OpenStreetMap (ODbL)", ({ options }) => {
@@ -103,7 +126,11 @@ describe("when our tiles do not load", () => {
       return urls;
     };
     expect(layers().map((l) => l._url)).toEqual([ownBasemap("he").url]);
-    settle({ tileerror: () => layers()[0].fire("tileerror"), load: () => layers()[0].fire("load") }, 0, 2);
+    const [own] = layers();
+    settle({ tileerror: () => own.fire("tileerror"), load: () => own.fire("load") }, 0, 2);
+    // Leaflet reads the layer's map once more after `load`; null crashed it.
+    expect(own._map).toBe(map);
+    await Promise.resolve();
     expect(layers().map((l) => l._url)).toEqual([OSM_BASEMAP.url]);
     expect(map.attributionControl.getContainer().textContent.match(/OpenStreetMap/g)).toHaveLength(1);
     map.remove();

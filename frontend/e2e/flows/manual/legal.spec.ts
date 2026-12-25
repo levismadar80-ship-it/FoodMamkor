@@ -87,6 +87,7 @@ const scope = (page: Page) => page.locator("#main-content");
 // ── copy ────────────────────────────────────────────────────────────────────
 const PRIVACY_HE = he.privacy;
 const TERMS_HE = he.terms;
+const BUSINESS_TERMS_HE = he.terms_business;
 const A11Y_HE = he.accessibility;
 const FOOTER_HE = he.nav.footer;
 const COOKIE_HE = he.modals.cookie_banner;
@@ -116,7 +117,6 @@ const PRIVACY_SECTIONS = [
 const TERMS_SECTIONS = [
   "operator",
   "service",
-  "licensing",
   "age",
   "responsibility",
   "verified",
@@ -125,12 +125,14 @@ const TERMS_SECTIONS = [
   "changes",
   "law",
   "privacy",
-  "pricing",
   "orders",
   "reviews",
   "ai_orders",
+  "business",
   "contact",
 ] as const;
+// MEH-4815: business-only clauses live on /terms/business (part of the terms).
+const BUSINESS_TERMS_SECTIONS = ["operator", "licensing", "indemnity", "customers", "pricing", "contact"] as const;
 const A11Y_SECTIONS = ["commitment", "standard", "features", "gaps", "contact", "authority"] as const;
 const domId = (key: string) => key.replace(/_/g, "-");
 
@@ -204,11 +206,11 @@ async function consentValue(page: Page): Promise<string | null> {
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › /privacy (LEGAL)", () => {
-  // MT:LEGAL:1 — /privacy — פתחי בדפדפן — מכיל "תיקון 13" ושם Cloudinary/Google.
-  //   «תיקון 13» lives in `privacy.date_label` + `privacy.sections.rights.title`;
+  // MT:LEGAL:1 — /privacy — פתחי בדפדפן — שם Cloudinary/Google. (MEH-4467: the page no
+  //   longer says «תיקון 13»; the law does not grant every right it lists.)
   //   Cloudinary / Google are the first two `third_parties.items` — all asserted
   //   verbatim from he.json, never as literals.
-  test("privacy policy: locked title + h1, the Amendment-13 date line, every section, and the full third-party list", async ({
+  test("privacy policy: locked title + h1, the date line, every section, and the full third-party list", async ({
     page,
   }) => {
     await gotoLegal(page, "privacy-page", "/privacy");
@@ -233,8 +235,7 @@ test.describe("manual › /privacy (LEGAL)", () => {
       );
       expect(rendered.map((s) => s.trim()), `third-party entry «${key}» must render`).toContain(expected);
     }
-    // The rights section's h2 is the other carrier of «תיקון 13»; the minors
-    // clause is the 18+ statement — both verbatim.
+    // The rights section's h2 and the minors clause (18+), both verbatim.
     await expect(root.locator("section#rights").getByRole("heading", { level: 2 })).toHaveText(
       PRIVACY_HE.sections.rights.title,
     );
@@ -245,8 +246,9 @@ test.describe("manual › /privacy (LEGAL)", () => {
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › /terms (LEGAL)", () => {
   // MT:LEGAL:2 — /terms — פתחי בדפדפן — מכיל "חוק רישוי עסקים" ו-18+.
-  //   «חוק רישוי עסקים» is inside `terms.sections.licensing.intro`; «18 ומעלה»
-  //   inside `terms.sections.age.body` — both asserted verbatim from he.json.
+  //   «18 ומעלה» is inside `terms.sections.age.body`, asserted verbatim; the
+  //   licensing clause («חוק רישוי עסקים») moved to /terms/business (MEH-4815).
+
   test("terms of use: locked title + h1 + date line, every section, the licensing clause and the 18+ clause verbatim, and the two in-page legal links", async ({
     page,
   }) => {
@@ -259,9 +261,7 @@ test.describe("manual › /terms (LEGAL)", () => {
 
     await assertSections(root, TERMS_SECTIONS, TERMS_HE.sections);
 
-    const licensing = root.locator("section#licensing");
-    await expect(licensing.locator("p").nth(0)).toHaveText(stripTags(TERMS_HE.sections.licensing.intro));
-    await expect(licensing.locator("p").nth(1)).toHaveText(stripTags(TERMS_HE.sections.licensing.outro));
+    await expect(root.locator("section#business a")).toHaveAttribute("href", /\/terms\/business$/);
     await expect(root.locator("section#age")).toContainText(stripTags(TERMS_HE.sections.age.body));
 
     // The report section links to the contact form; the privacy section to the
@@ -328,6 +328,25 @@ test.describe("manual › /accessibility (LEGAL)", () => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════
+// MEH-4815: «חוק רישוי עסקים» moved with the licensing clause to /terms/business.
+test.describe("manual › /terms/business (LEGAL)", () => {
+  test("business terms: title + h1, every section, the licensing clause verbatim, link back to /terms", async ({ page }) => {
+    await gotoLegal(page, "business-terms-page", "/terms/business");
+    const root = scope(page).getByTestId("business-terms-page");
+    await expect(page).toHaveTitle(`${BUSINESS_TERMS_HE.meta_title} | מהמקור`);
+    await expect(root.getByRole("heading", { level: 1 })).toHaveText(BUSINESS_TERMS_HE.heading);
+    await assertSections(root, BUSINESS_TERMS_SECTIONS, {
+      ...BUSINESS_TERMS_HE.sections,
+      operator: TERMS_HE.sections.operator,
+    });
+    const licensing = root.locator("section#licensing");
+    await expect(licensing.locator("p").nth(0)).toHaveText(stripTags(BUSINESS_TERMS_HE.sections.licensing.intro));
+    await expect(licensing.locator("p").nth(1)).toHaveText(stripTags(BUSINESS_TERMS_HE.sections.licensing.outro));
+    await expect(root.locator("a[href$='/terms']").first()).toBeVisible();
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════════
 // MEH-2109: on a narrow phone an email address breaks before «@» at most,
 // never inside a word. `break-all` split it after its first letter.
 // Measured from where each rendered line starts (Range rects), not from the
@@ -337,6 +356,7 @@ test.describe("manual › email wrap on a narrow phone (MEH-2109)", () => {
   for (const [testId, path] of [
     ["accessibility-page", "/accessibility"],
     ["terms-page", "/terms"],
+    ["business-terms-page", "/terms/business"],
     ["privacy-page", "/privacy"],
   ] as const) {
     test(`${path}: every mailto address starts its lines only at its first letter or at «@», and stays on screen`, async ({ page }) => {
@@ -384,7 +404,7 @@ test.describe("manual › email wrap on a narrow phone (MEH-2109)", () => {
 test.describe("manual › footer legal links (LEGAL)", () => {
   // MT:LEGAL:9 — Footer — גללי למטה — 4 לינקים: מדיניות / תנאי / נגישות / קשר.
   //   Asserted on /privacy (the footer is site-wide; FooterSlot.jsx only swaps it
-  //   on /map and the dashboard). The page renders SIX utility links today —
+  //   on /map, the dashboard, /admin and the one-task pages). The page renders SIX utility links today —
   //   the four the row names plus «כניסה לחשבון» and «מרכז העזרה» — and «קשר» resolves to
   //   `/contact` (MEH-2832; it was `/about#contact` under MEH-1312). Asserted as rendered.
   test("copyright bar: the utility list carries every legal link with its locked label and href", async ({ page }) => {

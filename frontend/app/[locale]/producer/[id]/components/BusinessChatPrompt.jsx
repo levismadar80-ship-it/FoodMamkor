@@ -94,7 +94,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
         <ul // Sapir 23/12: one sideways row on a phone (it took four lines there),
           // running to the box's edge so the next question peeks in. py-1: the
           // scroll box would cut the focus ring.
-          className="mt-2 -mb-1 -mx-4 flex gap-2 overflow-x-auto px-4 py-1 scrollbar-hide lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
+          className="relative mt-2 -mb-1 -mx-4 flex gap-2 overflow-x-auto px-4 py-1 scrollbar-hide lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
           data-testid="business-chat-questions">
           {prompts.map((p) => {
             const label = t(`prompts.${p.id}`, p.values);
@@ -137,7 +137,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
           onChange={(event) => setDraft(event.target.value)}
           maxLength={CHAT_INPUT_MAX}
           enterKeyHint="send"
-          className="min-w-0 flex-1 -my-0.5 bg-transparent py-2.5 md:my-0 md:py-2 text-base text-text placeholder:text-fg-muted focus:outline-none"
+          className="min-w-0 flex-1 -my-0.5 bg-transparent py-2.5 md:my-0 md:py-2 text-base text-text placeholder:text-muted focus:outline-none"
         />
         <IconButton
           type="submit"
@@ -165,6 +165,6 @@ export function useBusinessChatEntry(producer, signatureProduct) {
   });
   return {
     prompts,
-    open: (/** @type {string | undefined} */ ask = undefined) => openBusinessChat({ id: producer.id, name, prompts, ask, handoff }),
+    open: (/** @type {string | undefined} */ ask = undefined, /** @type {"page" | "header" | "search"} */ from = "page") => openBusinessChat({ id: producer.id, name, prompts, ask, handoff }, from),
   };
 }

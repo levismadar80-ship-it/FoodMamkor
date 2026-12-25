@@ -20,8 +20,8 @@ import { contactHref, orderFormOnWebsite } from "@/lib/contact-method";
 import { formatPrice } from "@/lib/utils";
 
 // MEH-1678: bidi-safe amount interpolation — the amount sits INSIDE a Hebrew
-// sentence ("משלוח: {amount}"), so it gets a `<bdi>` rather than the whole
-// string forced `dir="ltr"`, which would reorder the Hebrew words.
+// sentence ("משלוח: {amount}"), so it gets an isolated span in the page's own
+// direction. Not <bdi>: a price has no letters, so it would read left-to-right.
 const AMOUNT_SENTINEL = "\u0000";
 /** @param {string} text */
 function splitAroundAmount(text) {
@@ -41,7 +41,7 @@ function FreeAboveText({ t, freeAbove }) {
   return (
     <span className="font-semibold text-primary [overflow-wrap:anywhere]" data-testid="card-free-above">
       {before}
-      <bdi>{amount}</bdi>
+      <span className="[unicode-bidi:isolate]">{amount}</span>
       {after}
     </span>
   );
@@ -75,7 +75,7 @@ function DeliveryText({ t, label, fee, freeAbove, nationwide }) {
         {typeof fee.fee === "number" && fee.fee > 0 && (
           <>
             {": "}
-            <bdi>{formatPrice(fee.fee)}</bdi>
+            <span className="[unicode-bidi:isolate]">{formatPrice(fee.fee)}</span>
           </>
         )}
       </span>
@@ -88,7 +88,7 @@ function DeliveryText({ t, label, fee, freeAbove, nationwide }) {
   return (
     <span data-testid="card-delivery-fee">
       {before}
-      <bdi>{formatPrice(fee.fee)}</bdi>
+      <span className="[unicode-bidi:isolate]">{formatPrice(fee.fee)}</span>
       {after}
     </span>
   );
@@ -120,25 +120,25 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
   if (!tags.length && !p.takes_site_orders) return null;
   return (
     <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      {tags.length > 0 && <p className="min-w-0 text-xs text-fg-muted [text-wrap:balance]" data-testid="card-fulfillment">
+      {/* Every fact carries its dot in 12px before it, and the paragraph starts
+          12px early inside a clipped box. So the dot shows only between two
+          facts on one line: a wrapped line neither starts nor ends with it. */}
+      {tags.length > 0 && <div className="min-w-0 overflow-x-clip"><p className="-ms-3 text-xs text-fg-muted [text-wrap:balance]" data-testid="card-fulfillment">
         {tags.map((tag, i) => (
           // Wrap between facts first, but allow a single long fact to wrap
           // inside a narrow card rather than clipping the fee or qualifier.
           <Fragment key={tag.key}>
             {i > 0 && " "}
-            <span data-testid={`card-fulfillment-${tag.key}`} className="inline-block max-w-full [overflow-wrap:anywhere]">
+            <span data-testid={`card-fulfillment-${tag.key}`} className="relative inline-block max-w-full ps-3 [overflow-wrap:anywhere] before:absolute before:start-1 before:content-['·']">
               {!tag.key.startsWith("delivery") ? (
                 tag.label
               ) : (
                 <DeliveryText t={t} label={tag.label} fee={fee} freeAbove={freeAbove} nationwide={nationwide} />
               )}
-              {/* The dot stays with the fact before it, so a wrapped line
-                  never starts with « · » (Sapir 15/12). */}
-              {i < tags.length - 1 && "\u00a0·"}
             </span>
           </Fragment>
         ))}
-      </p>}
+      </p></div>}
       {externalOrderLabel && (
         <p className="text-xs text-fg-muted" data-testid="card-external-orders">
           {t(externalOrderLabel)}
@@ -146,10 +146,12 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
       )}
       {p.takes_site_orders && (
         <p
-          className="flex items-center gap-1 text-xs font-semibold text-primary"
+          // The words, not the icon, set the baseline, so they sit level with
+          // the facts beside them.
+          className="flex items-baseline gap-1 text-xs font-semibold text-primary"
           data-testid="card-site-orders"
         >
-          <BrandSeedGlyph size={14} aria-hidden="true" className="shrink-0" />
+          <BrandSeedGlyph size={14} aria-hidden="true" className="shrink-0 self-center" />
           {t("filter_axes.site_orders.label")}
         </p>
       )}

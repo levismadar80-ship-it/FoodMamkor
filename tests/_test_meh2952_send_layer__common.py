@@ -28,7 +28,7 @@ from app.models.models import (
 from app.utils.clock import israel_today, utc_now
 from app.services import email as email_module
 from app.services import whatsapp as whatsapp_module
-from app.services.whatsapp_templates import OtpCodeV1, ProducerApprovedV1
+from app.services.whatsapp_templates import OtpCodeV1, ProducerApprovedV2
 from tests.conftest import (
     SUBMIT_READY_IMAGE,
     auth_header,
@@ -963,18 +963,29 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "aggregate admin email; billing_summary excludes test businesses (MEH-3413)",
     ),
-    # --- MEH-3180: the notice before a business is charged, and its reminders ---
-    ("services/billing_notice.py", "send_start_notice", "send_email_result"): (
+    # --- MEH-3180: the written billing notices (start, end of the reduced rate) ---
+    ("services/billing_notice.py", "_send_letter", "send_email_result"): (
         1,
-        NONE,
-        "an admin's click; a test owner is refused before it (NoOwnerEmail)",
+        OWN,
+        "owner.is_test or producer.is_test (always False: a test owner is refused before it, NoOwnerEmail)",
     ),
-    ("services/billing_notice.py", "_queue_track_email", "enqueue_email"): (
+    # The approval, the reminder and «paid orders stopped» all go through it.
+    ("services/billing_notice.py", "_queue_letter", "enqueue_email"): (
         1,
         OWN,
         "owner.is_test or producer.is_test",
     ),
-    ("services/billing_notice.py", "_queue_reminder", "enqueue_email"): (
+    ("services/billing_month.py", "_send_statement", "send_email_result"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
+    ("services/billing_report.py", "answer_report", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
+    ("services/billing_unmarked_orders.py", "_follow_up", "enqueue_email"): (
         1,
         OWN,
         "owner.is_test or producer.is_test",
@@ -1088,6 +1099,16 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "wrapper param ← producer.is_test",
     ),
+    ("services/content_notifications.py", "notify_name_approved", "send_email"): (
+        1,
+        OWN,
+        "wrapper param ← producer.is_test",
+    ),
+    ("services/content_notifications.py", "notify_name_rejected", "send_email"): (
+        1,
+        OWN,
+        "wrapper param ← producer.is_test",
+    ),
     ("services/content_notifications.py", "notify_owner_new_review", "send_email"): (
         1,
         OWN,
@@ -1155,6 +1176,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "notify_producer_funded",
         "_send_email",
     ): (1, OWN, "wrapper param ← gb.producer.is_test"),
+    (
+        "services/group_buy_notifications.py",
+        "send_business_news",
+        "_send_email",
+    ): (1, OWN, "wrapper param ← gb.producer.is_test (MEH-4467)"),
     (
         "services/group_buy_notifications.py",
         "notify_participant_funded",

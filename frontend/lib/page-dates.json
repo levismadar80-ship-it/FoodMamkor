@@ -1,15 +1,19 @@
 {
   "about": {
-    "hash": "ec3e1b8e35227f94",
-    "date": "2026-12-23"
+    "hash": "76dac47f1505d5c1",
+    "date": "2026-12-25"
   },
   "privacy": {
-    "hash": "6c0103c648c433a3",
-    "date": "2026-12-24"
+    "hash": "15b07fc751a39c3c",
+    "date": "2026-12-25"
   },
   "terms": {
-    "hash": "469e1319d3180eca",
-    "date": "2026-12-24"
+    "hash": "957d10a3f2837bbc",
+    "date": "2026-12-25"
+  },
+  "terms_business": {
+    "hash": "cf3acf8d1c67809e",
+    "date": "2026-12-25"
   },
   "accessibility": {
     "hash": "806abfdf69cbf146",

@@ -50,14 +50,13 @@ vi.mock("next-intl", () => ({
       aria_declared: "בית עסק מוצהר",
     };
     if (flat[key]) return flat[key];
-    if (key === "producer.card.aria.image_missing") return `${values.name}: תמונה חסרה`;
     // MEH-3080: the business page header's review count, reused on the card.
     if (key === "producer.detail.header.review_count") {
       return values.count === 1 ? "ביקורת אחת" : values.count === 2 ? "שתי ביקורות" : `${values.count} ביקורות`;
     }
     if (key === "producer.card.favorites_count_short") {
-      // Match the HE plural rendering for `{count} שמרו` (one/two/other).
-      return `${values.count} שמרו`;
+      // Match the HE plural rendering for «נשמר # פעמים».
+      return `נשמר ${values.count} פעמים`;
     }
     // MEH-1678: mirrors the real he.json shape ("משלוח: {amount}") so the
     // component's AMOUNT_SENTINEL split behaves identically under test —
@@ -212,12 +211,11 @@ beforeEach(() => {
 });
 
 describe("ProducerCard — Phase B anatomy", () => {
-  it("uses the same 4:3 slot for a photo and a no-photo card on every width", () => {
+  it("uses the same tall slot for a photo and a no-photo card on every width", () => {
     const { rerender } = render(<ProducerCard producer={fullProducer} />);
-    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[4/3]");
-    expect(screen.getByTestId("producer-card-media")).not.toHaveClass("aspect-square");
+    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[25/27]", "sm:aspect-square");
     rerender(<ProducerCard producer={minimalProducer} />);
-    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[4/3]");
+    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[25/27]", "sm:aspect-square");
     expect(screen.getByTestId("card-name-plate")).toBeVisible();
   });
 
@@ -532,7 +530,7 @@ describe("ProducerCard — Phase B anatomy", () => {
         }}
       />,
     );
-    expect(screen.getByTestId("location-line")).toContainElement(screen.getByTestId("distance-pill"));
+    expect(screen.getByTestId("card-context")).toContainElement(screen.getByTestId("distance-pill"));
   });
 
   it("renders no place line when the business has no city", () => {
@@ -625,27 +623,46 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(desc.textContent).toMatch(/גבינות עיזים/);
   });
 
-  it("reuses the existing mobile context row for the short description and keeps the place", () => {
+  it("says what the business makes under the name, then the place, at every width", () => {
     render(<ProducerCard producer={fullProducer} />);
-    const context = screen.getByTestId("card-context");
-    const tagline = screen.getByTestId("card-mobile-tagline");
-    expect(context).toContainElement(tagline);
-    expect(tagline).toHaveTextContent(fullProducer.short_description);
-    expect(tagline).toHaveClass("sm:hidden");
-    expect(tagline).not.toHaveClass("truncate");
+    const desc = screen.getByTestId("card-description");
+    const place = screen.getByTestId("card-place");
+    expect(desc).toHaveTextContent(fullProducer.short_description);
+    expect(desc.className).not.toMatch(/(^|\s)(max-sm:)?hidden(\s|$)/);
+    expect(desc.compareDocumentPosition(place) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The category joins the place line only where there is room for it.
     expect(screen.getByTestId("location-line")).toHaveClass("max-sm:hidden");
-    expect(context).toContainElement(screen.getByTestId("card-place"));
   });
 
-  it.each([null, "   ", "חוות השקמה", "חלב וגבינות", "חלב וגבינות · רחובות!", "לחמי מחמצת מקמח מקומי וסדנאות אפייה למשפחות"])(
-    "keeps the category and place when the short description is absent or repeats %s",
+  it.each(["חוות השקמה", "חלב וגבינות", "חלב וגבינות · רחובות!"])(
+    "shows the category instead of a description that only repeats the card: %s",
     (short_description) => {
       render(<ProducerCard producer={{ ...fullProducer, short_description }} />);
-      expect(screen.queryByTestId("card-mobile-tagline")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("card-description")).not.toBeInTheDocument();
+      expect(screen.getByTestId("location-line")).toHaveTextContent("חלב וגבינות");
       expect(screen.getByTestId("location-line")).not.toHaveClass("max-sm:hidden");
       expect(screen.getByTestId("card-place")).toHaveTextContent(fullProducer.city);
     },
   );
+
+  it.each([null, "   "])("with no description (%j) and no leading product, the category takes its place", (short_description) => {
+    render(<ProducerCard producer={{ ...fullProducer, short_description, top_product_name: null }} />);
+    expect(screen.queryByTestId("card-description")).not.toBeInTheDocument();
+    expect(screen.getByTestId("location-line")).toHaveTextContent("חלב וגבינות");
+    expect(screen.getByTestId("card-place")).toHaveTextContent(fullProducer.city);
+  });
+
+  it("with neither a description nor a category, the place alone", () => {
+    render(<ProducerCard producer={{ ...fullProducer, short_description: null, top_product_name: null, categories: [], category: null }} />);
+    expect(screen.queryByTestId("card-description")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("location-line")).not.toBeInTheDocument();
+    expect(screen.getByTestId("card-place")).toHaveTextContent(fullProducer.city);
+  });
+
+  it("with no city and no distance, the category-only line shows from sm", () => {
+    render(<ProducerCard producer={{ ...fullProducer, city: null }} />);
+    expect(screen.getByTestId("card-context")).toHaveClass("hidden", "sm:flex");
+  });
 
   it("falls back to top_product_name when short_description is null", () => {
     render(
@@ -668,14 +685,12 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(desc.textContent.length).toBeLessThanOrEqual(81);
   });
 
-  it("the description clamps to two lines on desktop — no display utility overrides the clamp (MEH-2487)", () => {
+  it("the description clamps to two lines — no display utility overrides the clamp (MEH-2487)", () => {
     render(<ProducerCard producer={fullProducer} />);
     const cls = screen.getByTestId("card-description").className.split(/\s+/);
     // line-clamp works only on display:-webkit-box. A `sm:block` (or any
     // display utility at sm+) replaces it and the text wraps without limit.
     expect(cls).toContain("line-clamp-2");
-    expect(cls).toContain("hidden");
-    expect(cls).toContain("sm:[display:-webkit-box]");
     expect(cls.filter((c) => /^sm:(block|flex|grid|inline)/.test(c))).toEqual([]);
   });
 
@@ -728,10 +743,25 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(mainLink).toBeTruthy();
   });
 
+  // 25/12: a real screen reader read the business twice on every card, once for
+  // the photo and once for the name, and Tab stopped twice.
+  it.each([
+    ["a photo", () => fullProducer],
+    ["no photo", () => minimalProducer],
+  ])("a card with %s is one link for a screen reader and the keyboard", (_label, producer) => {
+    render(<ProducerCard producer={producer()} />);
+    const heard = screen.getAllByRole("link");
+    expect(heard).toHaveLength(1);
+    expect(heard[0]).toContainElement(screen.getByRole("heading", { level: 3 }));
+    const photo = screen.getByTestId("producer-card-media").closest("a");
+    expect(photo).toHaveAttribute("href", heard[0].getAttribute("href"));
+    expect(photo).toHaveAttribute("tabindex", "-1");
+  });
+
   it("appends ?from=referrer to both image and title links", () => {
     render(<ProducerCard producer={fullProducer} referrer="home" />);
     const tagged = screen
-      .getAllByRole("link")
+      .getAllByRole("link", { hidden: true })
       .filter((l) => l.getAttribute("href")?.includes("?from=home"));
     expect(tagged.length).toBeGreaterThanOrEqual(2);
   });
@@ -778,7 +808,12 @@ describe("ProducerCard — Phase B anatomy", () => {
         producer={{ ...minimalProducer, delivers: true, offers_pickup: true, sells_on_site: true, delivery_fee: 29, takes_site_orders: true }}
       />,
     );
-    expect(screen.getByTestId("card-fulfillment")).toHaveTextContent("משלוח: 29 ₪ · איסוף עצמי · חנות");
+    const line = screen.getByTestId("card-fulfillment");
+    expect(line).toHaveTextContent("משלוח: 29 ₪ איסוף עצמי חנות");
+    // MEH-4467: each fact draws its dot before it, and the box clips the first
+    // dot of every row, so no row starts or ends with one.
+    expect(line.parentElement.className).toContain("overflow-x-clip");
+    expect([...line.children].map((fact) => fact.className.includes("before:content-['·']"))).toEqual([true, true, true]);
     const orders = screen.getByTestId("card-site-orders");
     expect(orders).toHaveTextContent("הזמנה במהמקור");
     expect(orders.className).toMatch(/text-primary/);
@@ -962,13 +997,13 @@ describe("ProducerCard — state that follows props and auth (MEH-4467)", () => 
     authState.user = { id: "u1", producer_id: null };
     const at = (n) => <ProducerCard producer={{ ...fullProducer, favorites_count: n }} />;
     const view = render(at(7));
-    expect(screen.getByText("7 שמרו")).toBeInTheDocument();
+    expect(screen.getByText("נשמר 7 פעמים")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("card-heart"));
-    expect(await screen.findByText("8 שמרו")).toBeInTheDocument();
+    expect(await screen.findByText("נשמר 8 פעמים")).toBeInTheDocument();
     view.rerender(at(8));
-    expect(screen.getByText("8 שמרו")).toBeInTheDocument();
+    expect(screen.getByText("נשמר 8 פעמים")).toBeInTheDocument();
     view.rerender(at(7));
-    expect(screen.getByText("7 שמרו")).toBeInTheDocument();
+    expect(screen.getByText("נשמר 7 פעמים")).toBeInTheDocument();
   });
 });
 
@@ -1447,8 +1482,7 @@ describe("Hebrew mobile producer-card edge cases", () => {
     const title = screen.getByRole("heading", { name });
     expect(title).toHaveAttribute("dir", "auto");
     expect(title).toHaveClass("line-clamp-2", "[overflow-wrap:anywhere]");
-    expect(screen.getByRole("img", { name: `${name}: תמונה חסרה` })).toBeInTheDocument();
-    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[4/3]");
+    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[25/27]", "sm:aspect-square");
     expect(screen.queryByTestId("card-rating")).not.toBeInTheDocument();
     expect(screen.queryByTestId("card-review-count")).not.toBeInTheDocument();
   });

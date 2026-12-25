@@ -1,7 +1,7 @@
 """
 Module:   pricing
-Purpose:  The server's copy of the price list (ADR-042) and the two fee
-          calculations the billing ledger needs. Money is in agorot, as ints.
+Purpose:  The server's copy of the price list (ADR-042) and the fee
+          calculations billing needs. Money is in agorot, as ints.
 Touches:  nothing — pure data and pure functions; reads the Israel clock to
           pick the list in force today.
 Does NOT: charge anyone (nothing is billed in the launch phase), own the
@@ -17,6 +17,7 @@ History:  MEH-3179 (creation, 2026-11-14) · MEH-3180 (the list in force is
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -39,8 +40,10 @@ class PriceList:
     # A subscriber pays the subscription and these reduced rates (no monthly cap).
     subscriber_booking_percent: float
     subscriber_bag_fee_agorot: int
-    # A month is billed only when its PAID bookings reached this amount.
+    # The first PAID bookings of a month, up to this amount, carry no commission.
     threshold_paid_bookings_agorot: int
+    # A month's charge below this is not collected; it joins the next month's.
+    min_charge_agorot: int
     notice_days: int
     # MEH-3197: months a launch-period joiner pays the subscriber's rates
     # without a subscription; days to report a wrong count; notice of a change.
@@ -49,13 +52,17 @@ class PriceList:
     price_change_notice_days: int
     # Days without commission for a business that joins after charging started.
     trial_days: int
+    # The day the site first showed this list, when it is not `effective_from`.
+    # The price page prints it («המחירון נכון ל-…»); no sum is computed from it.
+    published_on: str | None = None
 
 
 # CHANGING A PRICE (docs/PRICING.md «איך משנים מחיר»). DO NOT edit a version a
 # business may already have agreed to: add the next version with its own
-# `effective_from`, at least price_change_notice_days ahead (terms §11
-# «change»). Nothing else moves: price_list_on() starts using it on that day (the
-# site too, lib/pricing.js), and a booking counted before keeps its old rate.
+# `effective_from`, at least price_change_notice_days ahead (business terms §4
+# «change»). From that day price_list_on() and the site (lib/pricing.js) use it.
+# A business that already pays moves to it only after its own email
+# (PRICE_CHANGES_TO_ANNOUNCE), and a booking counted before keeps its old rate.
 PRICE_LISTS: Final[dict[int, PriceList]] = {
     1: PriceList(
         version=1,
@@ -67,6 +74,7 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
         subscriber_booking_percent=2,
         subscriber_bag_fee_agorot=1 * AGOROT_PER_SHEKEL,
         threshold_paid_bookings_agorot=1000 * AGOROT_PER_SHEKEL,
+        min_charge_agorot=20 * AGOROT_PER_SHEKEL,
         notice_days=60,
         launch_joiner_months=12,
         dispute_days=14,
@@ -74,27 +82,43 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
         trial_days=90,
     ),
     # Sapir 23/12/2026: a subscriber pays 3%, not 2%, every business alike.
-    # §11 «change» asks for price_change_notice_days of written notice. Nobody
-    # is charged yet, and the notice before billing starts (notice_days, §11
+    # business terms §4 «change» asks for price_change_notice_days of written notice. Nobody
+    # is charged yet, and the notice before billing starts (notice_days, §4
     # «launch») names the prices of the list charged, so 3% is told in writing
-    # before anyone pays it. A change after billing starts has no such notice.
+    # before anyone pays it. It needs no line in PRICE_CHANGES_TO_ANNOUNCE.
+    # Sapir 25/12/2026, before this list was released: the first 500 shekels of a
+    # month carry no commission, not 1,000, and the site shows this list from the
+    # release on, not from 1/1/2027. A list starts on the 1st of a month, so it
+    # counts from 1/12 (nothing was charged in December), and `published_on` is the
+    # day of the release that shows it. Release on another day: change it here and
+    # run scripts/shared_constants.py (docs/RELEASE_CHECKLIST.md).
     2: PriceList(
         version=2,
-        effective_from="2027-01-01",
+        effective_from="2026-12-01",
         subscription_monthly_agorot=49 * AGOROT_PER_SHEKEL,
         subscription_yearly_agorot=490 * AGOROT_PER_SHEKEL,
         paid_booking_percent=5,
         rescue_bag_fee_agorot=2 * AGOROT_PER_SHEKEL,
         subscriber_booking_percent=3,
         subscriber_bag_fee_agorot=1 * AGOROT_PER_SHEKEL,
-        threshold_paid_bookings_agorot=1000 * AGOROT_PER_SHEKEL,
+        threshold_paid_bookings_agorot=500 * AGOROT_PER_SHEKEL,
+        min_charge_agorot=20 * AGOROT_PER_SHEKEL,
         notice_days=60,
         launch_joiner_months=12,
         dispute_days=14,
         price_change_notice_days=60,
         trial_days=90,
+        published_on="2026-12-28",
     ),
 }
+
+# The versions whose written notice of a change (business terms §4 «change») may go out.
+# The daily run emails every business that pays, or is about to, so a version
+# is added here only after Sapir approved the numbers and read the email. Until
+# a business was told, it stays on the prices it was told (price_list_told).
+# A list that raises a price is never sent, so nobody ever pays it: before the
+# first rise, build the approval that §4 «change» asks for.
+PRICE_CHANGES_TO_ANNOUNCE: tuple[int, ...] = ()
 
 # THE SWITCH (MEH-3180). "launch" = nothing is billed and every paid tool is
 # open to every business, whatever its billing state. "billing" = a business
@@ -106,14 +130,36 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
 BILLING_PHASE: str = "launch"
 BILLING_PHASES: Final = ("launch", "billing")
 
-# MEH-3180 stage 3: may the written notice of terms §11 go out? It has to be
+# MEH-3180 stage 3: may the written notice of business terms §4 go out? It has to be
 # sent notice_days BEFORE the phase moves, so it has its own switch, and like
 # BILLING_PHASE it is a constant: opening it is Sapir's decision and a reviewed
-# change. False = the admin's button answers 409 and no email leaves.
+# change. False = the admin's button answers 409 and no email leaves. It stays
+# False while NOTICE_BLOCKERS, below, lists anything.
 BILLING_NOTICES_OPEN: bool = False
 
+# MEH-3180: does «סיכום החודש» tell a business how many orders it accepted and
+# then cancelled? Opens together with the charging (Sapir, 24/12/2026).
+CANCELLATIONS_SHOWN: bool = False
+
+# The wording a business ticks to get its receipts by email
+# (dashboard.producer.billing.receipts.consent in frontend/messages). Kept on
+# each consent (billing_receipt_details). Change it with the sentence, never
+# alone: frontend/__tests__/ReceiptConsentVersion.test.js holds the two together.
+RECEIPT_CONSENT_VERSION: Final = "2026-12-24"
+
+# A confirmed order the business never marked is counted two days after a
+# reminder (services/billing_unmarked_orders.py; Sapir, 24/12/2026). The price
+# page and business terms §4 say so only while this is True. False while
+# SWITCH_ON_BLOCKERS lists the reminder text.
+UNMARKED_ORDERS_COUNT: bool = False
+
+# May the customer say what happened with an order, and is she emailed when it
+# is marked «לא הגיע» (services/product_order_buyer_answer.py; Sapir,
+# 24/12/2026)? False = the page asks nothing, the route is 404, no email.
+BUYER_REPORTS_OPEN: bool = False
+
 # The first day after the launch period (Israel date). None = it still runs, so
-# every business is a launch joiner (§11 «early»). Set once, with the date the
+# every business is a launch joiner (business terms §4 «early»). Set once, with the date the
 # price page publishes price_change_notice_days ahead.
 LAUNCH_OVER_FROM: date | None = None
 
@@ -132,43 +178,58 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # person, and an accountant has to confirm that arrangement first
     # (23/12/2026). Remove this line only once both hold.
     "operator-name-matches-dealer-and-provider",
+    # The reminder about surprise bags and group buys the business never marked
+    # (build_unmarked_email in services/billing_unmarked_orders.py) is a draft.
+    # Remove this line only once Sapir approved its text.
+    "owner-approves-the-unmarked-bags-and-groups-email",
     # A past paid event / experience can be given a future date and then
     # deleted; billing_ledger.void_item_registrations sees an upcoming item and
     # voids sign-ups that did take place. The ledger row does not hold the
     # item's date at sign-up, so the fix needs a column (billing stage).
     "void-after-redate",
-    # MEH-3413: promises in terms §11 (frontend/messages/he.json
-    # «terms.sections.pricing») that no code keeps yet. Each one is a promise
+    # MEH-3413: promises in business terms §4 (frontend/messages/he.json
+    # «terms_business.sections.pricing») that no code keeps yet. Each one is a promise
     # the switch would break the day it moves; remove a line only in the
     # change that builds it. Classified in tests/test_meh3413_terms11_enforcement.py.
-    # §11 «dispute»: a monthly summary before the charge, and dispute_days to
-    # report a booking that did not happen. No email, no «disputed» status.
-    "terms11-monthly-summary-and-dispute",
-    # §11 «early»: a launch-period joiner pays the subscriber's rates for
-    # launch_joiner_months. services/billing_statement.py computes it; nothing
-    # stores who gets it or charges by it yet. Also promised: notice_days of
-    # notice before those months end. The last month is known only once it was
-    # charged, so the reduced rate has to go on until that notice has run out.
-    "terms11-launch-joiner-reduced-rate",
-    # §11 «trial»: trial_days without commission for a later joiner. Computed
+    # A booking cancelled after its month was closed (services/billing_month.py)
+    # leaves the ledger and not the charge: the money has to go back, and there
+    # is no refund yet. Example: a sign-up in March for a workshop in May.
+    "refund-of-a-booking-cancelled-after-the-close",
+    # §4 «small»: a charge under min_charge_agorot waits for the next month's.
+    # billing_statement.charge_due() computes it; no charge exists to use it.
+    "terms11-small-charge-joins-the-next",
+    # §4 «refunded»: a refund the business reported within dispute_days comes
+    # off the booking's amount. No way to report one exists yet.
+    "terms11-refund-lowers-the-commission",
+    # §4 «trial»: trial_days without commission for a later joiner. Computed
     # in services/billing_statement.py; nothing charges by it yet.
     "terms11-trial-days",
-    # §11 «cancel»: cancel any time; a yearly plan refunds the remaining full
+    # business terms §4 «cancel»: cancel any time; a yearly plan refunds the remaining full
     # months. services/billing_statement.py computes both; no subscription
     # flow exists.
     "terms11-cancel-and-refund",
-    # §11 «unpaid»: a reminder before the paid tools close. No reminder exists.
+    # A yearly plan whose year is over: nothing renews or closes its track, so
+    # the month after it would be charged at the rate without a subscription,
+    # which the business never approved (services/billing_statement.py).
+    "yearly-plan-ends-or-renews",
+    # §4 «launch»: nobody is charged without the notice. /admin/billing lists
+    # only the businesses with bookings this month, so the others have no
+    # button for it.
+    "terms11-notice-reaches-every-business",
+    # §4 «receipts»: a receipt after every payment, by email with consent and
+    # by post without it. The details and the consent are kept
+    # (services/billing_receipt_details.py); nothing issues a receipt yet. A
+    # receipt that leaves by email is signed electronically, so it comes from
+    # the receipts provider once one is chosen.
+    "terms11-receipt-after-every-payment",
+    # §4 «unpaid»: a reminder before the paid tools close. No reminder exists.
     "terms11-unpaid-reminder",
-    # §11 «change»: a new price list takes effect price_change_notice_days
-    # after written notice to the businesses. Editing version 1 is blocked by
-    # tests/test_meh3413_terms11_enforcement.py; sending the notice is not built,
-    # and neither is showing the coming list on the price page, which §11 also
-    # promises: the page shows only the list in force.
-    "terms11-price-change-notice",
-    # §11 «change»: a yearly subscriber keeps the price it bought until renewal.
-    # No subscription records its purchase price.
-    "terms11-yearly-price-kept",
-    # §11 «early»: the end of the launch period is published on the price page
+    # A business that did not approve takes no new paid order: every place that
+    # receives one refuses (capabilities.orders_stopped), and the shop list and
+    # the order menu hide the button. The pages of its paid events, workshops,
+    # group buys and surprise bags still show the form until it is pressed.
+    "customer-pages-hide-stopped-orders",
+    # §4 «early»: the end of the launch period is published on the price page
     # price_change_notice_days ahead. Nothing publishes or checks that date.
     "terms11-launch-end-published",
     # Who is a launch joiner is read from producers.created_at, and merging an
@@ -176,6 +237,26 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # (services/draft_merge_policy.py DRAFT_KEEPS). After the launch ends that
     # would give or take the reduced rate by the wrong date.
     "launch-joiner-date-after-draft-merge",
+    # /privacy says the receipt details are kept seven years from the end of
+    # the tax year (billing_receipts in frontend/messages). Nothing deletes a
+    # row after that; the only delete is of a business never asked to pay
+    # (services/billing_receipt_details.py forget_unused).
+    "receipt-details-deleted-after-seven-years",
+    # MEH-4843: business terms §4 «unpaid» names the surprise bag among what
+    # closes only since TERMS_VERSION 2026-12v10. A business that
+    # accepted an earlier version was never told: the written notice before
+    # billing has to say it, or the business accepts the current terms first.
+    "terms-bag-closing-not-accepted",
+)
+
+# What the first written notice still lacks. It leaves notice_days BEFORE the
+# phase moves, so SWITCH_ON_BLOCKERS does not hold it back; a test keeps
+# BILLING_NOTICES_OPEN False while this is not empty.
+NOTICE_BLOCKERS: Final[tuple[str, ...]] = (
+    # The words about approving the payment terms (services/billing_notice.py,
+    # dashboard.producer.billing) were written on 24/12/2026 without Sapir
+    # reading them. They are read before the first business gets them.
+    "owner-reads-the-notice-emails-and-the-billing-page",
 )
 
 
@@ -224,11 +305,39 @@ def price_list_on(day: date) -> PriceList:
     return in_force[-1] if in_force else ordered[0]
 
 
+def price_list_told(told: Sequence[tuple[int, date]], day: date) -> PriceList:
+    """The list one business pays by on `day`. `told` holds a (version, first
+    day it applies) pair for every written notice the business got: a list it
+    was not told about does not apply to it (§4 «change»). Before the first of
+    those days nothing is charged, and the published list is shown."""
+    versions = [version for version, first in told if first <= day]
+    return PRICE_LISTS[max(versions)] if versions else price_list_on(day)
+
+
+def raises_a_price(old: PriceList, new: PriceList) -> bool:
+    """Would any business pay more on `new`? §4 «change»: a rise applies only
+    to a business that approved it, and nothing asks for that approval yet."""
+    return (
+        new.threshold_paid_bookings_agorot < old.threshold_paid_bookings_agorot
+        or any(
+            getattr(new, price) > getattr(old, price)
+            for price in (
+                "subscription_monthly_agorot",
+                "subscription_yearly_agorot",
+                "paid_booking_percent",
+                "subscriber_booking_percent",
+                "rescue_bag_fee_agorot",
+                "subscriber_bag_fee_agorot",
+            )
+        )
+    )
+
+
 def current_price_list() -> PriceList:
     return price_list_on(israel_today())
 
 
-def _percent_of(base_agorot: int, percent: float) -> int:
+def percent_of(base_agorot: int, percent: float) -> int:
     """`percent` of an amount, rounded half up to a whole agora. Decimal, so
     a fractional percent (4.5) never picks up a binary rounding error."""
     exact = Decimal(base_agorot) * Decimal(str(percent)) / 100
@@ -240,7 +349,7 @@ def booking_fee_agorot(base_agorot: int, price_list: PriceList | None = None) ->
     pl = price_list or current_price_list()
     if base_agorot <= 0:
         return 0
-    return _percent_of(base_agorot, pl.paid_booking_percent)
+    return percent_of(base_agorot, pl.paid_booking_percent)
 
 
 def rescue_bag_fee_agorot(quantity: int, price_list: PriceList | None = None) -> int:
@@ -256,7 +365,7 @@ def subscriber_booking_fee_agorot(
     pl = price_list or current_price_list()
     if base_agorot <= 0:
         return 0
-    return _percent_of(base_agorot, pl.subscriber_booking_percent)
+    return percent_of(base_agorot, pl.subscriber_booking_percent)
 
 
 def subscriber_bag_fee_agorot(
@@ -275,3 +384,30 @@ def subscriber_fee_agorot(
     if kind == "rescue_bag":
         return subscriber_bag_fee_agorot(quantity, price_list)
     return subscriber_booking_fee_agorot(base_agorot, price_list)
+
+
+def fees_above_threshold(
+    rows: Sequence[tuple[str, int, int, int]], threshold_agorot: int
+) -> list[int]:
+    """What each booking of a month pays, given (kind, quantity, amount, fee) in
+    the order they were counted: the first `threshold_agorot` of the month carry
+    no commission and only what is above them does (Sapir, 25/12/2026).
+
+    The booking that crosses the line pays on its part above it, half up to an
+    agora. A bag's fee is fixed, so it is never split: a bag pays only if what
+    was counted before it had already reached the threshold."""
+    due, running = [], 0
+    for kind, quantity, amount, fee in rows:
+        if kind == "rescue_bag":
+            bags = max(quantity, 1)
+            paying = sum(
+                running + amount * n // bags >= threshold_agorot for n in range(bags)
+            )
+            due.append(fee * paying // bags)
+        elif amount > 0:
+            above = min(max(running + amount - threshold_agorot, 0), amount)
+            due.append((fee * above * 2 + amount) // (amount * 2))
+        else:
+            due.append(0)
+        running += amount
+    return due

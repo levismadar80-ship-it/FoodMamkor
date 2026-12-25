@@ -73,7 +73,7 @@ The **tagline** has no rendered surface on the site since MEH-3200 (12/12/2026, 
 
 - Primary green `#2e6853` · cream background `#F5F0E8` (warm cream — NEVER pure white) · text `#1C1A17`
 - Seed layer (MEH-2833, 08/11): the logo's five seed colours appear only as decoration in the seed shape — never text/buttons/links/status; green stays the only action colour. Rules: `docs/DESIGN.md` → *Seed layer*
-- Dark mode (Sapir 06/12/2026, MEH-4348): warm brown-black page `#1A1815`, never pure black; cream text; the primary button stays the brand green, one step lighter (`#367A61`). Light stays the default; dark is the visitor's choice (light / dark / automatic, Sapir 06/12, MEH-4353). Palette and rules: `docs/DESIGN.md` → *Dark mode palette*
+- Dark mode (Sapir 06/12/2026, MEH-4348): warm brown-black page `#1A1815`, never pure black; cream text; the primary button stays the brand green, one step lighter (`#337259`). Light stays the default; dark is the visitor's choice (light / dark / automatic, Sapir 06/12, MEH-4353). Palette and rules: `docs/DESIGN.md` → *Dark mode palette*
 - Rubik for every text role since 15/12/2026 (Sapir, MEH-3080), headlines at 700; before that Frank Ruhl Libre 900 for Hebrew headlines · DM Sans for body. Details: `docs/DESIGN.md` → typography
 - No pure white `#ffffff` anywhere
 - No gradient orbs, blurred backgrounds, glassmorphism (signals "app", opposite of "magazine")

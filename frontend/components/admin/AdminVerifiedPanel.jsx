@@ -7,6 +7,7 @@ import { SealCheck } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -112,7 +113,7 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
           {busy && !confirming ? t("saving") : on ? t("regrant") : t("grant")}
         </Button>
         {on && !confirming && (
-          <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(true)} disabled={busy} data-testid="verified-revoke">
+          <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(true)} busy={busy} data-testid="verified-revoke">
             {t("revoke")}
           </Button>
         )}
@@ -121,14 +122,14 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
       {confirming && (
         <div className="mt-4" data-testid="verified-confirm">
           <p className="text-sm mb-2">{t("confirm_revoke")}</p>
-          <div className="flex gap-2">
-            <Button type="button" variant="danger" size="sm" onClick={revoke} disabled={busy} data-testid="verified-revoke-yes">
+          <ActionRow>
+            <Button type="button" variant="danger" size="sm" onClick={revoke} busy={busy} data-testid="verified-revoke-yes">
               {t("confirm_yes")}
             </Button>
             <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(false)} disabled={busy}>
               {t("confirm_no")}
             </Button>
-          </div>
+          </ActionRow>
         </div>
       )}
 

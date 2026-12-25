@@ -40,8 +40,9 @@ def _send(db, monkeypatch, kind, *, items=True, **over):
 
 
 def _facts(body):
-    """The lines between the opening sentence and the order link."""
-    return body.split("\nפרטי ההזמנה: ")[0].split("\n")[1:]
+    """The lines between the opening sentence and the order link, or the
+    «cancel until» line that stands before that link."""
+    return re.split("\n(?:אפשר לבטל עד |לפרטי ההזמנה: )", body)[0].split("\n")[1:]
 
 
 def _labels(body):
@@ -101,5 +102,5 @@ def test_the_facts_are_one_card_with_the_sum_as_its_total(db, monkeypatch, kind,
     card = html.split("background:#faf7f2")[1].split("</table>\n")[0]
     for label in ("תאריך", "שעה", "אופן קבלה", "לתשלום"):
         assert f">{label}</td>" in card, label
-    assert re.search(r"font-weight:bold;[^>]*>[\d.,]+ ₪</td>", card)
+    assert re.search(r"font-weight:bold;[^>]*>[\d.,]+\u00a0₪</td>", card)
     assert "\n\n\n" not in body and ": \n" not in body

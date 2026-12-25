@@ -3,28 +3,43 @@
 
 /**
  * Module:   producer/dashboard/edit/cards/ImagesCard
- * Purpose:  Owner-facing gallery images editor (upload, remove, the gallery cap of GALLERY_MAX).
+ * Purpose:  Owner-facing gallery images editor (upload, remove, the gallery cap of GALLERY_MAX,
+ *           and which photo is the main one).
  * Does NOT: enforce the image cap: the schema's MAX_GALLERY_IMAGES on save does.
  * Related:  ../cards.jsx (re-exports this, so existing imports keep working);
  *           ../page.js (renders the cards).
  * History:  MEH-3152 — moved VERBATIM out of edit/cards.jsx (2,618 lines) into
  *           its own file; the per-change history is in the comments below.
+ *           MEH-4818 — choose the main (first) photo; a suggestion above the grid.
+ *           MEH-4827 — reorder the gallery (GalleryOrder.jsx); the event
+ *           `main_photo_changed`.
+ *           MEH-4826 — what to photograph, by business type (PhotoIdeas.jsx).
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Warning, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import { sendImage } from "@/lib/image-upload";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
+import Pressable from "@/components/ui/Pressable";
 import { Link } from "@/i18n/navigation";
 import { PHOTO_GUIDE_PATH } from "@/lib/owner-guides";
 import { GALLERY_MAX } from "@/lib/business-text-limits";
 import { useSeen } from "@/lib/use-seen";
+import { checkPhotos } from "@/lib/photo-coach-browser";
+import PhotoCoachDialog from "@/components/dashboard/PhotoCoachDialog";
+import GalleryOrder from "@/components/dashboard/GalleryOrder";
+import PhotoIdeas from "@/components/dashboard/PhotoIdeas";
+import CoverSuggestion, { MainPhotoMark } from "@/components/dashboard/CoverSuggestion";
+import { showToast, dismissToast } from "@/lib/toast";
+import { UNDO_MS } from "@/lib/use-undo-delete";
+import { trackEvent } from "@/lib/analytics";
 
 // ============================================================
 // Edit-tab chunk B: producer-facing gallery images editor.
@@ -47,6 +62,115 @@ import { useSeen } from "@/lib/use-seen";
 // string literals, whatever container holds them.
 const LAST_PHOTO_GUARDED_STATUSES = new Set(["approved", "inactive"]);
 
+// MEH-4818: the «התמונה הראשית הוחלפה» toast, closed by any later change.
+const MOVED_TOAST = "cover-moved";
+
+// MEH-4827: with two photos «הפיכה לתמונה ראשית» is the whole job.
+const REORDER_FROM = 3;
+
+/**
+ * MEH-4827: how often the main photo changes, and by which way. No business id.
+ * @typedef {{ how: "suggestion" | "tap" | "reorder" | "undo" | "save", before: string[] }} PhotoMove
+ * @param {PhotoMove | null} move null when the save was not about the order
+ * @param {string[]} after
+ */
+function reportMainPhoto(move, after) {
+  if (!move?.before.length || move.before[0] === after[0]) return;
+  const { how, before } = move;
+  trackEvent("main_photo_changed", { how, from_index: before.indexOf(after[0]), photo_count: after.length });
+}
+
+/** @param {string[]} one @param {string[]} two */
+const sameOrder = (one, two) => one.length === two.length && one.every((url, i) => url === two[i]);
+
+/** @param {string[]} one @param {string[]} two */
+const samePhotos = (one, two) => [...one].sort().join("\n") === [...two].sort().join("\n");
+
+/**
+ * MEH-4827: «סידור התמונות», open or closed. Every move already sits in
+ * `images`, so leaving the page warns like any unsaved change. «סיום» saves
+ * only a new order of the photos that are stored; with an unsaved removal in
+ * the list it just closes, and «שמירת תמונות» stays the one place that
+ * deletes a photo. «ביטול» puts back the order the list opened with.
+ *
+ * @param {{ stored: string[], images: string[], dirty: boolean, setImages: (list: string[]) => void, saveImages: (list: string[], move: PhotoMove) => Promise<boolean> }} card
+ */
+function useGalleryOrder({ stored, images, dirty, setImages, saveImages }) {
+  const [opened, setOpened] = useState(/** @type {string[] | null} */ (null));
+  const entryRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const close = () => {
+    setOpened(null);
+    requestAnimationFrame(() => entryRef.current?.focus());
+  };
+  const finish = async () => {
+    if (dirty && samePhotos(stored, images)) {
+      if (!(await saveImages(images, { how: "reorder", before: stored }))) return;
+    }
+    close();
+  };
+  const cancel = () => {
+    setImages(opened ?? images);
+    close();
+  };
+  return { ordering: opened !== null, start: () => setOpened(images), finish, cancel, entryRef };
+}
+
+/** @param {{ count: number, buttonRef: import("react").Ref<HTMLButtonElement>, disabled: boolean, onOpen: () => void }} props */
+function OrderEntry({ count, buttonRef, disabled, onOpen }) {
+  const t = useTranslations("dashboard.producer.images.reorder");
+  if (count < REORDER_FROM) return null;
+  return (
+    <Pressable
+      ref={buttonRef}
+      tapArea
+      disabled={disabled}
+      onClick={onOpen}
+      className="mt-4 block text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring"
+    >
+      {t("open_cta")}
+    </Pressable>
+  );
+}
+
+/** @param {{ saved?: boolean, error: string | null }} props */
+function SaveStatus({ saved = false, error }) {
+  const t = useTranslations("dashboard.producer.images");
+  // MEH-1099: text-error (ADR-026) — the drag-drop path made this error
+  // display newly reachable; sibling text-red-600 sites in the other
+  // cards stay for the MEH-1086 follow-up sweep.
+  if (error) {
+    return (
+      <InlineMessage size="xs" className="mt-3 flex items-center gap-1.5">
+        <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
+        {error}
+      </InlineMessage>
+    );
+  }
+  return saved ? (
+    <InlineMessage tone="success" size="xs" className="mt-3" data-testid="images-saved">
+      {t("saved")}
+    </InlineMessage>
+  ) : null;
+}
+
+/** @param {{ atCap: boolean, checking: boolean, uploading: boolean, dragOver: boolean }} zone */
+function zoneKey({ atCap, checking, uploading, dragOver }) {
+  if (atCap) return "zone_full";
+  if (checking) return "coach.checking";
+  if (uploading) return "uploading";
+  return dragOver ? "drop_here" : "add_cta";
+}
+
+/** @param {{ show: boolean }} props */
+function LastPhotoNote({ show }) {
+  const t = useTranslations("dashboard.producer.images");
+  return show ? (
+    <InlineMessage size="xs" className="mt-2 leading-snug" data-testid="images-last-photo-note">
+      {t("last_photo")}
+    </InlineMessage>
+  ) : null;
+}
+
 // Exported for isolation tests (EditTabImagesCard.test.jsx) — see CategoriesCard.
 export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.images");
@@ -58,6 +182,9 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   const [saved, setSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
   const [dragOver, setDragOver] = useState(false);
+  // MEH-4817: the picked photos, while she compares before and after.
+  const [checking, setChecking] = useState(false);
+  const [review, setReview] = useState(/** @type {import("@/lib/photo-coach-browser").CheckedPhoto[] | null} */ (null));
   // MEH-2911: whether the last-photo removal was refused. A boolean, not
   // an index: the note renders once, immediately after the thumbnail grid,
   // so it can only ever belong to the single remaining thumbnail — an index
@@ -88,10 +215,10 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   // server's 422 stays as the safety net.
   const atCap = images.length >= GALLERY_MAX;
 
-  // Dirty when the list differs from the seeded set (order-sensitive: a reorder
-  // would count as dirty, but this editor has no reorder — add/remove only).
-  const dirty =
-    seed.length !== images.length || seed.some((url, i) => url !== images[i]);
+  // Dirty when the list differs from the seeded set (order-sensitive). A new
+  // main photo (MEH-4818) on a clean card saves at once; on a dirty card it
+  // waits for «שמירה» with the rest.
+  const dirty = !sameOrder(seed, images);
   // MEH-1100: lift to the page-level unsaved-changes aggregate.
   useEffect(() => {
     reportDirty("images", dirty);
@@ -106,16 +233,30 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
     // reaches Cloudinary just to be refused on save.
     const files = picked.slice(0, Math.max(0, GALLERY_MAX - images.length));
     if (!files.length) return;
+    dismissToast(MOVED_TOAST); // MEH-4818: its «ביטול» would drop this upload
     setSaved(false);
     setErrorMsg(null);
+    setUploading(true);
+    // MEH-4817: a photo with something to fix or say opens the before/after
+    // window; when no photo has, they go up as before, with no extra step.
+    setChecking(true);
+    const checked = await checkPhotos(files);
+    setChecking(false);
+    if (checked.some((p) => p.issues.length)) {
+      setUploading(false);
+      setReview(checked);
+      return;
+    }
+    await sendFiles(files);
+  };
+
+  const sendFiles = async (/** @type {File[]} */ files) => {
+    setReview(null);
     setUploading(true);
     try {
       const uploaded = [];
       for (const file of files) {
-        const fd = new FormData();
-        fd.append("file", file);
-        const r = await api.post("/upload/image", fd);
-        uploaded.push(r.data.url);
+        uploaded.push(await sendImage(file));
       }
       const next = [...images, ...uploaded];
       // MEH-2911: the note told her to add a photo first; she has.
@@ -184,18 +325,24 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
     setSaved(false);
     setErrorMsg(null);
     setLastPhotoBlocked(false);
+    dismissToast(MOVED_TOAST); // MEH-4818: its «ביטול» would restore this photo
     setImages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSave = async () => {
+  // MEH-4818: `list` is what to store. handleSave passes the card's state;
+  // makeMain passes the new order at once, as setImages has not landed yet.
+  // Resolves true when the server took it.
+  const saveImages = async (list, /** @type {PhotoMove | null} */ move = null) => {
     setSaving(true);
     setSaved(false);
     setErrorMsg(null);
     try {
-      const payload = { images };
+      const payload = { images: list };
       seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
-      onSave({ images });
+      onSave({ images: list });
+      reportMainPhoto(move, list);
       setSaved(true); // MEH-2926: shown under the grid until the next change
+      return true;
     } catch (err) {
       const raw = err?.response?.data?.detail;
       // MEH-2911: reachable when the business was approved in another tab
@@ -215,13 +362,73 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
       } else {
         setErrorMsg(detailToMessage(raw) || t("save_error"));
       }
+      return false;
     } finally {
       setSaving(false);
     }
   };
+  const handleSave = () => {
+    dismissToast(MOVED_TOAST);
+    return saveImages(images, { how: "save", before: seed });
+  };
+
+  // MEH-4818: the first photo is the card photo and opens the gallery. On a
+  // clean card, moving one there saves at once (no second «שמירה» for one
+  // tap) and the toast offers the old order back, the way Google Photos and
+  // Airbnb do. On a card with an unsaved removal it only reorders: saving
+  // now would also save the removal, and the server deletes a removed photo
+  // for good (review of PR #7784). The toast closes on any other change, so
+  // its «ביטול» never writes back a list that is no longer the one on screen.
+  const busy = saving || uploading;
+  const gridRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const makeMain = async (index, /** @type {"tap" | "suggestion"} */ how = "tap") => {
+    if (index <= 0 || index >= images.length || busy) return;
+    const before = images;
+    const next = [images[index], ...images.filter((_, i) => i !== index)];
+    setImages(next);
+    gridRef.current?.focus();
+    if (dirty) return;
+    if (!(await saveImages(next, { how, before }))) {
+      setImages(before);
+      return;
+    }
+    showToast.success(t("cover.moved"), {
+      id: MOVED_TOAST,
+      duration: UNDO_MS,
+      action: {
+        label: t("cover.undo"),
+        onClick: () => {
+          setImages(before);
+          saveImages(before, { how: "undo", before: next });
+        },
+      },
+    });
+  };
+
+  const { ordering, start, finish, cancel, entryRef } = useGalleryOrder({ stored: seed, images, dirty, setImages, saveImages });
+  const openOrder = () => {
+    dismissToast(MOVED_TOAST);
+    setSaved(false);
+    setErrorMsg(null);
+    start();
+  };
+  const cancelOrder = () => {
+    setErrorMsg(null);
+    cancel();
+  };
+
+  if (ordering) {
+    return (
+      <div>
+        <GalleryOrder images={images} onChange={setImages} onDone={finish} onCancel={cancelOrder} busy={busy} />
+        <SaveStatus error={errorMsg} />
+      </div>
+    );
+  }
 
   return (
     <div>
+      {review && <PhotoCoachDialog photos={review} onUpload={sendFiles} onClose={() => setReview(null)} />}
       {/* MEH-1116: card chrome + heading moved to the EditAccordionCard header. */}
       <p className="text-xs text-fg-muted mb-4">{t("subtitle")}</p>
       {/* MEH-1306: back-link to the public gallery section. */}
@@ -265,29 +472,12 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
           disabled={uploading || atCap}
           onChange={handleUpload}
         />
-        {atCap
-          ? t("zone_full")
-          : uploading
-            ? t("uploading")
-            : dragOver
-              ? t("drop_here")
-              : t("add_cta")}
+        {t(zoneKey({ atCap, checking, uploading, dragOver }))}
       </label>
 
-      {/* MEH-1099: photography tips — wording from Brand Hub 05-photography-style
-          (imagery SoT, MEH-788) + the approved product-photography guide.
-          DO NOT reword here — brand-book-precedes-code. */}
-      <ul className="mt-3 space-y-1 text-xs text-fg-muted">
-        {["light", "real", "no_stock"].map((k) => (
-          <li key={k} className="flex items-start gap-1.5">
-            <span
-              aria-hidden="true"
-              className="mt-[5px] w-1 h-1 rounded-full bg-primary shrink-0"
-            />
-            {t(`tips.${k}`)}
-          </li>
-        ))}
-      </ul>
+      {/* MEH-4826: ideas by business type below five photos, the photography
+          tips (MEH-1099) from there on. */}
+      <PhotoIdeas profile={profile} count={images.length} />
       {/* 29/11/2026: the tips end in the full guide — the tip at the point of
           upload, the guide one tap away (Wolt / DoorDash / Airbnb pattern;
           Sapir chose this placement). Refs MEH-3429. */}
@@ -299,8 +489,15 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
         {t("guide_link")}
       </Link>
 
+      <OrderEntry count={images.length} buttonRef={entryRef} disabled={busy} onOpen={openOrder} />
+
       {images.length > 0 && (
-        <div className="grid grid-cols-3 md:grid-cols-5 gap-3 mt-4">
+        <div
+          ref={gridRef}
+          tabIndex={-1}
+          aria-label={t("heading")}
+          className="grid grid-cols-3 md:grid-cols-5 gap-3 mt-4 focus:outline-none"
+        >
           {images.map((url, i) => (
             <div key={`${url}-${i}`} className="relative group">
               {/* raw img: producer/admin-submitted URLs reach this grid, and
@@ -322,11 +519,13 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
               />
               <IconButton
                 onClick={() => removeImage(i)}
+                busy={uploading}
                 className="absolute top-1 start-1 bg-error text-white rounded-full w-6 h-6 inline-flex items-center justify-center opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
                 label={`${t("remove_aria")} ${i + 1}`}
               >
                 <X size={14} weight="bold" aria-hidden="true" />
               </IconButton>
+              <MainPhotoMark index={i} onMove={makeMain} disabled={busy} />
             </div>
           ))}
         </div>
@@ -349,27 +548,14 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
 
           No positional classes: it sits in flow, so it mirrors with the
           document and needs no logical property (rtl.md). */}
-      {lastPhotoBlocked && (
-        <InlineMessage size="xs" className="mt-2 leading-snug" data-testid="images-last-photo-note">
-          {t("last_photo")}
-        </InlineMessage>
-      )}
+      <LastPhotoNote show={lastPhotoBlocked} />
 
-      {saved && !errorMsg && (
-        <InlineMessage tone="success" size="xs" className="mt-3" data-testid="images-saved">
-          {t("saved")}
-        </InlineMessage>
-      )}
+      {/* MEH-4818: under the grid, so its late arrival never moves a thumbnail
+          under a finger. Quiet while a save or an upload runs, and on a card
+          with unsaved changes. */}
+      <CoverSuggestion images={images} onMove={(index) => makeMain(index, "suggestion")} paused={busy || dirty} />
 
-      {errorMsg && (
-        // MEH-1099: text-error (ADR-026) — the drag-drop path made this error
-        // display newly reachable; sibling text-red-600 sites in the other
-        // cards stay for the MEH-1086 follow-up sweep.
-        <InlineMessage size="xs" className="mt-3 flex items-center gap-1.5">
-          <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {errorMsg}
-        </InlineMessage>
-      )}
+      <SaveStatus saved={saved} error={errorMsg} />
 
       <Button
         onClick={handleSave}

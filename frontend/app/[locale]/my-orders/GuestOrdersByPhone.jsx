@@ -27,6 +27,7 @@ import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/lib/auth-context";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache";
+import { focusWhenShown } from "@/lib/focus-when-shown";
 import { validateIsraeliPhone } from "@/lib/validators";
 import PhoneVerifyCard, { isUserOtpPending } from "@/components/PhoneVerifyCard";
 import Button from "@/components/ui/Button";
@@ -48,6 +49,7 @@ export default function GuestOrdersByPhone({ onVerified }) {
   const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [numberSaved, setNumberSaved] = useState(false);
 
   const missing = useMissingFields([
     { id: "my-orders-guest-phone", problem: !validateIsraeliPhone(phone) && tMissing("phone") },
@@ -67,6 +69,7 @@ export default function GuestOrdersByPhone({ onVerified }) {
     setFailed(false);
     try {
       await updateProfile({ phone: phone.trim() });
+      setNumberSaved(true);
     } catch {
       setFailed(true);
     } finally {
@@ -76,8 +79,8 @@ export default function GuestOrdersByPhone({ onVerified }) {
 
   return (
     <section className="mt-6 bg-surface border border-border rounded-lg p-4" data-testid="my-orders-guest-link">
-      <div className="flex items-center justify-between gap-4">
-        <p className="font-semibold text-text">{t("title")}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="min-w-24 flex-1 font-semibold text-text">{t("title")}</p>
         <Button
           variant={open ? "ghost" : "outlined"}
           size="sm"
@@ -93,7 +96,10 @@ export default function GuestOrdersByPhone({ onVerified }) {
       {open && (
         <div id={bodyId} className="mt-3">
           {user.phone ? (
-            <PhoneVerifyCard variant="user" bare description={t("verify_description")} onVerified={verified} />
+            // The number was just saved and its button is gone: the next step takes the focus, so it is read out.
+            <div ref={numberSaved ? focusWhenShown : undefined} tabIndex={-1} className="focus:outline-none">
+              <PhoneVerifyCard variant="user" bare description={t("verify_description")} onVerified={verified} />
+            </div>
           ) : (
             <div className="space-y-3">
               <p className="text-sm text-fg-muted">{t("add_phone_description")}</p>
@@ -112,7 +118,7 @@ export default function GuestOrdersByPhone({ onVerified }) {
                 data-testid="my-orders-guest-phone"
               />
               {failed && <InlineMessage>{t("save_error")}</InlineMessage>}
-              <Button size="sm" onClick={save} disabled={saving} data-testid="my-orders-guest-phone-save">
+              <Button size="sm" onClick={save} busy={saving} data-testid="my-orders-guest-phone-save">
                 {t("save")}
               </Button>
             </div>

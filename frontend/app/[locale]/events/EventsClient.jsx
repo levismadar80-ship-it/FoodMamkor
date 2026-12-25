@@ -83,6 +83,7 @@ const EXPERIENCE_CATEGORY_KEYS = withAll(EXPERIENCE_CATEGORIES);
 // MEH-2847: clearing an already-empty selection keeps the SAME array, so it
 // is not a state change and does not refetch — as setCategory("") on "" was.
 const clearCategories = (prev) => (prev.length ? [] : prev);
+const ELSEWHERE_ROWS = 3;
 
 // MEH-2980: which hub tab a pathname names — null for anything else (tests
 // render on "/"). Works with or without the /en prefix.
@@ -378,7 +379,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // MEH-3080 (Sapir 23/12): on a phone the chat launcher lay over a row's save
   // heart and its link, so it steps aside while rows (or their skeletons) are
   // on screen. A screen with nothing in it keeps the chat: help is useful there.
-  const feedHasRows = busy || !(loadError || isZero);
+  const elsewhereShown = filteredToZero && !searchQuery && Boolean(serverRows?.length);
+  const feedHasRows = busy || !(loadError || isZero) || elsewhereShown;
   // Sapir 23/12/2026: one or two rows leave most of the page blank, so places
   // to visit follow them. The whole tab only: a filter is a narrower question.
   const fewRows = !busy && !loadError && !filtersActive && view === "list" && rows.length > 0 && rows.length <= FEW_ROWS;
@@ -387,7 +389,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // With nothing picked, the last set for this tab stands in while a new city
   // loads (no flicker); with a category picked, only this city's set counts.
   const presentKnown =
-    present.tab === tab && (!categories.length || present.city === city);
+    present.tab === tab && (!categories.length || present.city === city); // guard-ok: is the answer on screen the one for the town now picked
   const shownChips = /** @type {typeof chips} */ (visibleCategoryChips({
     chips,
     vocabulary: new Set((isExp ? EXPERIENCE_CATEGORIES : EVENT_CATEGORIES).map((c) => c.key)),
@@ -580,7 +582,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           are plain route changes. The add link moves in as `action`. */}
       <HubShell
         active={isExp ? "experiences" : "events"}
-        eyebrow={isExp ? t("eyebrow_experiences") : t("eyebrow_events")}
         title={isExp ? t("h1_experiences") : t("title")}
         subtitle={isExp ? t("subtitle_experiences") : t("subtitle")}
         onSelect={switchTab}
@@ -637,7 +638,21 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         ) : filteredToZero && searchQuery ? (
           <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="events-search-empty" />
         ) : filteredToZero ? (
-          <NoResults t={t} onReset={resetFilters} />
+          <>
+            <NoResults t={t} onReset={resetFilters} />
+            {/* 24/12/2026: what is on elsewhere, so a town or category with
+                nothing is not the end of the page. */}
+            {serverRows?.length > 0 && (
+              <section data-testid="events-elsewhere">
+                <SectionHeading size="content" className="leading-none pb-1.5">
+                  {isExp ? t("more_experiences_heading") : t("more_events_heading")}
+                </SectionHeading>
+                {serverRows.slice(0, ELSEWHERE_ROWS).map((row) => (
+                  <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} />
+                ))}
+              </section>
+            )}
+          </>
         ) : datasetEmpty ? (
           <EmptyState tab={tab} t={t} businesses={initialBusinesses} />
         ) : view === "calendar" ? (

@@ -5,37 +5,42 @@
  *           (/join/rescue, /join/group-buys — MEH-4316), and the blocks the
  *           orders page (/join/orders, MEH-3981) shares with them: Step and
  *           Shot. One layout, so three explainer pages read the same way:
- *           what it is + three short answers → what the customer does →
- *           what you get → setup steps → (handover) → questions → CTAs.
+ *           the title beside the page a customer sees → three short answers →
+ *           the customer's screens in order → what you get → setup steps →
+ *           (handover) → questions → CTAs.
  * Touches:  nothing — server component, no fetch. Copy lives in one
  *           messages namespace per page (`<ns>.*`, keys named below).
  * Does NOT: state a price or a number of its own. The cost answer says only
  *           that the launch is free (Sapir 4/12: no «עמלה», no notice-days
  *           line on these pages), so it links to no price list.
  * Related:  app/[locale]/join/orders/page.js · lib/tool-guides.js (paths).
- * History:  MEH-4316 (creation, 2026-12-04).
+ * History:  MEH-4316 (creation, 2026-12-04); MEH-4467 (real screens lead,
+ *           plain rows instead of boxes, 24/12/2026).
  */
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
-import { Check } from "@phosphor-icons/react/ssr";
-import SeedMark from "@/components/brand/SeedMark";
+import { CaretDown } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
+import JoinLink from "@/components/join/JoinLink"; // MEH-4467
+import SampleScreen from "@/components/join/SampleScreen";
 import BackLink from "@/components/ui/BackLink";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 import PageTitle from "@/components/ui/PageTitle";
 
 export const GUIDE_CARD = "rounded-lg border border-border bg-surface-card p-4 sm:p-5";
-export const GUIDE_LINK = "font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm";
-const CTA = "inline-flex min-h-touch items-center justify-center rounded-full bg-primary px-8 py-3 font-medium text-white transition hover:bg-primary-dark focus-ring";
+export const GUIDE_LINK = "tap-area font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm";
+const CTA = "inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-primary px-10 text-lg font-semibold text-white md:w-auto transition hover:bg-primary-dark focus-ring";
+
+const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
 /** @typedef {{ src: string, width: number, height: number }} GuideShot */
 
 /** @param {{ shot: GuideShot, alt: string }} props */
 export function Shot({ shot, alt }) {
   return (
-    <div className="max-h-[22rem] overflow-hidden rounded-md border border-border bg-surface-card">
-      <Image src={shot.src} width={shot.width} height={shot.height} alt={alt} sizes="(max-width: 640px) 100vw, 600px" className="block h-auto w-full" />
+    <div className="mx-auto w-full max-w-[20rem] overflow-hidden rounded-md border border-border bg-surface-card sm:mx-0">
+      <Image src={shot.src} width={shot.width} height={shot.height} alt={alt} sizes="320px" className="block h-auto w-full" />
     </div>
   );
 }
@@ -100,85 +105,152 @@ const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
  * @typedef {{
  *   t: any, testId: string, ctaHref: string,
  *   linkTo: (href: string, id: string) => (chunks: import("react").ReactNode) => import("react").ReactNode,
- *   shotFor: (key: string) => import("react").ReactNode,
+ *   shots: Record<string, GuideShot>, sampleLabel: string,
  *   body: (key: string) => import("react").ReactNode,
  * }} Ctx
  */
 
-/** @param {{ ctx: Ctx, eyebrow: string }} props */
-function GuideHeader({ ctx, eyebrow }) {
-  const { t, testId, ctaHref, linkTo } = ctx;
+/**
+ * One of the page's screens, by its key; nothing when the page has no such picture.
+ * @param {{ ctx: Ctx, shotKey: string, priority?: boolean, className?: string }} props
+ */
+function Screen({ ctx, shotKey, priority = false, className = "" }) {
+  const { t, shots, sampleLabel } = ctx;
+  const shot = shots[shotKey];
+  if (!shot) return null;
   return (
-    <header className="mb-8 text-center">
-      <SeedMark size={48} className="mx-auto mb-4" />
-      <p className="mb-3 text-sm font-medium text-accent">{eyebrow}</p>
-      <PageTitle kind="hero" className="mb-4 text-balance">{t("h1")}</PageTitle>
-      <p className="mx-auto max-w-xl leading-relaxed text-text/85">{t("lead")}</p>
-      <ul className="mt-5 flex flex-wrap justify-center gap-2" data-testid={`${testId}-chips`}>
-        {["chip_pay", "chip_2", "chip_3"].map((key) => (
-          <li key={key} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-card px-3 py-1 text-sm">
-            <Check size={14} weight="bold" className="text-primary" aria-hidden="true" />
-            {t(key)}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-5 text-sm text-text/85">{t.rich("fit", { link: linkTo("/register/producer", `${testId}-register`) })}</p>
-      <p className="mt-5">
-        <Link href={ctaHref} className={CTA} data-testid={`${testId}-cta`}>{t("cta")}</Link>
-      </p>
-    </header>
+    <SampleScreen className={className} screen={shot} alt={t(`${shotKey}_alt`)} label={sampleLabel} priority={priority} />
   );
 }
 
-/**
- * One section of numbered (or plain) steps, each a title with its optional
- * shot and body under it.
- * @param {{ ctx: Ctx, section: string, keys: string[], numbered?: boolean, lead?: boolean }} props
- */
-function StepsSection({ ctx, section, keys, numbered = true, lead = false }) {
-  const { t, testId, shotFor, body } = ctx;
-  const List = numbered ? "ol" : "ul";
+/** A section whose title stands beside its content on a wide screen.
+ * @param {{ title: string, lead?: string, id?: string, testId: string, children: import("react").ReactNode }} props */
+function SideSection({ title, lead, id, testId, children }) {
   return (
-    <section id={section === "setup" ? "setup" : undefined} className="mb-12 scroll-mt-24" data-testid={`${testId}-${section}`}>
-      <SectionHeading className={lead ? "mb-2" : "mb-4"}>{t(`${section}_title`)}</SectionHeading>
-      {lead ? <p className="mb-4 leading-relaxed text-text/85">{t(`${section}_lead`)}</p> : null}
-      <List className="flex flex-col gap-4">
-        {keys.map((key, i) => (
-          <Step key={key} n={numbered ? i + 1 : undefined} title={t(numbered ? key : `${key}_title`)}>
-            {shotFor(key)}
-            {body(`${key}_body`)}
-          </Step>
-        ))}
-      </List>
-      {t.has(`${section}_after`) ? <p className="mt-4 leading-relaxed text-text/85">{t(`${section}_after`)}</p> : null}
+    <section id={id} className="grid scroll-mt-24 gap-x-12 gap-y-6 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]" data-testid={testId}>
+      <div>
+        <SectionHeading className="text-balance">{title}</SectionHeading>
+        {lead ? <p className="mt-3 leading-relaxed text-text/85">{lead}</p> : null}
+      </div>
+      <div className="min-w-0">{children}</div>
     </section>
   );
 }
 
-/** @param {{ ctx: Ctx, answers: string[] }} props */
+/** The first screen: the title and, beside it, the page a customer sees.
+ * @param {{ ctx: Ctx }} props */
+function GuideHeader({ ctx }) {
+  const { t, testId, ctaHref } = ctx;
+  return (
+    <header className={`${WRAP} grid items-start gap-x-16 gap-y-10 pt-8 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:pt-16`}>
+      <div className="md:pt-8">
+        <PageTitle kind="hero" className="text-balance">{t("h1")}</PageTitle>
+        <p className="mt-4 max-w-[31em] leading-relaxed text-text/85 md:mt-6 md:text-lg">{t("lead")}</p>
+        <p className="mt-6">
+          <Link href={ctaHref} className={CTA} data-testid={`${testId}-cta`}>{t("cta")}</Link>
+        </p>
+        <p className="mt-4 max-w-md text-sm leading-relaxed text-text/85">{t.rich("fit", { link: (/** @type {import("react").ReactNode} */ chunks) => <JoinLink href="/register/producer" placement={testId} className={GUIDE_LINK} data-testid={`${testId}-register`}>{chunks}</JoinLink> })}</p>
+      </div>
+      {/* On a wide screen the picture runs into the band below it, like a page cut by the fold. */}
+      <div className="md:-mb-16 md:row-span-2">
+        <Screen ctx={ctx} shotKey="hero" priority />
+      </div>
+      <ul className="flex flex-col gap-2 self-end border-t border-border pt-5 font-medium md:mb-16 md:max-w-md" data-testid={`${testId}-chips`}>
+        {["chip_pay", "chip_2", "chip_3"].map((key) => <li key={key}>{t(key)}</li>)}
+      </ul>
+    </header>
+  );
+}
+
+/** What owners ask first, on the darker cream.
+ * @param {{ ctx: Ctx, answers: string[] }} props */
 function Answers({ ctx, answers }) {
   const { t, testId } = ctx;
   return (
-    <section aria-label={t("answers_label")} className={`${GUIDE_CARD} mb-12 flex flex-col gap-3 leading-relaxed`} data-testid={`${testId}-answers`}>
-      {answers.map((key) => (
-        <p key={key}><b className="font-semibold">{t(`answer_${key}_q`)}</b> {t(`answer_${key}_a`)}</p>
+    <section aria-label={t("answers_label")} className="mt-12 bg-background-alt md:mt-0" data-testid={`${testId}-answers`}>
+      <div className={`${WRAP} grid gap-8 py-10 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:gap-x-16 md:py-16`}>
+        <dl className="flex flex-col gap-6">
+          {answers.map((key) => (
+            <div key={key}>
+              <dt className="text-lg font-semibold leading-snug">{t(`answer_${key}_q`)}</dt>
+              <dd className="mt-1 max-w-[31em] leading-relaxed">{t(`answer_${key}_a`)}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+/** The customer's side, as the screens themselves in the order they come.
+ * @param {{ ctx: Ctx, keys: string[] }} props */
+function CustomerScreens({ ctx, keys }) {
+  const { t, testId, body } = ctx;
+  return (
+    <section data-testid={`${testId}-customer`}>
+      <SectionHeading>{t("customer_title")}</SectionHeading>
+      <ol className="mt-6 grid gap-x-8 gap-y-12 md:mt-8 md:grid-cols-3">
+        {keys.map((key, i) => (
+          <li key={key} className="flex flex-col gap-4">
+            <div className="flex items-baseline gap-3 md:min-h-[6.5rem]">
+              <span aria-hidden="true" className="numeric font-headline-lg text-headline-lg font-bold leading-none text-primary">{i + 1}</span>
+              <div>
+                <Heading level={3}>{t(key)}</Heading>
+                {body(`${key}_body`)}
+              </div>
+            </div>
+            <Screen ctx={ctx} shotKey={key} />
+          </li>
+        ))}
+      </ol>
+      {t.has("customer_after") ? <p className="mt-8 max-w-[31em] leading-relaxed text-text/85">{t("customer_after")}</p> : null}
+    </section>
+  );
+}
+
+/** Rows between hairlines: a title and its line, no box around each.
+ * @param {{ ctx: Ctx, rows: { key: string, title: string }[], numbered?: boolean }} props */
+function GuideRows({ ctx, rows, numbered = false }) {
+  const List = numbered ? "ol" : "ul";
+  return (
+    <List className="divide-y divide-border border-y border-border">
+      {rows.map(({ key, title }, i) => (
+        <li key={key} className="flex gap-4 py-4">
+          {numbered ? <span aria-hidden="true" className="numeric w-5 shrink-0 font-semibold text-primary">{i + 1}</span> : null}
+          <div>
+            <Heading level={3}>{title}</Heading>
+            {ctx.body(`${key}_body`)}
+          </div>
+        </li>
       ))}
+    </List>
+  );
+}
+
+/** @param {{ ctx: Ctx, ownerItems: string[] }} props */
+function OwnerSection({ ctx, ownerItems }) {
+  const { t, testId } = ctx;
+  return (
+    <section className="grid items-start gap-x-16 gap-y-8 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]" data-testid={`${testId}-owner`}>
+      <div>
+        <SectionHeading className="mb-6">{t("owner_title")}</SectionHeading>
+        <GuideRows ctx={ctx} rows={ownerItems.map((k) => ({ key: `owner_${k}`, title: t(`owner_${k}_title`) }))} />
+      </div>
+      <Screen ctx={ctx} shotKey="owner" className="max-w-md md:justify-self-end" />
     </section>
   );
 }
 
 /** @param {{ ctx: Ctx, handover: string[] }} props */
 function Handover({ ctx, handover }) {
-  const { t, testId, shotFor } = ctx;
+  const { t, testId } = ctx;
   if (!handover.length) return null;
   return (
-    <section className="mb-12" data-testid={`${testId}-handover`}>
-      <SectionHeading className="mb-4">{t("handover_title")}</SectionHeading>
-      {shotFor("handover")}
-      <ul className={`${GUIDE_CARD} mt-4 flex list-disc flex-col gap-2 ps-8 leading-relaxed`}>
-        {handover.map((key) => <li key={key}>{t(`handover_${key}`)}</li>)}
+    <SideSection title={t("handover_title")} testId={`${testId}-handover`}>
+      <ul className="divide-y divide-border border-y border-border">
+        {handover.map((key) => <li key={key} className="max-w-[31em] py-4 leading-relaxed">{t(`handover_${key}`)}</li>)}
       </ul>
-    </section>
+    </SideSection>
   );
 }
 
@@ -186,17 +258,19 @@ function Handover({ ctx, handover }) {
 function Faq({ ctx, faq }) {
   const { t, testId } = ctx;
   return (
-    <section className="mb-12" data-testid={`${testId}-faq`}>
-      <SectionHeading className="mb-4">{t("faq_title")}</SectionHeading>
-      <div className="flex flex-col gap-2">
+    <SideSection title={t("faq_title")} testId={`${testId}-faq`}>
+      <div className="divide-y divide-border border-y border-border">
         {faq.map((key) => (
-          <details key={key} className={`${GUIDE_CARD} group`} data-testid={`${testId}-faq-item`}>
-            <summary className="-my-2.5 md:my-0 py-2.5 md:py-0 cursor-pointer font-semibold text-text focus-ring rounded-sm">{t(`faq_${key}_q`)}</summary>
-            <p className="mt-2 leading-relaxed text-text/85">{t(`faq_${key}_a`)}</p>
+          <details key={key} className="group" data-testid={`${testId}-faq-item`}>
+            <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-3 font-semibold text-text focus-ring [&::-webkit-details-marker]:hidden">
+              {t(`faq_${key}_q`)}
+              <CaretDown size={18} className="shrink-0 text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+            </summary>
+            <p className="max-w-[31em] pb-5 leading-relaxed text-text/85">{t(`faq_${key}_a`)}</p>
           </details>
         ))}
       </div>
-    </section>
+    </SideSection>
   );
 }
 
@@ -204,15 +278,11 @@ function Faq({ ctx, faq }) {
 function GuideFooter({ ctx, tOrders }) {
   const { t, testId, ctaHref, linkTo } = ctx;
   return (
-    <>
-      <div className="mb-10 flex flex-col items-center gap-3">
-        <Link href={ctaHref} className={CTA} data-testid={`${testId}-cta-bottom`}>{t("cta")}</Link>
-        <p className="text-text/85">{tOrders.rich("contact_line", { link: linkTo("/contact", `${testId}-contact`) })}</p>
-      </div>
-      <p className="text-center">
-        <BackLink href="/join" label={tOrders("back_link")} data-testid={`${testId}-back`} />
-      </p>
-    </>
+    <div className="flex flex-col items-start gap-x-8 gap-y-4 md:flex-row md:items-center">
+      <Link href={ctaHref} className={CTA} data-testid={`${testId}-cta-bottom`}>{t("cta")}</Link>
+      <p className="text-text/85">{tOrders.rich("contact_line", { link: linkTo("/contact", `${testId}-contact`) })}</p>
+      <p className="md:ms-auto"><BackLink href="/join" label={tOrders("back_link")} data-testid={`${testId}-back`} /></p>
+    </div>
   );
 }
 
@@ -233,7 +303,7 @@ function GuideFooter({ ctx, tOrders }) {
  */
 export default async function ToolGuide({ locale, ns, testId, ctaHref, answers, customerSteps, ownerItems, setupSteps, handover = [], faq, shots = {} }) {
   const t = await guideTranslator(locale, ns);
-  const tBusiness = await getTranslations({ locale, namespace: "about_business" });
+  const tJoin = await getTranslations({ locale, namespace: "join" });
   const tOrders = await getTranslations({ locale, namespace: "orders_guide" });
   /** @type {Ctx} */
   const ctx = {
@@ -244,17 +314,20 @@ export default async function ToolGuide({ locale, ns, testId, ctaHref, answers, 
       function RichLink(chunks) {
         return <Link href={href} className={GUIDE_LINK} data-testid={id}>{chunks}</Link>;
       },
-    shotFor: (key) => (shots[key] ? <Shot shot={shots[key]} alt={t(`${key}_alt`)} /> : null),
-    body: (key) => (t.has(key) ? <p className="text-sm leading-relaxed text-text/85">{t(key)}</p> : null),
+    shots,
+    sampleLabel: tJoin("features.sample_label"),
+    body: (key) => (t.has(key) ? <p className="mt-1 max-w-[31em] text-sm leading-relaxed text-text/85">{t(key)}</p> : null),
   };
   return (
     <div className="min-h-svh bg-background text-text" data-testid={testId}>
-      <div className="mx-auto max-w-2xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
-        <GuideHeader ctx={ctx} eyebrow={tBusiness("eyebrow")} />
-        <Answers ctx={ctx} answers={answers} />
-        <StepsSection ctx={ctx} section="customer" keys={range(customerSteps).map((n) => `customer_${n}`)} />
-        <StepsSection ctx={ctx} section="owner" keys={ownerItems.map((k) => `owner_${k}`)} numbered={false} />
-        <StepsSection ctx={ctx} section="setup" keys={range(setupSteps).map((n) => `setup_${n}`)} lead />
+      <GuideHeader ctx={ctx} />
+      <Answers ctx={ctx} answers={answers} />
+      <div className={`${WRAP} flex flex-col gap-16 pb-16 pt-14 md:gap-28 md:pb-24 md:pt-24`}>
+        <CustomerScreens ctx={ctx} keys={range(customerSteps).map((n) => `customer_${n}`)} />
+        <OwnerSection ctx={ctx} ownerItems={ownerItems} />
+        <SideSection id="setup" title={t("setup_title")} lead={t("setup_lead")} testId={`${testId}-setup`}>
+          <GuideRows ctx={ctx} rows={range(setupSteps).map((n) => ({ key: `setup_${n}`, title: t(`setup_${n}`) }))} numbered />
+        </SideSection>
         <Handover ctx={ctx} handover={handover} />
         <Faq ctx={ctx} faq={faq} />
         <GuideFooter ctx={ctx} tOrders={tOrders} />

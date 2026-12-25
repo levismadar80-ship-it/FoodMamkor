@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import AuthHeroPane from "@/components/auth/AuthHeroPane";
+import BlockedAccountMessage from "@/components/auth/BlockedAccountMessage";
 import { ArrowRight, EnvelopeSimple, Eye, EyeSlash, Lock } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PasskeyStepRequired, useAuth } from "@/lib/auth-context";
@@ -15,9 +16,9 @@ import AppleAuthButton from "@/components/AppleAuthButton";
 import { oauthTermsKey } from "@/lib/oauth-terms-key";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { validateEmail } from "@/lib/validators";
-import { safeInternalRedirect } from "@/lib/safe-redirect";
+import { landingPath, safeInternalRedirect } from "@/lib/safe-redirect";
 import { onAdminHost } from "@/lib/admin-host";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { env } from "@/lib/env";
 import { optimizeCloudinary } from "@/lib/cloudinary";
@@ -45,8 +46,8 @@ import { usePlaceholderShown } from "@/lib/use-placeholder-shown";
  * Touches:  Cloudinary (login/hero-produce-crate, via optimizeCloudinary).
  *
  * Layout: desktop = two panes (form START/right · image END/left); mobile =
- * image top band → form below. Form pane (top→bottom): gold eyebrow + small
- * Frank Ruhl welcome headline → social-first auth (Google → Apple) → "או" →
+ * image top band → form below. Form pane (top→bottom): one headline
+ * → social-first auth (Google → Apple) → "או" →
  * email + password (eye toggle + adjacent forgot link) → green submit →
  * understated register text link. Brand mood lives in the image overlay.
  */
@@ -80,6 +81,11 @@ function QueryReader({ onRead }) {
 const NO_QUERY = new URLSearchParams();
 const noSubscribe = () => () => {};
 
+/** A blocked account cannot get past this form: say who to write to. @param {{ blocked: boolean, text: string }} props */
+function LoginErrorText({ blocked, text }) {
+  return blocked ? <BlockedAccountMessage /> : text;
+}
+
 function LoginPageBody() {
   const t = useTranslations("auth.login");
   // MEH-848: shared generic error copy (collapsed from auth.login.generic_error).
@@ -88,8 +94,6 @@ function LoginPageBody() {
   // null until QueryReader has read the URL (one effect after mount).
   const [query, setQuery] = useState(/** @type {URLSearchParams | null} */ (null));
   const params = query ?? NO_QUERY;
-  // MEH-810: clamp ?redirect= to an internal path (open-redirect guard).
-  const redirectTo = safeInternalRedirect(params.get("redirect"));
   // MEH-1428 chunk 2: hand a valid ?redirect= on to /register, which honours
   // it too (RegisterClient.jsx:74) — a first-time customer arriving from an
   // owner's review link must land back on the form after signing up. Only a
@@ -115,8 +119,8 @@ function LoginPageBody() {
     const q = query ?? new URLSearchParams(window.location.search);
     const passed = safeInternalRedirect(q.get("redirect"), null);
     // MEH-4467: the admin address has one place to land.
-    if (passed === null && onAdminHost()) return "/admin";
-    return passed === null && me?.producer_id ? "/producer/dashboard" : safeInternalRedirect(q.get("redirect"));
+    if (passed === null && onAdminHost()) return landingPath("/admin");
+    return landingPath(passed, me?.producer_id ? "/producer/dashboard" : "/");
   };
   // MEH-2233: false in the server HTML and the first client render. Until it
   // flips, the page carries data-prehydration, which app/globals.css makes
@@ -125,6 +129,8 @@ function LoginPageBody() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  // A blocked account cannot get past this form: say who to write to.
+  const [blocked, setBlocked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
   const [passwordTouched, setPasswordTouched] = useState(false);
@@ -155,7 +161,7 @@ function LoginPageBody() {
   useEffect(() => {
     // The target needs ?redirect=, so wait until the URL is read.
     if (query && !authLoading && user) router.replace(landingFor(user));
-  }, [query, authLoading, user, router, redirectTo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [query, authLoading, user, router]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // MEH-2623: the submit button is never disabled for invalid input — a grey
   // button gives no reason, and Chrome hides autofilled values from JS until a
@@ -167,6 +173,7 @@ function LoginPageBody() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setBlocked(false);
     const fd = new FormData(e.currentTarget);
     const emailValue = email || String(fd.get("email") ?? "");
     const passwordValue = password || String(fd.get("password") ?? "");
@@ -190,10 +197,17 @@ function LoginPageBody() {
     } catch (err) {
       // MEH-3305: the recovery-code panel takes over; nothing to show here.
       if (err instanceof PasskeyStepRequired) return;
-      setError(detailToMessage(err.response?.data?.detail) || tError("generic"));
+      setError(formErrorMessage(err, tError, tError("generic")));
+      setBlocked(isBlockedAccountError(err));
     } finally {
       setLoading(false);
     }
+  };
+
+  /** @param {string} message @param {unknown} [err] */
+  const oauthFailed = (message, err) => {
+    setError(message);
+    setBlocked(isBlockedAccountError(err));
   };
 
   const googleConfigured = !!env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -281,15 +295,11 @@ function LoginPageBody() {
         {/* S9 "Two Doors": open fields on cream — no floating white auth card. */}
         <div className="w-full max-w-[416px] mx-auto grid gap-6">
 
-        {/* Head — gold eyebrow rule + Frank Ruhl 900 welcome headline */}
+        {/* Head — one headline that names the page (MEH-4467: no eyebrow above it) */}
         <div className="grid gap-3 text-start">
-          <span className="inline-flex items-center gap-3 text-accent text-2xs font-medium">
-            <span className="h-px w-7 bg-accent" aria-hidden="true" />
-            {t("title")}
-          </span>
           {/* MEH-131: utility-login scale, not /about hero — headline-lg token (32px/900) */}
           <PageTitle kind="page">
-            {t("welcome")}
+            {t("title")}
           </PageTitle>
           {fromFavorites && (
             <p data-testid="login-reason" className="text-base text-fg-muted">
@@ -312,15 +322,15 @@ function LoginPageBody() {
               {googleConfigured && (
                 <GoogleAuthButton
                   termsAccepted
-                  onSuccess={() => router.push(redirectTo)}
-                  onError={(msg) => setError(msg)}
+                  onSuccess={(_credential, me) => router.push(landingFor(me))}
+                  onError={oauthFailed}
                 />
               )}
               {appleConfigured && (
                 <AppleAuthButton
                   termsAccepted
-                  onSuccess={() => router.push(redirectTo)}
-                  onError={(msg) => setError(msg)}
+                  onSuccess={(_credential, me) => router.push(landingFor(me))}
+                  onError={oauthFailed}
                 />
               )}
               {/* Directly under the buttons it describes, before any other
@@ -401,6 +411,8 @@ function LoginPageBody() {
                 }`}
               />
             </div>
+            {/* Keeps its height while empty, as the password line below. */}
+            <div className="-mb-3 min-h-5 md:min-h-4">
             {emailInvalid && (
               <InlineMessage id="login-email-error" size="xs" className="text-start">{t("email_invalid")}</InlineMessage>
             )}
@@ -408,6 +420,7 @@ function LoginPageBody() {
             {emailValid && !error && (
               <p className="text-xs text-primary text-start">{t("valid")}</p>
             )}
+            </div>
           </div>
 
           <div className="grid gap-2 text-start">
@@ -469,12 +482,17 @@ function LoginPageBody() {
                 )}
               </Pressable>
             </div>
+            {/* The line keeps its height while empty. The message appears on
+                leaving the field, and that is the press on «כניסה»: a button
+                that moved under the finger missed the press (MEH-4467). */}
+            <div className="-mb-2 min-h-5 md:min-h-4">
             {passwordInvalid && (
               <InlineMessage id="login-password-error" size="xs" className="text-start">{t("password_required")}</InlineMessage>
             )}
             {passwordValidLength && !error && (
               <p className="text-xs text-primary text-start" data-testid="login-password-valid">{t("valid")}</p>
             )}
+            </div>
           </div>
 
           {error && (
@@ -483,7 +501,7 @@ function LoginPageBody() {
                is ambiguous here (strict-mode violation, measured), so the spec
                targets this id. */
             <InlineMessage className="text-start" data-testid="login-error">
-              {error}
+              <LoginErrorText blocked={blocked} text={error} />
             </InlineMessage>
           )}
 

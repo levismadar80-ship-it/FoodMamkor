@@ -11,7 +11,9 @@ import { detailToMessage } from "@/lib/errors";
 import StatusPage from "@/components/StatusPage";
 import { clearReturnPath, peekReturnPath } from "@/lib/post-auth-return";
 import { takeClaimLanding } from "@/lib/claim-return";
+import { useResendVerification } from "@/lib/use-resend-verification";
 import BrandLoader from "@/components/BrandLoader";
+import InlineMessage from "@/components/ui/InlineMessage";
 
 // MEH-2492: registration never logs the owner in (MEH-328 anti-enumeration),
 // and the link is often opened in another browser or the mail app.
@@ -20,6 +22,11 @@ import BrandLoader from "@/components/BrandLoader";
 // browser gets no session and sees «כניסה להמשך», as before.
 const REDIRECT_DELAY_MS = 1500;
 const LOGIN_PATH = "/login";
+
+// The server's verdict on the link itself: unknown, used up, or cut short.
+// Anything else (no connection, 429, 5xx) may pass on another try, so the page
+// must not call a good link dead.
+const DEAD_LINK_STATUSES = new Set([404, 410, 422]);
 
 // MEH-3975: where an owner who signed up from the claim page goes once she is
 // signed in. Set once per page load from the link's `claim` parameter
@@ -89,7 +96,8 @@ function VerifyEmailContent() {
   // live value would re-run the effect and spend the verify token twice.
   const claimParam = useRef(searchParams.get("claim"));
   const claimTaken = useRef(false);
-  const [verifyState, setVerifyState] = useState("loading"); // loading | success | error
+  const [verifyState, setVerifyState] = useState("loading"); // loading | success | error | retry
+  const [attempt, setAttempt] = useState(0);
   const [errorMsg, setErrorMsg] = useState("");
   const [linkLanding, setLinkLanding] = useState(null); // MEH-3087
   const { user, loading: authLoading } = useRedirectWhenLoggedIn(verifyState);
@@ -113,12 +121,16 @@ function VerifyEmailContent() {
         if (landing) leaveFor(landing);
       })
       .catch((err) => {
+        if (!DEAD_LINK_STATUSES.has(err?.response?.status)) {
+          setVerifyState("retry");
+          return;
+        }
         setVerifyState("error");
         setErrorMsg(
           detailToMessage(err.response?.data?.detail) || t("auth.verifyEmail.errors.invalid_or_expired")
         );
       });
-  }, [token, t]);
+  }, [token, t, attempt]);
 
   // MEH-2567: both answers use the shared StatusPage layout (line icon,
   // no card); the red filled X and the amber envelope are gone. Copy unchanged.
@@ -135,13 +147,57 @@ function VerifyEmailContent() {
     return <VerifySuccess t={t} user={user} authLoading={authLoading} linkLanding={linkLanding} />;
   }
 
+  if (verifyState === "retry") {
+    const retry = () => {
+      setVerifyState("loading");
+      setAttempt((n) => n + 1);
+    };
+    return (
+      <StatusPage
+        testid="verify-email-retry-page"
+        icon={LinkBreak}
+        title={t("error.generic")}
+        primary={{ label: t("error.retry"), onClick: retry, testid: "verify-email-retry" }}
+        secondary={{ href: "/", label: t("auth.verifyEmail.error_cta") }}
+      />
+    );
+  }
+
+  return <VerifyError t={t} message={errorMsg} user={user} authLoading={authLoading} />;
+}
+
+// A dead link must still lead somewhere: signed in and unverified gets a new
+// link from here; signed out is sent to sign in, where the banner offers it.
+function VerifyError({ t, message, user, authLoading }) {
+  const { resendSent, resendError, handleResend } = useResendVerification();
+  const canResend = !authLoading && Boolean(user) && !user.email_verified;
+  const signedOut = !authLoading && !user;
+  const back = { href: claimLanding || "/", label: t("auth.verifyEmail.error_cta") }; // MEH-3975
+  const action = canResend
+    ? resendSent
+      ? null
+      : { onClick: handleResend, label: t("auth.verify.resend"), testid: "verify-email-resend" }
+    : signedOut
+      ? { href: loginAfterVerifyHref(), label: t("auth.verifyEmail.success_login_cta"), testid: "verify-email-login" }
+      : null;
   return (
     <StatusPage
       icon={LinkBreak}
       title={t("auth.verifyEmail.error_title")}
-      body={errorMsg}
-      primary={{ href: claimLanding || "/", label: t("auth.verifyEmail.error_cta") }} // MEH-3975
-    />
+      body={message}
+      // No button until we know who is reading, so it never changes under a
+      // finger (MEH-2492, as on success).
+      primary={authLoading ? undefined : action || back}
+      secondary={authLoading || !action ? undefined : back}
+    >
+      {signedOut && <p className="mt-2 text-fg-muted">{t("auth.verifyEmail.error_login_hint")}</p>}
+      {canResend && resendSent && (
+        <p role="status" className="mt-2 text-fg-muted">{t("auth.verify.sent")}</p>
+      )}
+      {canResend && resendError && (
+        <InlineMessage size="inherit" className="mt-2">{resendError}</InlineMessage>
+      )}
+    </StatusPage>
   );
 }
 

@@ -55,21 +55,25 @@ def _shell(heading: str, rows_html: str, button_html: str = "") -> str:
 # stays (the page behind it only cancels), as a quiet line at the end, not a
 # button.
 CANCEL_LABEL = "ביטול ההרשמה"
+OWNER_LIST_LABEL = "לרשימת הנרשמים"
+ITEM_LABEL = "לכל הפרטים"
+LEAVE_WAITLIST_LABEL = "יציאה מרשימת ההמתנה"
 
 
-def _quiet_link(url: str) -> str:
+def _quiet_link(url: str, label: str = CANCEL_LABEL) -> str:
     e = html_escape
     return (
         '<tr><td style="padding:14px 22px 24px;text-align:right;font-size:13px;">'
-        f'<a href="{e(url)}" style="color:#5c584f;text-decoration:underline;">'
-        f"{e(CANCEL_LABEL)}</a></td></tr>"
+        f'<a href="{e(url)}" style="color:#4B4840;text-decoration:underline;">'
+        f"{e(label)}</a></td></tr>"
     )
 
 
-def _button(url: str, label: str) -> str:
+def _button(url: str, label: str, primary: bool = True) -> str:
+    """The label says what the tap opens, never the event's own name (MEH-4467)."""
     return (
         '<tr><td style="padding:16px 22px 24px;text-align:center;">'
-        f"{button_table(url, label, primary=False)}</td></tr>"
+        f"{button_table(url, label, primary)}</td></tr>"
     )
 
 
@@ -142,7 +146,7 @@ class OwnerNewEmail:
 
 def compose_owner_new_registration(m: OwnerNewEmail) -> Mail:
     title = _one_line(m.title)
-    subject = f'הרשמה חדשה ל-"{title}"'
+    subject = f"הרשמה חדשה ל«{title}»"
     lines = [("שם", m.name), ("טלפון", m.phone), ("מייל", m.email)]
     if m.party_size > 1:
         lines.append(("כמה אנשים", str(m.party_size)))
@@ -162,14 +166,14 @@ def compose_owner_new_registration(m: OwnerNewEmail) -> Mail:
         f"{subject}\n\n"
         + "\n".join(f"{k}: {v}" for k, v in lines)
         + (f"\n{spots}" if spots else "")
-        + f"\n\n{m.manage_url}\n\nצוות מהמקור"
+        + f"\n\n{OWNER_LIST_LABEL}: {m.manage_url}\n\nצוות מהמקור"
     )
 
     e = html_escape
     rows_html = "<br>\n".join(f"<b>{e(k)}:</b> {e(v)}" for k, v in lines)
     if spots:
         rows_html += f"<br>\n<b>{e(spots)}</b>"
-    html = _shell(e(subject), rows_html, _button(m.manage_url, title))
+    html = _shell(e(subject), rows_html, _button(m.manage_url, OWNER_LIST_LABEL))
     return Mail(subject, body, html)
 
 
@@ -198,10 +202,12 @@ def send_owner_cancellation(
     to: str, m: OwnerCancelEmail, test_cause: bool = False
 ) -> None:
     title = _one_line(m.title)
-    subject = f'ביטול הרשמה ל-"{title}"'
-    body = f"{subject}\n\nשם: {m.name}\n\n{m.manage_url}\n\nצוות מהמקור"
+    subject = f"ביטול הרשמה ל«{title}»"
+    body = f"{subject}\n\nשם: {m.name}\n\n{OWNER_LIST_LABEL}: {m.manage_url}\n\nצוות מהמקור"
     e = html_escape
-    html = _shell(e(subject), f"<b>שם:</b> {e(m.name)}", _button(m.manage_url, title))
+    html = _shell(
+        e(subject), f"<b>שם:</b> {e(m.name)}", _button(m.manage_url, OWNER_LIST_LABEL)
+    )
     send_email(
         to,
         subject,
@@ -265,7 +271,7 @@ def send_registrant_cancelled(
     host = _one_line(m.host_name)
     subject = f'"{title}" בוטל'
     lines = [
-        f'{host} ביטל את "{title}"{_on(m.date_text, "שתוכנן ל-")}, ולכן ההרשמה שלכם '
+        f'{host} ביטלו את "{title}"{_on(m.date_text, "שתוכנן ל-")}, ולכן ההרשמה שלכם '
         "בוטלה. אין צורך להגיע.",
         f"לשאלות אפשר לפנות ישירות ל{host}.",
     ]
@@ -288,7 +294,7 @@ def send_registrant_moved(
     when = m.date_text + (f", {m.time_text}" if m.time_text else "")
     rows = [("מתי", when), ("איפה", m.place)]
     rows = [(k, v) for k, v in rows if v]
-    intro = f'{host} שינה את המועד של "{title}".'
+    intro = f'{host} שינו את המועד של "{title}".'
     outro = "ההרשמה שלכם נשארת בתוקף."
     body = (
         f"{subject}\n\n{intro}\n"
@@ -319,7 +325,7 @@ def send_registrant_course_changed(
     title = _one_line(m.title)
     host = _one_line(m.host_name)
     subject = f'המפגשים של "{title}" השתנו'
-    intro = f'{host} עדכן את המפגשים של "{title}". אלה המפגשים עכשיו:'
+    intro = f'{host} עדכנו את המפגשים של "{title}". אלה המפגשים עכשיו:'
     rows = [f"מפגש {i}: {when}" for i, when in enumerate(meetings, 1)]
     if m.place:
         rows.append(f"איפה: {m.place}")
@@ -425,12 +431,16 @@ def compose_waitlist_confirmation(m: VisitorEmail) -> Mail:
         f"{subject}\n\n"
         + "\n".join(f"{k}: {v}" for k, v in rows)
         + f"\n\n{note}\n\nלפרטים: {m.item_url}\n"
-        f"יציאה מרשימת ההמתנה: {m.cancel_url}\n\nצוות מהמקור"
+        f"{LEAVE_WAITLIST_LABEL}: {m.cancel_url}\n\nצוות מהמקור"
     )
     e = html_escape
     rows_html = "<br>\n".join(f"<b>{e(k)}:</b> {e(v)}" for k, v in rows)
     rows_html += f"<br><br>\n{e(note)}"
-    html = _shell(e(subject), rows_html, _button(m.cancel_url, "יציאה מרשימת ההמתנה"))
+    # The button opens the event; leaving the list is the quiet line under it.
+    links = _button(m.item_url, ITEM_LABEL) + _quiet_link(
+        m.cancel_url, LEAVE_WAITLIST_LABEL
+    )
+    html = _shell(e(subject), rows_html, links)
     return Mail(subject, body, html)
 
 
@@ -460,7 +470,7 @@ def send_waitlist_offer(
     intro = f'התפנה מקום ב-"{title}" אצל {host}.'
     note = "המקום פתוח לכל מי שנכנס לדף, ולכן כדאי להירשם בהקדם."
     # MEH-4337: the way off the list stays, as a quiet line, not an invitation.
-    outro = "יציאה מרשימת ההמתנה:"
+    outro = f"{LEAVE_WAITLIST_LABEL}:"
     body = (
         f"{subject}\n\n{intro}\n"
         + "\n".join(f"{k}: {v}" for k, v in rows)
@@ -474,7 +484,7 @@ def send_waitlist_offer(
     rows_html += f"<br><br>\n{e(note)}"
     quiet = (
         '<tr><td style="padding:0 22px 24px;text-align:right;font-size:13px;">'
-        f'<a href="{e(m.cancel_url)}" style="color:#5c584f;text-decoration:underline;">'
+        f'<a href="{e(m.cancel_url)}" style="color:#4B4840;text-decoration:underline;">'
         "יציאה מרשימת ההמתנה</a></td></tr>"
     )
     html = _shell(e(subject), rows_html, _button(item_url, "להרשמה") + quiet)

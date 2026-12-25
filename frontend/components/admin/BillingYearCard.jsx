@@ -19,7 +19,7 @@ import { formatAgorot } from "@/lib/money";
 /** @param {number} agorot */
 const amountOf = (agorot) =>
   function Amount() {
-    return <span dir="ltr">{formatAgorot(agorot)}</span>;
+    return <span>{formatAgorot(agorot)}</span>;
   };
 
 const FULL = 100;

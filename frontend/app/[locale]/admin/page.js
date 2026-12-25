@@ -9,6 +9,7 @@ import { QUEUES, queueCount } from "./queues";
 import { useAdminDashboard } from "./dashboard-data";
 import { SkeletonTiles } from "@/components/Skeleton";
 import AdminLicenceExpiry from "@/components/admin/AdminLicenceExpiry";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 
 /**
@@ -39,14 +40,28 @@ import PageTitle from "@/components/ui/PageTitle";
  */
 export default function AdminHome() {
   const t = useTranslations("admin");
-  const { data, loadError, errorDetail } = useAdminDashboard();
+  const { data, loadError, errorDetail, retry } = useAdminDashboard();
   const error = loadError ? detailToMessage(errorDetail) || t("common.error_loading") : "";
 
-  if (error) {
-    return <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md p-4">{error}</div>;
-  }
-  if (!data) {
-    return <SkeletonTiles count={4} label={t("common.loading")} />;
+  // One header for every state: a page that is loading or failed still says
+  // which page it is, and the title does not jump in with the data (MEH-4467).
+  const header = (
+    <div>
+      <PageTitle kind="tool">{t("dashboard.title")}</PageTitle>
+      <p className="text-muted text-sm mt-1">{t("dashboard.subtitle")}</p>
+    </div>
+  );
+  if (error || !data) {
+    return (
+      <div className="space-y-6 max-w-3xl">
+        {header}
+        {error ? (
+          <AdminLoadError message={error} onRetry={retry} testId="admin-home-load-error" />
+        ) : (
+          <SkeletonTiles count={4} label={t("common.loading")} />
+        )}
+      </div>
+    );
   }
 
   const stats = data.stats || {};
@@ -68,10 +83,7 @@ export default function AdminHome() {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <div>
-        <PageTitle kind="tool">{t("dashboard.title")}</PageTitle>
-        <p className="text-muted text-sm mt-1">{t("dashboard.subtitle")}</p>
-      </div>
+      {header}
 
       {/* 1. Pending businesses — the job. 0 / 1 / many share one frame; the
           count is in the heading so the empty state is explicit, not blank. */}
@@ -81,16 +93,16 @@ export default function AdminHome() {
           pendingCount > 0 ? "border-warning-300" : "border-border"
         }`}
       >
-        <div className="flex items-center justify-between mb-3 gap-3">
+        <div className="flex flex-wrap items-center justify-between mb-3 gap-x-3 gap-y-1">
           <h2 className="font-semibold flex items-center gap-2">
             <HourglassSimple
               size={20}
               aria-hidden="true"
-              className={pendingCount > 0 ? "text-warning-600" : "text-muted"}
+              className={pendingCount > 0 ? "text-warning-700" : "text-muted"}
             />
             {t("dashboard.pending_panel.heading")}
             {pendingCount > 0 && (
-              <span className="bg-warning-200 text-warning-900 text-xs font-bold px-2 py-0.5 rounded-full leading-none">
+              <span className="bg-warning-200 text-warning-900 text-compact font-bold px-2 py-0.5 rounded-full leading-none">
                 {pendingCount}
               </span>
             )}
@@ -150,7 +162,7 @@ export default function AdminHome() {
                     <q.Icon size={18} aria-hidden="true" className="text-primary" />
                     {t(`layout.nav.${q.key}`)}
                   </span>
-                  <span className="bg-warning-200 text-warning-900 text-xs font-bold px-2 py-0.5 rounded-full leading-none">
+                  <span className="bg-warning-200 text-warning-900 text-compact font-bold px-2 py-0.5 rounded-full leading-none">
                     {q.count}
                   </span>
                 </Link>

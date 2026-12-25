@@ -34,6 +34,7 @@ import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { localMobile } from "@/lib/phone";  // MEH-4465
 import { dateTimeFormat } from "@/lib/intl-cache";
 import { addDays } from "@/lib/order-date";
+import { withSeen } from "@/lib/use-seen";
 
 const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
@@ -189,6 +190,18 @@ export function toPayAgorot(order) {
   return goods + (order.delivery_fee_agorot ?? 0);
 }
 
+const NO_DEAL = new Set(["declined", "cancelled", "expired"]);
+
+/** The order fell through with nothing paid, so no amount is shown (MEH-4467). */
+export function nothingOwed(order) {
+  return NO_DEAL.has(order.status) && !order.paid_at && !order.paid_agorot;
+}
+
+/** «סה״כ» and not «לתשלום»: paid, not collected, or fallen through (MEH-4467). */
+export function totalKey(order) {
+  return order.paid_at || order.status === "no_show" || NO_DEAL.has(order.status) ? "total_paid" : "total";
+}
+
 /** HH:MM on the Israel clock. */
 export function hhmm(iso) {
   const d = new Date(iso);
@@ -341,9 +354,9 @@ export async function loadWindows() {
   };
 }
 
-/** @param {any[]} windows the whole week */
-export async function saveWindows(windows) {
-  const { data } = await api.put("/producers/me/order-windows", { windows });
+/** @param {any[]} windows the whole week @param {any[]} [opened] the week the form was opened with (MEH-3625) */
+export async function saveWindows(windows, opened) {
+  const { data } = await api.put("/producers/me/order-windows", withSeen({ windows }, { windows: opened }));
   return GetMyOrderWindowsProducersMeOrderWindowsGetResponse.parse(data).windows;
 }
 

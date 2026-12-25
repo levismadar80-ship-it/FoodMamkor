@@ -14,6 +14,27 @@ component file that duplicates an owner, or a copy of an owner's classes, is a
 real issue: the fix is to use or extend the owner. A new primitive in
 `components/ui/` without a row in that table is one too.
 
+For a diff that adds a screen state only the browser knows (an empty list, an
+error, a closed sheet), ask if it has a row in `docs/checks/rows/`: no guard
+can see it (`docs/checks/README.md`).
+Three questions for every diff. Each is a kind of bug a review here ran on and
+let through (measured 24/12/2026, `docs/evals/reviewer.md`):
+- **What cannot be undone, and what comes after it?** For a cancel, delete,
+  payment or send followed by another step (storage, navigation, a second
+  request): what is left when that later step throws, or returns false without
+  throwing? The step that can fail goes first, or its failure is handled.
+- **Where else can the same failure happen?** List the other routes, sign-in
+  ways, roles or screens that do the same thing. One the diff left with the
+  failure it fixes elsewhere is a finding with its own number, also when the
+  code is older than the diff or the author calls it out of scope.
+- **Does the longest value fit?** For a control or cell with a fixed width
+  (`w-*`, `max-w-*`, `truncate`): take the longest text it can hold from
+  `messages/he.json`, with its padding and arrow, at 390 px.
+
+For a bug fix, repeat the search its `Siblings:` line names (rule 50) and add
+one of your own, by the cause and not by the words of the report. Check two of
+the places it left. A place it missed is a finding.
+
 Output: numbered list of real issues only, with file + line number.
 
 ---
@@ -61,3 +82,25 @@ cite it; «not checked» is an answer, a guess is not:
 - **Keyboard and screen reader after a link to another page, or after a sheet
   closes.** Focus lands on the new content
   or returns to the button that opened the sheet, not on something hidden.
+
+---
+Extra step for every PR: the rules no check can hold (the full list, with what
+holds each rule, is `docs/audits/rules-enforcement.md`). Answer each line that
+fits the diff, with file and line:
+- **Ownership.** For every route in the diff that reads or changes one record
+  by its id: which line proves the record belongs to the signed-in user, or
+  that the user is an admin? `tests/test_meh4454_route_access_map.py` checks
+  who may call a route, not whose record it returns. Name the test that calls
+  it as another owner and gets 403 or 404; if there is none, that is a finding.
+- **A guard that still runs but checks less.** `guardrail-shrink-guard.sh` sees
+  a protection that was removed, not one rewritten. In a diff under
+  `scripts/checks/`, `.claude/hooks/` or a `*-baseline*` file: what did the old
+  version fail that the new one passes? Each new baseline row needs its reason.
+- **`Guardrail change:` is a claim.** Open the message or date it names. No
+  message from Sapir about this change means it is not approved.
+- **`CVE check:` is a claim.** Does it name the libraries this diff uses?
+- **A new status, service, limit or notification.** Is it in
+  `docs/STATE_MACHINES.md` or `docs/SYSTEM_MAP.md`, and does a notification
+  follow the channel rules (admin email urgency included)?
+- **A warning is not a pass.** Read the `WARNING` lines in «Repo guards»:
+  `Skills:`, `Reuse:` and the VRT baseline check warn and do not block.

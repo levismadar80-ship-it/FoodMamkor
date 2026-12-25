@@ -65,6 +65,7 @@ vi.mock("@/components/ReviewCardCanvas", () => ({
   default: () => <div data-testid="review-card-canvas-stub" />,
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  CalendarBlank: (p) => <span {...p} />, // the availability card of a business on a break
   ClipboardText: (p) => <span {...p} />, // ChangesRequestedBanner
   DotsThreeVertical: (p) => <span {...p} />, // MEH-4463: the ⋮ menu on customer questions
   ChatText: (p) => <span {...p} />,
@@ -102,14 +103,14 @@ vi.mock("@/components/HolidayIcon", () => ({ default: () => null }));
 // its ring (role="progressbar") is the thing we count.
 
 const DAY = 24 * 60 * 60 * 1000;
-const profileState = vi.hoisted(() => ({ value: {}, analytics: { profile_strength: 0 }, profileDelay: 0, analyticsFailOnce: false, status: "approved" }));
+const profileState = vi.hoisted(() => ({ value: {}, analytics: { profile_strength: 0 }, profileDelay: 0, analyticsFailOnce: false, status: "approved", availability: "accepting_orders" }));
 
 vi.mock("@/lib/api", () => ({
   default: {
     get: vi.fn((url) => {
       if (url === "/producers/me/dashboard") {
         return Promise.resolve({
-          data: { producer: { id: 1, name: "עסק", status: profileState.status, availability_state: "accepting_orders" } },
+          data: { producer: { id: 1, name: "עסק", status: profileState.status, availability_state: profileState.availability } },
         });
       }
       if (url === "/producers/me/analytics") {
@@ -141,6 +142,7 @@ describe("dashboard home — «מה חדש» and welcome placement (MEH-3200)", 
     profileState.profileDelay = 0;
     profileState.analyticsFailOnce = false;
     profileState.status = "approved";
+    profileState.availability = "accepting_orders";
   });
 
   it("old business: the «מה חדש» card and row, no welcome", async () => {
@@ -172,6 +174,14 @@ describe("dashboard home — «מה חדש» and welcome placement (MEH-3200)", 
     expect(screen.queryByTestId("owner-welcome-cta")).toBeNull();
   });
 
+  it("live and on a break: no «באוויר, כדאי לשתף», and the checklist stays on its own", async () => {
+    profileState.availability = "on_vacation";
+    profileState.value = profile({ created_at: new Date().toISOString() });
+    render(<ProducerDashboardPage />);
+    expect(await screen.findByTestId("profile-completeness-card")).toBeInTheDocument();
+    expect(screen.queryByTestId("owner-welcome")).toBeNull();
+  });
+
   it.each([["draft"], ["pending"]])("new business in %s: the welcome shows (with the checklist) and no second review banner", async (status) => {
     profileState.status = status;
     profileState.value = profile({ created_at: new Date().toISOString(), status });
@@ -183,13 +193,13 @@ describe("dashboard home — «מה חדש» and welcome placement (MEH-3200)", 
     expect(screen.queryByTestId("status-pending-banner")).toBeNull();
   });
 
-  it("pending with changes requested: the welcome claims no stage", async () => {
+  it("pending with changes requested: the request stands in place of the welcome, the checklist on its own", async () => {
     profileState.status = "pending";
     profileState.value = profile({ created_at: new Date().toISOString(), status: "pending", requested_changes: "תמונה ראשית" });
     render(<ProducerDashboardPage />);
-    const card = await screen.findByTestId("owner-welcome");
-    await within(card).findByTestId("profile-completeness-card");
-    expect(card).not.toHaveAttribute("data-stage");
+    expect(await screen.findByTestId("changes-requested-banner")).toBeInTheDocument();
+    expect(await screen.findAllByTestId("profile-completeness-card")).toHaveLength(1);
+    expect(screen.queryByTestId("owner-welcome")).toBeNull();
     expect(screen.queryByTestId("status-pending-banner")).toBeNull();
   });
 

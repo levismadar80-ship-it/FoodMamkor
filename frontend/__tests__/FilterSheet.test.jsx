@@ -182,7 +182,7 @@ describe("FilterSheet (MEH-1075)", () => {
         ["grass_fed", "לפי הצהרת בית העסק"],
         ["open_for_orders_now", "עסקים שחלון ההזמנות שהגדירו פתוח ברגע זה"],
         // MEH-4237: the badge tooltips' closing period is dropped in a line.
-        ["kosher", "המוצרים תחת השגחת כשרות"],
+        ["kosher", "בית העסק הציג תעודת כשרות"],
         ["verified", "בית העסק הציג מסמך רישוי או אישור פטור רשמי"],
       ];
       for (const [key, text] of DISCLOSURES) {
@@ -358,7 +358,7 @@ describe("FilterSheet (MEH-1075)", () => {
         resultCount={3}
       />,
     );
-    expect(document.activeElement).toBe(glutenFree);
+    expect(glutenFree).toHaveFocus();
   });
 });
 
@@ -490,7 +490,7 @@ describe("FilterSheet desktop focus skips the phone-only ✕ (MEH-3271)", () => 
 
   it("on the phone the ✕ is part of the trap", () => {
     renderSheet();
-    expect(document.activeElement).toBe(screen.getByTestId("filter-sheet-close"));
+    expect(screen.getByTestId("filter-sheet-close")).toHaveFocus();
   });
 });
 

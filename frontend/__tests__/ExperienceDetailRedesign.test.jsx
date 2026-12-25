@@ -5,7 +5,7 @@
  * (real he.json). "Today" is pinned to 29/10/2026.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, queryAllByAttribute } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -246,5 +246,54 @@ describe("MEH-2989 — no repeated information", () => {
     await renderWith();
     expect(screen.queryByTestId("experience-host")).toBeNull();
     expect(screen.queryByText(he.experiences.detail.all_experiences)).toBeNull();
+  });
+});
+
+describe("a workshop that is over says so", () => {
+  it.each([
+    [{ is_active: false }, "experience-cancelled-notice", "cancelled_notice"],
+    [{ event_date: "2026-10-01" }, "experience-past-notice", "past_notice"],
+  ])("%o → %s", async (extra, testId, key) => {
+    await renderWith(extra);
+    expect(screen.getByTestId(testId).textContent).toBe(he.experiences.detail[key]);
+  });
+
+  it("an open one, and a course still running, say nothing", async () => {
+    await renderWith({
+      event_date: "2026-10-01",
+      course_meetings: [{ date: "2026-10-01", time: "10:00" }, { date: "2026-12-01", time: "10:00" }],
+    });
+    expect(screen.queryByTestId("experience-past-notice")).toBeNull();
+    expect(screen.queryByTestId("experience-cancelled-notice")).toBeNull();
+  });
+});
+
+describe("the price says it is for one person", () => {
+  it("a price → «לאדם»", async () => {
+    await renderWith();
+    expect(screen.getByTestId("experience-price").textContent).toBe(`120\u00A0₪ ${he.price_unit.person}`);
+  });
+
+  it("free or price on request → no unit", async () => {
+    await renderWith({ price_per_person: 0 });
+    expect(screen.getByTestId("experience-price").textContent).not.toContain(he.price_unit.person);
+  });
+
+  it("price on request → no unit", async () => {
+    await renderWith({ price_per_person: null, price_on_request: true });
+    expect(screen.getByTestId("experience-price").textContent).toBe(he.product_price.varies);
+  });
+});
+
+// MEH-4821: on a phone the chat button sat over the sign-up and calendar buttons.
+describe("the chat button steps aside for the sign-up controls", () => {
+  const actions = () => queryAllByAttribute("data-chat-hide", document.body, /^/).find((el) => el.contains(screen.getByTestId("experience-actions"))) ?? null;
+  it("sign-up open: the block with the sign-up, share and calendar is marked", async () => {
+    await renderWith();
+    expect(actions()).not.toBeNull();
+  });
+  it("cancelled by the host: no mark", async () => {
+    await renderWith({ is_active: false });
+    expect(actions()).toBeNull();
   });
 });

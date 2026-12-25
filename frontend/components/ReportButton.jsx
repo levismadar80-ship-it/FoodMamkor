@@ -4,11 +4,13 @@
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
+import InlineMessage from "@/components/ui/InlineMessage";
 import { useTranslations } from "next-intl";
 import { useOptionalAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
+import DoneMessage from "@/components/ui/DoneMessage";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
@@ -26,11 +28,13 @@ import SHARED from "@/lib/server-constants.json";
  */
 export default function ReportButton({ producerId, quiet = false, kind, itemId, className = "" }) {
   const t = useTranslations("report");
+  const tMissing = useTranslations("forms.missing");
   const user = useOptionalAuth()?.user;
   const [showModal, setShowModal] = useState(false);
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
 
 
   if (!user) return null;
@@ -46,7 +50,10 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!reason.trim()) return;
+    if (sending) return;
+    if (!reason.trim()) return setError(tMissing("details"));
+    setSending(true);
+    setError("");
     try {
       if (kind) await api.post(`/reports/${kind}/${itemId}`, { reason });
       else await api.post(`/producers/${producerId}/report`, { reason });
@@ -55,6 +62,8 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
       // MEH-959: detailToMessage collapses a 422 array detail to one string
       // so it never renders as a raw React child; no-op for string/absent.
       setError(detailToMessage(err.response?.data?.detail) || t("error_generic"));
+    } finally {
+      setSending(false);
     }
   };
 
@@ -80,16 +89,12 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
       {showModal && (
         <Dialog labelledBy="report-dialog-title" onClose={close}>
             {submitted ? (
-              <div className="text-center">
-                <p className="text-lg font-semibold mb-2">{t("success_title")}</p>
-                <p className="text-muted mb-4">{t("success_message")}</p>
-                <Button
-                  onClick={close}
-                  variant="primary" size="lg"
-                >
-                  {t("success_close")}
-                </Button>
-              </div>
+              <DoneMessage
+                heading="panel"
+                title={t("success_title")}
+                body={t("success_message")}
+                primary={{ label: t("success_close"), onClick: close }}
+              />
             ) : (
               <form onSubmit={handleSubmit}>
                 <h3 id="report-dialog-title" className="text-lg font-semibold mb-4">{kind ? label : t("form_heading")}</h3>
@@ -102,9 +107,9 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
                   {...serverTextLimit(SHARED.field_max.ReportCreate.reason)}
                   required
                 />
-                {error && <p className="text-error text-sm mb-3">{error}</p>}
-                <div className="flex gap-3">
-                  <Button variant="danger" size="md" type="submit">
+                {error && <InlineMessage className="mb-3">{error}</InlineMessage>}
+                <div className="flex flex-wrap gap-3">
+                  <Button variant="danger" size="md" type="submit" loading={sending}>
                     {t("submit")}
                   </Button>
                   <Pressable

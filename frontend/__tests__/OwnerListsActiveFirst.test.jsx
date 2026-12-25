@@ -8,7 +8,10 @@ import he from "../messages/he.json";
 import { splitOwnerEvents, splitOwnerExperiences, splitOwnerGroupBuys } from "@/lib/owner-lists";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: USER, loading: false }) }));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: USER, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 // The page's day is fixed, so the dates below never go stale.
 vi.mock("@/lib/use-israel-today", () => ({ default: () => "2026-12-23" }));
 vi.mock("@/lib/toast", () => ({ showToast: { error: vi.fn(), success: vi.fn() } }));
@@ -24,6 +27,7 @@ import api from "@/lib/api";
 import EventsPage from "@/app/[locale]/producer/dashboard/events/page";
 import ExperiencesPage from "@/app/[locale]/producer/dashboard/experiences/page";
 import GroupBuysPage from "@/app/[locale]/producer/dashboard/group-buys/page";
+import { confirmAsked } from "./helpers/ask-first";
 
 const USER = vi.hoisted(() => ({ id: "u1", role: "producer", producer_status: "approved", email_verified: true }));
 const P = he.dashboard.producer;
@@ -138,6 +142,7 @@ describe.each([
     const row = () => screen.getAllByRole("listitem", { hidden: true }).find((li) => within(li).queryByText("מחר"));
     fireEvent.click(within(row()).getByRole("button", { name: /אפשרויות/ }));
     fireEvent.click(await screen.findByRole("menuitem", { name: copy.action_cancel }));
+    confirmAsked(api.put);
     const section = await screen.findByTestId("ended-section");
     await waitFor(() => expect(section.open).toBe(true));
     expect(within(section).getByText(label("cancelled", 1))).toBeInTheDocument();
@@ -149,6 +154,7 @@ describe.each([
     await show([ex("a", "מחר", "2026-12-24")]);
     fireEvent.click(screen.getByRole("button", { name: /אפשרויות/ }));
     fireEvent.click(await screen.findByRole("menuitem", { name: copy.action_cancel }));
+    confirmAsked(api.put);
     await waitFor(() => expect(screen.queryByTestId("ended-section")).not.toBeInTheDocument());
     await waitFor(() => expect(screen.getByRole("listitem")).toHaveFocus());
   });

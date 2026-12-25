@@ -8,7 +8,8 @@
  * Does NOT: save anything. It hands (cities, day) to DeliveryCard, which marks
  *           the card dirty; the card's own «שמירה» writes the rows.
  * Related:  DeliveryCard.jsx (per-city day select, same DELIVERY_DAYS list).
- * History:  MEH-3475 (creation)
+ * History:  MEH-3475 (creation) · MEH-4467 (no day is picked at first: it began
+ *           on «בתיאום מראש», so one tap on apply cleared the ticked cities' days)
  */
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -19,12 +20,15 @@ import Select from "@/components/ui/Select";
 
 /** Below this many cities a per-row select is quicker than a bulk step. */
 const MIN_CITIES_FOR_BULK = 2;
+/** The select before a day is picked. Not "", which is «בתיאום מראש». */
+const NOT_PICKED = "none";
 
 /** @param {{ cities: string[], onApply: (picked: string[], day: string) => void }} props */
 export default function DeliveryBulkDay({ cities, onApply }) {
   const t = useTranslations("dashboard.producer.delivery");
+  const tPick = useTranslations("dashboard.producer.orders.products");
   const [picked, setPicked] = useState(/** @type {string[]} */ ([]));
-  const [day, setDay] = useState("");
+  const [day, setDay] = useState(NOT_PICKED);
   if (cities.length < MIN_CITIES_FOR_BULK) return null;
   // A city removed from the list above must not stay ticked.
   const live = picked.filter((c) => cities.includes(c));
@@ -36,10 +40,11 @@ export default function DeliveryBulkDay({ cities, onApply }) {
   const apply = () => {
     onApply(live, day);
     setPicked([]);
+    setDay(NOT_PICKED);
   };
 
   return (
-    <fieldset className="mb-3 rounded-sm border border-border p-3" data-testid="delivery-bulk-day">
+    <fieldset className="mb-3 min-w-0 rounded-sm border border-border py-3 px-[min(0.75rem,4vw)]" data-testid="delivery-bulk-day">
       <legend className="px-1 text-sm text-muted">{t("bulk_label")}</legend>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 mb-2">
         {cities.map((c) => (
@@ -58,11 +63,13 @@ export default function DeliveryBulkDay({ cities, onApply }) {
       </ul>
       <div className="flex flex-wrap items-center gap-2">
         <Select inline size="xs"
+          className="max-w-full"
           value={day}
           onChange={(e) => setDay(e.target.value)}
           aria-label={t("bulk_label")}
           data-testid="delivery-bulk-day-select"
         >
+          <option value={NOT_PICKED} disabled>{tPick("bulk_lead_pick")}</option>
           <option value="">{t("day_arranged")}</option>
           {DELIVERY_DAYS.map((d) => (
             <option key={d} value={d}>
@@ -74,7 +81,7 @@ export default function DeliveryBulkDay({ cities, onApply }) {
           size="sm"
           variant="outlined"
           onClick={apply}
-          disabled={live.length === 0}
+          disabled={live.length === 0 || day === NOT_PICKED}
           data-testid="delivery-bulk-apply"
         >
           {t("bulk_apply")}

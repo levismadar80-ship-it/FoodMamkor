@@ -101,9 +101,11 @@ function KnownStoreChips({ known, chosen, onPick, testId }) {
 }
 
 /**
- * @param {{ value: string[], onChange: (stores: string[]) => void, testId?: string }} props
+ * `onOpenChange` tells the form the box is ticked, so a ticked box with no name
+ * can be stopped; `error` is what it then says at the names field, whose id is `${testId}-names`.
+ * @param {{ value: string[], onChange: (stores: string[]) => void, testId?: string, onOpenChange?: (open: boolean) => void, error?: string }} props
  */
-export default function PartnerStoresField({ value, onChange, testId = "partner-stores" }) {
+export default function PartnerStoresField({ value, onChange, testId = "partner-stores", onOpenChange, error }) {
   const t = useTranslations("partner_stores");
   const [open, setOpen] = useState(value.length > 0);
   const [text, setText] = useState(value.join(", "));
@@ -121,6 +123,7 @@ export default function PartnerStoresField({ value, onChange, testId = "partner-
         checked={open}
         onChange={(e) => {
           setOpen(e.target.checked);
+          onOpenChange?.(e.target.checked);
           if (!e.target.checked) {
             setText("");
             onChange([]);
@@ -132,6 +135,8 @@ export default function PartnerStoresField({ value, onChange, testId = "partner-
       {open && (
         <div className="ms-6 border-s-2 border-border ps-4 pt-1">
           <Input
+            id={`${testId}-names`}
+            error={error}
             label={t("names_label")}
             helperText={t("names_hint")}
             placeholder={t("names_placeholder")}

@@ -32,6 +32,12 @@ import en from "../messages/en.json";
 import {
   CORE_NAMESPACES,
   CORE_SUBTREES,
+  CUSTOMER_PAGE_KEEPS,
+  CUSTOMER_PAGE_OMITS,
+  CUSTOMER_PAGE_ROUTES,
+  clientMessagesFor,
+  routeMessages,
+  routePageMessages,
   PAGE_NAMESPACES,
   ROUTE_NAMESPACES,
   ROUTE_SCOPED_NAMESPACES,
@@ -137,16 +143,37 @@ function fileReads(f) {
   return perFile.get(f);
 }
 
-/** Client namespaces read by these files and everything they import. */
-function reads(entry) {
+/**
+ * MEH-4467: `import "server-only"` fails the build when a client file imports
+ * the module, so what sits behind it runs on the server, which has every
+ * message. The walk stops there, but only where no component sits behind it (a
+ * server module may draw a client one, which does read in the browser).
+ */
+const isServerOnly = (f) =>
+  /^import "server-only";$/m.test(src.get(f)) && ![...importedBy(f)].some((g) => /\.[jt]sx$/.test(g) || /^"use client"/m.test(src.get(g)));
+
+/** Everything a file imports, through any depth. */
+function importedBy(f, seen = new Set()) {
+  for (const g of imports.get(f) ?? []) if (!seen.has(g)) importedBy(g, seen.add(g));
+  return seen;
+}
+
+/** These files and everything they import. */
+function reach(entry) {
   const seen = new Set();
   const stack = [...entry];
   while (stack.length) {
     const f = stack.pop();
     if (seen.has(f)) continue;
     seen.add(f);
-    stack.push(...(imports.get(f) ?? []));
+    if (!isServerOnly(f)) stack.push(...(imports.get(f) ?? []));
   }
+  return seen;
+}
+
+/** Client namespaces read by these files and everything they import. */
+function reads(entry) {
+  const seen = reach(entry);
   const found = new Set();
   for (const f of seen) for (const ns of fileReads(f)) found.add(ns);
   return found;
@@ -202,8 +229,8 @@ describe("route message namespaces (MEH-4088)", () => {
     expect(readsBeyondSubtrees("auth", 'useTranslations("auth.passwordRecovery")')).toBe(true);
     expect(readsBeyondSubtrees("auth", 'useTranslations("auth.register")')).toBe(true);
     expect(readsBeyondSubtrees("auth", 'const k = "auth." + name')).toBe(true);
-    expect(readsBeyondSubtrees("terms", 't("terms.sections.pricing.title")')).toBe(false);
-    expect(readsBeyondSubtrees("terms", 't("terms.sections.privacy.title")')).toBe(true);
+    expect(readsBeyondSubtrees("terms_business", 't("terms_business.sections.pricing.title")')).toBe(false);
+    expect(readsBeyondSubtrees("terms_business", 't("terms_business.sections.licensing.title")')).toBe(true);
     const banner = src.get(path.join(ROOT, "components/VerifyBanner.jsx"));
     expect(readRe.get("auth").test(banner)).toBe(true);
     expect(readsBeyondSubtrees("auth", banner)).toBe(false);
@@ -333,5 +360,64 @@ describe("route message namespaces (MEH-4088)", () => {
       expect(en, ns).toHaveProperty(ns);
       expect(NOT_CLIENT.has(ns), ns).toBe(false);
     }
+  });
+
+  it("a customer page ships no owner-only strings", () => {
+    for (const route of CUSTOMER_PAGE_ROUTES) {
+      const pick = route in PAGE_NAMESPACES ? routePageMessages(route) : routeMessages(route);
+      const got = pick(he);
+      expect(got.rescue, route).not.toHaveProperty("dashboard");
+      expect(got.group_buys, route).not.toHaveProperty("dashboard");
+      expect(Object.keys(got.settings), route).toEqual(["products"]);
+      expect(Object.keys(got.settings.products), route).toEqual(["form"]);
+      expect(got.settings.products.form.allergen_milk, route).toBeTruthy();
+      expect(got.rescue.home, route).toBeTruthy();
+    }
+    expect(routeMessages("rescue")(he).rescue, "other routes keep the whole namespace").toEqual(he.rescue);
+  });
+
+  it("the tests' helper trims the same pages the site does", () => {
+    for (const messages of [he, en]) {
+      for (const route of CUSTOMER_PAGE_ROUTES) {
+        const got = clientMessagesFor(route, messages);
+        expect(got.rescue, route).not.toHaveProperty("dashboard");
+        expect(got.group_buys, route).not.toHaveProperty("dashboard");
+        expect(Object.keys(got.settings), route).toEqual(["products"]);
+      }
+    }
+  });
+
+  // Source text on purpose, as above: a removed key renders as its own name.
+  it("nothing a customer page reaches reads what was left out", () => {
+    const dirs = routeDirs.filter((d) => CUSTOMER_PAGE_ROUTES.some((r) => `${key(d)}/`.startsWith(`${r}/`)));
+    const seen = reach(dirs.flatMap(boundaryFiles));
+    const bad = [];
+    for (const f of seen) {
+      if (f.endsWith("client-messages.js")) continue;
+      // A key named in a comment is not a read.
+      const text = src.get(f).replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, "$1");
+      for (const [ns, keys] of Object.entries(CUSTOMER_PAGE_OMITS)) {
+        // Full path, or a key under a `useTranslations("<ns>")` in the same file.
+        const whole = new RegExp(`useTranslations\\(\\s*["'\`]${ns}["'\`]`).test(text);
+        for (const k of keys) {
+          if (new RegExp(`["'\`]${ns}\\.${k}\\b`).test(text) || (whole && new RegExp(`["'\`]${k}\\.`).test(text))) {
+            bad.push(`${path.relative(ROOT, f)}: ${ns}.${k}`);
+          }
+        }
+      }
+      for (const [ns, kept] of Object.entries(CUSTOMER_PAGE_KEEPS)) {
+        // A whole-namespace hook reads by the key alone.
+        if (new RegExp(`useTranslations\\(\\s*["'\`]${ns}["'\`]`).test(text)) {
+          for (const k of Object.keys(he[ns]).filter((k) => !kept.some((p) => p.startsWith(`${k}.`)))) {
+            if (new RegExp(`["'\`]${k}\\.`).test(text)) bad.push(`${path.relative(ROOT, f)}: ${ns}.${k}`);
+          }
+        }
+        for (const [, p] of text.matchAll(new RegExp(`["'\`]${ns}\\.([A-Za-z_][A-Za-z0-9_.]*)`, "g"))) {
+          if (p.split(".")[0] in he[ns] && !kept.some((k) => p.startsWith(`${k}.`))) bad.push(`${path.relative(ROOT, f)}: ${ns}.${p}`);
+        }
+      }
+    }
+    expect(seen.size).toBeGreaterThan(100);
+    expect(bad).toEqual([]);
   });
 });

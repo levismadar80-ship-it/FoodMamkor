@@ -6,15 +6,19 @@ import { Bread } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
+import { alreadyDecided } from "@/lib/already-decided";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { SkeletonTable } from "@/components/Skeleton";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
+import ModerationStatusChip from "@/components/admin/ModerationStatusChip";
 import Button from "@/components/ui/Button";
+import DataTable from "@/components/ui/DataTable";
 
 /**
  * Admin recipes moderation queue (MEH-997 seed fix).
@@ -42,7 +46,10 @@ export default function AdminRecipesPage() {
   // MEH-4467: the queue is a cached read (useAdminList), not a load() that
   // an effect calls; `reload` after a write.
   const list = useAdminList("/admin/recipes", { params: { moderation_status: tab } });
-  const { rows, loading } = list;
+  const { rows } = list;
+  // «נסו שוב» shows the loading rows; rows already on screen stay when a
+  // later read fails, with the error above them.
+  const loading = list.loading || (Boolean(list.error) && list.validating && rows.length === 0);
   const error = list.error
     ? detailToMessage(list.error.response?.data?.detail) || t("recipes.error_loading")
     : "";
@@ -58,10 +65,13 @@ export default function AdminRecipesPage() {
   const approve = async (recipe) => {
     setBusy(true);
     try {
-      await api.post(`/admin/recipes/${recipe.id}/approve`);
+      await api.post(`/admin/recipes/${recipe.id}/approve`, undefined, {
+        params: { expected_status: recipe.moderation_status },
+      });
       showToast.success(t("recipes.approve_toast"), { icon: <Bread size={18} /> });
       load();
     } catch (e) {
+      if (alreadyDecided(e)) load();
       showToast.error(detailToMessage(e.response?.data?.detail) || t("recipes.approve_error"));
     } finally {
       setBusy(false);
@@ -92,6 +102,7 @@ export default function AdminRecipesPage() {
         modalAction === "changes" ? "request-changes" : "reject";
       await api.post(`/admin/recipes/${modalRecipe.id}/${endpoint}`, {
         feedback: feedback.trim(),
+        expected_status: modalRecipe.moderation_status,
       });
       showToast.success(
         modalAction === "changes" ? t("recipes.changes_toast") : t("recipes.reject_toast"),
@@ -99,6 +110,10 @@ export default function AdminRecipesPage() {
       closeModal();
       load();
     } catch (e) {
+      if (alreadyDecided(e)) {
+        closeModal();
+        load();
+      }
       showToast.error(detailToMessage(e.response?.data?.detail) || t("recipes.submit_error"));
     } finally {
       setBusy(false);
@@ -136,38 +151,36 @@ export default function AdminRecipesPage() {
         ))}
       </div>
 
-      {error && (
-        <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md p-4">
-          {error}
-        </div>
+      {list.error && !loading && (
+        <AdminLoadError testId="admin-recipes-load-error" message={error} onRetry={() => load()} />
       )}
 
       {loading ? (
         <SkeletonTable rows={5} cols={5} label={t("common.loading_f")} />
       ) : rows.length === 0 ? (
-        <div
-          data-testid="admin-recipes-empty"
-          className="bg-surface border border-border rounded-lg p-8 text-center text-fg-muted"
-        >
-          {t("recipes.empty")}
-        </div>
+        !list.error && (
+          <div
+            data-testid="admin-recipes-empty"
+            className="bg-surface border border-border rounded-lg p-8 text-center text-fg-muted"
+          >
+            {t("recipes.empty")}
+          </div>
+        )
       ) : (
         // overflow-x-auto (never -hidden) keeps the actions reachable between
         // md and lg; below md the table is one card per row (MEH-2426,
         // globals.css .table-stack), so nothing scrolls sideways on a phone.
         <AdminPagedList rows={rows} resetKey={tab}>
           {(shown) => (
-            <div className="bg-surface border border-border rounded-lg overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-green-50 text-fg-muted text-xs">
-                  <tr>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.title")}</th>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.created")}</th>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.published")}</th>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.status")}</th>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.actions")}</th>
-                  </tr>
-                </thead>
+            <DataTable
+              columns={[
+                t("recipes.columns.title"),
+                t("recipes.columns.created"),
+                t("recipes.columns.published"),
+                t("recipes.columns.status"),
+                t("recipes.columns.actions"),
+              ]}
+            >
                 <tbody>
                   {shown.map((recipe) => (
                     <RecipeRow
@@ -182,8 +195,7 @@ export default function AdminRecipesPage() {
                     />
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </DataTable>
           )}
         </AdminPagedList>
       )}
@@ -207,30 +219,18 @@ export default function AdminRecipesPage() {
   );
 }
 
-// moderation_status → badge tone. Mirrors the RecipeStatusBadge palette
-// on the producer dashboard (pending=gray, needs_revision=yellow,
-// approved=green, rejected=red).
-const STATUS_BADGE = {
-  pending: "bg-background-alt text-fg-muted",
-  needs_revision: "bg-warning-100 text-warning-800",
-  approved: "bg-green-50 text-primary",
-  rejected: "bg-danger-50 text-danger-700",
-};
-
 function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) {
   const [expanded, setExpanded] = useState(false);
   const status = recipe.moderation_status;
 
   return (
     <>
-      <tr
-        data-testid="admin-recipes-row"
-        className="border-t border-border hover:bg-green-50/30"
-      >
+      <tr data-testid="admin-recipes-row">
         <td className="p-3">
           <Pressable
             onClick={() => setExpanded((v) => !v)}
-            className="min-h-touch md:min-h-0 font-medium text-text hover:text-primary text-start"
+            aria-expanded={expanded}
+            className="min-h-touch md:min-h-8 font-medium text-text hover:text-primary text-start"
           >
             {recipe.title}
           </Pressable>
@@ -240,33 +240,30 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
           {recipe.published ? t("recipes.published_yes") : t("recipes.published_no")}
         </td>
         <td className="p-3" data-label={t("recipes.columns.status")}>
-          <span className={`text-xs px-2 py-1 rounded-full ${STATUS_BADGE[status] || STATUS_BADGE.pending}`}>
-            {t(`recipes.status_labels.${status}`)}
-          </span>
+          <ModerationStatusChip status={status} />
         </td>
         <td className="p-3" data-cell="actions">
-          <div className="flex gap-1 flex-wrap">
+          <div className="flex gap-2 flex-wrap">
             {status !== "approved" && (
               <Button variant="primary" size="sm"
                 onClick={() => onApprove(recipe)}
-                disabled={busy}
+                busy={busy}
               >
                 {t("recipes.actions.approve")}
               </Button>
             )}
             {status !== "needs_revision" && (
-              <Pressable
+              <Button variant="outlined" size="sm"
                 onClick={() => onChanges(recipe)}
-                disabled={busy}
-                className="bg-accent text-white px-3 py-1 rounded-full text-xs hover:opacity-90 disabled:opacity-50"
+                busy={busy}
               >
                 {t("recipes.actions.changes")}
-              </Pressable>
+              </Button>
             )}
             {status !== "rejected" && (
-              <Button variant="danger" size="sm"
+              <Button variant="outlined" size="sm"
                 onClick={() => onReject(recipe)}
-                disabled={busy}
+                busy={busy}
               >
                 {t("recipes.actions.reject")}
               </Button>
@@ -275,7 +272,7 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
         </td>
       </tr>
       {expanded && (
-        <tr className="bg-green-50/20 border-t border-border">
+        <tr className="bg-green-50/20">
           <td colSpan={5} className="p-4">
             <div className="text-sm space-y-2 text-text">
               {recipe.description && (

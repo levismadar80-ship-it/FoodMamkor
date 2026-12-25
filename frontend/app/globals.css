@@ -8,6 +8,37 @@
 @tailwind components;
 @tailwind utilities;
 
+/* MEH-4467: the hint inside an empty field. Tailwind's default grey (#9ca3af)
+   is 2.5:1 on our field colour, below WCAG AA. `muted` is 5.6:1 on white and
+   4.9:1 on cream: readable, yet lighter than typed text and than fg-muted
+   (7:1), which looked like a value already filled in. In the base
+   layer, so a placeholder: class on a field still wins. */
+@layer base {
+  /* Same selector as the preflight rule it replaces: a bare ::placeholder loses to it. */
+  input::placeholder,
+  textarea::placeholder { color: theme("textColor.muted"); }
+  /* A browser never lets a fieldset be narrower than its fields, so one long
+     field pushed the page off a phone with enlarged text (MEH-4467). */
+  fieldset { min-width: 0; }
+}
+
+/* MEH-4467 (Sapir 24/12/2026) — `text-xs`, the small step of the type scale:
+   14px on a phone, 12px from md up. 12px was 67% of the words on /producers at
+   390px. In rem, so enlarged text still grows it. `screen`: a printed page can
+   be as narrow as a phone, and the print kit keeps its sizes.
+   A short label that must not grow (status pill, counter, tab, table header)
+   uses `text-compact`. docs/DESIGN.md «Type floor». */
+:root {
+  --text-xs: 0.75rem;
+  --text-xs-leading: 1rem;
+}
+@media screen and (max-width: 767.98px) {
+  :root {
+    --text-xs: 0.875rem;
+    --text-xs-leading: 1.25rem;
+  }
+}
+
 /* WhatsApp colour tokens — single source of truth. All #25D366 references
    in the codebase resolve to one of these three utilities.
 
@@ -17,35 +48,51 @@
    button failed in BOTH states and hovering made it look addressed without
    fixing it.
 
-   The fill is now a DARKENED WHATSAPP GREEN, not the brand green: #16803E is
+   The fill is now a DARKENED WHATSAPP GREEN, not the brand green: #15783A is
    the same hue (142.4°) and the same saturation (0.825) as #25D366 with the
-   value dropped 0.83 → 0.50. It is the channel colour, just dark enough to
+   value dropped 0.83 → 0.47. It is the channel colour, just dark enough to
    carry white text — swapping to the mehamakor green would erase the channel
    code the CTA exists to signal.
 
-     white on #16803E → 5.01:1  (AA normal text, with headroom over 4.5)
-     white on #136B34 → 6.60:1  (hover, also same hue/saturation)
+     white on it → 5.56:1  (over our own 5.5 target, DESIGN.md «Contrast targets»)
+     hover, white → 7.99:1  (same hue/saturation)
 
    The focus ring stays #25D366 on purpose: it is a non-text indicator, it is
    not what axe flagged, and against the darker fill it now reads MORE clearly
    as the WhatsApp colour than it did against #25D366 itself. */
 .btn-whatsapp {
-  @apply bg-[#16803E] hover:bg-[#136B34] text-white transition focus-visible:ring-2 focus-visible:ring-[#25D366]/40;
-}
-/* MEH-2708: text was #25D366 on white = 1.98:1 (axe color-contrast on the
-   group-buy share button). The same darkened WhatsApp green as .btn-whatsapp /
-   .text-whatsapp above (5.01:1), not a new colour. */
-.btn-whatsapp-outline {
-  @apply border border-[#16803E] text-[#16803E] hover:bg-[#16803E]/5 transition;
+  @apply bg-[#15783A] hover:bg-[#115D2D] text-white transition focus-visible:ring-2 focus-visible:ring-[#25D366]/40;
 }
 .bg-whatsapp {
   @apply bg-[#25D366];
 }
 /* MEH-2626: the WhatsApp logo on a white pill (WhatsAppUpdatesPill). The
-   btn-whatsapp fill above, reused — not a new colour: #25D366 on white is
-   1.98:1, under the 3:1 non-text floor, while #16803E is 5.01:1. */
+   darker green, one step below the fill: #25D366 on white is
+   1.98:1, under the 3:1 non-text floor, while this green is 6.60:1. */
 .text-whatsapp {
-  @apply text-[#16803E];
+  @apply text-[#136B34];
+}
+/* At night the darkened green sinks into the dark ground (about 2.4:1), so the
+   logo takes WhatsApp's own green, 7:1 and up there. */
+:root[data-theme="dark"] .text-whatsapp {
+  @apply text-[#25D366] border-[#25D366];
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .text-whatsapp {
+    @apply text-[#25D366] border-[#25D366];
+  }
+}
+
+/* A category's own colour on its glyph. The colours are picked for cream and
+   white and stood at 2.1 to 3.5:1 on the night ground, so each has a lighter
+   night value of the same hue (lib/category-ink.js sets the variable). */
+:root[data-theme="dark"] .cat-ink {
+  color: var(--cat-ink-night) !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .cat-ink {
+    color: var(--cat-ink-night) !important;
+  }
 }
 
 /* ── MEH-136 — S4 design tokens (CSS utility layer) ───────────────────────
@@ -175,20 +222,28 @@
    under the sticky header. This keeps room for the header and one more bar
    (section tabs) above it. On the controls, not `scroll-padding` on <html>:
    that would add to every `scroll-mt-*` the sections already carry. Zero
-   specificity, so such a utility on a control still wins. */
-:where(a[href], button, input, select, textarea, summary, video, [tabindex]) {
+   specificity, so such a utility on a control still wins.
+   `[id]`: a link to a place on a page (`#order-products`, `#business`) had the
+   same fault wherever nobody wrote a `scroll-mt-*` on its target: the heading
+   landed under the header. Any element with an id can be such a target. */
+:where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
   scroll-margin-top: calc(var(--chrome-top, 82px) + 4.5rem);
+}
+/* A field's name stands above it: with the room above alone, a form that jumped
+   to its first wrong field showed the field and hid half its name. */
+:where(input, select, textarea) {
+  scroll-margin-top: calc(var(--chrome-top, 82px) + 6.25rem);
 }
 /* Inside a window or an open list there is no header to clear. A bar that sticks
    to the top is always in view itself: with the margin, focusing one of its
    links scrolled the page up behind it. */
 :where([role="dialog"], [role="listbox"], [role="menu"], [data-top-bar="always"])
-  :where(a[href], button, input, select, textarea, summary, video, [tabindex]) {
+  :where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
   scroll-margin-top: 0;
 }
 @media (max-width: 1023.98px) {
   :where([data-top-bar="below-lg"])
-    :where(a[href], button, input, select, textarea, summary, video, [tabindex]) {
+    :where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
     scroll-margin-top: 0;
   }
 }
@@ -228,6 +283,17 @@
    Guard: frontend/__tests__/EnLocaleDirection.test.js */
 html[dir="rtl"] {
   direction: rtl;
+}
+
+/* Text a business wrote stays Hebrew on /en (hebrewLang marks it). Its own
+   direction decides where the full stop and the brackets go; its side of the
+   page stays the page's. An element with a dir of its own keeps it. Text cut to a few
+   lines (line-clamp) is left out: the browser draws its «…» past the end of
+   the last line, which for Hebrew set on the left is outside the box. */
+:where(html[dir="ltr"] [lang="he"]:not([dir], [class*="line-clamp-"])) {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
 }
 
 /* MEH-4353 — light is the default; dark mode is a choice (Sapir 06/12).
@@ -417,6 +483,8 @@ html {
      term outside would double-count it exactly where it matters (notched
      phones). Fallback total 72 + 8 = 5rem, so the no-var render is unchanged.
      The md override below is untouched: no pill there, so no clearance. */
+  /* MEH-4821: nothing publishes --chat-fab-clearance since the phone has no
+     floating chat button; the 0 fallback applies. */
   /* MEH-2835: + the mobile chat launcher's room while it is on screen
      (ChatWidget publishes --chat-fab-clearance; absent → 0). The footer owns
      this reserve (MEH-2824 rule below), so on pages that end in the green
@@ -424,6 +492,12 @@ html {
   --bottom-inset: calc(var(--bottom-nav-clearance, calc(4.5rem + env(safe-area-inset-bottom, 0px))) + 8px + var(--cookie-banner-h, 0px) + var(--chat-fab-clearance, 0px));
 
   scroll-padding-bottom: var(--bottom-inset);
+}
+/* MEH-4467 (WCAG 2.4.11): a page with a bar of its own above the navigation
+   (order bar, contact pill, price calculator) needs that bar's height too, or
+   Tab stops with the focused control under it. */
+html:has(.z-sticky-bar, [data-bottom-bar]) {
+  scroll-padding-bottom: calc(var(--bottom-inset) + 5.5rem);
 }
 
 /* iOS drift pin: fixed-bottom layers that opt in follow the visual viewport when
@@ -493,6 +567,10 @@ body {
   background-color: theme("colors.background");
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23noise)' opacity='0.02'/%3E%3C/svg%3E");
   color: theme("textColor.text"); /* MEH-4350: text = ink, not the fill */
+  /* A word wider than its line (an address, a business name, large text on a
+     phone) goes on to the next line instead of off the screen. Changes nothing
+     for a word that fits. Inside a flex row the item also needs min-w-0. */
+  overflow-wrap: break-word;
 }
 
 h1, h2, h3 {
@@ -673,7 +751,9 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   body:has(footer[data-site-footer]) {
     padding-bottom: 0;
   }
-  /* Below md the launcher's 64px is fixed here too, for the reason of the
+  /* Below md 64px of green stay under the footer: the back-to-top button sits
+     there (MEH-4821; the floating chat button it was made for is gone).
+     It is a constant, for the reason of the
      MEH-4300 rule below: the widget remounts on a route change and published
      --chat-fab-clearance a frame or more after the page was shown, so the
      footer grew 64px after Back from a business page (spec 58, staging and
@@ -721,6 +801,11 @@ body:has([data-meets-footer]) footer[data-site-footer] {
      outranks the .min-h-svh utility. */
   #main-content:has([data-map-shell]) {
     min-height: 0;
+  }
+  /* The policy line (components/PolicyNotice.jsx) shows on every other page;
+     here it would push the screen-tall map below the fold. */
+  #main-content:has([data-map-shell]) > [data-policy-notice] {
+    display: none;
   }
 }
 
@@ -819,7 +904,7 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.94);
   color: theme("textColor.text"); /* token, raw-color-tokens.sh; MEH-4350 ink */
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
   line-height: 1.5;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
@@ -884,13 +969,29 @@ html[data-friday-mode] [data-friday-off] {
   display: none;
 }
 /* MEH-3080: the city button offers the city of an earlier visit from the
-   first frame. React takes over with the same text (SavedCityOffer.jsx). */
-html:not([data-saved-city]) [data-saved-city-on],
+   first frame. React takes over with the same text (SavedCityOffer.jsx).
+   The name and its «?» belong to one element, so neither is ever painted
+   without the other while the HTML is still arriving (MEH-4467). */
 html[data-saved-city] [data-saved-city-off] {
   display: none;
 }
-html[data-saved-city] [data-saved-city-on="name"]::after {
+html[data-saved-city] [data-saved-city-slot]::before {
   content: var(--saved-city);
+  min-width: 0;
+  max-width: var(--saved-city-max, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-saved-city] [data-saved-city-slot]::after {
+  content: "?";
+  flex-shrink: 0;
+}
+/* MEH-4821: the bottom bar's cart button is filled while a cart is saved. The
+   flag on <html> holds it until React knows (BottomNavCart.jsx). */
+html[data-has-cart] [data-testid="bottom-nav-cart"] [data-nav-cart-bag],
+[data-testid="bottom-nav-cart"][data-filled="true"] [data-nav-cart-bag] {
+  @apply border-primary bg-primary text-white;
 }
 /* Small delight 7: the home hero greeting, picked before the first paint
    (data-greeting, lib/prehydration-flags-inline.js). One word shows, or none. */
@@ -988,7 +1089,7 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
    above the header's 1000) so the attribution is never hidden. */
 /* MEH-919: drop the opacity:0.6 dimming + set an explicit AA color. The
    dimmed default Leaflet link (~#5fa7c4 on the ~#ededed attribution bg) was
-   2.29:1, below WCAG AA. fg-muted 5c584f reaches ~6.5:1, kept quiet at
+   2.29:1, below WCAG AA. fg-muted reaches about 7.8:1, kept quiet at
    10px. Written as a theme() token since MEH-3169; since MEH-4350 it is the
    ink, theme("textColor.fg-muted"), which compiles to the --ink-fg-muted
    variable (light value = the same hex). */
@@ -1059,9 +1160,9 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
    nothing hidden past it publishes 0px, which collapses that end of the
    gradient to fully opaque (= no fade).
 
-   Direction: ChipScrollRow pins dir="rtl" on its own wrapper, so inline-start
-   is always the physical RIGHT edge and `to left` runs start → end. If that
-   wrapper ever stops hard-coding dir, revisit this gradient with it. */
+   Direction: the gradient always runs `to left`, so its first stop is the
+   physical RIGHT edge. In Hebrew that is the row's start; on /en it is the
+   row's end, and the callers swap the two depths there. */
 .chip-scroll-fade-mask {
   --chip-fade-start: 0px;
   --chip-fade-end: 0px;
@@ -1446,7 +1547,7 @@ body:has([aria-modal="true"]:not(
      holds (text, a badge, a link, several of them) keeps its own flow. */
   :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td[data-label]:not(.hidden) {
     position: relative;
-    padding-inline-start: 6rem;
+    padding-inline-start: min(6rem, 40%); /* the % holds only at enlarged text */
     min-height: 1.75rem;
   }
   :is(.table-stack, :where([data-admin-root] table):not(.table-keep, [role="grid"])) td[data-label]::before {
@@ -1454,7 +1555,7 @@ body:has([aria-modal="true"]:not(
     position: absolute;
     inset-inline-start: 0;
     top: 0.3rem;
-    width: 5.5rem;
+    width: min(5.5rem, 37%);
     font-size: 0.75rem;
     line-height: 1.25rem;
     letter-spacing: normal;
@@ -1504,7 +1605,7 @@ body:has([aria-modal="true"]:not(
     width: auto;
     padding: 0;
     order: 3;
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
     line-height: 1.25rem;
     @apply text-fg-muted;
   }
@@ -1525,7 +1626,7 @@ body:has([aria-modal="true"]:not(
   .table-stack--compact td[data-cell="primary"]:not(.hidden) {
     order: 0;
     flex: 1 1 0;
-    min-width: 0;
+    min-width: 5rem; /* enlarged text: the rest of line 1 wraps under it */
     font-size: 0.875rem;
     color: inherit;
   }
@@ -1552,6 +1653,22 @@ body:has([aria-modal="true"]:not(
   .table-stack--compact td[data-line="half"]:not(.hidden) {
     order: 4;
     flex: 1 1 40%;
+  }
+}
+
+/* MEH-4835: iPhone Safari zooms the page in on a tapped field under 16px.
+   On a phone or touch screen every field gets at least 16px; a field's own
+   larger class still wins (:where keeps the floor at element weight), small
+   ones are lifted. File pickers never zoom. DESIGN.md «Type floor»; spec
+   e2e/flows/94-field-text-no-zoom.spec.ts. */
+@media (max-width: 767.98px), (pointer: coarse) {
+  input:where(:not([type="file"])),
+  select,
+  textarea {
+    font-size: max(1rem, 1em);
+  }
+  :is(input:not([type="file"]), select, textarea):is(.text-2xs, .text-xs, .text-sm, .sm\:text-xs, .sm\:text-sm) {
+    font-size: 1rem;
   }
 }
 
@@ -1621,6 +1738,28 @@ body:has([aria-modal="true"]:not(
     .brand-loader {
       opacity: 1;
       animation: none;
+    }
+  }
+}
+/* Running text under 75 characters a line (docs/DESIGN.md «Line length»). Put
+   on the column of a page or a part made of text: every paragraph and bulleted
+   line inside takes `max-w-read`, and headings, cards, tables and pictures keep
+   the column's width. In @layer components, so a block's own max-w-* wins. */
+@layer components {
+  .read-lines :where(p, dd, blockquote, ul.list-disc > li, ol.list-decimal > li) {
+    max-width: theme("maxWidth.read");
+    text-wrap: pretty;
+  }
+  /* No last line of a single word, where the browser can help it. */
+  .max-w-read {
+    text-wrap: pretty;
+  }
+  .read-lines :where(p.text-center, .text-center > p) {
+    margin-inline: auto;
+  }
+  @media (min-width: 640px) {
+    .read-lines :where(.sm\:text-center > p) {
+      margin-inline: auto;
     }
   }
 }
@@ -1953,7 +2092,10 @@ body:has([aria-modal="true"]:not(
      whole page: 12 ms each on a desktop CPU, 1 ms without it. */
   /* The «verify your e-mail» strip sits above the block: no pull then, or the
      photo would cover the strip and its buttons. */
-  body:has([data-home-search-header]) #main-content:not(:has(> [data-verify-banner])) > [data-home-root] {
+  body:has([data-home-search-header]) #main-content:not(:has(> :is([data-verify-banner], [data-policy-notice]))) > [data-home-root],
+  /* The policy line (components/PolicyNotice.jsx) comes first in main, so it is
+     what fills the band, and the photo starts under it. */
+  body:has([data-home-search-header]) #main-content > [data-policy-notice] {
     margin-top: calc(-1 * var(--chrome-top));
   }
   [data-home-search-header] > [data-chrome-track] {
@@ -2009,6 +2151,26 @@ body:has([aria-modal="true"]:not(
       animation: home-search-band linear both;
       animation-timeline: scroll(root block);
       animation-range: calc(var(--home-dock, 120px) - 24px) var(--home-dock, 120px);
+    }
+  }
+}
+
+/* Home logo (Sapir 25/12, MEH-4821): on the photo at the top of the page; over
+   the last 48px before the search bar docks, the row's flower opens beside it.
+   Only the inside of the row moves, its height is fixed. `visibility` keeps
+   the closed flower out of reach of a tap and of the keyboard. */
+@keyframes home-row-logo {
+  from { width: 0; margin-inline-end: 0; opacity: 0; visibility: hidden; }
+  to { width: 44px; margin-inline-end: 8px; opacity: 1; visibility: visible; }
+}
+@media (max-width: 767px) {
+  @supports (animation-timeline: scroll()) {
+    [data-home-photo-logo] { display: flex; }
+    [data-home-row-logo] {
+      background-color: transparent;
+      animation: home-row-logo linear both;
+      animation-timeline: scroll(root block);
+      animation-range: calc(var(--home-dock, 120px) - 48px) var(--home-dock, 120px);
     }
   }
 }
@@ -2088,16 +2250,6 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
     [data-testid="card-name-plate"] { display: none; }
   }
 }
-
-/* The home hero's brand mark crops the flower from the original logo assets. */
-[data-logo-he-seed] { background: url('/logo.png') right center / auto 100% no-repeat; }
-[data-logo-he-seed][data-logo-on-photo], :root[data-theme="dark"] [data-logo-he-seed] {
-  background-image: url('/logo-dark.png');
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] [data-logo-he-seed] { background-image: url('/logo-dark.png'); }
-}
-
 
 /* A photo control under the sticky header must be present whole or absent,
    not left behind as the bottom few pixels of a focusable button. */

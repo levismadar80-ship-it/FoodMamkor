@@ -35,6 +35,7 @@ from app.routers.events import EVENT_CATEGORIES as SITE_EVENT_CATEGORIES
 from app.schemas.experiences import EXPERIENCE_CATEGORIES
 from app.services import mcp_apps
 from app.services.group_buy_pickup_text import is_delivery_only
+from app.services.listing_delivery_filters import _city_matches  # MEH-2602
 from app.services.mcp_directory import (
     ToolInputError,
     _clip,
@@ -124,7 +125,7 @@ def _event_filters(query: Query[Event], arguments: dict[str, Any]) -> Query[Even
         query = query.filter(_text_match(text, Event.title, Event.description))
     city = _optional_text(arguments, "city")
     if city:
-        query = query.filter(Event.city == city)
+        query = query.filter(_city_matches(Event.city, city))
     category = _optional_text(arguments, "category")
     if category:
         if category not in EVENT_CATEGORIES:
@@ -327,7 +328,7 @@ def search_experiences(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
         )
     city = _optional_text(arguments, "city")
     if city:
-        query = query.filter(func.lower(Experience.city) == city.lower())
+        query = query.filter(_city_matches(Experience.city, city))
     category = _optional_text(arguments, "category")
     if category:
         if category not in EXPERIENCE_CATEGORIES:
@@ -391,7 +392,10 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
         if data.get("next_tier")
         else None,
         "participants": {
-            "joined": data["commits_count"],
+            # MEH-4802: everyone in the group, and how many of them joined
+            # off the site.
+            "joined": data["commits_count"] + data["outside_participants"],
+            "joined_outside_site": data["outside_participants"] or None,
             "needed": gb.min_participants,
         },
         "units_left": data["units_left"],
@@ -801,6 +805,7 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "producer_id": "An internal id; business.url names the business.",
             "max_participants": "spots_left already says how many places are left.",
             "registered_count": "spots_left already says how many places are left.",
+            "participants_count": "spots_left already says how many places are left.",
         },
     ),
     ToolFields(
@@ -854,6 +859,7 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "price_tiers": "price_tiers",
             "next_tier": "next_tier",
             "commits_count": "participants.joined",
+            "outside_participants": "participants.joined_outside_site",
             "min_participants": "participants.needed",
             "units_left": "units_left",
             "joins_closed": "joins_closed",
@@ -876,7 +882,9 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "status": _FILTERED,
             "price_per_unit_group": "The base group price; price_per_unit.group is the price now (MEH-4416).",
             "final_price_per_unit": "Set only once a buy closes; the tool lists open buys only.",
+            "missed_deadline": "Set only on a cancelled buy; the tool lists open buys only.",
             "max_units": "units_left already says how many units can still be joined.",
+            "outside_units": "units_left already says how many units can still be joined.",
             "units_total": "units_left already says how many units can still be joined.",
             "max_participants": "participants.needed and units_left say what a buyer needs to know.",
             "payment_open": "Whether the page shows the payment link; the tool gives no payment link, paying happens on the page.",

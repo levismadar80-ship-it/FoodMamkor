@@ -5,6 +5,7 @@
  * one and shows the review-link nudge; delete removes one; at the cap the
  * upload control is gone; a 409 shows the server's Hebrew message.
  */
+import { confirmAsked } from "./helpers/ask-first";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -92,6 +93,7 @@ describe("TestimonialsCard", () => {
     renderCard();
     await screen.findByTestId("testimonials-list");
     fireEvent.click(screen.getAllByTestId("testimonial-delete")[0]);
+    confirmAsked(api.delete);
     await waitFor(() => expect(screen.getAllByTestId("testimonial-item")).toHaveLength(1));
     expect(api.delete).toHaveBeenCalledWith(`/producers/me/testimonials/${row(1).id}`);
   });

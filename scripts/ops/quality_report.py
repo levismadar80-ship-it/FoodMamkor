@@ -3,8 +3,8 @@
 
 Sapir, 23/12/2026, approved it with the rest of the missing pieces (MEH-4467).
 Every number here is already guarded per PR somewhere; what no guard shows is
-the direction over a month, and which files are both big and changed all the
-time. It reads git only: the baselines the ratchets keep, and the source, at
+the direction over a month, which files are both big and changed all the time,
+and which test files repeat each other (the monthly clean-up, Sapir 25/12/2026). It reads git only: the baselines the ratchets keep, and the source, at
 two commits. It blocks nothing and writes nothing.
 
     python3 scripts/ops/quality_report.py [--days 30] [--today YYYY-MM-DD]
@@ -23,11 +23,12 @@ import re
 import subprocess
 import sys
 import tarfile
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = re.compile(r"^(backend/app/.*\.py|frontend/(app|components|lib|hooks)/.*\.(jsx?|tsx?|mjs))$")
+TEST = re.compile(r"^(tests/(.*/)?(test_|_.*__p\d+)[^/]*\.py|frontend/.*\.(test|spec)\.(jsx?|tsx?))$")
 GENERATED = "frontend/lib/generated/"
 BASELINES = "scripts/checks"
 COGNITIVE = "sonarjs/cognitive-complexity"
@@ -35,8 +36,9 @@ BIG = 1000
 COMPLEX = 20
 CHURN_DAYS = 90
 TOP = 10
+ALIKE = 0.5
 
-PATHS = ["backend/app", "frontend/app", "frontend/components", "frontend/lib", "frontend/hooks", BASELINES, ".github/workflows/pr-checks.yml"]
+PATHS = ["backend/app", "frontend/app", "frontend/components", "frontend/lib", "frontend/hooks", "tests", "frontend/__tests__", "frontend/e2e", BASELINES, ".github/workflows/pr-checks.yml"]
 
 Snapshot = dict[str, str]
 
@@ -50,13 +52,13 @@ def is_source(path: str) -> bool:
 
 
 def snapshot(commit: str) -> Snapshot:
-    """path -> text of the product source and the ratchet baselines at `commit`."""
+    """path -> text of the product source, the tests and the ratchet baselines at `commit`."""
     there = [p for p in PATHS if git("ls-tree", "--name-only", commit, "--", p)]
     out: Snapshot = {}
     with tarfile.open(fileobj=io.BytesIO(git("archive", commit, "--", *there))) as tar:
         for member in tar:
             name = member.name
-            if member.isfile() and (is_source(name) or name.startswith(BASELINES + "/") or name.endswith("pr-checks.yml")):
+            if member.isfile() and (is_source(name) or TEST.match(name) or name.startswith(BASELINES + "/") or name.endswith("pr-checks.yml")):
                 out[name] = tar.extractfile(member).read().decode("utf-8", "replace")
     return out
 
@@ -107,6 +109,8 @@ def metrics(snap: Snapshot, rules: set[str]) -> dict[str, float | None]:
     joined the ratchet since then brings its old debt with it, which is not a
     rise (November to December 2026: 375 to 5,751, nearly all of it new rules)."""
     source = {p: t for p, t in snap.items() if is_source(p)}
+    tests = [t for p, t in snap.items() if TEST.match(p)]
+    lines = sum(t.count("\n") for t in source.values())
     functions = [s for p, t in source.items() if p.endswith(".py") for s in complexity(ast.parse(t))]
     clones = rows(snap, "clone-baseline.txt")
     coverage = snap.get(f"{BASELINES}/coverage-ratchet-baseline.json")
@@ -114,7 +118,9 @@ def metrics(snap: Snapshot, rules: set[str]) -> dict[str, float | None]:
     eslint = by_rule(snap, "eslint-ratchet-baseline.tsv")
     dead = by_rule(snap, "lint-ratchet-baseline.tsv")
     return {
-        "lines": sum(t.count("\n") for t in source.values()),
+        "lines": lines,
+        "test_files": len(tests),
+        "test_ratio": round(100 * sum(t.count("\n") for t in tests) / lines) if lines else None,
         "big": sum(t.count("\n") > BIG for t in source.values()),
         "backend_complex": sum(s > COMPLEX for s in functions),
         "frontend_complex": (eslint or {}).get(COGNITIVE),
@@ -129,6 +135,8 @@ def metrics(snap: Snapshot, rules: set[str]) -> dict[str, float | None]:
 # key, label, which direction is good (-1 down, +1 up, 0 neither)
 LABELS = [
     ("lines", "שורות קוד באתר ובשרת", 0),
+    ("test_files", "קבצי בדיקה", 0),
+    ("test_ratio", "שורות בדיקה על כל 100 שורות קוד", 0),
     ("big", f"קבצים מעל {BIG:,} שורות", -1),
     ("backend_complex", f"פונקציות מסובכות מאוד בשרת (מעל {COMPLEX} הסתעפויות)", -1),
     ("frontend_complex", "נקודות סיבוך מעל המותר באתר", -1),
@@ -167,6 +175,43 @@ def hot_files(snap: Snapshot, changes: Counter[str]) -> list[tuple[str, int, int
     """Files that still exist, by changes x lines: where a split pays back first."""
     scored = [(p, n, snap[p].count("\n")) for p, n in changes.items() if p in snap]
     return sorted(scored, key=lambda r: (-r[1] * r[2], r[0]))[:TOP]
+
+
+def test_changes(old: str, head: str) -> tuple[int, int]:
+    """(new test files, deleted test files); a renamed file is neither."""
+    log = git("-c", "core.quotePath=false", "diff", "-M", "--diff-filter=AD", "--name-status", old, head, "--", "tests", "frontend").decode()
+    kinds = Counter(line.split("\t")[0] for line in log.splitlines() if TEST.match(line.split("\t")[1]))
+    return kinds["A"], kinds["D"]
+
+
+def alike_tests(snap: Snapshot) -> list[tuple[int, str, str]]:
+    """(percent, file, file): test files where at least ALIKE of the shorter one's lines are also in the other.
+
+    A place to look and not a verdict: shared set-up counts too, so two files may
+    look alike and check different things. Imports, comments and short lines are
+    left out, and so is a line that more than 20 files share."""
+    lines = {}
+    for path, text in snap.items():
+        if TEST.match(path):
+            kept = {ln.strip() for ln in text.splitlines()}
+            kept = {ln for ln in kept if len(ln) >= 20 and not ln.startswith(("import ", "from ", "//", "*", "#", "/*"))}
+            if len(kept) >= 10:
+                lines[path] = kept
+    where: defaultdict[str, list[str]] = defaultdict(list)
+    for path in sorted(lines):
+        for line in lines[path]:
+            where[line].append(path)
+    shared = Counter((a, b) for paths in where.values() if len(paths) <= 20 for i, a in enumerate(paths) for b in paths[i + 1:])
+    pairs = [(round(100 * n / min(len(lines[a]), len(lines[b]))), a, b) for (a, b), n in shared.items()]
+    return sorted((p for p in pairs if p[0] >= 100 * ALIKE), key=lambda p: (-p[0], p[1], p[2]))
+
+
+def render_tests(changes: tuple[int, int], alike: list[tuple[int, str, str]]) -> str:
+    out = ["", "### ניקוי הבדיקות", "", f"נוספו {changes[0]:,} קבצי בדיקה ונמחקו {changes[1]:,}. זוגות דומים (לפחות {ALIKE:.0%} מהשורות של הקצר מביניהם): {len(alike)}."]
+    if alike:
+        out += ["", "מאחדים או מוחקים רק אחרי הוכחה ששום תקלה לא תחמוק (`.claude/rules/testing-specs.md`, «Monthly clean-up of tests»). קבצים דומים יכולים לבדוק דברים שונים.", "", "| דומים | קובץ | קובץ |", "|---|---|---|"]
+        out += [f"| {n}% | `{a}` | `{b}` |" for n, a, b in alike[:TOP]]
+    return "\n".join(out)
 
 
 def releases(since: str) -> tuple[int, int] | None:
@@ -211,6 +256,7 @@ def main() -> int:
     before = snapshot(old)
     rules = set(by_rule(before, "eslint-ratchet-baseline.tsv") or {}) - {COGNITIVE}
     print(render(metrics(now, rules), metrics(before, rules), hot, releases(since), args.days))
+    print(render_tests(test_changes(old, head), alike_tests(now)))
     return 0
 
 

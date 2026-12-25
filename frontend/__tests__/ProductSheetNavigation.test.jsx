@@ -213,10 +213,10 @@ describe("MEH-2045 / MEH-2562 — the list does not loop, and the dead end is no
     const { rerender, props } = renderAt(1);
     const next = screen.getByTestId("product-sheet-next");
     next.focus();
-    expect(document.activeElement).toBe(next);
+    expect(next).toHaveFocus();
     rerender(<ProductSheet {...props} index={2} product={products[2]} />);
     expect(screen.queryByTestId("product-sheet-next")).toBeNull();
-    expect(document.activeElement).toBe(screen.getByTestId("product-sheet-prev"));
+    expect(screen.getByTestId("product-sheet-prev")).toHaveFocus();
   });
 });
 
@@ -251,6 +251,32 @@ describe("MEH-2562 — swipe pages, mapped like the chevrons", () => {
     swipe(80, 120);
     expect(onNext).not.toHaveBeenCalled();
     expect(onPrev).not.toHaveBeenCalled();
+  });
+
+  it("two fingers zoom the photo, they never page (MEH-4467)", () => {
+    const { onPrev, onNext } = renderAt(1);
+    const media = screen.getByTestId("product-sheet-media");
+    fireEvent.touchStart(media, { touches: [{ clientX: 180, clientY: 200 }] });
+    fireEvent.touchStart(media, { touches: [{ clientX: 180, clientY: 200 }, { clientX: 220, clientY: 200 }] });
+    fireEvent.touchEnd(media, { changedTouches: [{ clientX: 320, clientY: 200 }] });
+    fireEvent.touchEnd(media, { changedTouches: [{ clientX: 80, clientY: 200 }] });
+    expect(onNext).not.toHaveBeenCalled();
+    expect(onPrev).not.toHaveBeenCalled();
+  });
+
+  it("moving around a zoomed-in page never pages; back at normal size it does (MEH-4467)", () => {
+    const { onPrev, onNext } = renderAt(1);
+    vi.stubGlobal("visualViewport", { ...window.visualViewport, scale: 2 });
+    try {
+      swipe(140);
+      swipe(-140);
+      expect(onNext).not.toHaveBeenCalled();
+      expect(onPrev).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    swipe(140);
+    expect(onNext).toHaveBeenCalledTimes(1);
   });
 
   it("the ends are dead for the gesture too", () => {

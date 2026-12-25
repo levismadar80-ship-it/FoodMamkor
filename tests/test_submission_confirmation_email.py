@@ -13,14 +13,13 @@ so that is the layer these tests exercise: a raising Resend must not escape
 send_submission_confirmation.
 """
 
-import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
 
+from app.services.email import SUPPORT_REPLY_TO
 from app.services.submission_confirmation import (
-    SUPPORT_REPLY_TO,
     build_submission_confirmation,
     send_submission_confirmation,
 )
@@ -43,7 +42,7 @@ def test_body_carries_every_approved_line_and_both_interpolations():
     _, body = build_submission_confirmation(
         "מאפיית שקד", datetime(2026, 8, 18, 9, 0, tzinfo=timezone.utc)
     )
-    assert "החנות של מאפיית שקד נשלחה לבדיקה ב-18/08/2026." in body
+    assert "החנות של מאפיית שקד נשלחה לבדיקה ב-18.08.2026." in body
     assert "מה עכשיו? הצוות שלנו עובר על הפרטים ומאשר, בדרך כלל תוך 3 ימי עסקים." in body
     assert "כשהחנות תאושר היא תעלה לאוויר, ונעדכן אתכם במייל." in body
     assert "בינתיים אפשר להמשיך לעדכן את החנות בלוח הבקרה. כל שינוי נשמר." in body
@@ -61,37 +60,17 @@ def test_date_is_israel_local_not_utc():
     _, body = build_submission_confirmation(
         "מאפיית שקד", datetime(2026, 8, 18, 23, 30, tzinfo=timezone.utc)
     )
-    assert "19/08/2026" in body, body
+    assert "19.08.2026" in body, body
 
 
 def test_naive_timestamp_is_treated_as_utc_not_a_crash():
     """SQLite hands tz-naive values back even for DateTime(timezone=True).
     A raise here would break a fail-open promise over a formatting detail."""
     _, body = build_submission_confirmation("מאפיית שקד", datetime(2026, 8, 18, 9, 0))
-    assert "18/08/2026" in body
+    assert "18.08.2026" in body
 
 
 # --- the reply-to, which the copy depends on ---------------------------------
-
-
-def test_send_sets_an_explicit_reply_to(monkeypatch):
-    """The body invites a reply, but the sender is noreply@ (config.py:81).
-    Without this the copy promises a channel that bounces.
-
-    RED against the first implementation of this feature, which called
-    send_email positionally and left reply_to unset.
-    """
-    captured = {}
-    monkeypatch.setattr(
-        "app.services.submission_confirmation.send_email",
-        lambda to, subject, body, **kw: captured.update(to=to, **kw),
-    )
-    send_submission_confirmation(
-        "owner@sample.co.il", "מאפיית שקד", datetime.now(timezone.utc)
-    )
-    assert captured["to"] == "owner@sample.co.il"
-    assert captured.get("reply_to") == SUPPORT_REPLY_TO
-    assert "noreply" not in captured.get("reply_to", "")
 
 
 def test_reply_to_is_an_address_the_site_actually_publishes():
@@ -117,9 +96,9 @@ def test_reply_to_is_an_address_the_site_actually_publishes():
     )
 
 
-def test_reply_to_is_omitted_when_unset_so_existing_senders_are_unchanged(monkeypatch):
-    """send_email gained an optional parameter; every other caller must keep
-    sending the exact payload it sent before. The key is absent, not None."""
+def test_an_answer_to_any_email_reaches_the_support_mailbox(monkeypatch):
+    """MEH-4467: the sender is noreply@, and about ten emails that invite an
+    answer passed no reply address. The transport now sets it for all."""
     sent = {}
     monkeypatch.setattr("app.services.email.settings.resend_api_key", "test-key")
 
@@ -135,7 +114,7 @@ def test_reply_to_is_omitted_when_unset_so_existing_senders_are_unchanged(monkey
     from app.services.email import send_email
 
     send_email("someone@sample.co.il", "נושא", "גוף")
-    assert "reply_to" not in sent, sent
+    assert sent["reply_to"] == SUPPORT_REPLY_TO
 
 
 def test_reply_to_reaches_the_transport_when_set(monkeypatch):
@@ -153,8 +132,8 @@ def test_reply_to_reaches_the_transport_when_set(monkeypatch):
 
     from app.services.email import send_email
 
-    send_email("someone@sample.co.il", "נושא", "גוף", reply_to=SUPPORT_REPLY_TO)
-    assert sent.get("reply_to") == SUPPORT_REPLY_TO
+    send_email("someone@sample.co.il", "נושא", "גוף", reply_to="visitor@sample.co.il")
+    assert sent["reply_to"] == "visitor@sample.co.il"
 
 
 # --- fail-open, at the layer that owns it ------------------------------------

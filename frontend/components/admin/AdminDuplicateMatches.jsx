@@ -66,7 +66,7 @@ export default function AdminDuplicateMatches({ matches, total = matches.length,
         type="button"
         variant="secondary"
         size="sm"
-        disabled={busy}
+        busy={busy}
         onClick={onCreateAnyway}
         data-testid="admin-duplicate-create-anyway"
       >

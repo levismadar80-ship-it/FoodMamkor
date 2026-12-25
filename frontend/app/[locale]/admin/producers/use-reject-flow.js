@@ -26,9 +26,10 @@
  *           the endpoint, so one controller owns both).
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { alreadyDecided } from "@/lib/already-decided";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { OTHER, REJECT, groupOf, presetKeyOf } from "./ProducerDecisionModal";
@@ -57,12 +58,21 @@ export function useDecisionFlow(loadAllProducers, run) {
   // Fetched once on mount, not per-open: five static strings, and a failure
   // here must be visible in the modal (presetsError) rather than as an empty
   // radio list that reads like "there are no reasons".
+  // `retryPresets` is the same request, sent again from the modal's button.
+  const retryPresets = useCallback(
+    () =>
+      api
+        .get("/admin/producers/rejection-presets")
+        .then((r) => {
+          setPresets(Array.isArray(r.data) ? r.data : []);
+          setPresetsError(false);
+        })
+        .catch(() => setPresetsError(true)),
+    [],
+  );
   useEffect(() => {
-    api
-      .get("/admin/producers/rejection-presets")
-      .then((r) => setPresets(Array.isArray(r.data) ? r.data : []))
-      .catch(() => setPresetsError(true));
-  }, []);
+    retryPresets();
+  }, [retryPresets]);
 
   // One opener for all three entry points (use-admin-producers.js wires them).
   // `preselect` preselects a radio, `text` prefills the free text, `focus`
@@ -119,7 +129,7 @@ export function useDecisionFlow(loadAllProducers, run) {
     );
   };
 
-  const submitReject = (id) =>
+  const submitReject = ({ id, status }) =>
     run(
       `reject:${id}`,
       async () => {
@@ -128,6 +138,7 @@ export function useDecisionFlow(loadAllProducers, run) {
         await api.post(`/admin/producers/${id}/reject`, {
           preset_key: presetKeyOf(value),
           reason: freeText.trim(),
+          expected_status: status,
         });
         closeDecision();
         loadAllProducers();
@@ -135,12 +146,18 @@ export function useDecisionFlow(loadAllProducers, run) {
       },
       // 400 = the backend rejected the body (unknown preset, or "other" with
       // no free text). Mirrors the request-changes 409 handling above.
-      (err) =>
+      (err) => {
+        // MEH-4467: another admin decided first; show the list as it is now.
+        if (alreadyDecided(err)) {
+          closeDecision();
+          loadAllProducers();
+        }
         showToast.error(
           err?.response?.status === 400
             ? t("producers.reject.invalid_input")
             : errorMessage(err, tError),
-        ),
+        );
+      },
     );
 
   // The single submit the modal calls. The group decides the endpoint — which
@@ -149,11 +166,11 @@ export function useDecisionFlow(loadAllProducers, run) {
   const submitDecision = () => {
     if (!decisionProducer) return undefined;
     const id = decisionProducer.id;
-    return groupOf(value) === REJECT ? submitReject(id) : submitChanges(id);
+    return groupOf(value) === REJECT ? submitReject(decisionProducer) : submitChanges(id);
   };
 
   return {
-    decisionProducer, presets, presetsError,
+    decisionProducer, presets, presetsError, retryPresets,
     value, setValue,
     freeText, setFreeText,
     focusGroup, confirming,

@@ -17,6 +17,8 @@ import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import AdminLoadError from "@/components/admin/AdminLoadError";
+import { whatsappKindName } from "@/lib/whatsapp-kind";
+import DataTable from "@/components/ui/DataTable";
 
 /** @type {Intl.DateTimeFormatOptions} */
 const DATE_OPTS = {
@@ -63,21 +65,19 @@ export default function WhatsappBlockedSection() {
       </div>
       <AdminPagedList rows={rows}>
         {(shown) => (
-          <div className="bg-surface border border-border rounded-md overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-surface-card text-fg-muted text-xs">
-                  <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.phone")}</th>
-                  <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.kind")}</th>
-                  <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.blocked.content")}</th>
-                  <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.sent_at")}</th>
-                </tr>
-              </thead>
+          <DataTable
+            columns={[
+              t("whatsapp_failures.columns.phone"),
+              t("whatsapp_failures.columns.kind"),
+              t("whatsapp_failures.blocked.content"),
+              t("whatsapp_failures.columns.sent_at"),
+            ]}
+          >
               <tbody>
                 {shown.map((row) => (
-                  <tr key={row.id} className="border-t border-border">
-                    <td className="px-5 py-3 font-mono text-xs" data-label={t("whatsapp_failures.columns.phone")}>{row.to_phone}</td>
-                    <td className="px-5 py-3 text-xs text-fg-muted [overflow-wrap:anywhere]" data-label={t("whatsapp_failures.columns.kind")}>{row.kind}</td>
+                  <tr key={row.id}>
+                    <td className="px-5 py-3 font-mono text-xs" data-label={t("whatsapp_failures.columns.phone")}><span dir="ltr">{row.to_phone}</span></td>
+                    <td className="px-5 py-3 text-xs text-fg-muted [overflow-wrap:anywhere]" data-label={t("whatsapp_failures.columns.kind")}>{whatsappKindName(t, row.kind)}</td>
                     <td className="px-5 py-3 text-xs whitespace-pre-line break-words" data-label={t("whatsapp_failures.blocked.content")}>
                       {row.error_message || "—"}
                     </td>
@@ -87,8 +87,7 @@ export default function WhatsappBlockedSection() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </DataTable>
         )}
       </AdminPagedList>
     </section>
