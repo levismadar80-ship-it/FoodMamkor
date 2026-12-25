@@ -35,6 +35,7 @@
  *           «הסתיימו»: lib/owner-tool-items.js)
  */
 
+import PageTitle from "@/components/ui/PageTitle";
 import { useCallback, useEffect, useState } from "react";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -244,7 +245,7 @@ export default function OrdersPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6" data-testid="orders-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-headline-md text-xl font-bold text-text">{t("title")}</h1>
+        <PageTitle kind="tool">{t("title")}</PageTitle>
         {/* Dashboard redesign (MEH-4467): two text links, not two outlined
             pills that competed with the tab pills below. */}
         {!staffOf && <div className="flex flex-wrap items-center gap-x-4">
