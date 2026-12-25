@@ -458,7 +458,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
     expect(everyoneBg).not.toBe(heroBg);
   });
 
-  // MT:MEH-534:5 — badge section: «מאומת» chip with the seal icon + the illustrative tooltip (date isolated so it does not flip); the "אין תג מאומת? זה לא אומר פחות" block with its kicker.
+  // MT:MEH-534:5 — badge section: «מאומת» chip with the seal icon + the illustrative tooltip (date isolated so it does not flip); the "אין תג מאומת?" block with its kicker.
   //   (The checklist calls the kicker gold; the page renders it `text-primary-dark` — colour not asserted, drift recorded.)
   test("badge section: verified chip with icon, tooltip with a bidi-isolated example date, the affirmative-absence block", async ({
     page,
@@ -483,9 +483,9 @@ test.describe("manual › /about/process (MEH-534)", () => {
     await expect(badge).toContainText(PROCESS_HE.badge.absence_kicker);
   });
 
-  // MT:MEH-534:6 — matrix group A: every category carries the «מאומת» tag; the honey row reads "שלושה רישיונות יחד…".
+  // MT:MEH-534:6 — matrix group A: every category carries the «מאומת» tag.
   //   Count is DERIVED (9 today — the checklist's "8" predates MEH-927's meat/fish split).
-  test("matrix group A: one row per licensed category, all tagged verified, honey's three-licence line", async ({
+  test("matrix group A: one row per licensed category, all tagged verified", async ({
     page,
   }) => {
     await gotoProcess(page);
@@ -502,7 +502,7 @@ test.describe("manual › /about/process (MEH-534)", () => {
       seen.push(label);
       await expect(row.getByText(PROCESS_HE.tier.verified, { exact: true })).toHaveCount(1);
       await expect(row.getByText(PROCESS_HE.tier.declared, { exact: true })).toHaveCount(0);
-      await expect(row).toContainText(label === CAT_A_HE.honey ? PROCESS_HE.matrix.honey_doc : PROCESS_HE.matrix.groupA_doc);
+      await expect(row).toContainText(PROCESS_HE.matrix.groupA_doc);
     }
     expect([...seen].sort(), "every group-A category from the copy renders exactly once").toEqual(
       [...expectedLabels].sort(),

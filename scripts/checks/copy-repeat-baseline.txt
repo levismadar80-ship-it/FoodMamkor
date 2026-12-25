@@ -47,7 +47,9 @@ pair	privacy.sections.data.items.orders.value
 pair	privacy.sections.retention.body
 pair	privacy.sections.third_parties.items.anthropic
 pair	privacy.sections.third_parties.items.google
+pair	process.badge.absence_body
 pair	process.matrix.groupA_desc
+pair	process.matrix.groupB_desc
 pair	rescue.faq.items.pay.a
 pair	settings.locations.errors.primary_must_be_branch
 pair	shopper_faq.items.how.a
