@@ -1572,6 +1572,7 @@
         "max_each": "עד {count} מכל מוצר"
       },
       "order_sheet": {
+        "lines_fold": "{count, plural, one {מוצר אחד} two {שני מוצרים} other {# מוצרים}} בהזמנה",
         "free_line": {
           "open": "הוספת פריט שלא בתפריט",
           "hint": "הזמינו אצלכם משהו מיוחד? מוסיפים אותו כאן, עם המחיר שסיכמתם.",
@@ -1595,7 +1596,6 @@
         "when": "מתי?",
         "pickup_place": "מקום האיסוף: {place}",
         "slot": "{day}, {from}–{until}",
-        "slot_time_full": "{from}–{until} · מלא",
         "slot_full": "{day}, {from}–{until}, מלא",
         "full_other_days": "השעה הזאת מלאה. שעות פנויות בימים אחרים:",
         "full_same_day": "השעה הזאת מלאה. אפשר לבחור שעה אחרת ביום הזה.",
@@ -12231,6 +12231,8 @@
     "error_rate_limited": "יותר מדי ניסיונות. נסו שוב עוד מעט."
   },
   "order_status": {
+    "instead_of": "במקום {value}",
+    "instead_of_total": "במקום {total} ₪",
     "title": "ההזמנה שלכם",
     "progress": {
       "label": "מצב ההזמנה",

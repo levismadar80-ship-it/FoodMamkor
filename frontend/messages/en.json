@@ -1572,6 +1572,7 @@
         "max_each": "Up to {count} of each item"
       },
       "order_sheet": {
+        "lines_fold": "{count, plural, one {# product} other {# products}} in your order",
         "free_line": {
           "open": "Add an item that is not on the menu",
           "hint": "Ordered something special? Add it here, with the price you agreed.",
@@ -1595,7 +1596,6 @@
         "when": "When?",
         "pickup_place": "Pickup from: {place}",
         "slot": "{day}, {from}–{until}",
-        "slot_time_full": "{from}–{until} · Full",
         "slot_full": "{day}, {from}–{until}, full",
         "full_other_days": "This time is full. Open times on other days:",
         "full_same_day": "This time is full. You can pick another time on this day.",
@@ -12241,6 +12241,8 @@
     "error_rate_limited": "Too many attempts. Please try again shortly."
   },
   "order_status": {
+    "instead_of": "Instead of {value}",
+    "instead_of_total": "Instead of ₪{total}",
     "title": "Your order",
     "progress": {
       "label": "Order progress",
