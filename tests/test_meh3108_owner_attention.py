@@ -81,6 +81,7 @@ def test_nothing_waiting_is_all_zero(client, db):
         "pending_orders": 0,
         "products": 0,
         "products_no_allergens": 0,
+        "products_no_photo": 0,
         "live_rescue_offers": 0,
         "billing_notice": None,
         "page_checks": [],
@@ -163,6 +164,7 @@ def test_a_failed_count_returns_an_empty_card_not_a_500(client, db, monkeypatch)
         "pending_orders": 0,
         "products": -1,  # MEH-3430: unknown, not zero
         "products_no_allergens": 0,  # MEH-3445: no nag on a failed count
+        "products_no_photo": 0,
         "live_rescue_offers": 0,  # MEH-3767
         "billing_notice": None,  # MEH-3180
         "page_checks": [],

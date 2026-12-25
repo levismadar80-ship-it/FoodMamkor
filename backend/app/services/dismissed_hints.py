@@ -8,7 +8,7 @@ Read by: services/customer_questions.py (card + monthly email), the
 «לשפר את העמוד» checklist (frontend/components/ProfileCompletenessCard.jsx,
 recommended items only) and the suggestion rows of «מה ממתין לטיפול»
 (frontend/components/producer/OwnerAttentionCard.jsx, MEH-4467: the menu,
-allergens and contradiction rows, never orders or reviews), the topics the chat could not
+allergens, photos and contradiction rows, never orders or reviews), the topics the chat could not
 answer (producer/dashboard/edit/cards/UnansweredTopics.jsx, MEH-3506), and the
 updates-group row (frontend/components/producer/CommunityRow.jsx).
 """
@@ -28,11 +28,11 @@ CHECKLIST_HINTS: tuple[str, ...] = ("checklist:hours", "checklist:owner_photo")
 
 # MEH-4467: suggestion rows of «מה ממתין לטיפול». The allergens row is kept
 # with the count it had when hidden («attention:allergens:3»): it comes back
-# when more products are left unmarked than that. Orders, reviews and the
-# other rows are someone waiting for an answer, so they are never here.
+# when more products are left unmarked than that. The photos row (MEH-4823,
+# products with no photo) works the same way. Orders, reviews and the other
+# rows are someone waiting for an answer, so they are never here.
 ATTENTION_HINTS: tuple[str, ...] = ("attention:menu",)
-_ALLERGENS_PREFIX = "attention:allergens:"
-_ALLERGENS_RE = re.compile(r"^attention:allergens:[1-9][0-9]{0,4}$")
+_COUNTED_RE = re.compile(r"^(attention:(?:allergens|photos):)[1-9][0-9]{0,4}$")
 # MEH-4467: «אין כאן טעות» on a row that says the page contradicts itself
 # (services/page_contradictions.py makes the key). The last part is made of
 # the words and numbers, so the row returns when one of them changes.
@@ -60,17 +60,15 @@ ALLOWED_HINTS: frozenset[str] = frozenset(
 
 
 def is_allowed_hint(key: str) -> bool:
-    """A key from the closed list, the allergens row with its count, or a
+    """A key from the closed list, a counted row with its count, or a
     contradiction row with its values."""
     return key in ALLOWED_HINTS or _one_at_a_time(key) is not None
 
 
 def _one_at_a_time(key: str) -> str | None:
     """The prefix of a key whose newest hide replaces the older one."""
-    if _ALLERGENS_RE.match(key):
-        return _ALLERGENS_PREFIX
-    check = _CHECK_RE.match(key)
-    return check[1] if check else None
+    row = _COUNTED_RE.fullmatch(key) or _CHECK_RE.match(key)
+    return row[1] if row else None
 
 
 # Held by the DB CHECK producers_dismissed_hints_cap (same number).

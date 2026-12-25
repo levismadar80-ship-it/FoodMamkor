@@ -91,6 +91,32 @@ describe("OwnerAttentionCard «הסתרה» (MEH-4467)", () => {
     expect(await screen.findByText(he.settings.profile.save_error_fallback)).toBeTruthy();
     expect(screen.getByTestId("owner-attention-menu")).toBeTruthy();
   });
+
+  // MEH-4823: products with no photo, the same counted hide.
+  it("the photos row: none at 0, one / two / many, hidden by its count and back when it grows", () => {
+    const att = (n) => ({ ...none, products: 9, products_no_photo: n });
+    const { unmount } = renderCard(att(0));
+    expect(screen.queryByTestId("owner-attention-photos")).toBeNull();
+    unmount();
+    for (const [n, words] of [[1, "למוצר אחד אין תמונה"], [2, "ל-2 מוצרים אין תמונה"], [9, "ל-9 מוצרים אין תמונה"]]) {
+      const r = renderCard(att(n), ["attention:allergens:50"]);
+      expect(screen.getByTestId("owner-attention-photos").textContent).toContain(words);
+      r.unmount();
+    }
+    const same = renderCard(att(3), ["attention:photos:3"]);
+    expect(screen.queryByTestId("owner-attention-photos")).toBeNull();
+    same.unmount();
+    renderCard(att(4), ["attention:photos:3"]);
+    expect(screen.getByTestId("owner-attention-photos")).toBeTruthy();
+  });
+
+  it("hiding the photos row saves its count and says when it comes back", async () => {
+    put.mockResolvedValue(ok(["attention:photos:3"]));
+    renderCard({ ...none, products: 4, products_no_photo: 3 });
+    hideRow("owner-attention-photos");
+    expect(await screen.findByText(A.photos_hidden)).toBeTruthy();
+    expect(put.mock.calls[0][1]).toEqual({ key: "attention:photos:3", dismissed: true });
+  });
 });
 
 // MEH-4467: the page contradicts itself (backend page_contradictions.py).

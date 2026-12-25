@@ -8201,6 +8201,9 @@
         "allergens": "{count, plural, one {One product has no allergens marked} other {# products have no allergens marked}}",
         "allergens_cta": "Mark them",
         "allergens_hidden": "We hid this row. It comes back if more products are left without allergens marked.",
+        "photos": "{count, plural, one {# product has no photo} other {# products have no photo}}",
+        "photos_cta": "Add",
+        "photos_hidden": "We hid this line. It comes back if more products are added without a photo.",
         "rescue": "{count, plural, one {Surprise bags open today} other {# surprise-bag offers open today}}",
         "rescue_cta": "Manage",
         "billing": "Approve the payment terms by {until}, so that paid orders don't stop",
@@ -8497,6 +8500,7 @@
           "product_photos": {
             "label": "A photo for every product",
             "missing": "Some products have no photo.",
+            "missing_counted": "{scope, select, all {{total, plural, one {Your product has no photo.} other {None of your # products has a photo.}}} other {{missing, plural, one {1 of {total} products has no photo.} other {# of {total} products have no photo.}}}}",
             "action": "Product photos"
           },
           "owner_photo": {

@@ -41,6 +41,7 @@ from app.services import billing_track
 from app.services.document_expiry_email import DAYS_BEFORE, kashrut_day
 from app.services.kashrut_status import kashrut_current
 from app.services.page_contradictions import Contradiction, page_contradictions
+from app.services.page_payoffs import product_photo_counts
 from app.utils.clock import israel_today, utc_now
 from app.services.review_conflicts import conflict_free  # MEH-3258
 
@@ -79,6 +80,7 @@ class OwnerAttention(_PageRows):
     pending_orders: int
     products: int  # MEH-3430: 0 → the «העלאת תפריט» row
     products_no_allergens: int  # MEH-3445: > 0 → the «לסימון» row
+    products_no_photo: int  # MEH-4823: > 0 → the «להוספה» row
     live_rescue_offers: int  # MEH-3767: > 0 → the rescue-bags row
     billing_notice: BillingNoticeItem | None  # MEH-3180: a notice runs
 
@@ -170,6 +172,12 @@ def _products(db: Session, producer_id: UUID) -> int:
         .scalar()
     )
     return int(n or 0)
+
+
+def _products_no_photo(db: Session, producer_id: UUID) -> int:
+    # MEH-4823: the same count as the insights card and the weekly email.
+    total, with_photo = product_photo_counts(db, producer_id)
+    return total - with_photo
 
 
 def _products_no_allergens(db: Session, producer_id: UUID) -> int:
@@ -272,6 +280,7 @@ def owner_attention(
             # Unknown, not zero: a failed count must not tell her she has none.
             "products": -1,
             "products_no_allergens": 0,
+            "products_no_photo": 0,
             "live_rescue_offers": 0,
             "billing_notice": None,
             "page_checks": [],
@@ -287,6 +296,7 @@ def _counts(db: Session, producer_id: UUID, host_user_id: Any) -> OwnerAttention
         "pending_orders": _pending_orders(db, producer_id),
         "products": _products(db, producer_id),
         "products_no_allergens": _products_no_allergens(db, producer_id),
+        "products_no_photo": _products_no_photo(db, producer_id),
         "live_rescue_offers": _live_rescue_offers(db, producer_id),
         "billing_notice": _billing_notice(db, producer_id),
         **_page_rows(db, producer_id),

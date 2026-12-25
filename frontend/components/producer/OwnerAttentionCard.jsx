@@ -21,7 +21,8 @@
  *           reviews and the rest are someone waiting and never hide);
  *           MEH-3180 (the billing notice, while it runs); MEH-4467 (rows
  *           where the page contradicts itself, with «אין כאן טעות» under the ⋮,
- *           and a kashrut certificate about to end).
+ *           and a kashrut certificate about to end); MEH-4823 (products
+ *           with no photo, last row, hidden and returning like allergens).
  */
 
 import { useLocale, useTranslations } from "next-intl";
@@ -35,6 +36,9 @@ import { addDays } from "@/lib/order-date";
 import { formatPrice } from "@/lib/utils";
 
 const ALLERGENS_HINT = "attention:allergens:";
+const PHOTOS_HINT = "attention:photos:";
+// Rows hidden with the count they had; each comes back when the count grows.
+const COUNTED_HINTS = [ALLERGENS_HINT, PHOTOS_HINT];
 // backend/app/services/page_contradictions.py: one key per kind and values,
 // so «אין כאן טעות» holds until the words or the numbers change.
 const CHECK_HINT = "attention:check:";
@@ -55,19 +59,21 @@ const CHECK_HREF = {
 
 /**
  * MEH-4467: is a suggestion row hidden? The menu row by its key; the
- * allergens row while no more products are unmarked than when it was hidden.
+ * allergens and photos rows while their count is no higher than when hidden.
  * @param {string[]} hints @param {string | undefined} key
  */
 function isHidden(hints, key) {
   if (!key) return false;
-  if (!key.startsWith(ALLERGENS_HINT)) return hints.includes(key);
-  const now = Number(key.slice(ALLERGENS_HINT.length));
-  return hints.some((hint) => hint.startsWith(ALLERGENS_HINT) && Number(hint.slice(ALLERGENS_HINT.length)) >= now);
+  const prefix = COUNTED_HINTS.find((p) => key.startsWith(p));
+  if (!prefix) return hints.includes(key);
+  const now = Number(key.slice(prefix.length));
+  return hints.some((hint) => hint.startsWith(prefix) && Number(hint.slice(prefix.length)) >= now);
 }
 
 /** The line after a hide. @param {string} key */
 function hiddenText(key) {
   if (key.startsWith(ALLERGENS_HINT)) return "allergens_hidden";
+  if (key.startsWith(PHOTOS_HINT)) return "photos_hidden";
   return key.startsWith(CHECK_HINT) ? "check_hidden" : "menu_hidden";
 }
 
@@ -131,7 +137,7 @@ function billingRows(notice, locale) {
  * The rows to show, in a fixed order: orders waiting (MEH-3316), live rescue bags (MEH-3767), a billing notice under way (MEH-3180), reviews, the item with the most new
  * sign-ups, funded group buys, what the page contradicts and a kashrut certificate about to end (MEH-4467),
  * no products yet (MEH-3430), products with no allergens
- * marked (MEH-3445). «menu» needs 0 products; «allergens» and a price check need some.
+ * marked (MEH-3445), products with no photo (MEH-4823). «menu» needs 0 products; «allergens», «photos» and a price check need some.
  * @param {any} attention
  * @param {{ isOrganizer?: boolean, hasWorkshops?: boolean, locale?: string }} [who]
  * @returns {AttentionRowData[]}
@@ -187,6 +193,17 @@ function attentionRows(attention, { isOrganizer = false, hasWorkshops = false, l
       cta: "allergens_cta",
       href: "/producer/dashboard/edit?group=products#products",
       hideKey: `${ALLERGENS_HINT}${unmarked}`,
+    });
+  }
+  // MEH-4823: products the public sees with no photo (page_payoffs.py).
+  const noPhoto = Number(attention.products_no_photo) || 0;
+  if (!isOrganizer && noPhoto > 0) {
+    rows.push({
+      key: "photos",
+      text: ["photos", { count: noPhoto }],
+      cta: "photos_cta",
+      href: "/producer/dashboard/edit?group=products#products",
+      hideKey: `${PHOTOS_HINT}${noPhoto}`,
     });
   }
   return rows;
