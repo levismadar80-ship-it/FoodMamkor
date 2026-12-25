@@ -546,11 +546,12 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
 
             parts = (user.name or "").strip().split()
             first_name = parts[0] if parts else ""
+            host_page = is_host_page(p)
             if ready:
                 subject, body = _build_submit_email(
                     first_name,
                     str(p.name),
-                    host_page=is_host_page(p),
+                    host_page=host_page,
                 )
             else:
                 subject, body = _build_email(
@@ -559,7 +560,11 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
                     mark,
                     organizer=p.kind == "organizer",  # type: ignore[arg-type]
                 )
-            stop_line, stop_headers = prefs.stop_footer(p.id, prefs.TIPS)  # type: ignore[arg-type]
+            stop_line, stop_headers = prefs.stop_footer(
+                p.id,  # type: ignore[arg-type]
+                prefs.TIPS,
+                host_page=host_page,
+            )
             # MEH-2952: a test business / test owner → dropped and logged.
             send_email(
                 user.email,  # type: ignore[arg-type]

@@ -727,6 +727,7 @@ def test_a_complete_organizer_draft_reads_page_and_not_shop(db, sent_log):
     assert subject == "נשאר רק לשלוח את העמוד לבדיקה"
     assert "אבל העמוד עוד לא נשלח לבדיקה" in body
     assert "החנות" not in subject + body
+    assert "להשלמת העמוד שלכם" in body  # the stop link, too
 
 
 def test_legacy_pending_still_gets_exactly_one_email_ever(db, sent_log):
@@ -932,6 +933,7 @@ def test_organizer_without_description_or_event_is_emailed_both_lines(db, sent_l
     _to, subject, body = sent_log[0]
     assert pending_nudge._MISSING_ITEM_DESCRIPTION in body
     assert pending_nudge._MISSING_ITEM_UPCOMING_EVENT in body
+    assert "להשלמת העמוד שלכם" in body  # the stop link
     # review #3724: an organizer is not told about «העסק»
     assert subject == pending_nudge._SUBJECT_ORGANIZER
     assert "לאשר את העמוד" in body and "לאשר את העסק" not in body
