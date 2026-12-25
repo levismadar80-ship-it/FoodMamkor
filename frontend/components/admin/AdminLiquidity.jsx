@@ -24,6 +24,7 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { collator } from "@/lib/intl-cache";
 import Heading from "@/components/ui/Heading";
 import DataTable from "@/components/ui/DataTable";
+import ListLoadError from "@/components/ui/ListLoadError";
 
 /** @typedef {{ id: string, name: string, city: string, has_owner: boolean, views: number, views_prev: number, contacts: number, contacts_prev: number }} Row */
 
@@ -123,10 +124,10 @@ function QuietBusinesses({ rows }) {
   );
 }
 
-/** @param {{ data: any }} props */
-function LiquidityBody({ data }) {
+/** @param {{ data: any, onRetry?: () => unknown }} props */
+function LiquidityBody({ data, onRetry }) {
   const t = useTranslations("admin");
-  if (!data) return <p className="text-sm text-muted">{t("common.error_loading")}</p>;
+  if (!data) return <ListLoadError inline message={t("common.error_loading")} onRetry={onRetry} testId="admin-liquidity-load-error" />;
   const rows = /** @type {Row[]} */ (data.rows || []);
   if (rows.length === 0) return <p className="text-sm text-muted">{t("analytics.liquidity_empty")}</p>;
   const tot = data.totals;
@@ -152,14 +153,14 @@ function LiquidityBody({ data }) {
   );
 }
 
-/** @param {{ data: any }} props `data` is the endpoint's answer, or null when it failed. */
-export default function AdminLiquidity({ data }) {
+/** @param {{ data: any, onRetry?: () => unknown }} props `data` is the endpoint's answer, or null when it failed; `onRetry` asks again. */
+export default function AdminLiquidity({ data, onRetry }) {
   const t = useTranslations("admin");
   return (
     <section className="bg-surface border border-border rounded-md p-5" data-testid="admin-liquidity">
       <Heading level={2} size={4} variant="sans">{t("analytics.liquidity_title")}</Heading>
       <p className="text-xs text-muted mt-1 mb-3">{t("analytics.liquidity_hint")}</p>
-      <LiquidityBody data={data} />
+      <LiquidityBody data={data} onRetry={onRetry} />
     </section>
   );
 }

@@ -2621,8 +2621,7 @@
       "add": "Add an experience",
       "consent_label": "The business agreed in writing to this experience and its details",
       "updated": "Changes saved. The experience went back to the approval queue",
-      "created": "The experience was sent to the approval queue",
-      "load_error": "We couldn't load the experiences. Try refreshing the page."
+      "created": "The experience was sent to the approval queue"
     },
     "business_events": {
       "title": "The business's events",
@@ -2635,7 +2634,7 @@
       "consent_required": "Tick that the business approved in writing before saving",
       "created": "The event was added to the business's page",
       "updated": "Changes saved",
-      "load_error": "We couldn't load the events. Try refreshing the page."
+      "load_error": "We couldn't load the events."
     },
     "common": {
       "range_total": "of {total}",
@@ -3062,7 +3061,7 @@
       "toast_status_updated": "Status updated",
       "reject": {
         "confirm": "This will send an email to the business. Continue?",
-        "presets_error": "We couldn't load the rejection reasons. Refresh the page and try again.",
+        "presets_error": "We couldn't load the rejection reasons.",
         "invalid_input": "Choose a reason, and add details when 'Other' is selected.",
         "toast_rejected": "The application was rejected and the email was sent."
       },
@@ -3292,7 +3291,7 @@
         "error_json": "The text is not valid JSON.",
         "error_shape": "Expected an array of products, or an object with rows.",
         "unknown_units": "Units not recognised, saved as per unit. Check before approving: {units}",
-        "load_failed": "Couldn't load the drafts. Try refreshing.",
+        "load_failed": "Couldn't load the drafts.",
         "draft_group": "Group: {name}"
       },
       "test_business": {
@@ -3339,7 +3338,7 @@
         "label": "This business is licensed to sell alcohol",
         "saved": "Saved.",
         "error": "We couldn't save. Please try again.",
-        "load_error": "We couldn't load the mark. Refresh the page."
+        "load_error": "We couldn't load the mark."
       },
       "slug_confirm": {
         "title": "English address for the page",
@@ -3376,14 +3375,14 @@
         "save_changes": "Save changes",
         "status_on": "Orders are on",
         "status_off": "Orders are off",
-        "load_error": "We couldn't load the settings. Refresh the page."
+        "load_error": "We couldn't load the settings."
       },
       "identity_matches": {
         "title": "Pages that look like this business",
         "intro": "Other pages with the same phone, email, website, Instagram or Facebook. An unpublished page that has an owner can be merged into this one.",
         "check": "Check for similar pages",
         "loading": "Checking…",
-        "load_error": "The check failed. Refresh the page to try again.",
+        "load_error": "The check failed..",
         "empty": "No other page shares a phone, email, website, Instagram or Facebook with this one.",
         "merge": "Merge into this page",
         "confirm_fill": "Merge «{other}» into this page? What is already here stays. Only details missing here, products not here, and pickup or delivery set-up if there is none here move over. The other page is deleted and its account ({email}) is unlinked from the business. Both owners get an email. This cannot be undone.",
@@ -3766,7 +3765,7 @@
         "name_label": "The supervising body, as printed",
         "approved_toast": "Stamp approved",
         "rejected_toast": "Stamp rejected",
-        "load_error": "We couldn't load the stamps. Try refreshing."
+        "load_error": "We couldn't load the stamps."
       }
     },
     "reports": {
@@ -3855,7 +3854,7 @@
     },
     "settings": {
       "title": "Settings",
-      "load_error": "Error loading settings. Try refreshing the page.",
+      "load_error": "We couldn't load the site settings.",
       "sections": {
         "holiday": "Holiday window",
         "holiday_tooltip": "The homepage holiday shelf opens by itself three weeks before each holiday and closes when it ends. Here you can show a holiday earlier. The shelf appears only when the holiday has at least three businesses.",
@@ -4314,7 +4313,7 @@
       "year_note": "Only fees from the site are counted here. Other business income counts toward the ceiling but is not shown here.",
       "rows_title": "Businesses with bookings this month",
       "empty": "No business has had a booking through the site this month yet.",
-      "load_error": "We could not load the billing data. Try refreshing the page.",
+      "load_error": "We could not load the billing data.",
       "row_bookings": "{count, plural, one {# booking through the site} other {# bookings through the site}}, worth <amount></amount>",
       "row_over": "Reached <amount></amount> this month. {months, plural, one {This is the first month in a row} other {# months in a row so far}}.",
       "row_under": "Has not reached <amount></amount> this month, so would not pay.",
@@ -4357,6 +4356,7 @@
       }
     },
     "analytics": {
+      "load_error": "We could not load the analytics data.",
       "title": "Analytics",
       "subtitle": "Platform insights",
       "monthly_growth": "Monthly growth",
@@ -4937,7 +4937,7 @@
       "start": "Start test",
       "started": "The test started. Refresh the page in a few minutes to see where it stands.",
       "started_partial": "The test started with {ran} only. {skipped} reached its {limit, select, day {daily} other {monthly}} question limit; test with it once the limit resets.",
-      "load_error": "Could not load the list of tests. Refresh the page.",
+      "load_error": "Could not load the list of tests.",
       "usage_month": "Questions sent this month (repeats included): Gemini {gemini} of the {gemini_limit} allowed, Claude {claude} of {claude_limit}.",
       "usage_day": "Questions sent in the last 24 hours (repeats included): Gemini {gemini} of the {gemini_limit} allowed, Claude {claude} of {claude_limit}.",
       "no_keys": "Neither Gemini nor Claude is connected yet, so a test cannot run. Their connection details are added in the site settings.",

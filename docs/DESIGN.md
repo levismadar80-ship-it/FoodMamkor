@@ -1900,7 +1900,8 @@ Guard: `__tests__/toast.test.js`.
 «clear about what someone can do to fix it»; Sapir 24/12/2026): a read that failed says so where the content would be, with a
 button that reads again, and never sends the reader to refresh the page. It is
 `components/ui/ListLoadError.jsx`: centred with room around it in place of a
-whole list, `inline` inside a card or a form. The caller re-sends its own
+whole list, `inline` inside a card or a form. An admin queue uses
+`components/admin/AdminLoadError.jsx`, above the rows it still has. The caller re-sends its own
 request in `onRetry`; nothing retries by itself. Guards:
 `__tests__/LoadRetryGuard.test.js` (every «לא הצלחנו לטעון» message) and
 `__tests__/LoadRetry.test.jsx`.

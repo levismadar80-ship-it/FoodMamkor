@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Heart } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -11,6 +11,7 @@ import AdminSearchMisses from "@/components/admin/AdminSearchMisses";
 import AdminAgentUsage from "@/components/admin/AdminAgentUsage";
 import AdminLiquidity from "@/components/admin/AdminLiquidity";
 import AdminSiteOrders from "@/components/admin/AdminSiteOrders";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 
 export default function AdminAnalyticsPage() {
@@ -21,23 +22,34 @@ export default function AdminAnalyticsPage() {
   // MEH-996: a failed fetch used to leave `data` null forever → permanent
   // loading text with no error signal (MEH-977 class).
   const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const loadLiquidity = useCallback(
+    () =>
+      api
+        .get("/admin/analytics/liquidity")
+        .then((r) => {
+          setLiquidity(r.data);
+          setLiquidityError(false);
+        })
+        .catch(() => setLiquidityError(true)),
+    [],
+  );
   useEffect(() => {
     // One paint for both answers: the per-business table sits on top and its
     // height depends on how many businesses had visitors, so landing after the
     // rest it moved every card below it (CLS 0.122, 23/12). It may
     // fail alone: its card then says so.
-    Promise.all([
-      api.get("/admin/analytics"),
-      api
-        .get("/admin/analytics/liquidity")
-        .then((r) => setLiquidity(r.data))
-        .catch(() => setLiquidityError(true)),
-    ])
+    Promise.all([api.get("/admin/analytics"), loadLiquidity()])
       .then(([main]) => setData(main.data))
       .catch(() => setLoadError(true));
-  }, []);
+  }, [attempt, loadLiquidity]);
 
-  if (loadError) return <div className="text-muted">{t("common.error_loading")}</div>;
+  const retry = () => {
+    setLoadError(false);
+    setAttempt((n) => n + 1);
+  };
+
+  if (loadError) return <AdminLoadError message={t("analytics.load_error")} onRetry={retry} testId="admin-analytics-load-error" />;
   if (!data) return <SkeletonTiles count={4} label={t("common.loading")} />;
 
   // Two stacked line series for monthly chart
@@ -73,7 +85,7 @@ export default function AdminAnalyticsPage() {
       </div>
 
       {/* MEH-4553: demand per business comes first — it is the number the rest of the page is for. */}
-      <AdminLiquidity data={liquidityError ? null : liquidity} />
+      <AdminLiquidity data={liquidityError ? null : liquidity} onRetry={loadLiquidity} />
 
       {/* Refs MEH-2109 (20/12): «were there real orders through the site?» */}
       <AdminSiteOrders orders={data.site_orders} />

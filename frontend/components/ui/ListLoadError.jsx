@@ -22,8 +22,8 @@
  * <ListLoadError message={loadFailedText} onRetry={retry} testId="producers-load-error" />
  */
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useBusyRetry } from "@/lib/use-busy-retry";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 
@@ -34,17 +34,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
  */
 export default function ListLoadError({ message, onRetry = null, testId, retryTestId = `${testId}-retry`, inline = false, className = inline ? "" : "py-12", align = inline ? "start" : "center" }) {
   const t = useTranslations("error");
-  const [busy, setBusy] = useState(false);
-  // A request that is handed back keeps the button busy until it answers, so a
-  // second failure does not look like a tap that did nothing.
-  const retry = async () => {
-    setBusy(true);
-    try {
-      await onRetry?.();
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { busy, retry } = useBusyRetry(onRetry);
   return (
     <div data-testid={testId} className={`${align === "start" ? "text-start" : "text-center"} ${className}`.trim()}>
       <InlineMessage size={inline ? "sm" : "inherit"} className={inline ? "mb-2" : "mb-3"}>{message}</InlineMessage>

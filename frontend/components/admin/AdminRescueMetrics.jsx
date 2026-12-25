@@ -17,6 +17,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { PilotMetricsAdminRescueMetricsGetResponse as MetricsSchema } from "@/lib/generated/api.zod";
 
 const WINDOW_DAYS = 30;
@@ -49,6 +50,7 @@ export default function AdminRescueMetrics() {
   // REUSES: rescue.dashboard — the button the business marks these bags with (MEH-4480).
   const tBags = useTranslations("rescue.dashboard");
   const [state, setState] = useState(/** @type {{ kind: string, data?: any }} */ ({ kind: "loading" }));
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -64,15 +66,11 @@ export default function AdminRescueMetrics() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
 
   if (state.kind === "loading" || state.kind === "off") return null;
   if (state.kind === "error") {
-    return (
-      <p className="text-sm text-muted" data-testid="admin-rescue-metrics-error">
-        {t("error")}
-      </p>
-    );
+    return <ListLoadError inline message={t("error")} onRetry={() => { setState({ kind: "loading" }); setAttempt((n) => n + 1); }} testId="admin-rescue-metrics-error" />;
   }
 
   return (

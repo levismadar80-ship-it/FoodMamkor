@@ -24,6 +24,7 @@ import { useTranslations } from "next-intl";
 import { ShoppingBag } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Heading from "@/components/ui/Heading";
@@ -49,6 +50,7 @@ function useOrdersOnBehalf(producerId) {
   const [state, setState] = useState(/** @type {any} */ (null));
   const [hidden, setHidden] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     api.get(`/admin/producers/${producerId}/orders-on-behalf`)
@@ -56,7 +58,7 @@ function useOrdersOnBehalf(producerId) {
         if (!live) return;
         const parsed = StateSchema.safeParse(r.data); // rule 19
         if (parsed.success) setState(parsed.data);
-        else setLoadFailed(true);
+        setLoadFailed(!parsed.success);
       })
       .catch((err) => {
         if (!live) return;
@@ -64,8 +66,11 @@ function useOrdersOnBehalf(producerId) {
         else setLoadFailed(true);
       });
     return () => { live = false; };
-  }, [producerId]);
-  return { state, setState, hidden, loadFailed };
+  }, [producerId, attempt]);
+  // The panel and its message stay until the answer: hiding them would move
+  // the page under the finger.
+  const retry = () => setAttempt((n) => n + 1);
+  return { state, setState, hidden, loadFailed, retry };
 }
 
 /** @param {{ range: PickupRange, onChange: (r: PickupRange) => void }} props */
@@ -212,7 +217,7 @@ function OrdersForm({ producerId, state, onSaved }) {
 /** @param {{ producerId: string }} props */
 export default function AdminOrdersOnBehalfPanel({ producerId }) {
   const t = useTranslations("admin.producers.orders_on_behalf");
-  const { state, setState, hidden, loadFailed } = useOrdersOnBehalf(producerId);
+  const { state, setState, hidden, loadFailed, retry } = useOrdersOnBehalf(producerId);
   // Nothing until the GET answers: a frame that mounts and then vanishes
   // (flag off → 404) shifts the page (MEH-3872 CLS ceiling).
   if (hidden || (!state && !loadFailed)) return null;
@@ -222,7 +227,7 @@ export default function AdminOrdersOnBehalfPanel({ producerId }) {
         <ShoppingBag size={20} aria-hidden="true" /> {t("title")}
       </Heading>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>
-      {loadFailed && <InlineMessage data-testid="orders-on-behalf-load-error">{t("load_error")}</InlineMessage>}
+      {loadFailed && <ListLoadError inline message={t("load_error")} onRetry={retry} testId="orders-on-behalf-load-error" />}
       {state && (
         <>
           <p className="text-sm font-medium mb-4" data-testid="orders-on-behalf-status">{state.enabled ? t("status_on") : t("status_off")}</p>

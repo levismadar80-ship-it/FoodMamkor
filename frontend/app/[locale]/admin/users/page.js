@@ -156,7 +156,7 @@ export default function AdminUsersPage() {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <PageTitle kind="tool">{t("users.title")}</PageTitle>
-        <span className="text-sm text-muted">{t("users.count", { count: users.length })}</span>
+        {(list.data || !loadError) && <span className="text-sm text-muted">{t("users.count", { count: users.length })}</span>}
       </div>
 
       <div className="flex flex-col md:flex-row gap-3">

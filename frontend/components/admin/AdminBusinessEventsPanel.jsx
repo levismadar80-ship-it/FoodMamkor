@@ -31,10 +31,10 @@ import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
 import useIsraelToday from "@/lib/use-israel-today";
 import EventForm from "@/components/EventForm";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import Badge from "@/components/ui/Badge";
-import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonRows } from "@/components/Skeleton";
 
 /** @param {{ producerId: string, consentAtPublish?: boolean }} props */
@@ -70,9 +70,7 @@ export default function AdminBusinessEventsPanel({ producerId, consentAtPublish 
 
       {isLoading && <SkeletonRows count={2} className="divide-y divide-border mb-4" label={tCommon("loading")} />}
       {error && !data && (
-        <InlineMessage as="div" variant="box" className="rounded-sm p-3 mb-4">
-          {t("load_error")}
-        </InlineMessage>
+        <ListLoadError inline className="mb-4" message={t("load_error")} onRetry={() => mutate()} testId="admin-business-events-load-error" />
       )}
 
       {!isLoading && !error && events.length === 0 && (

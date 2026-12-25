@@ -158,7 +158,7 @@ describe("AdminBusinessExperiencesPanel", () => {
     apiState.rows = undefined;
     apiState.error = new Error("500");
     wrap(<AdminBusinessExperiencesPanel producerId="p1" hasOwner />);
-    expect(screen.getByText(A.load_error)).toBeTruthy();
+    expect(screen.getByText(he.admin.experiences.error_loading)).toBeTruthy();
     expect(screen.queryByTestId("admin-business-experiences-empty")).toBeNull();
   });
 

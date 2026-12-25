@@ -45,6 +45,7 @@ export default function AdminSettingsPage() {
   const [originalSettings, setOriginalSettings] = useState(null);
   const [stored, setStored] = useState(null); // MEH-3625: as the server sent it, before the normalizing below
   const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [tests, setTests] = useState({});
@@ -109,9 +110,14 @@ export default function AdminSettingsPage() {
       })
       .catch(() => setLoadError(true));
     loadVacation();
-  }, [loadVacation]);
+  }, [attempt, loadVacation]);
 
-  if (loadError) return <div className="text-danger-600 text-sm">{t("settings.load_error")}</div>;
+  const retry = () => {
+    setLoadError(false);
+    setAttempt((n) => n + 1);
+  };
+
+  if (loadError) return <AdminLoadError message={t("settings.load_error")} onRetry={retry} testId="admin-settings-load-error" />;
   const sectionsSettled = Boolean(checklistPreload && passkeyPreload) || waitedEnough;
   if (!settings || !sectionsSettled) return <SkeletonForm fields={6} label={t("common.loading")} className="max-w-2xl" />;
 
