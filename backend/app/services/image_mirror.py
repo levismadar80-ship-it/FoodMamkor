@@ -24,7 +24,7 @@ import io
 import logging
 import re
 import threading
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, NamedTuple
 
@@ -131,16 +131,29 @@ def _is_tall(size: tuple[int, int]) -> bool:
     return size[1] >= size[0] * FACE_CHECK_MIN_TALL
 
 
-def faces_in(path: str) -> Box | None:
+class NoFaceAnswer(Exception):
+    """Cloudinary did not say whether the photo has faces. Never read it as
+    "nobody in the photo"."""
+
+
+def faces_in(path: str, size: tuple[int, int]) -> Box | None:
     """The box around every face Cloudinary finds in a stored image, or None
-    when there is none. Raises when Cloudinary does not answer: "could not
-    ask" must not read as "nobody in the photo"."""
+    when there is none. `size` is the photo's upright (width, height). Raises
+    NoFaceAnswer."""
     import cloudinary.api
 
     configure_cloudinary()
     public_id = path.split("/", 1)[1].rsplit(".", 1)[0]
-    asset = cloudinary.api.resource(public_id, faces=True)
+    try:
+        asset = cloudinary.api.resource(public_id, faces=True)
+    except Exception as exc:
+        raise NoFaceAnswer(path) from exc
     w, h = asset["width"], asset["height"]
+    if (w - h) * (size[0] - size[1]) < 0:
+        # A photo stored on its side with a rotate tag: these boxes would point
+        # at the wrong place in the upright photo. The crop stays in the middle.
+        log.warning("[R2-MIRROR] face boxes of %s are on their side", path)
+        return None
     boxes = [
         (x, y - fh * FACE_MARGIN, x + fw, y + fh)
         for x, y, fw, fh in asset.get("faces") or []
@@ -154,6 +167,38 @@ def faces_in(path: str) -> Box | None:
         min(1.0, max(rights) / w),
         min(1.0, max(bottoms) / h),
     )
+
+
+class FaceLookups:
+    """faces_in for one nightly run: asks once about each photo, and stops
+    asking after `limit` photos or a few that got no answer in a row, so the
+    run leaves room in Cloudinary's hourly limit for the site itself."""
+
+    def __init__(self, limit: int) -> None:
+        self.left = limit
+        self.unanswered = 0
+        self._in_a_row = 0
+        self._answers: dict[str, Box | None] = {}
+
+    @property
+    def closed(self) -> bool:
+        return self.left <= 0 or self._in_a_row >= SWEEP_MAX_CONSECUTIVE_FAILURES
+
+    def __call__(self, path: str, size: tuple[int, int]) -> Box | None:
+        if path in self._answers:
+            return self._answers[path]
+        if self.closed:
+            raise NoFaceAnswer(path)
+        self.left -= 1
+        try:
+            answer = faces_in(path, size)
+        except NoFaceAnswer:
+            self.unanswered += 1
+            self._in_a_row += 1
+            raise
+        self._in_a_row = 0
+        self._answers[path] = answer
+        return answer
 
 
 def r2_configured() -> bool:
@@ -417,11 +462,21 @@ def _head_exists(client: Any, key: str) -> bool:
         raise
 
 
-def _upgrade_one(path: str, client: Any) -> bool:
+def _mark_done(path: str, client: Any, body: bytes, prefix: str = DONE_PREFIX) -> None:
+    client.put_object(
+        Bucket=settings.r2_images_bucket,
+        Key=f"{prefix}/{path}",
+        Body=body,
+        ContentType="text/plain",
+    )
+
+
+def _upgrade_one(path: str, client: Any, look: FaceLookups) -> bool:
     """An image finished under an older layout: add what the new one added
     (the og JPEG), from the R2 copy, then the current done marker. False when
     the R2 copy cannot be read or rendered, or a tall photo has a face its old
-    crops may have cut; the caller copies it in full."""
+    crops may have cut; the caller copies it in full. Raises NoFaceAnswer
+    before the marker, so the next night asks again."""
     try:
         got = client.get_object(
             Bucket=settings.r2_images_bucket,
@@ -429,8 +484,7 @@ def _upgrade_one(path: str, client: Any) -> bool:
         )
         source = got["Body"].read()
         body = render_og(source)
-        if _is_tall(_upright_size(source)) and faces_in(path):
-            return False
+        size = _upright_size(source)
     except Unrenderable:
         return False
     except Exception as exc:
@@ -449,34 +503,37 @@ def _upgrade_one(path: str, client: Any) -> bool:
         ContentType="image/jpeg",
         CacheControl=IMMUTABLE,
     )
-    client.put_object(
-        Bucket=settings.r2_images_bucket,
-        Key=done_key(path),
-        Body=b"ok",
-        ContentType="text/plain",
-    )
+    if _is_tall(size) and look(path, size):
+        return False
+    _mark_done(path, client, b"ok")
     return True
 
 
-def _copy_one(url: str, path: str, client: Any) -> bool:
+def _copy_one(
+    url: str,
+    path: str,
+    client: Any,
+    look: Callable[[str, tuple[int, int]], Box | None] = faces_in,
+) -> bool:
     """Download, render, upload, then the done marker. Raises on a transient
     failure (download, R2); True when variants were written, False when the
     source can never be rendered (marked done, so it is not retried).
 
-    When Cloudinary does not say where the faces are, the centred copies are
-    written without the marker: the photo shows today, and the nightly sweep
-    asks again."""
+    When Cloudinary does not say where the faces are, the centred copies get
+    the previous layout's marker: the photo shows today, and the nightly sweep
+    asks again without downloading it again."""
     resp = httpx.get(_source_url(url, path), timeout=DOWNLOAD_TIMEOUT_S)
     resp.raise_for_status()
-    asked = True
+    marker = DONE_PREFIX
     try:
         keep = None
-        if _is_tall(_upright_size(resp.content)):
+        size = _upright_size(resp.content)
+        if _is_tall(size):
             try:
-                keep = faces_in(path)
-            except Exception:
+                keep = look(path, size)
+            except NoFaceAnswer:
                 log.warning("[R2-MIRROR] no face answer for %s", path, exc_info=True)
-                asked = False
+                marker = LEGACY_DONE_PREFIXES[0]
         variants = render_variants(resp.content, keep)
     except Unrenderable as exc:
         log.warning("[R2-MIRROR] %s cannot be copied: %s", path, exc)
@@ -489,14 +546,10 @@ def _copy_one(url: str, path: str, client: Any) -> bool:
             ContentType=_content_type(ratio),
             CacheControl=IMMUTABLE,
         )
-    if not asked:
-        return True
-    client.put_object(
-        Bucket=settings.r2_images_bucket,
-        Key=done_key(path),
-        Body=b"ok" if variants else b"unrenderable",
-        ContentType="text/plain",
-    )
+    if variants:
+        _mark_done(path, client, b"ok", marker)
+    else:
+        _mark_done(path, client, b"unrenderable")
     return bool(variants)
 
 
@@ -570,6 +623,9 @@ _LIST_PAGE = 500
 # minutes (job_heartbeat._MAX_RUNTIME_MIN), so the backfill spreads over a
 # few nights instead of timing out on the first.
 SWEEP_MAX_COPIES = 400
+# Cloudinary's Free plan answers 500 Admin API calls an hour, shared with the
+# site's own calls; a run that needs more goes on the next night.
+SWEEP_MAX_FACE_LOOKUPS = 300
 # This many failures in a row means R2 or Cloudinary is down, not one image.
 SWEEP_MAX_CONSECUTIVE_FAILURES = 3
 # Deleting copies is capped per run. The copies are the backup of Cloudinary,
@@ -613,7 +669,9 @@ def _report_sweep(message: str) -> None:
     capture_background_exception(RuntimeError(message), task=SWEEP_JOB_ID)
 
 
-def _copy_missing(client: Any, urls: Iterable[str]) -> tuple[int, int]:
+def _copy_missing(
+    client: Any, urls: Iterable[str], look: FaceLookups
+) -> tuple[int, int]:
     copied = failed = in_a_row = 0
     for url in urls:
         if copied + failed >= SWEEP_MAX_COPIES:
@@ -628,8 +686,13 @@ def _copy_missing(client: Any, urls: Iterable[str]) -> tuple[int, int]:
                 _head_exists(client, f"{prefix}/{path}")
                 for prefix in LEGACY_DONE_PREFIXES
             )
-            if not (legacy and _upgrade_one(path, client)):
-                _copy_one(url, path, client)
+            if legacy and look.closed:
+                continue  # it shows as it is; the next night asks
+            if not (legacy and _upgrade_one(path, client, look)):
+                _copy_one(url, path, client, look)
+        except NoFaceAnswer:
+            log.warning("[R2-MIRROR] no face answer for %s", path, exc_info=True)
+            continue
         except Exception:
             log.exception("[R2-MIRROR] copy failed for %s", path)
             failed += 1
@@ -692,10 +755,13 @@ def sweep_missing(
     except Exception as exc:
         _report_sweep(f"listing failed: {type(exc).__name__}")
         return (0, 0)
-    copied, failed = _copy_missing(client, urls)
+    look = FaceLookups(SWEEP_MAX_FACE_LOOKUPS)
+    copied, failed = _copy_missing(client, urls, look)
     log.info("[R2-MIRROR] copied %d, failed %d", copied, failed)
     if failed:
         _report_sweep(f"{failed} image copies failed tonight")
+    if look.unanswered:
+        _report_sweep(f"{look.unanswered} photos got no answer about faces tonight")
     live = {p for p in map(mirror_path, urls) if p}
     try:
         keys = list_bucket(client)

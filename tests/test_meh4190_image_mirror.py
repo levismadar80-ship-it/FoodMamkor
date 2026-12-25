@@ -672,14 +672,67 @@ def test_no_answer_shows_the_photo_and_asks_again_at_night(
     monkeypatch, sweep, cloudinary_faces
 ):
     cloudinary_faces["faces"] = RuntimeError("rate limited")
-    _serve(monkeypatch, _jpeg(900, 1200))
+    fetched = []
+    _serve(monkeypatch, _jpeg(900, 1200), fetched)
     s3 = FakeS3()
     assert mirror_image(URL, s3) is True
     assert f"4x3/w640/{PATH}" in s3.puts
     assert DONE not in s3.puts
+    # The night after, still no answer: reported, nothing downloaded again.
+    s3.existing = dict.fromkeys(s3.puts, 10)
+    s3.bodies = {f"o/w1200/{PATH}": s3.puts[f"o/w1200/{PATH}"]["Body"]}
+    assert sweep([URL], s3) == (0, 0)
+    assert sweep.reports == ["1 photos got no answer about faces tonight"]
+    assert DONE not in s3.puts
     cloudinary_faces["faces"] = []
     assert sweep([URL], s3) == (1, 0)
     assert DONE in s3.puts
+    assert fetched == [URL]
+
+
+def _older_photos(n):
+    paths = [PATH.replace("cd", f"cd{i}") for i in range(n)]
+    s3 = FakeS3(existing={f"done/v2/{p}" for p in paths})
+    s3.bodies = {f"o/w1200/{p}": _jpeg(900, 1200) for p in paths}
+    return [URL.replace(PATH, p) for p in paths], s3
+
+
+@pytest.mark.usefixtures("r2")
+def test_photos_with_no_answer_do_not_block_a_new_photo(
+    monkeypatch, sweep, cloudinary_faces
+):
+    cloudinary_faces["faces"] = RuntimeError("rate limited")
+    older, s3 = _older_photos(5)
+    _serve(monkeypatch, _jpeg(1200, 800))
+    assert sweep([*older, URL], s3) == (1, 0)
+    assert DONE in s3.puts
+    assert len(cloudinary_faces["asked"]) == 3  # then it stops asking
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_night_asks_about_a_limited_number_of_photos(
+    monkeypatch, sweep, cloudinary_faces
+):
+    monkeypatch.setattr(image_mirror, "SWEEP_MAX_FACE_LOOKUPS", 2)
+    older, s3 = _older_photos(4)
+    assert sweep(older, s3) == (2, 0)
+    assert len(cloudinary_faces["asked"]) == 2
+    assert sweep.reports == []
+
+
+@pytest.mark.usefixtures("r2")
+def test_boxes_of_a_photo_stored_on_its_side_are_not_used(cloudinary_faces):
+    cloudinary_faces["faces"] = [[400, 60, 200, 260]]  # on a 900x1200 asset
+    assert image_mirror.faces_in(PATH, (900, 1200)) is not None
+    assert image_mirror.faces_in(PATH, (1200, 900)) is None
+
+
+def test_a_photo_with_a_rotate_tag_is_measured_upright():
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    buf = io.BytesIO()
+    Image.new("RGB", (1200, 900)).save(buf, "JPEG", exif=exif)
+    assert image_mirror._upright_size(buf.getvalue()) == (900, 1200)
 
 
 @pytest.mark.usefixtures("r2")
@@ -698,4 +751,5 @@ def test_the_sweep_copies_an_older_photo_again_only_when_it_has_a_face(
     assert _red_share(s3.puts[f"4x3/w1200/{PATH}"]["Body"], 900) == pytest.approx(
         200 * 260, rel=0.04
     )
+    assert len(cloudinary_faces["asked"]) == 1
     assert s3.order[-1] == DONE
