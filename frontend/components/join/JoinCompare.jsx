@@ -16,10 +16,13 @@
  *           link there is the benefits block's «לרשימת הכלים המלאה», right
  *           above, so this block adds no second copy of it. MEH-4024 (23/12):
  *           on /join it sits in a closed FAQ row; on /join/tools three rows are
- *           in view and the rest open with a tap.
+ *           in view and the rest open with a tap. MEH-4574 (24/12): the comparison
+ *           has a page of its own, /join/compare; the other places link to it.
+ *           That page has its own rows and words (ui/ComparisonTable.jsx).
  */
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react/ssr";
+import { Link } from "@/i18n/navigation";
 import MoreDetails from "@/components/join/MoreDetails";
 import SectionHeading from "@/components/ui/SectionHeading";
 
@@ -34,6 +37,9 @@ export const COMPARE_ROWS = ["seen", "prices", "hours", "orders", "reviews", "op
 // The rows /join keeps (Sapir 22/12: the page was 9.4 phone screens). The
 // rest are one tap away on /join/tools.
 export const SHORT_ROWS = ["seen", "prices", "orders"];
+
+/** The comparison's own page (MEH-4574). */
+export const JOIN_COMPARE_PATH = "/join/compare";
 
 /** How many rows are in view before «עוד N הבדלים». */
 const OPEN_ROWS = 3;
@@ -50,9 +56,10 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = 
   const shown = embedded ? rows : rows.slice(0, OPEN_ROWS);
   const more = rows.slice(shown.length);
   const list = (/** @type {string[]} */ keys) => (
-    <ul className="flex flex-col gap-3">
+    // Inside /join's accordion card the topics are split by lines, not boxed again (24/12).
+    <ul className={embedded ? "divide-y divide-border" : "flex flex-col gap-3"}>
       {keys.map((key) => (
-        <li key={key} className="rounded-md border border-border bg-surface-card px-4 py-3" data-testid="join-compare-row">
+        <li key={key} className={embedded ? "py-4" : "rounded-md border border-border bg-surface-card px-4 py-3"} data-testid="join-compare-row">
           <p className="font-medium text-text mb-2">{t(`rows.${key}.topic`)}</p>
           <div className="grid grid-cols-2 gap-3 text-sm leading-relaxed">
             <div className="text-fg-muted">
@@ -72,26 +79,43 @@ export default function JoinCompare({ rows = COMPARE_ROWS, embedded = false } = 
       ))}
     </ul>
   );
+  const fullLink = (
+    <p className="mt-2">
+      <Link
+        href={JOIN_COMPARE_PATH}
+        data-testid="join-compare-full"
+        className="tap-area rounded font-semibold text-primary underline underline-offset-4 focus-ring"
+      >
+        {t("full_link")}
+      </Link>
+    </p>
+  );
   if (embedded) {
     return (
       <div data-testid="join-compare">
         <p className="mb-3 text-text/85 leading-relaxed">{t("heading")}</p>
         {list(shown)}
         <p className="mt-4 text-text/85 leading-relaxed" data-testid="join-compare-note">{t("note")}</p>
+        {fullLink}
       </div>
     );
   }
   return (
     <section className="mb-10 sm:mb-20" data-testid="join-compare">
       <p className="text-sm font-medium text-fg-muted text-center mb-2">{t("eyebrow")}</p>
-      <SectionHeading className="text-center mb-8">{t("heading")}</SectionHeading>
+      <SectionHeading className="text-center mb-8">
+        {t("heading")}
+      </SectionHeading>
       {list(shown)}
       {more.length > 0 && (
         <MoreDetails label={t("more_rows", { count: more.length })} testId="join-compare-more" className="mt-2" center>
           {list(more)}
         </MoreDetails>
       )}
-      <p className="mt-3 text-center text-text/85 leading-relaxed" data-testid="join-compare-note">{t("note")}</p>
+      <div className="text-center">
+        <p className="mt-3 text-text/85 leading-relaxed" data-testid="join-compare-note">{t("note")}</p>
+        {fullLink}
+      </div>
     </section>
   );
 }

@@ -814,25 +814,12 @@ test.describe("manual › /producer/[id] — loading behaviour", () => {
     await expect(hero).toBeVisible(FIRST_PAINT);
     await expect(hero, "the LCP image must not be lazy").not.toHaveAttribute("loading", "lazy");
 
-    // `priority` does NOT emit a `fetchpriority` attribute in this Next
-    // version — measured 04/09 on both projects with images actually
-    // rendering: the hero `<img>` carries `loading: null · fetchpriority:
-    // null` while the secondary cells carry `loading: "lazy"`. What `priority`
-    // DOES emit is the head preload link, which is also the observable the
-    // checklist row itself names ("preload link בhead"), so that is what is
-    // asserted. An earlier draft asserted `fetchpriority === "high"` and went
-    // red against correct code.
-    const heroPreloads = await page
-      .locator('head link[rel="preload"][as="image"]')
-      .evaluateAll((links) =>
-        links
-          .map((l) => l.getAttribute("imagesrcset") || l.getAttribute("href") || "")
-          .filter((s) => s.includes("res.cloudinary.com")),
-      );
-    expect(
-      heroPreloads.length,
-      "next/image `priority` must preload the gallery's first image from the head",
-    ).toBeGreaterThan(0);
+    // ImageGallery.jsx passes fetchPriority="high" by hand (Next 16 does not add
+    // it for `priority`), so the first photo itself carries it. The preload link
+    // is no longer in the head: React sends a high-priority image preload in the
+    // response's Link header instead, so a count of head links would read 0 on
+    // correct code.
+    await expect(hero, "the first photo is asked for first").toHaveAttribute("fetchpriority", "high");
 
     // The discriminating half: a later cell must NOT be eager, or "eager on the
     // first" would be satisfied by a page that marks everything eager. Not

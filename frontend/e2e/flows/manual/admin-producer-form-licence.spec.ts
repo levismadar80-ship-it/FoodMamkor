@@ -300,7 +300,7 @@ async function openNewProducer(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "הוסיפו בית עסק חדש" }), "control: the new-producer page never rendered").toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("checkbox", { name: "לחמים ואפייה" })).toBeVisible();
 }
-const saveBtn = (page: Page) => page.getByRole("button", { name: "צור עסק" });
+const saveBtn = (page: Page) => page.getByRole("button", { name: "צרי עסק" });
 const typeSection = (page: Page) => page.getByTestId("business-type-section");
 const physical = (page: Page) => page.getByTestId("admin-place-onsite"); // MEH-4006: «קנייה או איסוף במקום»
 const delivery = (page: Page) => page.getByRole("checkbox", { name: "משלוחים", exact: true });
@@ -362,7 +362,7 @@ test.describe("/admin/producers — the licence field on the admin form", () => 
     const field = licenceInput(page);
     await expect(field).toBeVisible();
     await expect(page.getByText("מספר רישיון ייצור (מומלץ)")).toBeVisible();
-    await expect(page.getByText("ייצור מזון בקטגוריה זו דורש רישיון ייצור ממשרד הבריאות")).toBeVisible();
+    await expect(page.getByText("ייצור מזון בקטגוריה זו דורש בדרך כלל רישיון ייצור ממשרד הבריאות")).toBeVisible();
     await expect(page.getByRole("button", { name: "יש לי רישיון ייצור ↓" })).toHaveCount(0);
     await page.getByLabel("שם העסק").fill("קצביית הכפר");
     await saveBtn(page).click();

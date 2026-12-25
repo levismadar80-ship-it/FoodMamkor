@@ -184,23 +184,36 @@ const unchain = (n) => (n && n.type === "ChainExpression" ? n.expression : n);
 const dialogContract = {
   meta: {
     type: "problem",
-    docs: { description: "A modal dialog is named, traps focus and closes on Escape" },
+    docs: { description: "A modal dialog is named, traps focus and closes on Escape and on the phone's Back" },
     schema: [],
     messages: {
       name: "A modal dialog needs a name: aria-label or aria-labelledby (on <Dialog>, labelledBy or label).",
       focus: "This modal lets Tab walk out to the page behind. Use components/ui/Dialog.jsx, or hooks/useDialogFocus.",
       escape: "This modal does not close on Escape. Use components/ui/Dialog.jsx, or handle the \"Escape\" key.",
+      back: "The phone's Back leaves the page instead of closing this. Use components/ui/Dialog.jsx, or useBackCloses from @/lib/use-back-closes.",
     },
   },
   create(context) {
     let trap = false;
     let esc = false;
+    let back = false;
     const modals = [];
+    // MEH-4467: what covers the page on a phone. A dialog (also one that is
+    // modal only as a phone sheet), or a dimmed page behind a panel that has
+    // no dialog role. Not seen: a bottom panel with neither.
+    const covers = [];
+    const isTrue = (v) =>
+      Boolean(v) &&
+      (isStr(v, "true") || v.value === true ||
+        (v.type === "JSXExpressionContainer" && isTrue(v.expression)) ||
+        (v.type === "ConditionalExpression" && (isTrue(v.consequent) || isTrue(v.alternate))) ||
+        (v.type === "LogicalExpression" && isTrue(v.right)));
     const callee = (n) => (n.callee.type === "Identifier" ? n.callee.name : null);
     return {
       CallExpression(n) {
         if (callee(n) === "useDialogFocus") trap = true;
         if (callee(n) === "useDialogEscape") esc = true;
+        if (callee(n) === "useBackCloses" || callee(n) === "useBackClosesBelow") back = true;
       },
       BinaryExpression(n) {
         if (/^[!=]==?$/.test(n.operator) && (isStr(n.left, "Tab") || isStr(n.right, "Tab"))) trap = true;
@@ -215,7 +228,12 @@ const dialogContract = {
           if (!has("labelledBy", "label")) context.report({ node: n, messageId: "name" });
           return;
         }
+        const host = n.name.type === "JSXIdentifier" && /^[a-z]/.test(n.name.name);
         const modal = attrs.find((a) => attrName(a) === "aria-modal");
+        const role = attrs.find((a) => attrName(a) === "role");
+        const className = attrs.find((a) => attrName(a) === "className");
+        const scrim = className && /\benter-scrim\b/.test(context.sourceCode.getText(className));
+        if (scrim || (modal && isTrue(modal.value)) || (host && role && isStr(role.value, "dialog"))) covers.push(n);
         const v = modal && modal.value;
         const on = v && (isStr(v, "true") || (v.type === "JSXExpressionContainer" && v.expression.value === true));
         if (!on) return;
@@ -223,6 +241,8 @@ const dialogContract = {
         modals.push(n);
       },
       "Program:exit"() {
+        // One message per file: the hook is called once for all of them.
+        if (covers.length && !back) context.report({ node: covers[0], messageId: "back" });
         for (const n of modals) {
           if (!trap) context.report({ node: n, messageId: "focus" });
           if (!esc) context.report({ node: n, messageId: "escape" });
@@ -635,6 +655,43 @@ const savedCityRender = {
   },
 };
 
+/**
+ * A scroll from code with a literal "smooth" beats the CSS off-switch in
+ * globals.css, so it glides for a visitor who asked for less motion (MEH-4467).
+ * Leaflet's flyTo has the same blind spot. Only the literal is seen: a caller
+ * that reads the setting itself, or passes the value in a variable, is left alone.
+ */
+const reducedMotionScroll = {
+  meta: {
+    type: "problem",
+    docs: { description: "A gliding scroll asks scrollBehavior(), never a literal \"smooth\"" },
+    schema: [],
+    messages: {
+      literal: 'behavior: "smooth" ignores reduced motion. Use scrollBehavior() from @/lib/reduced-motion.',
+      flight: "Leaflet's flyTo ignores reduced motion. Pass animate: !prefersReducedMotion() from @/lib/reduced-motion.",
+    },
+  },
+  create(context) {
+    return {
+      Property(node) {
+        const key = node.key.type === "Identifier" && !node.computed ? node.key.name : node.key.value;
+        if (key === "behavior" && node.value.type === "Literal" && node.value.value === "smooth") {
+          context.report({ node, messageId: "literal" });
+        }
+      },
+      // Leaflet's flyTo(latlng, zoom, options) animates unless animate is false.
+      CallExpression(node) {
+        if (node.callee.type !== "MemberExpression" || node.callee.property.name !== "flyTo") return;
+        const options = node.arguments[2];
+        const says = options?.type === "ObjectExpression"
+          ? options.properties.some((p) => p.type !== "Property" || p.key.name === "animate" || p.key.value === "animate")
+          : Boolean(options);
+        if (!says) context.report({ node, messageId: "flight" });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "structural" },
   rules: {
@@ -648,5 +705,6 @@ export default {
     "map-attribution": mapAttribution,
     "chip-row-gate": chipRowGate,
     "saved-city-render": savedCityRender,
+    "reduced-motion-scroll": reducedMotionScroll,
   },
 };

@@ -39,9 +39,10 @@ from app.models.saved_carts import (
 )
 from app.services import email_link_token
 from app.services.email import send_email_result
-from app.services.email_layout import button, frame, note_row
+from app.services.email_layout import button, frame, keep_quantities, note_row
 from app.services.mcp_orders import cart_link
 from app.services.product_order_clock import rest_end_if_inside
+from app.services.product_order_copy import item_line_text
 from app.services.product_order_menu import menu_product_clause, takes_site_orders
 from app.services.product_variants import has_stock
 from app.utils.clock import utc_now
@@ -275,9 +276,7 @@ def orderable_lines(
 
 
 def _items_text(lines: list[tuple[str, str, int]]) -> str:
-    shown = [
-        f"{name} ×{qty}" if qty > 1 else name for _, name, qty in lines[:SHOWN_ITEMS]
-    ]
+    shown = [item_line_text(qty, name, None) for _, name, qty in lines[:SHOWN_ITEMS]]
     more = len(lines) - SHOWN_ITEMS
     text = ", ".join(shown)
     return f"{text} ועוד {more}" if more > 0 else text
@@ -326,7 +325,7 @@ def render_reminder(
     )
     html = frame(
         f"ההזמנה שהתחלתם אצל {html_escape(business)} עוד מחכה",
-        f"<p {para}>{html_escape(intro)}</p>",
+        f"<p {para}>{html_escape(keep_quantities(intro))}</p>",
         button(link, "להמשיך להזמנה")
         + note_row(f"<p {small}>{html_escape(why)}</p><p {small}>{stop}</p>"),
     )

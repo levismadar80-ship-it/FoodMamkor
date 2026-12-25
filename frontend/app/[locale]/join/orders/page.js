@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Check } from "@phosphor-icons/react/ssr";
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
+import JoinLink from "@/components/join/JoinLink"; // MEH-4467
 import BackLink from "@/components/ui/BackLink";
 import { GUIDE_CARD as CARD, GUIDE_LINK as LINK, Shot as GuideShot, Step } from "@/components/join/ToolGuide";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -50,13 +51,13 @@ const DASHBOARD_ORDERS = "/producer/dashboard/orders";
 const SHOTS = {
   customer_1: { src: "/join/orders/customer-1-page.webp", width: 780, height: 1158 },
   customer_2: { src: "/join/orders/customer-2-bar.webp", width: 780, height: 808 },
-  customer_3: { src: "/join/orders/customer-3-form.webp", width: 780, height: 1328 },
+  customer_3: { src: "/join/orders/customer-3-form.webp", width: 780, height: 1688 },
   owner_nav: { src: "/join/orders/owner-nav.webp", width: 780, height: 180 },
-  owner_order: { src: "/join/orders/owner-order.webp", width: 716, height: 712 },
-  setup_1: { src: "/join/orders/setup-1-business-id.webp", width: 716, height: 250 },
+  owner_order: { src: "/join/orders/owner-order.webp", width: 716, height: 820 },
+  setup_1: { src: "/join/orders/setup-1-business-id.webp", width: 716, height: 256 },
   setup_2: { src: "/join/orders/setup-2-windows.webp", width: 716, height: 860 },
-  setup_3: { src: "/join/orders/setup-3-products.webp", width: 716, height: 1000 },
-  setup_4: { src: "/join/orders/setup-4-enable.webp", width: 716, height: 110 },
+  setup_3: { src: "/join/orders/setup-3-products.webp", width: 716, height: 680 },
+  setup_4: { src: "/join/orders/setup-4-enable.webp", width: 716, height: 120 },
   setup_5: { src: "/join/orders/setup-5-preview.webp", width: 780, height: 720 },
 };
 // MEH-4574: the objections first (WhatsApp, Wolt, effort, a missed order), then the how-to.
@@ -129,14 +130,14 @@ export default async function OrdersGuidePage({ params }) {
 
   return (
     <div className="min-h-svh bg-background text-text" data-testid="orders-guide-page">
-      <div className="mx-auto max-w-2xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
+      <div className="read-lines mx-auto max-w-2xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
         <header className="mb-8 text-center">
           <SeedMark size={48} className="mx-auto mb-4" />
           <p className="mb-3 text-sm font-medium text-accent">{tBusiness("eyebrow")}</p>
           <PageTitle kind="hero" className="mb-4 text-balance">
             {t("h1")}
           </PageTitle>
-          <p className="mx-auto max-w-xl leading-relaxed text-text/85">{t("lead")}</p>
+          <p className="mx-auto max-w-read leading-relaxed text-text/85">{t("lead")}</p>
           <ul className="mt-5 flex flex-wrap justify-center gap-2" data-testid="orders-guide-chips">
             {["chip_pay", "chip_approve", "chip_off"].map((key) => (
               <li key={key} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-card px-3 py-1 text-sm">
@@ -145,7 +146,9 @@ export default async function OrdersGuidePage({ params }) {
               </li>
             ))}
           </ul>
-          <p className="mt-5 text-sm text-text/85">{t.rich("fit", { link: linkTo("/register/producer", "orders-guide-register") })}</p>
+          <p className="mt-5 text-sm text-text/85 sm:max-w-none">
+            {t.rich("fit", { link: (/** @type {import("react").ReactNode} */ chunks) => <span className="whitespace-nowrap"><JoinLink href="/register/producer" placement="orders-guide" className={LINK} data-testid="orders-guide-register">{chunks}</JoinLink></span> })}
+          </p>
           <p className="mt-5">
             <Link href={DASHBOARD_ORDERS} className={CTA} data-testid="orders-guide-cta">{t("cta")}</Link>
           </p>
@@ -295,7 +298,7 @@ export default async function OrdersGuidePage({ params }) {
           <div className="flex flex-col gap-2">
             {FAQ.map((key) => (
               <details key={key} className={`${CARD} group`} data-testid="orders-guide-faq-item">
-                <summary className="-my-2.5 md:my-0 py-2.5 md:py-0 cursor-pointer font-semibold text-text focus-ring rounded-sm">{t(`faq_${key}_q`)}</summary>
+                <summary className="-my-2.5 md:-my-1 py-2.5 md:py-1 cursor-pointer font-semibold text-text focus-ring rounded-sm">{t(`faq_${key}_q`)}</summary>
                 <p className="mt-2 leading-relaxed text-text/85">
                   {key === "mcp" ? t.rich("faq_mcp_a", { link: linkTo(MCP_PATH, "orders-guide-mcp") }) : t(`faq_${key}_a`, v)}
                 </p>

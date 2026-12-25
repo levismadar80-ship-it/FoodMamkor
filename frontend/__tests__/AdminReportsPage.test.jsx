@@ -127,7 +127,9 @@ describe("AdminReportsPage — report lifecycle (MEH-1266)", () => {
     await screen.findByText("מאפיית השכונה");
     fireEvent.click(screen.getByText("השהה עסק"));
     await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/reports/rep1/resolve"));
-    expect(apiMock.post).toHaveBeenCalledWith("/admin/producers/p1/toggle-status");
+    expect(apiMock.post).toHaveBeenCalledWith("/admin/producers/p1/toggle-status", undefined, {
+      params: { expected_status: "approved" },
+    });
     await waitFor(() => expect(screen.queryByText("מאפיית השכונה")).not.toBeInTheDocument());
   });
 
@@ -136,7 +138,9 @@ describe("AdminReportsPage — report lifecycle (MEH-1266)", () => {
     render(<AdminReportsPage />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית השכונה");
     fireEvent.click(screen.getByText("השהה עסק"));
-    await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/producers/p1/toggle-status"));
+    await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/producers/p1/toggle-status", undefined, {
+      params: { expected_status: "approved" },
+    }));
     await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(2));
     expect(apiMock.post).not.toHaveBeenCalledWith("/admin/reports/rep1/resolve");
     expect(screen.getByText("מאפיית השכונה")).toBeInTheDocument();

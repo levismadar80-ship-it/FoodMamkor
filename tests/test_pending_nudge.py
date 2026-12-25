@@ -653,13 +653,10 @@ def test_a_draft_that_submitted_gets_no_further_nudge(db, sent_log):
     assert sent_log == []
 
 
-def test_a_complete_draft_is_stamped_at_the_later_mark_but_not_emailed(db, sent_log):
-    """Skip-on-empty holds at every mark, not just at day 1.
-
-    The stamp still moves — that is what carries the producer past this mark —
-    but the owner hears nothing, because "נשאר להשלים" above an empty list
-    would be a false statement.
-    """
+def test_a_complete_draft_is_told_that_only_the_submit_is_left(db, sent_log):
+    """MEH-4467: only she can move a draft that has everything, so she hears
+    that the button is what is left, and never "נשאר להשלים" over an empty
+    list. The same mark does not send twice."""
     producer, _user = _make_producer_user(
         db,
         status="draft",
@@ -671,10 +668,69 @@ def test_a_complete_draft_is_stamped_at_the_later_mark_but_not_emailed(db, sent_
     _backdate(db, producer, days_old=3.1, sent_days_after=1)
 
     assert pending_nudge.send_pending_nudges(db) == {
+        "sent": 1,
+        "stamped_nothing_missing": 0,
+    }
+    [entry] = sent_log
+    subject, body = entry[1], entry[2]
+    assert subject == "נשאר רק לשלוח את החנות לבדיקה"
+    assert "מילאתם את כל פרטי החובה של «חוות הניסוי», אבל החנות עוד לא נשלחה" in body
+    assert "/producer/dashboard" in body
+    assert "נשאר להשלים" not in body
+
+    assert pending_nudge.send_pending_nudges(db)["sent"] == 0
+    assert len(sent_log) == 1
+
+
+def test_a_draft_missing_only_an_unnamed_item_is_not_told_it_is_complete(db, sent_log):
+    """An unconfirmed email has no line in this email, and it keeps the submit
+    button locked: «מילאתם את כל פרטי החובה» would be false."""
+    producer, user = _make_producer_user(
+        db,
+        status="draft",
+        images=["https://res.cloudinary.com/demo/image/upload/x.jpg"],
+        phone_verified=True,
+        with_product=True,
+        with_category=True,
+    )
+    user.email_verified = False
+    db.commit()
+    db.refresh(producer)
+
+    assert pending_nudge.send_pending_nudges(db) == {
         "sent": 0,
         "stamped_nothing_missing": 1,
     }
     assert sent_log == []
+
+
+def test_a_complete_organizer_draft_reads_page_and_not_shop(db, sent_log):
+    producer, _user = _make_producer_user(
+        db,
+        status="draft",
+        images=["https://res.cloudinary.com/demo/image/upload/x.jpg"],
+        phone_verified=True,
+        kind="organizer",
+    )
+    producer.description = "שוק איכרים שבועי בכיכר העיר"
+    db.add(
+        Event(
+            producer_id=producer.id,
+            title="שוק שישי",
+            event_date=israel_today() + timedelta(days=3),
+            category="שוק",
+            city="תל אביב",
+            is_active=True,
+        )
+    )
+    db.commit()
+
+    assert pending_nudge.send_pending_nudges(db)["sent"] == 1
+    subject, body = sent_log[0][1], sent_log[0][2]
+    assert subject == "נשאר רק לשלוח את העמוד לבדיקה"
+    assert "אבל העמוד עוד לא נשלח לבדיקה" in body
+    assert "החנות" not in subject + body
+    assert "להשלמת העמוד שלכם" in body  # the stop link, too
 
 
 def test_legacy_pending_still_gets_exactly_one_email_ever(db, sent_log):
@@ -893,6 +949,7 @@ def test_organizer_without_description_or_event_is_emailed_both_lines(db, sent_l
     _to, subject, body = sent_log[0]
     assert pending_nudge._MISSING_ITEM_DESCRIPTION in body
     assert pending_nudge._MISSING_ITEM_UPCOMING_EVENT in body
+    assert "להשלמת העמוד שלכם" in body  # the stop link
     # review #3724: an organizer is not told about «העסק»
     assert subject == pending_nudge._SUBJECT_ORGANIZER
     assert "לאשר את העמוד" in body and "לאשר את העסק" not in body

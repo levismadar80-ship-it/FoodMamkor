@@ -13,10 +13,10 @@
  * History:  MEH-3511 (creation).
  *
  * States: no zone rows → nothing (nationwide renders as before). One zone /
- * several zones → one card each, in the order the rows arrive.
+ * several zones → one row each, a line between, in the order the rows arrive.
  */
 import { useTranslations } from "next-intl";
-import AreaTermsRow, { LIST_CARD } from "@/components/AreaTermsRow";
+import AreaTermsRow, { LIST_ROWS } from "@/components/AreaTermsRow";
 import NextDeliveryLine from "@/components/NextDeliveryLine";
 import { daysOfRow, sharedCutoff, upcomingOfRows } from "@/lib/next-delivery";
 
@@ -44,7 +44,7 @@ export default function NationwideZones({ areas = [], producer = null }) {
   return (
     <div className="mb-4" data-testid="nationwide-zones">
       <p className="text-sm font-bold text-gold-deep mb-1.5">{t("zones_other_terms")}</p>
-      <ul className="space-y-2">
+      <ul className={LIST_ROWS}>
         {zones.map(([name, rows]) => (
           <ZoneCard key={name} rows={rows} producer={producer} />
         ))}
@@ -61,7 +61,7 @@ function ZoneCard({ rows, producer }) {
   const first = rows[0];
   return (
     <li data-testid="nationwide-zone">
-      <ul className={LIST_CARD}>
+      <ul>
         <AreaTermsRow
           rows={rows}
           fee={first.delivery_fee ?? null}
