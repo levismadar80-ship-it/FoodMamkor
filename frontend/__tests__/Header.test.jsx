@@ -815,7 +815,7 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
       expect(account).toHaveAttribute("aria-expanded", "true");
       const sheet = screen.getByRole("dialog");
       // Inside the sticky header the cookie banner would cover its last rows.
-      expect(sheet.closest("header")).toBeNull();
+      expect(screen.getByRole("banner")).not.toContainElement(sheet);
     },
   );
 
@@ -824,7 +824,7 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     userRef.current = null;
     authLoadingRef.current = true;
     render(<Header />);
-    expect(screen.getByTestId("header-account-slot")).toHaveClass("size-[44px]", "md:hidden");
+    expect(screen.getByTestId("header-account-slot")).toHaveClass("size-touch", "md:hidden");
   });
 
   it("no account button on a page with a bottom bar, nor for a guest (MEH-4821)", () => {
