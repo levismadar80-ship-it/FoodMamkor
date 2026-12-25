@@ -6,7 +6,7 @@
  * (GET /registrations/{token}) and cancels on one explicit tap
  * (POST /registrations/{token}/cancel) — never on page load, so a mail
  * scanner that pre-fetches the link cannot cancel anyone. Both routes are
- * idempotent; an already-cancelled sign-up just reads «ההרשמה בוטלה.»
+ * idempotent; an already-cancelled sign-up just reads «ההרשמה בוטלה»
  */
 
 import { useEffect, useState } from "react";
@@ -16,7 +16,8 @@ import { formatEventDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
 import StatusPage from "@/components/StatusPage";
-import { LinkBreak, WarningCircle } from "@phosphor-icons/react";
+import DeadEmailLink from "@/components/DeadEmailLink";
+import { WarningCircle } from "@phosphor-icons/react";
 import { eventWhen } from "@/lib/event-when";
 import useIsraelToday from "@/lib/use-israel-today";
 
@@ -92,93 +93,101 @@ export default function CancelRegistrationClient({ token }) {
   // at the top of an empty page (design pass 3, 10/12).
   if (state === "missing" || state === "error") {
     const missing = state === "missing";
+    const title = (
+      <span role="alert" data-testid="registration-cancel-missing">
+        {missing ? t("not_found") : t("generic")}
+      </span>
+    );
+    if (missing) return <DeadEmailLink testid="registration-cancel" title={title} home={t("home")} />;
     return (
       <StatusPage
         testid="registration-cancel"
-        icon={missing ? LinkBreak : WarningCircle}
-        title={
-          <span role="alert" data-testid="registration-cancel-missing">
-            {missing ? t("not_found") : t("generic")}
-          </span>
-        }
-        primary={
-          missing
-            ? { href: "/", label: t("home") }
-            : {
-                label: tErr("retry"),
-                testid: "registration-cancel-retry",
-                onClick: () => {
-                  setState("loading");
-                  setAttempt((n) => n + 1);
-                },
-              }
-        }
+        icon={WarningCircle}
+        title={title}
+        primary={{
+          label: tErr("retry"),
+          testid: "registration-cancel-retry",
+          onClick: () => {
+            setState("loading");
+            setAttempt((n) => n + 1);
+          },
+        }}
       />
     );
   }
 
-  // MEH-4467: the same layout as the other email-link screens (StatusPage).
-  if (!info) {
+  if (!info || state === "loading") {
     return (
-      <section className="max-w-md mx-auto px-4 py-12" data-testid="registration-cancel">
-        <SkeletonBlock as="div" className="h-6 w-48 mx-auto rounded" aria-busy="true" />
-      </section>
+      <StatusPage testid="registration-cancel">
+        <SkeletonBlock as="div" className="h-6 w-48 rounded mx-auto" aria-busy="true" />
+      </StatusPage>
     );
   }
 
-  const cancelled = info.status === "cancelled";
-  const confirmLabel =
-    info.status === "waitlisted"
-      ? t("confirm_waitlist")
-      : info.status === "interested"
-        ? t("confirm_interest")
-        : t("confirm");
+  const when =
+    info.status === "interested" || leftInterest
+      ? tDetail("by_arrangement")
+      : formatEventDate(info.event_date, locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const back = { href: itemHref, label: info.kind === "event" ? t("back_event") : t("back_experience") };
 
+  if (info.status === "cancelled") {
+    return (
+      <StatusPage
+        testid="registration-cancel"
+        icon="seed"
+        title={
+          <span role="status" data-testid="registration-cancel-done">
+            {leftWaitlist ? t("done_waitlist") : leftInterest ? t("done_interest") : t("done")}
+          </span>
+        }
+        body={info.title}
+        primary={back}
+      >
+        <p className="mt-1 text-fg-muted numeric" data-testid="registration-cancel-when">
+          {when}
+        </p>
+        {leftInterest && <p className="mt-3 text-fg-muted">{t("done_interest_body")}</p>}
+      </StatusPage>
+    );
+  }
+
+  // MEH-3314: the same link takes a waitlisted visitor off the list.
+  const waitlisted = info.status === "waitlisted";
+  const interested = info.status === "interested";
+  const title = waitlisted ? "title_waitlist" : interested ? "title_interest" : "title";
+  const confirm = waitlisted ? "confirm_waitlist" : interested ? "confirm_interest" : "confirm";
+  const busy = state === "cancelling";
   return (
     <StatusPage
       testid="registration-cancel"
       icon="seed"
-      title={t("title", { kind: info.kind, title: info.title })}
-      body={
-        <span className="numeric" data-testid="registration-cancel-when">
-          {info.status === "interested" || leftInterest
-            ? tDetail("by_arrangement")
-            : formatEventDate(info.event_date, locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-        </span>
-      }
+      title={t(title, { kind: info.kind, title: info.title })}
       primary={
-        cancelled || over
+        over
           ? undefined
           : {
-              label: state === "cancelling" ? t("cancelling") : confirmLabel,
+              label: busy ? t("cancelling") : t(confirm),
               onClick: cancel,
-              disabled: state === "cancelling",
+              disabled: busy,
               testid: "registration-cancel-confirm",
             }
       }
-      secondary={{ href: itemHref, label: info.kind === "event" ? t("back_event") : t("back_experience") }}
+      secondary={back}
     >
-      {cancelled && (
-        <p role="status" className="font-semibold text-text mt-4" data-testid="registration-cancel-done">
-          {leftWaitlist ? t("done_waitlist") : leftInterest ? t("done_interest") : t("done")}
-        </p>
-      )}
-      {!cancelled && over && (
-        <p className="text-text mt-4" data-testid="registration-cancel-past">
+      <p className="text-fg-muted text-lg numeric" data-testid="registration-cancel-when">
+        {when}
+      </p>
+      {over && (
+        <p className="mt-3 text-text" data-testid="registration-cancel-past">
           {info.kind === "event" ? t("past_event") : t("past_experience")}
         </p>
       )}
-      {/* MEH-3314: the same link takes a waitlisted visitor off the list. */}
-      {!over && info.status === "waitlisted" && (
-        <p className="text-text mt-4" data-testid="registration-cancel-waitlisted">
+      {!over && waitlisted && (
+        <p className="mt-3 text-text" data-testid="registration-cancel-waitlisted">
           {t("waitlisted")}
         </p>
       )}
-      {failed && (
-        <div className="mt-4">
-          <InlineMessage>{t("generic")}</InlineMessage>
-        </div>
-      )}
+      {failed && <InlineMessage className="mt-3">{t("generic")}</InlineMessage>}
     </StatusPage>
   );
 }

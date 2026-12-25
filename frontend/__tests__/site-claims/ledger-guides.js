@@ -815,7 +815,7 @@ export const GUIDE_CLAIMS = {
   "about.consumer.contact.success_toast": {
     sha: "06aabbc14f70",
     claims: [
-      { says: "the toast promises the same time as the contact page", check: () => he.contact.success_message === "נחזור אליכם תוך 3 ימי עסקים" && he.about.consumer.contact.success_toast.endsWith(he.contact.success_message) },
+      { says: "the toast promises the same time as the contact page", check: () => he.contact.success_message === "נחזור אליכם תוך 3 ימי עסקים." && he.about.consumer.contact.success_toast.endsWith(he.contact.success_message.slice(0, -1)) },
     ],
   },
   "guides.article.eyebrow": {

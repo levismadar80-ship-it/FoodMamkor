@@ -21,8 +21,8 @@ import { ArrowsClockwise, LinkBreak, Phone } from "@phosphor-icons/react";
 
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import { SkeletonList } from "@/components/Skeleton";
+import StatusPage from "@/components/StatusPage";
 import Button from "@/components/ui/Button";
-import EmptyState from "@/components/ui/EmptyState";
 import ExternalLink from "@/components/ui/ExternalLink";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PageTitle from "@/components/ui/PageTitle";
@@ -197,19 +197,24 @@ export default function HandoverListClient() {
   };
   return (
     <div className="max-w-xl mx-auto px-4 py-8 space-y-6" data-testid="handover-page" aria-busy={state.busy}>
-      {!state.list && <PageTitle kind="tool">{t("title")}</PageTitle>}
+      {!state.list && !state.dead && <PageTitle kind="tool">{t("title")}</PageTitle>}
       {state.failed && (
         <div className="space-y-2" data-testid="handover-failed">
           <InlineMessage tone="error">{t("failed")}</InlineMessage>
           {!state.list && <Button variant="outlined" size="sm" onClick={refresh} disabled={state.busy} data-testid="handover-retry">{t("refresh")}</Button>}
         </div>
       )}
-      {/* Always mounted, so a list that dies on refresh is read out. */}
-      <div role="status">
+      {/* Always mounted, so a list that dies on refresh is read out. StatusPage
+          brings its own side padding, so this page's is taken back. */}
+      <div role="status" className="-mx-4">
         {state.dead && (
-          <div data-testid="handover-dead">
-            <EmptyState headingLevel={2} icon={LinkBreak} circle title={t("dead_title")} description={t("dead_body")} />
-          </div>
+          <StatusPage
+            icon={LinkBreak}
+            title={t("dead_title")}
+            body={t("dead_body")}
+            primary={{ href: "/", label: t("home") }}
+            testid="handover-dead"
+          />
         )}
       </div>
       {state.list && <HandoverList list={state.list} busy={state.busy} onRefresh={refresh} />}

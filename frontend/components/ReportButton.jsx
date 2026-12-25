@@ -9,6 +9,7 @@ import { useOptionalAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
+import DoneMessage from "@/components/ui/DoneMessage";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
@@ -85,16 +86,12 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
       {showModal && (
         <Dialog labelledBy="report-dialog-title" onClose={close}>
             {submitted ? (
-              <div className="text-center">
-                <p className="text-lg font-semibold mb-2">{t("success_title")}</p>
-                <p className="text-muted mb-4">{t("success_message")}</p>
-                <Button
-                  onClick={close}
-                  variant="primary" size="lg"
-                >
-                  {t("success_close")}
-                </Button>
-              </div>
+              <DoneMessage
+                heading="panel"
+                title={t("success_title")}
+                body={t("success_message")}
+                primary={{ label: t("success_close"), onClick: close }}
+              />
             ) : (
               <form onSubmit={handleSubmit}>
                 <h3 id="report-dialog-title" className="text-lg font-semibold mb-4">{kind ? label : t("form_heading")}</h3>

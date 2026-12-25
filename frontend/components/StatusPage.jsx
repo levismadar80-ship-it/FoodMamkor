@@ -3,6 +3,7 @@
 
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
+import ActionRow from "@/components/ui/ActionRow";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 
@@ -27,9 +28,9 @@ import Pressable from "@/components/ui/Pressable";
  *           `children` renders between the body and the actions.
  */
 const PRIMARY =
-  "min-h-touch w-full inline-flex items-center justify-center bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+  "min-h-touch w-full inline-flex items-center justify-center border border-transparent bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50";
 const SECONDARY =
-  "min-h-touch w-full inline-flex items-center justify-center border border-primary text-primary px-6 py-3 rounded-full hover:bg-green-50 transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+  "min-h-touch w-full inline-flex items-center justify-center border border-primary text-primary px-6 py-3 rounded-full hover:bg-green-50 transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50";
 
 function Action({ action, className }) {
   if (!action) return null;
@@ -81,7 +82,7 @@ export default function StatusPage({
         {eyebrow && <p className="text-primary font-medium text-sm tracking-widest mb-2">{eyebrow}</p>}
         {title && <PageTitle kind="page" className="mb-3">{title}</PageTitle>}
         {body && title && (
-          <p className="text-fg-muted text-lg leading-relaxed" role={bodyRole}>
+          <p className="text-fg-muted text-lg leading-relaxed text-balance" role={bodyRole}>
             {body}
           </p>
         )}
@@ -98,17 +99,18 @@ export default function StatusPage({
           // are on screen (MEH-2835's data-chat-hide). A status page is short
           // and centred, so its buttons sit where the launcher floats: on the
           // OAuth consent page it covered «לא לאשר» (staging run 13/12).
-          <div
-            className={`mt-8 grid gap-3 sm:w-fit sm:mx-auto sm:grid-flow-col sm:auto-cols-fr ${
+          // ActionRow: two buttons side by side are one width (button-row rule).
+          <ActionRow
+            className={`mt-8 gap-3 ${
               stickyActions
                 ? "max-sm:sticky max-sm:bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+var(--cookie-banner-h,0px))] max-sm:bg-background max-sm:py-3"
                 : ""
-            }`}
+            }`.trim()}
             data-chat-hide=""
           >
             <Action action={primary} className={PRIMARY} />
             <Action action={secondary} className={SECONDARY} />
-          </div>
+          </ActionRow>
         )}
       </div>
     </div>

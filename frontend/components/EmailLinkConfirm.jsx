@@ -23,6 +23,7 @@ import { useEffect, useState } from "react";
 import { LinkBreak } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import StatusPage from "@/components/StatusPage";
+import DeadEmailLink from "@/components/DeadEmailLink";
 import api from "@/lib/api";
 
 // The backend's verdict that the TOKEN is bad (400 = refused, used or
@@ -34,7 +35,7 @@ const INVALID_LINK_STATUSES = new Set([400, 422]);
  *   token: string,
  *   endpoint: string,
  *   copy: { title: string, body?: import("react").ReactNode, button: string, successTitle: string,
- *     successBody: string, errorTitle: string, errorBody: string, home: string },
+ *     successBody: string, errorTitle: string, home: string },
  *   testid: string,
  *   parse?: (data: unknown) => unknown,
  * }} props
@@ -78,16 +79,7 @@ export default function EmailLinkConfirm({ token, endpoint, copy, testid, parse 
     );
   }
   if (status === "invalid") {
-    return (
-      <StatusPage
-        icon={LinkBreak}
-        title={copy.errorTitle}
-        body={copy.errorBody}
-        primary={home}
-        secondary={{ href: "/contact", label: tErr("contact") }}
-        testid={`${testid}-invalid`}
-      />
-    );
+    return <DeadEmailLink title={copy.errorTitle} home={copy.home} testid={`${testid}-invalid`} />;
   }
   if (status === "retry") {
     return (

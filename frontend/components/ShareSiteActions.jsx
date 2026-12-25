@@ -23,7 +23,7 @@ import Pressable from "@/components/ui/Pressable";
  *           and live elsewhere) or share a single business page (ShareButton.jsx).
  * Related:  app/[locale]/share/ShareClient.jsx (the «ספרו עלינו» section on
  *           /recommend) · components/Footer.jsx (after the newsletter) ·
- *           components/RegistrationCta.jsx (after an event sign-up).
+ *           (not after an event sign-up: that is ui/DoneMessage).
  * History:  MEH-1160 (actions created in ShareClient) · MEH-1220/1223 (silent
  *           mailto + honest copy toasts) · MEH-2827 PR 5 (extracted, one
  *           «שתפו» replaces the WhatsApp button and «עוד דרכים לשתף»).

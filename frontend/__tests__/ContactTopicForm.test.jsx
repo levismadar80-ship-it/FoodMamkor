@@ -83,16 +83,15 @@ describe("/contact — topic select", () => {
     expect(body.topic).toBe("business");
   });
 
-  it("after sending, the thank-you is scrolled to and takes focus", async () => {
-    const scrollIntoView = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoView;
+  it("after sending, the page starts at its top and the thank-you takes focus", async () => {
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     at("");
     renderContact();
     await submit();
     const done = await screen.findByTestId("contact-success");
-    expect(scrollIntoView).toHaveBeenCalled();
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
     expect(done).toHaveFocus();
-    delete Element.prototype.scrollIntoView;
+    scrollTo.mockRestore();
   });
 
   it("?topic=bogus → general, silently (no error on the page)", async () => {

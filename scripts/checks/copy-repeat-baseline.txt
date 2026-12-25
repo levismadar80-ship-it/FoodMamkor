@@ -180,6 +180,7 @@ sibling	privacy.heading	privacy.meta_description
 sibling	privacy.meta_title	privacy.meta_description
 sibling	process.meta.og_title	process.meta.description
 sibling	process.meta.title	process.meta.description
+sibling	producer.holiday_hours.done_title	producer.holiday_hours.dead_body
 sibling	recommend.field_name_label	recommend.subtitle
 sibling	settings.products.organize.order_heading	settings.products.organize.open_hint
 sibling	settings.profile.avatar_title	settings.profile.avatar_hint

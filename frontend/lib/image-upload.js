@@ -18,7 +18,7 @@
  */
 import { useState } from "react";
 import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
+import { detailToMessage, formErrorMessage } from "@/lib/errors";
 import { prepareUpload } from "@/lib/prepare-upload";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { useLatestRef } from "@/lib/use-latest-ref";
@@ -75,12 +75,13 @@ export async function sendCheckedImage(picked, to = "image", ...args) {
 /**
  * What to tell the person when an upload failed: our words for a photo we
  * refused, then the server's own, then the general line.
- * @param {any} err @param {{ failed: string, type?: string, size?: string }} words
+ * @param {any} err @param {{ failed: string, type?: string, size?: string, t?: (key: string, values?: any) => string }} words
  * @returns {string}
  */
 export function uploadErrorMessage(err, words) {
   if (err?.reason === "type" && words.type) return words.type;
   if (err?.reason === "size" && words.size) return words.size;
+  if (words.t) return formErrorMessage(err, words.t, words.failed); // also names a lost connection or a limit
   return detailToMessage(err?.response?.data?.detail) || words.failed;
 }
 
@@ -90,7 +91,7 @@ export function uploadErrorMessage(err, words) {
  * @param {{
  *   to?: UploadTarget,
  *   arg?: any,
- *   words: { failed: string, type?: string, size?: string },
+ *   words: { failed: string, type?: string, size?: string, t?: (key: string, values?: any) => string },
  *   onError: (message: string | null, stillOpen: () => boolean) => void,
  *   form?: unknown,
  * }} options

@@ -306,8 +306,8 @@ describe("RegisterProducerClient — logged-in producer/admin gate (MEH-1489)", 
     render(<RegisterProducerClient />, { wrapper: FreshSwr });
     expect(await screen.findByTestId("register-producer-gate")).toBeInTheDocument();
     expect(screen.getByText(`${K}.gate.producer_heading`)).toBeInTheDocument();
-    // CTA reuses the account-menu dashboard label (no new i18n key).
-    expect(screen.getByText("account.menu.dashboard")).toBeInTheDocument();
+    // The same words as the dashboard button on the sign-up «done» screens.
+    expect(screen.getByText(`${K}.success.cta`)).toBeInTheDocument();
     // No wizard entry surfaces leak past the gate.
     expect(screen.queryByTestId("register-preflight")).not.toBeInTheDocument();
     expect(screen.queryByTestId("register-frame-account")).not.toBeInTheDocument();
@@ -539,7 +539,7 @@ describe("non-upgrade confirm screen — the way in that exists (MEH-2920)", () 
     const cta = await screen.findByTestId("register-confirm-dashboard-cta");
     expect(cta.tagName).toBe("A");
     expect(cta.getAttribute("href")).toBe("/login?redirect=%2Fproducer%2Fdashboard");
-    expect(cta.textContent).toBe(`${K}.success.inbox_cta`);
+    expect(cta.textContent).toBe(`${K}.success.cta`);
     expect(screen.getByTestId("register-confirm-home").textContent).toBe(`${K}.success.back_home`);
   });
 });

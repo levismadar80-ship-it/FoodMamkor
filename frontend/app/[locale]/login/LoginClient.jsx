@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import AuthHeroPane from "@/components/auth/AuthHeroPane";
+import BlockedAccountMessage from "@/components/auth/BlockedAccountMessage";
 import { ArrowRight, EnvelopeSimple, Eye, EyeSlash, Lock } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PasskeyStepRequired, useAuth } from "@/lib/auth-context";
@@ -17,7 +18,7 @@ import ButtonSpinner from "@/components/ButtonSpinner";
 import { validateEmail } from "@/lib/validators";
 import { landingPath, safeInternalRedirect } from "@/lib/safe-redirect";
 import { onAdminHost } from "@/lib/admin-host";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { env } from "@/lib/env";
 import { optimizeCloudinary } from "@/lib/cloudinary";
@@ -80,6 +81,11 @@ function QueryReader({ onRead }) {
 const NO_QUERY = new URLSearchParams();
 const noSubscribe = () => () => {};
 
+/** A blocked account cannot get past this form: say who to write to. @param {{ blocked: boolean, text: string }} props */
+function LoginErrorText({ blocked, text }) {
+  return blocked ? <BlockedAccountMessage /> : text;
+}
+
 function LoginPageBody() {
   const t = useTranslations("auth.login");
   // MEH-848: shared generic error copy (collapsed from auth.login.generic_error).
@@ -123,6 +129,8 @@ function LoginPageBody() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  // A blocked account cannot get past this form: say who to write to.
+  const [blocked, setBlocked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
   const [passwordTouched, setPasswordTouched] = useState(false);
@@ -165,6 +173,7 @@ function LoginPageBody() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setBlocked(false);
     const fd = new FormData(e.currentTarget);
     const emailValue = email || String(fd.get("email") ?? "");
     const passwordValue = password || String(fd.get("password") ?? "");
@@ -188,10 +197,17 @@ function LoginPageBody() {
     } catch (err) {
       // MEH-3305: the recovery-code panel takes over; nothing to show here.
       if (err instanceof PasskeyStepRequired) return;
-      setError(detailToMessage(err.response?.data?.detail) || tError("generic"));
+      setError(formErrorMessage(err, tError, tError("generic")));
+      setBlocked(isBlockedAccountError(err));
     } finally {
       setLoading(false);
     }
+  };
+
+  /** @param {string} message @param {unknown} [err] */
+  const oauthFailed = (message, err) => {
+    setError(message);
+    setBlocked(isBlockedAccountError(err));
   };
 
   const googleConfigured = !!env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -311,14 +327,14 @@ function LoginPageBody() {
                 <GoogleAuthButton
                   termsAccepted
                   onSuccess={(_credential, me) => router.push(landingFor(me))}
-                  onError={(msg) => setError(msg)}
+                  onError={oauthFailed}
                 />
               )}
               {appleConfigured && (
                 <AppleAuthButton
                   termsAccepted
                   onSuccess={(_credential, me) => router.push(landingFor(me))}
-                  onError={(msg) => setError(msg)}
+                  onError={oauthFailed}
                 />
               )}
               {/* Directly under the buttons it describes, before any other
@@ -489,7 +505,7 @@ function LoginPageBody() {
                is ambiguous here (strict-mode violation, measured), so the spec
                targets this id. */
             <InlineMessage className="text-start" data-testid="login-error">
-              {error}
+              <LoginErrorText blocked={blocked} text={error} />
             </InlineMessage>
           )}
 

@@ -24,9 +24,12 @@ import { useUserApi } from "@/lib/use-api";
 import { OAuthConnectionsSchema } from "@/lib/api-responses";
 import { formatDate } from "@/lib/format-date";
 import { SkeletonBlock } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
+import { blockedRequestMessage, formErrorMessage } from "@/lib/errors";
 
 const NOT_FOUND = 404;
 
@@ -48,6 +51,7 @@ function scopeLine(row, t) {
 function ConnectionRow({ row, onGone }) {
   const t = useTranslations("settings.security.connected_apps");
   const tCommon = useTranslations("settings.security.common");
+  const tError = useTranslations("error");
   const locale = useLocale();
   const [confirming, setConfirming] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -63,7 +67,7 @@ function ConnectionRow({ row, onGone }) {
       // 404 = already gone (disconnected from the assistant, or another tab).
       if (err?.response?.status === NOT_FOUND) onGone(row);
       else {
-        setError(tCommon("error_retry"));
+        setError(blockedRequestMessage(err, tError) || tCommon("error_retry"));
         setLoading(false);
       }
     }
@@ -98,14 +102,14 @@ function ConnectionRow({ row, onGone }) {
           <p className="text-sm text-warning-800 font-medium">
             {t("confirm_prompt", { app: row.app_name })}
           </p>
-          <div className="flex gap-2">
+          <ActionRow>
             <Button variant="danger" size="sm" onClick={disconnect} loading={loading}>
               {t("confirm_submit")}
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={loading}>
               {tCommon("cancel")}
             </Button>
-          </div>
+          </ActionRow>
           {error && <InlineMessage size="xs">{error}</InlineMessage>}
         </div>
       )}
@@ -115,7 +119,7 @@ function ConnectionRow({ row, onGone }) {
 
 export default function ConnectedAiAppsCard() {
   const t = useTranslations("settings.security.connected_apps");
-  const tCommon = useTranslations("settings.security.common");
+  const tError = useTranslations("error");
   const { data, error, mutate } = useUserApi("/oauth/connections", {
     view: "parsed",
     transform: (/** @type {unknown} */ raw) => OAuthConnectionsSchema.parse(raw),
@@ -143,7 +147,15 @@ export default function ConnectedAiAppsCard() {
         </InlineMessage>
       )}
 
-      {failed && <InlineMessage>{tCommon("error_retry")}</InlineMessage>}
+      {failed && (
+        <ListLoadError
+          message={formErrorMessage(error, tError, t("load_failed"))}
+          onRetry={() => mutate()}
+          testId="connected-apps-failed"
+          className="py-2"
+          align="start"
+        />
+      )}
 
       {!failed && rows === undefined && (
         <SkeletonBlock className="h-16 rounded-md" />

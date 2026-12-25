@@ -37,7 +37,6 @@ export default function VerifyClient({ token }) {
         successTitle: t("success_title"),
         successBody: t("success_body"),
         errorTitle: tu("error_title"),
-        errorBody: tu("error_body"),
         home: tu("cta_home"),
       }}
     />

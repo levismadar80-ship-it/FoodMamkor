@@ -59,13 +59,12 @@ auth.register.producer.name_check.body	15
 auth.register.producer.preflight.after_body	24
 auth.register.producer.preflight.group_buy_note	19
 auth.register.producer.submit_next_hint	18
-auth.register.producer.success.inbox_body	17
 badges.recommended.tooltip	17
 badges.vegan.tooltip	16
 cart_reminder_unsubscribe.success_body	15
 claim.admin.body	17
 claim.claimed.body	15
-claim.has_business.body	25
+claim.has_business.body	26
 claim.invalid.body	16
 dashboard.producer.availability.intro	19
 dashboard.producer.billing.notice_lead	20

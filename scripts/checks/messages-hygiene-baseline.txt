@@ -14,15 +14,17 @@ duplicate	10	פייסבוק
 duplicate	10	קבוצות רכישה
 duplicate	11	הכול
 duplicate	11	מוצרים
-duplicate	11	סגירה
 duplicate	12	השמירה נכשלה. נסו שוב.
 duplicate	12	וואטסאפ
 duplicate	12	משלוח
+duplicate	12	סגירה
 duplicate	13	אינסטגרם
+duplicate	14	הקישור הזה כבר לא פעיל
 duplicate	14	נשמר
 duplicate	15	בטעינה…
 duplicate	15	טלפון
 duplicate	15	שמירה
+duplicate	16	חזרה לדף הבית
 duplicate	18	מייל
 duplicate	2	(חובה)
 duplicate	2	+ פרסום מתכון חדש
@@ -95,6 +97,7 @@ duplicate	2	ההזמנות שלי
 duplicate	2	הוסיפו למועדפים
 duplicate	2	הוספה ליומן
 duplicate	2	הוספת מוצר
+duplicate	2	הוסרתם מרשימת ההמתנה
 duplicate	2	הועתק ✓
 duplicate	2	הוראות הכנה
 duplicate	2	הזמנה קבועה
@@ -134,7 +137,6 @@ duplicate	2	הצטרפו ←
 duplicate	2	הצטרפות לרשימת ההמתנה
 duplicate	2	הקבוצה הגיעה ליעד
 duplicate	2	הקובץ גדול מדי. מקסימום 4MB
-duplicate	2	הקישור לרשימה כבר לא פעיל
 duplicate	2	הקלידו שם עיר…
 duplicate	2	הרשמה למהמקור
 duplicate	2	השדה הכי חשוב בחנות שלכם: איך לכתוב אותו כמו שצריך, בלי שיישמע כמו פרסומת.
@@ -142,6 +144,7 @@ duplicate	2	השליחה לא הצליחה. נסו שוב.
 duplicate	2	השם המסחרי:
 duplicate	2	השמירה לא הצליחה. בדקו את החיבור ונסו שוב.
 duplicate	2	התג הוסר
+duplicate	2	התזכורות הופסקו
 duplicate	2	התחברו
 duplicate	2	התקשרו
 duplicate	2	זכרון יעקב
@@ -150,7 +153,7 @@ duplicate	2	חובה לבחור עיר
 duplicate	2	חובה לבחור תאריך
 duplicate	2	חוויה חדשה
 duplicate	2	חוויות וסדנאות אוכל אצל בתי עסק מקומיים
-duplicate	2	חזרה לדף הראשי
+duplicate	2	חזרה לאתר
 duplicate	2	חזרה להתחברות
 duplicate	2	חיוב
 duplicate	2	חיפוש בגוגל
@@ -181,7 +184,6 @@ duplicate	2	יום לפני המועד
 duplicate	2	יוצרת קישור…
 duplicate	2	יין, בירה ומשקאות
 duplicate	2	יישוב
-duplicate	2	ייתכן שהקישור פג תוקף או נפתח רק חלקית. נסו שוב מהמייל, או פנו אלינו.
 duplicate	2	יציאה מרשימת ההמתנה
 duplicate	2	יצירת קישור לרשימה
 duplicate	2	יש להזין מספר שלם
@@ -254,6 +256,7 @@ duplicate	2	מוצרים ומחירים
 duplicate	2	מוצרים מוכנים
 duplicate	2	מותססים וכבושים
 duplicate	2	מזומן
+duplicate	2	מחוברים בתור <addr>{email}</addr>.
 duplicate	2	מחיר ליחידה
 duplicate	2	מחירים
 duplicate	2	מחפשת…
@@ -342,6 +345,7 @@ duplicate	2	קבוצת וואטסאפ
 duplicate	2	קבוצת רכישה
 duplicate	2	קבלת עדכונים
 duplicate	2	קוראים את התפריט…
+duplicate	2	קיבלנו את הפרטים
 duplicate	2	קליקים על טלפון, אתר ועוד
 duplicate	2	קנייה או איסוף אצלכם
 duplicate	2	קפיצה לסעיף
@@ -411,7 +415,6 @@ duplicate	3	הגיעה ליעד
 duplicate	3	ההעתקה לא הצליחה. אפשר לסמן את הקישור ולהעתיק ידנית.
 duplicate	3	הוספה
 duplicate	3	הושלמה
-duplicate	3	החלפת חשבון
 duplicate	3	היי {name}, הגעתי דרך מהמקור
 duplicate	3	המועדפים שלי
 duplicate	3	הסטטוס עודכן
@@ -502,6 +505,7 @@ duplicate	4	בתוקף עד {date}
 duplicate	4	דגים
 duplicate	4	דחייה
 duplicate	4	הגדרות
+duplicate	4	החלפת חשבון
 duplicate	4	החנות שלכם
 duplicate	4	הסרת תמונה
 duplicate	4	הצהרת נגישות
@@ -562,13 +566,12 @@ duplicate	6	הזמנת מקום
 duplicate	6	היום
 duplicate	6	חיפוש
 duplicate	6	לפי הצהרת בית העסק
+duplicate	6	סגור
 duplicate	6	שומרים…
 duplicate	6	תאריך
 duplicate	7	אישור
 duplicate	7	אשרי
-duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
-duplicate	7	סגור
 duplicate	7	סיסמה
 duplicate	7	קטגוריות
 duplicate	7	שם מלא
@@ -581,7 +584,6 @@ duplicate	8	סלי הפתעה
 duplicate	8	עריכה
 duplicate	8	קטגוריה
 duplicate	9	איסוף עצמי
-duplicate	9	הקישור הזה כבר לא פעיל
 duplicate	9	פעולות
 duplicate	9	צרו קשר
 duplicate	9	שמרו
@@ -592,8 +594,6 @@ unused	admin.reports.flagged.removing
 unused	admin.reports.remove_reason_prompt
 unused	admin.reports.tabs.flagged
 unused	auth.register.producer.preflight.duration
-unused	auth.register.producer.success.dashboard_cta
-unused	auth.register.producer.success.next_heading
 unused	business_features.note_line
 unused	common.cta.more_info
 unused	dashboard.producer.analytics.hero.conversion_sub

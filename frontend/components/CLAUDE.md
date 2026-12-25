@@ -51,6 +51,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Two or more actions under a panel or form, all one width: full width one under the other on a phone, equal columns (the widest label sets them) from `sm` — every save/cancel and confirm pair in the owner dashboard; not Dialog footers, a list row's own tools, or the event / experience / recipe forms (`SubmitCancelRow`) (MEH-4606) | `ui/ActionRow.jsx` | `ActionRow` |
 | The submit + cancel pair of the event, experience and recipe forms, side by side on a phone too (MEH-4467) | `SubmitCancelRow.jsx` | — |
 | A card that is one row until tapped (the row says the state now), opened also by a `#hash` link; native `<details>` — the dashboard home's availability and customer questions | `ui/FoldCard.jsx` | `DashboardHomeOrder` |
+| What a form turns into once it was sent (title, one line, details, way on; same edge and button width as the form, takes focus). A page opened from a mail link is `StatusPage.jsx` (MEH-4467) | `ui/DoneMessage.jsx` | `DoneMessageGuard` |
 | Error / «נשמר» message inside a page or form | `ui/InlineMessage.jsx` | `InlineMessageGuard` |
 | A send or save button that is never grey because a field is empty: the press names each gap and focuses the first (MEH-4467) | `lib/use-missing-fields.js` | `ButtonSaysWhatIsMissing` |
 | A field that saves on change: «נשמר» for 3 s, or the error (with `lib/use-instant-profile-save.js`) | `ui/InstantSaveStatus.jsx` | `KashrutKitchenField` |

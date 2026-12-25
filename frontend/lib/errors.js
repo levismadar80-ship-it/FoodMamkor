@@ -68,6 +68,21 @@ export function isUnverifiedEmailError(err) {
   return detail === EMAIL_UNVERIFIED_MESSAGE;
 }
 
+// What signing in answers for a blocked account (backend/app/routers/auth.py
+// login and refresh, backend/app/auth.py get_current_user): plain sentences
+// with no code, so they are matched word for word.
+const BLOCKED_ACCOUNT_MESSAGES = new Set(["המשתמש חסום", "חשבון חסום"]);
+
+/**
+ * MEH-4467: true when signing in failed because the account is blocked, so the
+ * form can say who to write to. Any other 403 (the robot check) is false.
+ * @param {any} err  axios error
+ * @returns {boolean}
+ */
+export function isBlockedAccountError(err) {
+  return err?.response?.status === 403 && BLOCKED_ACCOUNT_MESSAGES.has(err.response.data?.detail);
+}
+
 // MEH-1940: the same-town location 422. Backend returns
 // {code, message, params} — the MEH-1164 shape above — so the copy can be
 // rendered from messages/*.json instead of shipping a Hebrew sentence from the
@@ -370,6 +385,35 @@ export function isRefusal(err) {
 export function settleFailedLoad(error, { drawn = false, onGone, onFailed }) {
   if (isRefusal(error)) onGone();
   else if (!drawn) onFailed();
+}
+
+/**
+ * The words for a request that was never judged: the connection dropped, or the
+ * limiter refused it (slowapi's 429 carries no `detail`). «נסו שוב» alone sends
+ * the person to press again into the same wall. Null for everything else.
+ *
+ * @param {any} err
+ * @param {(key: string, values?: any) => string} t useTranslations("error")
+ * @returns {string | null}
+ */
+export function blockedRequestMessage(err, t) {
+  const kind = errorKind(err);
+  // Only an axios error says «no answer came back»; a thrown bug does not.
+  const lostConnection = kind === "connection" && Boolean(err?.isAxiosError);
+  return lostConnection || kind === "rate_limit" ? errorMessage(err, t) : null;
+}
+
+/**
+ * The line under a form that did not go through: the server's own sentence,
+ * else the words above, else the form's own `fallback`.
+ *
+ * @param {any} err
+ * @param {(key: string, values?: any) => string} t useTranslations("error")
+ * @param {string} fallback
+ * @returns {string}
+ */
+export function formErrorMessage(err, t, fallback) {
+  return detailToMessage(err?.response?.data?.detail) || blockedRequestMessage(err, t) || fallback;
 }
 
 /** Characters of the request id shown to the person; Sentry finds it by prefix. */

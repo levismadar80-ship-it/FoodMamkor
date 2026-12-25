@@ -669,7 +669,7 @@ test.describe("approve — double-submit protection", () => {
     await waitForItems(page, 0);
     await approveBtn(page, "ממתין לבדיקה").click();
     await expect.poll(() => posts(writes, "/approve").length).toBe(1);
-    await expect(page.getByText("לא הצלחתי להתחבר לשרת. נסו שוב בעוד רגע.")).toBeVisible();
+    await expect(page.getByText("לא הצלחנו להתחבר לשרת. נסו שוב בעוד רגע.")).toBeVisible();
     await expect(approveBtn(page, "ממתין לבדיקה"), "the button must come back after the failure").toBeEnabled();
   });
 });

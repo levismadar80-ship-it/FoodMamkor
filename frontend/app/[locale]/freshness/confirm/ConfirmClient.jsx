@@ -25,12 +25,13 @@ import useEmailLinkAction from "@/hooks/useEmailLinkAction"; // MEH-4568: shared
 export default function ConfirmClient({ token, children = null }) {
   const t = useTranslations("page_freshness");
   const tErr = useTranslations("error");
+  const tShop = useTranslations("claim.has_business");
   const { status, send } = useEmailLinkAction(() => api.post("/page-freshness/confirm", { token }), Boolean(token));
 
   const update = { href: "/producer/dashboard", label: t("cta_update"), testid: "freshness-update" };
 
   if (status === "done") {
-    return <StatusPage icon="seed" title={t("done_title")} testid="freshness-done" />;
+    return <StatusPage icon="seed" title={t("done_title")} primary={{ href: "/producer/dashboard", label: tShop("dashboard") }} testid="freshness-done" />;
   }
   if (status === "dead") {
     return (

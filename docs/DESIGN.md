@@ -1925,6 +1925,18 @@ request in `onRetry`; nothing retries by itself. Guards:
 `__tests__/LoadRetryGuard.test.js` (every «לא הצלחנו לטעון» message) and
 `__tests__/LoadRetry.test.jsx`.
 
+## After a form was sent (Sapir 24/12/2026, MEH-4467)
+
+What takes the place of a sent form is `components/ui/DoneMessage.jsx`: title →
+one line on what comes next → details → the way on. It starts at the form's
+edge, in the form's frame, with buttons as wide as the form's own; nothing in it
+is centred on its own. It takes focus, and comes into view only when it landed
+outside the screen. Three cases, three owners: a form that was replaced =
+`DoneMessage`; a page opened from a mail link = `StatusPage` (centred); a line
+beside a form that stays = `InlineMessage`. The typed mail address is shown back
+in `auth/SentAddress.jsx`. Guard: `__tests__/DoneMessageGuard.test.js`; it finds
+a hand-built one, it does not judge how a screen looks.
+
 ## Small brand touches (Sapir 07/12/2026)
 
 Details a visitor meets without looking for them. Each one is quiet, uses the

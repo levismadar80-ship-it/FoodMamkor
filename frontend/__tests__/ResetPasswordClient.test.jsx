@@ -57,6 +57,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Eye: () => null,
   EyeSlash: () => null,
   Leaf: () => null,
+  LinkBreak: () => null,
 }));
 
 const apiMock = vi.hoisted(() => ({ post: vi.fn() }));
