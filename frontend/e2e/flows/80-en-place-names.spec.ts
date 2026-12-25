@@ -105,11 +105,20 @@ test("a business page and an event page show their town in English", async ({ pa
   const event = (await rows(request, "/api/events/upcoming?limit=20")).find((r) => r.city && Object.hasOwn(names, foldPlace(r.city)));
   expect(business, "control: a business with a known town").toBeTruthy();
   expect(event, "control: an event with a known town").toBeTruthy();
+  // A pickup point's label is the owner's own words, like the business name, and
+  // can hold a town («איסוף — גן שמואל»). A label that is only a town is still
+  // checked: the page translates it. Which business is first differs per run.
+  const detail = await request.get(`/api/producers/by-slug/${business!.slug}`);
+  expect(detail.ok(), "control: the business must answer").toBe(true);
+  const labels = ((await detail.json()).locations ?? [])
+    .map((l: { label?: string | null }) => l.label?.trim() ?? "")
+    .filter((label: string) => label && !Object.hasOwn(names, foldPlace(label))) as string[];
+  const withoutLabels = (text: string) => labels.reduce((left, label) => left.replaceAll(label, ""), text);
   for (const [path, row] of [[`/en/${business!.slug}`, business!], [`/en/events/${event!.id}`, event!]] as const) {
     await page.goto(path);
     await expect(page.getByText(names[foldPlace(row.city!)]).first(), path).toBeAttached();
     expect(await page.title(), `${path}: control, the tab title is there`).not.toBe("");
-    await expect.poll(async () => hebrewLeft(await shownTexts(page)), { message: path }).toEqual([]);
+    await expect.poll(async () => hebrewLeft((await shownTexts(page)).map(withoutLabels)), { message: path }).toEqual([]);
   }
 });
 
