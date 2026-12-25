@@ -25,33 +25,39 @@ const WORDS = new Set((
   "Mehamakor Google Apple Facebook Instagram WhatsApp Wolt Waze Claude Haiku Cloudinary Excel Cursor "
   + "Hebrew English Israel Israeli Sephardic Rabbinate Sapir Schnapp Ruth Levi Ruach Meshek Dvir Moshav Ometz Barnea Badatz Chabad Ale Habayta "
   + "Haifa Jerusalem Pardes Hanna Zichron Ya'akov Be'er Sheva Bat Hefer Galilee Krayot Carmel Sharon Gush Dan Shfela "
-  + "Shabbat Thu Friday Fridays Fri Saturday June Tu BiShvat Rosh Hashana Hashanah Yom Kippur Sukkot Passover Hanukkah Purim"
+  + "Shabbat Sun Thu Friday Fridays Fri Saturday June Tu BiShvat Rosh Hashana Hashanah Yom Kippur Sukkot Passover Hanukkah Purim"
 ).split(" "));
 const ACRONYMS = new Set(["HACCP", "JSON", "HTML", "HTTPS", "WEBP"]);
 // Lists of separate items, each with its own first word; a sample file.
 const isList = (key) => /^option_groups\.template_/.test(key) || [
   "settings.products.organize.group_add_placeholder", "settings.products.catalog_sync.template_csv",
 ].includes(key);
+// Longer text is a sentence, not a label.
+const LABEL_WORDS = 8;
 // The body of the legal pages, where a company's «terms of service» is not ours.
 // accessibility.meta_description describes the page and does not name it.
 const isLegalBody = (key) => /^(terms|privacy)\.|^accessibility\.meta_description$/.test(key);
 
 const strings = (node, path = []) =>
-  typeof node === "string" ? [[path.join("."), node.replace(/<[^>]+>|\{(\w+)\}/g, "")]]
+  typeof node === "string" ? [[path.join("."), node.replaceAll(/<[^<>]{1,40}>|\{\w{1,40}\}/g, "")]]
     : Object.entries(node).flatMap(([key, value]) => strings(value, [...path, key]));
+
+const wordOf = (raw) => (raw.match(/[A-Za-z][A-Za-z']*/)?.[0] ?? "").replace(/'s?$/, "");
+const isStray = (raw, before) => {
+  const word = wordOf(raw);
+  if (/^[A-Z]{4,}$/.test(word)) return !ACRONYMS.has(word);
+  const isInside = before !== undefined && /[A-Za-z&,'•]$/.test(before);
+  return isInside && /^[A-Z][a-z']+$/.test(word) && /^[A-Z]/.test(raw) && !word.startsWith("I'") && !WORDS.has(word);
+};
 
 /** Capitals inside a short string, after a word that does not end a sentence. */
 function strayCapitals(all) {
   return all.flatMap(([key, text]) => {
     if (isList(key)) return [];
-    const words = PHRASES.reduce((t, name) => t.replaceAll(name, "•"), text).trim().split(/[\s-]+/);
-    if (words.length > 8) return [];
-    return words.flatMap((raw, i) => {
-      const word = raw.replace(/^\W+|\W+$/g, "").replace(/'s$/, "");
-      if (/^[A-Z]{4,}$/.test(word)) return ACRONYMS.has(word) ? [] : [word];
-      const inside = i > 0 && /[A-Za-z&,'•]$/.test(words[i - 1]);
-      return inside && /^[A-Z][a-z']+$/.test(word) && /^[A-Z]/.test(raw) && !/^I'/.test(word) && !WORDS.has(word) ? [word] : [];
-    }).map((word) => `${key}: «${text}» (${word})`);
+    const words = PHRASES.reduce((rest, name) => rest.replaceAll(name, "•"), text).trim().split(/[\s-]+/);
+    if (words.length > LABEL_WORDS) return [];
+    return words.filter((raw, i) => isStray(raw, words[i - 1]))
+      .map((raw) => `${key}: «${text}» (${wordOf(raw)})`);
   });
 }
 
@@ -63,7 +69,7 @@ describe("English labels", () => {
   it("call our legal pages by their titles", () => {
     const wrong = /terms of service|terms of use|privacy policy|accessibility statement/i;
     const titles = /Terms of Use|Privacy Policy|Accessibility Statement/g;
-    expect(strings(en).filter(([key, text]) => !isLegalBody(key) && wrong.test(text.replace(titles, "")))).toEqual([]);
+    expect(strings(en).filter(([key, text]) => !isLegalBody(key) && wrong.test(text.replaceAll(titles, "")))).toEqual([]);
   });
 
   it.each([
