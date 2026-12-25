@@ -330,7 +330,7 @@ export default function AboutProcessClient() {
                     <VerifiedTag />
                   </div>
                   <div className="col-span-2 md:col-span-1 font-body-md text-sm leading-snug text-fg-muted">
-                    {key === "honey" ? t("matrix.honey_doc") : t("matrix.groupA_doc")}
+                    {t("matrix.groupA_doc")}
                   </div>
                 </div>
               ))}

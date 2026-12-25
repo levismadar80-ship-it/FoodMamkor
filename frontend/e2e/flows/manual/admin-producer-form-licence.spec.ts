@@ -362,7 +362,7 @@ test.describe("/admin/producers — the licence field on the admin form", () => 
     const field = licenceInput(page);
     await expect(field).toBeVisible();
     await expect(page.getByText("מספר רישיון ייצור (מומלץ)")).toBeVisible();
-    await expect(page.getByText("ייצור מזון בקטגוריה זו דורש רישיון ייצור ממשרד הבריאות")).toBeVisible();
+    await expect(page.getByText("ייצור מזון בקטגוריה זו דורש בדרך כלל רישיון ייצור ממשרד הבריאות")).toBeVisible();
     await expect(page.getByRole("button", { name: "יש לי רישיון ייצור ↓" })).toHaveCount(0);
     await page.getByLabel("שם העסק").fill("קצביית הכפר");
     await saveBtn(page).click();
