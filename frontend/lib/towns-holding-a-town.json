@@ -1,5 +1,5 @@
 {
- "_comment": "MEH-4467: matching data for labelNamesCity (lib/address-line.js), not display copy. Towns whose name holds another town as a whole word.",
+ "_comment": "MEH-4467: matching data for labelNamesCity (lib/label-names-city.js), not display copy. Towns whose name holds another town as a whole word.",
  "towns": [
   "אבן ספיר",
   "אבני איתן",

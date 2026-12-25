@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import CITIES from "../../backend/app/data/city_coordinates.json";
-import { addressLine, labelNamesCity, TOWNS_HOLDING_A_TOWN } from "@/lib/address-line";
+import { addressLine } from "@/lib/address-line";
+import { labelNamesCity, TOWNS_HOLDING_A_TOWN } from "@/lib/label-names-city";
 
 // MEH-3959: the same cases as tests/test_meh3959_address_line.py.
 describe("addressLine", () => {
