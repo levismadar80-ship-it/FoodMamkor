@@ -31,16 +31,22 @@ BUYER = {
     "confirmed": "confirmed",
     "ready_email": "ready",
     "closed_email": "declined",
+    "change_email": "change_proposed",
 }
 BUSINESS = {
     "new_order": "pending",
     "business_reminder": "pending",
     "buyer_cancelled": "cancelled",
     "buyer_cant_come": "confirmed",
+    "change_accepted": "confirmed",
+    "change_unanswered": "expired",
+    "expired": "expired",
 }
 WITH_ITEMS = ("new_order", "received", "confirmed", "ready_email")
 DETAILS = "לפרטי ההזמנה"
 APPROVE = "לאישור או לדחייה"
+# A change that waits for the buyer: the button opens the change, not only the order.
+CHANGE = "לצפייה בשינוי"
 
 
 def test_no_order_email_is_missing_from_the_lists():
@@ -58,7 +64,7 @@ def _send(db, monkeypatch, kind, **over):
     monkeypatch.setattr(outbox.email_service, "send_email_result", fake_mail)
     buyer = make_user(db, email="family@example.com")
     status = {**BUYER, **BUSINESS}[kind]
-    if status == "pending":
+    if status in ("pending", "change_proposed"):
         over.setdefault("expires_at", utc_now() + timedelta(hours=5))
     order = due_order(db, Shop(db), status, user_id=buyer.id, **over)
     db.add(
@@ -84,8 +90,8 @@ def _links(html):
 @pytest.mark.parametrize("kind", [*BUYER, *BUSINESS])
 def test_one_button_text_and_hours_that_read_start_to_end(db, monkeypatch, kind):
     _, _, html = _send(db, monkeypatch, kind)
-    wanted = APPROVE if kind in ("new_order", "business_reminder") else DETAILS
-    assert _links(html) == [wanted]
+    asks = {"new_order": APPROVE, "business_reminder": APPROVE, "change_email": CHANGE}
+    assert _links(html) == [asks.get(kind, DETAILS)]
     assert f">{INLINE_URL_LABEL}<" not in html
     bare = re.sub(r'<span dir="ltr"[^>]*>[^<]*</span>', "", html)
     assert not re.search(r"\d:\d\d–\d", bare)
