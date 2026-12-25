@@ -138,14 +138,14 @@ describe("PublishWithConsentPanel", () => {
 
   it("a screenshot: uploaded on pick, then its URL rides the publish request", async () => {
     api.post.mockImplementation((url) =>
-      Promise.resolve({ data: url === "/upload/image" ? { url: SHOT } : { status: "approved" } }),
+      Promise.resolve({ data: url === "/upload/person-photo/consent" ? { url: SHOT } : { status: "approved" } }),
     );
     const onPublished = vi.fn();
     wrap(<PublishWithConsentPanel producerId="d-1" onPublished={onPublished} />);
     pick();
     const attached = await screen.findByTestId("consent-publish-screenshot-attached");
     expect(attached.querySelector("a")).toHaveAttribute("href", SHOT);
-    expect(api.post.mock.calls[0][0]).toBe("/upload/image");
+    expect(api.post.mock.calls[0][0]).toBe("/upload/person-photo/consent");
     expect(api.post.mock.calls[0][1].get("file").name).toBe("yes.png");
     fill();
     tick("consent-publish-consent");
@@ -163,7 +163,7 @@ describe("PublishWithConsentPanel", () => {
 
   it("a screenshot removed before publishing: the request carries none", async () => {
     api.post.mockImplementation((url) =>
-      Promise.resolve({ data: url === "/upload/image" ? { url: SHOT } : { status: "approved" } }),
+      Promise.resolve({ data: url === "/upload/person-photo/consent" ? { url: SHOT } : { status: "approved" } }),
     );
     const onPublished = vi.fn();
     wrap(<PublishWithConsentPanel producerId="d-1" onPublished={onPublished} />);
