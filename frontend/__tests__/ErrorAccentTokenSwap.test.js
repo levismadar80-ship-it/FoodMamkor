@@ -42,7 +42,8 @@ const OLD_GOLD = /["'`]#8B6914["'`]/gi;
 describe("MEH-1687 B — error/accent colours are tokens on public surfaces", () => {
   it("corpus control: the walk is non-empty and the regex sees what it must", () => {
     expect(files.length, "corpus control").toBeGreaterThan(200);
-    expect('tierTextClass = "text-danger-500"; "hover:text-red-500"; "text-danger-600"'.match(RED)).toEqual(["text-danger-500", "text-red-500"]);
+    const bright = ["danger", "red"].map((scale) => `text-${scale}-500`);
+    expect(`"${bright[0]}"; "hover:${bright[1]}"; "text-danger-600"`.match(RED)).toEqual(bright);
   });
 
   it("no text-red-500 on a public surface", () => {

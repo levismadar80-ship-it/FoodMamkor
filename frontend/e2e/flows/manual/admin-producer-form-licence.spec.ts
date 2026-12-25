@@ -579,7 +579,7 @@ test.describe("/admin/producers — completeness dot for delivery-only businesse
     const yellow = dot(r, "חסרים פרטים");
     await expect(yellow).toBeVisible();
     await expect(yellow).toHaveAttribute("title", "חסרים פרטים: אזורי משלוח");
-    await expect(yellow.locator("svg")).toHaveClass(/text-warning-500/);
+    await expect(yellow.locator("svg")).toHaveClass(/text-warning-700/);
     await expect(dot(r, "שלם")).toHaveCount(0);
     // Control on the same page: the nationwide sibling is green.
     await expect(dot(page.getByRole("row", { name: /משלוחים ארציים/ }), "שלם")).toBeVisible();
