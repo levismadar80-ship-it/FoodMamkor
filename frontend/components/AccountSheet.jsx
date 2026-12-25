@@ -30,7 +30,8 @@ import { tabStops } from "@/lib/tab-stops";
  * Touches:  next-intl (labels), LanguageToggle (locale flip, reused 1:1).
  * Does NOT: own primary navigation (that's the pill in BottomNav.jsx); render
  *           on desktop (md:hidden); persist anything; route the account tab.
- * Related:  frontend/components/BottomNav.jsx (sole caller + the trigger),
+ * Related:  frontend/components/BottomNav.jsx (caller + the trigger),
+ *           frontend/components/HeaderAccountButton.jsx (the dashboard's and admin's, MEH-4821),
  *           frontend/components/LanguageToggle.jsx (embedded language row),
  *           frontend/components/Header.jsx (legacy drawer it supersedes —
  *           removed in the Header minimal-top PR, MEH-789 PR-B).
