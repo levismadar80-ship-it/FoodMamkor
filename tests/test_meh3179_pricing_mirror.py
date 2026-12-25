@@ -52,7 +52,9 @@ def test_backend_price_list_equals_the_document():
     )
     assert f"ו-{sub_bag} ₪ לשקית במקום {bag} ₪" in DOC
     threshold = pl.threshold_paid_bookings_agorot // AGOROT_PER_SHEKEL
-    assert f"הגיעו ל-{threshold} ₪ (הרשמות בתשלום" in DOC
+    assert f"על {threshold} ₪ הראשונים בכל חודש אין עמלה" in DOC
+    smallest = pl.min_charge_agorot // AGOROT_PER_SHEKEL
+    assert f"חיוב נמוך מ-{smallest} ₪ לא נגבה" in DOC
     assert f"עמלה ב-{pl.trial_days} הימים הראשונים" in DOC
     assert f"{pl.notice_days} יום בכתב" in DOC
     assert f"ב-{pl.launch_joiner_months} החודשים הראשונים של החיוב" in DOC

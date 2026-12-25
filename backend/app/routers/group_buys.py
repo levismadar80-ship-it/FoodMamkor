@@ -104,6 +104,11 @@ def _enrich(gb: GroupBuy, current_user: User | None = None) -> dict[str, Any]:
         if _delivery_only(gb)
         else location_out(gb.pickup_location),
         "status": gb.status,
+        # Cancelled at or after the deadline = it ran out of time; an earlier
+        # cancel was somebody's decision (the page words the two differently).
+        "missed_deadline": bool(
+            gb.status == "cancelled" and gb.updated_at and gb.updated_at >= gb.deadline
+        ),
         "commits_count": commits_count,
         # MEH-3592: caps beyond people. units_left is a number, never a roster.
         "max_units": gb.max_units,
@@ -316,7 +321,8 @@ def _maybe_notify_funded(
     never touch `db`, which is closed once the response is sent.
     """
     if gb.funded_notified_at is not None:
-        # MEH-3311: back at the goal after a drop → everyone hears it once.
+        # MEH-3311: back at the goal after a drop → participants hear it once,
+        # the business every time (MEH-4467).
         notify_back_at_goal(db, gb, background_tasks)
         return
 
@@ -527,8 +533,9 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
         _notify_late_joiner(gb, current_user, background_tasks)
         capacity.tell_owner_of_late_join(db, gb, background_tasks)  # MEH-3592
     elif new_count >= gb.min_participants:
-        # MEH-3311 decided a flap back over the goal is never the business's
-        # mail; MEH-3592 keeps that (its late-join mail is for funded only).
+        # MEH-4467: a flap back over the goal is the business's mail too (its
+        # own wording, group_buy_goal_flap). Its late-join mail (MEH-3592) is
+        # for a group that stayed funded.
         gb.status = "funded"  # type: ignore[assignment]
         _maybe_notify_funded(gb, db, background_tasks)
     else:
@@ -604,7 +611,8 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
         #        allowed to flap, the notification is not. Clearing it re-arms
         #        the send, so re-crossing the threshold would re-spam every
         #        participant. The latch is deliberately one-way.
-        # MEH-3311: those who stayed are told once (its own one-way stamp).
+        # MEH-3311: those who stayed are told once (its own one-way stamp);
+        # the business every time (MEH-4467).
         notify_below_goal(db, gb, background_tasks, current_user.id)
     db.flush()
     capacity.offer_freed_place(db, gb, background_tasks)  # MEH-3592

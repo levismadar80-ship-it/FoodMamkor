@@ -2,13 +2,14 @@
 
 Pins what the admin is SHOWN on /admin/billing:
   - 0 income → 0%, no warning;
-  - only months at or over the results threshold count (the same rule as
-    the month's «would pay»), January to the asked month, that year only;
+  - only the part of a month above the results threshold counts (the same
+    rule as the month's «would pay»; a row of twice the threshold brings half
+    its fee), January to the asked month, that year only;
   - the warning level is the highest one reached (70, then 90);
   - the ceiling amount and its year come from app/pricing.py.
 """
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from uuid import uuid4
 
 from app import pricing
@@ -51,22 +52,22 @@ class TestYearToDate:
     def test_counts_only_months_over_threshold_this_year_up_to_month(self, db):
         threshold = current_price_list().threshold_paid_bookings_agorot
         p = make_producer(db)
-        _row(db, p, _at(2026, 3), threshold, 111)  # over → counts
+        _row(db, p, _at(2026, 3), 2 * threshold, 222)  # over → counts
         _row(db, p, _at(2026, 4), threshold - 1, 222)  # under → not billed
-        _row(db, p, _at(2026, 11), threshold, 333)  # the month itself counts
-        _row(db, p, _at(2026, 12), threshold, 444)  # after the month
-        _row(db, p, _at(2025, 6), threshold, 555)  # last year
+        _row(db, p, _at(2026, 11), 2 * threshold, 666)  # the month itself counts
+        _row(db, p, _at(2026, 12), 2 * threshold, 888)  # after the month
+        _row(db, p, _at(2025, 6), 2 * threshold, 1110)  # last year
         y = billing_summary.year_to_date(db, Month(2026, 11))
         assert y["income_agorot"] == 111 + 333
 
     def test_warning_levels(self, db, monkeypatch):
         threshold = current_price_list().threshold_paid_bookings_agorot
         p = make_producer(db)
-        _row(db, p, _at(2026, 2), threshold, 75)
+        _row(db, p, _at(2026, 2), 2 * threshold, 150)
         monkeypatch.setattr(pricing, "EXEMPT_DEALER_CEILINGS_AGOROT", {2026: 100})
         y = billing_summary.year_to_date(db, Month(2026, 2))
         assert (y["percent"], y["alert_percent"]) == (75, 70)
-        _row(db, p, _at(2026, 2), threshold, 20)
+        _row(db, p, _at(2026, 2) + timedelta(days=1), 1, 20)
         y = billing_summary.year_to_date(db, Month(2026, 2))
         assert (y["percent"], y["alert_percent"]) == (95, 90)
         monkeypatch.setattr(pricing, "EXEMPT_DEALER_CEILINGS_AGOROT", {2026: 1000})
@@ -95,12 +96,13 @@ class TestYearToDate:
     def test_warning_edges_69_70_89_90(self, db, monkeypatch):
         """Exactly at a level warns; one agora short does not (floor %).
         Each case is its own year, so the incomes do not add up."""
-        threshold = current_price_list().threshold_paid_bookings_agorot
         p = make_producer(db)
         monkeypatch.setattr(pricing, "EXEMPT_DEALER_CEILINGS_AGOROT", {2026: 10000})
         cases = {2026: 6999, 2027: 7000, 2028: 8999, 2029: 9000}
         for year, income in cases.items():
-            _row(db, p, _at(year, 1), threshold, income)
+            pl = pricing.price_list_on(date(year, 1, 1))
+            threshold = pl.threshold_paid_bookings_agorot
+            _row(db, p, _at(year, 1), 2 * threshold, 2 * income)
         got = {
             year: (y["percent"], y["alert_percent"])
             for year in cases
@@ -113,16 +115,20 @@ class TestYearToDate:
         threshold = current_price_list().threshold_paid_bookings_agorot
         p = make_producer(db)
         # Israel is UTC+2 in winter: 22:30 UTC on 28/2 = 00:30 on 1/3 Israel.
-        _row(db, p, datetime(2026, 2, 28, 22, 30, tzinfo=timezone.utc), threshold, 7)
+        _row(
+            db, p, datetime(2026, 2, 28, 22, 30, tzinfo=timezone.utc), 2 * threshold, 14
+        )
         # 21:30 UTC on 28/2 = 23:30 on 28/2 Israel.
-        _row(db, p, datetime(2026, 2, 28, 21, 30, tzinfo=timezone.utc), threshold, 5)
+        _row(
+            db, p, datetime(2026, 2, 28, 21, 30, tzinfo=timezone.utc), 2 * threshold, 10
+        )
         assert billing_summary.year_to_date(db, Month(2026, 2))["income_agorot"] == 5
         assert billing_summary.year_to_date(db, Month(2026, 3))["income_agorot"] == 12
 
     def test_the_overview_carries_the_year(self, client, db):
         threshold = current_price_list().threshold_paid_bookings_agorot
         p = make_producer(db)
-        _row(db, p, _at(2026, 11), threshold, 5000)
+        _row(db, p, _at(2026, 11), 2 * threshold, 10000)
         admin = make_user(db, role="admin", email="ceiling-admin@example.com")
         db.commit()
         r = client.get(

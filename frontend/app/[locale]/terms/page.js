@@ -204,7 +204,7 @@ function renderBody(id, t, pricingValues) {
               ),
             })}
           </p>
-          {["launch", "nochoice", "threshold", "scope", "dispute", "early", "trial", "cancel", "unpaid", "change"].map((key) => (
+          {["launch", "nochoice", "threshold", "several_pages", "small", "scope", "dispute", "refunded", "early", "trial", "cancel", "unpaid", "change"].map((key) => (
             <p key={key} className="mb-3">
               {t(`sections.pricing.${key}`, v)}
             </p>

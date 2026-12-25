@@ -162,10 +162,15 @@ def booking_of(event: Any) -> Booking:
 
 def events_of(db: Session, producer_id: Any, month: Month) -> Any:
     """The ledger rows of one business in one Israel month, voided ones too."""
-    return db.query(BillableEvent).filter(
-        BillableEvent.producer_id == producer_id,
-        BillableEvent.occurred_at >= month.start(),
-        BillableEvent.occurred_at < month.next().start(),
+    return (
+        db.query(BillableEvent)
+        .filter(
+            BillableEvent.producer_id == producer_id,
+            BillableEvent.occurred_at >= month.start(),
+            BillableEvent.occurred_at < month.next().start(),
+        )
+        # Which bookings are under the free amount depends on this order.
+        .order_by(BillableEvent.occurred_at, BillableEvent.id)
     )
 
 

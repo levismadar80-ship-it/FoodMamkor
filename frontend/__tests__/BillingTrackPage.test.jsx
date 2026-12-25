@@ -157,12 +157,15 @@ describe("a notice with several tracks", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("the tick links to the payment section, and the 1,000 rule stands right above it", async () => {
+  it("the tick links to the payment section, and what the commission is on stands right above it, at the rate of the track picked", async () => {
     await show(NOTICE);
     expect(screen.getByRole("link", { name: "תנאי השימוש המעודכנים" })).toHaveAttribute("href", "/terms#pricing");
-    expect(screen.getByRole("checkbox").closest("label").previousElementSibling).toHaveTextContent(
-      /הגיעו ל-1,?200\s?₪, ואז על כל הסכום של אותו חודש/,
-    );
+    const note = screen.getByRole("checkbox").closest("label").previousElementSibling;
+    expect(note).toHaveTextContent(/על 1,?200\s?₪ הראשונים בכל חודש אין עמלה/);
+    // 4.5% of the 2,400 above 1,200; then 1.5% of the same.
+    expect(note).toHaveTextContent(/כשהעמלה 4\.5%: על הזמנות ב-3,?600\s?₪ משלמים 108\s?₪/);
+    fireEvent.click(screen.getByRole("radio", { name: /^מנוי חודשי/ }));
+    expect(note).toHaveTextContent(/כשהעמלה 1\.5%: על הזמנות ב-3,?600\s?₪ משלמים 36\s?₪/);
   });
 
   it("sends the approval with the price list on the screen, and confirms it", async () => {

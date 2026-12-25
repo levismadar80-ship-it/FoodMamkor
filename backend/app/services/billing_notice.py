@@ -172,10 +172,7 @@ def track_words(track: str, pl: PriceList, *, joiner: bool) -> str:
             "חודש בלי עמלה לא נספר. "
             "לפני שההנחה נגמרת נודיע לכם במייל, ותבחרו איך להמשיך"
         )
-    return (
-        f"בלי מנוי: עמלה של {_commission_words(pl, reduced=False)}, ובלי דמי מנוי. "
-        "בחודש בלי הזמנות לא משלמים"
-    )
+    return f"בלי מנוי: עמלה של {_commission_words(pl, reduced=False)}, ובלי דמי מנוי"
 
 
 def _counted_words() -> str:
@@ -189,11 +186,23 @@ def _counted_words() -> str:
     )
 
 
-def _threshold_words(pl: PriceList) -> str:
-    amount = _price_text(pl.threshold_paid_bookings_agorot)
+def _pays_reduced(track: str | None, *, joiner: bool) -> bool:
+    return joiner or track in ("monthly", "yearly")
+
+
+def _threshold_words(pl: PriceList, *, reduced: bool) -> str:
+    """What the commission is on, with an example at the rate she pays. The
+    example amount is the price page's (lib/pricing.js monthAbove)."""
+    threshold = pl.threshold_paid_bookings_agorot
+    percent = pl.subscriber_booking_percent if reduced else pl.paid_booking_percent
+    above = threshold * 3
+    booking = [("event_registration", 1, above, pricing.percent_of(above, percent))]
+    (fee,) = pricing.fees_above_threshold(booking, threshold)
     return (
-        f"בחודש שבו סכום ההזמנות בתשלום דרך מהמקור נמוך מ-{amount}, אין עמלה. "
-        f"מ-{amount} ומעלה, העמלה היא על כל הסכום."
+        f"על {_price_text(threshold)} הראשונים בכל חודש אין עמלה, עם מנוי או בלי. "
+        "העמלה היא רק על מה שמעבר לזה. "
+        f"לדוגמה, כשהעמלה {_percent(percent)}: על הזמנות ב-{_price_text(above)} "
+        f"משלמים {_price_text(fee)}."
     )
 
 
@@ -241,7 +250,7 @@ def build_notice_email(
         f"{_terms_link()}\n\n"
     )
     limits = (
-        f"{_threshold_words(pl)} "
+        f"{_threshold_words(pl, reduced=joiner)} "
         "פניות בוואטסאפ, בטלפון ובמייל והרשמות בחינם אינן נספרות. "
         f"כל המחירים: {settings.frontend_url}/he/join/pricing\n\n"
     )
@@ -261,7 +270,8 @@ def build_notice_email(
         )
         body = (
             f"{opening}"
-            f"עד {_notice_day(ends_on)} אפשר לבחור איך להמשיך:\n{tracks}\n\n"
+            "כדי להמשיך לקבל הזמנות בתשלום בוחרים מסלול, ומאשרים את תנאי "
+            f"התשלום, עד {_notice_day(ends_on)}, כולל. אלה המסלולים:\n{tracks}\n\n"
             f"{limits}"
             f"{_no_approval_words(ends_on)}\n\n"
             f"לבחירה ולאישור: {_choose_link()}"
@@ -286,7 +296,7 @@ def build_joiner_end_email(
         f"עד אז צריך לבחור איך להמשיך מ-{starts} ולאשר את תנאי התשלום:\n{tracks}\n\n"
         "כל מה שקשור לתשלום נמצא בסעיף 11 של תנאי השימוש: "
         f"{_terms_link()}\n\n"
-        f"{_threshold_words(pl)} "
+        f"{_threshold_words(pl, reduced=False)} "
         f"כל המחירים: {settings.frontend_url}/he/join/pricing\n\n"
         f"{_reduced_ends_words(ends_on)}\n\n"
         f"לבחירה ולאישור: {_choose_link()}\n\n"
@@ -306,7 +316,7 @@ def build_reminder_email(  # noqa: PLR0913 — the facts one reminder states
 ) -> tuple[str, str]:
     """`reduced_ends`: the notice is `joiner_end`, so a commission is paid
     already and what changes is its rate."""
-    subject = f"מהמקור: עד {_notice_day(ends_on)} צריך לבחור איך להמשיך"
+    subject = f"מהמקור: עד {_notice_day(ends_on)} בוחרים מסלול ומאשרים את תנאי התשלום"
     change = f"אפשר לבחור או לשנות עד {_notice_day(ends_on)}, כולל.\nלבחירה: {_choose_link()}"
     if chosen is not None and joiner:
         subject = f"מהמקור: מ-{_notice_day(ends_on + timedelta(days=1))} מתחילה עמלה"
@@ -344,7 +354,7 @@ def build_reminder_email(  # noqa: PLR0913 — the facts one reminder states
         opening = f"העמלה המופחתת שלכם נגמרת ב-{_notice_day(ends_on)}, כולל."
     body = (
         f"שלום {business},\n\n{opening}\n\n{now}\n\n"
-        f"{_threshold_words(pl)}\n\n"
+        f"{_threshold_words(pl, reduced=_pays_reduced(chosen, joiner=joiner))}\n\n"
         f"{change}\n\n"
         "צוות מהמקור"
     )
@@ -371,7 +381,7 @@ def build_track_email(  # noqa: PLR0913 — the facts one confirmation states
         f"רשמנו את האישור שלכם מ-{_notice_day(approved_on)}. "
         f"המסלול שלכם מ-{_notice_day(starts)}:\n"
         f"{track_words(track, pl, joiner=joiner)}.\n\n"
-        f"{_threshold_words(pl)}\n\n"
+        f"{_threshold_words(pl, reduced=_pays_reduced(track, joiner=joiner))}\n\n"
         f"{change}"
         f"לפרטים: {_choose_link()}\n\n"
         "צוות מהמקור"
