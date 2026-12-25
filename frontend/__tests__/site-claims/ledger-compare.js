@@ -34,7 +34,7 @@ export const COMPARE_CLAIMS = {
   "join.compare_page.hero.place": { sha: "67744e3d9981", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.gains.menu.scene": { sha: "1bf5ef4b04a5", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.gains.menu.second": { sha: "2e5483a7f8fd", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
-  "join.compare_page.gains.menu.second_price": { sha: "e7197bac42d4", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
+  "join.compare_page.gains.menu.second_price": { sha: "e809f9fb99ae", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.full_table": { sha: "79a72f9c538b", noClaim: "opens the table; its rows carry the claims" },
   "join.compare_page.hero.hint": {
     sha: "f4489d22068e",
@@ -127,10 +127,10 @@ export const COMPARE_CLAIMS = {
   "join.compare_page.social.scene_other": { sha: "a10565af35dc", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.social.scene_ours": { sha: "3f3b7dd75cdb", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.social.ask": { sha: "25f1d130b5bb", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
-  "join.compare_page.social.reply": { sha: "26e7c835b5f4", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
+  "join.compare_page.social.reply": { sha: "9d0745c1ebe6", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.social.ask2": { sha: "01815672a95e", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.social.product": { sha: "fc684af1a0eb", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
-  "join.compare_page.social.price": { sha: "922fe6660998", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
+  "join.compare_page.social.price": { sha: "2ddc1993ea3c", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.social.delivery": { sha: "924f229e5514", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.social.order": { sha: "407e580633cc", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.social.table_title": { sha: "aa272e7183a8", noClaim: "a heading; the text under it carries the claims" },
@@ -358,7 +358,7 @@ export const COMPARE_CLAIMS = {
   },
   "join.compare_page.faq_title": { sha: "ad3a1c4a8887", noClaim: "a heading; the text under it carries the claims" },
   "join.compare_page.cost.when": {
-    sha: "3421a7d515d8",
+    sha: "7b3309d240bc",
     claims: [
       { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
       { says: "{threshold} and {noticeDays} are the price list's numbers", check: () => VALUES.threshold === numberFormat("en-US").format(latestPriceList().thresholdPaidBookingsPerMonth) && VALUES.noticeDays === String(latestPriceList().noticeDays) && latestPriceList().noticeDays > 0 },

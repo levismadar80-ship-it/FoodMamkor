@@ -107,7 +107,7 @@ function Gains({ t, tag, children }) {
     <div className="space-y-12 pt-10 sm:space-y-20 sm:pt-16" data-testid="join-compare-page-gains">
       <section className="space-y-6">
         {words("link")}
-        <div className="rounded-xl bg-background-alt p-4 sm:p-8">
+        <div className="rounded-lg bg-background-alt p-4 sm:p-8">
           <ChatScene t={(/** @type {string} */ key) => t(`social.${key}`)} tag={tag} />
         </div>
       </section>
@@ -119,7 +119,7 @@ function Gains({ t, tag, children }) {
       </section>
       <section className={pair}>
         {words("menu")}
-        <div className="rounded-xl bg-background-alt p-4 sm:p-8 lg:order-first">
+        <div className="rounded-lg bg-background-alt p-4 sm:p-8">
           <MenuScene t={t} tag={tag} />
         </div>
       </section>
@@ -136,7 +136,7 @@ function Comparison({ comparison, column, t, sampleLabel }) {
   return (
     <div className="space-y-10 sm:space-y-14" data-testid={`join-compare-${value}`}>
       {Scene && (
-        <section className="rounded-xl bg-background-alt p-4 sm:p-8">
+        <section className="rounded-lg bg-background-alt p-4 sm:p-8">
           <SectionHeading size="content" className="mb-5">{tOne("scene_title")}</SectionHeading>
           <Scene t={tOne} tag={sampleLabel} />
           <ul className="mt-6 max-w-2xl list-disc space-y-2 ps-5 text-lg leading-relaxed text-text/85">
@@ -190,7 +190,7 @@ function Cost({ title, now, later, linkLabel, children }) {
         <SectionHeading className="mb-3">{title}</SectionHeading>
         <p className="text-lg font-semibold leading-relaxed text-pretty">{now}</p>
       </div>
-      <div className="rounded-lg border border-border bg-surface-card p-5 leading-relaxed sm:p-8 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+      <div className="rounded-lg border border-border bg-surface-card p-5 leading-relaxed sm:p-8 lg:col-start-2 lg:row-span-2">
         <ul className="divide-y divide-border text-text/85">
           {later.map((line) => (
             <li key={line} className="py-3 text-pretty first:pt-0">{line}</li>
@@ -203,7 +203,7 @@ function Cost({ title, now, later, linkLabel, children }) {
           {linkLabel}
         </Link>
       </div>
-      <div className="lg:col-start-1 lg:row-start-2">{children}</div>
+      <div className="lg:col-start-1">{children}</div>
     </section>
   );
 }

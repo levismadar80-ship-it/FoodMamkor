@@ -122,10 +122,10 @@ export function HandoffScene({ t, tag }) {
  */
 export function SearchScene({ name, t, tag }) {
   return (
-    <div className="mx-auto w-full max-w-md rounded-xl bg-background-alt p-4 sm:p-6 lg:max-w-none" data-testid="join-compare-page-picture">
+    <div className="mx-auto w-full max-w-md rounded-lg bg-background-alt p-4 sm:p-6 lg:max-w-none" data-testid="join-compare-page-picture">
       <p className="mb-2 text-sm font-semibold text-text">{t("hero.search_label")}</p>
       <p className="flex items-center gap-3 rounded-full border border-border bg-surface-card px-5 py-3 text-lg text-text">
-        <MagnifyingGlass size={22} className="shrink-0 text-primary" aria-hidden="true" />
+        <MagnifyingGlass size={20} className="shrink-0 text-primary" aria-hidden="true" />
         {t("hero.query")}
       </p>
       <p className="mb-2 mt-4 flex items-center justify-between gap-2 text-sm font-semibold text-text">

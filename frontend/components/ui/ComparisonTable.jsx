@@ -46,7 +46,7 @@ export default function ComparisonTable({ labelledBy, columns, rows, stronger })
   return (
     <table
       aria-labelledby={labelledBy}
-      className="w-full table-fixed border-separate border-spacing-0 border border-border bg-surface-card text-[0.9375rem] leading-normal sm:text-base sm:leading-relaxed"
+      className="w-full table-fixed border-separate border-spacing-0 border border-border bg-surface-card text-sm leading-normal sm:text-base sm:leading-relaxed"
       data-testid="comparison-table"
     >
       {/* The names stay in view under the site header while the topics scroll past. */}

@@ -10,11 +10,10 @@
  * Does NOT: decide the steps — the page passes them already translated.
  * History:  MEH-3597 (creation; style taken from the rescue bag page, MEH-3586).
  *           MEH-4574: `headingSize`, for /join/compare.
- *
- * @param {{ title: string, steps: string[], headingId: string, testId?: string, headingSize?: "page" | "content" | "tool" }} props
  */
 import SectionHeading from "@/components/ui/SectionHeading";
 
+/** @param {{ title: string, steps: string[], headingId: string, testId?: string, headingSize?: "page" | "content" | "tool" }} props */
 export default function HowSteps({ title, steps, headingId, testId, headingSize = "content" }) {
   if (!steps.length) return null;
   return (
