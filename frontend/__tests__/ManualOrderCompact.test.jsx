@@ -68,6 +68,17 @@ describe("ManualOrderClient (MEH-3816)", () => {
     expect(screen.getByTestId("free-lines")).toBeTruthy();
   });
 
+  it("MEH-4467: a product priced only in its sizes shows «מ-» and the lowest price", async () => {
+    const variants = [{ id: "s", name: "קטן", price_agorot: 2200, in_stock: true }, { id: "l", name: "גדול", price_agorot: 3800, in_stock: true }];
+    vi.mocked(api.get).mockImplementation(async (url) => ({
+      data: url === `/producers/${PRODUCER}`
+        ? { ...PRODUCER_PAGE, products: [{ id: BREAD, name: "חלה", price_min: null, price_max: null, variants }] }
+        : MENU,
+    }));
+    page();
+    expect((await screen.findByTestId("manual-product")).textContent).toMatch(/מ-22\s₪/);
+  });
+
   it("«הוספה» brings the order bar, without the business's own contact circle", async () => {
     page();
     fireEvent.click(await screen.findByTestId("order-add"));
