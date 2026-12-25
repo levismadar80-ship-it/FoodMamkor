@@ -250,24 +250,22 @@ patterns.
 
 ### Pass 6 — description bloat detection (MEH-714)
 
-`audit-skills.sh` also measures each skill's frontmatter `description:`
-length against Anthropic's 1024-char max (the value is loaded into the
-system prompt on every startup, so every char is permanent context
-overhead). Handles single-line, quoted, and YAML block-scalar
-(`description: |` / `>`) forms; runs in both real and self-test modes.
+Every description is in every session's skill listing, which cuts a long one
+at about 500 characters. What is lost is its end, where "for X, see Y" sat
+(measured 24/12/2026: 41 of 86 were cut). So write what it does and when to use
+it first, then the nearest similar skill by name; a `mehamakor-*` skill wins
+over a generic one, and the generic one says so. Descriptions of vendored skills
+are ours: keep them when upstream updates. After changing one, run
+`python3 scripts/skills/pick_check.py` (does the right skill get picked?).
 
 | Finding | Threshold | Effect |
 |---|---|---|
+| `[DESC-LONG]` | `> 350` chars | **blocks** in `skills-layout-guard.sh` (Repo guards) |
+| `[DESC-TOTAL]` | all together `> 20,800` chars | **blocks** there too: shorten or propose a removal, don't raise it |
 | `[DESC-BLOAT-FAIL]` | `> 1024` chars | CRITICAL — hard-fails the audit (exit 1) |
 | `[DESC-BLOAT-WARN]` | `> 500` chars | info-only (exit unaffected) |
 | `[DESC-FIRST-PERSON]` | opener `^(I \| I'm \| I can \| You can \| Use me )` | info-only |
 | `[DESC-VAGUE]` | `len < 50` OR vague opener (`Helps with` / `Does ` / `Works with` / …) | info-only |
-
-A **Top 10** longest-offender summary prints when any finding is emitted.
-Numbered "Pass 6" because the MEH-422 subprocess-bypass coverage already
-holds the "Pass 5" slot (the ticket predates that and called it Pass 5).
-Baseline at landing: 0 skills over 1024, 44 over the 500 soft limit
-(longest `directory-submissions`, 824).
 
 ---
 
