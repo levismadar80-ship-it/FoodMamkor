@@ -41,6 +41,7 @@ export default function ClarityScript({ projectId }) {
     // /order/<id> counts only with its `#t=`: her own order, opened from her
     // account, leaves no credential behind.
     const leavesToken = onToken && !SWAPS_ADDRESS.test(pathname || "") && (!isOrderPage(pathname) || /[#&]t=/.test(hash));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is readable only after Next writes it
     if (leavesToken) setKeepsToken(true);
     setClearPage(onToken ? null : pathname);
   }, [pathname]);
