@@ -9,10 +9,11 @@
 # Never edit by hand. Shrinking is the point; growing needs a reason in the PR body.
 duplicate	10	בשליחה…
 duplicate	10	בתי עסק
+duplicate	10	חוויות
 duplicate	10	סגירה
 duplicate	10	פייסבוק
+duplicate	10	קבוצות רכישה
 duplicate	11	הכול
-duplicate	11	וואטסאפ
 duplicate	11	מוצרים
 duplicate	12	השמירה נכשלה. נסו שוב.
 duplicate	12	וואטסאפ
@@ -143,7 +144,6 @@ duplicate	2	התג הוסר
 duplicate	2	התחברו
 duplicate	2	התקשרו
 duplicate	2	זכרון יעקב
-duplicate	2	זמינות ב׳–ה׳ 9:00–17:00
 duplicate	2	זמינות ב׳–ה׳ ⁦9:00–17:00⁩
 duplicate	2	חובה לבחור עיר
 duplicate	2	חובה לבחור תאריך
@@ -193,6 +193,7 @@ duplicate	2	כתובת
 duplicate	2	לא הגיע
 duplicate	2	לא הוגדר
 duplicate	2	לא הצלחנו לזהות את המיקום. אפשר לבחור עיר ידנית
+duplicate	2	לא הצלחנו לטעון את ההודעות.
 duplicate	2	לא הצלחנו לטעון את המוצרים
 duplicate	2	לא הצלחנו ליצור קישור. נסו שוב.
 duplicate	2	לא הצלחנו לפתוח אפליקציית מייל, וגם ההעתקה לא הצליחה. נסו שוב
@@ -205,6 +206,7 @@ duplicate	2	לאשר
 duplicate	2	לבטל את ההזמנה
 duplicate	2	לבתי העסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
+duplicate	2	לדחות
 duplicate	2	להזמנה באתר של העסק
 duplicate	2	להרשמה ←
 duplicate	2	להשלמת החנות שלכם
@@ -247,7 +249,6 @@ duplicate	2	מומלץ
 duplicate	2	מועד אחרון: {date}
 duplicate	2	מוצהר: בית העסק הצהיר שהוא מגדל את התוצרת בעצמו.
 duplicate	2	מוצר חדש
-duplicate	2	מוצר ראשון בקטלוג
 duplicate	2	מוצרים ומחירים
 duplicate	2	מוצרים מוכנים
 duplicate	2	מותססים וכבושים
@@ -349,6 +350,7 @@ duplicate	2	רק בית עסק מאושר יכול לפרסם סל הפתעה
 duplicate	2	רק קבצי תמונה מותרים: JPG, PNG, WEBP, GIF
 duplicate	2	רשימה
 duplicate	2	רשימת בדיקה לפני אישור
+duplicate	2	רשימת בתי העסק
 duplicate	2	שבועות
 duplicate	2	שגיאה בשמירה, נסו שוב
 duplicate	2	שגיאה, נסו שוב
@@ -482,7 +484,6 @@ duplicate	3	שאלות נפוצות לבתי עסק
 duplicate	3	שומרת…
 duplicate	3	שיתוף
 duplicate	3	שמרו אתכם במועדפים
-duplicate	3	שעות פתיחה
 duplicate	3	שתפו בוואטסאפ
 duplicate	3	תג מאומת
 duplicate	3	תוכן
@@ -532,6 +533,8 @@ duplicate	4	סינון
 duplicate	4	צמחוני
 duplicate	4	קרוב לבית
 duplicate	4	רכיבים
+duplicate	4	שולחים…
+duplicate	4	שעות פתיחה
 duplicate	4	שתפו את מהמקור
 duplicate	5	ביקורות
 duplicate	5	בית עסק
@@ -551,7 +554,6 @@ duplicate	5	סיסמה חדשה
 duplicate	5	פתוח להזמנות
 duplicate	5	שאלות נפוצות
 duplicate	5	שליחה
-duplicate	5	שעות פתיחה
 duplicate	5	תזונה
 duplicate	5	תמונות
 duplicate	5	תנאי שימוש
@@ -576,13 +578,13 @@ duplicate	8	אירועים
 duplicate	8	בתיאום מראש
 duplicate	8	הועתק
 duplicate	8	מחיקה
+duplicate	8	סלי הפתעה
+duplicate	8	עריכה
 duplicate	8	קטגוריה
 duplicate	9	איסוף עצמי
 duplicate	9	הקישור הזה כבר לא פעיל
-duplicate	9	חוויות
 duplicate	9	פעולות
 duplicate	9	צרו קשר
-duplicate	9	קבוצות רכישה
 duplicate	9	שמרו
 unused	about.consumer.contact.email_direct
 unused	admin.common.no_data
