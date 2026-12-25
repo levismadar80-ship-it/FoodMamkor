@@ -17,6 +17,7 @@ import RatingCompact from "@/components/ui/RatingCompact";
 import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import { useNow } from "@/lib/use-israel-today";
 import { useCityLabel } from "@/lib/place-names-context";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 // "עוד שעה" lights up when the pickup window opens within this many ms.
 const SOON_MS = 3_600_000;
@@ -126,7 +127,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
         {/* MEH-3823: two lines, not one — a single truncated line cut the
             contents mid-word («בער…»). */}
         <p className="text-sm text-fg-muted mt-1 line-clamp-2 break-words" data-testid="rescue-row-where">
-          {items}
+          {keepNumbersWhole(items)}
           {items && (hasDistance || where) ? " · " : null}
           {hasDistance ? (
             <span data-testid="rescue-row-distance">
@@ -137,7 +138,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
           ) : (
             // A town is one name: «הוד השרון» never splits across the two lines; a
             // town longer than the column ends in «…» instead of overflowing.
-            <span className="inline-block max-w-full truncate align-bottom">{where}</span>
+            <span className="inline-block max-w-full truncate align-bottom">{keepNumbersWhole(where)}</span>
           )}
         </p>
         <div className="flex items-baseline gap-2 mt-2 flex-wrap">
