@@ -171,7 +171,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     status is pending (23/12). A reviewer that never answered fails
     the status with its own error text (21/12). It runs over the Claude API
     with `ANTHROPIC_API_KEY_CI` (`scripts/ci/visual_review_api.py`, 22/12), or
-    through claude-code-action while that secret is not set. `PR screenshots` and `Visual review`
+    through claude-code-action on the subscription when the key gave no answer or is not set (25/12). `PR screenshots` and `Visual review`
     are both queue conditions. A body that says any evidence is still
     pending, or a UI PR whose Skills line says screenshot-review did not run,
     fails `pr-evidence-guard.sh` (#6413 merged with both). A VRT diff still
@@ -230,6 +230,11 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     shadow job makes the run read `cancelled`). Rule 39 = when a red may be
     passed; this = there must be a run at all. Unit-test-only PRs still need
     the rule-5a reviewer.
+    **A PR that left the queue (label `dequeued`) is handled in the turn that
+    shows it (MEH-4844):** read why, fix it or bring the branch up to date with
+    staging, check its new CI, and see it `queued` again (a `do-not-merge` or
+    another hold still wins, rule 30). If it cannot go back, tell Sapir in one
+    line. On 25/12 a thread saw the label on #7767 and ended the turn.
 
 ---
 
