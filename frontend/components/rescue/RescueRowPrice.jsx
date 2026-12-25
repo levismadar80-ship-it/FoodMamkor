@@ -33,14 +33,14 @@ export default function RescueRowPrice({ offer, testId, className = "", priceCla
   if (worthText !== null && !offer.item_name) {
     return (
       <span className={`text-xs text-fg-muted ${className}`} data-testid={`${testId}-worth`}>
-        {t.rich("worth_and_price", {
+        {t.rich("worth_and_price", /** @type {any} */ ({
           worth: <bdi dir="ltr" className="numeric">{worthText}</bdi>,
           price: (
             <bdi dir="ltr" className={`text-base ${priceClass}`} data-testid={`${testId}-price`}>
               {priceText}
             </bdi>
           ),
-        })}
+        }))}
       </span>
     );
   }
