@@ -189,7 +189,7 @@ export default function FridayDeliveryStrip({ city, onVisibilityChange, initialP
           <ScrollArrows affordance={affordance} />
           <div
             ref={scrollRef}
-            className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide"
+            className="relative flex gap-3 overflow-x-auto pb-2 scrollbar-hide"
             style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
           >
             {producers.map((p) => (
