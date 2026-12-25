@@ -173,3 +173,12 @@ class TestNotOnTheSameDayAsFreshness:
         counters = pf.send_freshness_emails(db, now=NOW)
         assert counters["sent"] == 1
         assert len(sent) == 1
+
+
+def test_day_30_never_calls_mehamakor_small_or_new_and_never_scolds():
+    """MEH-4467, Sapir 24/12: Mehamakor is not presented as small or new, and
+    the email promises no weekly rhythm the owner did not agree to."""
+    body = onboarding_followup._EMAIL_5A_BODY
+    for phrase in ("פרויקט קטן", "מהראשונים", "פעם בשבוע", "נטושה"):
+        assert phrase not in body
+    assert "תודה שבחרתם להצטרף." in body

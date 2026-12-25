@@ -133,12 +133,12 @@ describe("/recommend carries «שתפו את מהמקור»", () => {
     expect(screen.getByTestId("recommend-share")).toBeInTheDocument();
   });
 
-  it("owner line: a guest sees «יש לכם עסק? בואו אלינו» + «מצטרפים» to /join (MEH-2983)", () => {
+  it("owner line: a guest sees «יש לכם עסק? בואו אלינו» + «פותחים חנות» to /join (MEH-2983)", () => {
     render(<RecommendClient />);
     const line = screen.getByTestId("recommend-owner-line");
     expect(line).toHaveTextContent("יש לכם עסק? בואו אלינו");
     const link = screen.getByTestId("recommend-owner-link");
-    expect(link).toHaveTextContent("מצטרפים");
+    expect(link).toHaveTextContent("פותחים חנות");
     expect(link.getAttribute("href")).toBe("/join");
   });
 

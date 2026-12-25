@@ -7,10 +7,12 @@
  * (404), off for the business, on for the business, closed before. Rendered
  * with the real he.json.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import en from "../messages/en.json";
+import SHARED from "@/lib/server-constants.json";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 vi.mock("@/i18n/navigation", () => ({
@@ -33,6 +35,7 @@ const wrap = (ui) => (
     {ui}
   </NextIntlClientProvider>
 );
+const PHASE = SHARED.billing_phase;
 const t = he.dashboard.producer.orders;
 const SET = { enabled: true, business_id_number: "512345678" };
 
@@ -172,12 +175,31 @@ describe("OrdersIntroCard", () => {
   });
 });
 
-describe("OrderSettingsCard commission line", () => {
-  it("says a commission applies and links to the terms' pricing section", () => {
-    render(wrap(<OrderSettingsCard settings={settings()} onSaved={() => {}} />));
-    const line = screen.getByTestId("orders-commission");
-    expect(line.textContent).toBe("על הזמנות דרך האתר חלה עמלה לפי המסלול שלכם. הפרטים בתקנון.");
-    expect(line.querySelector("a").getAttribute("href")).toBe("/terms#pricing");
+// MEH-4467: while the site charges nothing, the line says so (the same words as
+// /join/orders). The mock holds the phase, so the day billing starts is tested too.
+describe("OrderSettingsCard cost line", () => {
+  afterEach(() => { SHARED.billing_phase = PHASE; });
+  const line = (messages = he, locale = "he") => {
+    render(<NextIntlClientProvider locale={locale} messages={messages}><OrderSettingsCard settings={settings()} onSaved={() => {}} /></NextIntlClientProvider>);
+    return screen.getByTestId("orders-commission");
+  };
+
+  it("in the launch period: free, and how long before a charge we write", () => {
+    SHARED.billing_phase = "launch";
+    const el = line();
+    expect(el.textContent).toBe("בתקופת ההשקה כל הכלים חינם, גם הזמנות. לפני שנתחיל לחייב נודיע 60 יום מראש, בכתב. המחירון המלא.");
+    expect(within(el).getByRole("link")).toHaveAttribute("href", "/join/pricing");
+  });
+
+  it("once billing is on: a commission applies, linked to the terms", () => {
+    SHARED.billing_phase = "billing";
+    const el = line();
+    expect(el.textContent).toBe("על הזמנות דרך האתר חלה עמלה לפי המסלול שלכם. הפרטים בתקנון.");
+    expect(within(el).getByRole("link")).toHaveAttribute("href", "/terms#pricing");
+  });
+
+  it.each([["he", he], ["en", en]])("%s: the same sentence as /join/orders", (_l, m) => {
+    expect(m.dashboard.producer.orders.settings.commission_launch).toBe(m.orders_guide.cost_body);
   });
 });
 

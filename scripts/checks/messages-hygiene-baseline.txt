@@ -69,6 +69,7 @@ duplicate	2	בקשות קטגוריה
 duplicate	2	בקשי שינויים
 duplicate	2	בקשת השלמה
 duplicate	2	בתי עסק עם משלוח בשישי
+duplicate	2	בתקופת ההשקה כל הכלים חינם, גם הזמנות. לפני שנתחיל לחייב נודיע {noticeDays} יום מראש, בכתב. <link>המחירון המלא</link>.
 duplicate	2	גיל 18 ומעלה, והסכמה
 duplicate	2	גלו בתי עסק
 duplicate	2	גלו בתי עסק במפה
@@ -114,8 +115,6 @@ duplicate	2	העלאת תמונה
 duplicate	2	העלו תפריט
 duplicate	2	העסק
 duplicate	2	הערות לעריכה
-duplicate	2	העתיקו קישור
-duplicate	2	העתקת הקישור
 duplicate	2	העתקת קישור
 duplicate	2	הפעולה נכשלה. נסו שוב.
 duplicate	2	הפעלה
@@ -410,6 +409,7 @@ duplicate	3	הסרה
 duplicate	3	הסתירו סיסמה
 duplicate	3	העלאת התמונה נכשלה. נסו שוב.
 duplicate	3	העתקה
+duplicate	3	העתקת הקישור
 duplicate	3	הפעולה לא הצליחה. נסו שוב.
 duplicate	3	הצגת פחות
 duplicate	3	הצהרת נגישות

@@ -56,8 +56,8 @@ vi.mock("next-intl", () => ({
       return values.count === 1 ? "ביקורת אחת" : values.count === 2 ? "שתי ביקורות" : `${values.count} ביקורות`;
     }
     if (key === "producer.card.favorites_count_short") {
-      // Match the HE plural rendering for `{count} שמרו` (one/two/other).
-      return `${values.count} שמרו`;
+      // Match the HE plural rendering for «נשמר # פעמים».
+      return `נשמר ${values.count} פעמים`;
     }
     // MEH-1678: mirrors the real he.json shape ("משלוח: {amount}") so the
     // component's AMOUNT_SENTINEL split behaves identically under test —
@@ -978,13 +978,13 @@ describe("ProducerCard — state that follows props and auth (MEH-4467)", () => 
     authState.user = { id: "u1", producer_id: null };
     const at = (n) => <ProducerCard producer={{ ...fullProducer, favorites_count: n }} />;
     const view = render(at(7));
-    expect(screen.getByText("7 שמרו")).toBeInTheDocument();
+    expect(screen.getByText("נשמר 7 פעמים")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("card-heart"));
-    expect(await screen.findByText("8 שמרו")).toBeInTheDocument();
+    expect(await screen.findByText("נשמר 8 פעמים")).toBeInTheDocument();
     view.rerender(at(8));
-    expect(screen.getByText("8 שמרו")).toBeInTheDocument();
+    expect(screen.getByText("נשמר 8 פעמים")).toBeInTheDocument();
     view.rerender(at(7));
-    expect(screen.getByText("7 שמרו")).toBeInTheDocument();
+    expect(screen.getByText("נשמר 7 פעמים")).toBeInTheDocument();
   });
 });
 

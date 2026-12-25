@@ -446,7 +446,6 @@ guides.events_workshops.body.s0.i0 1efe7258a54a
 guides.events_workshops.body.s0.i1 e6a0893946ad
 guides.events_workshops.body.s0.i2 9cf9b26d580b
 guides.events_workshops.body.s0.i3 0912911dc8a9
-guides.events_workshops.body.s0.i4 7d1164b54100
 guides.events_workshops.body.s1 dc80d6e0bf97
 guides.events_workshops.body.s2.i0 5b999871cfe0
 guides.events_workshops.body.s2.i1 e6d14c267502
@@ -804,7 +803,6 @@ join.compare.rows.prices.topic 3c82fa760eb9
 join.compare.rows.reviews.topic 67406f901cc7
 join.compare.rows.seen.page a398f25fe20a
 join.compare.rows.seen.topic d565b876628e
-join.cta 2ed155bea5b8
 join.demo.eyebrow 51c6e0e0a0ad
 join.demo.heading ce805654aac3
 join.demo.product_city f611a1b498ff

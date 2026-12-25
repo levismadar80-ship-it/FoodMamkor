@@ -48,7 +48,7 @@ import { pricingCopyValues } from "../../../lib/pricing";
  *           (the pre-flight screen item 6 lands on), docs/qa/conversion-page-map.md.
  * History:  MEH-1249 chunk 2 (creation, 04/09). MEH-2799 (v2): FAQ case
  *           follows the new section; item 8 moved to vitest (the slot is gone);
- *           four v2 cases added — one «מצטרפים» on screen at 390 + 1280, no
+ *           four v2 cases added — one «פותחים חנות» on screen at 390 + 1280, no
  *           horizontal overflow at 390/768/1024/1280, no video bytes on load,
  *           toggletip overlays without reflow. Locators: `join-sticky-bar`,
  *           `join-sticky-cta`, `join-closing-cta`, `join-features`,
@@ -105,7 +105,7 @@ async function isOnTop(el: Locator): Promise<boolean> {
   });
 }
 
-/** «מצטרפים» controls whose box is on screen and painted (the sticky bar fades, so opacity counts). */
+/** «פותחים חנות» controls whose box is on screen and painted (the sticky bar fades, so opacity counts). */
 async function visibleJoinCtas(page: Page): Promise<number> {
   return page.evaluate(() => {
     const ids = ["join-cta", "join-sticky-cta", "join-closing-cta"];
@@ -145,7 +145,7 @@ async function gotoTools(page: Page): Promise<void> {
 }
 
 test.describe("manual › /join (MEH-995)", () => {
-  // MT:MEH-995:1 — /join is live: hero h1, gold eyebrow, ONE "מצטרפים" CTA with the free-to-join hint; no premium/fees copy in the hero.
+  // MT:MEH-995:1 — /join is live: hero h1, gold eyebrow, ONE "פותחים חנות" CTA with the free-to-join hint; no premium/fees copy in the hero.
   test("hero: h1 + eyebrow, a single CTA with the trust hint, no fees vocabulary", async ({ page }) => {
     await gotoJoin(page);
     const hero = scope(page).getByTestId("join-hero");
@@ -292,7 +292,7 @@ test.describe("manual › /join (MEH-995)", () => {
     expect(await computedDirection(showcase)).toBe("ltr");
   });
 
-  // MT:MEH-995:6 — clicking "מצטרפים" lands on /register/producer (MEH-3656: straight on frame 01).
+  // MT:MEH-995:6 — clicking "פותחים חנות" lands on /register/producer (MEH-3656: straight on frame 01).
   test("CTA → wizard: the join CTA lands on /register/producer's first frame", async ({ page }) => {
     await gotoJoin(page);
     await scope(page).getByTestId("join-cta").click();
@@ -311,10 +311,10 @@ test.describe("manual › /join (MEH-995)", () => {
 
   // ── MEH-2799 · /join v2 ─────────────────────────────────────────────────
 
-  // Never two «מצטרפים» on screen: hero CTA, sticky bar, closing band — one at
+  // Never two «פותחים חנות» on screen: hero CTA, sticky bar, closing band — one at
   // a time, at every scroll position, on phone and desktop.
   for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
-    test(`one «מצטרפים» on screen at a time, top to bottom — ${size.width}px`, async ({ page }) => {
+    test(`one «פותחים חנות» on screen at a time, top to bottom — ${size.width}px`, async ({ page }) => {
       await page.setViewportSize(size);
       // A consent choice already made: the cookie banner (z-1100) would
       // otherwise cover the bar on purpose, and the on-top check below is about
@@ -728,7 +728,7 @@ test.describe("manual › /join (MEH-995)", () => {
   // The toggletip overlays: opening it moves nothing below it.
   test("toggletip opens over the list without moving it, and closes on Esc", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    // A consent choice already made, as in the «מצטרפים» case above. 13/12
+    // A consent choice already made, as in the «פותחים חנות» case above. 13/12
     // (staging run 49052013199, iPhone/WebKit, 2 of 2 tries; 2 of 2 locally):
     // the panel landed with the first tip at y≈677–763 of 844, and the point at
     // its centre was the cookie banner (z-1100, a fixed bar above everything on
