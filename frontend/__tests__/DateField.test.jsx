@@ -190,4 +190,26 @@ describe("DateField", () => {
     fireEvent.click(within(screen.getByTestId("df-calendar")).getByRole("button", { name: /, 17 בדצמבר 2026/ }));
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it("a form sent with no day says so at the field, until a day is chosen (MEH-4467)", () => {
+    const field = (props) => (
+      <NextIntlClientProvider locale="he" messages={he}>
+        <form><DateField label="יום" onChange={() => {}} testId="df" {...props} /></form>
+      </NextIntlClientProvider>
+    );
+    const { container, rerender } = render(field({ required: true, value: "" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    container.querySelector("form").reportValidity();
+    return waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(he.common.date_field.required)).then(() => {
+      const button = screen.getByTestId("df");
+      expect(button).toHaveAttribute("aria-invalid", "true");
+      expect(button.getAttribute("aria-describedby")).toContain(screen.getByRole("alert").id);
+      rerender(field({ required: true, value: "2026-12-17" }));
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(button).not.toHaveAttribute("aria-invalid");
+      rerender(field({ required: true, value: "2026-12-17", min: "2026-12-20" }));
+      container.querySelector("form").reportValidity();
+      return waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(he.common.date_field.out_of_range));
+    });
+  });
 });

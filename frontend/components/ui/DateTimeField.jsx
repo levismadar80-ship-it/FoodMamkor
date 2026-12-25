@@ -70,7 +70,7 @@ export default function DateTimeField({ label, ariaLabel, value, onChange, requi
   };
   return (
     <FieldShell id={id} label={label} required={required} message={helperText} describedById={`${id}-desc`}>
-      <div className="flex items-center gap-2 min-w-0" data-testid={testId}>
+      <div className="flex items-start gap-2 min-w-0" data-testid={testId}>
         <DateField
           id={id}
           size="sm"

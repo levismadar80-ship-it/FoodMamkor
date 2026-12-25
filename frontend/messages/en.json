@@ -1117,7 +1117,9 @@
     "date_field": {
       "choose": "Pick a date",
       "clear": "Remove date",
-      "cancel": "Close"
+      "cancel": "Close",
+      "required": "Pick a date",
+      "out_of_range": "This date can’t be used here. Pick another date"
     },
     "weighed_line": {
       "kg": "{kg} kg {name}",
