@@ -53,7 +53,7 @@ def test_the_delivery_fee_follows_the_items(db, monkeypatch, kind):
     assert lines.count("דמי משלוח: 29 ₪") == 1
     fee = lines.index("דמי משלוח: 29 ₪")
     assert lines[fee - 1].startswith("2 × חלה · ")
-    assert "29 ₪" in text_to_html(subject, body)
+    assert "29\u00a0₪" in text_to_html(subject, body)
 
 
 @pytest.mark.parametrize("over", [{}, {**DELIVERY, "delivery_fee_agorot": 0}])
