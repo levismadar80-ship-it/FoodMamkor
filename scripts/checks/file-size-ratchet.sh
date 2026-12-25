@@ -38,9 +38,6 @@ GROWTH_MAX=20
 GROWTH_BLOCK_FROM="2026-12-30"
 # shellcheck source=lib/merge-queue-batch.sh
 . scripts/checks/lib/merge-queue-batch.sh
-# Whose growth to judge: one PR's (pr_base says when that has an answer).
-# shellcheck source=lib/pr-base.sh
-. scripts/checks/lib/pr-base.sh
 
 list_sources() {
   git ls-files 'backend/app/*.py' 'frontend/app/*' 'frontend/components/*' 'frontend/lib/*' 'frontend/hooks/*' \
@@ -101,6 +98,22 @@ judge_growth() {
   echo "more than $GROWTH_MAX lines added to a file over $GROWTH_OVER:"; printf '%s\n' "$1"; return 1
 }
 
+# Whose growth to judge: one PR's. A Mergify batch and a hand-made merge train
+# hold many PRs, each judged on its own; a release and its back-merge hold all
+# of them. A train and a back-merge are known by their branch name only.
+growth_base() {
+  local parents
+  parents="$(git cat-file -p HEAD | grep -c '^parent ' || true)"
+  if [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ]; then
+    case "${GITHUB_HEAD_REF:-}" in main | *-train | *-train-* | *-backmerge-* | *-back-merge-*) return 1 ;; esac
+    [ "${GITHUB_BASE_REF:-}" = "staging" ] && ! is_merge_queue_batch || return 1
+    [ "$parents" = "2" ] && git rev-parse --verify --quiet 'HEAD^1^{commit}' && return 0
+    echo "unresolved"; return 0
+  fi
+  [ -z "${GITHUB_EVENT_NAME:-}" ] || return 1
+  git merge-base HEAD origin/staging 2>/dev/null || return 1
+}
+
 if [ "${1:-}" = "--self-test" ]; then
   tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
   seq 1 $((LIMIT + 1)) >"$tmp/big.py"; seq 1 10 >"$tmp/small.py"
@@ -121,14 +134,14 @@ if [ "${1:-}" = "--self-test" ]; then
   ) >"$tmp/grew"
   [ "$(cat "$tmp/grew")" = "x/big.py x/crosses.py " ] || { echo "self-test FAIL: growth named '$(cat "$tmp/grew")', expected big.py and crosses.py only"; exit 1; }
   for ref in main feature/meh-1-train-9 feature/meh-1-admin-train feature/meh-1-backmerge-v1; do
-    if GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging GITHUB_HEAD_REF="$ref" pr_base >/dev/null; then echo "self-test FAIL: $ref holds many PRs and was judged as one"; exit 1; fi
+    if GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging GITHUB_HEAD_REF="$ref" growth_base >/dev/null; then echo "self-test FAIL: $ref holds many PRs and was judged as one"; exit 1; fi
   done
   echo '{"pull_request":{"user":{"login":"mergify[bot]"}}}' >"$tmp/event"
-  if GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging GITHUB_HEAD_REF=mergify/merge-queue/a GITHUB_EVENT_PATH="$tmp/event" pr_base >/dev/null; then echo "self-test FAIL: a Mergify batch was judged as one PR"; exit 1; fi
-  [ "$(cd "$tmp/r" && GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging GITHUB_HEAD_REF=feature/meh-1-x pr_base)" = "unresolved" ] || { echo "self-test FAIL: a PR checkout with no base commit was not called unresolved"; exit 1; }
+  if GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging GITHUB_HEAD_REF=mergify/merge-queue/a GITHUB_EVENT_PATH="$tmp/event" growth_base >/dev/null; then echo "self-test FAIL: a Mergify batch was judged as one PR"; exit 1; fi
+  [ "$(cd "$tmp/r" && GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=staging GITHUB_HEAD_REF=feature/meh-1-x growth_base)" = "unresolved" ] || { echo "self-test FAIL: a PR checkout with no base commit was not called unresolved"; exit 1; }
   judge_growth "x/big.py" 2026-12-29 | grep -q '^WARNING ' || { echo "self-test FAIL: no warning the day before the date"; exit 1; }
   if judge_growth "x/big.py" 2026-12-30 >/dev/null; then echo "self-test FAIL: growth passed on the blocking day"; exit 1; fi
-  if GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=main GITHUB_HEAD_REF=staging pr_base >/dev/null; then echo "self-test FAIL: a release was judged as one PR"; exit 1; fi
+  if GITHUB_EVENT_NAME=pull_request GITHUB_BASE_REF=main GITHUB_HEAD_REF=staging growth_base >/dev/null; then echo "self-test FAIL: a release was judged as one PR"; exit 1; fi
   echo "self-test: every case behaved"; exit 0
 fi
 
@@ -150,7 +163,7 @@ printf '%s\n%s\n' "$files" "$tfiles" | check || bad=1
 
 self="$REPO_ROOT/scripts/checks/file-size-ratchet.sh"
 "$self" --self-test >/dev/null || { "$self" --self-test; echo "file-size-ratchet: its own self-test failed, so a clean result would mean nothing"; exit 1; }
-if base="$(pr_base)"; then
+if base="$(growth_base)"; then
   if [ "$base" = "unresolved" ]; then
     echo "file-size-ratchet: this PR's base commit is not in the checkout, so growth cannot be judged"; exit 1
   fi
