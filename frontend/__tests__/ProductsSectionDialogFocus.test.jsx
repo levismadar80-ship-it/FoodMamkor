@@ -13,6 +13,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import ProductsSection from "@/components/ProductsSection";
+import { expectBackCloses, standOnPage } from "./helpers/phone-back";
 
 // MEH-4281: the reach line reads its own API under AuthProvider; its own test is AlertReachLine.test.jsx.
 vi.mock("@/components/producer/AlertReachLine", () => ({ default: () => null }));
@@ -103,23 +104,23 @@ describe("product delete confirmed — focus lands on the section (MEH-2491)", (
   });
 });
 
-describe("duplicate-name confirm — focus (MEH-2491)", () => {
-  async function openDuplicate() {
-    render(
-      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-        <ProductsSection />
-      </NextIntlClientProvider>,
-    );
-    await screen.findByText(NAME);
-    fireEvent.click(screen.getByRole("button", { name: P.add_cta }));
-    fireEvent.change(document.getElementById("new-product-name"), { target: { value: NAME } });
-    fireEvent.change(document.getElementById("new-product-price-min"), { target: { value: "30" } });
-    const submit = document.querySelector('form button[type="submit"]');
-    submit.focus();
-    fireEvent.click(submit);
-    return { submit, dialog: await screen.findByRole("dialog") };
-  }
+async function openDuplicate() {
+  render(
+    <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+      <ProductsSection />
+    </NextIntlClientProvider>,
+  );
+  await screen.findByText(NAME);
+  fireEvent.click(screen.getByRole("button", { name: P.add_cta }));
+  fireEvent.change(document.getElementById("new-product-name"), { target: { value: NAME } });
+  fireEvent.change(document.getElementById("new-product-price-min"), { target: { value: "30" } });
+  const submit = document.querySelector('form button[type="submit"]');
+  submit.focus();
+  fireEvent.click(submit);
+  return { submit, dialog: await screen.findByRole("dialog") };
+}
 
+describe("duplicate-name confirm — focus (MEH-2491)", () => {
   it("focus starts on «בטלו», the choice that sends nothing", async () => {
     await openDuplicate();
     expect(document.activeElement).toBe(screen.getByTestId("duplicate-cancel"));
@@ -144,5 +145,24 @@ describe("duplicate-name confirm — focus (MEH-2491)", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(submit);
+  });
+});
+
+describe("the phone's Back (MEH-4467)", () => {
+  const isOpen = () => screen.queryByRole("dialog") !== null;
+
+  it("declines the delete and stays on the page", async () => {
+    standOnPage();
+    await openDelete();
+    await expectBackCloses(isOpen);
+    expect(api.delete).not.toHaveBeenCalled();
+  });
+
+  it("declines the duplicate name, sends nothing and keeps the form filled", async () => {
+    standOnPage();
+    await openDuplicate();
+    await expectBackCloses(isOpen);
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue(NAME)).toBeInTheDocument();
   });
 });

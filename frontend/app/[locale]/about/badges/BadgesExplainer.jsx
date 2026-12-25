@@ -60,7 +60,7 @@ function EditorsPickBody() {
     <>
       <p className={ITEM_TEXT_CLASS}>{t("body_1")}</p>
       <p className={ITEM_TEXT_CLASS}>{t("list_lead")}</p>
-      <ul className="grid gap-2">
+      <ul className="grid gap-2 max-w-read">
         {["item_1", "item_2"].map((item) => (
           <li key={item} className={`flex gap-2.5 ${ITEM_TEXT_CLASS}`}>
             <span aria-hidden="true" className="mt-[0.7em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
@@ -134,7 +134,7 @@ export default function BadgesExplainer() {
 
   return (
     <section className="min-h-svh bg-background text-text">
-      <article data-testid="badges-explainer" className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+      <article data-testid="badges-explainer" className="read-lines max-w-read-page mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <header className="mb-8 sm:mb-10">
           <PageTitle kind="page" tone="primary" className="mb-5">
             {t("h1")}

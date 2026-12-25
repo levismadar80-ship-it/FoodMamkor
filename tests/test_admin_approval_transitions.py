@@ -551,3 +551,64 @@ def test_admin_put_without_status_still_edits(client, db):
     db.expire_all()
     after = db.query(Producer).filter(Producer.id == pid).one()
     assert (after.status, after.name) == ("pending", "שם חדש לגמרי")
+
+
+# --- MEH-4467: a decision on a list that is no longer true ------------------
+
+
+def _status_changed(resp) -> bool:
+    return (
+        resp.status_code == 409
+        and resp.json()["detail"]["code"] == "admin_business_status_changed"
+    )
+
+
+def test_a_reject_from_an_old_list_does_not_take_a_live_page_down(client, db):
+    """One admin approved; the other still sees «ממתין» and presses reject."""
+    producer = make_producer(db, status="approved")
+    url = f"/admin/producers/{producer.id}/reject"
+    body = {"preset_key": "not_eligible", "expected_status": "pending"}
+    resp = client.post(url, json=body, headers=auth_header(_admin(db)))
+    assert _status_changed(resp), resp.text
+    db.refresh(producer)
+    assert producer.status == "approved"
+    assert producer.rejection_reason is None
+
+    # Control: rejecting a live business on purpose still works (MEH-3227).
+    resp = client.post(
+        url,
+        json={**body, "expected_status": "approved"},
+        headers=auth_header(_admin(db)),
+    )
+    assert resp.status_code == 200, resp.text
+    db.refresh(producer)
+    assert producer.status == "rejected"
+
+
+def test_the_second_reject_sends_nothing(client, db):
+    producer = make_producer(db, status="pending")
+    url = f"/admin/producers/{producer.id}/reject"
+    body = {"preset_key": "not_eligible", "expected_status": "pending"}
+    admin = auth_header(_admin(db))
+    assert client.post(url, json=body, headers=admin).status_code == 200
+    assert _status_changed(client.post(url, json=body, headers=admin))
+
+
+def test_an_approve_from_an_old_list_does_not_undo_a_reject(client, db, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        admin_module, "notify_producer_approved", lambda *a, **k: calls.append(a)
+    )
+    producer = make_producer(
+        db, status="rejected", images=[TEST_IMAGE], phone_verified=True
+    )
+    url = f"/admin/producers/{producer.id}/approve?slug=test-farm"
+    admin = auth_header(_admin(db))
+    old_list = client.post(f"{url}&expected_status=pending", headers=admin)
+    assert _status_changed(old_list), old_list.text
+    db.refresh(producer)
+    assert producer.status == "rejected"
+    assert calls == []
+    # Control: with the status it really has, the same row is approved.
+    resp = client.post(f"{url}&expected_status=rejected", headers=admin)
+    assert resp.status_code == 200, resp.text

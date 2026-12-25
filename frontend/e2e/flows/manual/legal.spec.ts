@@ -384,7 +384,7 @@ test.describe("manual › email wrap on a narrow phone (MEH-2109)", () => {
 test.describe("manual › footer legal links (LEGAL)", () => {
   // MT:LEGAL:9 — Footer — גללי למטה — 4 לינקים: מדיניות / תנאי / נגישות / קשר.
   //   Asserted on /privacy (the footer is site-wide; FooterSlot.jsx only swaps it
-  //   on /map and the dashboard). The page renders SIX utility links today —
+  //   on /map, the dashboard, /admin and the one-task pages). The page renders SIX utility links today —
   //   the four the row names plus «כניסה לחשבון» and «מרכז העזרה» — and «קשר» resolves to
   //   `/contact` (MEH-2832; it was `/about#contact` under MEH-1312). Asserted as rendered.
   test("copyright bar: the utility list carries every legal link with its locked label and href", async ({ page }) => {

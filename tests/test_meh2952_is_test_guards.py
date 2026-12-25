@@ -195,6 +195,11 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "and which mail the claim sends; MEH-3947: the preview's is_live line "
         "and the admin's new-link notice; not a public read",
     ),
+    "backend/app/routers/producer_name_requests.py": (
+        1,
+        "MEH-4467: whether the mail to the owner about the new name links the "
+        "page; not a public read",
+    ),
     "backend/app/routers/producer_owner_invite.py": (
         1,
         "MEH-3947: the owner-invite preview's is_live line, shown only to the "

@@ -25,7 +25,7 @@ from app.market import MARKET  # MEH-4443
 from app.config import settings
 from app.services.email import send_email
 from app.utils.clock import ISRAEL_TZ
-from app.services.email_layout import button_table, escape_ranges, frame
+from app.services.email_layout import button_table, frame
 from app.services.prepay_copy import Prepay, buyer_pay_lines
 from app.utils.money import shekels_text
 from app.models.utc_datetime import as_utc
@@ -80,6 +80,11 @@ class ReservationEmail:
     # MEH-3897: the business marked it paid («סמן כשולם»): the reminder stops
     # asking for the money.
     paid: bool = False
+    # MEH-4467: the reservation's own terms (payment_link.refund_timing):
+    # "advance", "deposit" or None. A paid deposit still leaves the balance;
+    # terms with no `prepay` mean the business took its link away since, and
+    # she may have paid through it already.
+    timing: str | None = None
 
 
 def send_reservation_email(
@@ -117,9 +122,10 @@ def render_reservation_email(
         else "\n"
     )
     note_text = f"הוראות איסוף: {m.pickup_note}\n" if m.pickup_note else ""
+    settled = _settled_line(m, price)
     pay_text = (
-        f"הקוד שלכם: {m.pickup_code}. {PAID_LINE}\n"
-        if m.paid
+        f"הקוד שלכם: {m.pickup_code}. {settled}\n"
+        if settled
         else f"הקוד שלכם: {m.pickup_code}.\n"
         + _prepay_text(m.prepay, m.pickup_code, price)
         + "\n"
@@ -154,8 +160,8 @@ def render_reservation_email(
     )
     pay_html = (
         f"""\
-            <div style="font-size:15px;color:#1c1a17;margin:12px 0 0;line-height:1.6;">{e(PAID_LINE)}</div>"""
-        if m.paid
+            <div style="font-size:15px;color:#1c1a17;margin:12px 0 0;line-height:1.6;">{e(settled)}</div>"""
+        if settled
         else _prepay_html(m.prepay, m.pickup_code, price)
         if m.prepay
         else f"""\
@@ -173,7 +179,7 @@ def render_reservation_email(
           <tr><td style="padding:16px 22px 4px;">
             <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#ffffff;border:1px solid #e5dfd3;border-radius:10px;">
               <tr><td style="padding:12px 14px;text-align:right;font-size:15px;color:#1c1a17;line-height:1.7;">
-                איסוף {e(m.pickup_day)} {escape_ranges(f"{m.pickup_from}–{m.pickup_until}")}{address_html}
+                איסוף {e(m.pickup_day)} {e(m.pickup_from)}–{e(m.pickup_until)}{address_html}
               </td></tr>
             </table>
           </td></tr>
@@ -185,6 +191,24 @@ def render_reservation_email(
 
 # The bag page's «paid_confirmed» (messages/he.json), then the counter step.
 PAID_LINE = "בית העסק אישר שהתשלום התקבל, ובאיסוף רק אומרים את הקוד."
+
+
+def _settled_line(m: ReservationEmail, price: str) -> str | None:
+    """MEH-4467: the line of a bag that is, or may be, paid ahead already;
+    None = the usual ask. The bag page says the same (messages/he.json
+    «confirm.paid_deposit_confirmed», «confirm.pay_rest»). A deposit's size is
+    the business's, not ours, so the line gives the bag's price only."""
+    bag = f"הסל עולה {price} {MARKET.currency_symbol}"
+    if m.paid and m.timing == "deposit":
+        return (
+            f"בית העסק אישר שהמקדמה התקבלה. {bag}. "
+            "באיסוף אומרים את הקוד ומשלמים את היתרה."
+        )
+    if m.paid:
+        return PAID_LINE
+    if m.timing is not None and m.prepay is None:
+        return f"באיסוף אומרים את הקוד. {bag}. אם כבר שילמתם, משלמים רק מה שנשאר."
+    return None
 
 
 def _prepay_text(p: Prepay, code: str, price: str) -> str:

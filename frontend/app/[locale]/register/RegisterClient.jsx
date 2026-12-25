@@ -2,6 +2,7 @@
 "use client";
 
 import { Suspense, useState, useEffect } from "react";
+import { flushSync } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import AuthHeroPane from "@/components/auth/AuthHeroPane";
@@ -84,9 +85,16 @@ function RegisterPageBody() {
   // to an internal path via the MEH-810 helper (open-redirect guard). Missing/
   // empty/external → "/" (preserves prior hardcoded behavior).
   const redirectTo = safeInternalRedirect(params.get("redirect"));
+  // Sweep 24/12: «כניסה» keeps the way back (/login does the same towards here),
+  // and someone claiming a business is not offered to open a second one.
+  const passedRedirect = safeInternalRedirect(params.get("redirect"), null);
+  const loginHref = passedRedirect ? `/login?redirect=${encodeURIComponent(passedRedirect)}` : "/login";
+  const fromClaim = /^\/(?:en\/)?claim(?:[/?#]|$)/.test(passedRedirect || "");
   const [form, setForm] = useState({ email: "", name: "", password: "" });
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [error, setError] = useState("");
+  // True when `error` repeats a field's own message: it is then only announced.
+  const [errorOnField, setErrorOnField] = useState(false);
   // MEH-2577: Google/Apple sit above the form now, so their failure renders
   // under them, not down by the email form's submit (below the fold on a
   // phone, where it read as an email-form error).
@@ -120,19 +128,26 @@ function RegisterPageBody() {
     e.preventDefault();
     const formElement = e.currentTarget;
     setError("");
+    setErrorOnField(false);
     setOauthError(""); // a stale Google/Apple failure must not sit over a new attempt
 
     // MEH-2623: the submit button is never disabled for invalid input (a
     // grey button gives no reason). This is THE client-side gate: mark the
     // fields touched so their inline messages show, name the first failure,
     // and move focus to it. Nothing is sent until every rule passes.
-    setNameTouched(true);
-    setEmailTouched(true);
-    setSubmitAttempted(true);
     const fail = (message, selector) => {
-      setError(message);
+      // Marked before focus moves, so the field is read with its message.
+      flushSync(() => {
+        setError(message);
+        setErrorOnField(true);
+      });
       document.querySelector(selector)?.focus();
     };
+    flushSync(() => {
+      setNameTouched(true);
+      setEmailTouched(true);
+      setSubmitAttempted(true);
+    });
     if (!form.name.trim()) {
       fail(t("auth.register.consumer.validation.name_required"), "#register-name");
       return;
@@ -145,16 +160,11 @@ function RegisterPageBody() {
     // must fail here with password_min, not as an unmapped Pydantic 422.
     if (form.password.trim().length < PASSWORD_MIN_LENGTH) {
       // PasswordInput already shows the inline checklist; same Hebrew copy.
-      fail(
-        t("auth.register.consumer.validation.password_min", { min: PASSWORD_MIN_LENGTH }),
-        '[data-testid="register-password"]',
-      );
+      fail(passwordMessage, '[data-testid="register-password"]');
       return;
     }
     if (!agreedToTerms) {
-      // The existing producer-signup string (auth.register.producer) — same
-      // consent, same wording; no new copy (MEH-2623).
-      fail(t("auth.register.producer.validation.terms_required"), '[data-testid="register-terms"]');
+      fail(termsMessage, '[data-testid="register-terms"]');
       return;
     }
     setLoading(true);
@@ -223,11 +233,15 @@ function RegisterPageBody() {
   const emailInvalid =
     (emailTouched && form.email.length > 0 && !validateEmail(form.email)) ||
     (submitAttempted && !validateEmail(form.email));
-  // The submit gate names the first failing rule in the form-level message;
-  // a field whose own message is that same text shows only the red mark, so
-  // the sentence is not printed twice (finding 57).
+  // Each field prints its own message. The submit gate's copy of the first one
+  // is sr-only (errorOnField), so nothing is printed twice (finding 57).
   const nameMessage = t("auth.register.consumer.validation.name_required");
   const emailMessage = t("auth.register.consumer.validation.email_invalid");
+  const passwordInvalid = submitAttempted && form.password.trim().length < PASSWORD_MIN_LENGTH;
+  const passwordMessage = t("auth.register.consumer.validation.password_min", { min: PASSWORD_MIN_LENGTH });
+  const termsInvalid = submitAttempted && !agreedToTerms;
+  // The existing producer-signup string: same consent, same wording (MEH-2623).
+  const termsMessage = t("auth.register.producer.validation.terms_required");
   // MEH-306 / MEH-2623: the breached-password check lives in <PasswordInput>
   // (live, debounced) and in the backend, which re-validates on submit and
   // answers 422 {failures}, mapped to Hebrew in handleSubmit. The client no
@@ -303,16 +317,18 @@ function RegisterPageBody() {
             heading and the form (it used to sit under the form, out of view).
             Same approved strings and the same /join door as before
             (MEH-2983). Header CTA stays removed (MEH-907). */}
-        <p className="mb-6 text-sm text-fg-muted text-start">
-          {t("auth.register.consumer.cta_producer")}{" "}
-          <Link
-            href="/join"
-            data-testid="register-producer-choice"
-            className="inline-flex items-center min-h-11 text-primary font-medium underline"
-          >
-            {t("auth.register.consumer.cta_producer_link")}
-          </Link>
-        </p>
+        {!fromClaim && (
+          <p className="mb-6 text-sm text-fg-muted text-start">
+            {t("auth.register.consumer.cta_producer")}{" "}
+            <Link
+              href="/join"
+              data-testid="register-producer-choice"
+              className="inline-flex items-center min-h-11 text-primary font-medium underline"
+            >
+              {t("auth.register.consumer.cta_producer_link")}
+            </Link>
+          </p>
+        )}
         {/* Brand mark + heading */}
         {/* MEH-909: decorative Leaf badge removed for register↔login parity (MEH-839). */}
         <div className="mb-6 text-start">
@@ -407,7 +423,7 @@ function RegisterPageBody() {
             onBlur={() => setNameTouched(true)}
             required
             invalid={nameInvalid}
-            error={nameInvalid && error !== nameMessage ? nameMessage : undefined}
+            error={nameInvalid ? nameMessage : undefined}
           />
           <Input
             id="register-email"
@@ -420,7 +436,7 @@ function RegisterPageBody() {
             onBlur={() => setEmailTouched(true)}
             required
             invalid={emailInvalid}
-            error={emailInvalid && error !== emailMessage ? emailMessage : undefined}
+            error={emailInvalid ? emailMessage : undefined}
             className="text-end"
             dir="ltr"
           />
@@ -441,30 +457,42 @@ function RegisterPageBody() {
               value={form.password}
               onChange={set("password")}
               ariaLabel={t("auth.register.consumer.fields.password_aria")}
+              invalid={passwordInvalid}
+              error={passwordInvalid ? passwordMessage : undefined}
             />
           </div>
-          <Checkbox
-            className="flex items-start gap-2 text-sm"
-            boxClassName="mt-0.5"
-            data-testid="register-terms"
-            checked={agreedToTerms}
-            onChange={(e) => setAgreedToTerms(e.target.checked)}
-            required
-          >
-            <span className="leading-relaxed">
-              {t("auth.register.consumer.terms.intro")}{" "}
-              <Link href="/terms" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
-                {t("auth.register.consumer.terms.tos_link")}
-              </Link>{" "}
-              {t("auth.register.consumer.terms.and")}
-              <Link href="/privacy" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
-                {t("auth.register.consumer.terms.privacy_link")}
-              </Link>
-            </span>
-          </Checkbox>
+          {/* One group: the error sits right under its box, not a form row below. */}
+          <div>
+            <Checkbox
+              className="flex items-start gap-2 text-sm"
+              boxClassName="mt-0.5"
+              data-testid="register-terms"
+              checked={agreedToTerms}
+              onChange={(e) => setAgreedToTerms(e.target.checked)}
+              required
+              invalid={termsInvalid}
+              aria-describedby={termsInvalid ? "register-terms-error" : undefined}
+            >
+              <span className="leading-relaxed">
+                {t("auth.register.consumer.terms.intro")}{" "}
+                <Link href="/terms" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+                  {t("auth.register.consumer.terms.tos_link")}
+                </Link>{" "}
+                {t("auth.register.consumer.terms.and")}
+                <Link href="/privacy" target="_blank" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+                  {t("auth.register.consumer.terms.privacy_link")}
+                </Link>
+              </span>
+            </Checkbox>
+            {termsInvalid && (
+              <p id="register-terms-error" className="max-md:-mt-2 text-xs text-error">
+                {termsMessage}
+              </p>
+            )}
+          </div>
           {/* MEH-328 Chunk D: "האימייל כבר רשום" inline warning removed.
               Duplicate-attempt email (Chunks A+B) is the only signal. */}
-          {error && <InlineMessage data-testid="register-error">{error}</InlineMessage>}
+          {error && <InlineMessage data-testid="register-error" className={errorOnField ? "sr-only" : ""}>{error}</InlineMessage>}
           {/* MEH-839: filled-green primary, mirrors /login's CTA fill
               (LoginClient.jsx:303) — was a ghost/outline. Height stays in
               register's 44px field rhythm (MEH-838), not login's 54px. */}
@@ -492,7 +520,7 @@ function RegisterPageBody() {
 
         <p className="text-center text-sm text-fg-muted mt-6">
           {t("auth.register.consumer.have_account")}{" "}
-          <Link href="/login" data-testid="register-login-link" className="tap-area text-primary underline">
+          <Link href={loginHref} data-testid="register-login-link" className="tap-area text-primary underline">
             {t("auth.register.consumer.login_link")}
           </Link>
         </p>

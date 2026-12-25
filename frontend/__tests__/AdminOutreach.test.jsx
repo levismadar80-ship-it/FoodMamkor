@@ -6,9 +6,10 @@ import AdminOutreachPage from "@/app/[locale]/admin/outreach/page";
 vi.mock("@/lib/admin-host", () => ({ publicOrigin: () => "https://public.example" }));
 import { FreshSwr } from "./helpers/fresh-swr";
 
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: { id: "admin-1", role: "admin" }, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 

@@ -7,7 +7,7 @@ with what it was opened with (`seen`), and asserts what is stored.
 from datetime import timedelta
 
 import pytest
-from app.models.models import Event, Experience, ProducerLocation, Product
+from app.models.models import Category, Event, Experience, ProducerLocation, Product
 from app.schemas.experiences import ExperienceUpdate
 from app.services.edit_conflict import EXPERIENCE_LINKED, merge_with_newer
 from app.utils.clock import israel_today
@@ -94,6 +94,38 @@ def test_both_changed_the_same_field_the_second_is_refused(client, db, shop):
     db.refresh(producer)
     assert producer.description == "גרסה של האדמין"
     assert producer.website is None  # refused whole, not half saved
+
+
+@pytest.mark.parametrize("who", ["owner", "admin"])
+def test_a_business_changes_its_categories(client, db, shop, who):
+    """MEH-4467: the ids were compared as text against the numbers the form
+    sent, so with nobody else editing every change of category was refused."""
+    producer, owner, admin = shop
+    first = Category(name="דבש לבדיקה", slug="honey-4467", emoji="🍯")
+    second = Category(name="ביצים לבדיקה", slug="eggs-4467", emoji="🥚")
+    db.add_all([first, second])
+    db.flush()
+    producer.categories = [first]
+    db.commit()
+    url, headers = (
+        ("/producers/me", owner)
+        if who == "owner"
+        else (f"/admin/producers/{producer.id}", admin)
+    )
+    seen = {"category_ids": [first.id]}
+    body = {"category_ids": [first.id, second.id], "seen": seen}
+
+    resp = client.put(url, json=body, headers=headers)
+    assert resp.status_code == 200, resp.text
+    db.refresh(producer)
+    assert {c.id for c in producer.categories} == {first.id, second.id}
+
+    # The other tab still holds the first list: that one is a real conflict.
+    _conflict(
+        client.put(
+            url, json={"category_ids": [second.id], "seen": seen}, headers=headers
+        )
+    )
 
 
 def test_both_typed_the_same_value_is_not_a_conflict(client, db, shop):

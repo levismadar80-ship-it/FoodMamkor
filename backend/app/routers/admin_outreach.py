@@ -379,8 +379,8 @@ def thank_suggester(
     send_email(
         lead.suggested_by_email,
         f"{safe_name} כבר במהמקור, בזכותכם",
-        f"המלצתם לנו על {safe_name}. פנינו אליהם, והם הצטרפו. "
-        f"תודה שעזרתם לנו למצוא עוד מקום טוב. {settings.frontend_url}",
+        f"המלצתם לנו על {safe_name}. פנינו לבית העסק, והוא הצטרף. "
+        f"תודה שעזרתם לנו למצוא עוד מקום טוב.\nלאתר מהמקור: {settings.frontend_url}",
         kind="suggester_thanks",
     )
 

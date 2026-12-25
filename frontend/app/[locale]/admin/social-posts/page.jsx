@@ -24,9 +24,9 @@ import { Link } from "@/i18n/navigation";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import ExternalLink from "@/components/ui/ExternalLink";
-import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 import Select from "@/components/ui/Select";
@@ -37,7 +37,7 @@ const TABS = "social-posts";
 
 const STATUS_COLORS = {
   queued: "bg-warning-100 text-warning-800",
-  published: "bg-success-100 text-success-800",
+  published: "bg-green-100 text-green-700",
   failed: "bg-danger-100 text-danger-800",
 };
 
@@ -151,7 +151,7 @@ function ApproveButton({ row, onApproved }) {
   if (row.approved_at) {
     return (
       <p
-        className={`text-xs font-medium ${row.publisher_on ? "text-success-800" : "text-danger-800"}`}
+        className={`text-xs font-medium ${row.publisher_on ? "text-green-700" : "text-danger-800"}`}
         data-testid="social-post-approved"
       >
         {t(row.publisher_on ? "social_posts.approved" : "social_posts.approved_off")}
@@ -190,6 +190,7 @@ export default function AdminSocialPostsPage() {
   const [rows, setRows] = useState(/** @type {any[]} */ ([]));
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0); // «נסו שוב» reads the same tab again
 
   useEffect(() => {
     let live = true;
@@ -205,7 +206,7 @@ export default function AdminSocialPostsPage() {
     return () => {
       live = false;
     };
-  }, [t, view]);
+  }, [view, attempt]);
 
   const pickView = (/** @type {string} */ next) => {
     if (next === view) return;
@@ -239,7 +240,14 @@ export default function AdminSocialPostsPage() {
       <div role="tabpanel" id={pillPanelId(TABS, view)} aria-labelledby={pillTabId(TABS, view)}>
         {loading && <SkeletonList count={3} label={t("common.loading_f")} />}
         {!loading && loadFailed && (
-          <InlineMessage>{t("social_posts.load_error")}</InlineMessage>
+          <AdminLoadError
+            testId="social-posts-load-error"
+            message={t("social_posts.load_error")}
+            onRetry={() => {
+              setLoading(true);
+              setAttempt((n) => n + 1);
+            }}
+          />
         )}
         {!loading && !loadFailed && rows.length === 0 && (
           <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">
@@ -265,14 +273,14 @@ export default function AdminSocialPostsPage() {
                     {shown.map((row) => (
                       <tr key={row.id} className="border-t border-border align-top" data-testid="social-post-row">
                         <td className="px-5 py-3">
-                          <ExternalLink href={row.image_url} newTab>
+                          <ExternalLink href={row.image_url} newTab aria-label={t("social_posts.columns.photo")}>
                             {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail of a Cloudinary-cropped URL */}
                             <img src={optimizeCloudinary(row.image_url, { width: 320 })} alt="" width={64} height={80} className="rounded object-cover" loading="lazy" />
                           </ExternalLink>
                         </td>
                         <td className="px-5 py-3" data-label={t("social_posts.columns.business")}>
                           {row.producer_id ? (
-                            <Link className="text-primary underline" href={`/admin/producers/${row.producer_id}/edit`}>
+                            <Link className="tap-area text-primary underline" href={`/admin/producers/${row.producer_id}/edit`}>
                               {row.producer_name}
                             </Link>
                           ) : (
@@ -294,14 +302,14 @@ export default function AdminSocialPostsPage() {
                         </td>
                         <td className="px-5 py-3 space-y-2" data-label={t("social_posts.columns.status")}>
                           <span
-                            className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                            className={`inline-block whitespace-nowrap text-xs font-medium px-2 py-0.5 rounded-full ${
                               STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
                             }`}
                           >
                             {t(`social_posts.status.${row.status}`)}
                           </span>
                           {row.status === "published" && row.post_url && (
-                            <ExternalLink className="block text-xs text-primary underline" href={row.post_url} newTab>
+                            <ExternalLink className="tap-area block text-xs text-primary underline" href={row.post_url} newTab>
                               {t("social_posts.view_post")}
                             </ExternalLink>
                           )}
