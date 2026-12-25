@@ -460,7 +460,8 @@ def test_an_unanswered_request_expires_and_the_buyer_is_told(db):
         "pending",
         "confirmed",
     ]
-    assert owed(db, late.id) == [("closed", "whatsapp")]
+    # MEH-4467: and the business, by email (test_order_answer_emails).
+    assert owed(db, late.id) == [("closed", "whatsapp"), ("expired", "email")]
 
 
 def test_an_observant_business_takes_no_order_during_a_festival(
