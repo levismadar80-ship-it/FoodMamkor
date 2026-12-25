@@ -6121,7 +6121,7 @@
       "all_link": "All the questions",
       "heading": "What businesses ask",
       "q_integrations": "I already have a website or a product list. Do I have to type everything again?",
-      "a_integrations": "No. Bring your products in from Google Sheets, an Excel file, a photo of your menu or screenshots of your WhatsApp catalog, and if you have a shop on another website, we'll help move them over. A price that changes in the sheet updates in your shop when you tap «Update now».",
+      "a_integrations": "No. Bring your products in from Google Sheets, a CSV file saved from Excel, a photo of your menu or screenshots of your WhatsApp catalog, and if you have a shop on another website, we'll help move them over. A price that changes in the sheet updates in your shop when you tap «Update now».",
       "q_customers": "Who gets the customers?",
       "a_customers": "You do. Every enquiry reaches you directly, and the relationship stays yours even if you decide to leave.",
       "q_orders": "How do I get orders?",
