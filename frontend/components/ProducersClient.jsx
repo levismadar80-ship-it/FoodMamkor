@@ -1131,7 +1131,7 @@ export default function ProducersClient({
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder={t("search_input.placeholder")}
-            className="flex-1 min-w-0 -my-3 py-3 md:my-0 md:py-0 bg-transparent outline-none text-text placeholder:text-fg-muted text-sm"
+            className="flex-1 min-w-0 -my-3 py-3 md:my-0 md:py-0 bg-transparent outline-none text-text placeholder:text-muted text-sm"
           />
         </div>
         <Button

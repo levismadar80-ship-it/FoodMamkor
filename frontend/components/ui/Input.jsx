@@ -180,7 +180,7 @@ const Input = forwardRef(function Input({
             ? "w-full min-h-touch rounded-sm border bg-surface-card ps-3 pe-10 text-text [html[dir=ltr]_&]:ps-10 [html[dir=ltr]_&]:pe-3"
             : "w-full min-h-touch rounded-sm border bg-surface-card ps-10 pe-3 text-text"
           : "w-full min-h-touch rounded-sm border bg-surface-card px-3 text-text",
-        "placeholder:text-fg-muted transition-colors duration-fast ease-quart focus-ring",
+        "placeholder:text-muted transition-colors duration-fast ease-quart focus-ring",
         hasError
           ? "border-error"
           : showSuccess
