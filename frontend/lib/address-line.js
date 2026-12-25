@@ -10,8 +10,10 @@
  * Related:  backend/app/services/address_line.py (the same rule for emails
  *           and the order page's pickup line).
  * History:  MEH-3959 (creation) · MEH-4735 (labelNamesCity, moved from
- *           components/DeliveryBlock.jsx: the Markdown twin asks it too).
+ *           components/DeliveryBlock.jsx: the Markdown twin asks it too) ·
+ *           MEH-4467 («גן יבנה» does not name «יבנה»).
  */
+import TOWN_DATA from "./towns-holding-a-town.json";
 
 /** @param {string | null | undefined} text */
 function squash(text) {
@@ -50,14 +52,21 @@ export function addressLine(address, city) {
 // then split on the one-character separators. Segments are trimmed below.
 const SPACED_DASH = / [-–] /g;
 const LABEL_SEPARATOR = /[·,|/()]/;
+// MEH-4467: towns whose name holds another town as a whole word («גן יבנה»,
+// «יבנה»). A label naming one of these does not name the shorter town.
+// The list is lib/towns-holding-a-town.json; AddressLine.test.js holds it to
+// backend/app/data/city_coordinates.json.
+export const TOWNS_HOLDING_A_TOWN = TOWN_DATA.towns;
 /** @param {string} label @param {string} city @returns {boolean} */
 export function labelNamesCity(label, city) {
   const target = city.trim().replace(/\s+/g, " ");
   if (!target) return false;
+  const longer = TOWNS_HOLDING_A_TOWN.filter((town) => town.startsWith(`${target} `) || town.endsWith(` ${target}`));
   return label
     .replace(/\s+/g, " ")
     .replace(SPACED_DASH, "·")
     .split(LABEL_SEPARATOR)
     .map((seg) => seg.trim().replace(/\s+/g, " "))
-    .some((seg) => seg === target || seg.startsWith(`${target} `) || seg.endsWith(` ${target}`));
+    .some((seg) => seg === target
+      || ((seg.startsWith(`${target} `) || seg.endsWith(` ${target}`)) && !longer.some((town) => seg.includes(town))));
 }
