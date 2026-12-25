@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-577 routes. admin: 181 · verified business owner: 18 · business owner: 113 · signed in: 114 · anyone (sign-in optional): 25 · anyone: 126
+580 routes. admin: 182 · verified business owner: 19 · business owner: 113 · signed in: 114 · anyone (sign-in optional): 26 · anyone: 126
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -41,6 +41,7 @@
 | GET | `/admin/audit-log` | admin | — |
 | GET | `/admin/billing/overview` | admin | 60 per 1 minute |
 | POST | `/admin/billing/reports/{report_id}/answer` | admin | 60 per 1 minute |
+| GET | `/admin/billing/signals` | admin | 60 per 1 minute |
 | GET | `/admin/billing/statements` | admin | 60 per 1 minute |
 | POST | `/admin/billing/statements/{statement_id}/lower` | admin | 60 per 1 minute |
 | GET | `/admin/categories` | admin | — |
@@ -355,6 +356,7 @@
 | POST | `/producers/me/availability-confirm` | business owner | 20 per 1 hour |
 | POST | `/producers/me/availability-state` | business owner | 20 per 1 hour |
 | GET | `/producers/me/billing/account` | business owner | 60 per 1 minute |
+| POST | `/producers/me/billing/receipt-details` | verified business owner | 20 per 1 hour |
 | GET | `/producers/me/billing/statements` | business owner | 60 per 1 minute |
 | GET | `/producers/me/billing/statements/{statement_id}` | business owner | 60 per 1 minute |
 | POST | `/producers/me/billing/statements/{statement_id}/reports` | verified business owner | 60 per 1 hour |
@@ -527,6 +529,7 @@
 | POST | `/product-orders/status/accept-change` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/cancel` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/repeat/stop` | anyone (sign-in optional) | 30 per 1 hour |
+| POST | `/product-orders/status/report` | anyone (sign-in optional) | 30 per 1 hour |
 | PUT | `/products/{product_id}/option-groups` | signed in | 120 per 1 hour |
 | DELETE | `/products/{product_id}/restock-request` | signed in | 30 per 1 hour |
 | PUT | `/products/{product_id}/restock-request` | signed in | 30 per 1 hour |

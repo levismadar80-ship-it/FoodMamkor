@@ -2956,6 +2956,20 @@
           "prices": {
             "$ref": "#/components/schemas/BillingPricesOut"
           },
+          "receipt_details": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingReceiptDetailsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "receipts_open": {
+            "title": "Receipts Open",
+            "type": "boolean"
+          },
           "reduced_ended": {
             "title": "Reduced Ended",
             "type": "boolean"
@@ -3026,7 +3040,9 @@
           "reduced_rate",
           "track",
           "track_starts_on",
-          "prices"
+          "prices",
+          "receipts_open",
+          "receipt_details"
         ],
         "title": "BillingAccountOut",
         "type": "object"
@@ -3312,6 +3328,64 @@
         "title": "BillingPricesOut",
         "type": "object"
       },
+      "BillingReceiptDetailsIn": {
+        "properties": {
+          "consent": {
+            "const": true,
+            "title": "Consent",
+            "type": "boolean"
+          },
+          "consent_version": {
+            "maxLength": 20,
+            "title": "Consent Version",
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "maxLength": 200,
+            "title": "Email",
+            "type": "string"
+          },
+          "payer_name": {
+            "maxLength": 200,
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+            "title": "Payer Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payer_name",
+          "email",
+          "consent",
+          "consent_version"
+        ],
+        "title": "BillingReceiptDetailsIn",
+        "type": "object"
+      },
+      "BillingReceiptDetailsOut": {
+        "properties": {
+          "consented_on": {
+            "format": "date",
+            "title": "Consented On",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "payer_name": {
+            "title": "Payer Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payer_name",
+          "email",
+          "consented_on"
+        ],
+        "title": "BillingReceiptDetailsOut",
+        "type": "object"
+      },
       "BillingReportIn": {
         "properties": {
           "event_id": {
@@ -3366,6 +3440,110 @@
           "answer"
         ],
         "title": "BillingReportOut",
+        "type": "object"
+      },
+      "BillingSignalRowOut": {
+        "description": "What there is to look at about one business. Counts, never a customer;\nnone of them proves anything by itself.",
+        "properties": {
+          "accepted_orders": {
+            "title": "Accepted Orders",
+            "type": "integer"
+          },
+          "called_off_items": {
+            "title": "Called Off Items",
+            "type": "integer"
+          },
+          "called_off_sign_ups": {
+            "title": "Called Off Sign Ups",
+            "type": "integer"
+          },
+          "cancelled_orders": {
+            "title": "Cancelled Orders",
+            "type": "integer"
+          },
+          "contested_no_shows": {
+            "title": "Contested No Shows",
+            "type": "integer"
+          },
+          "high_delivery_fee": {
+            "title": "High Delivery Fee",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "no_shows": {
+            "title": "No Shows",
+            "type": "integer"
+          },
+          "not_received": {
+            "title": "Not Received",
+            "type": "integer"
+          },
+          "paid_more": {
+            "title": "Paid More",
+            "type": "integer"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "received_though_cancelled": {
+            "title": "Received Though Cancelled",
+            "type": "integer"
+          },
+          "reentered_orders": {
+            "title": "Reentered Orders",
+            "type": "integer"
+          },
+          "shares_contact_with": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Shares Contact With",
+            "type": "array"
+          }
+        },
+        "required": [
+          "producer_id",
+          "name",
+          "accepted_orders",
+          "cancelled_orders",
+          "reentered_orders",
+          "high_delivery_fee",
+          "no_shows",
+          "contested_no_shows",
+          "not_received",
+          "paid_more",
+          "received_though_cancelled",
+          "called_off_items",
+          "called_off_sign_ups",
+          "shares_contact_with"
+        ],
+        "title": "BillingSignalRowOut",
+        "type": "object"
+      },
+      "BillingSignalsOut": {
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BillingSignalRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "rows"
+        ],
+        "title": "BillingSignalsOut",
         "type": "object"
       },
       "BillingStatementDetailOut": {
@@ -4359,6 +4537,11 @@
             ],
             "title": "Arrival Confirmed At"
           },
+          "buyer_says_came": {
+            "default": false,
+            "title": "Buyer Says Came",
+            "type": "boolean"
+          },
           "can_mark_sold_out": {
             "default": false,
             "title": "Can Mark Sold Out",
@@ -4903,6 +5086,20 @@
       },
       "BuyerOrderOut": {
         "properties": {
+          "answer_options": {
+            "default": [],
+            "items": {
+              "enum": [
+                "came",
+                "received",
+                "not_received",
+                "paid_more"
+              ],
+              "type": "string"
+            },
+            "title": "Answer Options",
+            "type": "array"
+          },
           "business_note": {
             "anyOf": [
               {
@@ -4913,6 +5110,23 @@
               }
             ],
             "title": "Business Note"
+          },
+          "buyer_answer": {
+            "anyOf": [
+              {
+                "enum": [
+                  "came",
+                  "received",
+                  "not_received",
+                  "paid_more"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Answer"
           },
           "can_cancel": {
             "title": "Can Cancel",
@@ -5298,6 +5512,51 @@
           }
         },
         "title": "BuyerRefIn",
+        "type": "object"
+      },
+      "BuyerReportIn": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "enum": [
+              "came",
+              "received",
+              "not_received",
+              "paid_more"
+            ],
+            "title": "Answer",
+            "type": "string"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "title": "BuyerReportIn",
         "type": "object"
       },
       "CartReminderOut": {
@@ -14747,6 +15006,20 @@
       },
       "OrderCreatedOut": {
         "properties": {
+          "answer_options": {
+            "default": [],
+            "items": {
+              "enum": [
+                "came",
+                "received",
+                "not_received",
+                "paid_more"
+              ],
+              "type": "string"
+            },
+            "title": "Answer Options",
+            "type": "array"
+          },
           "business_note": {
             "anyOf": [
               {
@@ -14757,6 +15030,23 @@
               }
             ],
             "title": "Business Note"
+          },
+          "buyer_answer": {
+            "anyOf": [
+              {
+                "enum": [
+                  "came",
+                  "received",
+                  "not_received",
+                  "paid_more"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Answer"
           },
           "can_cancel": {
             "title": "Can Cancel",
@@ -18181,6 +18471,11 @@
               }
             ],
             "title": "Arrival Confirmed At"
+          },
+          "buyer_says_came": {
+            "default": false,
+            "title": "Buyer Says Came",
+            "type": "boolean"
           },
           "can_mark_sold_out": {
             "default": false,
@@ -38999,6 +39294,33 @@
         ]
       }
     },
+    "/admin/billing/signals": {
+      "get": {
+        "description": "MEH-3180: what is worth a look. It binds nobody.",
+        "operationId": "admin_billing_signals_admin_billing_signals_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSignalsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Billing Signals",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/admin/billing/statements": {
       "get": {
         "operationId": "admin_billing_statements_admin_billing_statements_get",
@@ -42040,7 +42362,7 @@
     },
     "/admin/producers/{producer_id}/billing/notice": {
       "post": {
-        "description": "Send one business the written notice of terms §11. Once per business.",
+        "description": "Send one business the written notice of business terms §4. Once per business.",
         "operationId": "admin_send_billing_notice_admin_producers__producer_id__billing_notice_post",
         "parameters": [
           {
@@ -54471,6 +54793,53 @@
         ]
       }
     },
+    "/producers/me/billing/receipt-details": {
+      "post": {
+        "description": "On whose name the caller's receipts are issued and where they are sent.",
+        "operationId": "save_billing_receipt_details_producers_me_billing_receipt_details_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingReceiptDetailsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingAccountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Save Billing Receipt Details",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/producers/me/billing/statements": {
       "get": {
         "operationId": "my_billing_statements_producers_me_billing_statements_get",
@@ -62172,6 +62541,53 @@
           }
         ],
         "summary": "Stop Own Repeat",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/product-orders/status/report": {
+      "post": {
+        "description": "MEH-3180: what happened with the order, in the buyer's words.",
+        "operationId": "report_own_order_product_orders_status_report_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyerReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Report Own Order",
         "tags": [
           "product-orders"
         ]
