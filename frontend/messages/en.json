@@ -2832,6 +2832,7 @@
         "errors": {
           "image_upload": "Image upload error",
           "images_failed": "{failed, plural, one {1 of {total} photos was not uploaded} other {# of {total} photos were not uploaded}}: {reason}",
+          "hours_invalid": "One of the days has a mistake in its hours. The reason is written next to the day. Fix it and save again",
           "unsaved_sections": "Unsaved changes: {sections}. Save each section with its own Save button, then save here.",
           "save": "Save error"
         },
@@ -2941,9 +2942,6 @@
           "price_range_placeholder": "from ₪65/kg",
           "established_year": "Founding year",
           "established_year_placeholder": "1940",
-          "opening_hours_label": "Opening hours",
-          "opening_hours_format": "Write it in English, in this format:",
-          "opening_hours_placeholder": "Sun-Thu 09:00-18:00, Fri 09:00-14:00",
           "avail_accepting": "Accepting orders",
           "avail_vacation": "On break",
           "vacation_until": "Return date (empty = “Temporarily closed”)",
