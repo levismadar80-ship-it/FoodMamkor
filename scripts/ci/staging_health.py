@@ -26,6 +26,8 @@ Env: GITHUB_TOKEN, GITHUB_REPOSITORY.
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import re
@@ -51,6 +53,7 @@ PLAYWRIGHT_PREFIX = "Playwright E2E (Vercel preview)"
 WEBKIT_CORE_PREFIX = "Playwright E2E (WebKit core"
 CONTEXT = "Staging health"
 FIX_LABEL = "fixes-staging-red"
+QUEUE_LABEL = "merge-queue"
 # The draft PR Mergify opens to test a batch. It carries no labels of its own,
 # so its members' labels are read instead (`effective_labels`).
 QUEUE_BRANCH = "mergify/merge-queue/"
@@ -226,6 +229,27 @@ def pr_labels(repo: str, number: int) -> list[str]:
     return [l["name"] for l in _req("GET", f"/repos/{repo}/issues/{number}/labels?per_page=100")]
 
 
+def open_prs(repo: str) -> list[dict]:
+    """Every open PR into staging, the ones waiting to merge first.
+
+    25/12: one page of 100 was read while 204 were open, so when staging went
+    green the 104 oldest PRs, most of the ready ones, kept a red status. The
+    label order matters when GitHub stops the writes midway (its limit on many
+    POSTs a minute): the PRs that wait for the status are done by then.
+    """
+    prs: list[dict] = []
+    page = 1
+    while True:
+        batch = _req("GET", f"/repos/{repo}/pulls?state=open&base={BASE}&per_page=100&page={page}")
+        prs += batch
+        if len(batch) < 100:
+            break
+        page += 1
+    # Two reads can overlap when a PR opens between them: keep one of each.
+    unique = list({pr["number"]: pr for pr in prs}.values())
+    return sorted(unique, key=lambda pr: QUEUE_LABEL not in [l["name"] for l in pr.get("labels") or []])
+
+
 def post(repo: str, sha: str, verdict: Verdict, labels: list[str]) -> None:
     state, desc = status_for(verdict, labels)
     _req("POST", f"/repos/{repo}/statuses/{sha}", {
@@ -264,11 +288,17 @@ def main(argv: list[str]) -> int:
         post(repo, sha, verdict, labels)
         return 0
     if cmd == "post-all":
-        prs = _req("GET", f"/repos/{repo}/pulls?state=open&base={BASE}&per_page=100")
+        prs = open_prs(repo)
+        failed = []
         for pr in prs:
-            post(repo, pr["head"]["sha"], verdict, effective_labels(pr, lambda n: pr_labels(repo, n)))
-        print(f"posted on {len(prs)} open PR(s)")
-        return 0
+            # One refused write must not leave every later PR on its old status.
+            try:
+                post(repo, pr["head"]["sha"], verdict, effective_labels(pr, lambda n: pr_labels(repo, n)))
+            except urllib.error.URLError as exc:
+                failed.append(pr["number"])
+                print(f"#{pr['number']}: status not posted ({exc})", file=sys.stderr)
+        print(f"posted on {len(prs) - len(failed)} of {len(prs)} open PR(s)")
+        return 1 if failed else 0
     print(f"unknown command {cmd}", file=sys.stderr)
     return 2
 
@@ -425,6 +455,69 @@ def _retry_self_test() -> int:
             print(f"  [{'ok' if ok else 'XX'}] retry: {name} (ok={got_ok}, calls={len(calls)})")
     finally:
         _urlopen, _sleep = saved
+    return status | _paging_self_test()
+
+
+def _paging_self_test() -> int:
+    """post-all reaches every open PR, not only the first page (25/12)."""
+    global _urlopen
+    saved = _urlopen
+    status = 0
+
+    class _Page:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return json.dumps(self.rows).encode()
+
+    try:
+        for total, want_calls in ((0, 1), (1, 1), (100, 2), (204, 3)):
+            rows = [{"number": n, "labels": [{"name": QUEUE_LABEL}] if n == total else []}
+                    for n in range(1, total + 1)]
+            calls = []
+
+            def _open(req, timeout=None, rows=rows, calls=calls):
+                calls.append(req.full_url)
+                page = int(re.search(r"[?&]page=(\d+)", req.full_url + "&page=1").group(1))
+                return _Page(rows[(page - 1) * 100:page * 100])
+
+            _urlopen = _open
+            got = open_prs("o/r")
+            ok = (sorted(p["number"] for p in got) == list(range(1, total + 1))
+                  and len(calls) == want_calls and (not total or got[0]["number"] == total))
+            status |= not ok
+            print(f"  [{'ok' if ok else 'XX'}] paging: {total} open PRs → {len(got)} read, waiting ones first")
+
+        # The whole command: 204 PRs, the second write refused → 203 posted, exit 1.
+        rows = [{"number": n, "labels": [], "head": {"sha": f"{n:040d}"}} for n in range(1, 205)]
+        posted = []
+
+        def _site(req, timeout=None):
+            if req.get_method() == "POST":
+                posted.append(req.full_url)
+                if len(posted) == 2:
+                    raise urllib.error.HTTPError(req.full_url, 403, "x", {}, None)
+                return _Page({})
+            if "/pulls?" in req.full_url:
+                page = int(re.search(r"[?&]page=(\d+)", req.full_url + "&page=1").group(1))
+                return _Page(rows[(page - 1) * 100:page * 100])
+            return _Page({"workflow_runs": []})
+
+        _urlopen = _site
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            code = main(["x", "post-all"])
+        ok = code == 1 and len(set(posted)) == 204
+        status |= not ok
+        print(f"  [{'ok' if ok else 'XX'}] post-all: {len(set(posted))} of 204 tried after a refused write")
+    finally:
+        _urlopen = saved
     return status
 
 
