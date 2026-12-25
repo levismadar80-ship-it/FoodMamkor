@@ -30,6 +30,8 @@ import { assistantEntry, openAndCloseAssistant } from "./_assistant";
 
 const ERROR_HEADING = "משהו השתבש";
 const CHAT_MARKER = '"chat-launcher"';
+/** The search that is drawn: the desktop one is in the page, hidden, on a phone. */
+const SEARCH = ':is([data-testid="header-search"],[data-testid="header-search-mobile"]):visible';
 const JS_CHUNKS = /\/_next\/static\/chunks\/[^/?]+\.js(?:\?|$)/;
 
 /** Aborts the JS chunk that holds the chat widget; counts the aborts. */
@@ -49,7 +51,7 @@ test.describe("MEH-3946 a chat chunk that fails to load does not take the page d
     const { blocked, settle } = await blockChatChunk(page);
     await page.goto("/producers", { waitUntil: "load" });
     // A phone asks for the chat only when the assistant is pressed (MEH-4821).
-    await assistantEntry(page).or(page.getByTestId("header-search")).first().waitFor();
+    await expect(page.locator(SEARCH)).toBeVisible();
     if (await page.getByTestId("header-assistant").isVisible()) await assistantEntry(page).click();
     await expect.poll(() => blocked.count, { message: "the chat chunk must have been requested and blocked", timeout: 15_000 }).toBeGreaterThan(0);
 
@@ -61,7 +63,7 @@ test.describe("MEH-3946 a chat chunk that fails to load does not take the page d
       .then(() => true)
       .catch(() => false);
     expect(crashed, "the error screen replaced the page after the chat chunk failed").toBe(false);
-    await expect(page.locator(':is([data-testid="header-search"],[data-testid="header-search-mobile"]):visible')).toBeVisible();
+    await expect(page.locator(SEARCH)).toBeVisible();
     await expect(page.getByTestId("chat-launcher")).toHaveCount(0);
     await settle();
   });
@@ -128,7 +130,7 @@ test("the search sheet's idle download meets a lost network: no page error, and 
     };
   });
   await page.goto("/about", { waitUntil: "load" });
-  const search = page.locator(':is([data-testid="header-search"],[data-testid="header-search-mobile"]):visible');
+  const search = page.locator(SEARCH);
   await expect(search).toBeVisible();
   await context.setOffline(true);
   await page.evaluate(() => (window as unknown as { runIdle: () => void }).runIdle());
