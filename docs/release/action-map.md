@@ -877,7 +877,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/admin/analytics` | GAP | `frontend/__tests__/AdminLiquidity.test.jsx:9` | covered |
 | `/admin/audit-log` | GAP | `frontend/__tests__/AdminAuditLogPage.test.jsx:16` | covered |
 | `/admin/billing` | GAP | `frontend/__tests__/AdminBillingPage.test.jsx:43` | covered |
-| `/admin/category-requests` | GAP | `frontend/__tests__/AdminListsPaging.test.jsx:17` | covered |
+| `/admin/category-requests` | GAP | `frontend/__tests__/AdminFailedLoads.test.jsx:14` | covered |
 | `/admin/content` | `frontend/e2e/flows/manual/admin-users-reviews-categories.spec.ts:868` | `frontend/__tests__/AdminContentCategoryDelete.test.jsx:3` | covered |
 | `/admin/copy` | GAP | GAP | GAP |
 | `/admin/emails` | GAP | `frontend/__tests__/AdminEmailsPage.test.jsx:13` | covered |
@@ -885,7 +885,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/admin/group-buys` | GAP | `frontend/__tests__/AdminGroupBuysTransitions.test.jsx:13` | covered |
 | `/admin/help` | GAP | `frontend/__tests__/AdminHelp.test.jsx:7` | covered |
 | `/admin/kashrut` | GAP | `frontend/__tests__/AdminKashrutCertReading.test.jsx:7` | covered |
-| `/admin/name-change-requests` | GAP | `frontend/__tests__/AdminListsPaging.test.jsx:16` | covered |
+| `/admin/name-change-requests` | GAP | `frontend/__tests__/AdminFailedLoads.test.jsx:13` | covered |
 | `/admin/outreach` | `frontend/e2e/flows/37-outreach-prefill.spec.ts:328` | `frontend/__tests__/AdminOutreach.test.jsx:3` | covered |
 | `/admin` | `frontend/e2e/flows/25-role-reachability.spec.ts:130` | `frontend/__tests__/AdminDashboardStats.test.jsx:3` | covered |
 | `/admin/producers/[id]/edit` | `frontend/e2e/flows/46-owner-invite.spec.ts:319` | `frontend/__tests__/AdminClaimLink.test.jsx:19` | covered |
@@ -895,11 +895,11 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/admin/reports` | `frontend/e2e/flows/manual/admin-settings-licence-actions.spec.ts:584` | `frontend/__tests__/AdminListsPaging.test.jsx:13` | covered |
 | `/admin/reviews` | `frontend/e2e/flows/manual/admin-users-reviews-categories.spec.ts:780` | `frontend/__tests__/AdminListsPaging.test.jsx:20` | covered |
 | `/admin/settings` | `frontend/e2e/flows/30-admin-panel-tabs.spec.ts:143` | `frontend/__tests__/AdminSettingsHolidaySelect.test.jsx:11` | covered |
-| `/admin/social-posts` | GAP | `frontend/__tests__/AdminListsPaging.test.jsx:18` | covered |
+| `/admin/social-posts` | GAP | `frontend/__tests__/AdminFailedLoads.test.jsx:15` | covered |
 | `/admin/testimonials` | GAP | `frontend/__tests__/AdminListsPaging.test.jsx:15` | covered |
 | `/admin/users` | `frontend/e2e/flows/manual/admin-settings-licence-actions.spec.ts:615` | `frontend/__tests__/AdminUsersDeleteAction.test.jsx:3` | covered |
 | `/admin/videos` | GAP | `frontend/__tests__/AdminListsPaging.test.jsx:14` | covered |
-| `/admin/whatsapp-failures` | GAP | `frontend/__tests__/AdminListsPaging.test.jsx:19` | covered |
+| `/admin/whatsapp-failures` | GAP | `frontend/__tests__/AdminFailedLoads.test.jsx:11` | covered |
 
 ## State machines (`docs/audits/2026-11-implicit-state-machines.md`)
 

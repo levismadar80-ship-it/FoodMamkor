@@ -26,9 +26,9 @@ import { useUserApi } from "@/lib/use-api";
 import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
 import { showToast } from "@/lib/toast";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
-import InlineMessage from "@/components/ui/InlineMessage";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { SkeletonRows } from "@/components/Skeleton";
 
@@ -68,9 +68,7 @@ export default function AdminBusinessPostsPanel({ producerId }) {
 
       {isLoading && <SkeletonRows count={2} className="divide-y divide-border" label={tCommon("loading")} />}
       {error && !data && (
-        <InlineMessage as="div" variant="box" className="rounded-sm p-3">
-          {tOwner("load_error")}
-        </InlineMessage>
+        <ListLoadError inline message={tOwner("load_error")} onRetry={() => mutate()} testId="admin-business-posts-load-error" />
       )}
       {!isLoading && !error && posts.length === 0 && (
         <p className="text-sm" data-testid="admin-business-posts-empty">

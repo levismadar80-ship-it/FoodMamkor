@@ -27,10 +27,10 @@
  */
 
 import { useEffect, useRef } from "react";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Dialog from "@/components/ui/Dialog";
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
-import InlineMessage from "@/components/ui/InlineMessage";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 
@@ -146,7 +146,7 @@ function ConfirmStep({ onCancelConfirm, onSubmit, submitting }) {
   );
 }
 
-function DecisionForm({ presets, presetsError, value, setValue, freeText, setFreeText, focusGroup, onClose, onSubmit }) {
+function DecisionForm({ presets, presetsError, onRetryPresets, value, setValue, freeText, setFreeText, focusGroup, onClose, onSubmit }) {
   const t = useTranslations("admin");
   const firstChangesRadio = useRef(null);
   const groups = partitionPresets(presets, t("producers.decision.other"));
@@ -176,9 +176,7 @@ function DecisionForm({ presets, presetsError, value, setValue, freeText, setFre
   if (presetsError) {
     return (
       <>
-        <InlineMessage className="mb-4" data-testid="decision-presets-error">
-          {t("producers.reject.presets_error")}
-        </InlineMessage>
+        <ListLoadError inline className="mb-4" message={t("producers.reject.presets_error")} onRetry={onRetryPresets} testId="decision-presets-error" />
         <div className="flex gap-2 justify-end">
           <Pressable type="button" onClick={onClose} className="min-h-touch md:min-h-0 px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50">
             {t("common.cancel")}
@@ -252,7 +250,7 @@ function DecisionForm({ presets, presetsError, value, setValue, freeText, setFre
 }
 
 export default function ProducerDecisionModal({
-  producer, presets, presetsError,
+  producer, presets, presetsError, onRetryPresets,
   value, setValue, freeText, setFreeText, focusGroup,
   confirming, onRequestConfirm, onCancelConfirm,
   onClose, onSubmit, submitting,
@@ -285,6 +283,7 @@ export default function ProducerDecisionModal({
           <DecisionForm
             presets={presets}
             presetsError={presetsError}
+            onRetryPresets={onRetryPresets}
             value={value}
             setValue={setValue}
             freeText={freeText}
