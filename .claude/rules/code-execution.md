@@ -233,7 +233,7 @@ ever added back to it.
   then holds it to `--strict` (`backend/scripts/mypy_baseline.py` reads that
   list).
 - **New frontend `.js`/`.jsx`** under `app/`, `components/`, `lib/` → first
-  line `// @ts-check`. `frontend/__tests__/ts-check-files.test.js` type-checks
+  line `// @ts-check`. `frontend/scripts/ts-check-files.mjs` type-checks
   every opted-in file (gentle mode: no implicit-any demand). Add JSDoc
   (`/** @param {{ producer: object, limit?: number }} props */`) where it flags
   a missing optional prop.

@@ -142,7 +142,7 @@ test("the batch, a release PR, a manual run and private mode never narrow; a bro
 test("on the real repo, a component change picks the guards that failed on PRs on 25/12", () => {
   const s = select({ repo: REPO, changed: ["frontend/components/dashboard/RescueScheduleForm.jsx"], baseText: () => null });
   assert.equal(s.vitest.mode, "some");
-  for (const t of ["SectionHeadingRatchet.test.js", "ts-check-files.test.js", "RescueRoutines.test.jsx", "TypeScaleCodemod.test.js", "CardRadiusGuard.test.js", "IconScaleGuard.test.js", "VisualOrderGuard.test.js"]) {
+  for (const t of ["SectionHeadingRatchet.test.js", "RescueRoutines.test.jsx", "TypeScaleCodemod.test.js", "CardRadiusGuard.test.js", "IconScaleGuard.test.js", "VisualOrderGuard.test.js"]) {
     assert.ok(s.vitest.files.includes(`frontend/__tests__/${t}`), t);
   }
 });
