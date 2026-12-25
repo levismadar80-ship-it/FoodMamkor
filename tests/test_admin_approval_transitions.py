@@ -5,7 +5,7 @@ visibility switch for an already-decided business: approved ⇄ inactive only.
 Before this guard its bare `else` branch force-approved ANY non-approved
 producer — a rejected/pending business could be flipped straight to
 `approved` (live on the public map), skipping the real approve_producer flow
-and every MEH-509 side-effect (approval email, producer_approved_v1 WhatsApp,
+and every MEH-509 side-effect (approval email, producer_approved_v2 WhatsApp,
 admin WhatsApp).
 
 Transition matrix enforced by these tests:
@@ -103,7 +103,7 @@ def test_blocked_toggle_fires_no_approval_hook(client, db, monkeypatch):
     producer = make_producer(db, status="rejected")
     resp = _toggle(client, producer.id, _admin(db))
     assert resp.status_code == 409
-    assert calls == [], "toggle 409 must not fire producer_approved_v1"
+    assert calls == [], "toggle 409 must not fire producer_approved_v2"
 
 
 # --- the legit approval path still works + fires the hook exactly once ------
@@ -128,7 +128,7 @@ def test_legit_approve_from_rejected_fires_hook_once(client, db, monkeypatch):
     assert resp.status_code == 200, resp.text
     db.refresh(producer)
     assert producer.status == "approved"
-    assert len(calls) == 1, "producer_approved_v1 must fire exactly once on approve"
+    assert len(calls) == 1, "producer_approved_v2 must fire exactly once on approve"
 
 
 # --- MEH-799: approve requires at least one image ---------------------------
@@ -152,7 +152,7 @@ def test_approve_imageless_producer_is_blocked(client, db, monkeypatch):
     )
     db.refresh(producer)
     assert producer.status == "pending", "blocked approve must not change status"
-    assert calls == [], "blocked approve must not fire producer_approved_v1"
+    assert calls == [], "blocked approve must not fire producer_approved_v2"
 
 
 def test_approve_with_image_succeeds(client, db, monkeypatch):
@@ -210,7 +210,7 @@ def test_approve_license_required_no_license_is_approved_without_badge(
     db.refresh(producer)
     assert producer.status == "approved"
     assert producer.verified_at is None, "approval alone must not grant «מאומת»"
-    assert len(calls) == 1, "approve must fire producer_approved_v1 once"
+    assert len(calls) == 1, "approve must fire producer_approved_v2 once"
     assert "approved without a licence number" in caplog.text, (
         "a licence-less approval must leave an audit line"
     )
@@ -341,7 +341,7 @@ def test_approve_draft_is_blocked(client, db, monkeypatch):
     assert resp.status_code == 409, resp.text
     db.refresh(producer)
     assert producer.status == "draft", "a blocked approve must not change status"
-    assert calls == [], "a blocked approve must not fire producer_approved_v1"
+    assert calls == [], "a blocked approve must not fire producer_approved_v2"
 
 
 def test_approve_draft_has_no_override(client, db, monkeypatch):
@@ -425,7 +425,7 @@ def test_approve_unverified_phone_is_blocked(client, db, monkeypatch):
     assert resp.status_code == 422, resp.text
     db.refresh(producer)
     assert producer.status == "pending"
-    assert calls == [], "a blocked approve must not fire producer_approved_v1"
+    assert calls == [], "a blocked approve must not fire producer_approved_v2"
 
 
 def test_approve_unverified_phone_with_override_succeeds(client, db, monkeypatch):

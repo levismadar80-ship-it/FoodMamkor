@@ -10066,6 +10066,11 @@
             "title": "Min Participants",
             "type": "integer"
           },
+          "missed_deadline": {
+            "default": false,
+            "title": "Missed Deadline",
+            "type": "boolean"
+          },
           "next_tier": {
             "anyOf": [
               {
@@ -10410,6 +10415,11 @@
           "min_participants": {
             "title": "Min Participants",
             "type": "integer"
+          },
+          "missed_deadline": {
+            "default": false,
+            "title": "Missed Deadline",
+            "type": "boolean"
           },
           "next_tier": {
             "anyOf": [

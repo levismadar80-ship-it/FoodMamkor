@@ -198,7 +198,7 @@ def admin_update_producer(
 # already-decided business — approved ⇄ inactive only. Any other source
 # status (draft / pending / rejected) must go through the real
 # approve_producer flow, which fires the MEH-509 side-effects (approval
-# email, producer_approved_v1 WhatsApp, admin WhatsApp). Before this guard
+# email, producer_approved_v2 WhatsApp, admin WhatsApp). Before this guard
 # the bare `else` branch silently force-approved a REJECTED producer onto
 # the public map, skipping every validation and notification.
 _TOGGLEABLE_STATUSES = {"approved", "inactive"}
