@@ -18,7 +18,7 @@
 **Business model:** The base page is free for every business. A price list is published from day one; a business pays only after its paid bookings through the site cross a results threshold, and only on bookings recorded in the site's tools (paid events, workshops, group buys, rescue bags, product orders), as a commission or a tools subscription with a reduced commission. Customer money never passes through Mehamakor. Numbers live only in `docs/PRICING.md`; the model is ADR-042. Never promise "no fees" or "ever". Two-tier licensing: מאומת (license verified — gold badge, free forever) and מוצהר (binding declaration for legally-exempt categories, never labeled negatively).
 
 ## Target Audience
-Mehamakor is two-sided. Two primary audiences:
+Mehamakor is two-sided (B2B2C: businesses pay, buyers use it free; which label to use where: `docs/CONTEXT.md` §1). Two primary audiences:
 
 **Readers (consumers):** Israeli shoppers who want real, local, healthy food close to home and don't know where to find it. Frame the reader as a *reader*, not a wallet.
 **Businesses:** Local food businesses. The license decides the מאומת badge, not entry: a business without one is approved by a person and listed without the badge (ADR-022). Making or growing what you sell is a preference, not a condition (ADR-040). The business is the *subject of editorial*, not "supply."
