@@ -89,8 +89,8 @@ test.describe("G1 — business with products", () => {
       try {
         const page = await context.newPage();
         // The run's own row (matched by its unique tag), not just any product.
-        // The public page is cached for 60 s, so the row arrives within that
-        // window, not on the first load (golden/public-page.ts).
+        // The public page is cached and refreshed a few seconds after a save,
+        // so the row may miss the first load (golden/public-page.ts).
         await expectOnPublicPage(page, `/producer/${g1.me.producer_id}`, (p) =>
           p.getByTestId("product-row").filter({ hasText: tag }),
         );
