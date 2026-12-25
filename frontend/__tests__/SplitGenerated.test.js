@@ -7,6 +7,7 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const FRONTEND = process.cwd();
@@ -22,7 +23,7 @@ const write = (...blocks) => writeFileSync(generated("api.zod.js"), HEADER + blo
 const split = () => spawnSync(process.execPath, [join(root, "scripts/split-generated.mjs")], { encoding: "utf8" });
 /** What a page gets: the export names, and the answers of a few parses, read by a fresh node. */
 const load = () => {
-  const code = `const m = await import(${JSON.stringify(`file://${generated("api.zod.js")}`)});
+  const code = `const m = await import(${JSON.stringify(pathToFileURL(generated("api.zod.js")).href)});
     const ok = (name, value) => (m[name] ? m[name].safeParse(value).success : null);
     console.log(JSON.stringify({ names: Object.keys(m).sort(), parses: [ok("ListQuery", { page: 1 }), ok("ListQuery", { page: "1" }), ok("ListResponse", ["a"]), ok("GetResponse", { id: "x" })] }));`;
   const run = spawnSync(process.execPath, ["--input-type=module", "-e", code], { encoding: "utf8" });
@@ -36,7 +37,7 @@ beforeEach(() => {
   mkdirSync(join(root, "lib/generated"), { recursive: true });
   writeFileSync(join(root, "package.json"), '{"type":"module"}');
   copyFileSync(join(FRONTEND, "scripts/split-generated.mjs"), join(root, "scripts/split-generated.mjs"));
-  symlinkSync(join(FRONTEND, "node_modules"), join(root, "node_modules"));
+  symlinkSync(join(FRONTEND, "node_modules"), join(root, "node_modules"), "junction");
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
@@ -70,6 +71,8 @@ describe("split-generated", () => {
 
   it.each([
     ["a schema that uses another operation's schema", [LIST, block("Bad", "export const BadResponse = zod.object({ rows: ListResponse });")], "uses ListResponse of another operation"],
+    ["a schema spread out of another operation's", [LIST, block("Bad", "export const BadResponse = zod.object({ ...ListResponse.shape });")], "uses ListResponse of another operation"],
+    ["a use that follows a text with /* in it", [LIST, block("Bad", 'export const BadResponse = zod.object({ a: zod.string().describe("image/*"), b: /*#__PURE__*/ zod.array(ListResponse) });')], "uses ListResponse of another operation"],
     ["a block with no export", [LIST, block("Bad", "const hidden = zod.string();")], "a block with no export"],
     ["two blocks with one file name", [LIST, block("Bad", "export const listresponse = zod.string();")], "two blocks named"],
   ])("stops on %s and leaves orval's file whole", (_, blocks, message) => {

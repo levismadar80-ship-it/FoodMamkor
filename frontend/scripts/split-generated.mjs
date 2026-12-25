@@ -39,8 +39,9 @@ const owner = new Map();
 for (const block of pieces) for (const [, name] of block.matchAll(/^export const (\w+)/gm)) owner.set(name, block);
 for (const block of pieces) {
   // Comments and quoted texts may say another schema's name; only code counts.
-  const code = block.replace(/\/\*[\s\S]*?\*\//g, "").replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, '""');
-  for (const [name] of code.matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*(?!\s*:)\b/g)) {
+  // One pass over both: a text may hold "/*", and a comment may hold a quote.
+  const code = block.replace(/\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, '""');
+  for (const [name] of code.matchAll(/(?<![\w$]|(?<!\.\.)\.)[A-Za-z_$][\w$]*(?!\s*:)\b/g)) {
     if (owner.has(name) && owner.get(name) !== block) throw new Error(`split-generated: a schema uses ${name} of another operation`);
   }
 }
