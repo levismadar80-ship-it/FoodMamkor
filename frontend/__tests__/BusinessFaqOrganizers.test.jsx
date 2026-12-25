@@ -50,14 +50,14 @@ describe("business FAQ: organizers question (MEH-3000)", () => {
   // MEH-3869 inserted «new_site» after «visibility» (Q6), so 11 → 12; MEH-4459
   // removed the license question (no license is required), so 11. Sapir 13/12:
   // price, home, branches and updates moved here from /join, and a licence
-  // question that says none is required came back, so 16. The organizers
-  // question is still last.
-  it("renders 16 questions, the organizers one last, after «difference»", async () => {
+  // question that says none is required came back, so 16. Sapir 25/12:
+  // «similar» after «new_site», so 17. The organizers question is still last.
+  it("renders 17 questions, the organizers one last, after «difference»", async () => {
     const { container } = render(await ForBusinessesPage(params));
     const qs = [...container.querySelectorAll("details summary span")].map((s) => s.textContent);
-    expect(qs).toHaveLength(16);
-    expect(qs[15]).toBe(Q);
-    expect(qs[14]).toBe(he.about_business.faq.difference.q);
+    expect(qs).toHaveLength(17);
+    expect(qs[16]).toBe(Q);
+    expect(qs[15]).toBe(he.about_business.faq.difference.q);
     expect(qs[0]).toBe(he.about_business.faq.cost.q);
   });
 
