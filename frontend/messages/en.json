@@ -1362,7 +1362,7 @@
         "location_by_arrangement": "Pickup or visit by arrangement. Get in touch before you come.",
         "similar": {
           "heading": "Similar businesses",
-          "in_area": "{category} · in your area"
+          "category_and_city": "{category}, and more businesses in {city}"
         },
         "nearby": {
           "heading": "More businesses in the area"
@@ -4979,7 +4979,7 @@
     },
     "producer_not_found": {
       "heading": "This business wasn't found",
-      "message": "The link may be old, or the business is no longer active. Find other businesses near you.",
+      "message": "The link may be old, or the business is no longer active. You can find other businesses on the map.",
       "discover": "Find businesses on the map",
       "home": "Back to home"
     },
@@ -11674,7 +11674,7 @@
         "tile_line": "By city, diet and on the home page"
       },
       "similar_businesses": {
-        "label": "Appearing on the pages of similar businesses nearby"
+        "label": "Appearing on the pages of similar businesses"
       },
       "share_cards": {
         "label": "A story card and a reviews card to download",
