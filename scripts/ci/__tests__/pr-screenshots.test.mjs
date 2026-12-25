@@ -19,7 +19,7 @@ const ORIGIN = "http://127.0.0.1:3000";
 // Runs the page's own question about its photos on a 390×844 screen, one photo at a time.
 const askAboutPhotos = (fn) => {
   const photo = (complete, left, top, width = 100) => ({ complete, getBoundingClientRect: () => ({ left, top, width, right: left + width, bottom: top + 100 }) });
-  const cases = { loaded: photo(true, 0, 0), belowTheFold: photo(false, 0, 6000), hidden: photo(false, 0, 0, 0), offToTheSide: photo(false, 900, 0) };
+  const cases = { loaded: photo(true, 0, 0), belowTheFold: photo(false, 0, 6000), hidden: photo(false, 0, 0, 0), offRight: photo(false, 900, 0), offLeft: photo(false, -200, 0) };
   globalThis.window = { innerWidth: 390, innerHeight: 844 };
   return Object.entries(cases).filter(([, img]) => { globalThis.document = { images: [img] }; return !fn(); }).map(([k]) => k).join() || "nothing";
 };
