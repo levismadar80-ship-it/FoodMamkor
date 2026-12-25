@@ -264,6 +264,21 @@ describe("MEH-2562 — swipe pages, mapped like the chevrons", () => {
     expect(onPrev).not.toHaveBeenCalled();
   });
 
+  it("moving around a zoomed-in page never pages; back at normal size it does (MEH-4467)", () => {
+    const { onPrev, onNext } = renderAt(1);
+    vi.stubGlobal("visualViewport", { ...window.visualViewport, scale: 2 });
+    try {
+      swipe(140);
+      swipe(-140);
+      expect(onNext).not.toHaveBeenCalled();
+      expect(onPrev).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    swipe(140);
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
   it("the ends are dead for the gesture too", () => {
     const first = renderAt(0);
     swipe(-80);
