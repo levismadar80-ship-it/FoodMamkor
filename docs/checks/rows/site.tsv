@@ -22,3 +22,7 @@ site	הופעה בגוגל	look	2	found	2026-12-24	948f267	project-files:audits/
 site	מסלולים של קונה מתחילתם ועד סופם	walk	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/09-journeys.md		
 site	מסלול של כל אחד מעשרת סוגי העסקים	walk	1	unchecked					
 site	תקנון, פרטיות ונגישות מול מה שהאתר עושה	legal	2	unchecked					יש תזכורת רבעונית, הבאה ב-2 בינואר
+site	טקסטים מול ההחלטות של ספיר: עברית, מסכי ניהול, מדריכים, מיילים והוראות ל-AI	text	2	found	2026-12-25	ebd906640	project-files:audits/stale-rules-2026-12-25/findings2.md		31 ממצאים; התיקונים מוכנים בענף שעוד לא מוזג
+site	טקסטים מול ההחלטות של ספיר: תוכן שנשמר במסד הנתונים (רשימת בדיקה, קטגוריות, הגדרות)	text	2	found	2026-12-25	ebd906640	project-files:audits/stale-rules-2026-12-25/findings2.md		רשימת הבדיקה לאישור; המיגרציה מוכנה ועוד לא מוזגה
+site	טקסטים מול ההחלטות של ספיר: אנגלית מלאה	text	2	unchecked					
+site	טקסטים מול ההחלטות של ספיר: הודעות שגיאה, מחרוזות קצרות, קבצים מצורפים וסרטונים	text	2	unchecked					
