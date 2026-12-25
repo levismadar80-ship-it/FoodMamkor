@@ -1,7 +1,7 @@
 """producer_order_settings.auto_confirm_repeats
 
 Revision ID: b7e4c2a9d6f1
-Revises: d4f7b1c9e6a2
+Revises: f3b6d9a2c8e5
 Create Date: 2026-12-25 00:30:00.000000+00:00
 
 Refs MEH-4467 (Sapir 24/12/2026 «מאשרת הכל»): a business that approves every
@@ -20,7 +20,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "b7e4c2a9d6f1"
-down_revision: Union[str, None] = "d4f7b1c9e6a2"
+down_revision: Union[str, None] = "f3b6d9a2c8e5"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
