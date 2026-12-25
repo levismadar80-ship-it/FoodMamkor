@@ -2064,7 +2064,8 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
   transition: opacity 120ms ease-out, visibility 0s linear 0s;
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-home-category-overlay] { transition: none; }
+  [data-home-category-overlay],
+  [data-home-category-overlay][data-shown="true"] { transition: none; }
 }
 
 
