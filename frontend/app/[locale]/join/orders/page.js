@@ -298,6 +298,7 @@ export default async function OrdersGuidePage({ params }) {
         <section className="mb-12" data-testid="orders-guide-share">
           <SectionHeading className="mb-2">{t("share_title")}</SectionHeading>
           <p className="leading-relaxed text-text/85">{t("share_body")}</p>
+          <p className="mt-3 leading-relaxed text-text/85" data-testid="orders-guide-weekly">{t("share_repeat")}</p>
         </section>
 
         <section id="faq" className="mb-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-faq">

@@ -7083,7 +7083,7 @@
           "resend": "<b>Resend</b>: an email sending service. Operational email goes through it (account verification, password reset, updates, order messages).",
           "sentry": "<b>Sentry</b>: a service that records technical errors. When something on the site breaks, a technical report is sent to it so we can fix it.",
           "clarity": "<b>Microsoft Clarity</b>: a Microsoft tool that shows how the site is used, such as where people click and how far they scroll. Loaded only after analytics-cookie consent in the cookie banner.",
-          "posthog": "<b>PostHog</b>: a tool for analysing site usage. It shows us which screens were viewed, which actions were taken on the site (such as adding the site to the home screen) and which registration steps were completed. Loaded only after analytics-cookie consent in the cookie banner, with data stored on EU servers by default.",
+          "posthog": "<b>PostHog</b>: a tool for analysing site usage. It shows us which screens were viewed, which actions were taken on the site (such as adding the site to the home screen) and which registration and ordering steps were completed. Loaded only after analytics-cookie consent in the cookie banner, with data stored on EU servers by default.",
           "infra": "<b>Vercel & Railway</b>: companies that run websites and servers. The site itself runs on Vercel, and the servers and database run on Railway. Vercel also measures for us how fast pages load. For that it collects the page address, the browser, the device type and operating system, the connection speed and an approximate country. Vercel also gives each device a hashed identifier that changes every 24 hours. It holds no name or account details, and no cookie is stored.",
           "push": "<b>Web Push</b>: browser notifications, only for those who asked to receive them. A notification passes through the push service of the browser maker (Google, Apple or Mozilla). The service sees the address the browser issued for notifications, but not the notification content, which is sent encrypted.",
           "youtube": "<b>YouTube</b>: a video a business added to its page. The video loads only after a tap, in YouTube's privacy-enhanced mode, and then YouTube sees the device's IP address.",
@@ -8040,7 +8040,7 @@
             "i0": "You can ask customers to pay in advance or leave a deposit, and the money goes straight to you.",
             "i1": "You can add staff to your account, so they manage orders with you.",
             "i2": "You can list in your shop which other shops sell your products.",
-            "i3": "Customers can set up a standing order that reaches you every week for approval.",
+            "i3": "Customers can set up a standing order that reaches you every week.",
             "i4": "When a product sells out, customers tap \"Let me know when it is back\" and get an email when it returns.",
             "i5": "Every week we email you your shop's numbers.",
             "i6": "You can select several orders in the orders tab and confirm them all, or mark them ready for pickup, in one tap.",
@@ -8103,7 +8103,7 @@
           "v1_5_21": {
             "i0": "«This week's menu»: the orders tab now has a ready message with what can be ordered this week and an order link, to send on WhatsApp to customers, a group or your status.",
             "i1": "How far ahead: for each product you can set how many days ahead it must be ordered, and customers can only pick a time far enough away.",
-            "i2": "Customers can tick «Order this again every week», and the same order reaches you every week to approve. You can stop it from the order card."
+            "i2": "Customers can tick «Order this again every week», and the same order reaches you every week. You can stop it from the order card."
           },
           "v1_5_18": {
             "i0": "Daily stock: set how many of each product can be ordered per day, and customers see «2 left» as it runs out. Above your orders there is now «What to prepare» for each day of the coming week."
@@ -12624,7 +12624,7 @@
         "label": "The shops that also sell your products"
       },
       "standing_orders": {
-        "label": "Standing orders: customers place the same order every week"
+        "label": "Standing orders: a regular customer orders once, and the order reaches you every week"
       },
       "restock_alerts": {
         "label": "A \"Notify me when it's back\" button on sold-out products"
@@ -12960,6 +12960,7 @@
     "more_courier_body": "A courier who takes deliveries by WhatsApp or email? Add their number or email exactly as above, and they get every order with the customer's address and phone. An automatic link to a delivery company's system doesn't exist yet.",
     "share_title": "Now tell your customers",
     "share_body": "The same screen has a ready message called “What's on this week”: what can be ordered, on which days, and a link to your shop. Tap “Send on WhatsApp” and choose who gets it, a group or your status.",
+    "share_repeat": "Have regular customers? Tell them that once they sign in, they can tick “Order this again every week” in the order form. The order will reach you every week, for the same day of the week. It is not offered with alcohol, with a product ordered more than a week ahead, or for a parcel sent across the country.",
     "faq_title": "Questions",
     "faq_whatsapp_q": "I already take orders on WhatsApp",
     "faq_whatsapp_a": "WhatsApp stays, and our messages reach you there too. The difference is that every order arrives in order: what was ordered, for which day, with the price already worked out. It does not get lost among chats, and it waits in the list until you answer.",
@@ -13570,6 +13571,7 @@
     }
   },
   "order_repeat": {
+    "shop_line": "Buy here every week? Sign in and set up a standing order, and stop it whenever you like.",
     "sheet_label": "Order this again every week",
     "sheet_hint": "Every {day} at {time}, at that week's price. You can stop any time.",
     "sheet_hint_no_slot": "Once you pick a time, the same order is sent again every week on the same day and time.",

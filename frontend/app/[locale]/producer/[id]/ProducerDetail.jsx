@@ -31,6 +31,7 @@ import ProducerSections from "./components/ProducerSections";
 import StickyContactBar from "./components/StickyContactBar";
 import OrderBar from "@/components/public/OrderBar";
 import PendingAlerts from "@/components/public/PendingAlerts";
+import { trackEvent } from "@/lib/analytics";
 import { useOrderCart } from "@/lib/use-order-cart";
 import { useProducerData } from "./hooks/useProducerData";
 import { useProducerActivities } from "./hooks/useProducerActivities";
@@ -410,7 +411,10 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           count={orderCart.count}
           totalAgorot={orderCart.totalAgorot}
           minimumAgorot={orderCart.menu?.min_order_agorot}
-          onOpen={() => setOrderSheetOpen(true)}
+          onOpen={() => {
+            if (!ownerOrderMenu) trackEvent("order_form_opened"); // not the owner's own preview
+            setOrderSheetOpen(true);
+          }}
         />
       ) : (
         <StickyContactBar

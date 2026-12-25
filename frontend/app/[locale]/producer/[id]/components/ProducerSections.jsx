@@ -54,6 +54,7 @@ import { productDietKeys } from "@/lib/product-diet-keys";
 const ProductSheet = dynamic(optionalChunk(() => import("@/components/public/ProductSheet"), "ProductSheet"), { ssr: false });
 import CustomRequestRow from "@/components/public/CustomRequestRow"; // MEH-4389
 import RowOrderControl from "@/components/public/RowOrderControl";  // MEH-3617
+import WeeklyOrderLine from "@/components/public/WeeklyOrderLine"; // MEH-4467
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3617
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
 import { shekelsText } from "@/lib/product-orders";
@@ -562,6 +563,9 @@ export default function ProducerSections({
                 {t("producer.detail.order_cart.owner_link")}
               </LocaleLink>
             </p>
+          )}
+          {gridProducts.length > 0 && orderCart && (
+            <WeeklyOrderLine menu={orderCart.menu} pending={orderCart.pending} />
           )}
           {gridProducts.length > 0 && photoGrid && (
             <ProductPhotoGrid {...photoCard} products={gridProducts} collapsed={productsCollapsed} phoneCount={PRODUCTS_PREVIEW_MOBILE} alone={producer.products.length === 1} />
