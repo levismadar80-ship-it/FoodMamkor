@@ -147,25 +147,9 @@
     {
       "id": "favorite-toggle",
       "what": "save or unsave a business or item for the signed-in user",
-      "owner": "frontend/components/FavoriteButton.jsx",
+      "owner": "frontend/lib/favorite-save.js",
       "signal": "\\.(post|delete|put)\\(\\s*[`\"']/users/me/(favorites|saved)",
-      "known": [
-        {
-          "file": "frontend/components/AlertPrefsPanel.jsx"
-        },
-        {
-          "file": "frontend/components/CardHeart.jsx"
-        },
-        {
-          "file": "frontend/components/ProducerUpdatesButton.jsx"
-        },
-        {
-          "file": "frontend/components/SaveButton.jsx"
-        },
-        {
-          "file": "frontend/lib/guest-favorites-merge.js"
-        }
-      ]
+      "known": []
     },
     {
       "id": "otp-field",
