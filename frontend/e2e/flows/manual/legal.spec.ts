@@ -87,6 +87,7 @@ const scope = (page: Page) => page.locator("#main-content");
 // ── copy ────────────────────────────────────────────────────────────────────
 const PRIVACY_HE = he.privacy;
 const TERMS_HE = he.terms;
+const BUSINESS_TERMS_HE = he.terms_business;
 const A11Y_HE = he.accessibility;
 const FOOTER_HE = he.nav.footer;
 const COOKIE_HE = he.modals.cookie_banner;
@@ -116,7 +117,6 @@ const PRIVACY_SECTIONS = [
 const TERMS_SECTIONS = [
   "operator",
   "service",
-  "licensing",
   "age",
   "responsibility",
   "verified",
@@ -125,12 +125,14 @@ const TERMS_SECTIONS = [
   "changes",
   "law",
   "privacy",
-  "pricing",
   "orders",
   "reviews",
   "ai_orders",
+  "business",
   "contact",
 ] as const;
+// MEH-4815: business-only clauses live on /terms/business (part of the terms).
+const BUSINESS_TERMS_SECTIONS = ["operator", "licensing", "indemnity", "customers", "pricing", "contact"] as const;
 const A11Y_SECTIONS = ["commitment", "standard", "features", "gaps", "contact", "authority"] as const;
 const domId = (key: string) => key.replace(/_/g, "-");
 
@@ -245,8 +247,9 @@ test.describe("manual › /privacy (LEGAL)", () => {
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › /terms (LEGAL)", () => {
   // MT:LEGAL:2 — /terms — פתחי בדפדפן — מכיל "חוק רישוי עסקים" ו-18+.
-  //   «חוק רישוי עסקים» is inside `terms.sections.licensing.intro`; «18 ומעלה»
-  //   inside `terms.sections.age.body` — both asserted verbatim from he.json.
+  //   «18 ומעלה» is inside `terms.sections.age.body`, asserted verbatim; the
+  //   licensing clause («חוק רישוי עסקים») moved to /terms/business (MEH-4815).
+
   test("terms of use: locked title + h1 + date line, every section, the licensing clause and the 18+ clause verbatim, and the two in-page legal links", async ({
     page,
   }) => {
@@ -259,9 +262,7 @@ test.describe("manual › /terms (LEGAL)", () => {
 
     await assertSections(root, TERMS_SECTIONS, TERMS_HE.sections);
 
-    const licensing = root.locator("section#licensing");
-    await expect(licensing.locator("p").nth(0)).toHaveText(stripTags(TERMS_HE.sections.licensing.intro));
-    await expect(licensing.locator("p").nth(1)).toHaveText(stripTags(TERMS_HE.sections.licensing.outro));
+    await expect(root.locator("section#business a")).toHaveAttribute("href", /\/terms\/business$/);
     await expect(root.locator("section#age")).toContainText(stripTags(TERMS_HE.sections.age.body));
 
     // The report section links to the contact form; the privacy section to the
@@ -328,6 +329,25 @@ test.describe("manual › /accessibility (LEGAL)", () => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════
+// MEH-4815: «חוק רישוי עסקים» moved with the licensing clause to /terms/business.
+test.describe("manual › /terms/business (LEGAL)", () => {
+  test("business terms: title + h1, every section, the licensing clause verbatim, link back to /terms", async ({ page }) => {
+    await gotoLegal(page, "business-terms-page", "/terms/business");
+    const root = scope(page).getByTestId("business-terms-page");
+    await expect(page).toHaveTitle(`${BUSINESS_TERMS_HE.meta_title} | מהמקור`);
+    await expect(root.getByRole("heading", { level: 1 })).toHaveText(BUSINESS_TERMS_HE.heading);
+    await assertSections(root, BUSINESS_TERMS_SECTIONS, {
+      ...BUSINESS_TERMS_HE.sections,
+      operator: TERMS_HE.sections.operator,
+    });
+    const licensing = root.locator("section#licensing");
+    await expect(licensing.locator("p").nth(0)).toHaveText(stripTags(BUSINESS_TERMS_HE.sections.licensing.intro));
+    await expect(licensing.locator("p").nth(1)).toHaveText(stripTags(BUSINESS_TERMS_HE.sections.licensing.outro));
+    await expect(root.locator("a[href$='/terms']").first()).toBeVisible();
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════════
 // MEH-2109: on a narrow phone an email address breaks before «@» at most,
 // never inside a word. `break-all` split it after its first letter.
 // Measured from where each rendered line starts (Range rects), not from the
@@ -337,6 +357,7 @@ test.describe("manual › email wrap on a narrow phone (MEH-2109)", () => {
   for (const [testId, path] of [
     ["accessibility-page", "/accessibility"],
     ["terms-page", "/terms"],
+    ["business-terms-page", "/terms/business"],
     ["privacy-page", "/privacy"],
   ] as const) {
     test(`${path}: every mailto address starts its lines only at its first letter or at «@», and stays on screen`, async ({ page }) => {

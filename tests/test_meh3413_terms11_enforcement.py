@@ -1,6 +1,6 @@
 """MEH-3413 — business terms §4 (pricing and payment for businesses) is kept by code.
 
-Every paragraph of «terms.sections.pricing» in he.json is classified here:
+Every paragraph of «terms_business.sections.pricing» in he.json is classified here:
 either a test that keeps it, or a SWITCH_ON_BLOCKERS line that keeps billing
 off until it is built. A new paragraph, or a blocker removed without building
 it, turns this file red.

@@ -55,7 +55,7 @@ def build_email(view: dict[str, Any]) -> tuple[str, str]:
         f"בחודש {view['month']} היו {count} בתי עסק עם הזמנות בתשלום "
         f"של {threshold:,} {MARKET.currency_symbol} ומעלה, {view['start_billing_months']} חודשים ברצף "
         f"או יותר (הסף להתחלה: {view['start_billing_businesses']} בתי עסק).\n\n"
-        f"לפי סעיף 11 בתנאים, החיוב מתחיל רק {notice_days} יום אחרי הודעה "
+        f"לפי סעיף 4 בתנאים לבתי עסק, החיוב מתחיל רק {notice_days} יום אחרי הודעה "
         "בכתב לבתי העסק.\n"
         f"הפירוט: {settings.frontend_url}/admin/billing"
     )

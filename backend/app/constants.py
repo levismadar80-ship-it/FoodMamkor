@@ -143,7 +143,7 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #      re-consent: no obligation changed; stamped on the next acceptance only.
 TERMS_VERSION: str = "2026-12-v8"
 
-# Terms §11 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
+# Business terms §4 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
 # the reminder about an unpaid charge until opening new paid bookings closes;
 # also the days to answer a good-faith dispute, and to settle after the answer.
 # Here and not in pricing.PRICE_LISTS: price list 1 is frozen, and this is a

@@ -10,7 +10,7 @@ Does NOT: charge, store or send anything, and nothing calls it yet
           only the rows that stay.
 Related:  app/pricing.py (every number) · app/services/billing_summary.py
           (Month) · docs/PRICING.md (the rules in words) · business terms §4
-          (frontend/messages/he.json «terms.sections.pricing»).
+          (frontend/messages/he.json «terms_business.sections.pricing»).
 History:  MEH-3180 (creation, 2026-12-23).
 
 The rules, each held by tests/test_meh3180_monthly_statement.py:

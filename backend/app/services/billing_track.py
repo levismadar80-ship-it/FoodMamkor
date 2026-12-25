@@ -40,9 +40,9 @@ from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 # The notices that end in a track.
 TRACK_NOTICES = ("start", "joiner_end")
-# §11 «early»: no subscription is offered to a launch joiner in its first
+# business terms §4 «early»: no subscription is offered to a launch joiner in its first
 # months: it already pays the subscriber's rates and no subscription fee. Page
-# only stays open to it, because §11 «launch» lets every business choose that.
+# only stays open to it, because business terms §4 «launch» lets every business choose that.
 JOINER_TRACKS = ("commission", "page_only")
 
 
@@ -59,7 +59,7 @@ class PriceListChanged(Exception):
 
 
 def is_launch_joiner(producer: Producer) -> bool:
-    """§11 «early»: joined before the launch period ended (Israel date)."""
+    """business terms §4 «early»: joined before the launch period ended (Israel date)."""
     if pricing.LAUNCH_OVER_FROM is None:
         return True
     created: Any = producer.created_at
@@ -69,7 +69,7 @@ def is_launch_joiner(producer: Producer) -> bool:
 def must_choose(kind: str, producer: Producer) -> bool:
     """A launch joiner's first notice asks for nothing: it goes on at the
     reduced rate by itself. Every other notice ends in page only without an
-    answer (§11 «nochoice»)."""
+    answer (business terms §4 «nochoice»)."""
     return kind != "start" or not is_launch_joiner(producer)
 
 
@@ -137,7 +137,7 @@ def chosen_for(db: Session, notice: BillingNotice) -> str | None:
 
 
 def default_track(notice: BillingNotice, producer: Producer) -> str:
-    """The track of a business that chose nothing (§11 «nochoice», «early»)."""
+    """The track of a business that chose nothing (business terms §4 «nochoice», «early»)."""
     return "page_only" if must_choose(str(notice.kind), producer) else "commission"
 
 

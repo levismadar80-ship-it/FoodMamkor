@@ -176,7 +176,7 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
     now = utc_now()
     is_cert = str(req.badge_code) in CERT_BADGE_CODES
     if is_cert and not req.cert_url:
-        # Terms §5: the badge says a document was checked.
+        # Terms §4: the badge says a document was checked.
         raise HTTPException(
             status_code=400,
             detail=api_error_detail(

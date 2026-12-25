@@ -145,7 +145,7 @@ def build() -> dict[str, object]:
         # Price lists, in agorot (pricing.py; the site shows them in shekels).
         "price_lists": {str(v): asdict(pl) for v, pl in pricing.PRICE_LISTS.items()},
         "billing_phase": pricing.BILLING_PHASE,
-        # Terms §11 «unpaid»: days to settle after the reminder (MEH-4467).
+        # Business terms §4 «unpaid»: days to settle after the reminder (MEH-4467).
         "unpaid_settle_days": constants.UNPAID_SETTLE_DAYS,
         # Delivery 422s the dashboard resolves to its own copy: code → the
         # server's Hebrew sentence (he.json carries it word for word).
