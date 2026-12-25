@@ -2,6 +2,7 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 import { forwardReal } from "./_forward-real";
 // @ts-expect-error -- brand-profiles.js has no types (see lib/)
 import { FOOTER_PROFILES } from "../../lib/brand-profiles";
+import { hydrated } from "./_hydrated";
 
 /**
  * Spec:  44-text-scale (MEH-2522)
@@ -89,14 +90,33 @@ async function scale(page: Page, size: string): Promise<void> {
  * Which card carries such words is data (run 51588882926: the third one did),
  * so every run plants them at the end of every such row and then measures.
  * Returns how many rows it planted in.
+ *
+ * It waits until React owns every row: an item added to the server's copy is
+ * one React did not expect, and it answers with error 418 (25/12/2026, the
+ * /producers test in WebKit, run 51732233225; reproduced 3 of 3 by holding the
+ * scripts back, 0 of 3 without the planted item).
  */
-function plantHiddenTextInRows(page: Page): Promise<number> {
-  return page.evaluate(() => {
+async function plantHiddenTextInRows(page: Page): Promise<number> {
+  let planted = NOT_HYDRATED;
+  await expect
+    .poll(async () => (planted = await plantOnce(page)), { message: "React owns the rows that scroll sideways", timeout: 15_000 })
+    .not.toBe(NOT_HYDRATED);
+  return planted;
+}
+
+const NOT_HYDRATED = -1;
+
+/** Checks and plants in one step, so nothing can change in between. */
+function plantOnce(page: Page): Promise<number> {
+  return page.evaluate((notHydrated) => {
     document.querySelectorAll("[data-planted]").forEach((el) => el.remove());
     const rows = [...document.querySelectorAll("main *")].filter((el) => {
       const ox = getComputedStyle(el).overflowX;
       return (ox === "auto" || ox === "scroll") && el.scrollWidth > el.clientWidth + 1 && el.lastElementChild;
     });
+    // The key flows/_hydrated.ts reads; the last item is owned after the row is.
+    const owned = (el: Element | null) => !!el && Object.keys(el).some((k) => k.startsWith("__reactProps"));
+    if (!rows.every((row) => owned(row) && owned(row.lastElementChild))) return notHydrated;
     for (const row of rows) {
       const hidden = document.createElement("p");
       hidden.className = "sr-only";
@@ -109,7 +129,7 @@ function plantHiddenTextInRows(page: Page): Promise<number> {
       row.append(item);
     }
     return rows.length;
-  });
+  }, NOT_HYDRATED);
 }
 
 function probe(page: Page): Promise<Probe> {
@@ -291,6 +311,25 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
       }
     });
   }
+
+  test("control: the planted words wait for a page whose scripts are late", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.route(/\/_next\/static\/chunks\/.*\.js/, async (route) => {
+      await held;
+      await route.fallback();
+    });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/producers", { waitUntil: "commit" });
+    await expect(page.locator("main h1").first()).toBeVisible();
+    const planting = plantHiddenTextInRows(page);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await expect(page.locator("[data-planted]"), "nothing is planted in the server's copy").toHaveCount(0);
+    release();
+    expect(await planting).toBeGreaterThan(0);
+    // A mismatch fails this test through the load guard.
+    await hydrated(page.locator("main h1").first(), "the page's title");
+  });
 });
 
 // MEH-3986: a control can stay inside the viewport and still be lost — the
