@@ -15,7 +15,8 @@ Also:     withdraw_user_commits — a participant deleting her account leaves he
 Related:  group_buys._public_group_buys (MEH-2484 — why a hidden group buy
           strands its participants) · group_buy_notifications
           .send_cancelled_notifications(delisted=True).
-History:  MEH-2498 (creation) · MEH-2503 (delete paths + withdraw_user_commits).
+History:  MEH-2498 (creation) · MEH-2503 (delete paths + withdraw_user_commits) ·
+          MEH-4467 (a deletion that drops a group below its goal is told).
 """
 
 from typing import Any
@@ -26,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
 from app.services.group_buy_notifications import send_cancelled_notifications
+from app.utils.clock import utc_now
 
 # Statuses a participant is still waiting on. fulfilled/cancelled are final.
 LIVE_STATUSES = ("open", "funded")
@@ -109,7 +111,9 @@ def cancel_live_group_buys(
     return len(live)
 
 
-def withdraw_user_commits(db: Session, user: User) -> None:
+def withdraw_user_commits(
+    db: Session, user: User, background_tasks: BackgroundTasks
+) -> None:
     """Before ``user`` is deleted, settle the live group buys she joined.
 
     Her commit rows go with her (DB ON DELETE CASCADE, passive_deletes on the
@@ -117,13 +121,25 @@ def withdraw_user_commits(db: Session, user: User) -> None:
     funded→open revert that group_buys.cancel_commit does when a leave drops a
     group below ``min_participants`` — without it a group would keep claiming
     it reached its goal with too few people. Rows are locked as cancel_commit
-    locks them. ``funded_notified_at`` is left alone (MEH-1651). Closed groups
-    (fulfilled / cancelled) are a record and stay as they are.
+    locks them. ``funded_notified_at`` is left alone (MEH-1651). The business
+    and those who stayed hear of the drop as after any leave (MEH-4467).
+    Closed groups (fulfilled / cancelled) are a record and stay as they are,
+    and so is a funded group whose deadline passed: cancel_commit refuses a
+    leave by then, and an `open` one would be cancelled by the next expiry run
+    although it reached its goal.
     """
+    # Here, not at the top: goal_flap imports booking_cancellations, which
+    # imports this module.
+    from app.services.group_buy_goal_flap import notify_below_goal
+
     funded = (
         db.query(GroupBuy)
         .join(GroupBuyCommit, GroupBuyCommit.group_buy_id == GroupBuy.id)
-        .filter(GroupBuyCommit.user_id == user.id, GroupBuy.status == "funded")
+        .filter(
+            GroupBuyCommit.user_id == user.id,
+            GroupBuy.status == "funded",
+            GroupBuy.deadline >= utc_now(),
+        )
         .with_for_update(of=GroupBuy)
         .all()
     )
@@ -138,3 +154,5 @@ def withdraw_user_commits(db: Session, user: User) -> None:
         )
         if remaining < gb.min_participants:
             gb.status = "open"  # type: ignore[assignment]
+            if gb.producer_id != user.producer_id:  # her own business goes too
+                notify_below_goal(db, gb, background_tasks, user.id)
