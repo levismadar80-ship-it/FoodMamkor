@@ -17,6 +17,7 @@ import { Warning, X, Sparkle } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
+import AiNotice from "@/components/AiNotice";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import CardSaveButton from "./CardSaveButton";
@@ -106,6 +107,7 @@ function AssistForm({ t, assist }) {
         max={ASSIST_MAX.special}
         optional={t("optional")}
       />
+      <AiNotice kind="ai_suggest" testId="description-assist-notice" />
 
       <Button variant="primary" size="sm"
         type="button"

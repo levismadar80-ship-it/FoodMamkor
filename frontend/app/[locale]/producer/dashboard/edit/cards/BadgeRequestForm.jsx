@@ -20,6 +20,7 @@ import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useBadgeCodeLabel } from "@/lib/use-badge-code-label";
 import { detailToMessage } from "@/lib/errors";
+import AiNotice from "@/components/AiNotice";
 import useImageUpload from "@/lib/image-upload";
 import Button, { buttonLook } from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -217,6 +218,7 @@ export default function BadgeRequestForm({ idPrefix, codes, text, needsPhoto = f
         ))}
       </Select>
       <PhotoField form={form} t={t} idPrefix={idPrefix} required={needsPhoto} />
+      <AiNotice kind="certificate" testId={`${idPrefix}-notice`} />
       {text.photoHint && form.badgeCode && !form.certUrl && !form.error && (
         <p className="text-xs text-fg-muted" data-testid={`${idPrefix}-photo-hint`}>{text.photoHint}</p>
       )}

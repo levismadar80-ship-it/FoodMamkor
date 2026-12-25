@@ -26,6 +26,7 @@ import { Camera, NotePencil } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
 import { detailToMessage } from "@/lib/errors";
+import AiNotice from "@/components/AiNotice";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -190,6 +191,8 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
           disabled={photoReading}
           data-testid="pricing-ai-text"
         />
+        {/* Above the photo button: a picked photo is sent at once. */}
+        <AiNotice kind="pricing_fill" testId="pricing-ai-notice" />
         <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true"
           data-testid="pricing-ai-photo-input" onChange={(e) => onPhoto(e.target.files?.[0])} />
         <Button type="button" variant="secondary" size="sm" loading={photoReading} loadingText={t("ai_fill.photo_reading")} disabled={photoReading || reading}

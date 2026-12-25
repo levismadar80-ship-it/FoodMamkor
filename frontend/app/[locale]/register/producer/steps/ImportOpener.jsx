@@ -41,6 +41,7 @@ import {
   ScanForSignupRegisterProducerImportScanPostResponse as ScanOut,
   ReadForSignupRegisterProducerImportReadPostResponse as ReadOut,
 } from "@/lib/generated/api.zod";
+import AiNotice from "@/components/AiNotice";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
@@ -258,6 +259,8 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
       {t("owner_confirm")}
     </Checkbox>
   );
+  // Not on the link screen: the site scan reads the page itself (services/site_scan.py), no model.
+  const aiNotice = <AiNotice kind="ai_fill_file" testId="import-ai-notice" />;
   const message = error && <InlineMessage size="sm" data-testid="import-error">{error}</InlineMessage>;
 
   if (screen === "link") {
@@ -286,6 +289,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         <PageTitle kind="page" className="text-center">{t("menu_title")}</PageTitle>
         <p className="text-fg-muted text-center">{t("menu_body")}</p>
         {ownerBox}
+        {aiNotice}
         {message}
         <input ref={fileRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
           aria-hidden="true" data-testid="import-file" onChange={(e) => readMenu(e.target.files)} />
@@ -307,6 +311,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         <PageTitle kind="page" className="text-center">{t("wolt_title")}</PageTitle>
         <p className="text-fg-muted text-center">{ts("wolt_how")}</p>
         {ownerBox}
+        {aiNotice}
         {message}
         <input ref={fileRef} type="file" accept={ACCEPT_SCREENSHOTS} multiple className="sr-only" tabIndex={-1}
           aria-hidden="true" data-testid="import-wolt-file" onChange={(e) => readWolt(e.target.files)} />

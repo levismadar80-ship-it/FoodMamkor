@@ -34,6 +34,7 @@ import api from "@/lib/api";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
 import { detailToMessage } from "@/lib/errors";
 import { shrinkMenuImage } from "@/lib/menu-image";
+import AiNotice from "@/components/AiNotice";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import MenuReview from "@/components/MenuReview";
@@ -259,6 +260,8 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
   const strip = productCount <= STRIP_UNTIL;
   const entry = (
     <>
+      {/* Above the buttons: a picked file is sent at once. */}
+      <AiNotice kind="ai_fill_file" testId="menu-import-notice" className="basis-full" />
       <Button type="button" variant="outlined" size="sm" loading={phase === "reading"} loadingText={t("reading")}
         leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
         onClick={() => inputRef.current?.click()} disabled={phase === "reading"}>

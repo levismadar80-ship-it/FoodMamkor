@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { Button } from "@/components/ui/Button";
+import Button from "@/components/ui/Button";
 import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import ReportInfoModal from "@/components/ReportInfoModal";
