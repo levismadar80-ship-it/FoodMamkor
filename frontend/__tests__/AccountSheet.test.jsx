@@ -52,6 +52,15 @@ describe("AccountSheet", () => {
     }
   });
 
+  // MEH-4821: a dir="rtl" of its own mirrored the whole sheet on /en.
+  it("takes its direction from the page, and points the business arrow outward there", () => {
+    render(<div dir="ltr" data-testid="page"><AccountSheet {...baseProps()} /></div>);
+    const sheet = screen.getByRole("dialog");
+    expect(sheet.closest("[dir]")).toBe(screen.getByTestId("page"));
+    const arrow = sheet.querySelector('a[href^="/register"] svg:last-of-type');
+    expect(arrow).toHaveClass("ltr:-scale-x-100");
+  });
+
   it("guest state: shows the login row and hides logout", () => {
     render(<AccountSheet {...baseProps()} user={null} />);
     expect(

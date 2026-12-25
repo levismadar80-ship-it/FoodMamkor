@@ -118,6 +118,12 @@ describe("OrderSheet", () => {
     forgetOrderDrafts();
   });
 
+  // MEH-4821: beside a long business name the 44px close shrank to 30px.
+  it("the close button keeps its width beside a long title", async () => {
+    renderSheet();
+    expect(await screen.findByTestId("order-sheet-x")).toHaveClass("w-11", "shrink-0");
+  });
+
   it("shows the server's total and the disclosure lines before sending", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     renderSheet();
