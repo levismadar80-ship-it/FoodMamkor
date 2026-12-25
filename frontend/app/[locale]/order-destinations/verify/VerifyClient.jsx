@@ -26,7 +26,7 @@ export default function VerifyClient({ token }) {
             {t("body")}{" "}
             {t.rich("privacy", {
               link: (chunks) => (
-                <Link href="/privacy" className="underline">
+                <Link href="/privacy" className="whitespace-nowrap underline">
                   {chunks}
                 </Link>
               ),
