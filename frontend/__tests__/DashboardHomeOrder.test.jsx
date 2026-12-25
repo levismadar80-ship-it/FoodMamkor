@@ -100,6 +100,14 @@ afterEach(() => {
 describe("a live business: the order (MEH-4467)", () => {
   const TOP = ["owner-attention", "dashboard-search", "overview-kpi-strip", "whats-new-card", "availability-card", "customer-questions-card", "dashboard-more-list"];
 
+  it("a counter in the thousands is written with its separator, 12,345", async () => {
+    const small = NUMBERS.profile_views;
+    NUMBERS.profile_views = { total: 12345, last_7d: 12345 };
+    await show();
+    NUMBERS.profile_views = small;
+    expect(screen.getByTestId("overview-kpi-strip")).toHaveTextContent("12,345");
+  });
+
   it("no task: the numbers first, then the search", async () => {
     await show();
     expect(order(...TOP)).toEqual(["overview-kpi-strip", "dashboard-search", "whats-new-card", "availability-card", "customer-questions-card", "dashboard-more-list"]);

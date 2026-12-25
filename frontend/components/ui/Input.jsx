@@ -9,6 +9,8 @@ import { useScopedAutoComplete } from "./autofill-scope";
 /** @type {Record<string, import("react").InputHTMLAttributes<HTMLInputElement>>} */
 const TYPE_DEFAULTS = {
   email: { spellCheck: false, autoCapitalize: "none" },
+  // MEH-4467: an address in a Hebrew field drew as «…//:https».
+  url: { dir: "ltr" },
 };
 
 /**
@@ -174,7 +176,7 @@ const Input = forwardRef(function Input({
         // no-success class string must stay byte-identical (D1 snapshot lock).
         // Clearing pad follows the input's own dir (see header: MEH-992 parity).
         startAdornment
-          ? rest.dir === "ltr"
+          ? (rest.dir ?? typeDefaults.dir) === "ltr"
             ? "w-full min-h-touch rounded-sm border bg-surface-card ps-3 pe-10 text-text [html[dir=ltr]_&]:ps-10 [html[dir=ltr]_&]:pe-3"
             : "w-full min-h-touch rounded-sm border bg-surface-card ps-10 pe-3 text-text"
           : "w-full min-h-touch rounded-sm border bg-surface-card px-3 text-text",
