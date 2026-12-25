@@ -185,10 +185,8 @@ describe("MEH-1628 · favorites list alerts hint", () => {
     api.get.mockImplementation(() =>
       Promise.resolve({ data: [favoriteRow(FAV, "p1", { name: "טסט" })] }),
     );
-    const { container } = render(<FavoritesClient />);
-    await waitFor(() => expect(container.querySelector('[data-icon="Bell"]')?.closest("p")).toBeTruthy());
-
-    const hint = container.querySelector('[data-icon="Bell"]')?.closest("p");
+    render(<FavoritesClient />);
+    const hint = await screen.findByText((_, el) => el?.tagName === "P" && el.innerHTML.includes('data-icon="Bell"'));
     // Two bells was the bug shape the sibling-glyph deletion closes: one from
     // the old standalone <Bell>, one from the interpolated tag.
     expect(hint.querySelectorAll('[data-icon="Bell"]')).toHaveLength(1);

@@ -21,13 +21,13 @@ const CHIPS = [
   { key: "meat", label: "Meat & fish" },
 ];
 
-function renderRow() {
-  const { container } = render(
+function mountRow() {
+  render(
     <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Jerusalem">
       <ChipScrollRow variant="category" activeKey="all" chips={CHIPS} onChipClick={() => {}} />
     </NextIntlClientProvider>,
   );
-  const row = container.querySelector("div.overflow-x-auto");
+  const row = screen.getByRole("toolbar");
   row.scrollBy = vi.fn();
   return row;
 }
@@ -57,26 +57,28 @@ describe.each([
   });
 
   it("sets no direction of its own", () => {
-    expect(renderRow().closest("[dir]")).toBe(document.documentElement);
+    mountRow();
+    // The whole tree of the row: nothing in it, or around it, says a direction.
+    expect(document.body.innerHTML).not.toMatch(/\bdir=|direction:/);
   });
 
   it("the wheel moves toward the row's end", () => {
-    const row = renderRow();
+    const row = mountRow();
     setScroll(row, dir === "ltr" ? 100 : -100);
     fireEvent.wheel(row, { deltaY: 50, deltaMode: 0 });
     expect(row.scrollBy).toHaveBeenCalledWith({ left: wheelLeft });
   });
 
   it("the arrow key moves focus to the chip on that side", () => {
-    renderRow();
+    mountRow();
     const [first, second] = screen.getAllByRole("button").filter((b) => b.hasAttribute("data-roving-chip"));
     first.focus();
     fireEvent.keyDown(first, { key: nextKey });
-    expect(document.activeElement).toBe(second);
+    expect(second).toHaveFocus();
   });
 
   it("at its start, the row fades only on the side that hides chips", () => {
-    const row = renderRow();
+    const row = mountRow();
     setScroll(row, 0);
     expect(fade(row, endStop)).toBe("48px");
     expect(fade(row, endStop === "end" ? "start" : "end")).toBe("0px");
@@ -103,8 +105,9 @@ describe("the calendar on /en", () => {
         <DateCalendar selected={month} onSelect={() => {}} />
       </NextIntlClientProvider>,
     );
-    expect(container.querySelector("[dir]").getAttribute("dir")).toBe(dir);
-    expect(container.textContent).toContain(name);
+    expect(container.innerHTML).toContain(`dir="${dir}"`);
+    expect(container.innerHTML).not.toContain(`dir="${dir === "ltr" ? "rtl" : "ltr"}"`);
+    expect(container).toHaveTextContent(name);
   });
 });
 
