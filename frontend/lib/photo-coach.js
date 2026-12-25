@@ -251,6 +251,7 @@ function sharpen({ data, width, height }) {
  */
 export function enhancePhoto(full, report, scale) {
   // Named one by one: ImageData keeps width / height on its prototype, so a spread drops them.
+  /** @type {Pixels} */
   let out = { data: new Uint8ClampedArray(full.data), width: full.width, height: full.height };
   if (report.bars) {
     // One working px inwards, so no sliver of the bar is left at the edge.
