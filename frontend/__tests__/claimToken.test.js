@@ -309,6 +309,10 @@ describe("short preview and claim links", () => {
     expect(redactClaimPath(input)).toBe(expected);
   });
 
+  it("redacts the request the sign-up link makes (MEH-4467)", () => {
+    expect(redactClaimPath("GET /register/producer/prefill/a-b_c failed")).toBe("GET /register/producer/prefill/[token] failed");
+  });
+
   it.each([
     "webpack://_N_E/./app/[locale]/v/[token]/page.js",
     "webpack://_N_E/./app/[locale]/c/[token]/page.js",
