@@ -56,6 +56,7 @@ describe("«סידור התמונות»", () => {
     renderCard([A, B, C]);
     click(R.open_cta);
     expect(order()).toEqual([A, B, C]);
+    expect(screen.getByRole("list", { name: R.list_aria })).toHaveFocus();
     expect(screen.queryByTestId("images-dropzone")).toBeNull();
     expect(screen.queryByRole("button", { name: I.save_cta })).toBeNull();
     const [first, second] = screen.getAllByTestId("gallery-order-row");
@@ -75,7 +76,7 @@ describe("«סידור התמונות»", () => {
     expect(order()).toEqual([C, A, B]);
     // «up» is off on the first row, so focus goes to that photo's «down».
     expect(screen.getByRole("button", { name: at(R.move_down_aria, 1) })).toHaveFocus();
-    expect(screen.getByText("התמונה עברה למקום 1 מתוך 3")).toBeInTheDocument();
+    expect(screen.getByText("תמונה 2 עברה למקום 1 מתוך 3")).toBeInTheDocument();
     expect(reportDirty).toHaveBeenLastCalledWith("images", true);
     expect(api.put).not.toHaveBeenCalled();
 
@@ -115,6 +116,34 @@ describe("«סידור התמונות»", () => {
     expect(api.put).not.toHaveBeenCalled();
     click(I.save_cta);
     await waitFor(() => expect(api.put.mock.calls[0][1].images).toEqual([B, A, C]));
+    await waitFor(() =>
+      expect(trackEvent).toHaveBeenCalledWith("main_photo_changed", { how: "save", from_index: 1, photo_count: 3 }),
+    );
+  });
+
+  it("«ביטול» puts back the order it opened with, an unsaved removal included", async () => {
+    renderCard([A, B, C, "https://cdn/d.jpg"]);
+    click(`${I.remove_aria} 1`);
+    click(R.open_cta);
+    click(at(R.move_down_aria, 1));
+    expect(order()).toEqual([C, B, "https://cdn/d.jpg"]);
+    click(I.cover.undo);
+    expect(screen.queryByTestId("gallery-order")).toBeNull();
+    expect(api.put).not.toHaveBeenCalled();
+    click(R.open_cta);
+    expect(order()).toEqual([B, C, "https://cdn/d.jpg"]);
+  });
+
+  it("a failed save can be left with «ביטול»", async () => {
+    api.put.mockRejectedValueOnce(new Error("offline"));
+    renderCard([A, B, C]);
+    click(R.open_cta);
+    click(at(R.move_down_aria, 1));
+    click(R.done_cta);
+    await screen.findByText(I.save_error);
+    click(I.cover.undo);
+    expect(screen.getByRole("button", { name: I.save_cta })).toBeDisabled();
+    expect(screen.queryByText(I.save_error)).toBeNull();
   });
 
   it("stays open with the new order when the save fails, and saves on a second try", async () => {

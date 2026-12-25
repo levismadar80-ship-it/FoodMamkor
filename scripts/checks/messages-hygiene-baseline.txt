@@ -288,6 +288,7 @@ duplicate	2	סויה
 duplicate	2	סוכות
 duplicate	2	סיבה אחרת
 duplicate	2	סיבת הדחייה
+duplicate	2	סיום
 duplicate	2	סיפור
 duplicate	2	סיפור קצר על העסק
 duplicate	2	סכום ההזמנות: {total} ₪

@@ -69,12 +69,12 @@ const REORDER_FROM = 3;
 
 /**
  * MEH-4827: how often the main photo changes, and by which way. No business id.
- * @typedef {{ how: "suggestion" | "tap" | "reorder" | "undo", before: string[] }} PhotoMove
+ * @typedef {{ how: "suggestion" | "tap" | "reorder" | "undo" | "save", before: string[] }} PhotoMove
  * @param {PhotoMove | null} move null when the save was not about the order
  * @param {string[]} after
  */
 function reportMainPhoto(move, after) {
-  if (!move || move.before[0] === after[0]) return;
+  if (!move?.before.length || move.before[0] === after[0]) return;
   const { how, before } = move;
   trackEvent("main_photo_changed", { how, from_index: before.indexOf(after[0]), photo_count: after.length });
 }
@@ -90,21 +90,28 @@ const samePhotos = (one, two) => [...one].sort().join("\n") === [...two].sort().
  * `images`, so leaving the page warns like any unsaved change. «סיום» saves
  * only a new order of the photos that are stored; with an unsaved removal in
  * the list it just closes, and «שמירת תמונות» stays the one place that
- * deletes a photo.
+ * deletes a photo. «ביטול» puts back the order the list opened with.
  *
- * @param {{ stored: string[], images: string[], dirty: boolean, saveImages: (list: string[], move: PhotoMove) => Promise<boolean> }} card
+ * @param {{ stored: string[], images: string[], dirty: boolean, setImages: (list: string[]) => void, saveImages: (list: string[], move: PhotoMove) => Promise<boolean> }} card
  */
-function useGalleryOrder({ stored, images, dirty, saveImages }) {
-  const [open, setOpen] = useState(false);
+function useGalleryOrder({ stored, images, dirty, setImages, saveImages }) {
+  const [opened, setOpened] = useState(/** @type {string[] | null} */ (null));
   const entryRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const close = () => {
+    setOpened(null);
+    requestAnimationFrame(() => entryRef.current?.focus());
+  };
   const finish = async () => {
     if (dirty && samePhotos(stored, images)) {
       if (!(await saveImages(images, { how: "reorder", before: stored }))) return;
     }
-    setOpen(false);
-    requestAnimationFrame(() => entryRef.current?.focus());
+    close();
   };
-  return { open, start: () => setOpen(true), finish, entryRef };
+  const cancel = () => {
+    setImages(opened ?? images);
+    close();
+  };
+  return { ordering: opened !== null, start: () => setOpened(images), finish, cancel, entryRef };
 }
 
 /** @param {{ count: number, buttonRef: import("react").Ref<HTMLButtonElement>, disabled: boolean, onOpen: () => void }} props */
@@ -141,6 +148,16 @@ function SaveStatus({ saved = false, error }) {
   return saved ? (
     <InlineMessage tone="success" size="xs" className="mt-3" data-testid="images-saved">
       {t("saved")}
+    </InlineMessage>
+  ) : null;
+}
+
+/** @param {{ show: boolean }} props */
+function LastPhotoNote({ show }) {
+  const t = useTranslations("dashboard.producer.images");
+  return show ? (
+    <InlineMessage size="xs" className="mt-2 leading-snug" data-testid="images-last-photo-note">
+      {t("last_photo")}
     </InlineMessage>
   ) : null;
 }
@@ -346,7 +363,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   };
   const handleSave = () => {
     dismissToast(MOVED_TOAST);
-    return saveImages(images);
+    return saveImages(images, { how: "save", before: seed });
   };
 
   // MEH-4818: the first photo is the card photo and opens the gallery. On a
@@ -382,17 +399,22 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
     });
   };
 
-  const { open: ordering, start, finish, entryRef } = useGalleryOrder({ stored: seed, images, dirty, saveImages });
+  const { ordering, start, finish, cancel, entryRef } = useGalleryOrder({ stored: seed, images, dirty, setImages, saveImages });
   const openOrder = () => {
     dismissToast(MOVED_TOAST);
     setSaved(false);
+    setErrorMsg(null);
     start();
+  };
+  const cancelOrder = () => {
+    setErrorMsg(null);
+    cancel();
   };
 
   if (ordering) {
     return (
       <div>
-        <GalleryOrder images={images} onChange={setImages} onDone={finish} busy={busy} />
+        <GalleryOrder images={images} onChange={setImages} onDone={finish} onCancel={cancelOrder} busy={busy} />
         <SaveStatus error={errorMsg} />
       </div>
     );
@@ -528,11 +550,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
 
           No positional classes: it sits in flow, so it mirrors with the
           document and needs no logical property (rtl.md). */}
-      {lastPhotoBlocked && (
-        <InlineMessage size="xs" className="mt-2 leading-snug" data-testid="images-last-photo-note">
-          {t("last_photo")}
-        </InlineMessage>
-      )}
+      <LastPhotoNote show={lastPhotoBlocked} />
 
       {/* MEH-4818: under the grid, so its late arrival never moves a thumbnail
           under a finger. Quiet while a save or an upload runs, and on a card

@@ -8330,7 +8330,7 @@
           "drag_aria": "גרירת תמונה {number}",
           "move_up_aria": "הזזת תמונה {number} למעלה",
           "move_down_aria": "הזזת תמונה {number} למטה",
-          "moved_live": "התמונה עברה למקום {position} מתוך {total}"
+          "moved_live": "תמונה {number} עברה למקום {position} מתוך {total}"
         }
       },
       "logo": {

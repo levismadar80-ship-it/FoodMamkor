@@ -8336,7 +8336,7 @@
           "drag_aria": "Drag photo {number}",
           "move_up_aria": "Move photo {number} up",
           "move_down_aria": "Move photo {number} down",
-          "moved_live": "Photo moved to place {position} of {total}"
+          "moved_live": "Photo {number} moved to place {position} of {total}"
         }
       },
       "logo": {

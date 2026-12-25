@@ -45,15 +45,19 @@ const urlOf = (key) => key.slice(key.indexOf("|") + 1);
  *   images: string[],
  *   onChange: (next: string[]) => void,
  *   onDone: () => void,
+ *   onCancel: () => void,
  *   busy?: boolean,
  * }} props
  */
-export default function GalleryOrder({ images, onChange, onDone, busy = false }) {
+export default function GalleryOrder({ images, onChange, onDone, onCancel, busy = false }) {
   const t = useTranslations("dashboard.producer.images");
   const list = useRef(/** @type {HTMLElement | null} */ (null));
   const moved = useRef(/** @type {{ to: number, step: number } | null} */ (null));
   const [announced, setAnnounced] = useState("");
   const keys = withKeys(images);
+
+  // The link that opened the list is gone, so focus goes to the list.
+  useEffect(() => list.current?.focus(), []);
 
   // Focus follows the photo she moved; at an edge, to its other arrow.
   useEffect(() => {
@@ -72,7 +76,7 @@ export default function GalleryOrder({ images, onChange, onDone, busy = false })
     const next = [...images];
     next.splice(to, 0, ...next.splice(from, 1));
     moved.current = { to, step };
-    setAnnounced(t("reorder.moved_live", { position: to + 1, total: images.length }));
+    setAnnounced(t("reorder.moved_live", { number: from + 1, position: to + 1, total: images.length }));
     onChange(next);
   };
 
@@ -83,25 +87,31 @@ export default function GalleryOrder({ images, onChange, onDone, busy = false })
         axis="y"
         values={keys}
         onReorder={(next) => onChange(next.map(urlOf))}
+        tabIndex={-1}
         aria-label={t("reorder.list_aria")}
-        className="max-w-md divide-y divide-border border-y border-border"
+        className="focus:outline-none max-w-md divide-y divide-border border-y border-border"
       >
         {keys.map((key, index) => (
-          <PhotoRow key={key} id={key} index={index} last={keys.length - 1} onMove={move} busy={busy} />
+          <GalleryOrderRow key={key} id={key} index={index} last={keys.length - 1} onMove={move} busy={busy} />
         ))}
       </Reorder.Group>
       <p role="status" className="sr-only">
         {announced}
       </p>
-      <Button size="sm" className="mt-4" disabled={busy} onClick={onDone}>
-        {busy ? t("saving") : t("reorder.done_cta")}
-      </Button>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button size="sm" disabled={busy} onClick={onDone}>
+          {busy ? t("saving") : t("reorder.done_cta")}
+        </Button>
+        <Button size="sm" variant="ghost" disabled={busy} onClick={onCancel}>
+          {t("cover.undo")}
+        </Button>
+      </div>
     </div>
   );
 }
 
 /** @param {{ id: string, index: number, last: number, onMove: (from: number, step: number) => void, busy: boolean }} props */
-function PhotoRow({ id, index, last, onMove, busy }) {
+function GalleryOrderRow({ id, index, last, onMove, busy }) {
   const t = useTranslations("dashboard.producer.images");
   const controls = useDragControls();
   const number = index + 1;
@@ -116,6 +126,7 @@ function PhotoRow({ id, index, last, onMove, busy }) {
       <IconButton
         label={t("reorder.drag_aria", { number })}
         disabled={busy}
+        tabIndex={-1} // a pointer's handle; keys use the arrows
         onPointerDown={(e) => controls.start(e)}
         className={`${ICON_BTN} shrink-0 cursor-grab touch-none`}
       >
