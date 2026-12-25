@@ -115,6 +115,7 @@ duplicate	2	הערות לעריכה
 duplicate	2	העתיקו קישור
 duplicate	2	העתקת הקישור
 duplicate	2	העתקת קישור
+duplicate	2	הפיכה לתמונה ראשית
 duplicate	2	הפעולה נכשלה. נסו שוב.
 duplicate	2	הפעלה
 duplicate	2	הפרופיל בגוגל
@@ -180,6 +181,7 @@ duplicate	2	כדי לשמור בתי עסק שאתם אוהבים, היכנסו 
 duplicate	2	כדי לשריין סל צריך להיכנס לחשבון.
 duplicate	2	ככה גוגל מסביר את זה
 duplicate	2	כמה זה עולה?
+duplicate	2	כמה מוצרים יחד, כמו שהלקוחות מקבלים
 duplicate	2	כשרות
 duplicate	2	כתובת
 duplicate	2	לא הגיע
@@ -237,6 +239,7 @@ duplicate	2	מוכנה לאיסוף
 duplicate	2	מומלץ
 duplicate	2	מועד אחרון: {date}
 duplicate	2	מוצהר: בית העסק הצהיר שהוא מגדל את התוצרת בעצמו.
+duplicate	2	מוצר אחד מקרוב, עם התווית אם יש
 duplicate	2	מוצר חדש
 duplicate	2	מוצר ראשון בקטלוג
 duplicate	2	מוצרים מוכנים
@@ -374,12 +377,11 @@ duplicate	2	תיאור מלא
 duplicate	2	תיעוד ההסכמה
 duplicate	2	תמונה הבאה
 duplicate	2	תמונה קודמת
-duplicate	2	תמונה ראשית
 duplicate	2	תסריט שיחה
 duplicate	2	תעודת כשרות
 duplicate	2	✓ תקין
 duplicate	21	בשמירה…
-duplicate	26	ביטול
+duplicate	27	ביטול
 duplicate	3	{count, plural, one {ביקורת אחת} two {שתי ביקורות} other {{count} ביקורות}}
 duplicate	3	{count, plural, one {בית עסק אחד} two {שני בתי עסק} other {# בתי עסק}}
 duplicate	3	אדמין
@@ -475,6 +477,7 @@ duplicate	3	תג מאומת
 duplicate	3	תוכן
 duplicate	3	תיאור קצר
 duplicate	3	תמונה
+duplicate	3	תמונה ראשית
 duplicate	4	7 הימים האחרונים
 duplicate	4	אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.
 duplicate	4	איך זה עובד

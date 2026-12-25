@@ -27,7 +27,7 @@ const LOAD_TIMEOUT_MS = 15000;
 const scoreCache = new Map();
 
 /** @param {string} src @returns {Promise<HTMLImageElement>} */
-function loadImage(src) {
+function loadGalleryPhoto(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     // R2 and Cloudinary send `access-control-allow-origin: *`; without this
@@ -71,7 +71,7 @@ async function scoreUrl(url) {
   if (scoreCache.has(url)) return scoreCache.get(url) ?? null;
   let result = null;
   try {
-    const img = await loadImage(optimizeCloudinary(url, { width: SOURCE_WIDTH }));
+    const img = await loadGalleryPhoto(optimizeCloudinary(url, { width: SOURCE_WIDTH }));
     const work = readWork(img);
     result = rankOne(work, { width: img.naturalWidth, height: img.naturalHeight });
   } catch {

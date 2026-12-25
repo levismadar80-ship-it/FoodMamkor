@@ -136,5 +136,6 @@ frontend/lib/category-registry.js:hex:#c04040
 frontend/lib/map-chips.js:hex:#3b72ad
 frontend/lib/map-chips.js:hex:#c04040
 frontend/lib/marker-glyph.js:hex:#ffffff
+frontend/lib/photo-rank-browser.js:hex:#fff
 frontend/lib/prepare-upload.js:hex:#fff
 frontend/lib/qr.js:hex:#ffffff

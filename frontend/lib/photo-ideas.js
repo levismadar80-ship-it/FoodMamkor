@@ -19,7 +19,7 @@ export const PHOTO_IDEAS_UNTIL = 5;
 const GROUP_OF = new Map([
   ["veg", "fresh"],
   ["fruit", "fresh"],
-  ["eggs", "fresh"],
+  ["eggs", "eggs"],
   ["bread", "baked"],
   ["cakes-desserts", "baked"],
   ["prepared", "kitchen"],
