@@ -132,9 +132,9 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/$/,
     side: "phone",
-    key: /^link \/cart$/,
-    reason: "On home the phone's header row is hidden and the cart closes the search row (HomeHero.jsx, Sapir 22/12); on desktop it is in the header (site chrome, out of this spec).",
-    card: "MEH-3080",
+    key: /^link \/$/,
+    reason: "The logo joins the search row on the phone once the photo scrolls away (HomeHero.jsx); on desktop it is in the header (site chrome, out of this spec).",
+    card: "MEH-4821",
   },
   {
     page: /^\/(producers|map)$/,
