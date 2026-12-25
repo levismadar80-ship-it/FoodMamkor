@@ -35,6 +35,7 @@ const NOT_A_FLAW = new Set(["crop", "flat"]);
 const GRID = 4;
 const FLAT_SHIFT = 3; // 32 levels a channel: a printed flat colour stays in one bin, a photographed one spreads
 const FLAT_TOP = 8;
+const MIN_INKED = 0.05;
 
 /** Share of the photo a centred crop to `ratio` keeps (1 = all of it). */
 export function cropKeep(width, height, ratio = CARD_RATIO) {
@@ -46,6 +47,9 @@ export function cropKeep(width, height, ratio = CARD_RATIO) {
 /**
  * Colourfulness (Hasler & Süsstrunk) and the share of pixels that sit in the
  * eight most common flat colours. `img` is the small working copy.
+ * The flat share leaves out the backdrop (the one most common colour): a jar
+ * shot on white or on black is a photo, while a logo or an ad is flat in its
+ * own colours too (MEH-4818 review).
  */
 export function coverSignals(img) {
   const { data: d, width: w, height: h } = img;
@@ -62,8 +66,10 @@ export function coverSignals(img) {
   const sdrg = Math.sqrt(Math.max(0, srg2 / n - mrg * mrg));
   const sdyb = Math.sqrt(Math.max(0, syb2 / n - myb * myb));
   const colorful = Math.hypot(sdrg, sdyb) + 0.3 * Math.hypot(mrg, myb);
-  const top = [...bins.values()].sort((a, b) => b - a).slice(0, FLAT_TOP);
-  const flatShare = top.reduce((s, v) => s + v, 0) / n;
+  const [backdrop = 0, ...rest] = [...bins.values()].sort((a, b) => b - a);
+  const inked = n - backdrop;
+  // Almost all one colour: nothing left to call a graphic.
+  const flatShare = inked > n * MIN_INKED ? rest.slice(0, FLAT_TOP - 1).reduce((s, v) => s + v, 0) / inked : 0;
   return { colorful, flatShare, subjectSharp: subjectSharpness(d, w, h) };
 }
 
@@ -109,7 +115,7 @@ export function coverScore(a, s) {
     ["bright", tooLight ? 12 : clipped ? 10 : 0],
     ["flat", a.p98 - a.p02 < 0.5 ? 6 : 0],
     ["bars", a.barShare > 0.05 ? 30 : 0],
-    ["graphic", s.flatShare > 0.6 ? 30 : s.flatShare > 0.45 ? 12 : 0],
+    ["graphic", s.flatShare > 0.6 ? 30 : s.flatShare > 0.55 ? 12 : 0],
     ["grey", under(s.colorful, [[15, 12], [25, 5]])],
     ["crop", under(cropKeep(a.width, a.height), [[0.6, 15], [0.8, 5]])],
   ];

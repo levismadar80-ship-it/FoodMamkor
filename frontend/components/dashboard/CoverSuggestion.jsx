@@ -11,10 +11,13 @@
  * Related:  app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx;
  *           lib/photo-rank-browser.js.
  * History:  MEH-4818 (creation, 25/12/2026; placement and copy decided by a
- *           Fable reviewer on Sapir's word «מאשרת מה שתחליט»).
+ *           Fable reviewer on Sapir's word «מאשרת מה שתחליט»). Review: ranks
+ *           only once the box's place is on screen (the edit page keeps closed
+ *           cards mounted), stops when the gallery changes, and sits under the
+ *           grid so its late arrival never moves a thumbnail under a finger.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { rankGallery } from "@/lib/photo-rank-browser";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -45,29 +48,44 @@ function rememberDismissed(pair) {
  * @param {{
  *   images: string[],
  *   onMove: (index: number) => void,
- *   rank?: (urls: string[]) => Promise<{ suggest: number, flaw: string } | null>,
+ *   paused?: boolean,
+ *   rank?: (urls: string[], signal?: AbortSignal) => Promise<{ suggest: number, flaw: string } | null>,
  * }} props
  */
-export default function CoverSuggestion({ images, onMove, rank = rankGallery }) {
+export default function CoverSuggestion({ images, onMove, paused = false, rank = rankGallery }) {
   const t = useTranslations("dashboard.producer.images.cover");
+  const tPhoto = useTranslations("dashboard.producer.images.coach");
+  const spot = useRef(/** @type {HTMLDivElement | null} */ (null));
+  // A browser with no IntersectionObserver ranks at once, as before.
+  const [seen, setSeen] = useState(() => typeof window !== "undefined" && !("IntersectionObserver" in window));
+
+  useEffect(() => {
+    const el = spot.current;
+    if (seen || !el) return undefined;
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      setSeen(true);
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [seen]);
   const key = images.join("\n");
   const [result, setResult] = useState(/** @type {{ key: string, suggest: number, flaw: string } | null} */ (null));
   const [closed, setClosed] = useState(/** @type {string | null} */ (null));
   const dismissedRaw = useStoredValue(readDismissed, "[]");
 
   useEffect(() => {
-    if (images.length < 2) return undefined;
-    let live = true;
-    rank(images).then(
-      (found) => live && found && setResult({ key, ...found }),
+    if (!seen || images.length < 2) return undefined;
+    const stop = new AbortController();
+    rank(images, stop.signal).then(
+      (found) => !stop.signal.aborted && found && setResult({ key, ...found }),
       () => {},
     );
-    return () => {
-      live = false;
-    };
+    return () => stop.abort();
     // `key` stands for `images`: a new array with the same photos is not a new gallery.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, rank]);
+  }, [seen, key, rank]);
 
   const pair = result && result.key === key ? `${images[0]}>${images[result.suggest]}` : null;
   const dismiss = useCallback(() => {
@@ -76,11 +94,13 @@ export default function CoverSuggestion({ images, onMove, rank = rankGallery }) 
     rememberDismissed(pair);
   }, [pair]);
 
-  if (!pair || !result || pair === closed || !FLAWS.has(result.flaw)) return null;
-  if (dismissedRaw.includes(JSON.stringify(pair))) return null;
+  const hide =
+    paused || !pair || !result || pair === closed || !FLAWS.has(result.flaw) || dismissedRaw.includes(JSON.stringify(pair));
+  if (hide || !result) return <div ref={spot} aria-hidden="true" />;
 
   return (
     <section
+      ref={spot}
       data-testid="cover-suggestion"
       aria-labelledby="cover-suggestion-title"
       className="mt-4 flex gap-3 rounded-md border border-border bg-surface p-3"
@@ -88,13 +108,13 @@ export default function CoverSuggestion({ images, onMove, rank = rankGallery }) 
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={optimizeCloudinary(images[result.suggest], { aspectRatio: IMAGE_RATIOS.card, width: 320 })}
-        alt=""
+        alt={tPhoto("photo_n", { number: result.suggest + 1 })}
         className="h-20 w-[6.5rem] shrink-0 rounded-sm border border-border object-cover"
       />
       <div className="min-w-0">
-        <h4 id="cover-suggestion-title" className="text-sm font-semibold text-fg">
+        <h3 id="cover-suggestion-title" className="text-sm font-semibold text-fg">
           {t("title")}
-        </h4>
+        </h3>
         <p className="mt-1 text-sm text-fg-muted">
           {t(`reason.${result.flaw}`)} {t("ending")}
         </p>
@@ -128,6 +148,7 @@ export function MainPhotoMark({ index, onMove, disabled = false }) {
       tapArea
       disabled={disabled}
       onClick={() => onMove(index)}
+      aria-label={`${t("make_main")} ${index + 1}`}
       className="mt-1 block text-start text-xs text-fg-muted underline underline-offset-2 hover:text-fg focus-ring"
     >
       {t("make_main")}

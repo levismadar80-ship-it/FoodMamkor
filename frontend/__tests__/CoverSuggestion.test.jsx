@@ -4,7 +4,7 @@
  * photo-rank.test.js; here `rank` is injected, so these cover the states:
  * 0 / 1 / many photos × shown / turned down, and the two buttons.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -22,8 +22,27 @@ function renderBox(images, rank, onMove = vi.fn()) {
   return { onMove, ...utils };
 }
 
+// jsdom has no IntersectionObserver. This one reports the box's place as on
+// screen when `visible` is true, the way the card looks once it is open.
+let visible = true;
+class FakeIO {
+  constructor(cb) {
+    this.cb = cb;
+  }
+  observe(el) {
+    if (visible) this.cb([{ isIntersecting: true, target: el, intersectionRatio: 1 }]);
+  }
+  unobserve() {}
+  disconnect() {}
+}
+
 beforeEach(() => {
   window.localStorage.clear();
+  visible = true;
+  window.IntersectionObserver = FakeIO;
+});
+afterEach(() => {
+  delete window.IntersectionObserver;
 });
 
 describe("CoverSuggestion", () => {
@@ -35,10 +54,29 @@ describe("CoverSuggestion", () => {
     expect(screen.queryByTestId("cover-suggestion")).toBeNull();
   });
 
+  it("downloads nothing while its place is off screen (a closed card)", async () => {
+    visible = false;
+    const rank = vi.fn().mockResolvedValue({ suggest: 2, flaw: "bars" });
+    renderBox(PHOTOS, rank);
+    await Promise.resolve();
+    expect(rank).not.toHaveBeenCalled();
+  });
+
+  it("stays quiet while the card is busy or has unsaved changes", async () => {
+    const rank = vi.fn().mockResolvedValue({ suggest: 2, flaw: "bars" });
+    render(
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <CoverSuggestion images={PHOTOS} rank={rank} onMove={vi.fn()} paused />
+      </NextIntlClientProvider>,
+    );
+    await waitFor(() => expect(rank).toHaveBeenCalled());
+    expect(screen.queryByTestId("cover-suggestion")).toBeNull();
+  });
+
   it("shows nothing when the ranking finds no better photo", async () => {
     const rank = vi.fn().mockResolvedValue(null);
     renderBox(PHOTOS, rank);
-    await waitFor(() => expect(rank).toHaveBeenCalledWith(PHOTOS));
+    await waitFor(() => expect(rank).toHaveBeenCalledWith(PHOTOS, expect.anything()));
     expect(screen.queryByTestId("cover-suggestion")).toBeNull();
   });
 
@@ -94,7 +132,7 @@ describe("MainPhotoMark", () => {
 
   it("moves any other photo to the front", () => {
     const onMove = renderMark(2);
-    fireEvent.click(screen.getByRole("button", { name: C.make_main }));
+    fireEvent.click(screen.getByRole("button", { name: `${C.make_main} 3` }));
     expect(onMove).toHaveBeenCalledWith(2);
   });
 });

@@ -39,9 +39,21 @@ describe("cropKeep", () => {
 });
 
 describe("coverSignals", () => {
-  it("reads one flat colour as a graphic with no colour", () => {
-    const s = coverSignals(img(64, 48, flat));
+  it("reads flat lettering on a flat ground as a graphic", () => {
+    // A logo: a cream ground with dark-green letters, two flat colours.
+    const logo = (x, y) => (y > 16 && y < 32 && x % 6 < 3 ? [46, 104, 83] : flat());
+    const s = coverSignals(img(64, 48, logo));
     expect(s.flatShare).toBe(1);
+  });
+  it("does not call a product shot on a plain backdrop a graphic", () => {
+    // MEH-4818 review: a jar on white is a photo; only the backdrop is flat.
+    const jar = (x, y) => (x > 16 && x < 48 && y > 8 && y < 40 ? photo(x, y) : [255, 255, 255]);
+    const s = coverSignals(img(64, 48, jar));
+    expect(s.flatShare).toBeLessThan(0.45);
+  });
+  it("reads one flat colour as having no colour and nothing drawn", () => {
+    const s = coverSignals(img(64, 48, flat));
+    expect(s.flatShare).toBe(0);
     expect(s.colorful).toBeLessThan(15);
   });
   it("reads a busy colourful photo as neither flat nor grey", () => {

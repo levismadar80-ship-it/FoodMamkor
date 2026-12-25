@@ -8273,7 +8273,7 @@
             "blurry": "Your main photo is not sharp.",
             "dark": "Your main photo is dark.",
             "bright": "Your main photo is too bright to show detail.",
-            "bars": "Your main photo has empty margins on its sides.",
+            "bars": "Your main photo has empty bands around its edges.",
             "graphic": "Your main photo is a logo or an ad, not a photo.",
             "grey": "The colours in your main photo look faded."
           },
