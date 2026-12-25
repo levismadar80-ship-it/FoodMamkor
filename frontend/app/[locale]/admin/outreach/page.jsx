@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useUserApi } from "@/lib/use-api";
+import { useAdminAction } from "@/lib/use-admin-action";
 import { useAdminList } from "@/lib/use-admin-list";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { showToast } from "@/lib/toast";
@@ -80,6 +81,7 @@ export default function AdminOutreachPage() {
   // complement of this one.
   const [sourceFilter, setSourceFilter] = useState(null);
   const [page, setPage] = useState(1);
+  const { run } = useAdminAction();
   const [addOpen, setAddOpen] = useState(false);
   const [scriptOpen, setScriptOpen] = useState(false);
   const [waLeadId, setWaLeadId] = useState(null);
@@ -118,14 +120,15 @@ export default function AdminOutreachPage() {
   // backend's own Hebrew `detail` (the 409 rules each have their own
   // sentence in admin_outreach.thank_suggester), so this adds no frontend copy
   // and cannot drift from what the server actually enforced.
-  const handleThankSuggester = async (id) => {
+  // MEH-4467: `run` drops a second press on the same lead while the first is out.
+  const handleThankSuggester = (id) => run(`thank:${id}`, async () => {
     try {
       await api.post(`/admin/outreach/${id}/thank-suggester`);
       load();
     } catch (err) {
       showToast.error(detailToMessage(err.response?.data?.detail) || t("outreach.toasts.generic_error"));
     }
-  };
+  });
 
   const handleStatusChange = async (id, status) => {
     await api
@@ -137,7 +140,7 @@ export default function AdminOutreachPage() {
       .catch(() => showToast.error(t("outreach.toasts.status_failed")));
   };
 
-  const handleMintToken = async (id) => {
+  const handleMintToken = (id) => run(`mint:${id}`, async () => {
     try {
       const r = await api.post(`/admin/outreach/${id}/prefill-token`);
       setLeads((prev) => prev.map((l) => (l.id === id ? r.data : l)));
@@ -151,9 +154,9 @@ export default function AdminOutreachPage() {
     } catch {
       showToast.error(t("outreach.toasts.prefill_failed"));
     }
-  };
+  });
 
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => run(`delete:${id}`, async () => {
     try {
       await api.delete(`/admin/outreach/${id}`);
       showToast.success(t("outreach.toasts.lead_deleted"));
@@ -161,7 +164,7 @@ export default function AdminOutreachPage() {
     } catch {
       showToast.error(t("outreach.toasts.delete_failed"));
     }
-  };
+  });
 
   const activeWaLead = useMemo(
     () => leads.find((l) => l.id === waLeadId) || null,

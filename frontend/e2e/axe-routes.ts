@@ -8,7 +8,9 @@
  *           of the rest found six real faults (MEH-4467, Sapir 23/12
  *           «שלא נפספס דברים»).
  * Does NOT: open anything (e2e/flows/12-axe-a11y.spec.ts scans the pages,
- *           94-every-page-big-text.spec.ts enlarges their text), or check that
+ *           94-every-page-big-text.spec.ts enlarges their text,
+ *           96-every-page-press-twice.spec.ts presses their buttons twice), or
+ *           check that
  *           a page is reachable from a menu (DashboardPlacementGuard).
  * Related:  __tests__/AxeRouteCoverage.test.js fails a PR that adds a page
  *           and names it here nowhere · docs/ACCESSIBILITY.md.

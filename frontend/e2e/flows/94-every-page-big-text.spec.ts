@@ -1,11 +1,12 @@
-import type { Request } from "@playwright/test";
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { SCANNED, type ScanEntry } from "../axe-routes";
 import {
   GUEST_PAGES,
   SIGNED_IN_ROLES,
+  expectLoaded,
   keepRefreshedSession,
   notProvisioned,
+  openReads,
   resolvePath,
   sessionOf,
 } from "./_every-page";
@@ -39,18 +40,6 @@ const MOST_BUSINESSES = 5;
 /** The heading of app/[locale]/error.js. */
 const CRASH_HEADING = he.errors.boundary.heading;
 
-/** The site's own reads that have not been answered yet. */
-function openReads(page: Page): () => string[] {
-  const waiting = new Set<Request>();
-  page.on("request", (r) => {
-    if (r.method() === "GET" && new URL(r.url()).pathname.startsWith("/api/")) waiting.add(r);
-  });
-  const answered = (r: Request) => void waiting.delete(r);
-  page.on("requestfinished", answered);
-  page.on("requestfailed", answered);
-  return () => [...waiting].map((r) => new URL(r.url()).pathname);
-}
-
 /**
  * The page that was asked for: a 200 with a heading is also what a redirect to
  * another page and the site's own crash screen give, and their controls fit.
@@ -64,20 +53,13 @@ async function expectAsked(page: Page, target: string): Promise<void> {
   await expect(page.getByRole("heading", { name: CRASH_HEADING }), `${target} did not crash`).toHaveCount(0);
 }
 
-/**
- * The loaded page: no read is out (a list with no loader of its own says «אין»
- * until its answer comes), no skeleton is drawn, and no «did not load» box.
- */
 async function open(page: Page, entry: ScanEntry): Promise<void> {
   const target = await resolvePath(page, entry);
   const reads = openReads(page);
   const res = await page.goto(target);
   expect(res?.status(), `${target} answers 200`).toBe(200);
   await expect(page.locator("h1, h2").filter({ visible: true }).first()).toBeVisible();
-  await expect(page.locator('[aria-busy="true"]:visible'), `${target} finishes loading`).toHaveCount(0);
-  await expect(page.locator(".skeleton-box:visible, [data-route-loader]:visible"), `${target} draws no skeleton`).toHaveCount(0);
-  await expect.poll(reads, { message: `${target}: every read is answered` }).toEqual([]);
-  await expect(page.locator('[data-testid$="load-error"]:visible'), `${target} loaded, it does not say it failed`).toHaveCount(0);
+  await expectLoaded(page, reads, target);
   await expectAsked(page, target);
 }
 
