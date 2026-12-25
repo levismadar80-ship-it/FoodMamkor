@@ -233,7 +233,9 @@ async function expectCleanScan(page: Page, entry: ScanEntry, label: string) {
   expect(res?.status(), `${target} answers 200`).toBe(200);
   // The page's own title, not any heading: the footer's h2 is there while
   // /oauth/authorize still shows its loader, and that scan found no h1 (24/12).
-  await expect(page.locator("h1").filter({ visible: true }).first(), `${target} shows its title (h1)`).toBeVisible({ timeout: 20_000 });
+  // By role, not by tag: a status page with one sentence and no title marks that
+  // sentence as the level 1 heading (StatusPage, /owner-invite with no link).
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true }).first(), `${target} shows its title (h1)`).toBeVisible({ timeout: 20_000 });
   // The title is up before the rows: scan the loaded page, not its skeleton.
   await expect(page.locator('[aria-busy="true"]:visible'), `${target} finishes loading`).toHaveCount(0, { timeout: 20_000 });
   expect(new URL(page.url()).pathname.replace(/^\/he(?=\/|$)/, "")).toBe(target);
