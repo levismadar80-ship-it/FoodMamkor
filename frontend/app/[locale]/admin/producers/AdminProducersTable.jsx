@@ -25,6 +25,7 @@ import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { formatDate } from "@/lib/format-date";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
+import { TABLE_HEAD, TABLE_HEAD_CELL, TABLE_ROW } from "@/components/ui/DataTable";
 
 // Phosphor icon size used in trait tags + the action row.
 const ICON_SIZE_SM = 16;
@@ -535,7 +536,7 @@ function AdminProducersRow({ producer, isStoryOpen, handlers, checklist }) {
     !!checklist && PENDING_PHOTO_STATUSES.includes(p.status);
   return (
     <React.Fragment>
-      <tr className={`border-t hover:bg-background/50 ${PHONE_ROW}`}>
+      <tr className={`${TABLE_ROW} ${PHONE_ROW}`}>
         <td className="px-4 py-3 font-medium max-md:flex-1 max-md:min-w-0">
           <div className="flex items-center gap-2">
             <CompletenessBadge missing={missing} priority={priority} />
@@ -638,26 +639,26 @@ function TableHead() {
     </>
   );
   return (
-    <thead className="bg-background max-md:block">
+    <thead className={`${TABLE_HEAD} max-md:block`}>
       <tr className={PHONE_ROW}>
         {/* MEH-3818: below md the name column takes all the width the other two
             leave, and they keep their own content's width. Shared out by the
             browser instead, a search that swapped the rows re-divided it and
             slid every cell sideways (CLS 0.14 on a phone, MEH-3809 guard). */}
-        <th className="text-start px-4 py-3 font-medium text-muted max-md:flex-1">{t("producers.table.columns.name")}</th>
-        <th className="hidden md:table-cell text-start px-4 py-3 font-medium text-muted">{t("producers.table.columns.city")}</th>
-        <th className="hidden md:table-cell text-start px-4 py-3 font-medium text-muted">{t("producers.table.columns.categories")}</th>
-        <th className="hidden md:table-cell text-start px-4 py-3 font-medium text-muted">{t("producers.table.columns.tags")}</th>
+        <th scope="col" className={`${TABLE_HEAD_CELL} max-md:flex-1`}>{t("producers.table.columns.name")}</th>
+        <th scope="col" className={`hidden md:table-cell ${TABLE_HEAD_CELL}`}>{t("producers.table.columns.city")}</th>
+        <th scope="col" className={`hidden md:table-cell ${TABLE_HEAD_CELL}`}>{t("producers.table.columns.categories")}</th>
+        <th scope="col" className={`hidden md:table-cell ${TABLE_HEAD_CELL}`}>{t("producers.table.columns.tags")}</th>
         {/* MEH-3818: no wrap. On a phone the label and its (i) broke onto two
             lines whenever the rows below narrowed the column, so a search
             result moved the whole table 20px (CLS 0.17, MEH-3809 guard). */}
-        <th className="text-start px-4 py-3 font-medium text-muted whitespace-nowrap max-md:shrink-0">
+        <th scope="col" className={`${TABLE_HEAD_CELL} whitespace-nowrap max-md:shrink-0`}>
           {t("producers.table.columns.status")}
           <InfoTooltip content={statusTooltip} label={t("producers.table.status_tooltip_label")} position="bottom" />
         </th>
-        <th className="hidden md:table-cell text-start px-4 py-3 font-medium text-muted">{t("producers.table.columns.risk")}</th>
+        <th scope="col" className={`hidden md:table-cell ${TABLE_HEAD_CELL}`}>{t("producers.table.columns.risk")}</th>
         {/* Below md the actions are the second line of each row, under its name. */}
-        <th className="hidden md:table-cell text-start px-4 py-3 font-medium text-muted">{t("producers.table.columns.actions")}</th>
+        <th scope="col" className={`hidden md:table-cell ${TABLE_HEAD_CELL}`}>{t("producers.table.columns.actions")}</th>
       </tr>
     </thead>
   );

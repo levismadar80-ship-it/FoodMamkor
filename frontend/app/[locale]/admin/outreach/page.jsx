@@ -30,6 +30,7 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import { SkeletonTable } from "@/components/Skeleton";
+import DataTable from "@/components/ui/DataTable";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -245,21 +246,17 @@ export default function AdminOutreachPage() {
       </div>
 
       {/* Leads table */}
-      <div className="bg-surface border border-border rounded-md overflow-hidden">
-        <div className="overflow-x-auto">
-          {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
-          <table className="w-full text-sm">
-            <thead className="bg-background">
-              <tr>
-                <th className="text-start px-3 py-3 font-medium text-muted">{t("outreach.columns.name")}</th>
-                <th className="text-start px-3 py-3 font-medium text-muted">{t("outreach.columns.city")}</th>
-                <th className="text-start px-3 py-3 font-medium text-muted">{t("outreach.columns.category")}</th>
-                <th className="text-start px-3 py-3 font-medium text-muted">{t("outreach.columns.phone")}</th>
-                <th className="text-start px-3 py-3 font-medium text-muted">{t("outreach.columns.instagram")}</th>
-                <th className="text-start px-3 py-3 font-medium text-muted">{t("outreach.columns.status")}</th>
-                <th className="text-start px-3 py-3 font-medium text-muted">{t("outreach.columns.actions")}</th>
-              </tr>
-            </thead>
+      <DataTable
+        columns={[
+          t("outreach.columns.name"),
+          t("outreach.columns.city"),
+          t("outreach.columns.category"),
+          t("outreach.columns.phone"),
+          t("outreach.columns.instagram"),
+          t("outreach.columns.status"),
+          t("outreach.columns.actions"),
+        ]}
+      >
             <tbody>
               {loading && (
                 <tr>
@@ -284,7 +281,7 @@ export default function AdminOutreachPage() {
               )}
               {!loading &&
                 pageLeads.map((lead) => (
-                  <tr key={lead.id} className="border-t align-top">
+                  <tr key={lead.id} className="align-top">
                     <td className="px-3 py-3 font-medium">
                       {lead.name}
                       {lead.source === "community" && (
@@ -404,9 +401,7 @@ export default function AdminOutreachPage() {
                   </tr>
                 ))}
             </tbody>
-          </table>
-        </div>
-      </div>
+      </DataTable>
 
       {!loading && !loadError && totalPages > 1 && (
         <Pagination

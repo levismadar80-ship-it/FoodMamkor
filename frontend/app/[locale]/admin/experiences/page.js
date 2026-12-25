@@ -21,6 +21,7 @@ import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 import ModerationStatusChip from "@/components/admin/ModerationStatusChip";
 import Button from "@/components/ui/Button";
+import DataTable from "@/components/ui/DataTable";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
 const TAB_VALUES = ["pending", "changes_requested", "approved", "rejected", "all"];
@@ -167,26 +168,23 @@ export default function AdminExperiencesPage() {
         // (`.table-stack`, globals.css), so nothing scrolls sideways at all.
         <AdminPagedList rows={rows} resetKey={tab}>
           {(shown) => (
-            <div className="bg-surface border border-border rounded-lg overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-green-50 text-fg-muted text-xs">
-                  <tr>
-                    <th className="text-start p-3 font-medium">{t("experiences.columns.title")}</th>
-                    <th className="text-start p-3 font-medium">{t("experiences.columns.host")}</th>
-                    <th className="text-start p-3 font-medium">{t("experiences.columns.date")}</th>
-                    <th className="text-start p-3 font-medium">{t("experiences.columns.city")}</th>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.status")}</th>
-                    <th className="text-start p-3 font-medium">
-                      {t("experiences.columns.claude")}
-                      <InfoTooltip
-                        content={t("experiences.claude_tooltip")}
-                        label={t("experiences.claude_tooltip_label")}
-                        position="bottom"
-                      />
-                    </th>
-                    <th className="text-start p-3 font-medium">{t("experiences.columns.actions")}</th>
-                  </tr>
-                </thead>
+            <DataTable
+              columns={[
+                t("experiences.columns.title"),
+                t("experiences.columns.host"),
+                t("experiences.columns.date"),
+                t("experiences.columns.city"),
+                <span key="claude">
+                  {t("experiences.columns.claude")}
+                  <InfoTooltip
+                    content={t("experiences.claude_tooltip")}
+                    label={t("experiences.claude_tooltip_label")}
+                    position="bottom"
+                  />
+                </span>,
+                t("experiences.columns.actions"),
+              ]}
+            >
                 <tbody>
                   {shown.map((ex) => (
                     <ExperienceRow
@@ -201,8 +199,7 @@ export default function AdminExperiencesPage() {
                     />
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </DataTable>
           )}
         </AdminPagedList>
       )}
@@ -258,7 +255,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
 
   return (
     <>
-      <tr className="border-t border-border hover:bg-green-50/30">
+      <tr>
         <td className="p-3">
           <Pressable
             onClick={() => setExpanded((v) => !v)}
@@ -325,8 +322,8 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
         </td>
       </tr>
       {expanded && (
-        <tr className="bg-green-50/20 border-t border-border">
-          <td colSpan={7} className="p-4">
+        <tr className="bg-green-50/20">
+          <td colSpan={6} className="p-4">
             <div className="text-sm space-y-2 text-text">
               <p className="whitespace-pre-wrap">{ex.description}</p>
               {ex.address && (

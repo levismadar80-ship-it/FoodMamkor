@@ -26,6 +26,7 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
+import DataTable from "@/components/ui/DataTable";
 
 function shortDate(iso, locale) {
   if (!iso) return "—";
@@ -257,24 +258,19 @@ export default function AdminKashrutPage() {
       ) : (
         <AdminPagedList rows={rows} resetKey={statusFilter}>
           {(shown) => (
-            <div className="overflow-x-auto rounded-md border border-border">
-              {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
-              <table className="w-full text-sm">
-                <thead className="bg-green-50">
-                  <tr>
-                    <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.producer")}</th>
-                    <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.badge")}</th>
-                    <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.cert")}</th>
-                    <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.date")}</th>
-                    <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.notes")}</th>
-                    {(statusFilter === "pending" || statusFilter === "approved") && (
-                      <th className="text-start px-4 py-3 font-semibold">{t("kashrut.columns.actions")}</th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+            <DataTable
+              columns={[
+                t("kashrut.columns.producer"),
+                t("kashrut.columns.badge"),
+                t("kashrut.columns.cert"),
+                t("kashrut.columns.date"),
+                t("kashrut.columns.notes"),
+                (statusFilter === "pending" || statusFilter === "approved") && t("kashrut.columns.actions"),
+              ]}
+            >
+                <tbody>
                   {shown.map((row) => (
-                    <tr key={row.id} className="hover:bg-green-50/50 transition">
+                    <tr key={row.id}>
                       <td className="px-4 py-3 font-medium">{row.producer_name || "—"}</td>
                       <td className="px-4 py-3" data-label={t("kashrut.columns.badge")}>
                         <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/5 text-primary px-2 py-0.5 text-xs font-medium">
@@ -337,8 +333,7 @@ export default function AdminKashrutPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </DataTable>
           )}
         </AdminPagedList>
       )}

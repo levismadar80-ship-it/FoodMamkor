@@ -20,6 +20,7 @@ import { showToast } from "@/lib/toast";
 import PageTitle from "@/components/ui/PageTitle";
 import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
+import DataTable from "@/components/ui/DataTable";
 
 export default function AdminUsersPage() {
   const t = useTranslations("admin");
@@ -188,21 +189,18 @@ export default function AdminUsersPage() {
         </Button>
       </div>
 
-      <div className="bg-surface border border-border rounded-md overflow-hidden">
-        <div className="overflow-x-auto">
-          {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
-          <table className="table-stack--compact w-full text-sm">
-            <thead className="bg-background">
-              <tr>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("users.columns.name")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("users.columns.email")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("users.columns.city")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("users.columns.role")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("users.columns.favorites")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("users.columns.joined")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("users.columns.actions")}</th>
-              </tr>
-            </thead>
+      <DataTable
+        compact
+        columns={[
+          t("users.columns.name"),
+          t("users.columns.email"),
+          t("users.columns.city"),
+          t("users.columns.role"),
+          t("users.columns.favorites"),
+          t("users.columns.joined"),
+          t("users.columns.actions"),
+        ]}
+      >
             <tbody aria-busy={loading} className={loading && !firstLoad ? "opacity-60 transition-opacity" : undefined}>
               {/* MEH-1656: loading row (copy per admin/category-requests) so the
                   empty row cannot flash while the fetch is in flight. */}
@@ -227,7 +225,7 @@ export default function AdminUsersPage() {
               )}
               {!firstLoad && pagedUsers.map((u) => (
                 <>
-                  <tr key={u.id} className={`border-t ${u.is_blocked ? "bg-danger-50" : ""}`}>
+                  <tr key={u.id} className={u.is_blocked ? "bg-danger-50" : undefined}>
                     <td className="px-4 py-3 font-medium" data-cell="primary">{u.name}</td>
                     <td className="px-4 py-3 text-muted text-xs [overflow-wrap:anywhere]" data-label={t("users.columns.email")}>{u.email}</td>
                     <td className="px-4 py-3 text-muted" data-label={t("users.columns.city")} data-empty={u.city ? undefined : ""}>{u.city || "—"}</td>
@@ -368,7 +366,7 @@ export default function AdminUsersPage() {
                     </td>
                   </tr>
                   {expanded === u.id && favorites[u.id] && (
-                    <tr key={u.id + "-fav"} className="border-t bg-background/30">
+                    <tr key={u.id + "-fav"} className="bg-background/30">
                       <td colSpan={7} className="px-6 py-3 text-xs">
                         <p className="font-medium mb-2">{t("users.favorites.of", { name: u.name })}</p>
                         {favorites[u.id].length === 0 ? (
@@ -389,9 +387,7 @@ export default function AdminUsersPage() {
                 </>
               ))}
             </tbody>
-          </table>
-        </div>
-      </div>
+      </DataTable>
 
       {/* MEH-1046: pagination controls. Prev/next are text buttons in flex flow —
           direction-neutral, no physical positioning (rtl.md logical-props rule). */}

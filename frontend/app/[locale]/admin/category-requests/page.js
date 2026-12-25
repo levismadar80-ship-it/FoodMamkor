@@ -11,6 +11,7 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
+import DataTable from "@/components/ui/DataTable";
 
 export default function AdminCategoryRequestsPage() {
   const t = useTranslations("admin");
@@ -123,19 +124,19 @@ export default function AdminCategoryRequestsPage() {
 
               {/* MEH-2426: one card per row below md (globals.css .table-stack);
                   the wrapper was overflow-hidden and clipped the actions at 375. */}
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-background text-fg-muted text-xs">
-                    <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.id")}</th>
-                    <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.business")}</th>
-                    <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.date")}</th>
-                    <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.status")}</th>
-                    <th className="px-5 py-2 text-start font-medium">{t("category_requests.columns.actions")}</th>
-                  </tr>
-                </thead>
+              <DataTable
+                framed={false}
+                columns={[
+                  t("category_requests.columns.id"),
+                  t("category_requests.columns.business"),
+                  t("category_requests.columns.date"),
+                  t("category_requests.columns.status"),
+                  t("category_requests.columns.actions"),
+                ]}
+              >
                 <tbody>
                   {group.requests.map((req) => (
-                    <tr key={req.id} className="border-t border-border hover:bg-background/50">
+                    <tr key={req.id}>
                       <td className="px-5 py-3 text-xs text-fg-muted font-mono" data-label={t("category_requests.columns.id")}>
                         {req.id.slice(0, 8)}…
                       </td>
@@ -196,7 +197,7 @@ export default function AdminCategoryRequestsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
             </div>
           ))
         }

@@ -23,6 +23,7 @@ import { CaretDown } from "@phosphor-icons/react";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { collator } from "@/lib/intl-cache";
 import Heading from "@/components/ui/Heading";
+import DataTable from "@/components/ui/DataTable";
 
 /** @typedef {{ id: string, name: string, city: string, has_owner: boolean, views: number, views_prev: number, contacts: number, contacts_prev: number }} Row */
 
@@ -60,16 +61,15 @@ function LiquidityTable({ rows }) {
     "admin.analytics.liquidity_col_owner",
   ];
   return (
-    <div className="overflow-x-auto">
-      <table className="table-stack--compact w-full text-sm max-md:[&_tbody_tr]:px-0">
-        <thead>
-          <tr className="text-fg-muted text-xs">
-            {cols.map((col) => <th key={col} className="px-3 py-2 text-start font-medium">{t(col)}</th>)}
-          </tr>
-        </thead>
+    <DataTable
+      compact
+      framed={false}
+      className="max-md:[&_tbody_tr]:px-0"
+      columns={cols.map((col) => t(col))}
+    >
         <tbody>
           {rows.map((r) => (
-            <tr key={r.id} className="border-t border-border" data-testid="liquidity-row">
+            <tr key={r.id} data-testid="liquidity-row">
               <td className="px-3 py-2 max-md:font-semibold" data-cell="primary"><bdi>{r.name}</bdi></td>
               <td className="px-3 py-2 text-fg-muted" data-label={t(cols[1])} data-line="first" data-empty={r.city ? undefined : ""}>{r.city || "—"}</td>
               <td className="px-3 py-2 font-semibold" data-label={t(cols[2])} data-line="half">
@@ -86,8 +86,7 @@ function LiquidityTable({ rows }) {
             </tr>
           ))}
         </tbody>
-      </table>
-    </div>
+    </DataTable>
   );
 }
 

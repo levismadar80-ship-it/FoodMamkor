@@ -32,6 +32,7 @@ import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 import Select from "@/components/ui/Select";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import DataTable from "@/components/ui/DataTable";
 
 const TABS = "social-posts";
 
@@ -257,21 +258,19 @@ export default function AdminSocialPostsPage() {
         {!loading && !loadFailed && rows.length > 0 && (
           <AdminPagedList rows={rows} resetKey={view}>
             {(shown) => (
-              <div className="bg-surface border border-border rounded-md overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-background text-fg-muted text-xs">
-                      <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.photo")}</th>
-                      <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.business")}</th>
-                      <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.when")}</th>
-                      <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.caption")}</th>
-                      <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.collab")}</th>
-                      <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.status")}</th>
-                    </tr>
-                  </thead>
+              <DataTable
+                columns={[
+                  t("social_posts.columns.photo"),
+                  t("social_posts.columns.business"),
+                  t("social_posts.columns.when"),
+                  t("social_posts.columns.caption"),
+                  t("social_posts.columns.collab"),
+                  t("social_posts.columns.status"),
+                ]}
+              >
                   <tbody>
                     {shown.map((row) => (
-                      <tr key={row.id} className="border-t border-border align-top" data-testid="social-post-row">
+                      <tr key={row.id} className="align-top" data-testid="social-post-row">
                         <td className="px-5 py-3">
                           <ExternalLink href={row.image_url} newTab aria-label={t("social_posts.columns.photo")}>
                             {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail of a Cloudinary-cropped URL */}
@@ -322,8 +321,7 @@ export default function AdminSocialPostsPage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
+              </DataTable>
             )}
           </AdminPagedList>
         )}
