@@ -189,7 +189,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
             {t("confirm.cancel_ask_title")}
           </p>
           <p className="font-body-sm text-sm text-fg-muted mt-1">{t("confirm.cancel_ask_body")}</p>
-          <ActionRow className="mt-3">
+          <ActionRow className="mt-3 sm:mx-auto">
             <Button
               variant="danger"
               size="sm"

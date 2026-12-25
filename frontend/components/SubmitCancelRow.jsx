@@ -28,7 +28,7 @@ export default function SubmitCancelRow({
   beforeCancel,
 }) {
   return (
-    <div className="grid grid-flow-col auto-cols-fr gap-3 pt-4 sm:inline-grid">
+    <div className="grid grid-flow-col auto-cols-fr gap-3 pt-4 sm:w-fit">
       <Button type="submit" disabled={disabled} variant="primary" size="lg">
         {submitLabel}
       </Button>

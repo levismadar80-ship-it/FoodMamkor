@@ -42,7 +42,7 @@ export default function GlobalError({ error, reset }) {
         <p className="text-fg-muted text-lg mb-8 leading-relaxed">
           {t("message")}
         </p>
-        <ActionRow>
+        <ActionRow className="sm:mx-auto">
           <Button
             type="button"
             onClick={() => reset()}
