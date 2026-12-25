@@ -1,6 +1,6 @@
 import { test, expect, freshContext } from "./_cloudinary-stub";
 import type { Browser } from "@playwright/test";
-import { stableCatalog } from "./_stable-catalog";
+import { RUN_FIXTURE_NAME, stableCatalog } from "./_stable-catalog";
 import { openAllInfoRows } from "../_info-rows";
 
 /**
@@ -25,6 +25,8 @@ import { openAllInfoRows } from "../_info-rows";
  * key sets must be equal, minus KNOWN.
  * A list inside [data-parity-trim] is skipped: it is a rail on the phone and
  * its first three items on desktop, with a «see all» link both widths share.
+ * A card of a business another spec made for its own run (RUN_FIXTURE_NAME) is
+ * skipped: it can be deleted between the two reads.
  * A card's badge strip carries it too: how many pills fit depends on the
  * card's width, and the rest sit behind «+N» at every width.
  *
@@ -245,6 +247,65 @@ function withoutTransientMapPair(
   return only.filter((key) => !skip.has(key));
 }
 
+/** Runs in the page: what <main> paints, as keys. */
+function readPainted(runFixtureName: string): { keys: string[]; pairs: CardPair[] } {
+  const fullName = (s: string | null) => (s || "").replace(/\s+/g, " ").trim();
+  const norm = (s: string | null) => fullName(s).slice(0, 60);
+  const keys = new Set<string>();
+  const emitted = new Map<Element, string>();
+  for (const main of document.querySelectorAll("main")) {
+    for (const el of main.querySelectorAll<HTMLElement>("a[href], h1, h2, h3, button, select, [role=button], [role=tab]")) {
+      // Leaflet draws its own zoom buttons and attribution links, and a
+      // map mounts when scrolled to: its DOM is the library's, not ours.
+      if (el.closest("[data-parity-trim], [aria-hidden='true'], .leaflet-container")) continue;
+      // A business another spec created for its own run may be deleted between
+      // the two reads: its card says nothing about the width (staging run
+      // 51657735859, «panel»). Every other card is still compared.
+      const cardName = el.closest('[data-testid="producer-card"]')?.querySelector("h3")?.textContent;
+      if (cardName && new RegExp(runFixtureName).test(cardName)) continue;
+      if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      // A floating button (back to top, a chat launcher) follows the
+      // scroll position, not the page's content.
+      if (getComputedStyle(el).position === "fixed") continue;
+      const box = el.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) continue;
+      const tag = el.tagName.toLowerCase();
+      let key: string;
+      if (tag === "a") {
+        const url = new URL((el as HTMLAnchorElement).href, location.href);
+        key = `link ${url.origin === location.origin ? url.pathname.replace(/^\/he(?=\/|$)/, "") || "/" : url.origin}${url.hash}`;
+      } else if (/^h[1-3]$/.test(tag)) {
+        key = `${tag} ${norm(el.innerText)}`;
+      } else if (tag === "select") {
+        key = `select ${norm(el.getAttribute("aria-label"))}`;
+      } else {
+        const named = (el.getAttribute("aria-labelledby") || "").split(/\s+/)
+          .map((ref) => (ref && document.getElementById(ref)?.innerText) || "").join(" ").trim();
+        key = `button ${norm(named || el.getAttribute("aria-label") || el.innerText)}`;
+      }
+      keys.add(key);
+      emitted.set(el, key);
+    }
+  }
+  const pairs: CardPair[] = [];
+  for (const card of document.querySelectorAll('[data-testid="map-card"]')) {
+    // MapCardList mounts the article directly inside div#card-${producer.id}.
+    const wrapper = card.parentElement;
+    if (!wrapper || wrapper.tagName !== "DIV" || !wrapper.id.startsWith("card-") || wrapper.id.length <= 5) continue;
+    const id = wrapper.id.slice(5);
+    const heads = card.querySelectorAll<HTMLElement>("h3");
+    const links = card.querySelectorAll('a[data-testid="map-chevron"]');
+    if (heads.length !== 1 || links.length !== 1) continue;
+    const heading = emitted.get(heads[0]);
+    const link = emitted.get(links[0]);
+    if (heading && link && [...emitted.values()].filter((key) => key === heading).length === 1 &&
+        [...emitted.values()].filter((key) => key === link).length === 1) {
+      pairs.push({ id, name: fullName(heads[0].innerText), heading, link });
+    }
+  }
+  return { keys: [...keys].sort(), pairs };
+}
+
 async function readKeys(browser: Browser, path: string, side: Side): Promise<PageSample> {
   const ctx = await freshContext(
     browser,
@@ -306,58 +367,7 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<Pag
       await page.waitForLoadState("networkidle", { timeout: 1_500 }).catch(() => {});
     }
     expect(more, `${path}: a list was still loading more after 40 rounds (${side})`).toBe(false);
-    const rendered = await page.evaluate(() => {
-      const fullName = (s: string | null) => (s || "").replace(/\s+/g, " ").trim();
-      const norm = (s: string | null) => fullName(s).slice(0, 60);
-      const keys = new Set<string>();
-      const emitted = new Map<Element, string>();
-      for (const main of document.querySelectorAll("main")) {
-        for (const el of main.querySelectorAll<HTMLElement>("a[href], h1, h2, h3, button, select, [role=button], [role=tab]")) {
-          // Leaflet draws its own zoom buttons and attribution links, and a
-          // map mounts when scrolled to: its DOM is the library's, not ours.
-          if (el.closest("[data-parity-trim], [aria-hidden='true'], .leaflet-container")) continue;
-          if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
-          // A floating button (back to top, a chat launcher) follows the
-          // scroll position, not the page's content.
-          if (getComputedStyle(el).position === "fixed") continue;
-          const box = el.getBoundingClientRect();
-          if (box.width === 0 || box.height === 0) continue;
-          const tag = el.tagName.toLowerCase();
-          let key: string;
-          if (tag === "a") {
-            const url = new URL((el as HTMLAnchorElement).href, location.href);
-            key = `link ${url.origin === location.origin ? url.pathname.replace(/^\/he(?=\/|$)/, "") || "/" : url.origin}${url.hash}`;
-          } else if (/^h[1-3]$/.test(tag)) {
-            key = `${tag} ${norm(el.innerText)}`;
-          } else if (tag === "select") {
-            key = `select ${norm(el.getAttribute("aria-label"))}`;
-          } else {
-            const named = (el.getAttribute("aria-labelledby") || "").split(/\s+/)
-              .map((ref) => (ref && document.getElementById(ref)?.innerText) || "").join(" ").trim();
-            key = `button ${norm(named || el.getAttribute("aria-label") || el.innerText)}`;
-          }
-          keys.add(key);
-          emitted.set(el, key);
-        }
-      }
-      const pairs: CardPair[] = [];
-      for (const card of document.querySelectorAll('[data-testid="map-card"]')) {
-        // MapCardList mounts the article directly inside div#card-${producer.id}.
-        const wrapper = card.parentElement;
-        if (!wrapper || wrapper.tagName !== "DIV" || !wrapper.id.startsWith("card-") || wrapper.id.length <= 5) continue;
-        const id = wrapper.id.slice(5);
-        const heads = card.querySelectorAll<HTMLElement>("h3");
-        const links = card.querySelectorAll('a[data-testid="map-chevron"]');
-        if (heads.length !== 1 || links.length !== 1) continue;
-        const heading = emitted.get(heads[0]);
-        const link = emitted.get(links[0]);
-        if (heading && link && [...emitted.values()].filter((key) => key === heading).length === 1 &&
-            [...emitted.values()].filter((key) => key === link).length === 1) {
-          pairs.push({ id, name: fullName(heads[0].innerText), heading, link });
-        }
-      }
-      return { keys: [...keys].sort(), pairs };
-    });
+    const rendered = await page.evaluate(readPainted, RUN_FIXTURE_NAME.source);
     // A second eligible response makes this sample ambiguous; never wait for
     // its body and never suppress a parity difference on an ambiguous sample.
     const catalog = catalogReadCount === 1 ? await catalogReads[0] : null;
@@ -412,6 +422,15 @@ test.describe("MEH-4547 the phone and the desktop show the same page", () => {
     expect(withoutTransientMapPair([pair.heading], own, other)).toEqual([pair.heading]);
     expect(withoutTransientMapPair(only, { ...own, pairs: [{ ...pair, link: stablePair.link }] }, other)).toEqual(only);
     expect(withoutTransientMapPair(only, { ...own, pairs: [{ ...pair, id: stable.id }] }, other)).toEqual(only);
+  });
+
+  test("a card of another run's temporary business is not compared, any other card is", async ({ page }) => {
+    const card = (name: string, slug: string) =>
+      `<article data-testid="producer-card"><a href="https://${slug}.test/">photo</a><h3>${name}</h3></article>`;
+    await page.setContent(`<main>${card("מחלבת הבדיקה panel e2e-my20rpm1-f2o2v", "temporary")}${card("כוורת אייל", "stable")}</main>`);
+    const { keys } = await page.evaluate(readPainted, RUN_FIXTURE_NAME.source);
+    expect(keys.filter((k) => k.startsWith("h3 "))).toEqual(["h3 כוורת אייל"]);
+    expect(keys.filter((k) => k.startsWith("link "))).toEqual(["link https://stable.test"]);
   });
 
   for (const path of PAGES) {
