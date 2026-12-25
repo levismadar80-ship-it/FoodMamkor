@@ -439,6 +439,9 @@ class RescueMyOrderOut(RescueOrderCreatedOut):
     # it. Only a cancelled row can carry True; the page says so in words.
     # Required (no default) so the generated zod adds no default export.
     cancelled_by_business: bool
+    # MEH-4467: this reservation's own terms; the business's settings may have
+    # changed since. A paid deposit still leaves the balance for pickup.
+    prepay_timing: Literal["advance", "deposit"] | None = None
 
 
 class RescueHistoryOut(BaseModel):
@@ -507,6 +510,9 @@ class RescueOwnerOrderOut(BaseModel):
     # MEH-3897: the business shows buyers a prepay link (MEH-3895), so the
     # row offers «סמן כשולם». Same value on every row of the list.
     prepay: bool = False
+    # MEH-4467: this reservation's own terms. On a deposit the mark says the
+    # deposit arrived, and the business still collects the balance.
+    prepay_timing: Literal["advance", "deposit"] | None = None
 
     model_config = {"from_attributes": True}
 

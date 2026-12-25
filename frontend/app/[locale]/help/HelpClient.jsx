@@ -101,7 +101,7 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
                         <li key={g.id}>
                           <RouterLink href={g.href} className="block min-h-touch px-4 py-3 rounded-lg hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                             <span className="block font-semibold text-primary">{g.title}</span>
-                            <span className="block text-sm text-fg-muted">{g.preview}</span>
+                            <span className="block max-w-read text-sm text-fg-muted">{g.preview}</span>
                           </RouterLink>
                         </li>
                       ))}

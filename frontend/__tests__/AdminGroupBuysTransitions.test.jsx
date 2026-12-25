@@ -57,6 +57,13 @@ beforeEach(() => {
   apiMock.patch.mockReset();
 });
 
+describe("the business line under a title (MEH-4467)", () => {
+  it("has no dot after the name when the group has no city", async () => {
+    await renderWith([{ ...gb(1, "open"), city: "" }]);
+    expect(card("קבוצה 1").getByText("חוות")).toHaveTextContent(/^חוות$/);
+  });
+});
+
 describe("the frontend map mirrors the server's table", () => {
   it("equals OWNER_TRANSITIONS in backend/app/routers/group_buys.py", () => {
     const src = readFileSync(path.resolve(__dirname, "../../backend/app/routers/group_buys.py"), "utf8");

@@ -296,6 +296,8 @@ describe("/producers category axis (MEH-1081)", () => {
     render(<ProducersClient {...PROPS} />);
     const counter = await screen.findByTestId("producers-results-counter");
     expect(counter.textContent).not.toContain(" · ");
+    // MEH-4467: h1 → the count as level 2 → the cards (h3), no skipped level.
+    expect(counter.closest('[role="heading"]')?.getAttribute("aria-level")).toBe("2");
     expect(screen.queryByTestId("producers-few-results")).toBeNull();
   });
 

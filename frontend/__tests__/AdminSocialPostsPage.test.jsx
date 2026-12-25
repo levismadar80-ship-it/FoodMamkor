@@ -143,7 +143,7 @@ describe("admin social posts", () => {
   it("a failed load says so, never «no posts»", async () => {
     apiMock.failLoad = true;
     renderPage();
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", he.admin.social_posts.load_error);
+    expect(await screen.findByRole("alert")).toHaveTextContent(he.admin.social_posts.load_error);
     expect(screen.queryByText(he.admin.social_posts.empty_open)).toBeNull();
   });
 
@@ -213,5 +213,12 @@ describe("admin social posts", () => {
     await screen.findByText(he.admin.social_posts.empty_open);
     fireEvent.click(screen.getByRole("tab", { name: he.admin.social_posts.tabs.done }));
     expect(await screen.findByText("פייסבוק: denied")).toBeTruthy();
+  });
+
+  it("the photo's link has a name", async () => {
+    apiMock.lists.open = [post()];
+    renderPage();
+    const row = await screen.findByTestId("social-post-row");
+    expect(within(row).getByRole("link", { name: he.admin.social_posts.columns.photo })).toHaveAttribute("target", "_blank");
   });
 });

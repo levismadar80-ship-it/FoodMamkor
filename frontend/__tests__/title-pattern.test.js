@@ -175,6 +175,7 @@ const ROUTES = [
   ["/join/rescue", () => import("@/app/[locale]/join/rescue/page"), p()],
   ["/join/group-buys", () => import("@/app/[locale]/join/group-buys/page"), p()],
   ["/join/tools", () => import("@/app/[locale]/join/tools/page"), p()],
+  ["/join/compare", () => import("@/app/[locale]/join/compare/page"), p()],
   ["/join/check", () => import("@/app/[locale]/join/check/page"), p()],
   ["/join/check/s/[score]", () => import("@/app/[locale]/join/check/s/[score]/page"), p({ score: "62" })],
   ["/recommend", () => import("@/app/[locale]/recommend/page"), p()],
