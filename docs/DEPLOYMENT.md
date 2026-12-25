@@ -1990,19 +1990,6 @@ entirely.
   `outbox-worker` deployment logs. The web check alone does not verify
   the worker; do not enqueue a real notification to test it.
 
-### The image caps malloc arenas (MEH-4819, 25/12/2026)
-
-- The `Dockerfile` sets `ENV MALLOC_ARENA_MAX=2` for the web service and the
-  outbox worker. Production web memory climbed from ~420 MB to ~1.2 GB in two
-  days after a deploy, in steps on traffic bursts, and memory is most of the
-  Railway bill. The ~1,000 sync route handlers run on uvicorn's thread pool,
-  and glibc keeps freed memory in per-thread arenas (up to 8 per core).
-- It is set in the image, not as a Railway variable, so both environments get
-  it with the code. `tests/test_dockerfile_malloc_arena.py` pins it.
-- Check after it reaches staging: `metric railway.memory.usage{service=FoodMamkor}`
-  should stay flat between deploys. If it still climbs, the cause is a real
-  leak: look with `tracemalloc`, not with more allocator settings.
-
 ## 10. MEH-408 Phase 2 — Backup Operations
 
 Daily off-Railway snapshot of the production DB to Cloudflare R2.

@@ -683,8 +683,8 @@ owner = "api"
 integration = "outbox"
 secret = false
 status = "active"
-set_in = []
-purpose = "true = the outbox-worker service runs the dispatchers, not the web process (MEH-3535). Not set anywhere yet."
+set_in = ["railway:api:production", "railway:api:staging"]
+purpose = "true = the outbox-worker service runs the dispatchers, not the web process (MEH-3535). On in both environments (boot logs, 25/12), so the worker is the only sender: never delete it as a duplicate."
 
 [vars.PAGE_FRESHNESS_ENABLED]
 owner = "api"
