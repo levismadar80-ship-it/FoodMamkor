@@ -1240,8 +1240,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     from app.services import product_order_repeat_job
 
     product_order_repeat_job.register_order_repeats(followup_scheduler)
-    # MEH-4210: holiday email campaigns, hourly 10-19 Israel. Sends only what
-    # an admin approved; with none approved the run is a no-op.
+    # MEH-4210: holiday campaigns, hourly 10-19 Israel; only what an admin approved.
     # MEH-4406: licence and kashrut expiry email, 09:00 Israel daily.
     # Refs MEH-4069: one reminder email about a cart left at a business,
     # hourly 09-20 Israel, only to buyers who asked for it.
@@ -1249,6 +1248,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     # MEH-3312, MEH-3610: the evening before an event and a group-buy pickup.
     # (One import for them all, to stay under ruff's 50-statement cap.)
     from app.services import (
+        billing_month,
         billing_notice,
         cart_reminder_job,
         cloudinary_usage_alert,
@@ -1262,6 +1262,7 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         holiday_campaigns_job.register_holiday_campaigns,
         document_expiry_email.register_document_expiry,
         billing_notice.register_billing_notice,
+        billing_month.register_billing_month,
         cart_reminder_job.register_cart_reminders,
         registration_reminders.register_registration_reminders,
         group_buy_pickup_reminder.register_pickup_reminders,

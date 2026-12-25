@@ -12,7 +12,9 @@ Does NOT: commit, send anything, or ever fail the caller: a ledger error is
 Related:  app/models/billing.py · app/pricing.py ·
           routers/registrations.py (sign-up, cancel) ·
           routers/group_buys.py (fulfilled) · routers/rescue.py (handed) ·
-          services/product_order_actions.py (product order handed, MEH-4320).
+          services/billing_report.py (a reported booking) ·
+          services/product_order_actions.py (product order handed, MEH-4320) ·
+          services/billing_unmarked_orders.py (an order never marked).
 History:  MEH-3179 (creation, 2026-11-14).
 """
 
@@ -28,20 +30,24 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.models.billing import BillableEvent
+from app.models.billing_accounts import BillingAdjustment, BillingStatement
 from app.pricing import (
     AGOROT_PER_SHEKEL,
+    PriceList,
+    billing_is_on,
     booking_fee_agorot,
-    current_price_list,
     rescue_bag_fee_agorot,
 )
+from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
+from app.services import billing_track
 from app.services.group_buy_pricing import (
     committed_units,
     freeze_final_price,
     participant_unit_price,
 )
 from app.models.models import Registration
-from app.utils.clock import israel_today
+from app.utils.clock import ISRAEL_TZ, israel_today
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +74,31 @@ class _Booking:
     source_id: UUID
     quantity: int
     base_amount_agorot: int
-    fee_agorot: int
+    # When the customer sent it. None = just now (a sign-up).
+    placed_at: datetime | None = None
+
+    def fee(self, prices: PriceList) -> int:
+        if self.kind == "rescue_bag":
+            return rescue_bag_fee_agorot(self.quantity, prices)
+        return booking_fee_agorot(self.base_amount_agorot, prices)
+
+
+def _counted_at(db: Session, booking: _Booking) -> datetime:
+    """The moment the booking counts from: now. A booking the customer sent on
+    a day with no approved track is written to that day instead, so it stays
+    outside every charged day and every monthly sum (terms §11, «nochoice»).
+    A track can start before the phase moves, so while billing is off only a
+    business with no approved track today is left alone."""
+    now = _now()
+    if booking.placed_at is None:
+        return now
+    if not billing_is_on() and not billing_track.approved_on(
+        db, booking.producer_id, israel_today()
+    ):
+        return now
+    placed: Any = as_utc(booking.placed_at)
+    day = placed.astimezone(ISRAEL_TZ).date()
+    return now if billing_track.approved_on(db, booking.producer_id, day) else placed
 
 
 def _record(db: Session, booking: _Booking) -> None:
@@ -94,20 +124,26 @@ def _record(db: Session, booking: _Booking) -> None:
                 )
                 .first()
             )
+            if exists and booking.kind == "product_order":
+                _count_again(db, booking)
             if exists:
                 return
+            # The list this business was told about, not simply today's (§11).
+            prices = billing_track.price_list_for(
+                db, booking.producer_id, israel_today()
+            )
             db.add(
                 BillableEvent(
                     producer_id=booking.producer_id,
                     producer_ref=booking.producer_id,
                     kind=booking.kind,
                     source_id=booking.source_id,
-                    occurred_at=_now(),
+                    occurred_at=_counted_at(db, booking),
                     created_at=_now(),
                     quantity=max(booking.quantity, 1),
                     base_amount_agorot=booking.base_amount_agorot,
-                    fee_agorot=booking.fee_agorot,
-                    price_list_version=current_price_list().version,
+                    fee_agorot=booking.fee(prices),
+                    price_list_version=prices.version,
                     status="counted",
                 )
             )
@@ -117,6 +153,54 @@ def _record(db: Session, booking: _Booking) -> None:
             "billing ledger: could not record %s %s", booking.kind, booking.source_id
         )
         capture_background_exception(exc, task="billing_ledger.record")
+
+
+def _report_stands(db: Session, event_id: Any) -> bool:
+    """The business reported this row, and the admin accepted or did not answer
+    yet. A report that was turned down holds nothing back."""
+    return (
+        db.query(BillingAdjustment.id)
+        .filter(
+            BillingAdjustment.billable_event_id == event_id,
+            BillingAdjustment.kind == "dispute",
+            BillingAdjustment.status.in_(("open", "accepted")),
+        )
+        .first()
+        is not None
+    )
+
+
+def _count_again(db: Session, booking: _Booking) -> None:
+    """An order whose row was taken back (a no-show marked by mistake) and that
+    was handed after all. A row the admin removed on a report stays removed."""
+    row: Any = (
+        db.query(BillableEvent)
+        .filter(
+            BillableEvent.kind == booking.kind,
+            BillableEvent.source_id == booking.source_id,
+            BillableEvent.status == "voided",
+        )
+        .first()
+    )
+    if row is None or _report_stands(db, row.id):
+        return
+    prices = billing_track.price_list_for(db, booking.producer_id, israel_today())
+    row.status, row.voided_at = "counted", None
+    row.occurred_at = _counted_at(db, booking)
+    row.base_amount_agorot = booking.base_amount_agorot
+    row.fee_agorot = booking.fee(prices)
+    row.price_list_version = prices.version
+    db.flush()
+
+
+def is_settled(db: Session, kind: str, source_id: Any) -> bool:
+    """Counted already, or taken off after a report: nothing left to count."""
+    row: Any = (
+        db.query(BillableEvent)
+        .filter(BillableEvent.kind == kind, BillableEvent.source_id == source_id)
+        .first()
+    )
+    return row is not None and (row.status == "counted" or _report_stands(db, row.id))
 
 
 def record_event_registration(db: Session, registration: Any, event: Any) -> None:
@@ -129,7 +213,6 @@ def record_event_registration(db: Session, registration: Any, event: Any) -> Non
             source_id=registration.id,
             quantity=1,
             base_amount_agorot=base,
-            fee_agorot=booking_fee_agorot(base),
         ),
     )
 
@@ -146,13 +229,14 @@ def record_experience_registration(
             source_id=registration.id,
             quantity=1,
             base_amount_agorot=base,
-            fee_agorot=booking_fee_agorot(base),
         ),
     )
 
 
 def record_group_buy_fulfilled(db: Session, group_buy: Any, commits: Any) -> None:
-    """One row per participant's order, when the business marks the group fulfilled."""
+    """One row per participant's order, when the business marks the group fulfilled,
+    or never marked it although it was reminded (billing_unmarked_orders.py). An
+    order whose customer did not come (`no_show_at`) is not counted."""
     # slk item 2: the frozen price, else tiers; no tiers = price_per_unit_group.
     units = committed_units(commits)
     # MEH-4416 review: a business may mark a tiered group fulfilled before the
@@ -161,6 +245,8 @@ def record_group_buy_fulfilled(db: Session, group_buy: Any, commits: Any) -> Non
     # without tiers).
     freeze_final_price(group_buy, units)
     for commit in commits:
+        if commit.no_show_at is not None:
+            continue
         # MEH-4439: each order at its own price (big-buyer price when reached).
         unit = shekels_to_agorot(
             participant_unit_price(group_buy, units, int(commit.quantity or 1))
@@ -174,13 +260,14 @@ def record_group_buy_fulfilled(db: Session, group_buy: Any, commits: Any) -> Non
                 source_id=commit.id,
                 quantity=max(commit.quantity or 1, 1),
                 base_amount_agorot=base,
-                fee_agorot=booking_fee_agorot(base),
+                placed_at=commit.created_at,
             ),
         )
 
 
 def record_product_order_handed(db: Session, order: Any) -> None:
-    """Count a product order the business marked handed (MEH-4320).
+    """Count a product order the business marked handed (MEH-4320), or never
+    marked although it was reminded (services/billing_unmarked_orders.py).
 
     The fee is on the goods: the total the business confirmed, or the
     buyer's estimate when it never set one. The delivery fee is not part of
@@ -200,17 +287,14 @@ def record_product_order_handed(db: Session, order: Any) -> None:
             source_id=order.id,
             quantity=1,
             base_amount_agorot=base,
-            fee_agorot=booking_fee_agorot(base),
+            placed_at=order.created_at,
         ),
     )
 
 
-def count_bag_and_commit(db: Session, order: Any) -> None:
-    """Count a rescue order that was just marked handed, then commit.
-
-    The commit lives here only because routers/rescue.py sits at the 1,500-line
-    file cap (exec §16) and has room for one line, not two.
-    """
+def record_bag(db: Session, order: Any) -> None:
+    """Count a reserved bag that was handed, or never marked although the
+    business was reminded (services/billing_unmarked_orders.py)."""
     offer = order.offer
     location = offer.location if offer is not None else None
     qty = max(order.qty or 1, 1)
@@ -222,9 +306,18 @@ def count_bag_and_commit(db: Session, order: Any) -> None:
             source_id=order.id,
             quantity=qty,
             base_amount_agorot=max((offer.price_agorot if offer else 0) or 0, 0) * qty,
-            fee_agorot=rescue_bag_fee_agorot(qty),
+            placed_at=order.created_at,
         ),
     )
+
+
+def count_bag_and_commit(db: Session, order: Any) -> None:
+    """Count a rescue order that was just marked handed, then commit.
+
+    The commit lives here only because routers/rescue.py sits at the 1,500-line
+    file cap (exec §16) and has room for one line, not two.
+    """
+    record_bag(db, order)
     db.commit()
 
 
@@ -245,6 +338,65 @@ def void(db: Session, *, kind: str, source_id: Any) -> None:
     except Exception as exc:  # noqa: BLE001 — the ledger must never break a cancel
         logger.exception("billing ledger: could not void %s %s", kind, source_id)
         capture_background_exception(exc, task="billing_ledger.void")
+
+
+def _month_is_closed(db: Session, event: Any) -> bool:
+    """Its summary can no longer change. Locked, so the daily close and a late
+    mark cannot each decide without the other."""
+    day = as_utc(event.occurred_at).astimezone(ISRAEL_TZ).date()
+    statement: Any = (
+        db.query(BillingStatement)
+        .filter(
+            BillingStatement.producer_id == event.producer_id,
+            BillingStatement.month == day.replace(day=1),
+        )
+        .populate_existing()
+        .with_for_update()
+        .first()
+    )
+    return statement is not None and statement.status not in ("draft", "sent")
+
+
+def take_back(db: Session, kind: str, source_id: Any) -> None:
+    """A booking counted while it was unmarked did not take place after all.
+
+    After its month closed the row stays counted: the charge stands, and a row
+    taken back then could be counted, and charged, once more in a later month.
+    """
+    db.flush()  # see _record: the caller's errors stay the caller's
+    try:
+        with db.begin_nested():
+            event: Any = (
+                db.query(BillableEvent)
+                .filter(
+                    BillableEvent.kind == kind,
+                    BillableEvent.source_id == source_id,
+                    BillableEvent.status == "counted",
+                )
+                .first()
+            )
+            if event is not None and not _month_is_closed(db, event):
+                event.status, event.voided_at = "voided", _now()
+                db.flush()
+    except Exception as exc:  # noqa: BLE001 — the ledger must never break a cancel
+        logger.exception("billing ledger: could not take back %s %s", kind, source_id)
+        capture_background_exception(exc, task="billing_ledger.take_back")
+
+
+def take_back_group_buy(db: Session, commits: Any) -> None:
+    """A group counted while it was unmarked was cancelled after all."""
+    for commit in sorted(commits, key=lambda c: str(c.id)):
+        take_back(db, "group_buy_order", commit.id)
+
+
+def void_reported(db: Session, event: Any) -> None:
+    """Void a row the business reported as not having taken place, after the
+    admin agreed (MEH-3180). Unlike the writers above it raises: the charge is
+    computed from it in the same transaction."""
+    if event.status == "counted":
+        event.status = "voided"
+        event.voided_at = _now()
+    db.flush()
 
 
 def void_item_registrations(db: Session, item: Any, *, kind: str) -> None:

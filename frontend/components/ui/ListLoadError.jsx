@@ -12,7 +12,8 @@
  *           owner lists: events, experiences, a recipe's products, product
  *           groups (ProductOrganizer.jsx), rescue bags (RescueTab.jsx);
  *           a customer's alert choices (AlertPrefsPanel.jsx) and cart
- *           reminder (CartReminderSetting.jsx); a business's reviews.
+ *           reminder (CartReminderSetting.jsx); a business's reviews; the
+ *           owner's billing track.
  * Related:  ui/EmptyState.jsx (really no results), admin/AdminLoadError.jsx.
  *
  *           `inline` is the same thing inside a card or a form: at the start of

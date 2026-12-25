@@ -14,7 +14,7 @@ import BackLink from "@/components/ui/BackLink";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyKey } from "@/lib/pricing";
-import { pricingCopyValuesToday } from "@/lib/pricing-today";
+import { comingPricesToday, pricingCopyValuesToday } from "@/lib/pricing-today";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import MoreDetails from "@/components/join/MoreDetails";
@@ -25,7 +25,8 @@ import { JOIN_CTA } from "@/components/join/join-cta";
  * Module:   join/pricing/page
  * Purpose:  The public price list for businesses (MEH-3166, ADR-042 §2:
  *           prices are published from day one). Order: what the page is →
- *           the launch-period band (nothing is charged today) → what is free
+ *           three steps: nothing now, the first paying months, then
+ *           your choice (Sapir, 25/12/2026) → what is free
  *           → the two ways to pay once there are results, each with its price
  *           and percent in view and its detail in a closed row → joining
  *           during the launch → closed questions about being charged → what
@@ -112,6 +113,7 @@ export default async function PricingPage({ params }) {
   const tJoin = await getTranslations({ locale, namespace: "join" });
   const v = await pricingCopyValuesToday();
   const bags = rescueBagsEnabled();
+  const coming = await comingPricesToday(bags);
   const feeItems = FEE_ITEMS.filter((key) => bags || !BAG_ONLY_ITEMS.includes(key));
 
   return (
@@ -136,8 +138,8 @@ export default async function PricingPage({ params }) {
           </p>
         </header>
 
-        {/* ── Today → results → your choice. Step 1 is the launch period: the
-            one thing a business must not miss, so it is the filled card. ── */}
+        {/* ── Now → the first paying months → your choice. Step 1 is what a
+            business pays today, so it is the filled card. ── */}
         <section className="mb-10 sm:mb-14" data-testid="pricing-steps" aria-labelledby="pricing-steps-heading">
           <h2 id="pricing-steps-heading" className="sr-only">
             {t("steps_label")}
@@ -146,9 +148,9 @@ export default async function PricingPage({ params }) {
             <li className="rounded-lg bg-primary p-5 text-background" data-testid="pricing-launch">
               <div className="flex items-center gap-3">
                 <StepBadge onDark>1</StepBadge>
-                <h3 className="font-headline-md text-xl font-bold">{t("launch_title")}</h3>
+                <h3 className="font-headline-md text-xl font-bold">{t("launch_title", v)}</h3>
               </div>
-              <p className="mt-1 leading-relaxed text-background">{t("launch_body")}</p>
+              <p className="mt-1 leading-relaxed text-background">{t("launch_body", v)}</p>
               <p className="mt-3">
                 <Link
                   href={JOIN_TOOLS_PATH}
@@ -163,7 +165,7 @@ export default async function PricingPage({ params }) {
               <li key={key} className={CARD}>
                 <div className="flex items-center gap-3">
                   <StepBadge>{index + 2}</StepBadge>
-                  <h3 className="font-headline-md text-xl font-bold text-primary-dark">{t(`${key}_title`)}</h3>
+                  <h3 className="font-headline-md text-xl font-bold text-primary-dark">{t(`${key}_title`, v)}</h3>
                 </div>
                 <p className="mt-1 leading-relaxed text-text/85">{t(`${key}_body`, v)}</p>
               </li>
@@ -203,27 +205,27 @@ export default async function PricingPage({ params }) {
             </p>
             <OptionCard label={t("fee_title")} price={t("fee_price", v)} testId="pricing-commission">
               <p className="leading-relaxed text-text/85">{t("fee_note", v)}</p>
+              <p className="leading-relaxed text-text" data-testid="pricing-fee-off">{t("fee_off")}</p>
               <div className="border-t border-border pt-3">
                 <p className="font-medium text-text">{t("fee_fit")}</p>
                 <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("fee_more")} testId="pricing-commission-more">
                   <CheckList items={feeItems.map((key) => t(key, v))} />
-                  <p className="rounded bg-background-alt px-3 py-2 text-sm leading-relaxed text-text">{t("fee_example", v)}</p>
                 </MoreDetails>
               </div>
             </OptionCard>
           </div>
-          <div
-            className="mt-3 flex w-fit flex-col gap-1 rounded-lg border border-dashed border-border px-5 py-4 sm:mt-4 sm:px-6"
-            data-testid="pricing-stay-free"
-          >
-            <p className="font-headline-md text-lg font-bold text-primary-dark">
-              {t("stay_title")}: {t("stay_price")}
-            </p>
-            <p className="leading-relaxed text-text">{t("stay_note", v)}</p>
-            <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("stay_more")} testId="pricing-stay-more">
-              <p className="leading-relaxed text-text/85">{t("stay_body")}</p>
-            </MoreDetails>
-          </div>
+          {/* Terms §11 «change»: a new list is on this page before it applies. */}
+          {coming && (
+            <div className={`${CARD} mt-4`} data-testid="pricing-next">
+              <h3 className="mb-1 font-headline-md text-lg font-bold text-primary-dark">{t("coming_title", { from: coming.from })}</h3>
+              <p className="mb-3 leading-relaxed text-text/85">{t("coming_lead")}</p>
+              <ul className="list-disc space-y-2 ps-5 leading-relaxed text-text">
+                {coming.lines.map(({ key, to, was }) => (
+                  <li key={key}>{t(`coming_${key}`, { to, was })}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <p className="mt-4 leading-relaxed text-text/85" data-testid="pricing-compare">
             {t("compare_body", v)}
           </p>

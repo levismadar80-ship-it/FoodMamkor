@@ -43,6 +43,7 @@ from app.services import (
     billing_track,
     product_order_month,
 )
+from app.services.billing_statement import YEARLY_MONTHS, add_months
 from app.services.billing_summary import Month
 from app.services.capabilities import billing_state
 from app.services.producer_queries import business_not_found
@@ -104,20 +105,28 @@ def _account(db: Session, producer: Any) -> dict[str, Any]:
     notice: Any = billing_track.open_notice(db, producer.id)
     row: Any = billing_track.running_track(db, producer.id)
     track, starts_on = billing_track.current_track(db, producer) or (None, None)
-    prices = pricing.price_list_on(israel_today())
+    prices = billing_track.price_list_for(db, producer.id, israel_today())
+    stopped = None if notice else billing_track.stopped_since(db, producer)
+    reduced = billing_track.at_reduced_rate(db, producer, notice)
+    last: Any = billing_track.last_notice(db, producer.id) if stopped else None
     if notice:
         prices = pricing.PRICE_LISTS[notice.price_list_version]
-    elif row and row.track == "yearly":  # keeps its price until it renews
+    elif (
+        row
+        and row.track == "yearly"
+        and israel_today() < add_months(row.starts_on, YEARLY_MONTHS)
+    ):  # keeps the price it was bought at for the year that was paid
         prices = pricing.PRICE_LISTS[row.price_list_version]
     return {
         "state": billing_state(db, producer.id),
         "choose_until": notice.ends_on if notice else None,
+        "stopped_since": stopped,
+        "reduced_ended": bool(last) and last.kind == "joiner_end",
         "offered": (
-            billing_track.offered_tracks(notice.kind, producer) if notice else ()
+            billing_track.offered_tracks(reduced=reduced) if notice or stopped else ()
         ),
-        "must_choose": bool(notice)
-        and billing_track.must_choose(notice.kind, producer),
-        "reduced_rate": billing_track.at_reduced_rate(db, producer, notice),
+        "approved": bool(notice) and billing_track.chosen_for(db, notice) is not None,
+        "reduced_rate": reduced,
         "track": track,
         "track_starts_on": starts_on,
         "prices": vars(prices),

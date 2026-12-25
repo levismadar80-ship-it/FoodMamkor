@@ -6,6 +6,8 @@ Purpose:  The one place that answers "what may this business do?" — so no
           business (ADR-042).
           Once billing is on, a business whose state is `page_only` or
           `unpaid` cannot open NEW paid bookings; what exists carries on.
+          `page_only` (it did not approve the payment terms) also takes no new
+          paid order from a customer (orders_stopped).
 Touches:  reads `business_billing` (one row) when billing is on; writes nothing.
 Does NOT: charge, decide prices (app/pricing.py), or move a business from one
           state to another (services/billing_track.py). Does NOT close the
@@ -23,6 +25,7 @@ from typing import Any, Final, cast
 from uuid import UUID
 
 from fastapi import Depends, HTTPException
+from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app import pricing
@@ -30,6 +33,7 @@ from app.api_errors import api_error_detail
 from app.auth import require_verified_producer
 from app.database import get_db
 from app.models.billing import BILLING_STATES, BusinessBilling
+from app.models.billing_accounts import BillingNotice, BillingTrack
 from app.models.models import Producer, User
 from app.utils.clock import israel_today
 
@@ -39,9 +43,20 @@ LAUNCH_STATE: Final = "launch"
 # launch    — the default; the business has not been asked to pay.
 # notice    — it reached the amount and got its written notice; still open.
 # active    — it chose a track and pays.
-# page_only — it chose (or let the notice run out into) the free page only.
+# page_only — its notice ended and it did not approve the payment terms (Sapir
+#             24/12/2026): nothing is charged, the shop stays, and customers
+#             cannot place a new paid order until it approves.
 # unpaid    — a charge was not paid after the reminder.
 CLOSED_STATES: Final = frozenset({"page_only", "unpaid"})
+
+# Closed also to the customer: a page that is already open takes no new paid
+# order. `unpaid` is not here (ADR-042: what is open goes on, and so do orders).
+STOPPED_STATES: Final = frozenset({"page_only"})
+# The states where a notice that ran out with no approval stops orders too.
+NOTICE_CAN_STOP: Final = ("notice", "active", "unpaid")
+
+# The notices that end in a track (terms §11).
+TRACK_NOTICES: Final = ("start", "joiner_end")
 
 # The tools docs/PRICING.md names as paid. A sign-up is paid only when it has
 # a price AND runs through the site's form (WhatsApp / a link / free: never).
@@ -85,6 +100,15 @@ PAID_TOOL_CLOSED_DETAIL: Final = (
 )
 
 
+# The page a person opens for it is named in the site's copy, he.json
+# error.api.billing_approve_first.
+APPROVE_FIRST_DETAIL: Final = api_error_detail(
+    "billing_approve_first",
+    "כדי לקבל הזמנות והרשמות חדשות בתשלום צריך קודם לאשר את תנאי התשלום. "
+    "הזמנות שכבר קיבלתם ממשיכות כרגיל, והחנות שלכם פעילה.",
+)
+
+
 def billing_state(db: Session, producer_id: Any) -> str:
     """The business's billing state. No row is the launch default."""
     if producer_id is None:
@@ -105,6 +129,58 @@ def paid_tools_open(state: str | None) -> bool:
     if not pricing.billing_is_on():
         return True
     return current not in CLOSED_STATES
+
+
+def orders_stopped(db: Session, producer_id: Any) -> bool:
+    """May customers NOT place a new paid order with this business now? Asked
+    where an order, a paid sign-up, a group join or a bag is taken. Free
+    sign-ups and direct contact never ask. No query while billing is off."""
+    if not pricing.billing_is_on() or producer_id is None:
+        return False
+    return bool(stopped_among(db, [producer_id]))
+
+
+def stopped_among(db: Session, producer_ids: list[Any]) -> set[Any]:
+    """orders_stopped() for one page of businesses, in one query."""
+    if not pricing.billing_is_on():
+        return set()
+    rows = db.execute(
+        stopped_businesses().where(BusinessBilling.producer_id.in_(producer_ids))
+    )
+    return {row[0] for row in rows}
+
+
+def stopped_businesses() -> Any:
+    """The ids orders_stopped() answers yes for, as a subquery for a listing.
+
+    A notice ends at midnight, and the daily run writes the state in the
+    morning, or after Shabbat. In between the state still says `notice` (or
+    `active`, when the reduced months end), and a business that owes stays
+    `unpaid`. So a notice that is over with no track for the day after it
+    counts too (the same rule as billing_track.stopped_since)."""
+    last_day = (
+        select(func.max(BillingNotice.ends_on))
+        .where(
+            BillingNotice.producer_id == BusinessBilling.producer_id,
+            BillingNotice.kind.in_(TRACK_NOTICES),
+        )
+        .scalar_subquery()
+    )
+    approved = exists().where(
+        BillingTrack.producer_id == BusinessBilling.producer_id,
+        BillingTrack.ends_before.is_(None),
+        BillingTrack.starts_on > last_day,
+    )
+    return select(BusinessBilling.producer_id).where(
+        or_(
+            BusinessBilling.state.in_(STOPPED_STATES),
+            and_(
+                BusinessBilling.state.in_(NOTICE_CAN_STOP),
+                last_day < israel_today(),
+                ~approved,
+            ),
+        )
+    )
 
 
 def is_paid_site_signup(price: Any, method: Any, *, on_request: Any = False) -> bool:
@@ -169,6 +245,8 @@ def require_paid_tool(db: Session, producer_id: Any, tool: str) -> None:
     # A host with no business is never billed (the ledger skips it too).
     if not pricing.billing_is_on() or producer_id is None:
         return
+    if orders_stopped(db, producer_id):
+        raise HTTPException(status_code=403, detail=APPROVE_FIRST_DETAIL)
     if not paid_tools_open(billing_state(db, producer_id)):
         raise HTTPException(status_code=403, detail=PAID_TOOL_CLOSED_DETAIL)
 

@@ -25,6 +25,7 @@ function format(raw, values = {}) {
   return raw.replace(/\{(\w+)\}/g, (_m, k) => (values[k] !== undefined ? String(values[k]) : `{${k}}`));
 }
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: (ns) => (key, values) => format(lookup(ns ? `${ns}.${key}` : key), values),
 }));
 
@@ -87,6 +88,21 @@ async function openItems() {
   await waitFor(() => expect(screen.getByTestId("rescue-items-input").value).toBe("לחם"));
 }
 const openMore = () => fireEvent.click(screen.getByTestId("rescue-publish-more"));
+
+// MEH-3180: the reminder about an unmarked bag sends the business here.
+describe("a past bag nobody marked", () => {
+  it("shows its date and can be marked «לא הגיע»", async () => {
+    post.mockResolvedValue({ data: {} });
+    mockOrders([
+      order({ id: "old", offer_id: "past", date: "2026-01-05", pickup_start: "2026-01-05T16:00:00Z", pickup_end: "2026-01-05T18:00:00Z" }),
+    ]);
+    render(<RescueTab />);
+    expect((await screen.findByTestId("rescue-today-line")).textContent).toContain("05.01.2026 · ");
+    fireEvent.click(screen.getByTestId("rescue-order-noshow"));
+    confirmAsked(post);
+    await waitFor(() => expect(post).toHaveBeenCalledWith("/rescue/orders/old/no-show"));
+  });
+});
 
 // The pickup points arrive asynchronously; publishing before they have is
 // the no-location path, so the publish tests wait for them first.

@@ -93,7 +93,7 @@ describe("/join/compare", () => {
     // What a business will be charged by, so the newest price list, not today's.
     const list = latestPriceList();
     expect(cost).toHaveTextContent(`נודיע ${list.noticeDays} יום לפני שמתחילים לגבות`);
-    expect(cost).toHaveTextContent(`מסתכמות ב-${numberFormat("en-US").format(list.thresholdPaidBookingsPerMonth)} ₪`);
+    expect(cost).toHaveTextContent(`רק על מה שמעבר ל-${numberFormat("en-US").format(list.thresholdPaidBookingsPerMonth)} ₪`);
     // Paid workshops and events are billed too, so the sentence names sign-ups.
     expect(cost).toHaveTextContent("הזמנות והרשמות בתשלום");
     // The commission is named here; its rates stay in the price list, the one place that prints them.

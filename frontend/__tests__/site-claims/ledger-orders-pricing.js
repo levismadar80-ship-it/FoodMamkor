@@ -8,12 +8,6 @@
  * History:  MEH-3200 (split out when ledger.js passed 1,500 lines).
  */
 export const ORDER_AND_PRICE_CLAIMS = {
-  "pricing.page.stay_price": {
-    sha: "2333ffa4e60e",
-    claims: [
-      { says: "the page stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
-    ],
-  },
   "pricing.page.results_title": {
     sha: "f6ff5982a33c",
     noClaim: "a heading: names the section on what is paid for after the launch",
@@ -26,34 +20,38 @@ export const ORDER_AND_PRICE_CLAIMS = {
     sha: "ed9928c846cc",
     noClaim: "a row label: opens the list of what carries the commission",
   },
-  "pricing.page.stay_more": {
-    sha: "e6579ebc99e7",
-    noClaim: "a row label: opens stay_body",
-  },
   "pricing.page.notes_title": {
     sha: "73167f4142c4",
     noClaim: "a heading over the closed questions",
   },
-  "pricing.page.launch_body": {
-    sha: "582b9eb82920",
+  "pricing.page.launch_title": {
+    sha: "3b3605525f48",
     claims: [
       { says: "nothing is billed yet", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
     ],
   },
-  "pricing.page.step2_title": {
-    sha: "8691b3929458",
+  "pricing.page.launch_body": {
+    sha: "09faeb7c4acd",
     claims: [
-      { says: "the owner can leave ordering off and the page then takes no orders", check: "pytest:tests/test_meh3216_order_cart.py::test_ordering_switched_off_or_never_set_reads_false" },
+      { says: "nothing is billed yet", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
+      { says: "nothing starts without the approval", check: "pytest:tests/test_meh3180_billing_notice.py::test_no_answer_by_the_last_day_is_not_charged" },
+    ],
+  },
+  "pricing.page.step2_title": {
+    sha: "bdb64cb4f617",
+    claims: [
+      { says: "a business that joins now pays the reduced rate for its first charged months", check: "pytest:tests/test_meh3180_monthly_statement.py::test_a_launch_joiner_pays_the_reduced_rate_for_twelve_charged_months" },
     ],
   },
   "pricing.page.step2_body": {
-    sha: "231aea4b79a7",
+    sha: "d7adae2523d2",
     claims: [
-      { says: "the owner can leave ordering off and the page then takes no orders", check: "pytest:tests/test_meh3216_order_cart.py::test_ordering_switched_off_or_never_set_reads_false" },
+      { says: "a business that joins now pays the reduced rate for its first charged months", check: "pytest:tests/test_meh3180_monthly_statement.py::test_a_launch_joiner_pays_the_reduced_rate_for_twelve_charged_months" },
+      { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
     ],
   },
   "pricing.page.counted_body": {
-    sha: "18967e45851c",
+    sha: "007395526be6",
     claims: [
       { says: "only what took place is counted, a cancelled one is not", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_voided_and_other_months_are_not_counted" },
       { says: "a paid sign-up, a group buy, a product order and a bag are the kinds that count", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_many_rows_of_every_kind" },
@@ -61,12 +59,120 @@ export const ORDER_AND_PRICE_CLAIMS = {
     ],
   },
   "pricing.page.counted_body_no_rescue": {
-    sha: "9da27b425367",
+    sha: "7424dcd6eee6",
     claims: [
       { says: "only what took place is counted, a cancelled one is not", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_voided_and_other_months_are_not_counted" },
       { says: "a paid sign-up, a group buy, a product order and a bag are the kinds that count", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_many_rows_of_every_kind" },
       { says: "a free sign-up is not counted", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
     ],
   },
+  "pricing.page.coming_title": {
+    sha: "8a74009ecbf8",
+    noClaim: "a heading over the next list's changes; it renders only while a list waits",
+  },
+  "pricing.page.coming_lead": {
+    sha: "0e56282f1f94",
+    claims: [
+      { says: "the prices of today hold until the new list's first day", check: "vitest:__tests__/PricingNextList.test.jsx::is nothing when no list waits, and once the new one applies" },
+      { says: "a yearly plan keeps the prices it was bought at", check: "pytest:tests/test_meh3180_price_change.py::test_a_yearly_plan_keeps_the_prices_it_was_bought_at" },
+    ],
+  },
+  "pricing.page.coming_percent": {
+    sha: "3b83a2e56b8d",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_subPercent": {
+    sha: "2ef0fac93f19",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_monthly": {
+    sha: "6cd93088f479",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_yearly": {
+    sha: "76cbe30070a9",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_threshold": {
+    sha: "c168d0437098",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_minCharge": {
+    sha: "709c5a03c51c",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_bagFee": {
+    sha: "1356bf943b52",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_subBagFee": {
+    sha: "e487122f9501",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_disputeDays": {
+    sha: "7dd9df81e670",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_trialDays": {
+    sha: "341f788d67e2",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_earlyMonths": {
+    sha: "5778a5859d9f",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_noticeDays": {
+    sha: "4aed6f7450ca",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
+  "pricing.page.coming_priceChangeDays": {
+    sha: "8f35a666135b",
+    claims: [
+      { says: "the line shows the next list's value beside today's", check: "vitest:__tests__/PricingNextList.test.jsx::has a line for every value of a list that differs" },
+    ],
+  },
   "join.cta": { sha: "205f50c98b53", noClaim: "a button label" },
+  "pricing.page.step3_title": {
+    sha: "2574de3d0ef2",
+    claims: [
+      { says: "after the reduced months the business picks a track", check: "pytest:tests/test_meh3180_billing_notice.py::test_the_joiners_choice_starts_when_the_reduced_rate_ends" },
+    ],
+  },
+  "pricing.page.fee_off": {
+    sha: "3b5203b5afed",
+    claims: [
+      { says: "the owner can turn product ordering off and the page then takes no orders", check: "pytest:tests/test_meh3216_order_cart.py::test_ordering_switched_off_or_never_set_reads_false" },
+      { says: "the shop stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+    ],
+  },
+  "pricing.page.fee_item_group": {
+    sha: "1d151ca0d990",
+    claims: [
+      { says: "an order in a group buy is charged once the group is completed, at the list's percent", check: "pytest:tests/test_meh3179_billing_ledger.py::TestGroupBuy::test_each_order_counts_when_the_group_is_fulfilled" },
+    ],
+  },
 };

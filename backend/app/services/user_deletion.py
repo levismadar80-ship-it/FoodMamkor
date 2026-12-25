@@ -41,7 +41,12 @@ from app.models.models import (
 from app.sentry import capture_background_exception
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
-from app.services import email_log, retired_slugs  # MEH-3404, MEH-2528
+from app.services import (
+    billing_ledger,
+    billing_report,
+    email_log,  # MEH-3404
+    retired_slugs,  # MEH-2528
+)
 from app.services.booking_cancellations import delist_business  # MEH-3227
 from app.services.product_order_device import forget_phones  # MEH-3684
 from app.services.product_order_guards import refuse_delete_with_open_orders
@@ -96,6 +101,8 @@ def _release_reserved_bags(
             continue
         order.status = "cancelled"  # type: ignore[assignment]
         order.cancelled_at = utc_now()  # type: ignore[assignment]
+        # MEH-3180: a past bag nobody marked may have been counted.
+        billing_ledger.take_back(db, "rescue_bag", order.id)
         offer.qty_left = min(offer.qty_left + order.qty, offer.qty_total)  # type: ignore[arg-type]
         _tell_bag_business(db, offer, order, background_tasks)
     db.flush()
@@ -319,6 +326,7 @@ def _delete_own_producer(
         # MEH-2528: her business's URL stays reserved after she leaves, so
         # the next business with that name cannot inherit her links.
         retired_slugs.retire_slug(db, producer, "deleted")
+        billing_report.forget_words(db, producer_id)
     user.producer_id = None  # type: ignore[assignment]
     db.flush()
     if producer is not None:
