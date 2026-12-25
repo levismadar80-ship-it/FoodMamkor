@@ -34,11 +34,11 @@ export default function RescueRowPrice({ offer, testId, className = "", priceCla
     return (
       <span className={`text-xs text-fg-muted ${className}`} data-testid={`${testId}-worth`}>
         {t.rich("worth_and_price", /** @type {any} */ ({
-          worth: <bdi dir="ltr" className="numeric">{worthText}</bdi>,
+          worth: <span className="numeric">{worthText}</span>,
           price: (
-            <bdi dir="ltr" className={`text-base ${priceClass}`} data-testid={`${testId}-price`}>
+            <span className={`text-base ${priceClass}`} data-testid={`${testId}-price`}>
               {priceText}
-            </bdi>
+            </span>
           ),
         }))}
       </span>
@@ -52,7 +52,7 @@ export default function RescueRowPrice({ offer, testId, className = "", priceCla
           {worthText}
         </StruckPrice>
       )}
-      <span dir="ltr" aria-hidden={worthText !== null ? "true" : undefined} className={priceClass} data-testid={`${testId}-price`}>
+      <span aria-hidden={worthText !== null ? "true" : undefined} className={priceClass} data-testid={`${testId}-price`}>
         {priceText}
       </span>
       {/* MEH-3823: a screen reader hears both numbers with their meaning. */}
