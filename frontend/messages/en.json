@@ -1715,7 +1715,6 @@
         "when": "When?",
         "pickup_place": "Pickup from: {place}",
         "slot": "{day}, {from}–{until}",
-        "slot_time_full": "{from}–{until} · Full",
         "slot_full": "{day}, {from}–{until}, full",
         "full_other_days": "This time is full. Open times on other days:",
         "full_same_day": "This time is full. You can pick another time on this day.",

@@ -240,7 +240,7 @@ left in v1" vs "what's planned for v2".
 | ✅ | v1 | Producer detail — mobile column order fixed (name above fold), inline mobile CTA, IO StickyContactBar | `producer/[id]/ProducerDetail.jsx` |
 | ✅ | v1 | Producer detail — short_description subtitle + contact_name micro-line | `producer/[id]/ProducerDetail.jsx` |
 | ✅ | v1 | Producer detail — highlights strip (grass_fed/organic/delivery/kosher chips) | `producer/[id]/ProducerDetail.jsx` |
-| ✅ | v1 | Producer detail — vacation banner + sidebar dim + sticky bar vacation state | `producer/[id]/ProducerDetail.jsx` |
+| ✅ | v1 | Producer detail — vacation banner + sidebar dim + sticky bar vacation state (no dim when the business takes site orders and has a return date; the order sheet says it is on vacation, MEH-4467) | `producer/[id]/ProducerDetail.jsx` |
 | ✅ | v1 | ImageGallery compact placeholder (emoji+initials, h-120px) | `frontend/components/ImageGallery.jsx` |
 | ✅ | v1 | Producer reviews + star ratings (1 review per user, upsert) | `frontend/components/ReviewsSection.jsx` |
 | ✅ | v1.5.1 | Report a review — ⋮ on each review card (public page + owner dashboard), reason list, email to admin, no automatic action (MEH-3260) | `frontend/components/ReviewReportMenu.jsx` |

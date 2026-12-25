@@ -1715,7 +1715,6 @@
         "when": "מתי?",
         "pickup_place": "מקום האיסוף: {place}",
         "slot": "{day}, {from}–{until}",
-        "slot_time_full": "{from}–{until} · מלא",
         "slot_full": "{day}, {from}–{until}, מלא",
         "full_other_days": "השעה הזאת מלאה. שעות פנויות בימים אחרים:",
         "full_same_day": "השעה הזאת מלאה. אפשר לבחור שעה אחרת ביום הזה.",

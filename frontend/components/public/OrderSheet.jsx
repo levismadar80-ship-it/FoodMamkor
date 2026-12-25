@@ -54,6 +54,7 @@ import { NoDeliveryHelp, NoteField, PlaceChoice, WayChoice, NOTE_MAX } from "@/c
 import { SlotChoice } from "@/components/public/OrderSheetSlots";
 import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
 import OrderSheetFold from "@/components/public/OrderSheetFold"; // MEH-4467
+import OrderSheetVacation from "@/components/public/OrderSheetVacation"; // MEH-4467
 import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
@@ -398,6 +399,8 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           <X size={20} aria-hidden="true" />
         </IconButton>
       </div>
+      {/* MEH-4467: the same words as the business page, so the later days explain themselves. */}
+      {!manual && <OrderSheetVacation producer={producer} />}
       <OrderSheetFold count={Object.keys(picks).length} products={new Set(Object.keys(picks).map((key) => splitKey(key).productId)).size} fold={!manual}>
         <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       </OrderSheetFold>
@@ -421,7 +424,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
               </div>
             )}
             {removeAddressError && savedAddress && <InlineMessage>{t("remove_saved_address_failed")}</InlineMessage>}
-            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete="address-level2" data-testid="order-sheet-city" />
+            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value, slot: "" }); }} autoComplete="address-level2" data-testid="order-sheet-city" aria-describedby={cityFirst ? "order-delivery-city-first" : undefined} />
+            {/* MEH-4467: said under the field it asks for. */}
+            {cityFirst && !limiting && !short && openSlots.length > 0 && <p id="order-delivery-city-first" className="text-sm text-fg-muted" data-testid="order-sheet-city-first">{t("city_first")}</p>}
             <Input label={t("address")} required value={form.address} onChange={(e) => { setSaveChoice(""); set({ address: e.target.value, slot: "" }); }} autoComplete="street-address" data-testid="order-sheet-address" aria-describedby={shipping ? undefined : "order-delivery-city-only"} />
             {/* MEH-4293: a parcel's fee is the same everywhere, so the per-city note is a delivery's only. */}
             {!shipping && <p id="order-delivery-city-only" className="text-sm text-fg-muted">{t("delivery_city_only")}</p>}
@@ -457,9 +462,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             <InlineMessage tone="error">{quoteError?.text}</InlineMessage>
             <NoDeliveryHelp cities={servedCities(producer.delivery_areas)} canPickup={ways.includes("pickup")} onPickup={toPickup} />
           </div>
-        ) : cityFirst ? (
-          <p className="text-sm text-fg-muted" data-testid="order-sheet-city-first">{t("city_first")}</p>
-        ) : remaining.length === 0 ? (
+        ) : cityFirst ? null : remaining.length === 0 ? (
           <>
             <InlineMessage tone="info"><span data-testid="order-sheet-no-city-slots">{t(delivery ? "no_city_slots" : "no_slots")}</span></InlineMessage>
             <NoDeliveryHelp cities={[]} canPickup={pickupAvailable} onPickup={toPickup} />
