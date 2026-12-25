@@ -755,6 +755,25 @@ class TestResetPasswordFlow:
         res = client.post("/auth/reset-password", json={"token": token, "new_password": "NewPass1!Long"})
         assert res.status_code == 410
 
+    def test_check_reads_the_link_and_changes_nothing(self, client, db):
+        import secrets
+        from datetime import timedelta
+        user = make_user(db)
+        token = secrets.token_urlsafe(32)
+        user.reset_token = one_time_secret.token_hash(token)
+        user.reset_token_expires_at = utc_now() + timedelta(hours=1)
+        db.commit()
+
+        res = client.post("/auth/reset-password/check", json={"token": token})
+        assert (res.status_code, res.json()) == (200, {"ok": True})
+        db.refresh(user)
+        assert user.reset_token == one_time_secret.token_hash(token)
+
+        user.reset_token_expires_at = utc_now() - timedelta(seconds=1)
+        db.commit()
+        assert client.post("/auth/reset-password/check", json={"token": token}).status_code == 410
+        assert client.post("/auth/reset-password/check", json={"token": "nope"}).status_code == 404
+
     def test_invalid_body_returns_422(self, client, db):
         res = client.post("/auth/reset-password", json={"token": "abc"})
         assert res.status_code == 422

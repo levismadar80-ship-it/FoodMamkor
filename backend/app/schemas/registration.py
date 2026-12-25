@@ -115,6 +115,10 @@ class VerifyEmailRequest(BaseModel):
     token: str = Field(max_length=200)
 
 
+class ResetTokenCheckRequest(BaseModel):
+    token: str = Field(max_length=200)
+
+
 class ResetPasswordRequest(BaseModel):
     token: str
     # MEH-306: PasswordField — 12-char floor; full policy + reuse check run

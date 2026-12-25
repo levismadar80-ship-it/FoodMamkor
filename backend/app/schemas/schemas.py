@@ -1233,6 +1233,7 @@ from app.schemas.registration import (  # noqa: E402
     ProducerRegistrationResponse as ProducerRegistrationResponse,
     RegisterAck as RegisterAck,
     ResetPasswordRequest as ResetPasswordRequest,
+    ResetTokenCheckRequest as ResetTokenCheckRequest,
     VerifyEmailRequest as VerifyEmailRequest,
     Token as Token,
     UserRegister as UserRegister,
