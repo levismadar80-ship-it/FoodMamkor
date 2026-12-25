@@ -170,3 +170,12 @@ def test_run_reports_fixes_copies_and_keeps_the_original(tmp_path, capsys):
     fixed = list((out / "fixed").iterdir())
     assert len(fixed) == 1 and Image.open(fixed[0]).width < 1190
     assert shot.read_bytes() == before
+
+
+def test_crop_text_is_the_cut_and_scales_our_own_larger_originals_first():
+    photo = check.Photo(
+        "b", "https://shop.example/a.jpg", Image.new("RGB", (100, 80)), (10, 0, 90, 80)
+    )
+    assert check.crop_text(photo) == "c_crop,x_10,y_0,w_80,h_80/q_95"
+    photo.source = "https://img.mehamakor.co.il/o/w1200/v1/mehamakor/a.jpg"
+    assert check.crop_text(photo) == "c_limit,w_1200/c_crop,x_10,y_0,w_80,h_80/q_95"

@@ -207,6 +207,15 @@ def sharpness(img: Image.Image) -> float:
     return sorted(ImageStat.Stat(t).var[0] for t in tiles)[-3]
 
 
+def crop_text(photo: Photo) -> str:
+    """The same cut as a Cloudinary transformation, for a copy made there from
+    the photo's own link. Our photos are measured on a copy up to 1200 wide, so
+    a larger original is brought to that width first."""
+    x, y, right, bottom = photo.box
+    cut = f"c_crop,x_{x},y_{y},w_{right - x},h_{bottom - y}/q_95"
+    return f"c_limit,w_1200/{cut}" if OURS.match(photo.source) else cut
+
+
 def _fingerprint(img: Image.Image) -> int:
     g = img.convert("L").resize((9, 8), Image.Resampling.LANCZOS).tobytes()
     bits = (g[r * 9 + c] > g[r * 9 + c + 1] for r in range(8) for c in range(8))
@@ -350,6 +359,8 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             lighter(p.image.crop(p.box)).save(target, quality=92)
             print("fixed:", target)
+            if p.box != (0, 0, *p.image.size):
+                print("  same cut on Cloudinary:", crop_text(p))
     print(
         f"\n{len(photos)} read, {failed} could not be read. Look at {args.out}/sheet.jpg"
     )
