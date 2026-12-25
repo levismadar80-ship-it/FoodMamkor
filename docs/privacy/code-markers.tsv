@@ -200,7 +200,7 @@ npm:@sentry/nextjs	sentry	Sentry SDK in the browser and Next.js server
 npm:@t3-oss/env-nextjs	none	env validation
 npm:@vercel/speed-insights	infra	page speed metrics to Vercel
 npm:framer-motion	none	animation
-npm:leaflet	osm	map tiles from OpenStreetMap
+npm:leaflet	osm	map tiles from our own image host, OpenStreetMap when ours do not load
 npm:leaflet-defaulticon-compatibility	osm	map marker icons (no network of its own)
 npm:leaflet.markercluster	osm	map marker clustering (no network of its own)
 npm:lenis	none	scrolling
@@ -211,7 +211,7 @@ npm:qrcode	none	draws QR codes in the browser
 npm:react	none	framework
 npm:react-day-picker	none	calendar date picker, bundled; sends nothing out
 npm:react-dom	none	framework
-npm:react-leaflet	osm	map tiles from OpenStreetMap
+npm:react-leaflet	osm	map tiles from our own image host, OpenStreetMap when ours do not load
 npm:server-only	none	build marker
 npm:swr	none	data fetching from our own API
 npm:zod	none	validation

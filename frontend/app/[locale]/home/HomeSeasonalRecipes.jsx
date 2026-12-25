@@ -30,7 +30,7 @@ export default function HomeSeasonalRecipes({ recipes }) {
       <SectionHeading id="home-seasonal-recipes-heading" className="mb-4">
         {t("heading")}
       </SectionHeading>
-      <div className="flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-proximity -me-4 pe-4 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:me-0 md:pe-0">
+      <div className="relative flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-proximity -me-4 pe-4 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:me-0 md:pe-0">
         {rows.map((r) => (
           <RecipeCard
             key={r.id}
