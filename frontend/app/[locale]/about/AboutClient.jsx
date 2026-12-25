@@ -238,7 +238,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
           row under the signature (Sapir 23/12/2026). There is no photograph of
           the founder on this page (MEH-1130, «face-not-focal»). */}
       <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background pt-8 pb-4 md:py-14 scroll-mt-24">
-        <div className="max-w-3xl mx-auto px-4 md:px-12 font-body-md text-base md:text-lg text-text/90 leading-relaxed space-y-3.5 md:space-y-5">
+        <div className="read-lines max-w-3xl mx-auto px-4 md:px-12 font-body-md text-base md:text-lg text-text/90 leading-relaxed space-y-3.5 md:space-y-5">
           <SectionHeading size="content" data-testid="about-story-h2" className="leading-tight">
             {t("story.greeting")}
           </SectionHeading>
@@ -336,7 +336,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
           /about/badges#<anchor> (lib/badges.js) or /about/process.
           SHOW_VERIFICATION still gates the verified seal. */}
       <FadeInSection as="section" {...REVEAL_PRESET} className="bg-background-alt py-9 md:py-14 scroll-mt-24">
-        <div className="max-w-3xl mx-auto px-4 md:px-12 font-body-md text-base text-text/90 leading-relaxed space-y-5">
+        <div className="read-lines max-w-3xl mx-auto px-4 md:px-12 font-body-md text-base text-text/90 leading-relaxed space-y-5">
           <SectionHeading size="content" className="leading-tight">
             {t("values.heading")}
           </SectionHeading>

@@ -237,7 +237,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
               several lines into a 375px row. */}
           {meta && <p className="text-sm text-fg-muted mt-1 line-clamp-2 [text-wrap:balance]">{keepNumbersWhole(meta)}</p>}
           {entry.description && (
-            <p className="text-sm text-text/85 line-clamp-2 mt-2 leading-relaxed" lang={hebrewLang(entry.description)}>{keepNumbersWhole(entry.description)}</p>
+            <p className="max-w-read text-sm text-text/85 line-clamp-2 mt-2 leading-relaxed" lang={hebrewLang(entry.description)}>{keepNumbersWhole(entry.description)}</p>
           )}
           <div
             className={`flex items-center gap-2 mt-3 flex-wrap${fill.footer}`}

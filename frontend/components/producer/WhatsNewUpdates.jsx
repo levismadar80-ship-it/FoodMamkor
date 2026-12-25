@@ -30,7 +30,7 @@ export function UpdateBody({ id, level }) {
   return (
     <>
       <Heading level={level} size={4} className="mb-0.5">{t(`titles.${id}`)}</Heading>
-      <p className="text-sm text-text">{t(`releases.${id}`)}</p>
+      <p className="max-w-read text-sm text-text">{t(`releases.${id}`)}</p>
     </>
   );
 }
