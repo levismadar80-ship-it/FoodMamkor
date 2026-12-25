@@ -367,6 +367,26 @@ def test_sweep_deletes_copies_whose_original_is_gone(monkeypatch, sweep):
 
 
 @pytest.mark.usefixtures("r2")
+def test_sweep_deletes_only_keys_the_mirror_writes(sweep):
+    # 25/12: the bucket also held the map's background (65 packs and
+    # ready.txt). The sweep read them as orphans and deleted all 66.
+    gone = PATH.replace("v1733", "v1000")
+    not_ours = {
+        "tiles/v1/ready.txt",
+        "tiles/v1/he/9/1_2.bin",
+        "some-new-folder/w640/photo.webp",
+        f"some-new-folder/w640/{gone}",
+        "one-file-at-the-top.txt",
+        "o/w640/not-a-version/photo.jpg",
+        "done/notes.txt",
+    }
+    ours = set(image_mirror.all_keys(gone)) | {f"4x3/w999/{gone}"}
+    s3 = FakeS3(existing={DONE} | not_ours | ours)
+    assert sweep([URL], s3) == (0, 0)
+    assert set(s3.deleted) == ours
+
+
+@pytest.mark.usefixtures("r2")
 def test_sweep_never_prunes_on_an_empty_listing(sweep):
     s3 = FakeS3(existing={DONE, f"4x3/w320/{PATH}"})
     assert sweep([], s3) == (0, 0)

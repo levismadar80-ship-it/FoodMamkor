@@ -15,6 +15,8 @@ History:  MEH-4190 (creation): Cloudinary's AUP §4.2 forbids a cache in front
           of it on the Free plan, so images are copied out once instead.
           MEH-4190 review: own one-thread pool, timeouts, a done marker, a
           per-night cap, deletion of copies whose original is gone.
+          MEH-4836: the nightly cleanup deletes only keys this module writes;
+          it had deleted the map's background from the same bucket.
 """
 
 import io
@@ -554,18 +556,23 @@ def list_bucket(client: Any) -> dict[str, int]:
         kwargs["ContinuationToken"] = page["NextContinuationToken"]
 
 
-def _key_path(key: str) -> str | None:
-    for prefix in (DONE_PREFIX, *LEGACY_DONE_PREFIXES):
-        if key.startswith(f"{prefix}/"):
-            return key[len(prefix) + 1 :]
-    parts = key.split("/", 2)
-    return parts[2] if len(parts) == 3 else None
+# The keys this module writes, and nothing else: a copy or a done marker, with
+# the path of its original. The crop is one we make; any width and any marker
+# version match, so what an older layout left behind is still cleaned up.
+_OWN_KEY = re.compile(
+    rf"^(?:(?:{'|'.join(map(re.escape, (*MIRROR_RATIOS, OG_RATIO)))})/w\d+|done/v\d+)"
+    r"/(?P<path>v\d+/.+)$"
+)
 
 
 def orphan_keys(keys: Iterable[str], live_paths: set[str]) -> list[str]:
-    """Keys whose original is no longer stored at Cloudinary (deleted, or an
-    older version of a re-uploaded avatar)."""
-    return [k for k in keys if _key_path(k) not in live_paths]
+    """Our own copies whose original is no longer stored at Cloudinary
+    (deleted, or an older version of a re-uploaded avatar)."""
+    # DO NOT treat an unknown key as an orphan (MEH-4836): the bucket is
+    # shared. On 25/12 the sweep deleted the map's background (tiles/v1/) that
+    # way. A folder nobody told this module about is left alone.
+    own = ((k, _OWN_KEY.match(k)) for k in keys)
+    return [k for k, m in own if m and m["path"] not in live_paths]
 
 
 def delete_limit(bucket_keys: int) -> int:
