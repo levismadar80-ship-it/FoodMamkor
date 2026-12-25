@@ -17,6 +17,7 @@ from app.services.billing_statement import (
     Subscription,
     add_months,
     cancel_yearly,
+    charge_due,
     monthly_end_after_cancel,
     monthly_statement,
 )
@@ -28,6 +29,13 @@ MAR = Month(2027, 3)
 JOINED_LAUNCH = date(2026, 11, 1)
 LAUNCH_OVER = date(2027, 2, 1)
 BILLED = date(2027, 1, 1)
+
+
+@pytest.fixture(autouse=True)
+def one_price_list(monkeypatch):
+    """The rules are tested on list 1 alone, so a new list moves no number here."""
+    for version in set(pricing.PRICE_LISTS) - {1}:
+        monkeypatch.delitem(pricing.PRICE_LISTS, version)
 
 
 def il(year, month, day, hour=12):
@@ -92,9 +100,12 @@ def test_no_bookings_owes_nothing():
 
 
 @pytest.mark.parametrize(
-    ("shekels", "total"), [(999, 0), (1000, 5000), (100000, 500000)]
+    ("shekels", "total"),
+    [(999, 0), (1000, 0), (1001, 5), (1200, 1000), (2000, 5000), (100000, 495000)],
 )
-def test_the_threshold_opens_the_commission_and_nothing_caps_it(shekels, total):
+def test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap(
+    shekels, total
+):
     s = monthly_statement(MAR, [paid(il(2027, 3, 5), shekels)], plain_account())
     assert s.total_agorot == total
 
@@ -102,15 +113,55 @@ def test_the_threshold_opens_the_commission_and_nothing_caps_it(shekels, total):
 def test_bags_and_bookings_reach_the_threshold_together():
     rows = [bags(il(2027, 3, 2), 10, 30), paid(il(2027, 3, 9), 700)]
     s = monthly_statement(MAR, rows, plain_account())
-    assert s.bookings == 11
-    assert s.commission_agorot == 10 * 200 + 3500
+    assert (s.bookings, s.over_threshold, s.commission_agorot) == (11, True, 0)
+    # From here every booking pays its own whole fee.
+    rows += [paid(il(2027, 3, 10), 200), bags(il(2027, 3, 11), 3, 20)]
+    s = monthly_statement(MAR, rows, plain_account())
+    assert s.commission_agorot == 1000 + 3 * 200
+
+
+@pytest.mark.parametrize(
+    ("before", "commission"),
+    # Three bags of 20 ₪ each. A bag pays only if 1,000 ₪ were counted before it.
+    [(939, 0), (940, 0), (941, 0), (960, 200), (979, 200), (980, 400), (1000, 600)],
+)
+def test_a_bag_is_never_split_and_the_one_that_crosses_pays_nothing(before, commission):
+    rows = [paid(il(2027, 3, 2), before), bags(il(2027, 3, 3), 3, 20)]
+    s = monthly_statement(MAR, rows, plain_account())
+    assert s.commission_agorot == commission
+
+
+def test_the_order_they_were_counted_in_decides_not_the_order_given():
+    # Under list 1 the first 1,000 ₪ are free; the bag that came after pays.
+    rows = [bags(il(2027, 3, 9), 1, 20), paid(il(2027, 3, 2), 1000)]
+    for given in (rows, rows[::-1]):
+        s = monthly_statement(MAR, given, plain_account())
+        assert s.commission_agorot == 200
+
+
+def test_taking_a_booking_out_never_raises_the_commission():
+    rows = [
+        bags(il(2027, 3, 1), 4, 25),
+        paid(il(2027, 3, 2), 333),
+        paid(il(2027, 3, 3), 0),
+        paid(il(2027, 3, 4), 777),
+        bags(il(2027, 3, 5), 7, 31),
+        paid(il(2027, 3, 6), 1450),
+        bags(il(2027, 3, 7), 2, 0),
+    ]
+    account = plain_account()
+    whole = monthly_statement(MAR, rows, account).commission_agorot
+    assert whole > 0
+    for i in range(len(rows)):
+        less = monthly_statement(MAR, rows[:i] + rows[i + 1 :], account)
+        assert less.commission_agorot <= whole
 
 
 def test_only_this_israel_months_counted_rows_enter():
     rows = [
         # 28/2 22:30 UTC is 1/3 00:30 in Israel; 31/3 21:30 UTC is 1/4 there
         # (summer time from 26/3/2027).
-        paid(datetime(2027, 2, 28, 22, 30, tzinfo=timezone.utc), 1000),
+        paid(datetime(2027, 2, 28, 22, 30, tzinfo=timezone.utc), 2000),
         paid(datetime(2027, 3, 31, 21, 30, tzinfo=timezone.utc), 5000),
         paid(datetime(2027, 2, 28, 21, 30, tzinfo=timezone.utc), 5000),
         paid(il(2027, 3, 10), 5000, status="voided"),
@@ -129,10 +180,11 @@ def test_a_business_without_notice_owes_nothing():
 
 
 def test_bookings_before_the_notice_ends_are_not_in_the_sum():
-    rows = [paid(il(2027, 3, 14, 23), 5000), paid(il(2027, 3, 15, 0), 1000)]
+    rows = [paid(il(2027, 3, 14, 23), 5000), paid(il(2027, 3, 15, 0), 1200)]
     account = plain_account(billed_from=date(2027, 3, 15))
     s = monthly_statement(MAR, rows, account)
-    assert (s.value_agorot, s.commission_agorot) == (100000, 5000)
+    # The 5,000 before the notice ended do not use up the free amount either.
+    assert (s.value_agorot, s.commission_agorot) == (120000, 1000)
     s = monthly_statement(MAR, [rows[0], paid(il(2027, 3, 15, 0), 200)], account)
     assert (s.over_threshold, s.commission_agorot) == (False, 0)
 
@@ -148,7 +200,7 @@ def test_a_business_that_approved_nothing_owes_nothing():
 def test_an_approved_track_counts_from_its_first_day_to_its_last(day, counted):
     account = plain_account(approved=[(date(2027, 3, 10), date(2027, 3, 20))])
     s = monthly_statement(MAR, [paid(il(2027, 3, day), 2000)], account)
-    assert s.commission_agorot == (10000 if counted else 0)
+    assert s.commission_agorot == (5000 if counted else 0)
 
 
 @pytest.mark.parametrize(
@@ -169,9 +221,33 @@ def test_the_months_with_an_approved_day(ends, months):
 
 def test_the_day_a_booking_was_made_is_the_israel_day():
     # 14/3 22:30 UTC is 15/3 00:30 in Israel: already billed.
-    late = paid(datetime(2027, 3, 14, 22, 30, tzinfo=timezone.utc), 1000)
+    late = paid(datetime(2027, 3, 14, 22, 30, tzinfo=timezone.utc), 2000)
     s = monthly_statement(MAR, [late], plain_account(billed_from=date(2027, 3, 15)))
     assert s.commission_agorot == 5000
+
+
+# ---------- a small charge ----------
+
+
+@pytest.mark.parametrize(
+    ("totals", "due", "carried"),
+    [
+        ([], 0, 0),
+        ([0], 0, 0),
+        ([1999], 0, 1999),
+        ([2000], 2000, 0),
+        ([1200, 700], 0, 1900),
+        ([1200, 700, 100], 2000, 0),  # three small months, one charge
+        ([1200, 900, 700], 0, 700),  # the first two were charged together
+        ([1500, 0], 0, 1500),  # a month with nothing keeps it waiting
+        ([1500, 4900], 6400, 0),
+    ],
+)
+def test_a_small_charge_joins_the_next_until_together_they_reach_the_minimum(
+    totals, due, carried
+):
+    months = [(total, V1.min_charge_agorot) for total in totals]
+    assert charge_due(months) == (due, carried)
 
 
 # ---------- launch joiner ----------
@@ -185,15 +261,24 @@ def test_a_launch_joiner_pays_the_reduced_rate_for_twelve_charged_months(
     used, commission, uses
 ):
     account = plain_account(joiner_months_used=used)
-    s = monthly_statement(MAR, [paid(il(2027, 3, 5), 1000)], account)
+    s = monthly_statement(MAR, [paid(il(2027, 3, 5), 2000)], account)
     assert (s.commission_agorot, s.subscription_fee_agorot) == (commission, 0)
     assert s.uses_joiner_month is uses
 
 
 def test_a_month_with_no_charge_does_not_use_a_joiner_month():
     account = plain_account(joiner_months_used=0)
-    s = monthly_statement(MAR, [paid(il(2027, 3, 5), 999)], account)
+    s = monthly_statement(MAR, [paid(il(2027, 3, 5), 1000)], account)
     assert s.uses_joiner_month is False
+
+
+@pytest.mark.parametrize(("shekels", "uses"), [(1999, False), (2000, True)])
+def test_a_month_under_the_smallest_charge_does_not_use_a_joiner_month(shekels, uses):
+    """2% of the 999 above 1,000 is 19.98 ₪: too small to be collected (§11)."""
+    account = plain_account(joiner_months_used=0)
+    s = monthly_statement(MAR, [paid(il(2027, 3, 5), shekels)], account)
+    assert s.commission_agorot > 0
+    assert s.uses_joiner_month is uses
 
 
 def test_joining_on_the_day_the_launch_is_over_is_a_later_joiner():
@@ -219,9 +304,9 @@ def test_a_later_joiner_pays_no_commission_for_ninety_days():
     may = Month(2027, 5)
     free = joined + timedelta(days=89)
     assert free == date(2027, 5, 1)
-    rows = [paid(il(2027, 5, 1, 23), 900), paid(il(2027, 5, 2, 0), 100)]
+    rows = [paid(il(2027, 5, 1, 23), 900), paid(il(2027, 5, 2, 0), 200)]
     s = monthly_statement(may, rows, account)
-    # The free booking still counts toward the threshold; only it is not charged.
+    # The free booking still uses up the threshold: 100 of the 200 ₪ are above.
     assert s.over_threshold
     assert s.commission_agorot == 500
 
@@ -231,7 +316,7 @@ def test_a_later_joiner_pays_no_commission_for_ninety_days():
 
 def test_a_monthly_subscriber_pays_the_fee_and_the_reduced_rates():
     account = plain_account(subscriptions=[Subscription("monthly", date(2027, 1, 10))])
-    rows = [paid(il(2027, 3, 5), 1000), bags(il(2027, 3, 6), 3, 20)]
+    rows = [paid(il(2027, 3, 5), 2000), bags(il(2027, 3, 6), 3, 20)]
     s = monthly_statement(MAR, rows, account)
     assert (s.commission_agorot, s.subscription_fee_agorot) == (2000 + 300, 4900)
     assert s.total_agorot == 7200
@@ -245,7 +330,7 @@ def test_a_subscriber_under_the_threshold_pays_only_the_fee():
 
 def test_starting_mid_month_reduces_only_the_bookings_after_it():
     account = plain_account(subscriptions=[Subscription("monthly", date(2027, 3, 15))])
-    rows = [paid(il(2027, 3, 14), 1000), paid(il(2027, 3, 15), 1000)]
+    rows = [paid(il(2027, 3, 14), 2000), paid(il(2027, 3, 15), 1000)]
     s = monthly_statement(MAR, rows, account)
     assert s.commission_agorot == 5000 + 2000
 
@@ -267,9 +352,9 @@ def test_a_yearly_plan_is_charged_once_and_ends_after_a_year():
         fees.append(monthly_statement(month, [], account).subscription_fee_agorot)
         month = month.next()
     assert fees == [49000] + [0] * 13
-    jan = [paid(il(2028, 1, 9), 1000), paid(il(2028, 1, 10), 1000)]
+    jan = [paid(il(2028, 1, 9), 2000), paid(il(2028, 1, 10), 1000)]
     s = monthly_statement(Month(2028, 1), jan, account)
-    assert s.commission_agorot == 3000 + 5000  # bought under list 2: 3%
+    assert s.commission_agorot == 2000 + 5000
 
 
 @pytest.mark.parametrize(
@@ -319,11 +404,11 @@ def test_a_yearly_plan_cancelled_on_its_first_day_overlaps_nothing(yearly_first)
 
 
 def test_an_old_month_is_recalculated_with_the_count_it_had_then():
-    rows = [paid(il(2027, 3, 5), 1000)]
+    rows = [paid(il(2027, 3, 5), 2000)]
     first = monthly_statement(MAR, rows, plain_account(joiner_months_used=11))
     assert first.uses_joiner_month and first.commission_agorot == 2000
     # The next month starts from 12, and pays the full rate.
-    april = [paid(il(2027, 4, 5), 1000)]
+    april = [paid(il(2027, 4, 5), 2000)]
     account = plain_account(joiner_months_used=12)
     assert monthly_statement(Month(2027, 4), april, account).commission_agorot == 5000
 
@@ -382,7 +467,7 @@ def test_add_months_clamps_and_crosses_the_year():
 
 
 def test_a_booking_keeps_the_rate_it_was_made_under(version_2):
-    rows = [paid(il(2027, 3, 10), 1000), paid(il(2027, 3, 20), 1000, version=2)]
+    rows = [paid(il(2027, 3, 10), 2000), paid(il(2027, 3, 20), 1000, version=2)]
     s = monthly_statement(MAR, rows, plain_account())
     assert s.commission_agorot == 5000 + 4500
 
@@ -408,10 +493,11 @@ def test_a_yearly_plan_keeps_its_price_and_rates_until_renewal(version_2):
     first = Subscription("yearly", date(2027, 1, 10))
     renewed = Subscription("yearly", date(2028, 1, 10))
     account = plain_account(subscriptions=[first, renewed])
-    kept = monthly_statement(Month(2027, 6), [paid(il(2027, 6, 5), 2000, 2)], account)
-    assert kept.commission_agorot == 4000  # 2%, not the new 2.5%
-    after = monthly_statement(Month(2028, 1), [paid(il(2028, 1, 20), 2000, 2)], account)
-    assert after.commission_agorot == 5000
+    kept = monthly_statement(Month(2027, 6), [paid(il(2027, 6, 5), 3500, 2)], account)
+    assert kept.commission_agorot == 5000  # 2% of 2,500, not the new 2.5%
+    after = monthly_statement(Month(2028, 1), [paid(il(2028, 1, 20), 3500, 2)], account)
+    # January is judged by its 1st, when the first year still ran: 2.5% of 2,500.
+    assert after.commission_agorot == 6250
     assert after.subscription_fee_agorot == 59000
 
 
@@ -423,22 +509,22 @@ SCENARIO = {
     "never notified": (plain_account(billed_from=None), [5000] * 6, [0] * 6),
     "no bookings": (plain_account(), [0] * 6, [0] * 6),
     "always under": (plain_account(), [900] * 6, [0] * 6),
-    "always over": (plain_account(), [2000] * 6, [10000] * 6),
+    "always over": (plain_account(), [2000] * 6, [5000] * 6),
     "in and out": (
         plain_account(),
         [1000, 999, 3000, 0, 1500, 10],
-        [5000, 0, 15000, 0, 7500, 0],
+        [0, 0, 10000, 0, 2500, 0],
     ),
-    "very large": (plain_account(), [80000] * 6, [400000] * 6),
+    "very large": (plain_account(), [80000] * 6, [395000] * 6),
     "billed from February": (
         plain_account(billed_from=_FEB),
         [2000] * 6,
-        [0] + [10000] * 5,
+        [0] + [5000] * 5,
     ),
     "joiner's last two months": (
         plain_account(joiner_months_used=10),
         [2000, 0, 2000, 2000, 2000, 2000],
-        [4000, 0, 4000, 10000, 10000, 10000],
+        [2000, 0, 2000, 5000, 5000, 5000],
     ),
     "new joiner in trial": (
         Account(
@@ -448,17 +534,17 @@ SCENARIO = {
             approved=[(_FEB, None)],
         ),
         [0, 2000, 2000, 2000, 2000, 2000],
-        [0, 0, 0, 0, 10000, 10000],
+        [0, 0, 0, 0, 5000, 5000],
     ),
     "monthly subscriber": (
         plain_account(subscriptions=[Subscription("monthly", _FEB)]),
         [2000] * 6,
-        [10000] + [8900] * 5,
+        [5000] + [6900] * 5,
     ),
     "yearly subscriber": (
         plain_account(subscriptions=[Subscription("yearly", _FEB)]),
         [2000] * 6,
-        [10000, 55000, 6000, 6000, 6000, 6000],  # bought under list 2: 3%
+        [5000, 51000, 2000, 2000, 2000, 2000],
     ),
     "subscriber who left": (
         plain_account(
@@ -467,7 +553,7 @@ SCENARIO = {
             ]
         ),
         [500, 2000, 2000, 2000, 500, 500],
-        [4900, 8900, 8900, 10000, 0, 0],
+        [4900, 6900, 6900, 5000, 0, 0],
     ),
 }
 

@@ -83,9 +83,14 @@ def changed_lines(old: PriceList, new: PriceList) -> list[str]:
             _price_text(old.subscription_yearly_agorot),
         ),
         (
-            "סכום ההזמנות בחודש שרק ממנו ומעלה יש עמלה",
+            "סכום ההזמנות בחודש שאין עליו עמלה",
             _price_text(new.threshold_paid_bookings_agorot),
             _price_text(old.threshold_paid_bookings_agorot),
+        ),
+        (
+            "הסכום הקטן ביותר שגובים בחודש",
+            _price_text(new.min_charge_agorot),
+            _price_text(old.min_charge_agorot),
         ),
         (
             "ימים לכתוב לנו על הזמנה שלא התקיימה, מקבלת הסיכום החודשי",

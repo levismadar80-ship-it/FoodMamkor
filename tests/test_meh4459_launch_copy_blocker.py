@@ -17,7 +17,8 @@ from app import pricing
 
 ROOT = Path(__file__).resolve().parents[1]
 BLOCKER = "launch-copy-still-promises-launch"
-LAUNCH_RE = re.compile(r"תקופת ההשקה|בהשקה|(?i:during (the )?launch|launch period)")
+# {nowFee}: the price page's «עכשיו: 0 ₪» (MEH-3180), true only during the launch.
+LAUNCH_RE = re.compile(r"תקופת ההשקה|בהשקה|(?i:during (the )?launch|launch period)|\{nowFee\}")
 # Product copy only: messages, backend code, frontend code. Comments in code
 # can match too; a match there still holds the switch, which errs safe.
 SCAN_DIRS = ("frontend/messages", "frontend/app", "frontend/components", "frontend/lib", "backend/app")
@@ -53,6 +54,7 @@ def test_the_pattern_covers_each_phrasing_and_skips_plain_text(tmp_path):
         "c.json": "כרגע, בהשקה, הכול בחינם",
         "d.json": "For now, during launch, businesses are not charged",
         "e.json": "after the launch period ends",
+        "f.json": "עכשיו: {nowFee} ₪",
     }
     for name, text in cases.items():
         (tmp_path / name).write_text(text, encoding="utf-8")

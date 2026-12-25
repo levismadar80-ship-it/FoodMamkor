@@ -113,14 +113,14 @@ def admin(db):
     return make_user(db, role="admin", email="boss@mehamakor.co.il")
 
 
-def book(db, owner, shekels, day=date(2027, 3, 10), status="counted"):
+def book(db, owner, shekels, day=date(2027, 3, 10), status="counted", hour=9):
     base = shekels * SHEKEL
     row = BillableEvent(
         producer_id=owner.producer_id,
         producer_ref=owner.producer_id,
         kind="product_order",
         source_id=uuid4(),
-        occurred_at=datetime(day.year, day.month, day.day, 9, tzinfo=timezone.utc),
+        occurred_at=datetime(day.year, day.month, day.day, hour, tzinfo=timezone.utc),
         quantity=1,
         base_amount_agorot=base,
         fee_agorot=base * 5 // 100,
@@ -170,8 +170,8 @@ def code(response):
 
 @pytest.fixture
 def sent(db, owner, switched_on):
-    """March: three bookings, 1,500 ₪, 75 ₪ commission, told on 1/4."""
-    rows = [book(db, owner, s) for s in (800, 400, 300)]
+    """March: three bookings, 1,500 ₪, 50 ₪ on what is above 500 ₪, told on 1/4."""
+    rows = [book(db, owner, s, hour=h) for h, s in ((8, 800), (9, 400), (10, 300))]
     run()
     return statement(db, owner), rows
 
@@ -189,12 +189,12 @@ def test_while_the_switch_is_off_nothing_is_written(db, owner, clock, mail):
 def test_the_summary_is_emailed_before_anything_is_due(db, sent, mail):
     row, _ = sent
     assert (row.status, row.bookings, row.value_agorot) == ("sent", 3, 150000)
-    assert (row.commission_agorot, row.total_agorot) == (7500, 7500)
+    assert (row.commission_agorot, row.total_agorot) == (5000, 5000)
     assert row.dispute_until == LAST_DAY
     assert (LAST_DAY - SENT_ON).days == pricing.price_list_on(SENT_ON).dispute_days
     [(to, subject, body)] = mail["sent"]
     assert to == "owner@farm.co.il"
-    assert "מרץ 2027" in subject and "75 ₪" in subject
+    assert "מרץ 2027" in subject and "50 ₪" in subject
     assert "עוד לא חויבתם" in body
     assert "15/04/2027, כולל" in body
 
@@ -208,7 +208,7 @@ def test_running_again_sends_nothing_more(db, sent, mail):
 def test_a_month_under_the_threshold_is_closed_with_no_email(
     db, owner, switched_on, mail
 ):
-    book(db, owner, 999)
+    book(db, owner, 499)
     run()
     row = statement(db, owner)
     assert (row.status, row.total_agorot, row.sent_at) == ("nothing_due", 0, None)
@@ -238,7 +238,8 @@ def test_a_draft_counts_again_before_it_is_told(db, owner, switched_on, mail):
     db.commit()
     mail["answer"] = "sent"
     run()
-    assert statement(db, owner).total_agorot == kept.fee_agorot
+    assert kept.fee_agorot == 10000
+    assert statement(db, owner).total_agorot == 7500  # 5% of 1,500 ₪
 
 
 def test_with_no_verified_owner_nothing_becomes_due(db, owner, switched_on, clock):
@@ -264,13 +265,13 @@ def test_days_with_no_approved_track_are_in_no_sum(client, db, owner, switched_o
     in between carries no commission, and does not help reach the threshold."""
     approve(db, owner.producer_id, "commission", BILLED_FROM, date(2027, 3, 10))
     approve(db, owner.producer_id, "commission", date(2027, 3, 20))
-    first = book(db, owner, 700, date(2027, 3, 9))
+    book(db, owner, 700, date(2027, 3, 9))
     between = book(db, owner, 5000, date(2027, 3, 10))
-    last = book(db, owner, 400, date(2027, 3, 20))
+    book(db, owner, 400, date(2027, 3, 20))
     run()
     row = statement(db, owner)
     assert (row.bookings, row.value_agorot) == (2, 1100 * SHEKEL)
-    assert row.commission_agorot == first.fee_agorot + last.fee_agorot
+    assert row.commission_agorot == 3000  # 5% of the 600 ₪ above 500 ₪
     detail = client.get(
         f"/producers/me/billing/statements/{row.id}", headers=auth_header(owner)
     ).json()
@@ -283,7 +284,7 @@ def test_an_unapproved_booking_does_not_take_a_month_over_the_threshold(
     db, owner, switched_on, mail
 ):
     approve(db, owner.producer_id, "commission", BILLED_FROM, date(2027, 3, 10))
-    book(db, owner, 999, date(2027, 3, 9))
+    book(db, owner, 499, date(2027, 3, 9))
     book(db, owner, 5000, date(2027, 3, 11))
     run()
     assert statement(db, owner).status == "nothing_due"
@@ -303,7 +304,7 @@ def test_a_business_that_stopped_gets_the_summary_of_its_approved_days_only(
     run()
     months = [m for (m,) in db.query(BillingStatement.month)]
     assert months == [BILLED_FROM]
-    assert statement(db, owner).total_agorot == 10000
+    assert statement(db, owner).total_agorot == 7500
 
 
 def test_missed_months_are_all_written_and_the_running_one_is_not(
@@ -355,7 +356,7 @@ def test_a_subscription_month_is_charged_the_fee_and_the_lower_rate(
     book(db, owner, 2000)
     run()
     row = statement(db, owner)
-    assert (row.commission_agorot, row.subscription_fee_agorot) == (6000, 4900)
+    assert (row.commission_agorot, row.subscription_fee_agorot) == (4500, 4900)
     assert "דמי מנוי: 49 ₪" in mail["sent"][0][2]
 
 
@@ -394,7 +395,7 @@ def test_the_reduced_rate_does_not_end_without_a_notice(
         )
     book(db, owner, 2000)
     run()
-    assert statement(db, owner).commission_agorot == 6000  # 3%
+    assert statement(db, owner).commission_agorot == 4500  # 3%
     db.add(
         BillingNotice(
             producer_id=owner.producer_id,
@@ -408,7 +409,7 @@ def test_the_reduced_rate_does_not_end_without_a_notice(
     producer = db.get(Producer, owner.producer_id)
     book(db, owner, 2000, date(2027, 4, 10))
     april = billing_month.compute(db, producer, billing_month.Month(2027, 4))
-    assert april.commission_agorot == 10000  # 5%
+    assert april.commission_agorot == 7500  # 5%
     # Reduced months lowered to nothing afterwards do not bring the rate
     # back: that would refuse the subscription chosen in the notice, and no
     # summary would be written again.
@@ -417,7 +418,7 @@ def test_the_reduced_rate_does_not_end_without_a_notice(
     ).update({"uses_joiner_month": False})
     approve(db, owner.producer_id, "monthly", date(2027, 4, 1))
     april = billing_month.compute(db, producer, billing_month.Month(2027, 4))
-    assert (april.commission_agorot, april.subscription_fee_agorot) == (6000, 4900)
+    assert (april.commission_agorot, april.subscription_fee_agorot) == (4500, 4900)
 
 
 # ---------- what the owner sees ----------
@@ -428,13 +429,16 @@ def test_the_owner_sees_the_bookings_and_nothing_personal(client, owner, sent):
     [listed] = client.get(
         "/producers/me/billing/statements", headers=auth_header(owner)
     ).json()
-    assert (listed["month"], listed["total_agorot"]) == ("2027-03", 7500)
+    assert (listed["month"], listed["total_agorot"]) == ("2027-03", 5000)
     detail = client.get(
         f"/producers/me/billing/statements/{row.id}", headers=auth_header(owner)
     ).json()
-    assert [r["commission_agorot"] for r in detail["rows"]] and sum(
-        r["commission_agorot"] for r in detail["rows"]
-    ) == 7500
+    # The first 500 ₪ of the month are free, so the first booking pays on 300 ₪.
+    assert {r["value_agorot"]: r["commission_agorot"] for r in detail["rows"]} == {
+        80000: 1500,
+        40000: 2000,
+        30000: 1500,
+    }
     assert set(detail["rows"][0]) == {
         "id",
         "kind",
@@ -502,7 +506,7 @@ def test_a_reported_booking_holds_the_charge_until_it_is_answered(
     assert answer(client, admin, waiting["id"], accept=False).status_code == 204
     run()
     row = statement(db, owner)
-    assert (row.status, row.total_agorot) == ("due", 7500)
+    assert (row.status, row.total_agorot) == ("due", 5000)
 
 
 def test_the_day_after_the_last_day_is_too_late(client, db, owner, sent, clock):
@@ -584,24 +588,26 @@ def test_an_accepted_report_takes_the_booking_off(client, db, admin, owner, sent
     waiting = db.query(BillingAdjustment).one()
     assert answer(client, admin, waiting.id, accept=True).status_code == 204
     row = statement(db, owner)
-    assert (row.adjustment_agorot, row.total_agorot) == (-1500, 6000)
+    assert (row.adjustment_agorot, row.total_agorot) == (-1500, 3500)
     assert db.get(BillableEvent, rows[2].id).status == "voided"
     [email] = db.query(EmailOutbox).filter(EmailOutbox.kind == "billing_report_answer")
-    assert "ירדה מהחשבון" in email.body and "60 ₪" in email.body
+    assert "ירדה מהחשבון" in email.body and "35 ₪" in email.body
 
 
 def test_a_report_that_brings_the_month_under_the_threshold_clears_it(
     client, db, admin, owner, sent, clock
 ):
     row, rows = sent
-    report(client, owner, row.id, rows[0].id)  # 800 ₪ off, 700 ₪ left
-    answer(client, admin, db.query(BillingAdjustment).one().id, accept=True)
+    for booking in rows[:2]:  # 1,200 ₪ off, 300 ₪ left
+        report(client, owner, row.id, booking.id)
+    for waiting in db.query(BillingAdjustment).all():
+        answer(client, admin, waiting.id, accept=True)
     assert statement(db, owner).total_agorot == 0
     # The bookings that stayed owe nothing either, and cannot be reported.
     detail = client.get(
         f"/producers/me/billing/statements/{row.id}", headers=auth_header(owner)
     ).json()
-    assert [r["commission_agorot"] for r in detail["rows"]] == [0, 0]
+    assert [r["commission_agorot"] for r in detail["rows"]] == [0]
     assert detail["can_report"] is False
     clock(LAST_DAY + timedelta(days=3))
     run()
@@ -615,7 +621,7 @@ def test_a_report_is_answered_once(client, db, admin, owner, sent):
     answer(client, admin, waiting, accept=True)
     again = answer(client, admin, waiting, accept=True)
     assert code(again) == "billing_report_already_answered"
-    assert statement(db, owner).total_agorot == 6000
+    assert statement(db, owner).total_agorot == 3500
 
 
 def test_only_an_admin_answers_or_lowers(client, db, owner, sent):
@@ -623,7 +629,7 @@ def test_only_an_admin_answers_or_lowers(client, db, owner, sent):
     report(client, owner, row.id, rows[2].id)
     waiting = db.query(BillingAdjustment).one().id
     assert answer(client, owner, waiting, accept=True).status_code == 403
-    assert lower(client, owner, row.id, 500, 7500).status_code == 403
+    assert lower(client, owner, row.id, 500, 5000).status_code == 403
     page = client.get("/admin/billing/statements", headers=auth_header(owner))
     assert page.status_code == 403
 
@@ -647,11 +653,11 @@ def test_the_admin_can_only_lower_and_a_second_press_does_nothing(
     client, db, admin, owner, sent
 ):
     row, _ = sent
-    assert lower(client, admin, row.id, -500, 7500).status_code == 422
-    assert code(lower(client, admin, row.id, 7600, 7500)) == "billing_lower_too_much"
-    assert lower(client, admin, row.id, 500, 7500).status_code == 204
-    assert code(lower(client, admin, row.id, 500, 7500)) == "billing_statement_changed"
-    assert statement(db, owner).total_agorot == 7000
+    assert lower(client, admin, row.id, -500, 5000).status_code == 422
+    assert code(lower(client, admin, row.id, 5100, 5000)) == "billing_lower_too_much"
+    assert lower(client, admin, row.id, 500, 5000).status_code == 204
+    assert code(lower(client, admin, row.id, 500, 5000)) == "billing_statement_changed"
+    assert statement(db, owner).total_agorot == 4500
 
 
 def test_a_closed_summary_can_still_be_lowered_before_it_is_paid(
@@ -661,12 +667,12 @@ def test_a_closed_summary_can_still_be_lowered_before_it_is_paid(
     clock(LAST_DAY + timedelta(days=3))
     run()
     assert statement(db, owner).status == "due"
-    assert lower(client, admin, row.id, 500, 7500).status_code == 204
+    assert lower(client, admin, row.id, 500, 5000).status_code == 204
     assert (statement(db, owner).status, statement(db, owner).total_agorot) == (
         "due",
-        7000,
+        4500,
     )
-    assert lower(client, admin, row.id, 7000, 7000).status_code == 204
+    assert lower(client, admin, row.id, 4500, 4500).status_code == 204
     assert statement(db, owner).status == "nothing_due"
     assert code(lower(client, admin, row.id, 1, 0)) == "billing_statement_closed"
 
@@ -696,9 +702,9 @@ def test_a_booking_cancelled_after_the_summary_is_not_charged(
     row, rows = sent
     report(client, owner, row.id, rows[2].id)
     answer(client, admin, db.query(BillingAdjustment).one().id, accept=True)
-    rows[1].status, rows[1].voided_at = "voided", datetime.now(timezone.utc)
+    rows[0].status, rows[0].voided_at = "voided", datetime.now(timezone.utc)
     db.commit()
-    # 800 ₪ are left: under the threshold, so nothing is due.
+    # 400 ₪ are left: under the threshold, so nothing is due.
     clock(LAST_DAY + timedelta(days=3))
     run()
     row = statement(db, owner)
@@ -716,7 +722,7 @@ def test_a_reported_booking_is_not_taken_off_twice_at_the_close(
     db.commit()
     clock(LAST_DAY + timedelta(days=3))
     run()
-    assert statement(db, owner).total_agorot == rows[0].fee_agorot
+    assert statement(db, owner).total_agorot == 12500  # 5% of 2,500 ₪
 
 
 def test_closing_never_raises_what_the_business_was_told(db, owner, sent, clock):
@@ -724,7 +730,7 @@ def test_closing_never_raises_what_the_business_was_told(db, owner, sent, clock)
     clock(LAST_DAY + timedelta(days=3))
     run()
     row = statement(db, owner)
-    assert (row.status, row.total_agorot) == ("due", 7500)
+    assert (row.status, row.total_agorot) == ("due", 5000)
 
 
 def test_a_paid_summary_does_not_change(client, db, admin, owner, sent, clock):
@@ -733,7 +739,7 @@ def test_a_paid_summary_does_not_change(client, db, admin, owner, sent, clock):
     run()
     statement(db, owner).status = "paid"
     db.commit()
-    refused = lower(client, admin, row.id, 500, 7500)
+    refused = lower(client, admin, row.id, 500, 5000)
     assert code(refused) == "billing_statement_closed"
 
 
