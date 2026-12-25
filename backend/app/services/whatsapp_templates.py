@@ -474,8 +474,8 @@ class ProductOrderAutoV1(ProductOrderNewV1):
     """
 
     name: ClassVar[str] = "product_order_auto_v1"
-    # Submitted as UTILITY 24/12/2026. DO NOT turn on
-    # order_destination_outbox.AUTO_APPROVED_LIVE before WhatsApp Manager shows it.
+    # Submitted 24/12/2026, approved as UTILITY 25/12. Its switch is
+    # order_destination_outbox.AUTO_APPROVED_LIVE.
     meta_category: ClassVar[str] = "UTILITY"
 
 

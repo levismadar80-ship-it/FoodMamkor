@@ -193,16 +193,16 @@ def _staff_still_active(db: Session, destination: ProducerOrderDestination) -> b
     return bool(status == "active")
 
 
-# product_order_auto_v1, submitted to Meta 24/12. Off until Meta approves it:
-# the email already tells the business, so an order loses nothing meanwhile.
-AUTO_APPROVED_LIVE = False
+# On since Meta approved product_order_auto_v1 (UTILITY, seen in WhatsApp Manager
+# 25/12/2026). Set it to False if Meta pauses the template: the email still goes.
+AUTO_APPROVED_LIVE = True
 
 
 def auto_approved_template(
     db: Session, order: ProductOrder, template: wt.WhatsAppTemplate
 ) -> wt.WhatsAppTemplate | None:
     """The WhatsApp for an order the site approved in the business's name, or
-    None: Meta has not approved it yet, or the business itself answered. Both lanes use
+    None: the switch is off, or the business itself answered. Both lanes use
     it; it lives here because product_order_outbox is over the size it may grow."""
     if not AUTO_APPROVED_LIVE or type(template) is not wt.ProductOrderNewV1:
         return None
