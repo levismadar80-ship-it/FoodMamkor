@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-108 tables, 1382 columns.
+108 tables, 1383 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -49,7 +49,7 @@
 | `email_log` | 12 | users |
 | `email_outbox` | 14 | — |
 | `ended_sessions` | 4 | — |
-| `events` | 21 | producers |
+| `events` | 22 | producers |
 | `experiences` | 36 | users |
 | `favorite_alerts` | 14 | producers, users |
 | `favorite_share_links` | 4 | users |
@@ -814,6 +814,7 @@
 | `price` | `INTEGER` | yes | app: `0` |  | business |
 | `price_on_request` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `max_participants` | `INTEGER` | yes |  |  | business |
+| `participants_count` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `registration_url` | `VARCHAR(500)` | yes |  |  | business |
 | `registration_method` | `VARCHAR(20)` | NOT NULL | server: `'site_form'`<br>app: `'site_form'` |  | business |
 | `is_active` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
@@ -823,6 +824,7 @@
 **CHECK**
 
 - `ck_events_amounts`: `price >= 0 AND max_participants >= 0`
+- `ck_events_participants_count`: `participants_count >= 0`
 - `events_price_on_request_check`: `NOT price_on_request OR COALESCE(price, 0) = 0`
 
 **Indexes**

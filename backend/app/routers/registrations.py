@@ -70,7 +70,7 @@ from app.services.human_check import require_human  # MEH-4467
 from app.services.registrations import registered_counts
 from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services import experience_interest as interest  # MEH-4019
-from app.utils.clock import israel_now, israel_today, utc_now
+from app.utils.clock import israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
 from app.services.booking_cancellations import experience_place  # MEH-4361
 
@@ -84,56 +84,6 @@ _FULL = {"code": "registration_full", "message": "אין יותר מקומות"}
 # ---------- item lookups ----------
 
 
-def _has_started(day: date, at: time | None) -> bool:
-    """MEH-3288: past day, or today at/after its start time (Israel clock).
-
-    No start time = the whole day stays open, as before."""
-    today = israel_today()
-    if day != today:
-        return day < today
-    return at is not None and israel_now().time() >= at
-
-
-def _places_to_offer(
-    db: Session, item: Event | Experience, reg: Registration | None = None
-) -> int | None:
-    """MEH-3314: a freed place is offered only where the form would take it —
-    active, on-site form, not started (a recurring workshop never closes by
-    its first date), and below the cap after this cancel (a workshop's own
-    tally of off-site sign-ups shares it). Mirrors the sign-up gates above.
-    MEH-3315: how many places are free (0 = offer nothing, None = no cap)."""
-    if not item.is_active or item.registration_method != "site_form":
-        return 0
-    recurring = bool(getattr(item, "is_recurring", False))
-    if _has_started(item.event_date, item.event_time) and not recurring:  # type: ignore[arg-type]
-        return 0
-    if item.max_participants is None:
-        return None
-    if isinstance(item, Experience) and sessions_svc.has_sessions(item):
-        return _date_places(db, item, reg)
-    if isinstance(item, Event):
-        taken = registered_counts(db, event_ids=[item.id]).get(item.id, 0)  # type: ignore[call-overload,list-item]
-    else:
-        taken = registered_counts(db, experience_ids=[item.id]).get(item.id, 0)  # type: ignore[call-overload,list-item]
-        taken += item.participants_count or 0
-    return max(int(item.max_participants) - int(taken), 0)
-
-
-def _date_places(db: Session, ex: Experience, reg: Registration | None) -> int:
-    """MEH-3441: on a workshop with dates, a freed place belongs to its date,
-    and only while that date is open. An undated sign-up from before the
-    dates existed frees nothing: the form now takes only a date."""
-    if reg is None or reg.session_date is None or ex.max_participants is None:
-        return 0
-    d: date = reg.session_date  # type: ignore[assignment]
-    t: time | None = reg.session_time  # type: ignore[assignment]
-    found = sessions_svc.find(ex, d, t)
-    if found is None or t is None:
-        return 0
-    used = int(found["participants_count"]) + sessions_svc.taken(db, ex).get((d, t), 0)
-    return max(int(ex.max_participants) - used, 0)
-
-
 def _event_for_signup(db: Session, event_id: UUID) -> Event:
     """The event, row-locked, or 404 if a stranger could not see it."""
     event = db.query(Event).filter(Event.id == event_id).with_for_update().first()
@@ -143,7 +93,7 @@ def _event_for_signup(db: Session, event_id: UUID) -> Event:
     # MEH-2952: a seeded test row's event takes no real sign-ups either.
     if not is_live_owner_row(producer):
         raise HTTPException(status_code=404, detail="האירוע לא נמצא")
-    if not event.is_active or _has_started(event.event_date, event.event_time):  # type: ignore[arg-type]
+    if not event.is_active or waitlist.has_started(event.event_date, event.event_time):  # type: ignore[arg-type]
         raise HTTPException(status_code=409, detail=_CLOSED)
     if event.registration_method != "site_form":
         raise HTTPException(status_code=409, detail=_CLOSED)
@@ -169,7 +119,7 @@ def _experience_for_signup(db: Session, experience_id: UUID) -> Experience:
     # MEH-3219 B12: a recurring experience's event_date is its first
     # occasion, not its last — it stays open after it (experiences.py feed).
     # MEH-3288: a dated one also closes once it has started today.
-    started = _has_started(ex.event_date, ex.event_time)  # type: ignore[arg-type]
+    started = waitlist.has_started(ex.event_date, ex.event_time)  # type: ignore[arg-type]
     if not ex.is_active or (started and not ex.is_recurring):
         raise HTTPException(status_code=409, detail=_CLOSED)
     if ex.registration_method != "site_form":
@@ -336,6 +286,8 @@ def register_for_event(
     # email already signed up and 409 for a new one on a full item, which
     # tells a stranger whether that address is on the list.
     taken = registered_counts(db, event_ids=[event.id]).get(event.id, 0)  # type: ignore[call-overload,list-item]
+    # MEH-4800: the people the owner signed up off the site share the cap.
+    taken += int(event.participants_count or 0)
     # MEH-3315: places are people — the party must fit, not just one more row.
     left = _left(event.max_participants, taken)  # type: ignore[arg-type]
     full = left is not None and data.party_size > left
@@ -751,7 +703,7 @@ def cancel_registration(
         waitlist.offer_places(
             db,
             item,
-            _places_to_offer(db, item, reg),
+            waitlist.places_to_offer(db, item, reg.session_date, reg.session_time),  # type: ignore[arg-type]
             *sessions_svc.scope(reg.session_date, reg.session_time),  # type: ignore[arg-type]
         )
         if was_active

@@ -190,3 +190,60 @@ describe("MEH-1405 — ManageEventsPage", () => {
     expect(screen.queryByTestId("events-pending-note")).toBeNull();
   });
 });
+
+describe("MEH-4800 — «נרשמו מחוץ לאתר» on an event row", () => {
+  const OFFLINE = he.registration.list.offline_label;
+  const EV = {
+    id: "e1", title: "אירוע פעיל", event_date: "2099-01-01", city: "תל אביב", is_active: true,
+    registration_method: "site_form", max_participants: 10, registered_count: 4, participants_count: 2,
+  };
+  const show = async (over = {}) => {
+    api.get.mockResolvedValue({ data: [{ ...EV, ...over }] });
+    await renderPage();
+    expect(await screen.findByText(EV.title)).toBeInTheDocument();
+  };
+  const type = (n) => {
+    const field = screen.getByLabelText(OFFLINE);
+    fireEvent.change(field, { target: { value: String(n) } });
+    fireEvent.blur(field);
+    return field;
+  };
+
+  it.each([0, 1, 6])("shows the stored number (%i)", async (n) => {
+    await show({ participants_count: n });
+    expect(screen.getByLabelText(OFFLINE).value).toBe(String(n));
+  });
+
+  it("saves the number alone", async () => {
+    await show();
+    api.put.mockResolvedValue({ data: { ...EV, participants_count: 5 } });
+    type(5);
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/events/e1", { participants_count: 5 }));
+  });
+
+  it("holds the number to the places the site sign-ups leave", async () => {
+    await show();
+    api.put.mockResolvedValue({ data: { ...EV, participants_count: 6 } });
+    type(9);
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/events/e1", { participants_count: 6 }));
+  });
+
+  it("a failed save puts the old number back and says so", async () => {
+    await show();
+    api.put.mockRejectedValue({ response: { data: {} } });
+    const field = type(5);
+    await waitFor(() => expect(field.value).toBe("2"));
+    const { showToast } = await import("@/lib/toast");
+    expect(showToast.error).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["no cap", { max_participants: null }],
+    ["another sign-up method", { registration_method: "whatsapp" }],
+    ["cancelled", { is_active: false }],
+    ["past", { event_date: "2020-01-01" }],
+  ])("no field: %s", async (_name, over) => {
+    await show(over);
+    expect(screen.queryByLabelText(OFFLINE)).toBeNull();
+  });
+});

@@ -60,6 +60,7 @@ from app.services.producer_listing import (  # MEH-2952
     is_live_owner_row,
     not_test_producer,
 )
+from app.services import registration_waitlist  # MEH-4800
 from app.services.registrations import (
     refuse_too_few_places,  # MEH-2871
     method_problem,
@@ -101,8 +102,13 @@ def _serialize(event: Event, registered: int | None = None) -> EventOut:
             if session is not None
             else 0
         )
+    method = event.registration_method or "site_form"
+    # MEH-4800: the off-site number counts only while the site takes the
+    # sign-ups; with another method the owner no longer sees or edits it, and
+    # it would keep the page on «מלא».
+    outside = (event.participants_count or 0) if method == "site_form" else 0
     spots_left = (
-        max(0, event.max_participants - registered)
+        max(0, event.max_participants - registered - outside)
         if event.max_participants is not None
         else None
     )
@@ -142,8 +148,9 @@ def _serialize(event: Event, registered: int | None = None) -> EventOut:
         price_on_request=bool(event.price_on_request),  # MEH-4423
         max_participants=event.max_participants,
         registration_url=event.registration_url,
-        registration_method=event.registration_method or "site_form",
+        registration_method=method,
         registered_count=registered,
+        participants_count=event.participants_count or 0,  # MEH-4800
         spots_left=spots_left,
         is_active=bool(event.is_active),
         created_at=event.created_at or utc_now(),
@@ -360,6 +367,44 @@ def _drop_signup_fields(event: Event) -> None:
     if event.registration_method == "none":
         event.max_participants = None  # type: ignore[assignment]
         event.registration_url = None  # type: ignore[assignment]
+        event.participants_count = 0  # type: ignore[assignment]  # MEH-4800
+
+
+def _lock_for_outside_count(db: Session, event: Event, changes: dict[str, Any]) -> None:
+    """MEH-4800: null = unchanged (a NOT NULL column). A new number locks the
+    row, so no sign-up lands between counting the places and offering them."""
+    if changes.get("participants_count") is None:
+        changes.pop("participants_count", None)
+        return
+    db.refresh(event, with_for_update={"of": Event})
+
+
+def _outside_in_new_cap(event: Event, changes: dict[str, Any]) -> int:
+    """MEH-4800: the off-site sign-ups a lower cap is refused for. Only while
+    the owner's list shows her that number (active, on-site form, a cap already
+    set); otherwise she would be refused for a number she cannot reach, and
+    the cap trims it instead."""
+    shown = (
+        event.max_participants is not None
+        and changes.get("is_active", event.is_active)
+        and changes.get("registration_method", event.registration_method) == "site_form"
+    )
+    if not shown:
+        return 0
+    return int(changes.get("participants_count", event.participants_count) or 0)
+
+
+def _trim_outside_to_cap(db: Session, event: Event) -> None:
+    """MEH-4800: never more than the places the site's own sign-ups left.
+    A number stored above them would swallow the next freed places, and the
+    waiting list would hear of none."""
+    cap = event.max_participants
+    if cap is None or not event.participants_count:
+        return
+    registered = registered_counts(db, event_ids=[event.id]).get(event.id, 0)  # type: ignore[call-overload,list-item]
+    left = max(0, int(cap) - registered)
+    if event.participants_count > left:
+        event.participants_count = left
 
 
 def _repeat_dates(data: EventCreate) -> list[date]:
@@ -610,6 +655,7 @@ def update_event_row(
     # an unrelated edit.
     if "registration_method" in changes and changes["registration_method"] is None:
         changes.pop("registration_method")  # NOT NULL column — null = unchanged
+    _lock_for_outside_count(db, event, changes)  # MEH-4800
     # A form re-sends both fields on every save; a value equal to the stored
     # one is not a change (legacy rows got their method from the backfill).
     method_changed = (
@@ -633,6 +679,7 @@ def update_event_row(
         changes,
         event_id=event.id,  # type: ignore[arg-type]
         stored_max=event.max_participants,
+        outside=_outside_in_new_cap(event, changes),  # MEH-4800
     )
     _cap_event_returning_to_upcoming(db, event, changes)  # MEH-3022
     # MEH-3180: an edit that MAKES the event a paid site sign-up asks, and so
@@ -655,13 +702,18 @@ def update_event_row(
         was_date=event.event_date,
     )
     before = item_state(event)
+    outside_before = int(event.participants_count or 0)
     for field, value in changes.items():
         if field == "category" and value not in VALID_CATEGORIES:
             raise HTTPException(status_code=400, detail="קטגוריה לא תקינה")
         setattr(event, field, value)
     _drop_signup_fields(event)  # MEH-4080
+    _trim_outside_to_cap(db, event)
     # MEH-3227: cancelled → sign-ups cancelled; moved → registrants told.
     after_item_edit(db, event, before, background_tasks, is_test_item(event))
+    registration_waitlist.offer_after_outside_drop(  # MEH-4800
+        db, event, background_tasks, before=outside_before
+    )
     db.commit()
     db.refresh(event)
     event = cast(  # re-read of the row just committed
