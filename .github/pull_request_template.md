@@ -21,19 +21,26 @@ Example:
 
 <!-- Title starts with fix or hotfix and product code changed? (.claude/rules/code-change.md rule 50)
 "Fix proof: <what python scripts/pr/fix-proof.py prints>"; an e2e-only fix adds "by hand: <what went red with the fix reverted>".
-"Prevents: <the test, guard or default that stops this kind of bug>" or "Prevents: mitigation only, <MEH-N or PR>". -->
+"Prevents: <the test, guard or default that stops this kind of bug>" or "Prevents: mitigation only, <MEH-N or PR>".
+"Siblings: <what python scripts/pr/variant-hunt.py '<the wrong code as a regex>' prints>";
+no regex finds it (design, wording): "Siblings: looked at N of M screens (states after an action included), found X, fixed Y, left Z: <why or #PR>, not seen: <which, or none>" (or "strings");
+or "Siblings: one of a kind, <why>". -->
 
 Fix proof:
 Prevents:
+Siblings:
 
 ## Reuse
 
 <!-- Adds a file under frontend/components, frontend/lib, frontend/hooks or backend/app/services?
 Search docs/CODE_INDEX.md and the catalog in frontend/components/CLAUDE.md first, then fill in:
 "Reuse: <what you reused or extended>" or "Reuse: none fit — <what you searched>".
-scripts/checks/reuse-line-guard.sh warns when this is empty (MEH-3612). -->
+scripts/checks/reuse-line-guard.sh warns when this is empty (MEH-3612).
+Adds a test file? "New tests: <why no existing file fits> — <the real failure it catches>"
+(.claude/rules/testing-specs.md «Two questions before a new test file»). -->
 
 Reuse:
+New tests:
 
 ---
 

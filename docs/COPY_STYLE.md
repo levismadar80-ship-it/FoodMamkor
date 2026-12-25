@@ -308,6 +308,14 @@ if a field stays right is visible, never inside a tip.
 **Four questions for every text, pages people read included** (Sapir 23/12/2026,
 «בכללי לאתר»). The cold read (`.claude/rules/testing.md` «Rule 5a») asks them:
 
+Before the four, **who does it speak to** (Sapir 24/12/2026, «למה דווקא בחרת
+אינסטגרם או וואטסאפ»). The reader gets only the page title, the first paragraph
+and the first choice on the screen, and answers for each type in
+`docs/business-types.md` that the text addresses: «is this about me?». One «no»
+means the opening assumes something. Name every way, or say it without naming
+one. An example deeper on the page may be one type's. An assumption about how
+people sell or buy that nobody measured is written in the PR as an assumption.
+
 1. **Short:** which words can go without the reader losing anything?
 2. **Scannable:** does someone who reads only the headings and the first words of
    each paragraph still get it?
