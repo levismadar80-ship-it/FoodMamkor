@@ -222,7 +222,7 @@ season_page.owners_text	16
 settings.locations.form.kind_helper	19
 settings.locations.form.pickup_cutoff_hint	19
 settings.locations.form.pickup_days_hint	15
-settings.locations.form.pickup_note_hint	19
+settings.locations.form.pickup_note_hint	20
 settings.locations.intro	18
 settings.products.catalog_sync.intro	18
 settings.products.delete_confirm.body	15

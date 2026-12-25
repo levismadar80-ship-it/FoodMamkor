@@ -386,7 +386,7 @@ describe("AdminKashrutPage — expiry reminders (dry-run first)", () => {
     await renderWith([]);
     fireEvent.click(screen.getByRole("button", { name: K.reminders.preview }));
     const result = await screen.findByTestId("expiry-reminders-result");
-    expect(within(result).getByText("2 בתי עסק יקבלו תזכורת. עדיין לא נשלח דבר.")).toBeInTheDocument();
+    expect(within(result).getByText("שני בתי עסק יקבלו תזכורת. עדיין לא נשלח דבר.")).toBeInTheDocument();
     expect(within(result).getAllByRole("listitem")).toHaveLength(2);
 
     apiMock.state.reminders = {

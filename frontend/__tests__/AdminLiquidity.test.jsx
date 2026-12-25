@@ -48,7 +48,7 @@ describe("AdminLiquidity", () => {
     expect(within(rows[0]).getByText(copy.liquidity_owner_no)).toBeInTheDocument();
     expect(within(rows[0]).getByText(copy.liquidity_no_owner)).toBeInTheDocument();
     expect(screen.queryByTestId("liquidity-quiet")).toBeNull();
-    expect(screen.getByTestId("liquidity-summary")).toHaveTextContent("3 פניות השבוע, 1 בשבוע שלפני · 0 בתי עסק בלי אף פנייה · 1 בלי חשבון בעלים");
+    expect(screen.getByTestId("liquidity-summary")).toHaveTextContent("3 פניות השבוע, 1 בשבוע שלפני · 0 בתי עסק בלי אף פנייה · בית עסק אחד בלי חשבון בעלים");
   });
 
   const openQuiet = () => {
