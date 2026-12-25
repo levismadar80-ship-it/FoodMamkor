@@ -7,7 +7,8 @@
 
 Runs OWASP ZAP (Apache-2.0) in Docker over a fixed list of public addresses:
 the sitemap plus a few pages that are not in it. PASSIVE only: one plain GET
-per address, no spider, no form, no attack request. ZAP looks at the headers,
+per address, no spider, no form, no attack request, and a wait after each list
+page (about 5 minutes in all) so visitors do not feel it. ZAP looks at the headers,
 cookies and HTML that came back.
 
 Why (Sapir 25/12/2026, MEH-4467): CodeQL reads the code and dependency-audit
@@ -61,6 +62,12 @@ ACCEPTED = Path(__file__).with_name("passive_scan_accepted.tsv")
 # a challenge page, an outage, an empty import.
 CANARY = "10055"
 MIN_PAGES = 40
+# A list page (/producers/region/south) that is not in the cache makes the
+# site's server read the API some 26 times, and the API allows it a fixed number
+# a minute. On 25/12/2026 this scan, at full speed, made the region, category
+# and holiday pages answer 500 to visitors too (MEH-4467). DO NOT remove the wait.
+LIST_PAGES = SITE + "/producers"
+WAIT_SECONDS = 15
 
 PLAN = """\
 env:
@@ -72,8 +79,7 @@ env:
 jobs:
   - type: passiveScan-config
     parameters: {{scanOnlyInScope: true, maxAlertsPerRule: 10}}
-  - type: import
-    parameters: {{type: url, fileName: /zap/wrk/urls.txt}}
+{reads}
   - type: passiveScan-wait
     parameters: {{maxDuration: 5}}
     tests:
@@ -96,10 +102,28 @@ def addresses(sitemap: str) -> list[str]:
     return list(dict.fromkeys(pages + [SITE + path for path in EXTRA]))
 
 
+def reads(urls: list[str]) -> dict[str, list[str]]:
+    """File name -> its addresses: each list page alone, then all the others."""
+    lists = [u for u in urls if u.startswith(LIST_PAGES)]
+    files = {f"list-{n}.txt": [url] for n, url in enumerate(lists)}
+    return {**files, "urls.txt": [u for u in urls if u not in lists]}
+
+
+def plan(files: dict[str, list[str]]) -> str:
+    """ZAP's plan: read one file, wait, read the next."""
+    wait = f"\n  - type: delay\n    parameters: {{time: '{WAIT_SECONDS}'}}\n"
+    steps = [
+        f"  - type: import\n    parameters: {{type: url, fileName: /zap/wrk/{name}}}"
+        for name in files
+    ]
+    total = sum(map(len, files.values()))
+    return PLAN.format(site=SITE, reads=wait.join(steps), least=total * 9 // 10)
+
+
 def answers(urls: list[str]) -> int:
     """How many of the first pages answer 200, asked before the scan."""
     good = 0
-    for url in urls[:5]:
+    for url in [u for u in urls if not u.startswith(LIST_PAGES)][:5]:
         try:
             with urllib.request.urlopen(url, timeout=20) as response:  # noqa: S310 — our own https site
                 good += response.status == 200
@@ -119,8 +143,10 @@ def scan(out: Path) -> str | None:
         return f"the sitemap listed {len(urls)} pages, expected at least {MIN_PAGES}"
     if answers(urls) == 0:
         return "none of the first pages answered 200"
-    (out / "urls.txt").write_text("\n".join(urls) + "\n")
-    (out / "plan.yaml").write_text(PLAN.format(site=SITE, least=len(urls) * 9 // 10))
+    files = reads(urls)
+    for name, batch in files.items():
+        (out / name).write_text("\n".join(batch) + "\n")
+    (out / "plan.yaml").write_text(plan(files))
     command = ["docker", "run", "--rm", "--network", "host"]
     command += ["-u", str(os.getuid()), "-e", "HOME=/tmp", "-v", f"{out}:/zap/wrk"]
     command += [IMAGE, "zap.sh", "-cmd", "-silent", "-autorun", "/zap/wrk/plan.yaml"]
@@ -189,6 +215,12 @@ def self_test() -> int:
     locs = f"<loc>{SITE}/map</loc><loc>{SITE}/en/map</loc><loc>{SITE}/map</loc>"
     if addresses(locs)[:2] != [SITE + "/map", SITE + "/login"]:
         wrong.append("the address list")
+    region = SITE + "/producers/region/"
+    files = reads([SITE + "/map", region + "south", region + "north"])
+    if [len(batch) for batch in files.values()] != [1, 1, 1] or (
+        plan(files).count("type: delay") != 2
+    ):
+        wrong.append("a list page is read without a wait after it")
     if any(not why.strip() for why in accepted().values()) or not any(
         rule.startswith(CANARY) for rule in accepted()
     ):
