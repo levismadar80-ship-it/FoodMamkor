@@ -240,7 +240,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
         </div>
       )}
 
-      <div className="space-y-3">
+      <div className="[container:hours/inline-size] space-y-3">
         {rows.map((row, i) => {
           const issueReason = issueByRow.get(i);
           return (
@@ -284,7 +284,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
                   {row.ranges.map((range, rangeIdx) => (
                     <div key={rangeIdx} className="flex items-center gap-2">
                       {/* Time range is inherently LTR numeric (HH:MM–HH:MM). rtl-ok */}
-                      <div className="flex items-center gap-2" dir="ltr">
+                      <div className="flex [@container_hours_(max-width:12rem)]:flex-wrap items-center gap-2" dir="ltr">
                         <TimeOfDaySelect
                           value={range.from}
                           onChange={(v) => patchRange(i, rangeIdx, { from: v })}

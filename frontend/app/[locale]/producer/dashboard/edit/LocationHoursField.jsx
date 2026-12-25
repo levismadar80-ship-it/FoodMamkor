@@ -156,7 +156,9 @@ export default function LocationHoursField({
         </p>
       )}
 
-      <div className="space-y-2">
+      {/* rem of a container query follows the reader's text size: only enlarged
+          text puts the two times of a range one under the other. */}
+      <div className="[container:hours/inline-size] space-y-2">
         {DAY_KEYS.map((key, i) => {
           const day = days[i];
           const issueReason = issueByDay.get(i);
@@ -172,13 +174,13 @@ export default function LocationHoursField({
               </Checkbox>
 
               {day.open ? (
-                <div className="flex flex-col gap-1.5">
+                <div className="flex min-w-0 flex-col gap-1.5">
                   {day.ranges.map((range, rangeIdx) => {
                     const nth = day.ranges.length > 1 ? ` ${rangeIdx + 1}` : "";
                     return (
                       <div key={rangeIdx} className="flex items-center gap-1">
                         {/* HH:MM–HH:MM reads left to right on the RTL page. rtl-ok */}
-                        <div className="flex items-center gap-1.5" dir="ltr">
+                        <div className="flex [@container_hours_(max-width:12rem)]:flex-wrap items-center gap-1.5" dir="ltr">
                           <TimeOfDaySelect
                             value={range.from}
                             onChange={(v) => patchRange(i, rangeIdx, { from: v })}
