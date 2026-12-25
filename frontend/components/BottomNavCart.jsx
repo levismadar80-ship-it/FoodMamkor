@@ -60,7 +60,7 @@ export default function BottomNavCart({ current, labelClassName }) {
       <span
         data-nav-cart-bag=""
         className={`relative flex size-10 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-surface text-primary transition-colors duration-fast ease-quart motion-reduce:transition-none ${
-          current ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""
+          current ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : ""
         }`}
       >
         <ShoppingCartSimple size={20} aria-hidden="true" />
