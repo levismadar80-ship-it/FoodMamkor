@@ -54,6 +54,7 @@ from app.models.product_orders import (
     ProductOrderEvent,
     ProductOrderNotification,
 )
+from app.services.business_owner import owner_account
 from app.services import business_push  # MEH-4650
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_order_arrival  # pickup confirm (15/12)
@@ -1220,12 +1221,7 @@ def order_people(
     """The business's first linked account, the buyer's account, and whether
     the send is a test (MEH-3965: the earliest account, so the recipient is
     not arbitrary). Shared by both order lanes (MEH-4424)."""
-    owner = (
-        db.query(User)
-        .filter(User.producer_id == producer.id)
-        .order_by(User.created_at, User.id)
-        .first()
-    )
+    owner = owner_account(db, producer.id)
     buyer = (
         db.query(User).filter(User.id == order.user_id).first()
         if order.user_id

@@ -36,7 +36,8 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models.models import Producer, User
+from app.models.models import Producer
+from app.services.business_owner import owner_account
 from app.services.email import send_email
 from app.services import owner_email_prefs as prefs
 
@@ -549,7 +550,7 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
                 )
                 continue
 
-            user = db.query(User).filter(User.producer_id == p.id).first()
+            user = owner_account(db, p.id)
             if not user or not user.email:
                 # No addressable owner. Left UNSTAMPED on purpose: the column
                 # means "has been nudged", and this producer has not been.

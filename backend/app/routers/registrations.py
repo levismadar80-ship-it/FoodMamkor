@@ -72,6 +72,7 @@ from app.services.registrations import registered_counts
 from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services import experience_interest as interest  # MEH-4019
 from app.utils.clock import utc_now
+from app.services.business_owner import owner_email as business_email
 from app.services.address_line import address_line  # MEH-3959
 from app.services.booking_cancellations import experience_place  # MEH-4361
 
@@ -128,13 +129,6 @@ def _experience_for_signup(db: Session, experience_id: UUID) -> Experience:
     if ex.registration_method != "site_form" or waitlist.paid_stopped(db, ex):
         raise HTTPException(status_code=409, detail=_CLOSED)
     return ex
-
-
-def _owner_email_for_event(db: Session, event: Event) -> str | None:
-    # .first(): no DB constraint stops two users sharing a producer_id
-    # (group_buys.py:208 convention).
-    row = db.query(User.email).filter(User.producer_id == event.producer_id).first()
-    return row[0] if row else None
 
 
 def _date_text(d: date) -> str:
@@ -327,7 +321,7 @@ def register_for_event(
     if full:
         db.commit()
         return waitlist.WAITLISTED  # the owner reads the waitlist in her list
-    owner_email = _owner_email_for_event(db, event)
+    owner_email = business_email(db, event.producer_id)
     if owner_email:
         spots = (
             event.max_participants - (taken + reg.party_size)
@@ -648,7 +642,7 @@ def _tell_owner_of_cancel(
     db: Session, background_tasks: BackgroundTasks, reg: Any, item: Any
 ) -> None:
     if reg.event_id:
-        owner_email = _owner_email_for_event(db, item)
+        owner_email = business_email(db, item.producer_id)
         owner = db.get(Producer, item.producer_id)
         test_cause = bool(owner and owner.is_test)  # MEH-2952
     else:

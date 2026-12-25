@@ -32,6 +32,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased, joinedload, selectinload
 
+from app.services.business_owner import owner_account
 from app.services.producer_queries import business_not_found
 from app.config import AI_FAST_MODEL, AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs
 from app.services.experience_moderation import _parse_response_text
@@ -906,7 +907,7 @@ def _queue_new_review_mail(  # noqa: PLR0913 — +reviewer, the MEH-2952 cause
         producer, owner_email_prefs.CUSTOMER_ACTIVITY
     ):
         return
-    owner = db.query(User).filter(User.producer_id == producer_id).first()
+    owner = owner_account(db, producer_id)
     if producer and owner and owner.email:
         background_tasks.add_task(
             notify_owner_new_review,

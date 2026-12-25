@@ -8,6 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
+from app.services.business_owner import owner_account
 from app.services.producer_queries import business_not_found
 from app.api_errors import api_error_detail
 from app.services.producer_queries import get_producer_or_404
@@ -225,7 +226,7 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
         return {"detail": "badge אושר"}
 
     # MEH-2602: the owner learns her badge is live (and until when).
-    owner = db.query(User).filter(User.producer_id == producer.id).first()
+    owner = owner_account(db, producer.id)
     if owner and owner.email:
         path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
         background_tasks.add_task(
@@ -332,7 +333,7 @@ def reject_kashrut_request(
     db.commit()
 
     # MEH-2602: the owner learns why, instead of finding out in the dashboard.
-    owner = db.query(User).filter(User.producer_id == req.producer_id).first()
+    owner = owner_account(db, req.producer_id)
     producer = db.query(Producer).filter(Producer.id == req.producer_id).first()
     # MEH-4159: a certificate badge has no rejection mail of its own yet; the
     # kashrut one would tell the owner her kashrut certificate was refused.

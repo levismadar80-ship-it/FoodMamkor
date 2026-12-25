@@ -51,6 +51,7 @@ from app.models.product_orders import (
 from app.models.utc_datetime import as_utc
 from app.schemas.product_order_buy import OrderCreateIn
 from app.sentry import capture_background_exception
+from app.services.business_owner import owner_email
 from app.services.email_dates import day_he
 from app.services.email_outbox import enqueue_email
 from app.services.product_order_copy import (
@@ -383,11 +384,6 @@ def _stop(db: Session, repeat: ProductOrderRepeat, by: str, now: datetime) -> No
 # ---- emails -----------------------------------------------------------------------
 
 
-def _business_owner_email(db: Session, producer_id: Any) -> str | None:
-    owner = db.query(User).filter(User.producer_id == producer_id).first()
-    return str(owner.email) if owner is not None and owner.email else None
-
-
 def _buyer_email(db: Session, repeat: ProductOrderRepeat) -> str | None:
     if repeat.user_id is None:
         return None
@@ -440,7 +436,7 @@ def _mail_skipped(
     enqueue_email(
         db,
         "order_repeat_skipped_business",
-        _business_owner_email(db, repeat.producer_id),
+        owner_email(db, repeat.producer_id),
         BUSINESS_SUBJECT.format(
             business_name=name,
             subject=f"ההזמנה הקבועה של {repeat.customer_name} "
@@ -475,7 +471,7 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
         enqueue_email(
             db,
             "order_repeat_stopped_business",
-            _business_owner_email(db, repeat.producer_id),
+            owner_email(db, repeat.producer_id),
             BUSINESS_SUBJECT.format(
                 business_name=name, subject=f"{subject}: {repeat.customer_name}"
             ),
@@ -498,7 +494,7 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
         enqueue_email(
             db,
             "order_repeat_stopped_business",
-            _business_owner_email(db, repeat.producer_id),
+            owner_email(db, repeat.producer_id),
             BUSINESS_SUBJECT.format(
                 business_name=name, subject=f"הזמנה קבועה בוטלה: {repeat.customer_name}"
             ),

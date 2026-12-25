@@ -45,7 +45,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models.models import Producer, User
+from app.models.models import Producer
 from app.models.producer_staff import ProducerStaff
 from app.models.order_destinations import (
     ORDER_DESTINATION_PAUSE_AFTER,
@@ -57,6 +57,7 @@ from app.models.product_orders import (
     ProductOrder,
     ProductOrderNotification,
 )
+from app.services.business_owner import owner_account
 from app.services import product_order_outbox as owner_lane
 from app.services import email_link_token, whatsapp
 from app.services import whatsapp_templates as wt
@@ -481,12 +482,7 @@ def send_sample(
 ) -> str:
     """Send one sample order now; returns the outcome ("sent", "failed", a
     skip code). The caller checked sample_unavailable first."""
-    owner = (
-        db.query(User)
-        .filter(User.producer_id == producer.id)
-        .order_by(User.created_at, User.id)
-        .first()
-    )
+    owner = owner_account(db, producer.id)
     test = bool(producer.is_test or (owner is not None and owner.is_test))
     if destination.channel == "email":
         token = unsubscribe_token(destination.id)

@@ -49,6 +49,7 @@ from app.models.models import (
 from app.models.product_orders import ProductOrder, ProductOrderEvent
 from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
+from app.services.business_owner import verified_owner
 from app.services import billing_ledger, billing_month
 from app.services.billing_notice import (
     _notice_day,  # noqa: PLC2701 — one way to write a date in the billing emails
@@ -60,9 +61,6 @@ from app.services.product_daily_stock import israel_day
 from app.services.product_order_actions import ACCEPTED_ORDER_STATUSES
 from app.services.product_order_clock import active_deadline
 from app.services.product_order_handover import agreed_end
-from app.services.weekly_owner_summary import (
-    _owner,  # noqa: PLC2701 — the verified, unblocked owner, one definition
-)
 from app.utils.clock import ISRAEL_TZ, utc_now
 
 logger = logging.getLogger(__name__)
@@ -446,7 +444,7 @@ def _follow_up(db: Session, producer: Any, now: datetime) -> tuple[int, int]:
     row_id = _row_id(producer.id, israel_day(now))
     if db.query(EmailOutbox.id).filter_by(id=row_id).first() is not None:
         return 0, counted  # told today already; tomorrow's names the rest
-    owner = _owner(db, producer.id)
+    owner = verified_owner(db, producer.id)
     if owner is None or owner.is_test:
         logger.error("[BILLING-UNMARKED] no owner email for a reminder")
         return 0, counted

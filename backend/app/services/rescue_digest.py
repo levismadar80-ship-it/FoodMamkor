@@ -42,6 +42,7 @@ from app.models import (
     RescueOrder,
     User,
 )
+from app.services.business_owner import owner_account
 from app.services.hour_ranges import plain_range  # MEH-4467
 from app.services.rescue_emails import israel_hhmm
 from app.services.whatsapp import send_template
@@ -200,7 +201,7 @@ def _resolve_target(
     # not arrive, "the business has no number" and "the business has no owner
     # account" send you to different places, and a tick log that merges them
     # costs the reader that distinction.
-    owner = db.query(User).filter(User.producer_id == producer.id).first()
+    owner = owner_account(db, producer.id)
     if owner is None:
         return "skipped_no_owner"
 

@@ -34,6 +34,7 @@ from app.schemas.schemas import (
 )
 from app.schemas.group_buy_counts import GroupBuyStatusCountsOut
 from app.schemas.payment_link import reservation_timing  # MEH-3897
+from app.services.business_owner import owner_email
 from app.services import group_buy_pricing as pricing  # MEH-4416
 from app.services.prepay_refunds import (  # MEH-3897
     Mail,
@@ -351,14 +352,7 @@ def _maybe_notify_funded(
         # nobody joined here yet. No one to tell, and the one-time email must
         # wait for them (the number may also be a typo).
         return
-    # .first(), not .scalar(): no DB constraint stops two User rows from
-    # sharing a producer_id, and .scalar() raises MultipleResultsFound on a
-    # second match — which would 500 the commit itself, since this runs before
-    # db.commit(), not inside the background task's try/except. Matches the
-    # defensive convention already used for this exact query shape elsewhere
-    # (admin.py:522,566,632).
-    owner_row = db.query(User.email).filter(User.producer_id == gb.producer_id).first()
-    owner_email = owner_row[0] if owner_row else None
+    owner_address = owner_email(db, gb.producer_id)
 
     # MEH-1454: naive datetime. sa.DateTime() is naive and this module uses
     # utc_now() throughout — an aware value here breaks comparisons.
@@ -366,7 +360,7 @@ def _maybe_notify_funded(
 
     background_tasks.add_task(
         send_funded_notifications,
-        owner_email,
+        owner_address,
         participant_emails,
         gb.title,
         gb.producer.name if gb.producer else "",

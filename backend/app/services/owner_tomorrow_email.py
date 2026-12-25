@@ -38,6 +38,7 @@ from app.config import settings
 from app.market import MARKET  # MEH-4444: the currency sign is the market's
 from app.models.models import Producer
 from app.models.product_orders import ProductOrder
+from app.services.business_owner import verified_owner
 from app.services.email_outbox import enqueue_email
 from app.services.hebrew_calendar import is_evening_hour
 from app.services.product_order_copy import item_line_text
@@ -48,9 +49,6 @@ from app.services.product_order_outbox import (
     _to_pay,  # noqa: PLC2701
 )
 from app.services.product_order_paid import is_owed
-from app.services.weekly_owner_summary import (
-    _owner,  # noqa: PLC2701 — the verified, unblocked owner, one definition
-)
 from app.services.rescue_reminders import (
     _already_ran,  # noqa: PLC2701 — one run per kind per Israel day, one owner
 )
@@ -188,7 +186,7 @@ def send_tomorrow_emails(db: Session, now: datetime | None = None) -> int:
         by_business[order.producer_id].append(order)
     queued = 0
     for producer_id, rows in by_business.items():
-        owner = _owner(db, producer_id)  # type: ignore[arg-type]
+        owner = verified_owner(db, producer_id)
         if owner is None:
             continue
         listed = [o for o in rows if o.status in LISTED]
