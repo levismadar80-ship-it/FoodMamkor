@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useId, useState } from "react";
-import { Basket, Bell, BellSlash, Check, Confetti, CookingPot, Handbag, Megaphone, Truck, ChatCircle, ShoppingCart } from "@phosphor-icons/react";
+import { ShoppingBagOpen, Bell, BellSlash, Check, Confetti, CookingPot, Handbag, Megaphone, Truck, ChatCircle, UsersThree } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { putFavoriteAlerts } from "@/lib/favorite-save";
@@ -272,10 +272,10 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
           {toggleRow("notify_new_product", t("row_new_product"), Handbag)}
           {toggleRow("notify_delivery_area", t("row_delivery_area"), Truck)}
           {toggleRow("notify_new_recipe", t("row_new_recipe"), CookingPot)}
-          {toggleRow("notify_new_group_buy", t("row_new_group_buy"), ShoppingCart)}
+          {toggleRow("notify_new_group_buy", t("row_new_group_buy"), UsersThree)}
           {/* MEH-3117: only where the pilot is on — no toggle for a feature
               the site does not show (off in production by default). */}
-          {rescueBagsEnabled() && toggleRow("notify_new_rescue", t("row_new_rescue"), Basket)}
+          {rescueBagsEnabled() && toggleRow("notify_new_rescue", t("row_new_rescue"), ShoppingBagOpen)}
           {toggleRow("notify_new_post", t("row_new_post"), Megaphone)}
         </div>
       </div>

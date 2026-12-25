@@ -10,7 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
-import { ShoppingCart } from "@phosphor-icons/react";
+import { UsersThree } from "@phosphor-icons/react";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
@@ -924,7 +924,7 @@ export default function ProducerGroupBuysPage() {
         // exclusive — never mounted together (settings/page.jsx precedent).
         !showForm && (
           <EmptyState headingLevel={2}
-            icon={ShoppingCart}
+            icon={UsersThree}
             title={t("empty_title")}
             // MEH-1709: while unapproved the description IS the why-locked
             // string — one region, one explanation, one (absent) affordance.

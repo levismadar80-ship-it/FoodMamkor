@@ -29,7 +29,7 @@ import {
   Clock,
   IdentificationCard,
   Robot,
-  ShoppingBag,
+  Basket,
   Star,
   Storefront,
   Tag,
@@ -53,7 +53,7 @@ const ORA_SCORE = `https://ora.ai/score/${MARKET.siteDomain}`;
 const FIRST_GAPS = 3;
 const RING_R = 52;
 const RING_C = 2 * Math.PI * RING_R;
-const FILL_ICON = { maps: MapPin, page: Storefront, ai: Robot, products: Tag, orders: ShoppingBag, hours: Clock, faq: QuestionIcon, updates: BellRinging, reviews: Star, details: IdentificationCard, replies: ChatCircleText, mentions: Megaphone, photos: Camera };
+const FILL_ICON = { maps: MapPin, page: Storefront, ai: Robot, products: Tag, orders: Basket, hours: Clock, faq: QuestionIcon, updates: BellRinging, reviews: Star, details: IdentificationCard, replies: ChatCircleText, mentions: Megaphone, photos: Camera };
 const BAND_TONE = {
   strong: { stroke: "stroke-primary", text: "text-primary" },
   partial: { stroke: "stroke-warning-700", text: "text-warning-700" },

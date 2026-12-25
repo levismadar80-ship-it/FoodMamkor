@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
-import { MagnifyingGlass, MapPin, Clock, Storefront, ShoppingCart, Truck, ShareNetwork, Check } from "@phosphor-icons/react";
+import { MagnifyingGlass, MapPin, Clock, Storefront, UsersThree, Truck, ShareNetwork, Check } from "@phosphor-icons/react";
 import Image from "next/image";
 import OwnerRow from "@/components/OwnerRow";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -661,7 +661,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
                 />
               ) : (
                 <div className="absolute inset-0 grid place-items-center" data-testid="group-buy-image-missing">
-                  <ShoppingCart size={64} weight="regular" className="text-primary/70" aria-hidden="true" />
+                  <UsersThree size={64} weight="regular" className="text-primary/70" aria-hidden="true" />
                 </div>
               )}
               {/* MEH-2827 PR 7: no -% pill on the photo — the price tiles say it. */}

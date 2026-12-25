@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Basket } from "@phosphor-icons/react";
+import { ShoppingBagOpen } from "@phosphor-icons/react";
 
 import { Link } from "@/i18n/navigation";
 import ListLoadError from "@/components/ui/ListLoadError";
@@ -139,7 +139,7 @@ export default function RescueOfferPage({ offerId }) {
           imageUrl={coverUrl}
           alt={itemName || producer.name}
           tone="primary"
-          Icon={Basket}
+          Icon={ShoppingBagOpen}
           actions={<ShareButton variant="overlay" subject="rescue" title={shareTitle} city={town || undefined} />}
           testIdPrefix="rescue-offer"
         />
@@ -148,7 +148,7 @@ export default function RescueOfferPage({ offerId }) {
         <div className="lg:col-start-1">
           <div className="flex items-center gap-3 mb-3" data-testid="rescue-offer-eyebrow-row">
             <p className="inline-flex items-center gap-1 bg-green-50 text-primary text-xs font-semibold px-3 py-1 rounded-full">
-              <Basket size={12} weight="bold" aria-hidden="true" />
+              <ShoppingBagOpen size={12} weight="bold" aria-hidden="true" />
               {eyebrow}
             </p>
             {/* No cover → share sits on this row instead of the photo's corner. */}
@@ -226,7 +226,7 @@ function NotFound({ t }) {
     <Shell t={t}>
       <div data-testid="rescue-offer-not-found">
         <EmptyState
-          icon={Basket}
+          icon={ShoppingBagOpen}
           title={t("offer_page.not_found_title")}
           description={t("offer_page.not_found_body")}
           ctaLabel={t("offer_page.other_bags")}

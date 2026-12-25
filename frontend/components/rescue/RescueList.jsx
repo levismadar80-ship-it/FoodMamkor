@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Basket } from "@phosphor-icons/react";
+import { ShoppingBagOpen } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
 import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
@@ -304,7 +304,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         // out. Copy approved by Sapir in the thread, 21/11.
         <div data-testid="rescue-list-empty">
           <EmptyState
-            icon={Basket}
+            icon={ShoppingBagOpen}
             circle
             size="md"
             title={committedCity ? t("list.empty_title_city", { city: cityLabel(committedCity) }) : t("list.empty_title")}

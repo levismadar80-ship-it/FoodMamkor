@@ -104,8 +104,8 @@ vi.mock("@phosphor-icons/react", () => ({
   // the WHOLE module, so an unlisted export is a hard error, not undefined.
   Globe: (props) => <span data-testid="icon-globe" {...props} />,
   // MEH-4315: the account-menu icons (components/account-menu-icons.js), imported by Header now.
-  Basket: (props) => <span data-icon="Basket" {...props} />,
-  ShoppingBag: (props) => <span data-icon="ShoppingBag" {...props} />, // HeaderCartLink
+  Basket: (props) => <span data-icon="Basket" {...props} />, ShoppingBagOpen: (props) => <span data-icon="Basket" {...props} />,
+  ShoppingBag: (props) => <span data-icon="ShoppingBag" {...props} />, ShoppingCartSimple: (props) => <span data-icon="ShoppingCartSimple" {...props} />, // HeaderCartLink
   Gauge: (props) => <span data-icon="Gauge" {...props} />,
   Gear: (props) => <span data-icon="Gear" {...props} />,
   Heart: (props) => <span data-icon="Heart" {...props} />,
@@ -501,11 +501,11 @@ describe("Header", () => {
     // 13/12 (Sapir: «למה הכניסה וההרשמה הם כפתורים שונים?»): one guest
     // button. MEH-1964's separate «הרשמה» pill is gone; /login leads on to
     // /register.
-    it("one guest button: «כניסה» is the filled pill, and there is no «הרשמה» link", () => {
+    it("one guest button: «כניסה» is outlined (the search button is the filled one), and there is no «הרשמה» link", () => {
       render(<Header />);
       expect(screen.queryByRole("link", { name: "הרשמה" })).toBeNull();
       const login = screen.getByTestId("header-login-link");
-      expect(login.className).toContain("bg-action-primary");
+      expect(login.className).toContain("border-action-primary");
     });
 
     it("shows «כניסה» on /register too", () => {
@@ -792,7 +792,16 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     expect(search.closest('[class~="md:hidden"]')).not.toBeNull();
   });
 
-  it("the cart comes after the search, last in the phone row (Sapir 14/12, again 22/12)", () => {
+  it("on a phone the header has the cart only where there is no bottom bar (MEH-4821)", () => {
+    const { unmount } = render(<Header />);
+    expect(screen.getByTestId("header-cart-link")).toHaveClass("max-md:hidden");
+    unmount();
+    pathnameRef.current = "/some-farm";
+    render(<Header />);
+    expect(screen.getByTestId("header-cart-link")).not.toHaveClass("max-md:hidden");
+  });
+
+  it("the cart comes after the search, last in the row (Sapir 14/12, again 22/12)", () => {
     render(<Header />);
     const search = screen.getByTestId("header-search-mobile");
     const cart = screen.getByTestId("header-cart-link");

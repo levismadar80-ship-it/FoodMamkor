@@ -41,7 +41,7 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 import { useRouter } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Basket, CalendarPlus, UsersThree, CookingPot, Star, ShareNetwork, Tag } from "@phosphor-icons/react";
+import { ShoppingBagOpen, CalendarPlus, UsersThree, CookingPot, Star, ShareNetwork, Tag } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import RequestReviewCard from "@/components/producer/RequestReviewCard";
@@ -205,7 +205,7 @@ export default function ProducerDashboardToolsPage() {
             {rescueOn && !isOrganizer && (
               <ToolGroupCard
                 testId="tool-group-rescue"
-                Icon={Basket}
+                Icon={ShoppingBagOpen}
                 title={tFeat("rescue_bags.tile_title")}
                 sub={tFeat("rescue_bags.tile_line")}
                 items={[{ href: "/producer/dashboard/rescue", title: t("quick_links.rescue.title"), sub: t("quick_links.rescue.sub") }]}

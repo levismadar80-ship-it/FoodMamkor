@@ -339,18 +339,23 @@ describe("MEH-3080 — a highlighted city name stays one line", () => {
 // 13/12: the md+ hero photo row was taken out again (ADR-046 row 2); the
 // hero renders no business link at any width.
 describe("ADR-046 row 2 — the hero links to no business", () => {
-  it("keeps the flower without the wordmark on the mobile hero", () => {
+  it("has a logo on the photo and one in the sticky row for when the photo leaves", () => {
     render(<HomeHero {...baseProps} />);
-    expect(screen.getByTestId("home-hero-brand-mark")).toBeInTheDocument();
-    expect(screen.getByTestId("home-hero").innerHTML, "no wordmark (it carries data-logo-locale)").not.toContain("data-logo-locale");
+    const mark = screen.getByTestId("home-hero-brand-mark");
+    expect(mark.closest("[data-home-search-entry]"), "the row that docks at the top").not.toBeNull();
+    expect(mark.innerHTML.match(/data-seed-mark/g)).toHaveLength(2); // light and dark theme
+    expect(screen.getByTestId("home-photo-logo").innerHTML, "the photo's own logo").toContain("data-seed-mark");
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    fireEvent.click(mark);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+    scrollTo.mockRestore();
   });
 
   it("renders no photo row and no business link", () => {
     render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-photo-row")).toBeNull();
-    // The one link is the cart in the docked search row (Sapir 22/12), not a business.
-    const links = screen.queryAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(links).toEqual(["/cart"]);
+    // One link, the logo's: the cart is in the phone's bottom bar (MEH-4821).
+    expect(screen.queryAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/"]);
   });
 });
 
@@ -388,17 +393,10 @@ it("is the same search bar as the top row: city, then search, then filter, stick
   expect(onPick).toHaveBeenCalledTimes(1);
 });
 
-it("keeps the cart in the docked row, after the search bar, as the header does on every other page (Sapir 22/12)", () => {
-  // On home the header row is hidden on a phone and this slot takes its place,
-  // so without a cart here a scrolled visitor had no way to her carts.
+it("the search has the docked row to itself: the cart is in the bottom bar (MEH-4821)", () => {
   render(<HomeHero discoveryEntry={{ fulfillment: "all", onPick: vi.fn() }} />);
-  const cart = screen.getByTestId("header-cart-link");
-  expect(cart).toHaveAttribute("href", "/cart");
-  // After the phone search bar and before the desktop bar: the phone's docked row.
-  const search = screen.getByTestId("home-search-entry");
-  const desktop = screen.getByTestId("home-search-entry-desktop");
-  expect(search.compareDocumentPosition(cart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(cart.compareDocumentPosition(desktop) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByTestId("home-search-entry")).toBeInTheDocument();
+  expect(screen.queryByTestId("header-cart-link")).toBeNull();
 });
 
 it.each(["/producers", "/map"])("restores the committed query from %s before the toolbar registers", (path) => {

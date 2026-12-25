@@ -921,7 +921,7 @@ Unchanged and reused as-is: `join.eyebrow` · `join.h1` · `join.subhead` · `jo
 | return | group_buys | UsersThree | `קניות קבוצתיות` | `כמה לקוחות מזמינים יחד, במחיר נמוך יותר` |
 | return | events | CalendarBlank | `אירועים וסדנאות` | `עם הרשמה באתר` |
 | return | recipes | CookingPot | `מתכונים` | `כל מתכון בעמוד משלו, שמקשר אליכם` |
-| return | rescue_bags | ShoppingBag | `סלי הפתעה` | `למה שנשאר בסוף היום, במחיר מוזל` — flag-gated: off → «שיחזרו לקנות» shows 3 tiles |
+| return | rescue_bags | ShoppingBagOpen | `סלי הפתעה` | `למה שנשאר בסוף היום, במחיר מוזל` — flag-gated: off → «שיחזרו לקנות» shows 3 tiles |
 | trust | verified_badge | ShieldCheck | `תג מאומת` | `אחרי בדיקה ידנית של הרישיון` |
 | trust | kashrut_verified | Certificate | `כשרות מאומתת` | `אחרי שהתעודה נבדקה` |
 | trust | editor_pick | Medal | `בחירת העורכות` | `לא עומדת למכירה` |

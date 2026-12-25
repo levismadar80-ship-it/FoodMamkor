@@ -80,7 +80,9 @@
       "help": "מרכז העזרה"
     },
     "opportunities": "הזדמנויות",
-    "cart_aria": "{count, plural, =0 {העגלות שלי} one {העגלות שלי, פריט אחד} two {העגלות שלי, # פריטים} other {העגלות שלי, # פריטים}}"
+    "cart_aria": "{count, plural, =0 {העגלות שלי} one {העגלות שלי, פריט אחד} two {העגלות שלי, # פריטים} other {העגלות שלי, # פריטים}}",
+    "cart": "עגלה",
+    "cart_items": "{count, plural, one {, פריט אחד} two {, שני פריטים} other {, # פריטים}}"
   },
   "auth": {
     "verify": {

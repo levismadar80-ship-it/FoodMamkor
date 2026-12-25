@@ -39,6 +39,7 @@ import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-431
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
+import { hasBottomNav } from "@/lib/bottom-nav-routes";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
@@ -88,6 +89,9 @@ function orderedForSurface(surface, state, order) {
   );
   return order.map((id) => byId.get(id)).filter(Boolean);
 }
+
+/** On a phone the cart is here only where there is no bottom bar (MEH-4821). */
+const cartLinkClass = (pathname) => (hasBottomNav(pathname) ? "max-md:hidden" : "");
 
 /**
  * Header — MEH-643 (S3 chunk 4) floating-pill navbar. Global chrome,
@@ -621,9 +625,10 @@ export default function Header() {
             {/* On a phone the owner's dashboard puts its «עוזרת» here, in the same
                 place and shape (OwnerAssistant portals it in). */}
             <span id="header-owner-tools" className="contents" />
-            {/* The cart closes the row on a phone on every page (Sapir 22/12, as
-                decided 14/12); on desktop the account follows it. */}
-            <HeaderCartLink />
+            {/* On a phone the bottom bar has the cart (MEH-4821); the header
+                keeps it where there is no bar, such as a business page. On
+                desktop it is always here and the account follows it. */}
+            <HeaderCartLink className={cartLinkClass(pathname)} />
             {user ? (
               <UserMenu
                 user={user}
@@ -674,8 +679,8 @@ export default function Header() {
 }
 
 /**
- * The guest's one account entry, «כניסה» (MEH-643 / MEH-732; since 13/12 the
- * filled pill, and the header's only guest button). Hidden on /login (gated at
+ * The guest's one account entry, «כניסה» (MEH-643 / MEH-732; since 13/12 an
+ * outlined pill, and the header's only guest button). Hidden on /login (gated at
  * the call site via isLoginPage). Desktop only: on a phone the AccountSheet
  * owns the account entries.
  */
@@ -689,11 +694,12 @@ function LoginAccount({ label, href = "/login" }) {
       // than only the one that happens to be present.
       data-testid="header-login-link"
       // 13/12 (Sapir's staging review, «למה הכניסה וההרשמה הם כפתורים
-      // שונים?»): one guest button, «כניסה», the bar's one filled pill.
+      // שונים?»): one guest button, «כניסה», one pill.
       // /login offers «הרשמה» to a new visitor, as Airbnb, Wolt and
       // Booking do with one «Log in or sign up» entry. Replaces MEH-1964's
       // separate «הרשמה» pill (MEH-3080 had made it the filled one).
-      className={buttonLook("primary", "md").replace("inline-flex", "hidden md:inline-flex")}
+      // MEH-4821: outlined, so the search button is the bar's one filled shape.
+      className={buttonLook("outlined", "md").replace("inline-flex", "hidden md:inline-flex")}
     >
       {label}
     </Link>
