@@ -20,17 +20,17 @@
 import { analyzePhoto } from "./photo-coach";
 
 /** Card crop on every surface (IMAGE_RATIOS.card in cloudinary.js). */
-export const CARD_RATIO = 4 / 3;
+const CARD_RATIO = 4 / 3;
 /** Points the best photo must beat the current cover by before we suggest it. */
-export const SUGGEST_MARGIN = 15;
+const SUGGEST_MARGIN = 15;
 /** The suggested photo must be good in its own right, not just less bad. */
-export const SUGGEST_MIN_SCORE = 80;
+const SUGGEST_MIN_SCORE = 80;
 /**
  * Today's cover must have a real flaw of at least this many points. The crop
  * alone never triggers a suggestion: a portrait of the owner loses its top on
  * the card, but it is often the best cover, and the card crop is MEH-4813's.
  */
-export const FLAW_MIN_POINTS = 10;
+const FLAW_MIN_POINTS = 10;
 const NOT_A_FLAW = new Set(["crop", "flat"]);
 const GRID = 4;
 const FLAT_SHIFT = 3; // 32 levels a channel: a printed flat colour stays in one bin, a photographed one spreads
@@ -124,7 +124,7 @@ export function coverScore(a, s) {
  * white. photo-coach reads light as «how much would its tone curve change»,
  * which says whether to fix it, not how it looks as a cover.
  */
-export function lightStats(img) {
+function lightStats(img) {
   const hist = new Uint32Array(256);
   const { data: d } = img;
   let sum = 0;

@@ -8265,6 +8265,25 @@
           "tip_blurry": "This photo is blurry. A sharper one would work better.",
           "upload": "{count, plural, one {Upload the photo} other {Upload # photos}}",
           "cancel": "Cancel"
+        },
+        "cover": {
+          "title": "A suggestion for your main photo",
+          "reason": {
+            "small": "Your main photo is small, so it looks blurry in lists and on the map.",
+            "blurry": "Your main photo is not sharp.",
+            "dark": "Your main photo is dark.",
+            "bright": "Your main photo is too bright to show detail.",
+            "bars": "Your main photo has empty margins on its sides.",
+            "graphic": "Your main photo is a logo or an ad, not a photo.",
+            "grey": "The colours in your main photo look faded."
+          },
+          "ending": "The suggested photo will look better in lists and on the map.",
+          "accept": "Make it the main photo",
+          "keep": "Keep the current one",
+          "main_label": "Main photo",
+          "make_main": "Make main photo",
+          "moved": "Main photo changed",
+          "undo": "Undo"
         }
       },
       "logo": {

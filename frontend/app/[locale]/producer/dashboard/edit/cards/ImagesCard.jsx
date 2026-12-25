@@ -9,6 +9,7 @@
  *           ../page.js (renders the cards).
  * History:  MEH-3152 — moved VERBATIM out of edit/cards.jsx (2,618 lines) into
  *           its own file; the per-change history is in the comments below.
+ *           MEH-4818 — choose the main (first) photo; a suggestion above the grid.
  */
 
 import { useState, useEffect } from "react";
@@ -27,6 +28,8 @@ import { GALLERY_MAX } from "@/lib/business-text-limits";
 import { useSeen } from "@/lib/use-seen";
 import { checkPhotos } from "@/lib/photo-coach-browser";
 import PhotoCoachDialog from "@/components/dashboard/PhotoCoachDialog";
+import CoverSuggestion, { MainPhotoMark } from "@/components/dashboard/CoverSuggestion";
+import { showToast } from "@/lib/toast";
 
 // ============================================================
 // Edit-tab chunk B: producer-facing gallery images editor.
@@ -92,8 +95,8 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   // server's 422 stays as the safety net.
   const atCap = images.length >= GALLERY_MAX;
 
-  // Dirty when the list differs from the seeded set (order-sensitive: a reorder
-  // would count as dirty, but this editor has no reorder — add/remove only).
+  // Dirty when the list differs from the seeded set (order-sensitive). A new
+  // main photo (MEH-4818) saves at once, so it never leaves the card dirty.
   const dirty =
     seed.length !== images.length || seed.some((url, i) => url !== images[i]);
   // MEH-1100: lift to the page-level unsaved-changes aggregate.
@@ -205,15 +208,19 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
     setImages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSave = async () => {
+  // MEH-4818: `list` is what to store. handleSave passes the card's state;
+  // makeMain passes the new order at once, as setImages has not landed yet.
+  // Resolves true when the server took it.
+  const saveImages = async (list) => {
     setSaving(true);
     setSaved(false);
     setErrorMsg(null);
     try {
-      const payload = { images };
+      const payload = { images: list };
       seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
-      onSave({ images });
+      onSave({ images: list });
       setSaved(true); // MEH-2926: shown under the grid until the next change
+      return true;
     } catch (err) {
       const raw = err?.response?.data?.detail;
       // MEH-2911: reachable when the business was approved in another tab
@@ -233,9 +240,35 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
       } else {
         setErrorMsg(detailToMessage(raw) || t("save_error"));
       }
+      return false;
     } finally {
       setSaving(false);
     }
+  };
+  const handleSave = () => saveImages(images);
+
+  // MEH-4818: the first photo is the card photo and opens the gallery. Moving
+  // one there saves at once (no second «שמירה» for one tap) and the toast
+  // offers to put the old order back, the way Google Photos and Airbnb do.
+  const makeMain = async (index) => {
+    if (index <= 0 || index >= images.length || saving) return;
+    const before = images;
+    const next = [images[index], ...images.filter((_, i) => i !== index)];
+    setImages(next);
+    if (!(await saveImages(next))) {
+      setImages(before);
+      return;
+    }
+    showToast.success(t("cover.moved"), {
+      id: "cover-moved",
+      action: {
+        label: t("cover.undo"),
+        onClick: () => {
+          setImages(before);
+          saveImages(before);
+        },
+      },
+    });
   };
 
   return (
@@ -318,6 +351,8 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
         {t("guide_link")}
       </Link>
 
+      <CoverSuggestion images={images} onMove={makeMain} />
+
       {images.length > 0 && (
         <div className="grid grid-cols-3 md:grid-cols-5 gap-3 mt-4">
           {images.map((url, i) => (
@@ -346,6 +381,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
               >
                 <X size={14} weight="bold" aria-hidden="true" />
               </IconButton>
+              <MainPhotoMark index={i} onMove={makeMain} disabled={saving} />
             </div>
           ))}
         </div>
