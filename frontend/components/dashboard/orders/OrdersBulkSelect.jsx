@@ -26,7 +26,7 @@ import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
-import { actMany, dayLabel, handoverOf, hhmm, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { actMany, dayLabel, handoverOf, hhmm, shekelsText, toPayAgorot, totalKey } from "@/lib/product-orders";
 
 /**
  * The list each move is for, and which orders it is open to. «לאשר» in bulk
@@ -68,7 +68,7 @@ function BulkOrderRow({ order, on, toggle }) {
           <span className="block truncate font-medium text-text">{order.customer_name}</span>
           <span className="block text-sm text-fg-muted">{when}</span>
         </span>
-        <span className="shrink-0 font-bold text-text">{t("card.total", { total: shekelsText(toPayAgorot(order)) })}</span>
+        <span className="shrink-0 font-bold text-text">{t(`card.${totalKey(order)}`, { total: shekelsText(toPayAgorot(order)) })}</span>
       </Checkbox>
     </li>
   );

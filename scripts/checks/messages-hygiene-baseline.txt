@@ -626,8 +626,6 @@ unused	gallery.thumb_aria
 unused	group_buys.availability.card_label.available_today
 unused	group_buys.availability.card_label.busy_week
 unused	group_buys.availability.card_label.open_orders
-unused	group_buys.card.cta_funded_details
-unused	group_buys.card.cta_join
 unused	group_buys.detail.back_to_list_arrow
 unused	group_buys.detail.share_wa
 unused	map.component.marker_plural
