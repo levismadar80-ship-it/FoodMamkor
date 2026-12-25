@@ -327,7 +327,6 @@ export function HomeProducersGrid({
   });
   // Home's own bar docks inside the header, so nothing else stands above the tiles.
   const controlsHeight = unifiedMobile ? 0 : filterHeight;
-  const [tilesRef, tilesPassed] = useScrolledPast(controlsHeight, { mobileToolbar: unifiedMobile });
   const [compactRail, setCompactRail] = useState(/** @type {HTMLDivElement | null} */ (null));
   const [railHeight, setRailHeight] = useState(0);
   useEffect(() => {
@@ -338,6 +337,11 @@ export function HomeProducersGrid({
     observer.observe(compactRail);
     return () => observer.disconnect();
   }, [compactRail]);
+  // The rail takes over while the photos' captions still fill its own height
+  // under the header: no empty moment in between, and no card jumps behind it.
+  const [tilesRef, tilesPassed] = useScrolledPast(controlsHeight, {
+    mobileToolbar: unifiedMobile, clearance: railHeight,
+  });
   const [resultsEndRef, resultsEndPassed] = useScrolledPast(controlsHeight, {
     mobileToolbar: unifiedMobile, clearance: railHeight,
   });
@@ -541,15 +545,16 @@ export function HomeProducersGrid({
           data-testid="home-category-sticky"
           data-top-bar="below-lg"
           className={`${unifiedMobile
-            ? "max-lg:top-[var(--chrome-top,64px)]"
-            : "max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]"} max-lg:sticky max-lg:z-20 -mx-4 h-0 pointer-events-none lg:hidden`}>
+            ? "max-lg:top-[calc(var(--chrome-top,64px)+var(--home-rail-height,52px))]"
+            : "max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px)+var(--home-rail-height,52px))]"} max-lg:sticky max-lg:z-20 -mx-4 h-0 pointer-events-none lg:hidden`}
+          style={railHeight ? /** @type {React.CSSProperties} */ ({ "--home-rail-height": `${railHeight}px` }) : undefined}>
           <div
             data-testid="home-category-row"
             ref={setCompactRail}
             data-home-category-overlay=""
             data-shown={showCompactCategories ? "true" : "false"}
             inert={!showCompactCategories}
-            className="absolute inset-x-0 top-0 bg-background py-1">
+            className="absolute inset-x-0 bottom-0 bg-background py-1">
             <p className="sr-only">{t("producers.filters.category_label")}</p>
             <ChipScrollRow variant="category" data-chip-gate="visibleCategories" chips={categoryChips}
               activeKeys={categoryRow.activeKeys} onChipClick={selectCompactCategory} className="px-4" />

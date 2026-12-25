@@ -2047,18 +2047,21 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
 }
 
 /* The compact home categories overlay the results instead of inserting a
-   fresh row into the page at the scroll boundary. Animate only the paint. */
+   fresh row into the page at the scroll boundary. Animate only the paint.
+   The row takes over in the place the photo captions still fill
+   (HomeProducersGrid), so it cross-fades in place with no slide. Visibility
+   waits for the fade on the way out, so scrolling up fades the row too
+   instead of dropping it in one frame. */
 [data-home-category-overlay] {
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-4px);
-  transition: opacity 150ms ease-out, transform 150ms ease-out;
+  transition: opacity 120ms ease-out, visibility 0s linear 120ms;
 }
 [data-home-category-overlay][data-shown="true"] {
   opacity: 1;
   visibility: visible;
-  transform: translateY(0);
   pointer-events: auto;
+  transition: opacity 120ms ease-out, visibility 0s linear 0s;
 }
 @media (prefers-reduced-motion: reduce) {
   [data-home-category-overlay] { transition: none; }
