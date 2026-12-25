@@ -157,6 +157,11 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "ready",  # to the buyer, by WhatsApp: the same moment, every buyer (MEH-4113)
     "buyer_cant_come",  # to the business, by email: «לא מסתדר לי» (Sapir 16/12)
     "day_of",  # to the buyer, on pickup day, only if she has not answered (MEH-4772)
+    # MEH-4467, all by email:
+    "change_accepted",  # to the business: the buyer accepted its change or price
+    "expired",  # to the business: cancelled because it did not answer in time
+    "change_unanswered",  # to the business: the buyer did not answer its change
+    "change_email",  # to the buyer: the «change» WhatsApp could not reach her
 )
 PRODUCT_ORDER_NOTICE_CHANNELS = ("whatsapp", "email")
 PRODUCT_ORDER_NOTICE_STATUSES = ("pending", "sent", "failed", "skipped")

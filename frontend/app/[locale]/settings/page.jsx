@@ -38,6 +38,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
 import EmailChangeForm from "@/components/EmailChangeForm"; // Refs MEH-4259
 import Pressable from "@/components/ui/Pressable";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { typedDir } from "@/lib/typed-dir";
 
 function SettingsLoadingFallback() {
@@ -87,7 +88,7 @@ export default function SettingsPage() {
 
 function SettingsPageBody() {
   const tCommon = useTranslations("settings.common");
-  const { user } = useAuth();
+  const { user, authUnreachable } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
 
@@ -101,8 +102,9 @@ function SettingsPageBody() {
 
   useEffect(() => {
     // MEH-2982: come back to /settings after signing in, not to "/".
-    if (!user) router.push(loginHrefBackHere());
-  }, [user, router]);
+    // MEH-4467: a session the server could not confirm is not signed out.
+    if (!user && !authUnreachable) router.push(loginHrefBackHere());
+  }, [user, authUnreachable, router]);
 
   const selectTab = useCallback(
     (next) => {
@@ -126,7 +128,7 @@ function SettingsPageBody() {
   //   - !user → the effect above is already redirecting to /login; returning
   //     null is deliberate and UNCHANGED (rendering here would flash behind
   //     the redirect). Same split as producer/dashboard/DashboardLayoutClient.jsx:125-132.
-  if (!user) return null;
+  if (!user) return authUnreachable ? <AuthUnreachableState className="max-w-3xl mx-auto px-4 py-8" /> : null;
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">

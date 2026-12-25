@@ -212,7 +212,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<void> {
       checks: [...set].map((item_id) => ({ item_id, label_snapshot: items.find((i) => i.id === item_id)?.label ?? "", checked_by_name: "מנהלת", checked_at: "2026-09-04T09:00:00Z" })),
     });
   });
-  await page.route("**/admin/producers/*/approve", async (r) => {
+  await page.route("**/admin/producers/*/approve*", async (r) => {
     rec(r, writes);
     if (approve.abort) return r.abort("failed");
     if (approve.delayMs) await new Promise((res) => setTimeout(res, approve.delayMs));

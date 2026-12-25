@@ -2,6 +2,7 @@
   "name": "Mehamakor: real food, straight from the source",
   "short_name": "Mehamakor",
   "description": "Mehamakor is where you find food from local businesses. You order from the business and pay it directly.",
+  "id": "/en",
   "start_url": "/en",
   "display": "standalone",
   "background_color": "#F5F0E8",
@@ -32,6 +33,18 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "monochrome"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Map",
+      "url": "/en/map",
+      "icons": [{ "src": "/shortcut-map.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Favorites",
+      "url": "/en/favorites",
+      "icons": [{ "src": "/shortcut-favorites.png", "sizes": "96x96", "type": "image/png" }]
     }
   ]
 }

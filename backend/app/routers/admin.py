@@ -69,7 +69,7 @@ from app.services.producer_approval import (
     _assert_approvable,
     _ensure_unique_slug,  # noqa: F401 — MEH-3843: tests import it from here
 )
-from app.api_errors import api_error_detail
+from app.api_errors import api_error_detail, refuse_if_decided_since
 from app.services.producer_queries import get_producer_or_404
 
 logger = logging.getLogger(__name__)
@@ -208,6 +208,9 @@ _TOGGLEABLE_STATUSES = {"approved", "inactive"}
 def toggle_producer_status(
     producer_id: UUID,
     background_tasks: BackgroundTasks,
+    # MEH-4467: a toggle flips whatever it finds, so a second «השהה» from an
+    # old list put the page back live (app/api_errors.py).
+    expected_status: str | None = Query(default=None, max_length=20),
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
@@ -216,6 +219,7 @@ def toggle_producer_status(
     Refuses any other source status with 409 — use the approve/reject flow.
     """
     producer = get_producer_or_404(db, producer_id)
+    refuse_if_decided_since(producer.status, expected_status, business=True)
     # MEH-769: block the rejected/pending → approved force-flip. Final user-
     # facing Hebrew lives in the frontend message key
     # (admin.producers.toggle.invalid_transition); this detail is the API

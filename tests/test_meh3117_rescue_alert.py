@@ -143,7 +143,7 @@ class TestTrigger:
         end = israel_hhmm(datetime.fromisoformat(offer["pickup_end"]))
         # rows 2 and 3 of the approved table (MEH-3117)
         assert call["content"].title == "סלי הפתעה היום במאפיית ההצלה"
-        assert call["content"].body == f"3 סלים, איסוף {start}–{end}"
+        assert call["content"].body == f"3 סלים, איסוף {start}-{end}"
         assert call["content"].url == "/rescue"
 
     def test_a_single_item_is_named_in_the_alert(

@@ -28,9 +28,10 @@ vi.mock("@/lib/api", () => ({ default: apiMock }));
 vi.mock("@/lib/toast", () => ({
   showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: { id: "admin-1", role: "admin" }, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 
 const AT = "2026-12-01T10:00:00Z";
 const uuid = (at) => `00000000-0000-4000-8000-${String(at).padStart(12, "0")}`;

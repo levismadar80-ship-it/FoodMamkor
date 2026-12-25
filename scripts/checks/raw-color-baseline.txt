@@ -17,7 +17,6 @@ frontend/app/[locale]/map/components/MapKey.jsx:arb:#c9b48a
 frontend/app/global-error.js:hex:#1f2a24
 frontend/app/global-error.js:hex:#234f3f
 frontend/app/global-error.js:hex:#4a554e
-frontend/app/global-error.js:hex:#f7f9f4
 frontend/app/global-error.js:hex:#fff
 frontend/app/globals.css:arb:#136b34
 frontend/app/globals.css:arb:#16803e

@@ -30,13 +30,13 @@ const LOOK = {
   card: {
     box: "rounded-lg border border-border bg-surface",
     summary: "justify-between gap-4 px-4 py-3 text-text rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-    body: "px-4 pb-4 pt-1 text-base leading-relaxed text-text/90",
+    body: "read-lines px-4 pb-4 pt-1 text-base leading-relaxed text-text/90",
   },
   /** A link-like line inside a card or a paragraph. */
   inline: {
     box: "",
     summary: "w-fit gap-1.5 text-primary rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-    body: "pt-1 text-base leading-relaxed text-text/90",
+    body: "read-lines pt-1 text-base leading-relaxed text-text/90",
   },
 };
 

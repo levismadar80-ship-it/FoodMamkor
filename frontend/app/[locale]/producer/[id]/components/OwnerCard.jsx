@@ -92,7 +92,7 @@ export default function OwnerCard({ producer, heading, nested = false, bioHidden
             </div>
           </div>
         )}
-        {bio && <p className={`mt-3 text-text/85 leading-relaxed whitespace-pre-line ${bioHidden ? "hidden" : ""}`} lang={hebrewLang(bio)}>{bio}</p>}
+        {bio && <p className={`mt-3 max-w-read text-text/85 leading-relaxed whitespace-pre-line ${bioHidden ? "hidden" : ""}`} lang={hebrewLang(bio)}>{bio}</p>}
       </div>
     );
   }

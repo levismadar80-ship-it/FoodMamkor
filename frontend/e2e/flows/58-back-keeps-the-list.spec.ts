@@ -494,16 +494,15 @@ test("mobile card keeps its intact description and place across home, business a
   await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
   const grid = page.getByTestId("home-producers-grid");
   await expect(grid.getByTestId("producer-card").first()).toBeVisible();
-  const tagged = stableCards(grid).filter({ has: page.getByTestId("card-mobile-tagline") }).first();
-  // Only a short description is drawn on a phone's card, and the list changes
-  // order every day (MEH-4467), so the first of them may be past the first page.
+  const tagged = stableCards(grid).filter({ has: page.getByTestId("card-description") }).first();
+  // The list changes order every day (MEH-4467), so a card with a description
+  // may be past the first page.
   await showMoreUntil(page, tagged);
   await expect(tagged, "a home card must carry its short description").toBeVisible();
   const context = tagged.getByTestId("card-context");
-  const description = context.getByTestId("card-mobile-tagline");
+  const description = tagged.getByTestId("card-description");
   await expect(description).toBeVisible();
   await expect(context.getByTestId("location-line")).toBeHidden();
-  await expect(tagged.getByTestId("card-description")).toBeHidden();
   const published = (await description.innerText()).trim();
   const dimensions = await context.evaluate(el => {
     const row = el.getBoundingClientRect();
@@ -519,8 +518,9 @@ test("mobile card keeps its intact description and place across home, business a
   await heading.click();
   const profile = page.getByTestId("producer-header");
   await expect(profile).toBeVisible();
-  // The full accepted teaser is also present in the business page.
-  await expect(profile.getByText(published, { exact: false }).first()).toBeVisible();
+  // The full text is on the business page too: the short description under the
+  // name or, for a business without one, its leading product with the products.
+  await expect(page.locator("main").getByText(published, { exact: false }).filter({ visible: true }).first()).toBeVisible();
   await page.goBack({ waitUntil: "commit" });
   await expect(tagged.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(description).toHaveText(published);

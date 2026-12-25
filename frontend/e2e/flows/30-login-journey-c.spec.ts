@@ -82,7 +82,7 @@ import { watchLoginSubmit } from "./_login-submit-diagnostics";
 
 const LOGIN_TITLE = "כניסה למהמקור";
 const LOGIN_WELCOME = "טוב שחזרתם";
-const FORGOT_LINK = "שכחת סיסמה?";
+const FORGOT_LINK = "שכחתם סיסמה?";
 const FORGOT_ACK = "✓ אם המייל קיים במערכת, נשלח אליו קישור לאיפוס";
 /**
  * The three strings above are literals on purpose. Reading them out of

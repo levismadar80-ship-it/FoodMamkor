@@ -29,7 +29,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, selectinload
 
 from app.models import Producer, User
 from app.owner_sections import (
@@ -111,10 +111,10 @@ def unanswered_tool(topics: list[str]) -> dict[str, Any]:
 # Submission-gate code → (what to tell her, where she fixes it).
 _MISSING: dict[str, tuple[str, str]] = {
     gate.MISSING_IMAGE: ("תמונה ראשית של העסק", f"{EDIT_PATH}#images"),
-    gate.MISSING_PRODUCT: ("מוצר אחד לפחות", f"{EDIT_PATH}#products"),
+    gate.MISSING_PRODUCT: ("לפחות מוצר אחד או סדנה אחת", f"{EDIT_PATH}#products"),
     gate.MISSING_CATEGORY: ("קטגוריה", f"{EDIT_PATH}#categories"),
     gate.MISSING_LOCATION: (
-        "מיקום (כתובת, נקודת איסוף או ערי משלוח)",
+        "מיקום (כתובת, נקודת איסוף, דוכן בשוק, חנות שמוכרת את המוצרים או ערי משלוח)",
         f"{EDIT_PATH}#locations",
     ),
     gate.MISSING_PHONE_VERIFIED: (
@@ -260,9 +260,9 @@ def load_owner_business(db: Session, user: User) -> Producer | None:
     return (
         db.query(Producer)
         .options(
-            joinedload(Producer.categories),
-            joinedload(Producer.products),
-            joinedload(Producer.delivery_areas),
+            selectinload(Producer.categories),
+            selectinload(Producer.products),
+            selectinload(Producer.delivery_areas),
         )
         .filter(Producer.id == user.producer_id)
         .first()
