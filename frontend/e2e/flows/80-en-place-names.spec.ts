@@ -19,7 +19,8 @@ import serverConstants from "../../lib/server-constants.json";
  *
  * A street address stays in Hebrew on purpose: it is what a driver types into
  * a map. So a town after a house number («הרצל 5, חיפה») is not reported, and
- * neither is a business's own name that has a town in it («משק חיפה»).
+ * neither is a business's own name that has a town in it («משק חיפה»). Nor is the
+ * name a business gave a pickup point («איסוף — גן שמואל»): it is its own wording.
  */
 const names: Record<string, string> = placeNames.places;
 const TAGS = new Set<string>([...serverConstants.event_categories, ...serverConstants.experience_categories].map(([key]) => key as string));
@@ -41,6 +42,11 @@ function hebrewLeft(texts: string[]): string[] {
       .map((run) => run[0].trim())
       .filter((run) => TAGS.has(run) || Object.hasOwn(names, foldPlace(run))),
   );
+}
+
+/** `texts` without the names the business itself gave its pickup points. */
+function withoutOwnLabels(texts: string[], labels: string[]): string[] {
+  return texts.map((text) => labels.reduce((left, label) => left.replaceAll(label, " · "), text));
 }
 
 const ENGLISH = new Set(Object.values(names));
@@ -74,6 +80,12 @@ test("the finder reports a Hebrew town and tag, and not an address, a business n
   ).toEqual(["חיפה", "שוק", "פרדס חנה-כרכור", "חיפה", "עכו"]);
 });
 
+test("the name a business gave a pickup point is not reported, and its town still is", () => {
+  const texts = ["איסוף — גן שמואל", "Pickup · חיפה"];
+  expect(hebrewLeft(texts)).toEqual(["גן שמואל", "חיפה"]);
+  expect(hebrewLeft(withoutOwnLabels(texts, ["איסוף — גן שמואל"]))).toEqual(["חיפה"]);
+});
+
 /** The map's cards name the business only, so its control is a drawn element. */
 const PAGES = [
   { path: "/en", card: null },
@@ -105,11 +117,16 @@ test("a business page and an event page show their town in English", async ({ pa
   const event = (await rows(request, "/api/events/upcoming?limit=20")).find((r) => r.city && Object.hasOwn(names, foldPlace(r.city)));
   expect(business, "control: a business with a known town").toBeTruthy();
   expect(event, "control: an event with a known town").toBeTruthy();
+  const detail = await request.get(`/api/producers/${business!.id}`);
+  expect(detail.ok(), "control: the business must answer").toBe(true);
+  const { locations = [] } = (await detail.json()) as { locations?: { label?: string | null }[] };
+  // A label that is only a town is not a wording of its own, so it stays in the check.
+  const labels = locations.map((l) => l.label ?? "").filter((label) => label && !Object.hasOwn(names, foldPlace(label)));
   for (const [path, row] of [[`/en/${business!.slug}`, business!], [`/en/events/${event!.id}`, event!]] as const) {
     await page.goto(path);
     await expect(page.getByText(names[foldPlace(row.city!)]).first(), path).toBeAttached();
     expect(await page.title(), `${path}: control, the tab title is there`).not.toBe("");
-    await expect.poll(async () => hebrewLeft(await shownTexts(page)), { message: path }).toEqual([]);
+    await expect.poll(async () => hebrewLeft(withoutOwnLabels(await shownTexts(page), labels)), { message: path }).toEqual([]);
   }
 });
 
