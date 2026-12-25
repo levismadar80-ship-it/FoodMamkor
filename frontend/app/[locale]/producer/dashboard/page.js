@@ -7,6 +7,7 @@ import { Eye, Warning, WhatsappLogo } from "@phosphor-icons/react";
 // MEH-956: locale-aware Link for the load-error CTA — preserves the active
 // locale on /contact (bare next/link drops it for `en` under as-needed).
 import { useLocale, useTranslations } from "next-intl";
+import { numberFormat } from "@/lib/intl-cache";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
@@ -1049,6 +1050,7 @@ function WeekWhatsappNudge({ count }) {
 }
 
 function OverviewStatsHero({ analytics, isOrganizer = false }) {
+  const locale = useLocale();
   const t = useTranslations("dashboard.producer.analytics");
   const tWeek = useTranslations("dashboard.producer.week");
   const {
@@ -1088,7 +1090,7 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
             <div className="grid grid-cols-[3fr_4fr_3fr] gap-2">
               {kpis.map((kpi) => (
                 <div key={kpi.key} className="text-center">
-                  <p className="font-headline-lg text-2xl font-bold text-primary">{kpi.value}</p>
+                  <p className="font-headline-lg text-2xl font-bold text-primary">{numberFormat(locale).format(kpi.value)}</p>
                   <p className="text-xs md:text-sm text-fg-muted mt-1">{t(`kpi.${kpi.key}`)}</p>
                 </div>
               ))}
