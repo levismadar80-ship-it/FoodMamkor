@@ -1,7 +1,7 @@
 // 24/12/2026: the header search dropdown offers products under the businesses,
 // and a tap opens that product on its business's page.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, fireEvent } from "@testing-library/react";
+import { render, screen, act, fireEvent, within } from "@testing-library/react";
 import he from "../messages/he.json";
 import HeroSearch from "@/components/HeroSearch";
 
@@ -47,7 +47,9 @@ describe("header search: product suggestions", () => {
       await Promise.resolve();
     });
     const section = screen.getByTestId("hero-search-products");
-    const rows = screen.getAllByRole("option");
+    // The first row of the list is «search for …» (MEH-4821), so the products
+    // are counted in their own section.
+    const rows = within(section).getAllByRole("option");
     expect(rows).toHaveLength(3);
     expect(section.textContent).toContain(`${he.search.smart.product_by_prefix} בית הבד`);
     fireEvent.mouseDown(rows[0]);
@@ -65,7 +67,7 @@ describe("header search: product suggestions", () => {
       vi.advanceTimersByTime(500);
       await Promise.resolve();
     });
-    fireEvent.mouseDown(screen.getAllByRole("option")[0]);
+    fireEvent.mouseDown(within(screen.getByTestId("hero-search-products")).getAllByRole("option")[0]);
     expect(assign).toHaveBeenCalledWith("/beit-habad?product=p1");
     expect(push).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
