@@ -44,9 +44,8 @@ work in one call and prints only what matters (a failure, a count, a link). See 
   finish, run `scripts/ci/pr-ci-summary.sh` once. Do not read raw job logs
   unless the script printed no error lines for a failed check. Threads do not
   subscribe to PR activity (bot comments cost tokens); they schedule one check.
-- **The third time, write the script.** A step a thread did by hand for the third time
-  (in this thread or one it knows of) becomes a script in the same PR or the next, with
-  a row in this table. One-off work stays in the scratchpad (rule 42).
+- **The third time, write the script.** A step done by hand for the third time (in this thread
+  or one it knows of) becomes a script in this PR or the next. One-off work stays in the scratchpad (rule 42).
 - **A script is safe to run twice.** It checks the state before it acts and
   says «already done» instead of failing or acting again. It prints a short
   summary, not raw output, and its header says what it does and why.
