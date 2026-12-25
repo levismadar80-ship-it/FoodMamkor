@@ -1647,6 +1647,10 @@ passes only size and font. It is hidden from screen readers by default (two bare
 prices read aloud say nothing). `decorative={false}` where the struck price is
 the information: it has its own visible label, or nothing else on the card says
 what it was. `StruckPriceOneOwnerGuard.test.jsx` reds a price struck by hand.
+A strike says «this was the price», so only a price the product really had is
+struck. A surprise bag's worth is the business's estimate and is said in words:
+«שווי 45 ₪, משלמים 15 ₪» in a row (`rescue/RescueRowPrice.jsx`), «שווי משוער
+45 ₪» beside a large price (MEH-4467, `RescueWorthNotStruck.test.jsx`).
 
 ## Dates (MEH-3070, 13/11/2026)
 
@@ -1716,7 +1720,7 @@ audible once, never announced as "star".
 
 A time-limited offer on a business page (a group buy, a surprise bag) is drawn
 by one component, `frontend/components/ui/OfferCard.jsx`: optional icon tile,
-title + «where» lines, the price with the regular price struck, a gold saving
+title + «where» lines, the price with the regular price struck (a bag's worth in words), a gold saving
 line, a beige status band (progress in the logo seeds + a time). On the business
 page the whole card is one link to the offer's own page, with the forward caret
 beside the title, and holds no button, link or fold of its own: reserving,
