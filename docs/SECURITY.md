@@ -1481,8 +1481,8 @@ Authorship of the 83 skills (after MEH-397):
    max — `[DESC-BLOAT-FAIL]` (>1024) is critical, `[DESC-BLOAT-WARN]`
    (>500) plus first-person/vague flags are info-only — curbing
    per-startup context overhead (every description loads into the system
-   prompt). Top 10 offenders summarised; baseline 0 over 1024 / 44 over
-   500.
+   prompt). Since 24/12/2026 a description over 350 characters, or all of
+   them together over 20,800, blocks in `skills-layout-guard.sh`.
 4. **CI gate + lock enforcement** (`.github/workflows/skills-audit.yml`)
    — runs on every PR touching skills, the lock, the audit / hash /
    backfill scripts, or the workflow. Three-stage: self-test must
