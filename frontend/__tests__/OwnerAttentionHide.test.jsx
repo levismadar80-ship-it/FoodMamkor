@@ -92,3 +92,59 @@ describe("OwnerAttentionCard «הסתרה» (MEH-4467)", () => {
     expect(screen.getByTestId("owner-attention-menu")).toBeTruthy();
   });
 });
+
+// MEH-4467: the page contradicts itself (backend page_contradictions.py).
+const price = { kind: "price", key: "attention:check:price:aaaaaaaa", quote: "52", product: "חלה", price: 15 };
+const delivery = { kind: "delivery_on", key: "attention:check:delivery_on:bbbbbbbb", quote: "משלוחים לכל הארץ", product: null, price: null };
+const checkRow = (kind) => screen.queryByTestId(`owner-attention-check-${kind}`);
+
+describe("OwnerAttentionCard page checks (MEH-4467)", () => {
+  it("none, one and all four, each with a link to its own field", () => {
+    let view = renderCard({ ...none, page_checks: [], kashrut_ends_on: null });
+    expect(view.container.innerHTML).toBe("");
+    view.unmount();
+    view = renderCard({ ...none, page_checks: [price] });
+    expect(checkRow("price").textContent).toContain("«52\u00A0₪»");
+    expect(checkRow("price").textContent).toContain("חלה");
+    expect(checkRow("price").textContent).toContain("15");
+    view.unmount();
+    view = renderCard({ ...none, page_checks: [{ ...price, quote: "החל מ-52 ₪" }] });
+    expect(checkRow("price").textContent).toContain("«החל מ-52\u00A0₪»");
+    view.unmount();
+    renderCard({
+      ...none,
+      page_checks: [price, delivery, { ...delivery, kind: "delivery_off", key: "c" }, { ...delivery, kind: "pickup", key: "d" }],
+    });
+    const hrefs = ["price", "delivery_on", "delivery_off", "pickup"].map((k) => within(checkRow(k)).getByRole("link").getAttribute("href"));
+    expect(hrefs).toEqual(["pricing", "delivery", "delivery", "locations"].map((a) => `/producer/dashboard/edit#${a}`));
+  });
+
+  it("«אין כאן טעות» hides the row under its key, says so, and «ביטול» brings it back", async () => {
+    renderCard({ ...none, page_checks: [price, delivery] });
+    put.mockResolvedValueOnce(ok([price.key]));
+    fireEvent.click(within(checkRow("price")).getByRole("button"));
+    fireEvent.click(screen.getByRole("menuitem", { name: A.check_ok }));
+    expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: price.key, dismissed: true });
+    expect(await screen.findByText(A.check_hidden)).toBeTruthy();
+    expect(checkRow("price")).toBeNull();
+    expect(checkRow("delivery_on")).not.toBeNull();
+    put.mockResolvedValueOnce(ok([]));
+    fireEvent.click(screen.getByRole("button", { name: UNDO }));
+    expect(await screen.findByTestId("owner-attention-check-price")).toBeTruthy();
+  });
+
+  it("comes back when the numbers change, and a kind this screen does not know shows nothing", () => {
+    const again = { ...price, key: "attention:check:price:cccccccc", price: 12 };
+    renderCard({ ...none, page_checks: [again, { ...price, kind: "new_kind", key: "e" }] }, [price.key]);
+    expect(checkRow("price")).not.toBeNull();
+    expect(checkRow("new_kind")).toBeNull();
+  });
+
+  it("a kashrut certificate about to end has a date and no ⋮", () => {
+    renderCard({ ...none, kashrut_ends_on: "2026-12-31" });
+    const row = screen.getByTestId("owner-attention-kashrut");
+    expect(row.textContent).toContain("31");
+    expect(within(row).getByRole("link").getAttribute("href")).toBe("/producer/dashboard/edit#kashrut");
+    expect(within(row).queryByRole("button")).toBeNull();
+  });
+});
