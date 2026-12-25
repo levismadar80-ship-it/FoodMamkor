@@ -21,6 +21,14 @@ import path from "node:path";
 import { FRONTEND, REPO, hasFeature, slot } from "./helpers";
 
 export const GUIDE_CLAIMS = {
+  "orders_guide.faq_shabbat_a": {
+    sha: "7a855788a808",
+    claims: [
+      { says: "with the setting on, no day on Shabbat is offered", check: "pytest:tests/test_meh3262_order_windows.py::test_shabbat_hours_are_dropped_only_for_an_observant_business" },
+      { says: "with the setting on, no message goes out on Shabbat", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_observant_business_sends_nothing_during_shabbat" },
+      { says: "the time to answer stops on Shabbat for everyone", check: "pytest:tests/test_meh3296_order_notifications.py::test_the_answer_clock_stops_for_shabbat" },
+    ],
+  },
   "about_business.faq.license.q": { sha: "11a460298baf", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.license.a": {
     sha: "79ffb3ef60e6",

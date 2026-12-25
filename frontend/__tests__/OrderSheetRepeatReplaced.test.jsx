@@ -9,7 +9,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 
 const { manual, auth } = vi.hoisted(() => ({ manual: { on: false }, auth: { user: null } }));
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/i18n/navigation", async () => ({ useRouter: () => ({ push: vi.fn() }), Link: (await import("./helpers/plain-link")).PlainLink }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(() => new Promise(() => {})) } }));
 vi.mock("@/lib/preview-mode", async (load) => ({ ...(await load()), useManualOrder: () => manual.on }));
 vi.mock("@/lib/auth-context", async (load) => ({ ...(await load()), useOptionalAuth: () => auth }));

@@ -882,7 +882,6 @@ orders_guide.faq_missed_q 076678624c5a
 orders_guide.faq_no_show_q 03b954b9d0ff
 orders_guide.faq_receipts_a 22a1cd698201
 orders_guide.faq_receipts_q f1dcca739805
-orders_guide.faq_shabbat_a 36f8393463a4
 orders_guide.faq_shabbat_q c150193e666d
 orders_guide.faq_staff_q bd1baf723cf0
 orders_guide.faq_title 1799615dc8b3

@@ -36,6 +36,15 @@
   display: none !important;
 }
 
+/* app/globals.css pulls home's photo under the phone header only on a page with
+ * no notice. With the notice hidden here, the photo must be pulled up as on the
+ * days it does not show, or the frame opens with an empty band. */
+@media (width < 768px) {
+  body:has([data-home-search-header]) #main-content > [data-home-root] {
+    margin-top: calc(-1 * var(--chrome-top)) !important;
+  }
+}
+
 /* Cookie-consent banner overlays the bottom of the viewport until it gets a
  * localStorage flag; the spec pre-seeds consent, this is belt-and-braces. */
 .cookie-banner {

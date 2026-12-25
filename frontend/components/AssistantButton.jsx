@@ -1,11 +1,5 @@
 // @ts-check
 "use client";
-
-import { Sparkle } from "@phosphor-icons/react";
-import { useTranslations } from "next-intl";
-import { openSiteChat } from "@/lib/business-chat";
-import Pressable from "@/components/ui/Pressable";
-
 /**
  * Module:   AssistantButton
  * Purpose:  The one door to the AI assistant on a phone (MEH-4821, Sapir
@@ -22,6 +16,12 @@ import Pressable from "@/components/ui/Pressable";
  * @param {{ askBusiness?: (from: "header") => void, className?: string }} props
  * askBusiness: set on a business page, opens the chat about that business.
  */
+
+import { Sparkle } from "@phosphor-icons/react";
+import { useTranslations } from "next-intl";
+import { openSiteChat } from "@/lib/business-chat";
+import Pressable from "@/components/ui/Pressable";
+
 export default function AssistantButton({ askBusiness, className = "" }) {
   const t = useTranslations("chat");
   const label = askBusiness ? t("business.find_ask") : t("launcher_open_label");
