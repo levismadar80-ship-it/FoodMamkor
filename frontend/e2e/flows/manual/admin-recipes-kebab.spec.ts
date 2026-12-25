@@ -2,6 +2,7 @@ import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Route } from "@playwright/test";
 import { signInAs } from "../_real-session";
 import { openRowMenu } from "../_row-menu";
+import { openAdminNav } from "../_admin-nav";
 
 /**
  * Spec:     manual/admin-recipes-kebab — MEH-1249 chunk 12d
@@ -320,8 +321,8 @@ test.describe("recipes moderation — /admin/recipes", () => {
     await stubAdmin(page, { recipes: [recipe()] });
     await page.goto("/admin");
     // MEH-2359: the entry carries the awaiting-review pill (part of its accessible name), and the
-    // home lists a «מתכונים» queue row too — so: the admin nav (sidebar / phone strip), name prefix.
-    const link = page.locator("aside nav, div.md\\:hidden > nav").getByRole("link", { name: /^מתכונים/ });
+    // home lists a «מתכונים» queue row too — so: the admin nav, name prefix.
+    const link = (await openAdminNav(page)).getByRole("link", { name: /^מתכונים/ });
     await expect(link, "control: the admin nav never rendered its recipes link").toBeVisible({ timeout: 15_000 });
     await expect(link).toHaveAttribute("href", /\/admin\/recipes$/);
     await link.click();
@@ -351,12 +352,11 @@ test.describe("recipes moderation — /admin/recipes", () => {
   test("the «מתכונים» queue entry carries the awaiting-review count", async ({ page }) => {
     await stubAdmin(page, { recipes: [recipe()], pendingModeration: 3 });
     await openRecipes(page);
-    // Two navs carry the badge (sidebar + the phone's horizontal nav); only the
-    // one for the current project is visible, so filter on visibility.
-    const badge = page.locator('[aria-label="3 פריטים לאישור"]:visible');
+    const nav = await openAdminNav(page);
+    const badge = nav.locator('[aria-label="3 פריטים לאישור"]:visible');
     await expect(badge).toHaveCount(1);
     await expect(badge).toHaveText("3");
-    await expect(page.getByRole("link", { name: /^מתכונים/ }).filter({ has: badge })).toHaveCount(1);
+    await expect(nav.getByRole("link", { name: /^מתכונים/ }).filter({ has: page.locator('[aria-label="3 פריטים לאישור"]') })).toHaveCount(1);
   });
 
   // MEH-2359 — the queue entry is count-gated, except for the page the admin is on:
@@ -364,7 +364,7 @@ test.describe("recipes moderation — /admin/recipes", () => {
   test("with nothing pending the «מתכונים» entry stays in the nav while the admin is on it", async ({ page }) => {
     await stubAdmin(page, { recipes: [], pendingModeration: 0 });
     await openRecipes(page);
-    const link = page.locator("aside nav, div.md\\:hidden > nav").getByRole("link", { name: /^מתכונים/ });
+    const link = (await openAdminNav(page)).getByRole("link", { name: /^מתכונים/ });
     await expect(link).toHaveCount(1);
     await expect(link).toHaveAttribute("aria-current", "page");
     await expect(link.locator('[aria-label$="לאישור"]'), "no pill at 0").toHaveCount(0);
