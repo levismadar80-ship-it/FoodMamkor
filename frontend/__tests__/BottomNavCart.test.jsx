@@ -15,6 +15,7 @@ import { SAVED_CART_MAX_AGE_MS, saveCart } from "@/lib/order-cart-saved";
 import { runFlagsScript } from "./helpers/run-flags-script";
 
 vi.mock("@/i18n/navigation", () => ({
+  // eslint-disable-next-line design-system/no-html-anchor -- a test double of the router Link
   Link: ({ children, href, prefetch: _prefetch, ...rest }) => <a href={href} {...rest}>{children}</a>,
   useRouter: () => ({ prefetch: vi.fn() }),
 }));

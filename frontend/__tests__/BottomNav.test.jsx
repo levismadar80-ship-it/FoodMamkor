@@ -1,7 +1,7 @@
 import { renderToString } from "react-dom/server";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { StrictMode } from "react";
-import { render, screen, within, fireEvent, act } from "@testing-library/react";
+import { within, render, screen, fireEvent, act } from "@testing-library/react";
 import BottomNav from "@/components/BottomNav";
 
 const pathnameRef = { current: "/" };
@@ -166,8 +166,9 @@ describe("BottomNav", () => {
     const links = tabLinks();
     expect(links.map((a) => a.textContent)).toEqual(["גלו", "מפה", "אירועים"]);
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", "/map", "/events"]);
-    const nav = within(screen.getByTestId("bottom-nav"));
-    expect(nav.getAllByRole("link").length + nav.getAllByRole("button").length).toBe(5);
+    const nav = screen.getByTestId("bottom-nav");
+    const places = [...within(nav).getAllByRole("link"), ...within(nav).getAllByRole("button")];
+    expect(places).toHaveLength(5);
   });
 
   // The gates start closed and open in an effect, so on a real page the slot
