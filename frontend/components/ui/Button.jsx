@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
 import ButtonSpinner from "@/components/ButtonSpinner";
@@ -85,6 +86,30 @@ export default function Button({
   const t = useTranslations("a11y");
   const isDisabled = disabled || loading;
   const showSaved = saved && !loading && !!savedText;
+  // MEH-4467: a disabled button loses focus, so after a send that failed the
+  // keyboard and screen reader were left on <body>. Remember a press made from
+  // the button and give the focus back when it is enabled again.
+  const pressed = useRef(/** @type {HTMLButtonElement | null} */ (null));
+  useEffect(() => {
+    if (!isDisabled || !pressed.current) return undefined;
+    // While it is disabled, a tap or a focus anywhere else means the person
+    // moved on: a resend button waiting out a minute must not grab them back.
+    const movedOn = (/** @type {Event} */ e) => {
+      if (e.target !== pressed.current) pressed.current = null;
+    };
+    document.addEventListener("pointerdown", movedOn, true);
+    document.addEventListener("focusin", movedOn, true);
+    return () => {
+      document.removeEventListener("pointerdown", movedOn, true);
+      document.removeEventListener("focusin", movedOn, true);
+    };
+  }, [isDisabled]);
+  useEffect(() => {
+    if (isDisabled) return;
+    const el = pressed.current;
+    pressed.current = null;
+    if (el?.isConnected && document.activeElement === document.body) el.focus({ preventScroll: true });
+  }, [isDisabled]);
   // The spinner covers the label only when there is no text of its own to show.
   const covered = loading && !loadingText;
 
@@ -141,6 +166,15 @@ export default function Button({
         .filter(Boolean)
         .join(" ")}
       {...rest}
+      onClick={(e) => {
+        pressed.current = document.activeElement === e.currentTarget ? e.currentTarget : null;
+        rest.onClick?.(e);
+      }}
+      onBlur={(e) => {
+        // Focus moved by the person, not by `disabled`: nothing to give back.
+        if (!e.currentTarget.disabled) pressed.current = null;
+        rest.onBlur?.(e);
+      }}
     >
       {loading && loadingText ? (
         <>
