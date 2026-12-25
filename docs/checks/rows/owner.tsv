@@ -1,10 +1,10 @@
 kind	item	check	prio	result	date	commit	evidence	value	note
-page	/c/[token]	look	1	unchecked					לא נפתח באף סבב בשני הגדלים
-page	/claim	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
-page	/claim/[token]	look	1	unchecked					לא נפתח באף סבב בשני הגדלים
-page	/draft-preview/[token]	look	1	unchecked					לא נפתח באף סבב בשני הגדלים
-page	/freshness/confirm	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
-page	/holiday-hours/confirm	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
+page	/c/[token]	look	1	found	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי. במחשב כפתור המייל צר מכפתור Google. התיקון ב-#7587
+page	/claim	look	2	found	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי. במחשב כפתור המייל צר מכפתור Google. התיקון ב-#7587
+page	/claim/[token]	look	1	found	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי. במחשב כפתור המייל צר מכפתור Google. התיקון ב-#7587
+page	/draft-preview/[token]	look	1	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
+page	/freshness/confirm	look	2	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
+page	/holiday-hours/confirm	look	2	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
 page	/join	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/join/check	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/join/check/s/[score]	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
@@ -14,9 +14,9 @@ page	/join/orders	look	2	found	2026-12-24	948f267	project-files:audits/skills-sw
 page	/join/pricing	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/join/rescue	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/join/tools	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
-page	/order-destinations/verify	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
-page	/owner-invite	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
-page	/owner-invite/[token]	look	1	unchecked					לא נפתח באף סבב בשני הגדלים
+page	/order-destinations/verify	look	2	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
+page	/owner-invite	look	2	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
+page	/owner-invite/[token]	look	1	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
 page	/producer/dashboard	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/producer/dashboard/billing	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/producer/dashboard/edit	look	2	unchecked					נבדק רק חלק מהעמוד
@@ -48,9 +48,9 @@ page	/producer/dashboard/tools	look	2	found	2026-12-24	948f267	project-files:aud
 page	/producer/dashboard/whats-new	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/register/organizer	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/register/producer	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
-page	/staff-invite	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
-page	/staff-invite/[token]	look	1	unchecked					לא נפתח באף סבב בשני הגדלים
-page	/v/[token]	look	1	unchecked					לא נפתח באף סבב בשני הגדלים
+page	/staff-invite	look	2	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
+page	/staff-invite/[token]	look	1	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
+page	/v/[token]	look	1	passed	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		נפתח עם תשובה לדוגמה, לא עם קישור אמיתי
 state	עסק: טיוטה, וואטסאפ לא מאומת	look	1	unchecked					
 state	עסק: טיוטה, חסרים פרטים	look	1	unchecked					
 state	עסק: טיוטה מוכנה לשליחה	look	1	unchecked					
