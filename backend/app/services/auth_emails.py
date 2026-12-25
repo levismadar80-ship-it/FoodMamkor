@@ -19,12 +19,14 @@ from app.config import settings
 from app.services.email import send_email, send_email_result
 from app.services.email_layout import (
     button,
+    button_table,
     frame,
     greeting_html,
     heading_from_subject,
     note_row,
 )
 from app.services.share_links import looks_like_share_code  # MEH-3975
+from app.utils.pii import mask_email_for_log
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +86,8 @@ def send_verify_email(
     to the claim, whichever browser opens the mail."""
     if not settings.resend_api_key:
         logger.error(
-            "[EMAIL] verify email SKIPPED for '%s' — missing: RESEND_API_KEY", email
+            "[EMAIL] verify email SKIPPED for %s — missing: RESEND_API_KEY",
+            mask_email_for_log(email),
         )
         return False
     verify_url = f"{settings.frontend_url}/verify-email?token={token}"
@@ -135,7 +138,8 @@ def send_welcome_email(
 ) -> bool:
     if not settings.resend_api_key:
         logger.error(
-            "[EMAIL] welcome email SKIPPED for '%s' — missing: RESEND_API_KEY", email
+            "[EMAIL] welcome email SKIPPED for %s — missing: RESEND_API_KEY",
+            mask_email_for_log(email),
         )
         return False
     # MEH-1401: greet by FIRST NAME only (name is usually the full registered
@@ -192,6 +196,9 @@ def send_welcome_email(
         ),
         preheader="במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.",
     )
+    dashboard_button = button_table(
+        f"{settings.frontend_url}/producer/dashboard", "ללוח הבקרה"
+    )
     producer_html = frame(
         subject,
         greeting_html(greeting)
@@ -199,11 +206,7 @@ def send_welcome_email(
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 16px;">העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה, וכשהיא מוכנה שולחים אותה לבדיקה.</p>
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור בודק כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.</p>
             <div style="text-align:center;margin:0 0 28px;">
-            <a href="{settings.frontend_url}/producer/dashboard"
-            style="display:inline-block;background:#2e6853;color:#ffffff;text-decoration:none;
-            font-size:15px;font-weight:bold;padding:14px 36px;border-radius:10px;">
-            ללוח הבקרה
-            </a>
+            {dashboard_button}
             </div>
         """,
         preheader="העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה, וכשהיא מוכנה שולחים אותה לבדיקה.",

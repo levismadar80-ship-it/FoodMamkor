@@ -156,6 +156,18 @@ _ITEM_PRICE = re.compile(
 ITEM_IMAGE_SIZE = 48
 
 
+# MEH-4467: «08:00–09:00» in a right-to-left line draws its ends swapped.
+_TIME_RANGE = re.compile(r"\d{1,2}:\d{2}\s?[–-]\s?\d{1,2}:\d{2}")
+
+
+def escape_ranges(text: str) -> str:
+    """Escape the text, keeping each hour range left to right."""
+    return _TIME_RANGE.sub(
+        lambda m: f'<span dir="ltr" style="unicode-bidi:isolate;">{m.group(0)}</span>',
+        html_escape(text),
+    )
+
+
 def _item_row(line: str, image: str | None) -> str:
     """One item: its photo when the sender gave one (https only, decorative:
     the name is right beside it, so alt=""), the name, and the line's price on
@@ -204,7 +216,7 @@ def _card_html(
                 f'text-align:right;vertical-align:top;white-space:nowrap;width:1%;">'
                 f"{html_escape(label or '')}</td>"
                 f'<td style="padding:7px 14px;{top}{weight}font-size:15px;color:{TEXT};'
-                f'text-align:right;vertical-align:top;">{html_escape(value)}</td></tr>'
+                f'text-align:right;vertical-align:top;">{escape_ranges(value)}</td></tr>'
             )
     return (
         '<table width="100%" cellpadding="0" cellspacing="0" role="presentation" '
@@ -213,19 +225,30 @@ def _card_html(
     )
 
 
-def button(url: str, label: str, primary: bool = True) -> str:
-    """A table-row button that renders in Outlook too (no CSS-only button)."""
+def button_table(url: str, label: str, primary: bool = True) -> str:
+    """The button itself, for every email of ours. Classic Outlook (Word's
+    engine) ignores padding on a link, so there the colour, the border and the
+    space come from the table cell (`mso-padding-alt`), and elsewhere from the
+    link, which keeps the whole button tappable (real-screens check 23/12)."""
     e = html_escape
-    look = (
-        f"background:{BRAND};color:#ffffff;border:2px solid {BRAND};"
-        if primary
-        else f"background:#ffffff;color:{BRAND};border:2px solid {BRAND};"
+    fill, ink = (BRAND, "#ffffff") if primary else ("#ffffff", BRAND)
+    return (
+        '<table role="presentation" align="center" cellpadding="0" cellspacing="0"'
+        ' style="margin:0 auto;border-collapse:separate;"><tr>'
+        f'<td align="center" bgcolor="{fill}" style="background:{fill};'
+        f"border:2px solid {BRAND};border-radius:10px;"
+        'mso-padding-alt:11px 28px;">'
+        f'<a href="{e(url)}" style="display:inline-block;background:{fill};'
+        f"color:{ink};text-decoration:none;font-size:15px;font-weight:bold;"
+        f'padding:11px 28px;border-radius:8px;">{e(label)}</a></td></tr></table>'
     )
+
+
+def button(url: str, label: str, primary: bool = True) -> str:
+    """The button as a row of the frame's table."""
     return (
         '<tr><td style="padding:8px 22px 8px;text-align:center;">'
-        f'<a href="{e(url)}" style="display:inline-block;{look}text-decoration:none;'
-        "font-size:15px;font-weight:bold;padding:11px 28px;border-radius:10px;"
-        f'">{e(label)}</a></td></tr>'
+        f"{button_table(url, label, primary)}</td></tr>"
     )
 
 
@@ -265,13 +288,13 @@ def _inline(line: str) -> str:
     out, last = [], 0
     for m in _URL.finditer(line):
         url, tail = _split_url(m.group(0))
-        out.append(html_escape(line[last : m.start()]))
+        out.append(escape_ranges(line[last : m.start()]))
         out.append(
             f'<a href="{html_escape(url)}" style="color:{BRAND};font-weight:bold;">'
             f"{INLINE_URL_LABEL}</a>{html_escape(tail)}"
         )
         last = m.end()
-    out.append(html_escape(line[last:]))
+    out.append(escape_ranges(line[last:]))
     return "".join(out)
 
 

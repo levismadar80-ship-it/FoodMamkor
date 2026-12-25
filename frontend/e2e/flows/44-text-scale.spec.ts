@@ -2,6 +2,7 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 import { forwardReal } from "./_forward-real";
 // @ts-expect-error -- brand-profiles.js has no types (see lib/)
 import { FOOTER_PROFILES } from "../../lib/brand-profiles";
+import { hydrated } from "./_hydrated";
 
 /**
  * Spec:  44-text-scale (MEH-2522)
@@ -82,6 +83,55 @@ async function scale(page: Page, size: string): Promise<void> {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
 
+/**
+ * 24/12: words for screen readers only (`sr-only`) are position:absolute. In a
+ * row that scrolls sideways and is not itself positioned, they belong to the
+ * page and not to the row, so a card far along the row widens the whole page.
+ * Which card carries such words is data (run 51588882926: the third one did),
+ * so every run plants them at the end of every such row and then measures.
+ * Returns how many rows it planted in.
+ *
+ * It waits until React owns every row: an item added to the server's copy is
+ * one React did not expect, and it answers with error 418 (25/12/2026, the
+ * /producers test in WebKit, run 51732233225; reproduced 3 of 3 by holding the
+ * scripts back, 0 of 3 without the planted item).
+ */
+async function plantHiddenTextInRows(page: Page): Promise<number> {
+  let planted = NOT_HYDRATED;
+  await expect
+    .poll(async () => (planted = await plantOnce(page)), { message: "React owns the rows that scroll sideways", timeout: 15_000 })
+    .not.toBe(NOT_HYDRATED);
+  return planted;
+}
+
+const NOT_HYDRATED = -1;
+
+/** Checks and plants in one step, so nothing can change in between. */
+function plantOnce(page: Page): Promise<number> {
+  return page.evaluate((notHydrated) => {
+    document.querySelectorAll("[data-planted]").forEach((el) => el.remove());
+    const rows = [...document.querySelectorAll("main *")].filter((el) => {
+      const ox = getComputedStyle(el).overflowX;
+      return (ox === "auto" || ox === "scroll") && el.scrollWidth > el.clientWidth + 1 && el.lastElementChild;
+    });
+    // The key flows/_hydrated.ts reads; the last item is owned after the row is.
+    const owned = (el: Element | null) => !!el && Object.keys(el).some((k) => k.startsWith("__reactProps"));
+    if (!rows.every((row) => owned(row) && owned(row.lastElementChild))) return notHydrated;
+    for (const row of rows) {
+      const hidden = document.createElement("p");
+      hidden.className = "sr-only";
+      hidden.textContent = "x";
+      // In an item of its own: a card that is itself positioned would hold the
+      // text, and the row would pass for the wrong reason.
+      const item = document.createElement(row.matches("ul, ol") ? "li" : "div");
+      item.dataset.planted = "";
+      item.append(hidden);
+      row.append(item);
+    }
+    return rows.length;
+  }, NOT_HYDRATED);
+}
+
 function probe(page: Page): Promise<Probe> {
   return page.evaluate(() => {
     const W = document.documentElement.clientWidth;
@@ -89,7 +139,9 @@ function probe(page: Page): Promise<Probe> {
       rootPx: parseFloat(getComputedStyle(document.documentElement).fontSize),
       controls: 0,
       offscreen: [] as string[],
-      overflowX: document.documentElement.scrollWidth - window.innerWidth,
+      // Against clientWidth: a phone grows innerWidth to fit a page that is too
+      // wide, so innerWidth said 0 while the page was 214 px wider (24/12).
+      overflowX: document.documentElement.scrollWidth - W,
       wide: [] as string[],
     };
     const inScroller = (el: Element) => {
@@ -206,6 +258,11 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
           r = await probe(page);
           expect(r.rootPx, `control (${tag}): the root font size scaled`).toBe(wantPx);
         }).toPass({ timeout: SETTLE_MS });
+        const planted = await plantHiddenTextInRows(page);
+        // eslint-disable-next-line playwright/no-conditional-in-test -- the phone home always has the category row and the shelf
+        if (path === "/" && p.width === 375) {
+          expect(planted, "control: the home page's sideways rows were found").toBeGreaterThan(1);
+        }
         expect(r.controls, `control (${tag}): the probe measured controls`).toBeGreaterThan(3);
         // Settled, not sampled once — see "Settle" in the header. One attempt
         // is two probes STABLE_MS apart: the second must be clean AND equal to
@@ -254,6 +311,25 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
       }
     });
   }
+
+  test("control: the planted words wait for a page whose scripts are late", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.route(/\/_next\/static\/chunks\/.*\.js/, async (route) => {
+      await held;
+      await route.fallback();
+    });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/producers", { waitUntil: "commit" });
+    await expect(page.locator("main h1").first()).toBeVisible();
+    const planting = plantHiddenTextInRows(page);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await expect(page.locator("[data-planted]"), "nothing is planted in the server's copy").toHaveCount(0);
+    release();
+    expect(await planting).toBeGreaterThan(0);
+    // A mismatch fails this test through the load guard.
+    await hydrated(page.locator("main h1").first(), "the page's title");
+  });
 });
 
 // MEH-3986: a control can stay inside the viewport and still be lost — the

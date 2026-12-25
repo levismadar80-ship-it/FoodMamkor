@@ -89,7 +89,7 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 // MEH-3816 follow-up: a changed state that no URL opens (a picked map card, an open
 // sheet) is captured from a `Screenshot state:` line: a route, then steps, e.g.
 // `Screenshot state: /map click [data-testid="map-marker"]`. Up to 3 lines; each
-// is shot at both widths after its steps. A step that fails is recorded with its
+// is shot at both widths after its steps, unless it names its own (`at`). A step that fails is recorded with its
 // error, and the visual reviewer reports the state as not captured. #6413's broken
 // row lived in such a state; the CI shot of `/` could never have shown it.
 //
@@ -106,11 +106,30 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 //                                   the staging server says 404: a route this
 //                                   PR adds is not there before the merge. A
 //                                   route that exists keeps its real answer.
+//   pretend <path> with <json>      GET <path> answers this always. For a screen
+//                                   behind a switch that is off on staging (#7281,
+//                                   24/12: the billing choice), which nobody can
+//                                   reach there. The reader is told the answer was
+//                                   written in the PR, so it proves how the screen
+//                                   looks and nothing about the server. Not for
+//                                   /auth/me: who is signed in is `as`, below.
+//   built with NEXT_PUBLIC_X=value  as if the site was built with that public
+//                                   setting. For a part drawn only when it is set
+//                                   (#7612, 24/12: the Apple button), which no
+//                                   answer of the server brings up.
+//   crash frame                     the frame of the site (its header) fails, so
+//                                   app/global-error.js takes the page: no address,
+//                                   click or answer leads there (#7612).
 // A state that types sends no write to the server: only the screen is captured.
 // A part that is none of these fails the state: a dropped `fill` would let the next
 // click run on an empty form and pass for the screen that was asked.
 //
-// Before the steps, a line can say two more things, and either may stand alone:
+// Before the steps, a line can say three more things, in this order, and each may
+// stand alone:
+//   at <width>                the screen width in pixels, 280 to 1920. The state is
+//       then shot once: up to 767 on the phone browser, from 768 on the desktop one.
+//       For a change that shows only on a narrow phone (#7352, 24/12: a footer row
+//       that wrapped at 320 and looked right in every shot at 390).
 //   as <field>=<true|false>   WHO is signed in, which no click reaches (#7386,
 //       23/12: a row drawn only for an unverified phone, and the demo customer's
 //       is verified). The answer of /auth/me is edited on its way in; nothing is
@@ -126,12 +145,15 @@ const USER_STATE_FIELDS = ["phone_verified", "email_verified"];
 const MAX_STATES = 3;
 // Where the next step starts. `fill` alone does not count: «How to fill the form»
 // is the text of a link.
-const NEXT = String.raw`(?=\s+(?:click\s|fill\s.+?\swith\s|type\s+"|drag\s.+?\sby\s|show\s|answer\s+/|hold\s+/)|\s*$)`;
+const NEXT = String.raw`(?=\s+(?:click\s|fill\s.+?\swith\s|type\s+"|drag\s.+?\sby\s|show\s|answer\s+/|pretend\s+/|hold\s+/|built\s+with\s+NEXT_PUBLIC_|crash\s+frame(?:\s|$))|\s*$)`;
 const STEPS = [
   [`^fill\\s+(.+?)\\s+with\\s+"(.*?)"${NEXT}`, (m) => ({ fill: m[1], value: m[2] })],
   [`^type\\s+"(.*?)"\\s+into\\s+(.+?)${NEXT}`, (m) => ({ type: m[2], value: m[1] })],
   [`^drag\\s+(.+?)\\s+by\\s+(-?\\d+)\\s*,\\s*(-?\\d+)${NEXT}`, (m) => ({ drag: m[1], by: [Number(m[2]), Number(m[3])] })],
   [`^answer\\s+(/\\S+)\\s+with\\s+(\\{.*?\\}|\\[.*?\\])${NEXT}`, (m) => ({ answer: m[1], json: m[2] })],
+  [`^pretend\\s+(/\\S+)\\s+with\\s+(\\{.*?\\}|\\[.*?\\])${NEXT}`, (m) => (m[1].includes("/auth/") ? { unread: m[0] } : { answer: m[1], json: m[2], always: true })],
+  [`^built\\s+with\\s+(NEXT_PUBLIC_[A-Z0-9_]+)=([\\w.-]+)${NEXT}`, (m) => ({ built: m[1], value: m[2] })],
+  [`^crash\\s+frame${NEXT}`, () => ({ crash: true })],
   [`^show\\s+(.+?)${NEXT}`, (m) => ({ show: m[1] })],
   [`^click\\s+(.+?)${NEXT}`, (m) => ({ click: m[1] })],
 ].map(([source, step]) => [new RegExp(source), step]);
@@ -149,13 +171,20 @@ function stepText(s) {
   if (s.fill) return `fill ${s.fill} with "${s.value}"`;
   if (s.type) return `type "${s.value}" into ${s.type}`;
   if (s.drag) return `drag ${s.drag} by ${s.by.join(",")}`;
-  if (s.answer) return `answer ${s.answer} with ${s.json}`;
+  if (s.answer) return `${s.always ? "pretend" : "answer"} ${s.answer} with ${s.json}`;
+  if (s.built) return `built with ${s.built}=${s.value}`;
+  if (s.crash) return "crash frame";
   if (s.show) return `show ${s.show}`;
   return s.unread || `click ${s.click}`;
 }
 const AS = new RegExp(String.raw`^as\s+([a-z_]+)=(true|false)${NEXT}`);
+const WIDTHS = { min: 280, desktop: 768, max: 1920 };
 function parseState(route, text) {
   let rest = text.trim();
+  // A width out of range stays in the text, where it is reported as unread.
+  const wide = rest.match(/^at\s+(\d+)(?=\s|$)\s*/);
+  const at = wide && wide[1] >= WIDTHS.min && wide[1] <= WIDTHS.max ? Number(wide[1]) : null;
+  if (at) rest = rest.slice(wide[0].length);
   let as = null;
   if (/^as\b/i.test(rest)) {
     const m = rest.match(AS);
@@ -167,7 +196,7 @@ function parseState(route, text) {
   }
   const held = rest.match(/^hold\s+(\/\S+)\s*/);
   if (held) rest = rest.slice(held[0].length);
-  return { route, as, hold: held ? held[1] : null, steps: parseSteps(rest) };
+  return { route, at, as, hold: held ? held[1] : null, steps: parseSteps(rest) };
 }
 const states = [...(process.env.PR_BODY || "").matchAll(/^[\s>*-]*Screenshot state:\s*(\S+)\s+(.+)$/gim)]
   .map((m) => parseState(m[1], m[2]))
@@ -386,15 +415,68 @@ async function holdRequests(page, path) {
   };
 }
 
-async function runStep(page, step) {
-  if (step.answer) {
-    JSON.parse(step.json); // bad JSON fails the step here, not inside the page
-    await page.route((url) => url.pathname === step.answer, async (route) => {
-      if (route.request().method() !== "GET") return route.fallback();
+// Answers GETs to one path from the PR's line; returns the way to stop. JSON that
+// cannot be parsed fails the state here, not inside the page.
+async function answerRequests(page, { answer, json, always }) {
+  JSON.parse(json);
+  const asked = (url) => url.pathname === answer;
+  await page.route(asked, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    if (!always) {
       const response = await route.fetch();
       if (response.status() !== 404) return route.fulfill({ response });
-      return route.fulfill({ status: 200, contentType: "application/json", body: step.json });
-    });
+    }
+    return route.fulfill({ status: 200, contentType: "application/json", body: json });
+  });
+  return () => page.unroute(asked);
+}
+
+// `built with`: Next writes a public setting into the page only when the build has
+// it; an unset one is read in the browser from process.env, which is empty there. A
+// setting the page never read (misspelled, or already in the build) fails the state.
+// Not enumerable: something on the page lists every setting, which is not reading it.
+async function buildWith(page, settings) {
+  await page.addInitScript((values) => {
+    const env = {};
+    window.__builtUnread = new Set(Object.keys(values));
+    for (const [name, value] of Object.entries(values)) {
+      Object.defineProperty(env, name, { enumerable: false, get() { window.__builtUnread.delete(name); return value; } });
+    }
+    window.process = { env };
+  }, Object.fromEntries(settings.map((s) => [s.built, s.value])));
+}
+async function builtSettingsRead(page) {
+  return page
+    .waitForFunction(() => window.__builtUnread?.size === 0, undefined, { timeout: 10000 })
+    .then(() => true, () => false);
+}
+
+// `crash frame`: the first key listener the site itself adds is the header's, in an
+// effect, and an error there reaches app/global-error.js. React's own listeners pass a
+// third argument, and are let through.
+async function crashFrame(page) {
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const add = document.addEventListener;
+    document.addEventListener = function (type, ...rest) {
+      if (type === "keydown" && rest.length === 1 && !window.__frameCrashed && document.readyState !== "loading") {
+        window.__frameCrashed = true;
+        throw new Error("pr-screenshots: crash frame");
+      }
+      return add.call(this, type, ...rest);
+    };
+  });
+}
+async function frameCrashed(page) {
+  return page
+    .waitForFunction(() => window.__frameCrashed && !document.getElementById("main-content") && document.querySelector("h1"), undefined, { timeout: 10000 })
+    .then(() => true, () => false);
+}
+
+async function runStep(page, step) {
+  if (step.always || step.built || step.crash) return; // already in place before the page opened
+  if (step.answer) {
+    await answerRequests(page, step);
     return;
   }
   const target = page.locator(step.fill || step.type || step.drag || step.show || step.click).first();
@@ -463,7 +545,12 @@ function noWrites(route) {
   return reads ? route.fallback() : route.abort();
 }
 
-async function shootState(page, name, used, st, i) {
+async function shootState(shared, name, used, st, i) {
+  // What `built with` and `crash frame` put in a tab stays in it, so they get their own.
+  const settings = st.steps.filter((s) => s.built);
+  const crash = st.steps.some((s) => s.crash);
+  const own = settings.length > 0 || crash;
+  const page = own ? await shared.context().newPage() : shared;
   let status = null;
   let error = null;
   let held = null;
@@ -472,10 +559,16 @@ async function shootState(page, name, used, st, i) {
   const tall = st.steps.some((s) => s.fill) && !st.steps.some((s) => s.show || s.drag);
   userState = st.as?.error ? null : st.as;
   userStateSeen = false;
+  const usual = page.viewportSize();
+  const undo = []; // a pretended answer must not reach the next shot in this tab
   try {
+    if (st.at) await page.setViewportSize({ ...usual, width: st.at });
     const unread = st.steps.find((s) => s.unread);
     if (types) await page.route("**/*", noWrites);
     if (st.hold) held = await holdRequests(page, st.hold);
+    for (const step of st.steps.filter((s) => s.always)) undo.push(await answerRequests(page, step));
+    if (settings.length) await buildWith(page, settings);
+    if (crash) await crashFrame(page);
     const response = await page.goto(BASE + st.route, { waitUntil: "load", timeout: 30000 });
     status = response ? response.status() : null;
     if (st.as?.error) throw new Error(st.as.error);
@@ -484,6 +577,8 @@ async function shootState(page, name, used, st, i) {
     // A held page never goes quiet: give its placeholder time to show instead.
     if (held) await page.waitForTimeout(1000);
     else await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+    if (settings.length && !(await builtSettingsRead(page))) throw new Error("the page never read that build setting, so it changed nothing on this shot");
+    if (crash && !(await frameCrashed(page))) throw new Error("the frame did not fail, so the last error page is not on this shot");
     for (const step of st.steps) {
       await runStep(page, step);
       if (!held) await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
@@ -498,7 +593,7 @@ async function shootState(page, name, used, st, i) {
     error = e.message.split("\n")[0];
     console.log(`pr-screenshots: state ${i + 1} on ${st.route} failed (${error})`);
   }
-  const file = path.join(OUT, `${slug(st.route)}-state${i + 1}-${name}.jpg`);
+  const file = path.join(OUT, `${slug(st.route)}-state${i + 1}-${st.at ? name.replace(/\d+/, st.at) : name}.jpg`);
   if (tall) await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); // else the sticky bar lands mid-page
   await page.screenshot({ path: file, fullPage: tall, type: "jpeg", quality: 70 }).catch(() => {});
   let problems = null;
@@ -512,10 +607,13 @@ async function shootState(page, name, used, st, i) {
     }
   }
   await held?.release();
+  for (const stop of undo) await stop();
   userState = null;
   manifest.push({
     route: st.route,
-    state: [st.as?.label, st.hold && `hold ${st.hold}`, ...st.steps.map(stepText)].filter(Boolean).join(" "),
+    state: [st.at && `at ${st.at}`, st.as?.label, st.hold && `hold ${st.hold}`, ...st.steps.map(stepText)].filter(Boolean).join(" "),
+    built: settings.length > 0,
+    crash,
     status,
     final_route: error ? null : normRoute(new URL(page.url()).pathname),
     error,
@@ -524,9 +622,14 @@ async function shootState(page, name, used, st, i) {
     file: path.basename(file),
     problems,
   });
-  if (types) {
-    // The next state shares this tab: a saved draft must not open it half filled.
+  if (types || undo.length || own) {
+    // The next state shares this tab, or at least its localStorage: a saved draft must
+    // not open it half filled, nor a pretended answer the page cached.
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }).catch(() => {});
+  }
+  if (own) return page.close();
+  if (st.at) await page.setViewportSize(usual);
+  if (types || undo.length) {
     await page.goto("about:blank").catch(() => {});
     await page.unroute("**/*", noWrites).catch(() => {});
   }
@@ -551,7 +654,10 @@ async function shoot(browserType, name, contextOptions) {
     if (!sessions.has(key)) sessions.set(key, await openPage(browser, contextOptions, account));
     return sessions.get(key);
   };
-  for (const [i, st] of states.entries()) await shootState(await pageFor(st.route), name, used, st, i);
+  for (const [i, st] of states.entries()) {
+    if (st.at && (st.at < WIDTHS.desktop) !== (browserType === webkit)) continue;
+    await shootState(await pageFor(st.route), name, used, st, i);
+  }
   for (const p of pages) {
     const page = await pageFor(p);
     // The HTTP status and the route the page ended on go in the manifest, so
