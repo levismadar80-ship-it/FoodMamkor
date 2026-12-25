@@ -1646,6 +1646,7 @@
         "auto_after_send": "Your order is confirmed as soon as you send it, and we message you on WhatsApp.",
         "payment_line": "You pay the business directly ({methods}), not on the site.",
         "cancel_line": "You can cancel or change until {cutoff}.",
+        "cancel_passed_line": "Once the order is confirmed it can't be cancelled or changed on the site, only with the business.",
         "refund_line": "Once you have your order, fresh food can't be returned. If something arrives damaged or not as ordered, contact the business.",
         "seller_not_a_party": "Mehamakor is not the seller and not a party to the sale.",
         "seller_details_link": "Seller details",
@@ -1915,7 +1916,6 @@
       "meta_title_template": "{recipeTitle} | {producerName}"
     },
     "form": {
-      "heading_edit": "Edit recipe",
       "heading_create": "Publish new recipe",
       "title_label": "Recipe name",
       "description_label": "Short description",
@@ -2757,7 +2757,9 @@
           "tag_on_owner": "A draft is ready",
           "tag_on_draft": "The business signed up",
           "merge": "Move the draft to the owner",
-          "confirm": "Move the draft “{draft}” to the account of “{own}”? Their name, contact details, photos, products and pickup points replace the draft's, and their duplicate page is deleted. This can't be undone.",
+          "question": "Move the draft to the account of “{own}”?",
+          "question_named": "Move the draft “{draft}” to the account of “{own}”?",
+          "confirm": "The name, contact details, photos, products and pickup points from the page the business opened replace the draft's. The page the business opened is then deleted, and it can't be restored.",
           "confirm_yes": "Move",
           "done": "The draft was moved to the owner",
           "error": "The move failed",
@@ -5726,6 +5728,7 @@
       "submit_aria": "Search",
       "loading": "Loading results…",
       "no_results_for": "No results for",
+      "search_failed": "Search didn't work just now",
       "no_results_hint": "Try different words, or browse all businesses and filter there.",
       "no_results_cta": "Browse all businesses →",
       "no_results_businesses": "Businesses on Mehamakor",
@@ -7489,7 +7492,7 @@
             "i1": "Paste text and get a draft of a recipe, an event or your order settings. Every field has a «?» with a short explanation.",
             "i2": "Surprise bags can now be listed for tomorrow too, and customers get a reminder on the morning of pickup day.",
             "i3": "When you set a vacation or a closed day that has orders you already accepted, a message shows them.",
-            "i4": "The card for asking customers for a review now also appears at the top of the «Reviews» page.",
+            "i4": "The card for asking customers for a review now also appears on the «Reviews» page.",
             "i5": "The link to your shop and your QR code are now in one place, «Share», in the «Tools» tab.",
             "i6": "New category: «Cooked to order», for platters, salads and Shabbat meals.",
             "i7": "A fixed schedule for surprise bags: choose the days and times once, and the bag goes up on the site by itself. On a day with no food left over, skip it with one tap."
@@ -9019,7 +9022,7 @@
           "propose_total": "New amount for the products in shekels, without delivery (optional)",
           "propose_note": "What changed, in your words",
           "propose_needs_change": "Choose another slot or a new amount",
-          "pickup_code": "The customer's pickup code (optional)",
+          "pickup_code": "The code on the customer's order page (optional)",
           "cancel_title": "Cancel an order you already confirmed?",
           "cancel_lead": "The customer will get a message about it.",
           "cancel_note": "Note to the customer (optional)",
@@ -10649,6 +10652,7 @@
       "approve": "To make it live, reply to the message you received and tell us you approve.",
       "claim_text": "Want to edit the shop yourself? You can connect it to your account.",
       "claim_cta": "Connect the shop to my account",
+      "more": "More details",
       "who": "Who we are"
     },
     "invalid": {
@@ -11892,7 +11896,8 @@
       "sign_out": "Not the right account? Sign out"
     },
     "invalid": {
-      "body": "This link is no longer valid. Write to us and we will send a new one.",
+      "title": "This invitation is no longer active",
+      "body": "Write to us and we will send a new one.",
       "contact": "Contact us"
     }
   },
@@ -12282,6 +12287,10 @@
     "ready": "Your order is ready for pickup",
     "code": "Tell the business this code at pickup",
     "code_delivery": "Tell this code to whoever brings the order",
+    "products_sum": "Products: ₪{total}",
+    "products_sum_estimate": "Products: up to ₪{total}",
+    "delivery_sum": "Delivery: ₪{total}",
+    "delivery_sum_city": "Delivery to {city}: ₪{total}",
     "to_pay": "To pay the business: ₪{total}",
     "to_pay_estimate": "To pay the business: up to ₪{total}. The final price is set when the business confirms.",
     "declined": "The business can't fill this order.",

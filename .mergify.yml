@@ -12,7 +12,7 @@
 #   must be green there, including the guard job itself: a cancelled Repo
 #   guards job once produced a green summary (#6691), and the body guards
 #   (evidence lines) can only be read on the PR that has the body.
-# - merge_conditions are read on the batch: up to 5 queued PRs tested
+# - merge_conditions are read on the batch: up to 10 queued PRs tested
 #   together, once, on one draft PR from a mergify/merge-queue/* branch. The
 #   full E2E runs there (rule 40), so nothing reaches staging without it. A
 #   red batch is split until the PR that broke it is found; that PR leaves
@@ -111,10 +111,13 @@ queue_rules:
       - check-success=Full checks
     merge_method: squash
     # Sapir 19/12: batches grow with the queue (Mergify's dynamic batching):
-    # 2 PRs when it is quiet, so a red batch splits fast; up to 5 when it backs up.
+    # 2 PRs when it is quiet, so a red batch splits fast; up to 10 when it backs up
+    # (25/12; was 5). That night ~90 finished PRs waited behind a 20-job runner
+    # cap: a batch costs one full run whatever its size, so 10 a batch lands them
+    # with half the runs. Every check of a batch is unchanged.
     batch_size:
       min: 2
-      max: 5
+      max: 10
     batch_max_wait_time: 5 min
     max_checks_retries: 0
 
