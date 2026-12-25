@@ -113,6 +113,13 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 //                                   written in the PR, so it proves how the screen
 //                                   looks and nothing about the server. Not for
 //                                   /auth/me: who is signed in is `as`, below.
+//   built with NEXT_PUBLIC_X=value  as if the site was built with that public
+//                                   setting. For a part drawn only when it is set
+//                                   (#7612, 24/12: the Apple button), which no
+//                                   answer of the server brings up.
+//   crash frame                     the frame of the site (its header) fails, so
+//                                   app/global-error.js takes the page: no address,
+//                                   click or answer leads there (#7612).
 // A state that types sends no write to the server: only the screen is captured.
 // A part that is none of these fails the state: a dropped `fill` would let the next
 // click run on an empty form and pass for the screen that was asked.
@@ -138,13 +145,15 @@ const USER_STATE_FIELDS = ["phone_verified", "email_verified"];
 const MAX_STATES = 3;
 // Where the next step starts. `fill` alone does not count: «How to fill the form»
 // is the text of a link.
-const NEXT = String.raw`(?=\s+(?:click\s|fill\s.+?\swith\s|type\s+"|drag\s.+?\sby\s|show\s|answer\s+/|pretend\s+/|hold\s+/)|\s*$)`;
+const NEXT = String.raw`(?=\s+(?:click\s|fill\s.+?\swith\s|type\s+"|drag\s.+?\sby\s|show\s|answer\s+/|pretend\s+/|hold\s+/|built\s+with\s+NEXT_PUBLIC_|crash\s+frame(?:\s|$))|\s*$)`;
 const STEPS = [
   [`^fill\\s+(.+?)\\s+with\\s+"(.*?)"${NEXT}`, (m) => ({ fill: m[1], value: m[2] })],
   [`^type\\s+"(.*?)"\\s+into\\s+(.+?)${NEXT}`, (m) => ({ type: m[2], value: m[1] })],
   [`^drag\\s+(.+?)\\s+by\\s+(-?\\d+)\\s*,\\s*(-?\\d+)${NEXT}`, (m) => ({ drag: m[1], by: [Number(m[2]), Number(m[3])] })],
   [`^answer\\s+(/\\S+)\\s+with\\s+(\\{.*?\\}|\\[.*?\\])${NEXT}`, (m) => ({ answer: m[1], json: m[2] })],
   [`^pretend\\s+(/\\S+)\\s+with\\s+(\\{.*?\\}|\\[.*?\\])${NEXT}`, (m) => (m[1].includes("/auth/") ? { unread: m[0] } : { answer: m[1], json: m[2], always: true })],
+  [`^built\\s+with\\s+(NEXT_PUBLIC_[A-Z0-9_]+)=([\\w.-]+)${NEXT}`, (m) => ({ built: m[1], value: m[2] })],
+  [`^crash\\s+frame${NEXT}`, () => ({ crash: true })],
   [`^show\\s+(.+?)${NEXT}`, (m) => ({ show: m[1] })],
   [`^click\\s+(.+?)${NEXT}`, (m) => ({ click: m[1] })],
 ].map(([source, step]) => [new RegExp(source), step]);
@@ -163,6 +172,8 @@ function stepText(s) {
   if (s.type) return `type "${s.value}" into ${s.type}`;
   if (s.drag) return `drag ${s.drag} by ${s.by.join(",")}`;
   if (s.answer) return `${s.always ? "pretend" : "answer"} ${s.answer} with ${s.json}`;
+  if (s.built) return `built with ${s.built}=${s.value}`;
+  if (s.crash) return "crash frame";
   if (s.show) return `show ${s.show}`;
   return s.unread || `click ${s.click}`;
 }
@@ -420,8 +431,50 @@ async function answerRequests(page, { answer, json, always }) {
   return () => page.unroute(asked);
 }
 
+// `built with`: Next writes a public setting into the page only when the build has
+// it; an unset one is read in the browser from process.env, which is empty there. A
+// setting the page never read (misspelled, or already in the build) fails the state.
+// Not enumerable: something on the page lists every setting, which is not reading it.
+async function buildWith(page, settings) {
+  await page.addInitScript((values) => {
+    const env = {};
+    window.__builtUnread = new Set(Object.keys(values));
+    for (const [name, value] of Object.entries(values)) {
+      Object.defineProperty(env, name, { enumerable: false, get() { window.__builtUnread.delete(name); return value; } });
+    }
+    window.process = { env };
+  }, Object.fromEntries(settings.map((s) => [s.built, s.value])));
+}
+async function builtSettingsRead(page) {
+  return page
+    .waitForFunction(() => window.__builtUnread?.size === 0, undefined, { timeout: 10000 })
+    .then(() => true, () => false);
+}
+
+// `crash frame`: the first key listener the site itself adds is the header's, in an
+// effect, and an error there reaches app/global-error.js. React's own listeners pass a
+// third argument, and are let through.
+async function crashFrame(page) {
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const add = document.addEventListener;
+    document.addEventListener = function (type, ...rest) {
+      if (type === "keydown" && rest.length === 1 && !window.__frameCrashed && document.readyState !== "loading") {
+        window.__frameCrashed = true;
+        throw new Error("pr-screenshots: crash frame");
+      }
+      return add.call(this, type, ...rest);
+    };
+  });
+}
+async function frameCrashed(page) {
+  return page
+    .waitForFunction(() => window.__frameCrashed && !document.getElementById("main-content") && document.querySelector("h1"), undefined, { timeout: 10000 })
+    .then(() => true, () => false);
+}
+
 async function runStep(page, step) {
-  if (step.always) return; // already in place: the page asks while it loads
+  if (step.always || step.built || step.crash) return; // already in place before the page opened
   if (step.answer) {
     await answerRequests(page, step);
     return;
@@ -492,7 +545,12 @@ function noWrites(route) {
   return reads ? route.fallback() : route.abort();
 }
 
-async function shootState(page, name, used, st, i) {
+async function shootState(shared, name, used, st, i) {
+  // What `built with` and `crash frame` put in a tab stays in it, so they get their own.
+  const settings = st.steps.filter((s) => s.built);
+  const crash = st.steps.some((s) => s.crash);
+  const own = settings.length > 0 || crash;
+  const page = own ? await shared.context().newPage() : shared;
   let status = null;
   let error = null;
   let held = null;
@@ -509,6 +567,8 @@ async function shootState(page, name, used, st, i) {
     if (types) await page.route("**/*", noWrites);
     if (st.hold) held = await holdRequests(page, st.hold);
     for (const step of st.steps.filter((s) => s.always)) undo.push(await answerRequests(page, step));
+    if (settings.length) await buildWith(page, settings);
+    if (crash) await crashFrame(page);
     const response = await page.goto(BASE + st.route, { waitUntil: "load", timeout: 30000 });
     status = response ? response.status() : null;
     if (st.as?.error) throw new Error(st.as.error);
@@ -517,6 +577,8 @@ async function shootState(page, name, used, st, i) {
     // A held page never goes quiet: give its placeholder time to show instead.
     if (held) await page.waitForTimeout(1000);
     else await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+    if (settings.length && !(await builtSettingsRead(page))) throw new Error("the page never read that build setting, so it changed nothing on this shot");
+    if (crash && !(await frameCrashed(page))) throw new Error("the frame did not fail, so the last error page is not on this shot");
     for (const step of st.steps) {
       await runStep(page, step);
       if (!held) await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
@@ -550,6 +612,8 @@ async function shootState(page, name, used, st, i) {
   manifest.push({
     route: st.route,
     state: [st.at && `at ${st.at}`, st.as?.label, st.hold && `hold ${st.hold}`, ...st.steps.map(stepText)].filter(Boolean).join(" "),
+    built: settings.length > 0,
+    crash,
     status,
     final_route: error ? null : normRoute(new URL(page.url()).pathname),
     error,
@@ -558,11 +622,14 @@ async function shootState(page, name, used, st, i) {
     file: path.basename(file),
     problems,
   });
+  if (types || undo.length || own) {
+    // The next state shares this tab, or at least its localStorage: a saved draft must
+    // not open it half filled, nor a pretended answer the page cached.
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }).catch(() => {});
+  }
+  if (own) return page.close();
   if (st.at) await page.setViewportSize(usual);
   if (types || undo.length) {
-    // The next state shares this tab: a saved draft must not open it half filled,
-    // nor a pretended answer the page cached.
-    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }).catch(() => {});
     await page.goto("about:blank").catch(() => {});
     await page.unroute("**/*", noWrites).catch(() => {});
   }

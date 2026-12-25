@@ -127,6 +127,10 @@ EMAIL_KINDS: dict[str, bool] = {
     "group_buy_join_confirmed": True,
     "group_buy_goal_reached": True,
     "group_buy_below_goal": False,
+    # MEH-4467: a count that moves on; the dashboard has the one of today.
+    "group_buy_below_goal_business": False,
+    "group_buy_back_at_goal_business": False,
+    "group_buy_closed_business": True,
     "group_buy_cancelled": True,
     "group_buy_expired": True,
     "group_buy_final_price": True,
