@@ -28,6 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = re.compile(r"^(backend/app/.*\.py|frontend/(app|components|lib|hooks)/.*\.(jsx?|tsx?|mjs))$")
+TEST = re.compile(r"^(tests/(.*/)?(test_|_.*__p\d+)[^/]*\.py|frontend/.*\.(test|spec)\.(jsx?|tsx?))$")
 GENERATED = "frontend/lib/generated/"
 BASELINES = "scripts/checks"
 COGNITIVE = "sonarjs/cognitive-complexity"
@@ -36,7 +37,7 @@ COMPLEX = 20
 CHURN_DAYS = 90
 TOP = 10
 
-PATHS = ["backend/app", "frontend/app", "frontend/components", "frontend/lib", "frontend/hooks", BASELINES, ".github/workflows/pr-checks.yml"]
+PATHS = ["backend/app", "frontend/app", "frontend/components", "frontend/lib", "frontend/hooks", "tests", "frontend/__tests__", "frontend/e2e", BASELINES, ".github/workflows/pr-checks.yml"]
 
 Snapshot = dict[str, str]
 
@@ -50,13 +51,13 @@ def is_source(path: str) -> bool:
 
 
 def snapshot(commit: str) -> Snapshot:
-    """path -> text of the product source and the ratchet baselines at `commit`."""
+    """path -> text of the product source, the tests and the ratchet baselines at `commit`."""
     there = [p for p in PATHS if git("ls-tree", "--name-only", commit, "--", p)]
     out: Snapshot = {}
     with tarfile.open(fileobj=io.BytesIO(git("archive", commit, "--", *there))) as tar:
         for member in tar:
             name = member.name
-            if member.isfile() and (is_source(name) or name.startswith(BASELINES + "/") or name.endswith("pr-checks.yml")):
+            if member.isfile() and (is_source(name) or TEST.match(name) or name.startswith(BASELINES + "/") or name.endswith("pr-checks.yml")):
                 out[name] = tar.extractfile(member).read().decode("utf-8", "replace")
     return out
 
@@ -107,6 +108,8 @@ def metrics(snap: Snapshot, rules: set[str]) -> dict[str, float | None]:
     joined the ratchet since then brings its old debt with it, which is not a
     rise (November to December 2026: 375 to 5,751, nearly all of it new rules)."""
     source = {p: t for p, t in snap.items() if is_source(p)}
+    tests = [t for p, t in snap.items() if TEST.match(p)]
+    lines = sum(t.count("\n") for t in source.values())
     functions = [s for p, t in source.items() if p.endswith(".py") for s in complexity(ast.parse(t))]
     clones = rows(snap, "clone-baseline.txt")
     coverage = snap.get(f"{BASELINES}/coverage-ratchet-baseline.json")
@@ -114,7 +117,9 @@ def metrics(snap: Snapshot, rules: set[str]) -> dict[str, float | None]:
     eslint = by_rule(snap, "eslint-ratchet-baseline.tsv")
     dead = by_rule(snap, "lint-ratchet-baseline.tsv")
     return {
-        "lines": sum(t.count("\n") for t in source.values()),
+        "lines": lines,
+        "test_files": len(tests),
+        "test_ratio": round(100 * sum(t.count("\n") for t in tests) / lines) if lines else None,
         "big": sum(t.count("\n") > BIG for t in source.values()),
         "backend_complex": sum(s > COMPLEX for s in functions),
         "frontend_complex": (eslint or {}).get(COGNITIVE),
@@ -129,6 +134,8 @@ def metrics(snap: Snapshot, rules: set[str]) -> dict[str, float | None]:
 # key, label, which direction is good (-1 down, +1 up, 0 neither)
 LABELS = [
     ("lines", "שורות קוד באתר ובשרת", 0),
+    ("test_files", "קבצי בדיקה", 0),
+    ("test_ratio", "שורות בדיקה על כל 100 שורות קוד", 0),
     ("big", f"קבצים מעל {BIG:,} שורות", -1),
     ("backend_complex", f"פונקציות מסובכות מאוד בשרת (מעל {COMPLEX} הסתעפויות)", -1),
     ("frontend_complex", "נקודות סיבוך מעל המותר באתר", -1),
