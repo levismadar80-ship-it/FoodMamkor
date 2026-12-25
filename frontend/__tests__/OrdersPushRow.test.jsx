@@ -19,6 +19,7 @@ vi.mock("@/lib/api", () => ({ default: apiMock }));
 vi.mock("@/lib/push", () => pushMock);
 
 import OrdersPushRow from "@/components/dashboard/orders/OrdersPushRow";
+import { showWaitingOnIcon } from "@/lib/app-badge";
 
 const MSG = he.dashboard.producer.orders;
 const URL = "/producers/me/push-subscription";
@@ -100,19 +101,28 @@ describe("OrdersPushRow", () => {
     browser({ subscribed: SUB.endpoint });
     apiMock.get.mockResolvedValue({ data: { subscribed: true } });
     const clearAppBadge = vi.fn().mockResolvedValue(null);
-    Object.assign(navigator, { clearAppBadge });
+    const setAppBadge = vi.fn().mockResolvedValue(null);
+    Object.assign(navigator, { clearAppBadge, setAppBadge });
+    vi.stubGlobal("Notification", { permission: "granted" });
     try {
       render(intl(<OrdersPushRow />));
       await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("true"));
       expect(clearAppBadge).not.toHaveBeenCalled();
       fireEvent.click(theSwitch());
       await waitFor(() => expect(clearAppBadge).toHaveBeenCalledTimes(1));
-      expect(localStorage.getItem("mehamakor.orderPushOff")).toBe("1");
       await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("false"));
+      // The open dashboard reads the count again: the number stays off…
+      showWaitingOnIcon(2);
+      expect(setAppBadge).not.toHaveBeenCalled();
       fireEvent.click(theSwitch());
-      await waitFor(() => expect(localStorage.getItem("mehamakor.orderPushOff")).toBeNull());
+      await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("true"));
+      // …until she turns the notification on again.
+      showWaitingOnIcon(2);
+      expect(setAppBadge).toHaveBeenCalledWith(2);
     } finally {
+      vi.unstubAllGlobals();
       delete navigator.clearAppBadge;
+      delete navigator.setAppBadge;
     }
   });
 

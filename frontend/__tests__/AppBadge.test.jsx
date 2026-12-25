@@ -1,6 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
-import vm from "node:vm";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -29,10 +26,18 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   delete navigator.setAppBadge;
   delete navigator.clearAppBadge;
   delete globalThis.Notification;
 });
+
+/** Waits until the last read has been handled, so "nothing was written" is a fact and not "not yet". */
+async function readHandled() {
+  await act(async () => {
+    await pendingCount.mock.results.at(-1)?.value.catch(() => {});
+  });
+}
 
 describe("the number on the app icon, from the open site", () => {
   it("shows the count, and takes it off at zero", () => {
@@ -90,7 +95,7 @@ describe("the dashboard keeps the number true", () => {
     await waitFor(() => expect(pendingCount).toHaveBeenCalledTimes(1));
     rerender({ ...options, refreshKey: "/producer/dashboard/tools" });
     await waitFor(() => expect(pendingCount).toHaveBeenCalledTimes(2));
-    await act(async () => {});
+    await readHandled();
     expect(setAppBadge).not.toHaveBeenCalled();
     setPushOffHere(false);
     rerender({ ...options, refreshKey: "/producer/dashboard/orders" });
@@ -101,7 +106,7 @@ describe("the dashboard keeps the number true", () => {
     pendingCount.mockRejectedValue(new Error("offline"));
     renderHook(() => useOrdersTab(options));
     await waitFor(() => expect(pendingCount).toHaveBeenCalled());
-    await act(async () => {});
+    await readHandled();
     expect(setAppBadge).not.toHaveBeenCalled();
     expect(clearAppBadge).not.toHaveBeenCalled();
   });
@@ -116,7 +121,7 @@ describe("the dashboard keeps the number true", () => {
 
   it("does nothing for an account that takes no orders", async () => {
     renderHook(() => useOrdersTab({ ...options, enabled: false }));
-    await act(async () => {});
+    await readHandled();
     expect(pendingCount).not.toHaveBeenCalled();
     expect(clearAppBadge).not.toHaveBeenCalled();
   });
@@ -134,16 +139,17 @@ describe("the dashboard keeps the number true", () => {
   });
 });
 
-/** Runs public/sw.js as the browser does and hands it one push. */
+/** Loads public/sw.js fresh, with a worker's `self`, and hands it one push. */
 async function pushTo(payload, nav) {
   const handlers = {};
   const showNotification = vi.fn().mockResolvedValue(undefined);
-  const self = {
+  vi.stubGlobal("self", {
     addEventListener: (name, fn) => (handlers[name] = fn),
     registration: { showNotification },
     navigator: nav,
-  };
-  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, "../public/sw.js"), "utf8"), { self, Promise });
+  });
+  vi.resetModules();
+  await import("../public/sw.js");
   let waited;
   handlers.push({ data: { json: () => payload, text: () => "" }, waitUntil: (p) => (waited = p) });
   await waited;
