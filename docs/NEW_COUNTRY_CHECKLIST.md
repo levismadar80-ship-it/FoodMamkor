@@ -97,7 +97,7 @@ stops a new literal. For a new country: add its row, set `MARKET_CODE` /
       text of every template that has a class, copied from WhatsApp Manager
       (the authentication template `producer_otp_v1` is Meta's own text: a
       new language picks it in WhatsApp Manager, nothing to write). Two names
-      carry the language (`vacation_response_he_v2`, `favorite_alert_he_v1`)
+      carry the language (`vacation_response_he_v3`, `favorite_alert_he_v1`)
       and need a language-free name for a new language.
 - [ ] **Email sender domain, support hours, outreach send hours** (outreach
       starts at 09:00 Israel time).
