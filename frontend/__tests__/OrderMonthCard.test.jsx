@@ -256,6 +256,7 @@ describe("OrderMonthCard: orders the business cancelled (MEH-3180)", () => {
     api.get.mockResolvedValue({ data: month({ accepted_orders: 1, cancelled_by_business: 1 }) });
     renderCard();
     expect(await screen.findByTestId("orders-month-cancelled")).toHaveTextContent("1 מתוך 1");
+    expect(screen.getByTestId("orders-month-orders")).toHaveTextContent("הזמנות: 0");
     expect(screen.queryByTestId("orders-month-empty")).toBeNull();
   });
 });

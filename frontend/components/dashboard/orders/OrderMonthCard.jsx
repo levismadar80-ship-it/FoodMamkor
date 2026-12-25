@@ -38,6 +38,11 @@ function MonthFacts({ data }) {
     ["total", t("total", { total: shekelsText(data.total_agorot) })],
     ["received", t("received", { total: shekelsText(data.received_agorot) })],
   ];
+  // MEH-3180: orders the business accepted and then cancelled. None → no line;
+  // the server sends no numbers while the line is switched off.
+  const cancelled = data.cancelled_by_business ?? 0;
+  const accepted = data.accepted_orders ?? 0;
+  if (cancelled > 0 && accepted > 0) facts.splice(1, 0, ["cancelled", t("cancelled", { cancelled, accepted })]);
   if (data.cost_agorot !== null) facts.push(["cost", t("cost", { total: shekelsText(data.cost_agorot) })]);
   if (data.left_agorot !== null) facts.push(["left", t("left", { total: shekelsText(data.left_agorot) })]);
   return (
@@ -53,21 +58,6 @@ function MonthFacts({ data }) {
         </p>
       )}
     </>
-  );
-}
-
-/** MEH-3180: orders the business accepted and then cancelled. None → no line;
- * the server sends no numbers while the line is switched off.
- * @param {{ data: import("@/lib/order-month").OrdersMonth }} props */
-function CancelledLine({ data }) {
-  const t = useTranslations("dashboard.producer.orders.month");
-  const cancelled = data.cancelled_by_business ?? 0;
-  const accepted = data.accepted_orders ?? 0;
-  if (cancelled === 0 || accepted === 0) return null;
-  return (
-    <p className="text-sm text-text" data-testid="orders-month-cancelled">
-      {t("cancelled", { cancelled, accepted })}
-    </p>
   );
 }
 
@@ -172,15 +162,14 @@ function MonthBody({ shown, failed, retry }) {
     );
   }
   if (shown === null) return <SkeletonBlock className="h-16 w-full" data-testid="orders-month-loading" />;
-  if (shown.orders === 0 && shown.payments.length === 0) {
-    // «No orders» would contradict the line that says one was cancelled.
-    if (shown.cancelled_by_business) return <CancelledLine data={shown} />;
+  // A month with only cancelled orders shows its figures: «no orders» would
+  // contradict the cancelled line.
+  if (shown.orders === 0 && shown.payments.length === 0 && !shown.cancelled_by_business) {
     return <p className="text-sm text-fg-muted" data-testid="orders-month-empty">{t("empty")}</p>;
   }
   return (
     <>
       <MonthFacts data={shown} />
-      <CancelledLine data={shown} />
       <TopProducts data={shown} />
       <ChannelCounts data={shown} />
       <AccountantFile data={shown} />
