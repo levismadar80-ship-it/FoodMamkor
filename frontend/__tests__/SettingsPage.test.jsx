@@ -490,3 +490,25 @@ describe("SettingsPage", () => {
   // now the canonical /producer/dashboard (covered by ProducerStatusBanners.test.jsx).
   // The old `business:` test (stats grid, ?tab=business) was deleted with it.
 });
+
+describe("Changing the email from inside the profile form", () => {
+  it("sends only the email change: a form in a form reloads the page in a real browser and sends nothing", async () => {
+    paramsRef.current = new URLSearchParams("");
+    userRef.current = { id: "u1", name: "דנה", email: "dana@example.com", role: "consumer", is_oauth: false };
+    mockUpdateProfile.mockClear();
+    render(<SettingsPage />);
+    fireEvent.click(screen.getByTestId("email-change").querySelector("button"));
+    expect(document.querySelector("form form")).toBeNull();
+
+    const email = document.getElementById("email-change-new");
+    const profileForm = document.getElementById("profile-email").form;
+    expect(email.form).not.toBeNull();
+    expect(email.form).not.toBe(profileForm);
+
+    fireEvent.change(email, { target: { value: "new@example.com" } });
+    fireEvent.change(document.getElementById("email-change-password"), { target: { value: "Shkedim-9" } });
+    fireEvent.click(screen.getByTestId("email-change").querySelector("button[type=submit]"));
+    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
+    expect(mockUpdateProfile).toHaveBeenCalledWith({ email: "new@example.com", current_password: "Shkedim-9" });
+  });
+});

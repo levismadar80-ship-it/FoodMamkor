@@ -9,6 +9,7 @@ import * as Sentry from "@/lib/sentry-capture";
 import { readFirstReviewsPage } from "@/lib/reviews-page";
 import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 /**
  * MEH-1048 (chunk 2) — one short review quote above the fold, linked to the
@@ -91,7 +92,7 @@ export default function ReviewExcerpt({ producerId, reviewsCount = 0, initialExc
         {/* The quote text IS the link's accessible name so AT users hear the
             actual review; the nav purpose is an sr-only suffix instead of an
             aria-label (which would override — and hide — the quote). */}
-        <span className="line-clamp-2" data-testid="review-excerpt-text" lang={hebrewLang(excerpt)}>{excerpt}</span>
+        <span className="line-clamp-2" data-testid="review-excerpt-text" lang={hebrewLang(excerpt)}>{keepNumbersWhole(excerpt)}</span>
       </span>
       <span className="mt-2 flex items-center gap-1 text-xs text-fg-muted">
         {t("producer.detail.header.excerpt_footer")}
