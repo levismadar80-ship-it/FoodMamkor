@@ -212,6 +212,10 @@ def self_test():
           and all(f'"{k}": ' in asked for k in fields["properties"])
           and {"caused_by_pr", "why_old"} <= set(fields["properties"]))
 
+    for note in ("page_read", "one_screen"):
+        keys = SCHEMA["properties"][note]["items"]["properties"]
+        check(f"the brief asks for every {note} field", all(f'"{k}": ' in asked for k in keys))
+
     def reply(stop, text):
         return NS(stop_reason=stop, content=[NS(type="thinking"), NS(type="text", text=text)])
 

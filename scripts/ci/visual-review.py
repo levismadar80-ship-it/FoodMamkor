@@ -144,8 +144,9 @@ PAGE_READ = """\
 # not active» and a full event page.
 ONE_SCREEN = """\
 17. For each shot of a changed screen, a state after a press included (sent,
-   saved, empty, error), fill one `one_screen` entry. This is NOT a finding: it
-   adds a note, and items 1 to 15 apply as they are. Judge the screen alone, as
+   saved, empty, error), fill one `one_screen` entry. This is NOT a finding
+   and never goes in `findings`: it adds a note, and items 1 to 15 apply as they
+   are. Judge the screen alone, as
    if you never saw an older version of it.
    a. together: do the title, text, details and buttons share one alignment and
       sit in one container or column, so they look like one screen?
@@ -161,7 +162,8 @@ ONE_SCREEN = """\
    what is missing. When all four are true, `why` is "".
 """
 PUBLIC_PAGE = re.compile(r"^frontend/(app/\[locale\]/(?!admin/|producer/|settings/|order/|messages/|my-)"
-                         r"|components/(join|about|landing|pricing|public)/|components/(Guide|Home|ClosingCta|EditorialPhoto)).*\.(js|jsx|tsx)$")
+                         r"|components/(join|about|landing|pricing|public)/"
+                         r"|components/(Guide|Home|ClosingCta|EditorialPhoto|Producers|ProducerCard|ProducerStrip|MapBottomSheet|MapComponent|MapProducerCard|EventEntryRow)).*\.(js|jsx|tsx)$")
 
 
 def touches_public_page(files):
@@ -320,11 +322,13 @@ def brief(folder, body, out_path):
               '  "answered": false}],',
               ' "read": ["<every shot file name you opened>"],',
               ' "page_read": [{"route": "<route>", "swap": true, "shown": false, "boxes": true,',
-              '  "lead": true, "shape": false, "why": "<Hebrew>"}] (item 16; [] when it is not listed),',
+              '  "lead": true, "shape": false, "why": "<Hebrew>"}],',
               ' "one_screen": [{"shot": "<shot file name>", "together": true, "family": true,',
-              '  "way_on": true, "finished": false, "why": "<Hebrew>"}] (item 17),',
+              '  "way_on": true, "finished": false, "why": "<Hebrew>"}],',
               ' "summary": "<one line in Hebrew>"}',
               "```", "",
+              "`page_read` is item 16 ([] when item 16 is not listed) and",
+              "`one_screen` is item 17.",
               "Set `answered` to true only for a finding that an answer line above",
               "settles. An empty findings list means you looked at every shot and",
               "found nothing wrong."]
@@ -533,6 +537,14 @@ def self_test():
                      ("item 16 is asked on a public page", asked),
                      ("parts that do not fit: a note, the PR passes", state == "success" and "sent.png" in note),
                      ("a screen that holds together gets no note", "ok.png" not in note),
+                     ("the business list and the map are public pages",
+                      touches_public_page(["frontend/components/ProducersClient.jsx"])
+                      and touches_public_page(["frontend/components/MapComponent.jsx"])),
+                     ("the event form is not", not touches_public_page(["frontend/components/EventForm.jsx"])),
+                     ("three bad answers alone look generic",
+                      looks_generic({"swap": False, "shown": False, "boxes": True, "lead": False, "shape": True})),
+                     ("two bad answers do not",
+                      not looks_generic({"swap": False, "shown": False, "boxes": True, "lead": True, "shape": True})),
                      ("a malformed one_screen is ignored", one_screen_note({"one_screen": ["x", None]}) == ""),
                      ("item 17 is asked on every screen PR", "17. For each shot of a changed screen" in admin),
                      ("item 16 is not asked on an admin page", quiet)):
