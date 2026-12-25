@@ -5,7 +5,7 @@ import { render, screen } from "@testing-library/react";
 // sign-up consent must link to them, next to the terms of use.
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => (
-    <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>
+    <a href={href} {...rest}>{children}</a>
   ),
   useRouter: () => ({ push: () => {}, prefetch: () => {} }),
   usePathname: () => "/register/producer",
