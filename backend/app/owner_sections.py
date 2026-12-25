@@ -102,7 +102,12 @@ SECTIONS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "הטבה",
         "הטבה ללקוחות, למשל בהזמנה הראשונה, עם תאריך סיום.",
     ),
-    ("followers", f"{_D}/followers", "עוקבים", "מי עוקב אחרי העסק ומקבל עדכונים."),
+    (
+        "followers",
+        f"{_D}/followers",
+        "עוקבים",
+        "מספר האנשים ששמרו את העסק ומקבלים ממנו עדכונים.",
+    ),
     ("whats_new", f"{_D}/whats-new", "מה חדש", "כלים חדשים שנוספו ללוח הבקרה."),
 )
 
@@ -142,6 +147,7 @@ EDIT_ANCHORS: Final[tuple[tuple[str, str], ...]] = (
     ("kashrut", "כשרות"),
     ("owner-story", "מאחורי העסק"),
     ("questions", "שאלות נפוצות"),
+    ("faq", "שאלות ותשובות שלכם"),  # a section inside «שאלות נפוצות»
 )
 
 PATHS: Final = frozenset(path for _, path, _, _ in SECTIONS)

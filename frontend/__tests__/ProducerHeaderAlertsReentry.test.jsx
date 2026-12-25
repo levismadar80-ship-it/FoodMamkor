@@ -99,6 +99,8 @@ function setFavoritedExternally(next) {
 }
 
 import ProducerHeader from "@/app/[locale]/producer/[id]/components/ProducerHeader";
+import { useState } from "react";
+import { expectBackCloses, screenWidth, standOnPage } from "./helpers/phone-back";
 
 const producer = {
   id: "p-1",
@@ -304,5 +306,25 @@ describe("ProducerHeader — floating AlertPrefsPanel (MEH-2770)", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     fireEvent.mouseDown(document.body);
     expect(onCloseAlerts).not.toHaveBeenCalled();
+  });
+});
+
+describe("the phone's Back (MEH-4467)", () => {
+  it("closes the alerts sheet and stays on the page", async () => {
+    mockUser = { id: "u-1" };
+    mockFavorited = true;
+    screenWidth(375);
+    standOnPage();
+    function Host() {
+      const [open, setOpen] = useState(false);
+      return (
+        <ProducerHeader producer={producer} primaryCategory={null} hasImages alertsOpen={open}
+          onOpenAlerts={() => setOpen(true)} onCloseAlerts={() => setOpen(false)} />
+      );
+    }
+    render(<Host />);
+    fireEvent.click(await screen.findByTestId("fav-quiet"));
+    await screen.findByTestId("alert-prefs-panel");
+    await expectBackCloses(() => screen.queryByTestId("alert-prefs-panel") !== null);
   });
 });

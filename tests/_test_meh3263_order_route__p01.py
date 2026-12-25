@@ -42,6 +42,7 @@ from _test_meh3263_order_route__common import _facts  # noqa: F401
 from _test_meh3263_order_route__common import _menu_starts  # noqa: F401
 from _test_meh3263_order_route__common import _primary  # noqa: F401
 from _test_meh3263_order_route__common import code_for  # noqa: F401
+from _test_meh3263_order_route__common import owner_no_show  # noqa: F401
 from _test_meh3263_order_route__common import send  # noqa: F401
 from _test_meh3263_order_route__common import sent  # noqa: F401
 from _test_meh3263_order_route__common import slot_of  # noqa: F401
@@ -428,8 +429,8 @@ def test_two_recent_no_shows_close_ordering_to_that_phone(client, db, flag_on, s
     shop = Shop(db)
     recent = utc_now() - timedelta(days=10)
     long_ago = utc_now() - create_module.NO_SHOW_WINDOW - timedelta(days=1)
-    stored_order(db, shop, "no_show", closed_at=recent)
-    old = stored_order(db, shop, "no_show", closed_at=long_ago)
+    owner_no_show(db, shop, closed_at=recent)
+    old = owner_no_show(db, shop, closed_at=long_ago)
     assert send(client, shop, sent).status_code == 201  # one recent, one old
     old.closed_at = recent
     db.commit()

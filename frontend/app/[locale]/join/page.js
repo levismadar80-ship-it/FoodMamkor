@@ -1,10 +1,11 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { ArrowRight, CaretDown } from "@phosphor-icons/react/ssr";
+import { ArrowRight } from "@phosphor-icons/react/ssr";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
+import JoinFaqRow from "@/components/join/JoinFaqRow";
 import JoinBenefits from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
 import OwnerLoginLink from "@/components/join/OwnerLoginLink";
@@ -56,7 +57,9 @@ export const instant = false;
  *           MEH-4619 23/12 (a link to the real pages under the sample video) ·
  *           MEH-4024 23/12 (Sapir chose the shorter pages from a mockup: the
  *           comparison, the draft offer and «what to prepare» open with a tap;
- *           no sentence was removed).
+ *           no sentence was removed) · MEH-4467 24/12 (a new page video,
+ *           screens only: the old one promised «בלי עמלות על הזמנות», and no
+ *           test reads the words inside a video).
  *
  * Media: same-origin files under /images/join/ (CSP default-src 'self',
  * next.config.js:82 — no header change). Both videos are click-to-play with
@@ -90,7 +93,7 @@ function StepNumeral({ children }) {
 function JoinVideo({ name, ariaLabel, sampleLabel, testId }) {
   return (
     <div
-      className="relative mx-auto aspect-[4/5] w-full max-w-[240px] sm:max-w-[360px] overflow-hidden rounded-md border border-border bg-border"
+      className="relative mx-auto aspect-[4/5] w-full max-w-[360px] overflow-hidden rounded-md border border-border bg-border"
       data-testid={testId}
     >
       <video
@@ -111,27 +114,6 @@ function JoinVideo({ name, ariaLabel, sampleLabel, testId }) {
         {sampleLabel}
       </span>
     </div>
-  );
-}
-
-/**
- * One closed row of the FAQ list. Native <details>: keyboard, screen reader and
- * no-JS for free. REUSES: app/[locale]/about/for-businesses/page.js:183
- * @param {{ title: string, testId: string, open?: boolean, children: import("react").ReactNode }} props
- */
-function JoinFaqRow({ title, testId, open = false, children }) {
-  return (
-    <details data-testid={testId} open={open || undefined} className="group rounded-lg border border-border bg-surface-card">
-      <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-lg px-5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-        <h3 className="font-headline-md text-lg font-bold text-text">{title}</h3>
-        <CaretDown
-          aria-hidden="true"
-          size={20}
-          className="mt-1 shrink-0 text-primary transition-transform motion-reduce:transition-none group-open:rotate-180"
-        />
-      </summary>
-      <div className="px-5 pb-5">{children}</div>
-    </details>
   );
 }
 
@@ -183,7 +165,7 @@ export default async function JoinPage({ params }) {
           <PageTitle kind="hero" tone="primary" className="mb-5">
             {t("h1")}
           </PageTitle>
-          <p className="text-text/85 leading-relaxed max-w-xl mx-auto mb-8">{t("subhead")}</p>
+          <p className="text-text/85 leading-relaxed max-w-read mx-auto mb-8">{t("subhead")}</p>
           {/* MEH-1489: auth-state-aware — producer sees a dashboard link,
               admin sees nothing; guest keeps the join-cta testid. */}
           <span data-join-hero-cta className="inline-block">
@@ -204,6 +186,7 @@ export default async function JoinPage({ params }) {
               draft request is one way of four (site, menu, Wolt, draft). */}
           <BusinessCtaLink
             href="/register/producer?import=1"
+            trackPlacement="join-hero-import"
             hideForProducer
             data-testid="join-hero-import-cta"
             className="mx-auto mt-1 flex w-fit min-h-touch items-center justify-center gap-1 rounded-md px-2 text-sm font-semibold text-primary focus-ring"
@@ -240,7 +223,7 @@ export default async function JoinPage({ params }) {
           <SectionHeading className="mb-6">
             {t("video.heading")}
           </SectionHeading>
-          <JoinVideo name="video-page" ariaLabel={t("video.aria")} sampleLabel={sample} testId="join-page-video" />
+          <JoinVideo name="video-shop" ariaLabel={t("video.aria")} sampleLabel={sample} testId="join-page-video" />
           {/* MEH-4619: the video is a sample business; the list holds the real
               ones. The list and not one business: a fixed link goes stale. */}
           <p className="mt-6">

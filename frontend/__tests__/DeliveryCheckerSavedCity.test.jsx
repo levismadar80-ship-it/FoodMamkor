@@ -32,6 +32,15 @@ describe("DeliveryChecker: the saved city, one tap", () => {
     expect(result()).toHaveAttribute("data-result", "none");
   });
 
+  it("the saved city's button keeps a gap under it; an empty checker adds none", () => {
+    const { unmount } = setup();
+    expect(screen.getByTestId("delivery-checker").className).toBe("");
+    unmount();
+    localStorage.setItem("user_city", "חיפה");
+    setup();
+    expect(screen.getByTestId("delivery-checker").className).toContain("mb-4");
+  });
+
   it("one tap answers yes, fills the field, and focus stays on the answer", () => {
     localStorage.setItem("user_city", "חיפה");
     setup();

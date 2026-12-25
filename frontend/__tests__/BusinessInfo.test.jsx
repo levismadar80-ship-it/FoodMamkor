@@ -1,5 +1,5 @@
 /**
- * MEH-4467 (Sapir 23/12): the business page's practical facts as one card of
+ * MEH-4467 (Sapir 23/12): the business page's practical facts as one list of
  * rows. Real he.json, so the words a customer reads are what is asserted.
  * Matrix: 0 / 1 / many rows × closed / open, for each way a row is opened.
  */

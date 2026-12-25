@@ -14,6 +14,7 @@ import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
 import ShareButton from "@/components/ShareButton";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import { useAuth } from "@/lib/auth-context";
+import { useBackClosesBelow } from "@/lib/use-back-closes";
 import { watchFavorited } from "@/lib/watch-favorited";
 import { allBadges, isKashrutCurrent } from "@/lib/badges";
 import { getOrderWindowStatus } from "@/lib/order-window-status";
@@ -179,14 +180,19 @@ export default function ProducerHeader({
       alertsOpener.current?.focus?.();
     };
     document.addEventListener("mousedown", handleDown);
-    document.addEventListener("touchstart", handleDown, { passive: true });
+    // No touchstart: a swipe back that starts on the scrim closed the panel
+    // before the phone's Back arrived, and Back then left the page. A tap
+    // still sends mousedown, as for ui/Popover.
     window.addEventListener("keydown", handleKey);
     return () => {
       document.removeEventListener("mousedown", handleDown);
-      document.removeEventListener("touchstart", handleDown);
       window.removeEventListener("keydown", handleKey);
     };
   }, [panelVisible, onCloseAlerts]);
+
+  // MEH-4467: below lg the panel is a sheet over a dimmed page, so the phone's
+  // Back closes it. From lg it is a menu under its button.
+  useBackClosesBelow(1024, panelVisible, onCloseAlerts);
 
   // MEH-2759: «עמוס השבוע» no longer closes the page — the availability
   // choice is pause-only, so the status is vacation or the order window.
@@ -377,8 +383,8 @@ export default function ProducerHeader({
           adversarial-review fix (imageless-desktop overlap). */}
       {producer.short_description && (
         // MEH-2596: a muted 17px deck under the name, not body text.
-        <p className={`text-lg leading-relaxed text-fg-muted mt-2.5${hasImages ? "" : " lg:pe-72"}`} lang={hebrewLang(producer.short_description)}>
-          {producer.short_description}
+        <p className={`box-content max-w-read text-lg leading-relaxed text-fg-muted mt-2.5${hasImages ? "" : " lg:pe-72"}`} lang={hebrewLang(producer.short_description)}>
+          <bdi>{producer.short_description}</bdi>
         </p>
       )}
 
@@ -538,7 +544,7 @@ export default function ProducerHeader({
           (ProducerSections) — here only for a business with no products. */}
       {!(producer.products?.length > 0) && producer.gluten_free_facility === "shared" && (
         <p
-          className="text-xs text-fg-muted leading-relaxed max-w-prose mt-2"
+          className="text-xs text-fg-muted leading-relaxed max-w-read mt-2"
           data-testid="gluten-facility-shared"
         >
           {t("producer.detail.header.gluten_facility.shared")}
@@ -546,7 +552,7 @@ export default function ProducerHeader({
       )}
       {!(producer.products?.length > 0) && producer.gluten_free_facility === "dedicated" && (
         <p
-          className="text-xs text-fg-muted leading-relaxed max-w-prose mt-2"
+          className="text-xs text-fg-muted leading-relaxed max-w-read mt-2"
           data-testid="gluten-facility-dedicated"
         >
           {t("producer.detail.header.gluten_facility.dedicated")}

@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { scrollBehavior } from "@/lib/reduced-motion";
 import { Link } from "@/i18n/navigation";
 import { useRevealSkip } from "@/lib/route-memory";
 import { ArrowLeft, Faders, Info, Leaf } from "@phosphor-icons/react";
@@ -280,8 +281,7 @@ export function HomeProducersGrid({
   const selectCompactCategory = (key) => {
     onCategorySelect(categoryRow.nextSelection(key));
     if (showCompactCategories) {
-      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      document.getElementById("home-discovery-start")?.scrollIntoView?.({ block: "start", behavior: reduce ? "auto" : "smooth" });
+      document.getElementById("home-discovery-start")?.scrollIntoView?.({ block: "start", behavior: scrollBehavior() });
     }
   };
   // MEH-2173: the applied-filter strip carries the NON-promoted active axes
