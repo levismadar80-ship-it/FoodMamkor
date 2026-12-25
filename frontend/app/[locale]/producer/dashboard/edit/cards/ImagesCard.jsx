@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import { Warning, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import { sendImage } from "@/lib/image-upload";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -112,10 +113,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
     try {
       const uploaded = [];
       for (const file of files) {
-        const fd = new FormData();
-        fd.append("file", file);
-        const r = await api.post("/upload/image", fd);
-        uploaded.push(r.data.url);
+        uploaded.push(await sendImage(file));
       }
       const next = [...images, ...uploaded];
       // MEH-2911: the note told her to add a photo first; she has.

@@ -25,6 +25,7 @@ import { SealCheck } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { KashrutGrantSchema } from "@/lib/api-responses";
 import { detailToMessage } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import DateField from "@/components/ui/DateField";
@@ -94,32 +95,21 @@ function useGrantForm(producerId, t, tOwner, setState) {
     setDateFromCert(true);
     return true;
   };
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [done, setDone] = useState(false);
 
-  const upload = async (/** @type {any} */ e) => {
-    const file = (e.target.files || [])[0];
-    e.target.value = "";
-    if (!file) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post("/upload/kashrut-cert", fd);
+  const { uploading, pick } = useImageUpload({ to: "kashrutCert", words: { failed: tOwner("upload_error") }, onError: setError });
+  const busy = uploading || saving;
+  const upload = (/** @type {any} */ e) =>
+    pick(e, (url) => {
       // A date the previous photo's reading filled belongs to that photo.
       if (dateFromCert) typeDate("");
-      setCertUrl(r.data.url);
-    } catch (err) {
-      setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tOwner("upload_error"));
-    } finally {
-      setBusy(false);
-    }
-  };
+      setCertUrl(url);
+    });
 
   const submit = async () => {
-    setBusy(true);
+    setSaving(true);
     setError(null);
     setDone(false);
     try {
@@ -138,7 +128,7 @@ function useGrantForm(producerId, t, tOwner, setState) {
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("error"));
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   };
 

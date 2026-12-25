@@ -35,6 +35,7 @@ import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import { showToast } from "@/lib/toast";
 import Input from "@/components/ui/Input";
 import DateField from "@/components/ui/DateField";
@@ -217,7 +218,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
   const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [unverifiedHits, setUnverifiedHits] = useState(0); // MEH-2918: 403 count, re-mounts the notice
   const [submitting, setSubmitting] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const { uploading, pick } = useImageUpload({ words: { failed: t("image_upload_error") }, onError: (m) => m && showToast.error(m) });
 
   const isEdit = mode === "edit";
   // MEH-3751: a draft replaces what it fills; a drafted address is no longer
@@ -240,22 +241,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
   };
 
   // MEH-988: click-to-upload replaces the raw Cloudinary-URL input.
-  const handleImageUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await api.post("/upload/image", formData);
-      setForm((f) => ({ ...f, image_url: res.data.url }));
-    } catch (err) {
-      showToast.error(detailToMessage(err.response?.data?.detail) || t("image_upload_error"));
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
-  };
+  const handleImageUpload = (e) => pick(e, (image_url) => setForm((f) => ({ ...f, image_url })));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
