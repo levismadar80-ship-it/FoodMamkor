@@ -368,7 +368,7 @@ class RescueCodesDigestV1(WhatsAppTemplate):
     UTILITY category, no buttons — three body params in {{n}} order:
 
         {{1}} producer_name — the business's name
-        {{2}} window        — the pickup window, "HH:MM–HH:MM" on the Israel clock
+        {{2}} window        — the pickup window, "HH:MM-HH:MM" on the Israel clock
         {{3}} codes         — the code list, "NNNN (qty)" per order, joined
                               with ", " — e.g. "0431 (2), 0887 (1)"
 

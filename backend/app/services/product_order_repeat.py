@@ -43,6 +43,7 @@ from app.models.product_orders import ProductOrder
 from app.models.utc_datetime import as_utc
 from app.schemas.product_order_buy import OrderCreateIn
 from app.sentry import capture_background_exception
+from app.services.email_dates import day_he
 from app.services.email_outbox import enqueue_email
 from app.services.product_order_outbox import _local  # one Israel-clock owner
 from app.services.product_order_copy import BUSINESS_SUBJECT  # MEH-3691
@@ -220,15 +221,26 @@ def _is_test(db: Session, producer: Producer | None) -> bool:
 
 
 def _when(start: datetime) -> str:
-    from app.services.product_order_outbox import _day, _hhmm
+    from app.services.product_order_outbox import _hhmm
 
-    return f"{_day(start)} בשעה {_hhmm(start)}"
+    return f"{_repeat_day(start)} בשעה {_hhmm(start)}"
+
+
+def _repeat_day(start: datetime) -> str:
+    """«יום שישי, 01.01.2027,»: the date and not «השבוע», because the email
+    can go out in the week before it."""
+    return f"{day_he(start.astimezone(ISRAEL_TZ).date())},"
 
 
 def _page_link(producer: Producer | None) -> str:
     if producer is None:
         return f"{settings.frontend_url}/he"
     return f"{settings.frontend_url}/he/{producer.slug or producer.id}"
+
+
+def _weeks(count: int) -> str:
+    """«שבועיים», «3 שבועות»."""
+    return "שבועיים" if count == 2 else f"{count} שבועות"
 
 
 def _mail_skipped(
@@ -241,9 +253,9 @@ def _mail_skipped(
     when = _when(start)
     left = SKIP_LIMIT - int(repeat.skipped_in_row)
     warning = (
-        f"אם עוד {left} שבועות ברצף לא יצליחו, ההזמנה הקבועה תיעצר."
+        f"אם ההזמנה לא תצא לפועל עוד {_weeks(left)} ברצף, ההזמנה הקבועה תיעצר."
         if left > 1
-        else "אם גם בשבוע הבא היא לא תצליח, ההזמנה הקבועה תיעצר."
+        else "אם ההזמנה לא תצא לפועל גם בשבוע שאחריו, ההזמנה הקבועה תיעצר."
     )
     test = _is_test(db, producer)
     enqueue_email(
@@ -252,29 +264,34 @@ def _mail_skipped(
         _business_owner_email(db, repeat.producer_id),
         BUSINESS_SUBJECT.format(
             business_name=name,
-            subject=f"הזמנה קבועה לא נוצרה השבוע: {repeat.customer_name}",
+            subject=f"ההזמנה הקבועה של {repeat.customer_name} "
+            f"ל{_repeat_day(start)} לא נוצרה",
         ),
         f"ההזמנה הקבועה של {repeat.customer_name} ל{when} לא נוצרה.\n"
-        f"הסיבה: {reason}\n\n{warning}\n\nההזמנות: {business_link()}",
+        f"הסיבה: {reason}\n\n{warning}\n\nלכל ההזמנות: {business_link()}",
         test_cause=test,
     )
     enqueue_email(
         db,
         "order_repeat_skipped_buyer",
         _buyer_email(db, repeat),
-        f"ההזמנה הקבועה מ{name} לא נוצרה השבוע",
+        f"ההזמנה הקבועה מ{name} ל{_repeat_day(start)} לא נוצרה",
         f"לא הצלחנו ליצור את ההזמנה הקבועה ל{when}.\nהסיבה: {reason}\n\n"
-        f"אפשר להזמין בעמוד של בית העסק: {_page_link(producer)}\n\n{warning}",
+        f"{warning}\n\nאפשר להזמין בעצמכם בעמוד של בית העסק.\n"
+        f"לעמוד של בית העסק: {_page_link(producer)}",
         test_cause=test,
     )
 
 
 def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
+    from app.services.product_order_outbox import business_link
+
     producer = db.get(Producer, repeat.producer_id)
     name = producer.name if producer is not None else ""
     test = _is_test(db, producer)
     if by == "system":
-        why = f"{SKIP_LIMIT} שבועות ברצף לא הצליחו"
+        # A week the business declined or let expire counts too, so not «נוצרה».
+        why = f"היא לא יצאה לפועל {_weeks(SKIP_LIMIT)} ברצף"
         subject = "הזמנה קבועה נעצרה"
         enqueue_email(
             db,
@@ -284,7 +301,8 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
                 business_name=name, subject=f"{subject}: {repeat.customer_name}"
             ),
             f"ההזמנה הקבועה של {repeat.customer_name} נעצרה, כי {why}. "
-            "מעכשיו לא תיווצר ממנה הזמנה חדשה כל שבוע.",
+            "מעכשיו לא תיווצר ממנה הזמנה חדשה כל שבוע.\n"
+            f"לכל ההזמנות: {business_link()}",
             test_cause=test,
         )
         enqueue_email(
@@ -293,7 +311,8 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             _buyer_email(db, repeat),
             f"ההזמנה הקבועה מ{name} נעצרה",
             f"ההזמנה הקבועה מ{name} נעצרה, כי {why}. "
-            f"אפשר להזמין שוב בעמוד של בית העסק: {_page_link(producer)}",
+            "אפשר להזמין שוב.\n"
+            f"לעמוד של בית העסק: {_page_link(producer)}",
             test_cause=test,
         )
     elif by == "customer":
@@ -304,9 +323,10 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             BUSINESS_SUBJECT.format(
                 business_name=name, subject=f"הזמנה קבועה בוטלה: {repeat.customer_name}"
             ),
-            f"{repeat.customer_name} ביטלו את ההזמנה הקבועה. "
+            f"ההזמנה הקבועה של {repeat.customer_name} בוטלה לבקשת הלקוח. "
             "מעכשיו לא תיווצר ממנה הזמנה חדשה כל שבוע. "
-            "הזמנות שכבר נוצרו ממנה לא השתנו.",
+            "הזמנות שכבר נוצרו ממנה לא השתנו.\n"
+            f"לכל ההזמנות: {business_link()}",
             test_cause=test,
         )
     else:
@@ -317,7 +337,8 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             f"ההזמנה הקבועה מ{name} נעצרה",
             f"בית העסק {name} עצר את ההזמנה הקבועה. "
             "הזמנות שכבר נוצרו ממנה לא השתנו. "
-            f"אפשר להזמין שוב בעמוד של בית העסק: {_page_link(producer)}",
+            "אפשר להזמין שוב.\n"
+            f"לעמוד של בית העסק: {_page_link(producer)}",
             test_cause=test,
         )
 
