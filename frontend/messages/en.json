@@ -7404,6 +7404,11 @@
           "share": "Go to sharing and QR"
         },
         "titles": {
+          "v1_5_51": {
+            "i0": "A badge for your certificates",
+            "i1": "Questions and answers",
+            "i2": "A link to TikTok"
+          },
           "v1_5_50": {
             "i0": "Sign-up list in Excel"
           },
@@ -7413,6 +7418,11 @@
           }
         },
         "releases": {
+          "v1_5_51": {
+            "i0": "Do you have an organic certificate, a lab test of your olive oil from this season or an approval from the Olive Board? Send a photo of the document from the dashboard, and once we check it a badge appears in your shop.",
+            "i1": "You can write up to 10 questions and answers in your shop, and the chat assistant answers customers from them. If customers asked it about something your shop does not say, you see the topic and how many times it was asked when you edit your shop, and you can add an answer.",
+            "i2": "You can add a link to your business’s TikTok under «Contact channels». It appears in your shop next to the other contact buttons."
+          },
           "v1_5_50": {
             "i0": "In the sign-up list of a workshop or event you can click «Export CSV» and download it as a file that opens in Excel. The file also includes cancellations and the waitlist."
           },
