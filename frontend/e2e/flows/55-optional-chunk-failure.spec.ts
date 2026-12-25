@@ -94,3 +94,41 @@ test.describe("MEH-3946 a chat chunk that fails to load does not take the page d
     await expect(page.getByTestId("chat-launcher").first()).toBeAttached({ timeout: 15_000 });
   });
 });
+
+/**
+ * MEH-4467, 24/12 — the header fetches the search sheet's code once the browser
+ * is idle. With the network lost at that moment the bare import() was an uncaught
+ * ChunkLoadError, which also made 69-send-once-and-offline pass only on a retry
+ * (#7613's run). The idle callback is held until the network is gone, so the
+ * order is fixed and not a race. Red with the bare import() in Header.jsx.
+ */
+test("the search sheet's idle download meets a lost network: no page error, and a later tap opens it", async ({ page, context }) => {
+  const errors: string[] = [];
+  const gaveUp: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e).split("\n")[0]));
+  page.on("console", (m) => {
+    if (m.text().includes("[optional-chunk] HeaderSearchSheet preload")) gaveUp.push(m.text());
+  });
+  await page.addInitScript(() => {
+    const now = { didTimeout: true, timeRemaining: () => 0 };
+    const held: IdleRequestCallback[] = [];
+    let released = false; // a callback asked for after the release runs at once
+    window.requestIdleCallback = (cb) => (released ? window.setTimeout(() => cb(now), 0) : held.push(cb));
+    window.cancelIdleCallback = () => {};
+    (window as unknown as { runIdle: () => void }).runIdle = () => {
+      released = true;
+      held.splice(0).forEach((cb) => cb(now));
+    };
+  });
+  await page.goto("/about", { waitUntil: "load" });
+  const search = page.locator(':is([data-testid="header-search"],[data-testid="header-search-mobile"]):visible');
+  await expect(search).toBeVisible();
+  await context.setOffline(true);
+  await page.evaluate(() => (window as unknown as { runIdle: () => void }).runIdle());
+  await expect.poll(() => gaveUp.length + errors.length, { message: "control: the idle download never failed", timeout: 15_000 }).toBeGreaterThan(0);
+  expect(errors, "the idle download failed as an uncaught error").toEqual([]);
+  await context.setOffline(false);
+  await expect(search).toBeInViewport();
+  await search.click();
+  await expect(page.getByRole("dialog"), "the search sheet opens once the network is back").toBeVisible({ timeout: 15_000 });
+});

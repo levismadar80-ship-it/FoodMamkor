@@ -53,7 +53,7 @@ export default function ProducerOAuthButtons({ onSuccess, onError }) {
         // redirects but drops the message); without it the user lands
         // on /login with no context and the OAuth button looks broken.
         const msg = detailToMessage(detail) || t("producer_already_account");
-        showToast.error(msg, { duration: 5000 });
+        showToast.error(msg);
         onError?.(msg, { redirectToLogin: true });
       } else if (status === 429) {
         onError?.(t("rate_limited"));
@@ -138,12 +138,12 @@ export default function ProducerOAuthButtons({ onSuccess, onError }) {
           onClick={() => window.AppleID?.auth.signIn()}
           disabled={loading}
           className="w-full bg-black text-white py-3 rounded-sm hover:bg-gray-900 transition font-medium flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-black/40 min-h-[48px] disabled:opacity-50"
-          aria-label={t("apple_continue_f")}
+          aria-label={t("apple_continue")}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
           </svg>
-          {t("apple_continue_f")}
+          {t("apple_continue")}
         </Pressable>
       )}
       <p className="text-xs text-fg-muted text-center">

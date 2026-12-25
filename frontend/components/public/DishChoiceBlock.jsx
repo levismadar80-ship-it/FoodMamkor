@@ -39,6 +39,7 @@ import {
 import { shekelsText } from "@/lib/product-orders";
 import { lineKey, pickedOf, variantsOf } from "@/lib/product-variants";
 import { MARKET } from "@/lib/site-region";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-ring disabled:opacity-50";
 
@@ -80,8 +81,7 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
     if (missingSize || missing) {
       setTried(true);
       const target = root.current?.querySelector(`[data-group="${missingSize ? "size" : missing?.id}"]`);
-      const still = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      target?.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+      target?.scrollIntoView({ block: "center", behavior: scrollBehavior() });
       // A stepper group has buttons and no input.
       /** @type {HTMLElement | null | undefined} */ (target?.querySelector("input:not(:disabled), button:not(:disabled)"))?.focus({ preventScroll: true });
       return;

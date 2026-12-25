@@ -4,7 +4,8 @@
 /**
  * Module:   admin/name-change-requests/page
  * Purpose:  Admin moderation queue for business-name change requests — old
- *           name and requested name side by side, approve or reject.
+ *           name and requested name side by side, approve or reject, with an
+ *           optional reason that the business reads in the email (MEH-4467).
  * Touches:  GET /admin/name-change-requests?status=pending (read);
  *           PATCH /admin/name-change-requests/{id} (write — the ONLY path that
  *           moves producers.name).
@@ -21,16 +22,20 @@
  * RTL: logical properties only — see .claude/rules/rtl.md.
  */
 
-import { useEffect, useState } from "react";
+import { serverTextLimit } from "@/lib/server-text-limit";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Pressable from "@/components/ui/Pressable";
+import Textarea from "@/components/ui/Textarea";
+import SHARED from "@/lib/server-constants.json";
 
 export default function AdminNameChangeRequestsPage() {
   const t = useTranslations("admin.name_change_requests");
@@ -39,6 +44,7 @@ export default function AdminNameChangeRequestsPage() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
+  const [reasons, setReasons] = useState(/** @type {Record<string, string>} */ ({}));
 
   const STATUS_LABELS = {
     pending: t("status.pending"),
@@ -52,19 +58,44 @@ export default function AdminNameChangeRequestsPage() {
     rejected: "bg-danger-100 text-danger-800",
   };
 
-  useEffect(() => {
+  // A failed read is an error with a retry, never the empty line: «nothing
+  // here» on a queue nobody could read looks like good news.
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const load = useCallback(() => {
     api
       .get("/admin/name-change-requests", { params: { status: "pending" } })
       .then((r) => setRequests(Array.isArray(r.data) ? r.data : []))
-      .catch(() => showToast.error(t("load_error")))
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(load, [load]);
+
+  if (loadFailed) {
+    return (
+      <div className="space-y-6" dir="rtl">
+        <PageTitle kind="tool">{t("title")}</PageTitle>
+        <AdminLoadError
+          testId="name-change-load-error"
+          message={t("load_error")}
+          onRetry={() => {
+            setLoadFailed(false);
+            setLoading(true);
+            load();
+          }}
+        />
+      </div>
+    );
+  }
 
   const review = async (requestId, status) => {
     setActionLoading(requestId);
     try {
-      await api.patch(`/admin/name-change-requests/${requestId}`, { status });
+      const reason = (reasons[requestId] || "").trim();
+      await api.patch(
+        `/admin/name-change-requests/${requestId}`,
+        status === "rejected" && reason ? { status, reason_for_business: reason } : { status }
+      );
       // Drop the row rather than recolour it: this queue is filtered to
       // ?status=pending, so a decided request no longer belongs to the list
       // being displayed. Leaving it would show a row the next reload won't.
@@ -155,6 +186,17 @@ export default function AdminNameChangeRequestsPage() {
                   </span>
                 )}
               </div>
+
+              {r.status === "pending" && (
+                <Textarea
+                  label={t("reject_reason_label")}
+                  value={reasons[r.id] || ""}
+                  onChange={(e) => setReasons((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                  rows={2}
+                  data-testid="name-change-reject-reason"
+                  {...serverTextLimit(SHARED.field_max.ProducerNameChangeRequestUpdate.reason_for_business)}
+                />
+              )}
 
               {r.status === "pending" && (
                 <div className="flex gap-3 flex-wrap">

@@ -93,6 +93,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
  */
 
 import useBackCloses from "@/lib/use-back-closes";
+import { isZoomTouch } from "@/lib/use-photo-swipe";
 import useDragToClose from "@/lib/use-drag-to-close";
 
 // MEH-1916: the sheet's CTA follows the channel the producer actually chose
@@ -209,7 +210,7 @@ export default function ProductSheet({
   // mostly-horizontal move of 50px+ counts, so scrolling the sheet never pages.
   const onTouchStart = (e) => {
     const p = e.touches[0];
-    touchRef.current = { x: p.clientX, y: p.clientY };
+    touchRef.current = isZoomTouch(e) ? null : { x: p.clientX, y: p.clientY };
   };
   const onTouchEnd = (e) => {
     const start = touchRef.current;
@@ -309,6 +310,9 @@ export default function ProductSheet({
   // Stable frame while paging: the full 4:3 frame for a photo, and for a
   // no-photo product too while paging through a list that has photos.
   const fullFrame = hasPhoto || (canPage && listHasPhoto);
+  // MEH-4467: nothing in the list has a photo, so no grey band and no letter —
+  // only the room the overlay controls need (more of it when there are arrows).
+  const bare = !img && !listHasPhoto;
 
   // MEH-2045: WHERE the chevrons sit vertically depends on which image fork is
   // rendered, and this is a measured fix, not a preference.
@@ -443,9 +447,10 @@ export default function ProductSheet({
         // 85vh cap, so a short description no longer shrinks it. The panel
         // sits on the bottom edge on a phone, so every height change used to
         // move its top, and the photo with it. A single product keeps the
-        // content-sized sheet.
+        // content-sized sheet, and so does a list with no photo at all
+        // (MEH-4467): there is no photo to move, and 85vh was mostly empty.
         className={`vv-pin enter-sheet md:enter-dialog relative flex w-full max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-xl md:max-w-md md:rounded-2xl ${
-          canPage ? "h-[85vh]" : ""
+          canPage && listHasPhoto ? "h-[85vh]" : ""
         }`}
       >
         <IconButton
@@ -501,8 +506,8 @@ export default function ProductSheet({
               (qa-artifacts/MEH-1901/*-noimage-before.png): the placeholder took
               ~60% of the panel. It collapses to a short band instead. */}
           <div
-            className={`relative w-full overflow-hidden rounded-t-2xl bg-background ${
-              fullFrame ? "aspect-[4/3]" : "h-28"
+            className={`relative w-full overflow-hidden rounded-t-2xl ${
+              bare ? (canPage ? "h-28" : "h-16") : `bg-background ${fullFrame ? "aspect-[4/3]" : "h-28"}`
             }`}
             onTouchStart={canPage ? onTouchStart : undefined}
             onTouchEnd={canPage ? onTouchEnd : undefined}
@@ -517,7 +522,7 @@ export default function ProductSheet({
                 sizes="(max-width: 768px) 100vw, 448px"
                 onError={() => setFailedSrc(img)}
               />
-            ) : (
+            ) : bare ? null : (
               // MEH-1305 E: the same typographic no-photo cell the grid uses —
               // the product's initial in Frank Ruhl on a bg-primary/[0.06]
               // tint, NO leaf glyph and no package icon.

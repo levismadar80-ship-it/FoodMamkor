@@ -41,7 +41,7 @@ vi.mock("next-intl", () => ({
       "report.reason_placeholder": "מה הבעיה? כמה מילים מספיקות…",
       "report.submit": "שלח דיווח",
       "report.cancel": "ביטול",
-      "report.error_generic": "שגיאה בשליחה",
+      "report.error_generic": "לא הצלחנו לשלוח את הדיווח. נסו שוב.",
       "report.success_title": "תודה על הדיווח",
       "report.success_message": "נבדוק את הדיווח תוך 3 ימי עסקים.",
       "report.success_close": "סגור",

@@ -42,7 +42,7 @@ router = APIRouter(tags=["saved-carts"])
 
 CAP_DETAIL = api_error_detail(
     "saved_carts_cap",
-    "אפשר לשמור סלים אצל {max} בתי עסק לכל היותר. כדי להוסיף עוד, רוקנו סל אחר.",
+    "אפשר לשמור עגלות אצל {max} בתי עסק לכל היותר. כדי להוסיף עוד, רוקנו עגלה אחרת.",
     max=cart_reminder.MAX_SAVED_CARTS_PER_USER,
 )
 CLOSED_DETAIL = api_error_detail(

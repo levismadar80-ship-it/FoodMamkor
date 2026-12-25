@@ -1,0 +1,17 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+page	/	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/categories	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/map	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/producers	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/producers/[category]	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/producers/[category]/[region]	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/producers/diet/[dietSlug]	look	2	found	2026-12-24	948f267	project-files:audits/design-improvements/home-search-events.md		
+page	/producers/holiday/[holidaySlug]	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/producers/region/[region]	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/producers/season	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/recommend	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+state	מפה: אין תוצאות	look	2	unchecked					
+state	מפה: סירוב למיקום	look	2	unchecked					
+state	מפה: תצוגת רשימה	look	2	unchecked					
+state	מפה: מסלול עם 2 עד 4 עצירות	look	2	unchecked					
+state	המלצה על עסק: נשלחה	look	2	unchecked					

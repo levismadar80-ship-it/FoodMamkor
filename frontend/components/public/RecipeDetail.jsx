@@ -381,7 +381,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                           <p className="text-xs text-fg-muted">{priceLabelText(p.price_range)}</p>
                         ) : null}
                       </div>
-                      <CaretLeft size={14} className="ms-auto shrink-0 text-fg-muted" aria-hidden="true" />
+                      <CaretLeft size={14} className="ltr:rotate-180 ms-auto shrink-0 text-fg-muted" aria-hidden="true" />
                     </Link>
                     </li>
                     );

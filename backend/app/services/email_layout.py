@@ -30,6 +30,7 @@ from html import escape as html_escape
 
 from app.market import MARKET
 from app.services.email_branding import email_logo_html, email_signoff_html
+from app.services.hour_ranges import TAG, html_ranges_ltr, text_ranges_ltr
 
 # The site palette (frontend/tailwind.tokens.json), same values the
 # hand-built templates use since the 17/11 frame audit.
@@ -63,6 +64,8 @@ _OPT_OUT = re.compile(r"^(ל?הפסק|ל?הסר|ל?ביטול|לא רוצה)")
 # Copy for an address that had no words of its own in the text body.
 BARE_URL_LABEL = "לפתיחה"
 INLINE_URL_LABEL = "לקישור"
+# Longer than this, the words that lead into a link are a paragraph.
+MAX_LINK_WORDS = 70
 # The frame's footer already signs «צוות מהמקור»; a text body that ends with
 # the same sign-off would print it twice in the HTML part.
 _SIGNOFF = "צוות מהמקור"
@@ -80,9 +83,16 @@ def frame(
     `rows_html` is the body text cell; pass "" when the email brings its own
     `<tr>` rows in `button_html` (a code box, a table). `footer_html` sits above
     the «צוות מהמקור» line (an unsubscribe link). MEH-3621.
+    Hour ranges are kept in reading order here, for every email (MEH-4467).
     """
+    heading, rows_html, button_html, footer_html = (
+        keep_prices(html_ranges_ltr(part))
+        for part in (heading, rows_html, button_html, footer_html)
+    )
+    # Nothing under the text (no button): it keeps its distance from the card's edge.
+    below = 6 if button_html else 22
     body_row = (
-        f'<tr><td style="padding:18px 22px 6px;text-align:right;font-size:15px;color:{TEXT};line-height:1.8;">{rows_html}</td></tr>'
+        f'<tr><td style="padding:18px 22px {below}px;text-align:right;font-size:15px;color:{TEXT};line-height:1.8;">{rows_html}</td></tr>'
         if rows_html
         else ""
     )
@@ -124,7 +134,7 @@ def _preheader_html(text: str) -> str:
     return (
         '<div style="display:none;max-height:0;overflow:hidden;opacity:0;'
         f'mso-hide:all;font-size:1px;line-height:1px;color:{PAGE_BG};">'
-        f"{html_escape(text)}</div>\n"
+        f"{html_escape(text_ranges_ltr(text))}</div>\n"
     )
 
 
@@ -137,6 +147,9 @@ _FIELD = re.compile(
     r"^(?P<label>[^.!?:：\n]{2,%d})[:：]\s+(?P<value>\S.*)$" % FIELD_LABEL_MAX
 )
 _ITEM = re.compile(r"^\d+\s*×\s*\S")
+# One digit is enough: the replacement keeps the digits before it, and `\d+` read
+# a long run of digits again from each of them (CodeQL, 25/12).
+_QUANTITY = re.compile(r"(\d) × (?=\S)")
 _TOTAL_LABELS = ("לתשלום", "סה״כ", 'סה"כ', "סך הכול", "סך הכל")
 CARD_BG = "#faf7f2"
 
@@ -156,16 +169,23 @@ _ITEM_PRICE = re.compile(
 ITEM_IMAGE_SIZE = 48
 
 
-# MEH-4467: «08:00–09:00» in a right-to-left line draws its ends swapped.
-_TIME_RANGE = re.compile(r"\d{1,2}:\d{2}\s?[–-]\s?\d{1,2}:\d{2}")
+# A number and its currency sign. Used on text only, never inside a tag.
+_PRICE = re.compile(rf"(\d) ({re.escape(MARKET.currency_symbol)})")
 
 
-def escape_ranges(text: str) -> str:
-    """Escape the text, keeping each hour range left to right."""
-    return _TIME_RANGE.sub(
-        lambda m: f'<span dir="ltr" style="unicode-bidi:isolate;">{m.group(0)}</span>',
-        html_escape(text),
+def keep_prices(html: str) -> str:
+    """A price never breaks before its currency sign, in every email: frame()
+    runs it on every part."""
+    return "".join(
+        part if part.startswith("<") else _PRICE.sub("\\1\u00a0\\2", part)
+        for part in TAG.split(html)
     )
+
+
+def keep_quantities(text: str) -> str:
+    """«2 × חלה»: the line never breaks between the number, the × and the
+    first word of the name (Fable's check of the emails, 24/12/2026)."""
+    return _QUANTITY.sub("\\1\u00a0×\u00a0", text)
 
 
 def _item_row(line: str, image: str | None) -> str:
@@ -187,7 +207,7 @@ def _item_row(line: str, image: str | None) -> str:
         '<tr><td colspan="2" style="padding:0;"><table width="100%" cellpadding="0" '
         f'cellspacing="0" role="presentation"><tr>{pic}'
         f'<td style="padding:{pad};font-size:15px;color:{TEXT};text-align:right;vertical-align:middle;">'
-        f"{html_escape(what)}</td>"
+        f"{html_escape(keep_quantities(what))}</td>"
         f'<td style="padding:6px 14px;font-size:15px;color:{TEXT};text-align:left;'
         f'vertical-align:middle;white-space:nowrap;">{html_escape(price)}</td>'
         "</tr></table></td></tr>"
@@ -216,7 +236,7 @@ def _card_html(
                 f'text-align:right;vertical-align:top;white-space:nowrap;width:1%;">'
                 f"{html_escape(label or '')}</td>"
                 f'<td style="padding:7px 14px;{top}{weight}font-size:15px;color:{TEXT};'
-                f'text-align:right;vertical-align:top;">{escape_ranges(value)}</td></tr>'
+                f'text-align:right;vertical-align:top;">{html_escape(value)}</td></tr>'
             )
     return (
         '<table width="100%" cellpadding="0" cellspacing="0" role="presentation" '
@@ -283,18 +303,39 @@ def _split_url(token: str) -> tuple[str, str]:
     return stripped, token[len(stripped) :]
 
 
+_ADDRESS = re.compile(r"[A-Za-z0-9-]\.[A-Za-z]{2}")
+
+
+def _link_words(before: str) -> tuple[str, str]:
+    """The words that say what a link opens: the sentence that leads into it
+    («…נעצרה. אפשר להזמין שוב בעמוד של בית העסק: URL», «לא רוצים עדכונים?
+    URL»). Returns (text before them, the words); no such sentence → «לקישור»,
+    which says nothing about where it goes (WCAG 2.4.4)."""
+    lead = before.rstrip()
+    if not lead.endswith((":", "：", "?")):
+        return before, INLINE_URL_LABEL
+    start = max((m.end() for m in _SENTENCE_BREAK.finditer(lead)), default=0)
+    words = lead[start:].rstrip(":：").strip()
+    # Words that hold an address of their own could name one site and open another.
+    if not 2 <= len(words) <= MAX_LINK_WORDS or _ADDRESS.search(words):
+        return before, INLINE_URL_LABEL
+    return lead[:start], words
+
+
 def _inline(line: str) -> str:
-    """Escape a line; any URL inside a sentence becomes a short link."""
+    """Escape a line; any URL inside a sentence becomes a link on the words
+    that lead into it."""
     out, last = [], 0
     for m in _URL.finditer(line):
         url, tail = _split_url(m.group(0))
-        out.append(escape_ranges(line[last : m.start()]))
+        before, words = _link_words(line[last : m.start()])
+        out.append(html_escape(before))
         out.append(
             f'<a href="{html_escape(url)}" style="color:{BRAND};font-weight:bold;">'
-            f"{INLINE_URL_LABEL}</a>{html_escape(tail)}"
+            f"{html_escape(words)}</a>{html_escape(tail)}"
         )
         last = m.end()
-    out.append(escape_ranges(line[last:]))
+    out.append(html_escape(line[last:]))
     return "".join(out)
 
 

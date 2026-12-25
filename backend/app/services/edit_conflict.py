@@ -348,7 +348,7 @@ def merge_business_edit(
     db.refresh(producer)
     current = current_values(producer, out, data)
     if "category_ids" in data.seen:
-        current["category_ids"] = [str(c.id) for c in producer.categories]
+        current["category_ids"] = [c.id for c in producer.categories]
     if "delivery_area_cities" in data.seen:
         current["delivery_area_cities"] = [a.city for a in producer.delivery_areas]
     return merge_with_newer(

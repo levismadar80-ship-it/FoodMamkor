@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -194,6 +195,25 @@ def routes_calling_require_human() -> set[str]:
     return out
 
 
+_STATED_LIMIT = re.compile(r"\b(\d+)/(minute|hour|day)\b")
+_REAL_LIMIT = re.compile(r"\b(\d+) per 1 (minute|hour|day)\b")
+
+
+def stated_limit_problems(reasons: dict[str, str], rows: list[dict]) -> list[str]:
+    """A reason that quotes a limit quotes the one the route has (MEH-4467:
+    the menu-import row said 4 an hour, the code allows 8)."""
+    real = {
+        f"{r['method']} {r['path']}": set(_REAL_LIMIT.findall(r["limits"]))
+        for r in rows
+    }
+    return [
+        f"{route}: the reason says {n}/{unit}, the route does not"
+        for route, reason in sorted(reasons.items())
+        for n, unit in _STATED_LIMIT.findall(reason)
+        if (n, unit) not in real.get(route, set())
+    ]
+
+
 def render(rows: list[dict]) -> str:
     counts = Counter(r["access"] for r in rows)
     order = [label for _, label in LEVELS] + [PUBLIC]
@@ -273,6 +293,15 @@ def test_the_robot_answers_are_really_read() -> None:
     assert len(bot_answer_problems({"POST /a": "bots no:"}, set())) == 1
     assert len(bot_answer_problems({"POST /a": "bots checked"}, set())) == 1
     assert len(bot_answer_problems({"POST /b": good["POST /b"]}, {"POST /b"})) == 1
+
+
+def test_a_reason_quotes_the_limit_the_route_really_has(rows: list[dict]) -> None:
+    reasons = read_reasons()
+    # Control: the reasons do quote limits, and a wrong one is caught.
+    assert sum(bool(_STATED_LIMIT.search(r)) for r in reasons.values()) >= 10
+    contact = [r for r in rows if r["path"] == "/contact" and r["method"] == "POST"]
+    assert stated_limit_problems({"POST /contact": "form; 999/hour per IP"}, contact)
+    assert stated_limit_problems(reasons, rows) == []
 
 
 def test_the_levels_are_read_from_the_whole_dependency_tree(rows: list[dict]) -> None:
