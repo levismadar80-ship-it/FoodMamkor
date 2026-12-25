@@ -128,7 +128,7 @@ export default function AdminAuditLogPage() {
         <div className="bg-surface border border-border rounded-md overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-background-alt text-fg-muted text-xs">
+              <tr className="bg-background-alt text-fg-muted text-compact">
                 <th className="px-5 py-2 text-start font-medium">{t("audit_log.columns.when")}</th>
                 <th className="px-5 py-2 text-start font-medium">{t("audit_log.columns.actor")}</th>
                 <th className="px-5 py-2 text-start font-medium">{t("audit_log.columns.action")}</th>

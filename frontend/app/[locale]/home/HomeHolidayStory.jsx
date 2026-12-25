@@ -51,7 +51,7 @@ export default function HomeHolidayStory({ story = null }) {
         />
       </span>
       <span className="min-w-0">
-        <span className="block font-medium text-2xs text-accent">{t("eyebrow")}</span>
+        <span className="block font-medium text-xs text-accent">{t("eyebrow")}</span>
         <span className="block font-semibold text-body-md leading-snug">{t("title")}</span>
         <span className="mt-1 inline-flex items-center gap-1 min-h-touch font-semibold text-sm text-primary underline underline-offset-4 group-hover:text-primary-dark">
           {tStories("read_more")}

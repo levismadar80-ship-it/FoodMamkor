@@ -237,27 +237,27 @@ export default function AdminUsersPage() {
                         {u.role === "admin" ? (
                           isSuperAdmin(u) ? (
                             <>
-                              <span className="text-xs px-2 py-0.5 rounded-full bg-green-50 text-primary font-medium">
+                              <span className="text-compact px-2 py-0.5 rounded-full bg-green-50 text-primary font-medium">
                                 {t("users.roles.admin")}
                               </span>
-                              <span className="text-xs px-2 py-0.5 rounded-full bg-warning-100 text-accent font-medium">
+                              <span className="text-compact px-2 py-0.5 rounded-full bg-warning-100 text-accent font-medium">
                                 {t("users.roles.admin_protected")}
                               </span>
                             </>
                           ) : (
-                            <span className="text-xs px-2 py-0.5 rounded-full bg-green-50 text-primary font-medium">
+                            <span className="text-compact px-2 py-0.5 rounded-full bg-green-50 text-primary font-medium">
                               {t("users.roles.admin")}
                             </span>
                           )
                         ) : (
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-background-alt text-fg-muted">
+                          <span className="text-compact px-2 py-0.5 rounded-full bg-background-alt text-fg-muted">
                             {u.role === "producer" ? t("users.roles.producer") : t("users.roles.consumer")}
                           </span>
                         )}
 
                         {u.rescue_blocked && (
                           <span
-                            className="text-xs px-2 py-0.5 rounded-full bg-danger-100 text-danger-700"
+                            className="text-compact px-2 py-0.5 rounded-full bg-danger-100 text-danger-700"
                             data-testid="admin-user-rescue-blocked"
                           >
                             {t("users.rescue.blocked_badge", { count: u.rescue_active_no_shows })}
@@ -266,7 +266,7 @@ export default function AdminUsersPage() {
 
                         {u.email_undeliverable && (
                           <span
-                            className="text-xs px-2 py-0.5 rounded-full bg-warning-100 text-accent"
+                            className="text-compact px-2 py-0.5 rounded-full bg-warning-100 text-accent"
                             data-testid="admin-user-email-bounced"
                           >
                             {t("users.email_bounced_badge")}
@@ -275,7 +275,7 @@ export default function AdminUsersPage() {
 
                         {u.group_buy_blocked && (
                           <span
-                            className="text-xs px-2 py-0.5 rounded-full bg-danger-100 text-danger-700"
+                            className="text-compact px-2 py-0.5 rounded-full bg-danger-100 text-danger-700"
                             data-testid="admin-user-group-buy-blocked"
                           >
                             {t("users.group_buy.blocked_badge", { count: u.group_buy_active_no_shows })}

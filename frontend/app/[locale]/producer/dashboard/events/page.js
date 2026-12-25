@@ -104,12 +104,12 @@ export default function ManageEventsPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="font-semibold text-text truncate">{ev.title}</h2>
             {past ? (
-              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.neutral}`}>
+              <span className={`text-compact px-2 py-0.5 rounded-full ${STATUS_CLASSES.neutral}`}>
                 {t("badge_past")}
               </span>
             ) : (
               <span
-                className={`text-xs px-2 py-0.5 rounded-full ${ev.is_active ? STATUS_CLASSES.success : STATUS_CLASSES.warning}`}
+                className={`text-compact px-2 py-0.5 rounded-full ${ev.is_active ? STATUS_CLASSES.success : STATUS_CLASSES.warning}`}
               >
                 {ev.is_active ? t("badge_active") : t("badge_inactive")}
               </span>

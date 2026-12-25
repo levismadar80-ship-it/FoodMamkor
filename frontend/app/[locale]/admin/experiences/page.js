@@ -155,7 +155,7 @@ export default function AdminExperiencesPage() {
           {(shown) => (
             <div className="bg-surface border border-border rounded-lg overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-green-50 text-fg-muted text-xs">
+                <thead className="bg-green-50 text-fg-muted text-compact">
                   <tr>
                     <th className="text-start p-3 font-medium">{t("experiences.columns.title")}</th>
                     <th className="text-start p-3 font-medium">{t("experiences.columns.host")}</th>
@@ -247,7 +247,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
             {ex.title}
           </Pressable>
           {ex.is_active === false && (
-            <span className={`ms-2 text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
+            <span className={`ms-2 text-compact px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
               {tHost("badge_inactive")}
             </span>
           )}
@@ -259,7 +259,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
         </td>
         <td className="p-3 text-fg-muted" data-label={t("experiences.columns.city")}>{ex.city || "—"}</td>
         <td className="p-3" data-label={t("experiences.columns.claude")}>
-          <span className={`text-xs px-2 py-1 rounded-full ${modBadge}`}>
+          <span className={`text-compact px-2 py-1 rounded-full ${modBadge}`}>
             {moderationLabel(ex.moderation_status, t)}
           </span>
         </td>

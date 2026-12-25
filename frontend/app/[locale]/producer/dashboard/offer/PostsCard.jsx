@@ -184,7 +184,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
               data-testid="posts-body"
             />
             <p
-              className={`text-2xs mt-1 ${tooLong ? "text-error" : "text-fg-muted"}`}
+              className={`text-xs mt-1 ${tooLong ? "text-error" : "text-fg-muted"}`}
               aria-live="polite"
               data-testid="posts-counter"
             >
@@ -312,7 +312,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="text-sm whitespace-pre-line break-words">{post.body}</p>
-                  <p className="text-2xs text-fg-muted mt-1">
+                  <p className="text-xs text-fg-muted mt-1">
                     {t("shown_until", { date: formatDate(parseNaiveUtc(post.expires_at), locale, "dayMonth") })}
                   </p>
                 </div>

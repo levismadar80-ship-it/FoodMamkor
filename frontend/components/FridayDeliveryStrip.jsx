@@ -55,7 +55,7 @@ function ProducerMiniCard({ producer }) {
       <div className="px-2 py-1.5">
         <p className="text-xs font-semibold text-text truncate">{producer.name}</p>
         {/* MEH-3001: always one line, so every card matches the skeleton's height */}
-        <p className="text-2xs text-fg-muted truncate">{cityLabel(producer.city) || "\u00a0"}</p>
+        <p className="text-xs text-fg-muted truncate">{cityLabel(producer.city) || "\u00a0"}</p>
       </div>
     </Link>
   );
@@ -80,8 +80,8 @@ export function FridayStripSkeleton() {
             <div key={i} className="skeleton-reveal flex-shrink-0 w-36 rounded-md overflow-hidden border border-border bg-surface">
               <SkeletonBlock as="div" tone="brand" className="h-24" />
               <div className="px-2 py-1.5 space-y-1">
-                <SkeletonBlock as="div" className="h-4 w-24 rounded" />
-                <SkeletonBlock as="div" className="h-3 w-16 rounded" />
+                <SkeletonBlock as="div" className="h-5 md:h-4 w-24 rounded" />
+                <SkeletonBlock as="div" className="h-4 md:h-3 w-16 rounded" />
               </div>
             </div>
           ))}

@@ -376,7 +376,7 @@ export default function ContactCard({ producer, isVacation }) {
         // the accessible name is the name alone, not "name + icon".
         aria-label={t(`producer.detail.contact_card.aria.${labelKey}`)}
         onClick={(e) => onChannelClick(e, channel)}
-        className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary"
+        className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs max-[359px]:text-2xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary"
       >
         <span className="flex aspect-square w-11 max-w-full items-center justify-center rounded-full bg-background text-primary-dark transition group-hover:bg-green-50 group-hover:text-primary">
           <Icon size={18} aria-hidden="true" />
@@ -460,7 +460,7 @@ export default function ContactCard({ producer, isVacation }) {
                 aria-controls={extraChannelsId}
                 aria-label={t(showAllChannels ? "producer.detail.contact_card.less_aria" : "producer.detail.contact_card.more_aria")}
                 data-testid="contact-channels-more"
-                className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary"
+                className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs max-[359px]:text-2xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <span className="flex aspect-square w-11 max-w-full items-center justify-center rounded-full bg-background text-primary-dark transition group-hover:bg-green-50 group-hover:text-primary">
                   {showAllChannels ? <CaretUp size={18} aria-hidden="true" /> : <DotsThree size={18} weight="bold" aria-hidden="true" />}

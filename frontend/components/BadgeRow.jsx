@@ -168,7 +168,7 @@ export const COLOR_CLASSES = {
 // the badge as it looks — /about trust cards, /about/badges (MEH-2827) — use
 // VerifiedChip, the same face with no button and no popover.
 const VERIFIED_CHIP_CLASS =
-  "inline-flex items-center gap-1 rounded-full border border-accent/40 bg-surface-card text-accent text-xs px-2.5 py-0.5 font-medium";
+  "inline-flex items-center gap-1 rounded-full border border-accent/40 bg-surface-card text-accent text-compact px-2.5 py-0.5 font-medium";
 
 export function VerifiedChip({ label, className = "" }) {
   return (
@@ -461,7 +461,7 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
             data-badge={badge.key}
             className={`${badgeHitArea(surface)}group inline-flex items-center justify-center min-h-[24px] min-w-[24px] max-w-full focus:outline-none`}
           >
-            <span className={`inline-flex items-center max-w-full ${compact ? "min-w-0 gap-0.5 px-2" : "gap-1 px-2.5"} text-xs py-0.5 rounded-xl font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary transition ${colorClass}`}>
+            <span className={`inline-flex items-center max-w-full ${compact ? "min-w-0 gap-0.5 px-2 text-compact" : "gap-1 px-2.5 text-xs"} py-0.5 rounded-xl font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary transition ${colorClass}`}>
               {/* MEH-2584: same glyph as the filter chip (lib/chip-icons.js),
                   aria-hidden — the label stays the accessible name. */}
               {icon && <span aria-hidden="true" className="inline-flex shrink-0">{icon}</span>}

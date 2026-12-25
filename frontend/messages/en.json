@@ -940,6 +940,7 @@
     },
     "location": {
       "choose_locality": "Choose a town",
+      "choose_locality_short": "Town",
       "fulfillment_prompt": "Delivery or pickup?",
       "fulfillment_delivery_only": "Delivery only",
       "fulfillment_pickup_only": "Pickup only",

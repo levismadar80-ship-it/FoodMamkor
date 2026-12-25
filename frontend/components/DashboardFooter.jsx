@@ -37,7 +37,7 @@ export default function DashboardFooter({ year }) {
   return (
     <footer data-testid="dashboard-footer" data-after-page="" className="bg-primary-dark">
       <div className="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <p className="inline-flex items-center gap-2 text-green-100" style={{ fontSize: "11px" }}>
+        <p className="inline-flex items-center gap-2 text-xs text-green-100">
           <Image
             src="/logo-on-warm-dark.svg"
             alt=""

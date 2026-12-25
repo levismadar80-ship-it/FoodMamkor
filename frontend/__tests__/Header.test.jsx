@@ -233,7 +233,9 @@ describe("Header", () => {
     }
     const { rerender } = render(<Header />);
     // The page has not hydrated: both texts wait for globals.css, and a tap asks for the dialog.
-    expect(within(screen.getByTestId("header-discovery-location")).getByText("home.location.choose_locality")).toHaveAttribute("data-saved-city-off");
+    expect(within(screen.getByTestId("header-discovery-location")).getByText("home.location.choose_locality").closest("[data-saved-city-off]")).not.toBeNull();
+    // MEH-4467: under 360px the short word stands in for the full one.
+    expect(screen.getByText("home.location.choose_locality_short")).toHaveClass("min-[360px]:hidden");
     rerender(<><Header /><PageToolbar /></>);
     expect(screen.getByTestId("header-discovery-location")).toHaveTextContent(/^חיפה\?$/);
     fireEvent.click(screen.getByTestId("header-discovery-location"));

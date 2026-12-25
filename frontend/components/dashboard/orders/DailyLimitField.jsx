@@ -90,7 +90,7 @@ export default function DailyLimitField({ id, label, value, unit, busy, onSave }
             }}
             data-testid={`daily-limit-${id}`}
           />
-          <span className="text-xs text-fg-muted w-10">{unit}</span>
+          <span className="text-xs text-fg-muted min-w-10 max-w-24">{unit}</span>
         </span>
       </div>
       {invalid && (

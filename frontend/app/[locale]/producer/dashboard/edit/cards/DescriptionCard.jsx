@@ -117,7 +117,7 @@ function AssistForm({ t, assist }) {
         {loading ? t("generating") : t("generate_cta")}
       </Button>
       {!canGenerate && (
-        <p className="text-2xs text-fg-muted text-center">{t("generate_hint_disabled")}</p>
+        <p className="text-xs text-fg-muted text-center">{t("generate_hint_disabled")}</p>
       )}
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">
@@ -138,7 +138,7 @@ function AssistField({ label, value, onChange, placeholder, optional, max }) {
       <div className="flex items-center gap-2">
         <label htmlFor={fieldId} className="text-xs font-medium">{label}</label>
         {optional && (
-          <span className="text-2xs text-fg-muted border border-border rounded-full px-2 py-px">
+          <span className="text-compact text-fg-muted border border-border rounded-full px-2 py-px">
             {optional}
           </span>
         )}
@@ -292,7 +292,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
       <div className="space-y-1.5">
         <div className="flex items-baseline gap-2">
           <label id={`${descId}-label`} htmlFor={descId} className="text-sm font-medium">{t("desc_label")}</label>
-          <span className="text-2xs text-fg-muted">{t("desc_where")}</span>
+          <span className="text-xs text-fg-muted">{t("desc_where")}</span>
         </div>
         <Textarea
           tone="tinted"
@@ -348,7 +348,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
       <div className="space-y-1.5">
         <div className="flex items-baseline gap-2">
           <label id={`${taglineId}-label`} htmlFor={taglineId} className="text-sm font-medium">{t("tagline_label")}</label>
-          <span className="text-2xs text-fg-muted">{t("tagline_where")}</span>
+          <span className="text-xs text-fg-muted">{t("tagline_where")}</span>
         </div>
         <Input inline size="sm"
           id={taglineId}

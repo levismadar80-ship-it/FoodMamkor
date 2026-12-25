@@ -8,7 +8,7 @@
  *             tone="error"   (default) role="alert", the one red: text-error
  *             tone="success" role="status", text-primary
  *             tone="info"    role="status", text-fg-muted
- *             size="sm" (default) 14px · "xs" 12px · "inherit" no size class
+ *             size="sm" (default) 14px · "xs" 14px on a phone, 12px from 768px · "inherit" no size class
  *             variant="text" (default) coloured text only
  *             variant="box"  + a tinted panel (danger-50 fill, danger-200 line
  *                            for an error) — padding / radius stay the caller's

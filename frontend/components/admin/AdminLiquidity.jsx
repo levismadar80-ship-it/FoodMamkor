@@ -63,7 +63,7 @@ function LiquidityTable({ rows }) {
     <div className="overflow-x-auto">
       <table className="table-stack--compact w-full text-sm max-md:[&_tbody_tr]:px-0">
         <thead>
-          <tr className="text-fg-muted text-xs">
+          <tr className="text-fg-muted text-compact">
             {cols.map((col) => <th key={col} className="px-3 py-2 text-start font-medium">{t(col)}</th>)}
           </tr>
         </thead>

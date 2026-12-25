@@ -237,7 +237,7 @@ function EmailTable({ rows, onResend }) {
     <div className="bg-surface border border-border rounded-md overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="bg-background-alt text-fg-muted text-xs">
+          <tr className="bg-background-alt text-fg-muted text-compact">
             {["kind", "recipient", "when", "status", "actions"].map((column) => (
               <th key={column} className="px-5 py-2 text-start font-medium">
                 {t(`emails.columns.${column}`)}

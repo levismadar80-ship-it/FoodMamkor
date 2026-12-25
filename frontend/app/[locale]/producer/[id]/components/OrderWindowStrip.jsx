@@ -325,7 +325,7 @@ export function OrderWindowScheduleBlock({
                         {isToday && (
                           <span
                             data-testid={tid("today-chip")}
-                            className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-1.5 py-0.5 text-2xs text-primary-dark"
+                            className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-1.5 py-0.5 text-compact text-primary-dark"
                           >
                             {t("today")}
                           </span>
@@ -506,7 +506,7 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
                     {isToday && (
                       <span
                         data-testid="hours-table-today-chip"
-                        className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-1.5 py-0.5 text-2xs font-normal text-primary-dark"
+                        className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-1.5 py-0.5 text-compact font-normal text-primary-dark"
                       >
                         {tWindow("today")}
                       </span>

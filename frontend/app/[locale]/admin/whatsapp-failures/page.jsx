@@ -73,7 +73,7 @@ export default function AdminWhatsappFailuresPage() {
             <div className="bg-surface border border-border rounded-md overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-background text-fg-muted text-xs">
+                  <tr className="bg-background text-fg-muted text-compact">
                     <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.phone")}</th>
                     <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.kind")}</th>
                     <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.status")}</th>
@@ -90,7 +90,7 @@ export default function AdminWhatsappFailuresPage() {
                       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.kind")}>{row.kind}</td>
                       <td className="px-5 py-3" data-label={t("whatsapp_failures.columns.status")}>
                         <span
-                          className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                          className={`text-compact font-medium px-2 py-0.5 rounded-full ${
                             STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
                           }`}
                         >

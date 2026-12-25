@@ -52,7 +52,7 @@ export default function OrderCutoffPicker({ day, time, hint, testid, onChange })
           testId={`${testid}-time`}
         />
       </div>
-      <span className="mt-1 block text-2xs text-fg-muted">{half ? t("pickup_cutoff_half") : hint}</span>
+      <span className="mt-1 block text-xs text-fg-muted">{half ? t("pickup_cutoff_half") : hint}</span>
     </fieldset>
   );
 }

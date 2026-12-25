@@ -210,7 +210,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
       <div className="space-y-1.5">
         <div className="flex items-baseline gap-2">
           <label htmlFor={bioId} className="text-sm font-medium">{t("bio_label")}</label>
-          <span className="text-2xs text-fg-muted">{t("bio_where")}</span>
+          <span className="text-xs text-fg-muted">{t("bio_where")}</span>
         </div>
         <Textarea
           tone="tinted"

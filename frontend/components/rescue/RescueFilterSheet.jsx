@@ -129,7 +129,7 @@ export default function RescueFilterSheet({
         {tSheet("title")}
         {active.size > 0 && (
           <span
-            className="ms-1 rounded-full bg-primary text-white text-xs font-bold min-w-5 h-5 px-1.5 inline-grid place-items-center"
+            className="ms-1 rounded-full bg-primary text-white text-compact font-bold min-w-5 h-5 px-1.5 inline-grid place-items-center"
             data-testid="rescue-filters-count"
           >
             {active.size}

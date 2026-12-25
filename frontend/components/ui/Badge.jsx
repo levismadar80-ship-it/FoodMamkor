@@ -41,8 +41,8 @@ const VARIANT_CLASSES = {
 };
 
 const SIZE_CLASSES = {
-  md: "text-xs px-2.5 py-0.5", // BadgeRow.jsx:80 shipped size.
-  sm: "text-2xs px-1.5 py-0.5",
+  md: "text-compact px-2.5 py-0.5", // BadgeRow.jsx:80 shipped size.
+  sm: "text-compact px-1.5 py-0.5",
 };
 
 /** @param {{ variant?: string, size?: string, tooltip?: import("react").ReactNode, className?: string, children?: import("react").ReactNode }} props */

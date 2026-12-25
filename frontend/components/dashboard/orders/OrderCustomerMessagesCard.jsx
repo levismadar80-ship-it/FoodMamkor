@@ -37,7 +37,7 @@ function ChannelChip({ channel }) {
   const wa = channel === "whatsapp";
   const Icon = wa ? WhatsappLogo : EnvelopeSimple;
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-background px-2 py-0.5 text-xs font-medium text-text" data-testid="customer-messages-chip">
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-background px-2 py-0.5 text-compact font-medium text-text" data-testid="customer-messages-chip">
       <Icon size={12} weight="fill" className={wa ? "text-whatsapp" : "text-primary"} aria-hidden="true" />
       {t(wa ? "whatsapp" : "email")}
     </span>

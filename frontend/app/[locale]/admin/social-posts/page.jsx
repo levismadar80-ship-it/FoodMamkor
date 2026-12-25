@@ -252,7 +252,7 @@ export default function AdminSocialPostsPage() {
               <div className="bg-surface border border-border rounded-md overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="bg-background text-fg-muted text-xs">
+                    <tr className="bg-background text-fg-muted text-compact">
                       <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.photo")}</th>
                       <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.business")}</th>
                       <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.when")}</th>
@@ -294,7 +294,7 @@ export default function AdminSocialPostsPage() {
                         </td>
                         <td className="px-5 py-3 space-y-2" data-label={t("social_posts.columns.status")}>
                           <span
-                            className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                            className={`text-compact font-medium px-2 py-0.5 rounded-full ${
                               STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
                             }`}
                           >

@@ -285,7 +285,7 @@ export default function AdminOutreachPage() {
                       {lead.name}
                       {lead.source === "community" && (
                         <span
-                          className="ms-2 align-middle inline-block text-2xs px-2 py-0.5 rounded-full bg-green-50 text-primary border border-border"
+                          className="ms-2 align-middle inline-block text-compact px-2 py-0.5 rounded-full bg-green-50 text-primary border border-border"
                           data-testid={`community-badge-${lead.id}`}
                         >
                           {t("outreach.badge_community")}
@@ -531,7 +531,7 @@ function StatusChip({ id, label, count, active, onClick }) {
       }`}
     >
       {label}
-      <span className={`numeric text-xs font-bold ${active ? "text-white/85" : "text-fg-muted"}`}>
+      <span className={`numeric text-xs font-bold ${active ? "text-white" : "text-fg-muted"}`}>
         {/* Unknown yet is not zero: a digit-wide space holds the place (MEH-3068). */}
         {count ?? "\u2007"}
       </span>
