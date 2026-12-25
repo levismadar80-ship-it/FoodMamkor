@@ -174,6 +174,16 @@ export function registerApiErrorResolver(resolver) {
   registeredResolver = typeof resolver === "function" ? resolver : undefined;
 }
 
+/**
+ * What the server says about a refusal that a second tap cannot change (404,
+ * 409: it is back, it is full, a cap), or null for a failure worth a retry.
+ * @param {any} err @returns {string | null}
+ */
+export function refusalText(err) {
+  const status = err?.response?.status;
+  return status === 404 || status === 409 ? detailToMessage(err.response.data?.detail) : null;
+}
+
 export function detailToMessage(detail, resolveCode = registeredResolver) {
   if (typeof detail === "string") {
     return detail || null;

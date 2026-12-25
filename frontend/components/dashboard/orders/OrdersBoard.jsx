@@ -269,7 +269,7 @@ function BoardLists({ counted, picks, only, current, pick, shown, shownTools, ki
           <ListTabs lists={counted} current={current} onPick={pick} />
           <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId(current)} className="space-y-3">
             <KindFilter kinds={kinds} value={shownKind} onChange={setKind} />
-            <OrdersBulkSelect key={current} list={current} orders={shown} onChanged={onChanged}>
+            <OrdersBulkSelect key={current} list={current} orders={shown} others={shownTools.length} onChanged={onChanged}>
               {shown.length + shownTools.length === 0 ? (
                 <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-empty-list">{t("empty_list")}</p>
               ) : (

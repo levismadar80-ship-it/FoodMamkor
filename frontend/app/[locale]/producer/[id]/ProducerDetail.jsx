@@ -30,6 +30,7 @@ import ProducerHeader from "./components/ProducerHeader";
 import ProducerSections from "./components/ProducerSections";
 import StickyContactBar from "./components/StickyContactBar";
 import OrderBar from "@/components/public/OrderBar";
+import PendingAlerts from "@/components/public/PendingAlerts";
 import { useOrderCart } from "@/lib/use-order-cart";
 import { useProducerData } from "./hooks/useProducerData";
 import { useProducerActivities } from "./hooks/useProducerActivities";
@@ -417,6 +418,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           isBarVisible={isBarVisible}
         />
       )}
+      <PendingAlerts producerId={producer.id} userId={user?.id} />
       {orderSheetOpen && orderCart.menu && cartCount > 0 && (
         <OrderSheet
           producer={producer}
