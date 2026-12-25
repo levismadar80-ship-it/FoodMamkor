@@ -1376,7 +1376,7 @@
         "location_by_arrangement": "Pickup or visit by arrangement. Get in touch before you come.",
         "similar": {
           "heading": "Similar businesses",
-          "in_area": "{category} · in your area"
+          "category_and_city": "{category}, and more businesses in {city}"
         },
         "nearby": {
           "heading": "More businesses in the area"
@@ -5027,7 +5027,7 @@
     },
     "producer_not_found": {
       "heading": "This business wasn't found",
-      "message": "The link may be old, or the business is no longer active. Find other businesses near you.",
+      "message": "The link may be old, or the business is no longer active. You can find other businesses on the map.",
       "discover": "Find businesses on the map",
       "home": "Back to home"
     },
@@ -6529,6 +6529,10 @@
       "visibility": {
         "q": "How do I avoid disappearing among all the businesses on the site? Is there paid promotion?",
         "a": "Right now there is no paid promotion, and no business buys a place above you. The order of the list changes every day, so every business is sometimes near the top. What sets you apart on Mehamakor is your story, and there are guides, examples and a tool that helps you write it. Your shop is open to Google search, so you have an online presence even without another site."
+      },
+      "similar": {
+        "q": "Why do other businesses appear in my shop?",
+        "a": "So that someone who reached the end of your shop without finding what they were looking for keeps exploring instead of leaving the site. It helps every business: you can appear in other shops too. The businesses shown are from the same category or the same town, and no business pays to appear there."
       },
       "new_site": {
         "q": "Will it really bring me customers?",
@@ -11941,7 +11945,7 @@
         "tile_line": "By city, diet and on the home page"
       },
       "similar_businesses": {
-        "label": "Appearing on the pages of similar businesses nearby"
+        "label": "Appearing on the pages of similar businesses"
       },
       "share_cards": {
         "label": "A story card and a reviews card to download",
