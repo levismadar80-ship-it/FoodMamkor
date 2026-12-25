@@ -437,7 +437,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   const statusLines = (
     <>
       {showRemaining && <p className="text-sm font-bold text-text">{t("remaining_to_open", { n: remaining })}</p>}
-      {showGoalReached && <p className="text-sm font-bold text-primary" data-testid="group-buy-goal-reached">{t("goal_reached")}</p>}
+      {showGoalReached && <p className="text-sm font-bold text-primary-dark" data-testid="group-buy-goal-reached">{t("goal_reached")}</p>}
       <p className="text-xs text-fg-muted">{progressLabel}</p>
       {showSpots && <p className="text-xs font-semibold text-text" data-testid="group-buy-spots-left">{t("spots_left", { n: spotsLeft })}</p>}
     </>
@@ -451,7 +451,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
         <div className="rounded-lg border-2 border-primary bg-background px-3 py-2.5" data-testid="group-buy-price-group">
           <p className="text-xs font-semibold text-primary">{tForm("price_group_label")}</p>
           <p className="mt-0.5 flex flex-wrap items-baseline gap-1">
-            <span className="font-headline-md text-4xl font-bold text-primary leading-none">
+            <span className="font-headline-md text-4xl font-bold text-text leading-none">
               {formatPrice(Number(gb.price_per_unit_group).toFixed(0))}
             </span>
             {gb.unit && <span className="whitespace-nowrap text-xs text-fg-muted">{t("unit_suffix", { unit: gb.unit })}</span>}

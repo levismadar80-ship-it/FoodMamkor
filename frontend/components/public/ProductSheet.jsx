@@ -676,12 +676,12 @@ export default function ProductSheet({
             <ProductFacts key={product.id} product={product} />
 
             {numericPrice && (
-              <p className="font-medium text-accent" data-testid="product-sheet-price">
+              <p className="font-medium text-text" data-testid="product-sheet-price">
                 <ProductPrice product={product} />
               </p>
             )}
             {freeTextPrice && (
-              <p className="font-medium text-accent" data-testid="product-sheet-price">
+              <p className="font-medium text-text" data-testid="product-sheet-price">
                 {freeTextPrice}
               </p>
             )}

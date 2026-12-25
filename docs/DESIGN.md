@@ -14,14 +14,14 @@ colors:
   background-alt: "#EDE4D2"
   surface: "#FFFFFF"
   text: "#1C1A17"
-  muted: "#6B6860"
-  fg-muted: "#5c584f"
-  accent: "#896714"
-  gold-deep: "#7A5A10"
+  muted: "#545048"
+  fg-muted: "#4B4840"
+  accent: "#785A12"
+  gold-deep: "#654B0D"
   honey: "#C8821E"
   gold-on-dark: "#E7C88A"
   border: "#E5DFD3"
-  control: "#867F70"
+  control: "#7C7567"
   green-50: "#EAF3DE"
   green-100: "#C8DCB3"
   green-300: "#6FA284"
@@ -41,9 +41,9 @@ colors:
   danger-300: "#FCA5A5"
   danger-400: "#F87171"
   danger-500: "#EF4444"
-  danger-600: "#DC2626"
-  danger-700: "#B91C1C"
-  danger-800: "#991B1B"
+  danger-600: "#BB2020"
+  danger-700: "#A31B1B"
+  danger-800: "#8C1919"
   danger-900: "#7F1D1D"
   warning-50: "#FFFBEB"
   warning-100: "#FEF3C7"
@@ -52,32 +52,33 @@ colors:
   warning-400: "#FBBF24"
   warning-500: "#F59E0B"
   warning-600: "#D97706"
-  warning-700: "#B45309"
-  warning-800: "#92400E"
-  warning-900: "#78350F"
+  warning-700: "#9A4608"
+  warning-800: "#82390C"
+  warning-900: "#6B300D"
 # Dark mode (MEH-4348, card MEH-4349). Not part of the DESIGN.md schema, so `design.md export`
 # ignores both maps and tailwind.tokens.json is unchanged; frontend reads them
 # itself. colorsDark = the token's dark value as a FILL (bg-*, from-*, to-*, via-*),
 # and as text/border too unless colorsDarkInk names a different value. A token
 # absent from colorsDark keeps its light value in dark mode.
 colorsDark:
-  primary: "#367A61"
+  primary: "#337259"
   background: "#1A1815"
   background-alt: "#221F1B"
   surface: "#26231F"
   text: "#3A352E"
-  muted: "#A39C90"
-  fg-muted: "#B3AC9F"
+  muted: "#BCB6AA"
+  fg-muted: "#C4BEB2"
+  gold-on-dark: "#8A713F"
   border: "#3D3831"
-  control: "#857D70"
+  control: "#8F8779"
   green-50: "#1F2E26"
   green-100: "#21322A"
-  green-500: "#367A61"
+  green-500: "#337259"
   green-700: "#2E6853"
   surface-card: "#26231F"
   surface-floating: "#2E2A25"
-  action-primary: "#367A61"
-  action-primary-hover: "#2E6853"
+  action-primary: "#337259"
+  action-primary-hover: "#285C49"
   state-selected: "#2E6853"
   danger-50: "#2B1616"
   danger-100: "#3B1C1C"
@@ -95,22 +96,23 @@ colorsDarkInk:
   # band, a photo scrim or a map pin: they stay light too. A border or ring in
   # `background` is a cut-out on the page and follows the fill instead
   # (frontend/theme-colors.js).
-  background: "#F5F0E8"
+  background: "#FFFFFF"
   surface: "#FFFFFF"
-  primary: "#6FA284"
+  primary: "#7FAE93"
   primary-dark: "#8CC4A5"
   text: "#ECE6DA"
   accent: "#D4AD5A"
   gold-deep: "#E7C88A"
+  gold-on-dark: "#E7C88A"
   honey: "#E0A44A"
-  green-500: "#6FA284"
+  green-500: "#7FAE93"
   green-700: "#8CC4A5"
-  action-primary: "#6FA284"
+  action-primary: "#7FAE93"
   action-primary-hover: "#8CC4A5"
   state-selected: "#8CC4A5"
   error: "#FCA5A5"
   danger-500: "#F87171"
-  danger-600: "#F87171"
+  danger-600: "#FA8B8B"
   danger-700: "#FCA5A5"
   danger-800: "#FECACA"
   danger-900: "#FEE2E2"
@@ -208,7 +210,7 @@ components:
   input-divider:
     backgroundColor: "{colors.border}"
   price-tag:
-    textColor: "{colors.accent}"
+    textColor: "{colors.text}"
     typography: "{typography.label-md}"
 ---
 
@@ -250,7 +252,7 @@ instead, and *Do's and Don'ts* for why.
 **Category colours (map pins, category chips, the /map legend) are six, one per
 group** (MEH-3076, Sapir 21/11 «צבע לקבוצה»): meat & fish `#c04040` · fruit &
 vegetables primary `#2e6853` · dairy & eggs `#4a90d9` (glyph tint `#3b72ad`) ·
-bread `#896714` (accent) · pantry `#c8821e` (honey, glyph tint `#A8681A`) ·
+bread `#785A12` (accent) · pantry `#c8821e` (honey, glyph tint `#A8681A`) ·
 care & home `#9b59b6`. The glyph, not the colour, tells two categories of one
 group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
 
@@ -274,15 +276,16 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
   on top of the cream page — cards, modals, inputs. Never the page itself.
 - **Text (`#1C1A17`):** Warm near-black for body copy and headings. Not
   `#000000` — a warm ink, consistent with the cream warmth.
-- **Muted (`#6B6860`):** Warm gray for secondary text, captions, helper copy
-  and placeholders. Passes WCAG AA (≥ 4.5:1) on the cream background.
-- **Fg-muted (`#5c584f`):** The single de-emphasis foreground (the `--fg-muted`
+- **Muted (`#545048`):** Warm gray for secondary text, captions, helper copy
+  and placeholders. 7.1:1 on cream, 6.3:1 on `background-alt`.
+- **Fg-muted (`#4B4840`):** The single de-emphasis foreground (the `--fg-muted`
   of ADR-019). Used for state de-emphasis (disabled, loading, vacation) instead
   of introducing new state colors. Slightly deeper than `muted` for stronger
   recede without a color shift.
-- **Accent (`#896714`):** Warm gold (darkened from `#8B6914` for WCAG AA
-  small-text on cream — MEH-917). Used **sparingly** — prices, "premium"
-  highlights, pull-quotes. A second voice, never a second brand color.
+- **Accent (`#785A12`):** Warm gold (darkened from `#8B6914` for WCAG AA
+  small-text on cream — MEH-917, and again on 24/12/2026 for our own target,
+  «Contrast targets»: 5.7:1 on cream; on `background-alt` use `gold-deep`). Used **sparingly** — small labels, borders,
+  "premium" highlights, pull-quotes. Never a price (Sapir 24/12/2026). A second voice, never a second brand color.
 - **Gold-on-dark (`#E7C88A`):** The gold voice for **dark green surfaces only**
   (`green-900` sheets/footers), where `accent` fails contrast (≈1.6:1 on
   `green-900`'s family). Same role as `accent`, lighter expression — numerals,
@@ -292,11 +295,12 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
   closing bands, MEH-2439). Never use it on cream/white — there it's the drift, `accent` is the
   token.
 - **Border (`#E5DFD3`):** Warm hairline for card borders and dividers on cream.
-  Decoration only: at 1.2–1.3:1 it does not show where a field is.
-- **Control (`#867F70`):** the edge of anything a person types into or picks from
-  (`border-control`: Input, Select, Textarea, city and address search). 3:1 or
-  more on every ground, light and dark (WCAG 1.4.11, MEH-4467).
-  Low-contrast by design; structure should be felt, not drawn.
+  Low-contrast by design; structure should be felt, not drawn. Decoration only:
+  at 1.2–1.3:1 it does not show where a field is.
+  A line with no colour class (`border-t`, `divide-y`) takes it too, day and night.
+- **Control (`#7C7567`):** the edge of anything a person types into or picks from
+  (`border-control`: Input, Select, Textarea, city and address search). 3.5:1 or
+  more on every ground, light and dark (WCAG 1.4.11 asks 3, MEH-4467).
 - **Green scale (`green-50` … `green-900`):** A 6-stop tint scale of the one
   brand green for systematic reference — `green-50 #EAF3DE` (badge / light
   surfaces; the legacy `light`), `green-100 #C8DCB3`, `green-300 #6FA284`
@@ -306,6 +310,29 @@ group apart. Owner: `lib/category-registry.js` `CATEGORY_GROUP_STYLES`.
   **not** a second brand color — the hover rule above still holds: brand greens
   go **deeper** on interaction (`primary` → `primary-dark` / `green-700`), never
   lighter.
+
+### Contrast targets (Sapir 24/12/2026)
+
+WCAG AA asks 4.5:1 for text and 3:1 for a field edge. A colour that only just
+passes falls under the floor on a tinted ground, on a cheap screen or in the
+sun, so ours clears it by a full step, by day and at night:
+
+| What | Target | Tokens |
+|---|---|---|
+| Sentences, hints, dates, prices | 7:1 | `text`, `fg-muted`, `muted` |
+| Links, coloured labels, button labels | 5.5:1 | `primary`, `primary-dark`, `accent`, `gold-deep`, `error`, `danger-600…900`, `warning-700…900` |
+| Field edges, icons | 3.5:1 | `control` |
+
+On `background-alt` and on a tint of itself a colour loses about a tenth, so it
+takes its darker partner there: `primary` → `primary-dark`, `accent` →
+`gold-deep`, `error` / `danger-600` → `danger-700`, `warning-700` →
+`warning-800`. `muted` has no partner and measures 6.35 there. Lighter shades (`warning-500`, `danger-500`) are for dots and
+bars, never for words. Placeholder drawings behind a missing photo carry no
+information and are outside the table. A gold mark with no words (a rule, a dot, a
+bar) is `bg-current text-accent`, so at night it takes the light gold; `bg-accent`
+stays the day gold and is for a fill under white text. A category glyph takes a
+night value of its own hue (`.cat-ink` + `catInk()`, `lib/category-ink.js`). Guard: `__tests__/ContrastMargin.test.js`,
+which also fails when a token with no target is used as `text-…`.
 
 ### Raw palette shades are not tokens
 
@@ -379,22 +406,25 @@ light mode fill and ink are the same value, as today.
   cream's warmth; cards lift one step (`#26231F`), floating layers two
   (`#2E2A25`). Lighter means closer, the way a lit object reads at night.
 - **Text is cream, not white.** `text` ink `#ECE6DA` (14.3:1 on the page);
-  `fg-muted` `#B3AC9F` (7.9:1) and `muted` `#A39C90` (6.5:1) keep their order.
+  `fg-muted` `#C4BEB2` (9.6:1) and `muted` `#BCB6AA` (8.8:1) keep their order.
 - **The primary button stays the brand green** (Sapir's choice 06/12), one step
-  lighter: `#367A61` with white text, 5.1:1 for the label and 3.5:1 against the
+  lighter: `#337259` with white text, 5.7:1 for the label and 3.1:1 against the
   page (WCAG 1.4.11 asks 3:1 for a control's boundary; `#2E6853` is 2.7:1).
-  Hover and press go **deeper**: `action-primary-hover` to `#2E6853`, and a
+  The boundary is the one value that stays near its minimum: a lighter green
+  would take the label under 5.5. Cream labels (`text-background`) turn white
+  at night for the same reason.
+  Hover and press go **deeper**: `action-primary-hover` to `#285C49`, and a
   button whose hover is `primary-dark` to `#2E4A2E`, so for fills the rule above
   (greens go deeper on interaction, never lighter) holds in both modes. Ink is
   the one exception, by necessity: on a dark ground more contrast means
-  lighter, so a green link's hover ink goes from `#6FA284` to `#8CC4A5`.
-- **Green as text is `#6FA284`** (the existing `green-300`): 6.1:1 on the page,
-  5.3:1 on a card, 4.6:1 on a `green-100` chip (`#21322A`, darkened so a
-  green label on it stays above 4.5:1). Its hover ink is `#8CC4A5`.
+  lighter, so a green link's hover ink goes from `#7FAE93` to `#8CC4A5`.
+- **Green as text is `#7FAE93`**: 7.1:1 on the page, 6.2:1 on a card, 5.7:1 on
+  a floating layer and on a `green-50` chip. Its hover ink is `#8CC4A5`.
 - **Gold stays gold.** `accent` and `gold-deep` fills keep their light value
-  (white on them 4.9:1 / 6.4:1); their ink moves to `#D4AD5A` / `#E7C88A`
+  (white on them 6.4:1 / 8.2:1); their ink moves to `#D4AD5A` / `#E7C88A`
   (8.4:1 / 11:1). `#E7C88A` is the same value as `gold-on-dark`: in dark mode
-  the whole page is a dark surface, so the on-dark gold is the gold ink.
+  the whole page is a dark surface, so the on-dark gold is the gold ink. Its fill goes deeper (`#8A713F`), so gold text
+  on a `bg-gold-on-dark/30` pill stays readable.
 - **Tints invert, solid fills stay.** The pale `-50…-200` tints
   (`green-50`, `danger-50`, `warning-100` …) become deep tints of the same hue,
   so a chip or alert box reads as coloured without glaring. Solid fills that
@@ -407,7 +437,7 @@ light mode fill and ink are the same value, as today.
   mode: against the dark page the footer reads as a quiet green band, not a
   light block, and its `green-50` / `green-100` / `gold-on-dark` / white text
   keeps the light-mode contrast. The same fill is the hover of a primary
-  button, so a hover still goes deeper, never brighter (white on it 9.9:1).
+  button, so a hover still goes deeper, never brighter (white on it 9.84:1).
   `green-50` and `green-100` as ink (the footer text, the hero text on its
   photo scrim) stay light for the same reason; only their fill turns into a
   dark tint (MEH-4353; MEH-4348 had moved `primary-dark` to `#2E6853`, which
@@ -416,8 +446,8 @@ light mode fill and ink are the same value, as today.
 - Photos, logos and business colours (the seed layer below) do not change.
 
 Contrast was measured against `#1A1815` (page), `#221F1B` (alt), `#26231F`
-(card) and `#2E2A25` (floating); every ink in the table is at least 4.5:1 on
-all four, `#6FA284` on a floating layer is 4.9:1 at the edge. The deep tints
+(card) and `#2E2A25` (floating); every ink in the table meets «Contrast
+targets» on all four. The deep tints
 (`-50…-200`) are fills, not grounds for every ink: the tested pair is each tint
 with its own hue's ink. The code step adds
 a test that recomputes these pairs from the front matter.
@@ -501,9 +531,15 @@ sheet) — but it only moves Hebrew glyphs, which had no brand face there before
 
 **Price form (MEH-3816, 21/12/2026).** Every price is the number, a no-break space (U+00A0), then the sign: «28 ₪», «1,250 ₪», never «28₪» or «₪28». A range takes one sign, after both numbers: «35–60 ₪», isolated left to right (`formatPriceRange`). It is the CLDR he-IL currency pattern, so it matches what `Intl.NumberFormat('he-IL', {style:'currency'})` prints, and the no-break space keeps the sign on the number's line. `formatPrice` in `lib/utils.js` writes it in code; `messages/he.json` writes it in copy; `__tests__/PriceFormNbsp.test.js` holds both. Emails and WhatsApp texts built in the backend are not covered yet.
 
+**Prices are the dark text colour (Sapir 24/12/2026).** Every price tag on the
+site is `text-text`, never gold or green: it is the number a buyer looks for,
+and gold on cream was only just over the contrast minimum. A price inside a
+coloured sentence («from 6 units, 12 ₪ each») or a button keeps that text's
+colour. Guard: `__tests__/PriceColorGuard.test.js`.
+
 **Price token (ADR-039, MEH-2804).** An event's price — on the event row and the
 event page, free and paid alike — is **Frank Ruhl (`font-headline-display`),
-upright, bold, in the row's accent**, no forced direction (₪ on the same side as in every price), never `align-middle`.
+upright, bold, in `text`** (below), no forced direction (₪ on the same side as in every price), never `align-middle`.
 Free reads «כניסה חופשית» in the same token. Cormorant italic (`.font-english`)
 stays for **inline Latin** only — never for a number (its thin old-style
 italic figures read as «ɜı» and, on a phone, as a rendering fault). Since
@@ -689,8 +725,8 @@ separate file from SeedMark because it takes the Phosphor icon contract
 1. **Only in the seed shape, or as a soft tint (≤ ~25%) of a background.**
    Never text, buttons, links or status. Contrast on cream: terracotta 3.5:1,
    sage 3.3:1, gold 2.3:1, sand 1.4:1 — not enough for text.
-2. **Green stays the only action colour.** Gold (`accent` `#896714`) stays for
-   prices and highlights.
+2. **Green stays the only action colour.** Gold (`accent` `#785A12`) stays for
+   small labels, borders and highlights; prices are `text`.
 3. **In a sequence, always the logo order:** green, terracotta, gold, sand, sage.
 4. **One colour moment per screen.**
 5. **On a dark surface, the on-dark set.**
@@ -815,7 +851,7 @@ palette has no state colors. Per **ADR-019 (`docs/decisions/ADR-019-component-st
 component state treatments use exactly two mechanisms:
 
 1. **De-emphasized foreground** → switch text from `text` to `fg-muted`
-   (`#5c584f`). This is the warm muted gray already in the system; it preserves
+   (`#4B4840`). This is the warm muted gray already in the system; it preserves
    editorial warmth without a color shift.
 2. **De-emphasized surface** → reduce the opacity of foreground content on the
    existing cream background. Opacity scale: 100% / 70% / 50% / 30%. Never
@@ -1022,8 +1058,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     recipe/product/event image; image-only slots (no name) get the seed alone.
 - **Inputs:** white `surface`, `text` foreground, `control` edge, 8px
   radius. Dividers use the `border` token.
-- **Price tags / premium accents:** `accent` gold, used sparingly with
-  `label-md`. The save/like ("heart") affordance is **green or gold, never a red
+- **Price tags:** `text`, with `label-md`. **Premium accents:** `accent`
+  gold, used sparingly. The save/like ("heart") affordance is **green or gold, never a red
   fill** (BRAND.md §3; the brand has no red token — see Do's and Don'ts).
 - **Map near-me pill (`NearMePill`, MEH-970):** quiet floating pill on mobile
   `/map` — `Crosshair` glyph (`primary`) + "קרוב אליי" label, `surface` on a
@@ -1092,9 +1128,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   however many certificates it lists (up to 8 codes wrap inside it), absent
   when there is nothing to tag; the gluten sentence stays plain text under
   all of it. Status tag since MEH-2596 (29/10/2026): dot + 10% tint of the
-  status colour; text on its own tint measured 29/10: primary 5.01:1,
-  gold-deep 4.90:1; the grey states use `fg-muted` in the tag (5.43:1)
-  because `muted` drops to 4.33:1 on its tint]. The
+  status colour; text on its own tint is held by `ContrastMargin.test.js`:
+  green text on a green tint is `primary-dark`, not `primary`]. The
   page's ONLY order status is that coloured tag on the status line — «פתוח
   להזמנות · עד {שעה}»=`primary`, closed / «ההזמנות סגורות עכשיו · נפתחות
   …»=`muted`; a business that takes orders on the site gets «הזמנה מראש ·
@@ -1106,7 +1141,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   information). With a window, the status is decided from the page's render
   moment (`useNow`), so it is in the server HTML and never arrives after the
   paint (MEH-4452 follow-up; the reserved slot it replaced is gone). Vacation: "בחופשה · חוזרים ב־{תאריך}"=**`gold-deep`
-  #7a5a10** (5.61:1 on cream, AA; the vacation banner was removed — the status
+  #654b0d** (7.2:1 on cream; the vacation banner was removed — the status
   owns the return date, "one home per fact"). Dropped from the header: premium
   chip, favorites count, TrustBadge, secondary-category chips,
   grass_fed/delivery chips, contact_name line (→ OwnerCard). **Quiet actions**
@@ -1184,7 +1219,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   the business's logo (`logo_url`) as a 64px round badge over the photo's
   lower start corner, gone when there is none or it fails to load;
   then, in the 5/12 column: place line `city · category` in
-  `text-background/90` 13px semibold (not gold: `gold-on-dark` on `primary` is
+  `text-background` 13px semibold (not gold: `gold-on-dark` on `primary` is
   4.04:1, under AA for small text) → one 14px line on how to get the food
   (delivery, the pickup city, or both; no line when the business set neither)
   → the name in Frank Ruhl black 38/60px (`keep-all`) → the
@@ -1339,11 +1374,11 @@ reads as a rendering bug (the ghost-strip class). Rules:
 - **Do** keep pure white (`surface`) only on top of the cream page — cards,
   modals, inputs. **Don't** use `#FFFFFF` as a page background.
 - **Do** use `primary` as the single action colour and `accent` gold only for
-  prices/premium. **Don't** use the seed colours for text, buttons, links or
+  small labels and premium highlights, never a price. **Don't** use the seed colours for text, buttons, links or
   status — they live only in the seed shape (*Seed layer*, MEH-2833).
 - **Do** express state with opacity-on-cream + `fg-muted`. **Don't** add
   state-color tokens.
-- **Do** maintain WCAG 2.1 AA contrast — ≥ 4.5:1 body, ≥ 3:1 large text.
+- **Do** meet «Contrast targets» (7 / 5.5 / 3.5), above the WCAG 2.1 AA floor.
   Keyboard-navigable, screen-reader-labelled (IS 5568). **Don't** ship `muted`
   or `fg-muted` text on white where it drops below 4.5:1.
 - **Do** use Tailwind tokens (`text-primary`, not `text-[#2e6853]`). **Don't**
@@ -1365,7 +1400,7 @@ reads as a rendering bug (the ghost-strip class). Rules:
 - **Do** end a page on the full brand green when it closes with a CTA band
   (`bg-primary text-background`, cream button `bg-background text-primary`,
   gold separators `text-gold-on-dark`). Small text on that green is
-  `text-background/90` at least (4.99:1; `/80` is 4.34:1 and fails AA), and the
+  `text-background` in full (5.75:1; `/90` is 4.99:1, under our 5.5 target), and the
   focus ring is `ring-gold-on-dark ring-offset-primary` (`ring-primary/40`
   disappears on green). **Don't** use mint `green-50` as a section band — it
   reads off-palette next to the cream (MEH-2439: `/about`, `/about/process`).
@@ -1849,8 +1884,7 @@ A form-level or page-level message that appears in place (a submit error,
 «נשמר», a row's load error) is `components/ui/InlineMessage.jsx`:
 `tone` error (role alert) / success / info (role status), `size` sm / xs /
 inherit, `variant` text / box. **One red: `text-error` (#b3261e, 5.8:1 on the
-cream page).** `text-danger-600` (#dc2626) measures 4.26:1 there, under AA for
-small text, so it is not used for message text. A field's own error under its
+cream page).** `text-danger-600` is for destructive actions, not message text. A field's own error under its
 input belongs to the form-field primitives (MEH-3060). Guard:
 `__tests__/InlineMessageGuard.test.js` (per-file ratchet on hand-written
 `role="alert"`).

@@ -320,7 +320,7 @@ function ChoiceRow({ soldOut, price, priceId, priceIsTotal = false, children }) 
   return (
     <div className={`flex items-center gap-3 min-h-touch py-1 ${soldOut ? "text-fg-muted" : "text-text"}`} data-testid="dish-choice-row">
       {children}
-      <span id={priceId} className={`ms-auto text-sm shrink-0 ${soldOut ? "" : "text-accent"}`}>
+      <span id={priceId} className="ms-auto text-sm shrink-0">
         {soldOut ? tCart("sold_out") : priceText}
       </span>
     </div>

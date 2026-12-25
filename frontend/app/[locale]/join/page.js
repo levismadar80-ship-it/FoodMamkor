@@ -82,7 +82,7 @@ function StepNumeral({ children }) {
   return (
     <div
       data-testid="join-step-numeral"
-      className="numeric inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 text-primary font-bold text-base leading-none shrink-0"
+      className="numeric inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 text-primary-dark font-bold text-base leading-none shrink-0"
     >
       {children}
     </div>

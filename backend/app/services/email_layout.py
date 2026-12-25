@@ -37,7 +37,7 @@ from app.services.hour_ranges import TAG, html_ranges_ltr, text_ranges_ltr
 BRAND = "#2e6853"
 PAGE_BG = "#F5F0E8"
 TEXT = "#1c1a17"
-MUTED = "#5C584F"
+MUTED = "#4B4840"
 CARD_BORDER = "#e5dfd3"
 
 # A subject reads «מהמקור: X», «מהמקור — X» or «מהמקור - X» in the inbox; inside the email

@@ -107,7 +107,7 @@ function Changes({ t }) {
       <ul role="list" className="grid gap-2.5">
         {CHANGES_LINES.map((line) => (
           <li key={line} className="flex gap-2.5 text-base leading-[1.8] text-text/90 sm:text-lg">
-            <span aria-hidden="true" className="mt-[0.75em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+            <span aria-hidden="true" className="mt-[0.75em] h-1.5 w-1.5 shrink-0 rounded-full bg-current text-accent" />
             <span>{t(line)}</span>
           </li>
         ))}
@@ -206,7 +206,7 @@ export default async function WhyLocalPage({ params }) {
       <Link
         href="/map"
         data-testid="why-local-cta"
-        className="inline-flex items-center gap-2 min-h-[56px] px-9 py-4 bg-background text-primary rounded-lg font-semibold text-lg hover:bg-background-alt transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+        className="inline-flex items-center gap-2 min-h-[56px] px-9 py-4 bg-background text-primary rounded-lg font-semibold text-lg hover:bg-background-alt hover:text-primary-dark transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
       >
         {t("cta")}
         {/* Forward arrow: points left in Hebrew, flips to point right in English. */}

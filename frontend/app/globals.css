@@ -28,29 +28,51 @@
    button failed in BOTH states and hovering made it look addressed without
    fixing it.
 
-   The fill is now a DARKENED WHATSAPP GREEN, not the brand green: #16803E is
+   The fill is now a DARKENED WHATSAPP GREEN, not the brand green: #15783A is
    the same hue (142.4°) and the same saturation (0.825) as #25D366 with the
-   value dropped 0.83 → 0.50. It is the channel colour, just dark enough to
+   value dropped 0.83 → 0.47. It is the channel colour, just dark enough to
    carry white text — swapping to the mehamakor green would erase the channel
    code the CTA exists to signal.
 
-     white on #16803E → 5.01:1  (AA normal text, with headroom over 4.5)
-     white on #136B34 → 6.60:1  (hover, also same hue/saturation)
+     white on it → 5.56:1  (over our own 5.5 target, DESIGN.md «Contrast targets»)
+     hover, white → 7.99:1  (same hue/saturation)
 
    The focus ring stays #25D366 on purpose: it is a non-text indicator, it is
    not what axe flagged, and against the darker fill it now reads MORE clearly
    as the WhatsApp colour than it did against #25D366 itself. */
 .btn-whatsapp {
-  @apply bg-[#16803E] hover:bg-[#136B34] text-white transition focus-visible:ring-2 focus-visible:ring-[#25D366]/40;
+  @apply bg-[#15783A] hover:bg-[#115D2D] text-white transition focus-visible:ring-2 focus-visible:ring-[#25D366]/40;
 }
 .bg-whatsapp {
   @apply bg-[#25D366];
 }
 /* MEH-2626: the WhatsApp logo on a white pill (WhatsAppUpdatesPill). The
-   btn-whatsapp fill above, reused — not a new colour: #25D366 on white is
-   1.98:1, under the 3:1 non-text floor, while #16803E is 5.01:1. */
+   darker green, one step below the fill: #25D366 on white is
+   1.98:1, under the 3:1 non-text floor, while this green is 6.60:1. */
 .text-whatsapp {
-  @apply text-[#16803E];
+  @apply text-[#136B34];
+}
+/* At night the darkened green sinks into the dark ground (about 2.4:1), so the
+   logo takes WhatsApp's own green, 7:1 and up there. */
+:root[data-theme="dark"] .text-whatsapp {
+  @apply text-[#25D366] border-[#25D366];
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .text-whatsapp {
+    @apply text-[#25D366] border-[#25D366];
+  }
+}
+
+/* A category's own colour on its glyph. The colours are picked for cream and
+   white and stood at 2.1 to 3.5:1 on the night ground, so each has a lighter
+   night value of the same hue (lib/category-ink.js sets the variable). */
+:root[data-theme="dark"] .cat-ink {
+  color: var(--cat-ink-night) !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .cat-ink {
+    color: var(--cat-ink-night) !important;
+  }
 }
 
 /* ── MEH-136 — S4 design tokens (CSS utility layer) ───────────────────────
@@ -1021,7 +1043,7 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
    above the header's 1000) so the attribution is never hidden. */
 /* MEH-919: drop the opacity:0.6 dimming + set an explicit AA color. The
    dimmed default Leaflet link (~#5fa7c4 on the ~#ededed attribution bg) was
-   2.29:1, below WCAG AA. fg-muted 5c584f reaches ~6.5:1, kept quiet at
+   2.29:1, below WCAG AA. fg-muted reaches about 7.8:1, kept quiet at
    10px. Written as a theme() token since MEH-3169; since MEH-4350 it is the
    ink, theme("textColor.fg-muted"), which compiles to the --ink-fg-muted
    variable (light value = the same hex). */

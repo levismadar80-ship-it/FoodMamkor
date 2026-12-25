@@ -63,7 +63,7 @@ function EditorsPickBody() {
       <ul className="grid gap-2 max-w-read">
         {["item_1", "item_2"].map((item) => (
           <li key={item} className={`flex gap-2.5 ${ITEM_TEXT_CLASS}`}>
-            <span aria-hidden="true" className="mt-[0.7em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+            <span aria-hidden="true" className="mt-[0.7em] h-1.5 w-1.5 shrink-0 rounded-full bg-current text-accent" />
             <span>{t(item)}</span>
           </li>
         ))}

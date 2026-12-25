@@ -32,7 +32,7 @@ export default function PricingResultBar({ result, emptyText, t }) {
           <div className="flex items-end gap-3">
             <div>
               <p className="text-xs text-fg-muted">{result.byWeight ? t("result_label_kg") : result.perUnit === null ? t("result_label") : t("result_label_pack", { pack: result.packSize })}</p>
-              <p className="text-2xl font-bold leading-tight text-primary" data-testid="pricing-result">{formatPrice(result.price)}</p>
+              <p className="text-2xl font-bold leading-tight text-text" data-testid="pricing-result">{formatPrice(result.price)}</p>
               {result.perUnit !== null && (
                 <p className="text-xs text-fg-muted" data-testid="pricing-per-unit">{t("per_unit", { price: formatPrice(result.perUnit) ?? "" })}</p>
               )}

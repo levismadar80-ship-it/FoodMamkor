@@ -876,7 +876,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                   {isPrimary && (
                     <span
                       data-testid="admin-primary-badge"
-                      className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-medium text-primary"
+                      className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-medium text-primary-dark"
                     >
                       {t("producers.form.primary_badge")}
                     </span>

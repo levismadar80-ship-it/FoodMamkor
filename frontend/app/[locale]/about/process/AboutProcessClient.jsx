@@ -85,7 +85,7 @@ const CATS_B = [
 function Marker({ children, as: Tag = "span" }) {
   return (
     <div className="flex items-center gap-3.5 mb-6">
-      <span className="h-px w-10 bg-accent/70" aria-hidden />
+      <span className="h-px w-10 bg-current text-accent/70" aria-hidden />
       <Tag className="font-body-md font-medium text-2xs text-fg-muted">
         {children}
       </Tag>

@@ -630,7 +630,7 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
               {loc.label || kindLabel}
             </span>
             {loc.is_primary ? (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-xs text-primary">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-xs text-primary-dark">
                 <Star size={12} weight="fill" />
                 {t("primary_badge")}
               </span>

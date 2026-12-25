@@ -37,8 +37,8 @@ export default function OtherBusinesses({ producer, similarProducers = [], nearb
   const cityLabel = useCityLabel();
   // Design pass 10/12 (Sapir: «רצועה אחת במקום שתיים»): ONE row. Similar
   // businesses first (same category), then businesses in the area that the
-  // similar ones did not already show, up to RAIL_MAX cards (from md only
-  // the first three show, one row, MEH-4467). The two
+  // similar ones did not already show, up to RAIL_MAX cards, the
+  // same ones on a phone and a desktop (MEH-4547). The two
   // thresholds stay: three similar, or four in the area, or no row at all.
   const showSimilar = similarProducers.length >= MIN_SIMILAR_BUSINESSES;
   const similar = showSimilar ? similarProducers : [];
@@ -83,7 +83,7 @@ export default function OtherBusinesses({ producer, similarProducers = [], nearb
         {/* Keep positioned card actions inside the scrolling row in RTL. */}
         <div className="relative flex gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible">
           {cards.map(({ p, referrer }) => (
-            <div key={p.id} className="flex-shrink-0 w-72 md:w-auto md:[&:nth-child(n+4)]:hidden">
+            <div key={p.id} className="flex-shrink-0 w-72 md:w-auto">
               <ProducerCard producer={p} referrer={referrer} />
             </div>
           ))}

@@ -149,7 +149,7 @@ function GroupBuyCard({ gb }) {
         {/* No forced direction: ₪ sits on the same side as in the struck price
             beside it and in the sentences around it (finding 17, 24/12). */}
         <div className="flex items-baseline gap-2 mt-1">
-          <span className="text-2xl font-bold text-primary">
+          <span className="text-2xl font-bold text-text">
             {formatPrice(Number(gb.price_per_unit_group).toFixed(0))}
           </span>
           <StruckPrice className="text-sm">{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>

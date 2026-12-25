@@ -462,7 +462,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             )}
             <div className={`${infoRow} border-t border-border`}>
               <span className={infoIcon}><CurrencyCircleDollar size={18} aria-hidden="true" /></span>
-              <p className="font-semibold text-accent" data-testid="experience-price">{priceDisplay(ex.price_per_person, ex.price_on_request)}</p>
+              <p className="font-semibold text-text" data-testid="experience-price">{priceDisplay(ex.price_per_person, ex.price_on_request)}</p>
             </div>
             {(ex.max_participants != null || showMin) && (
               <div className={`${infoRow} border-t border-border`}>

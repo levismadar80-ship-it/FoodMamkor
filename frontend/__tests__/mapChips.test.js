@@ -59,7 +59,7 @@ describe("CATEGORY_CHIPS + TOGGLE_CHIPS", () => {
     expect(byKey.meat.iconColor).toBe("#c04040");
     expect(byKey.produce.iconColor).toBe("#2e6853");
     expect(byKey.dairy.iconColor).toBe("#3b72ad");
-    expect(byKey.bread.iconColor).toBe("#896714");
+    expect(byKey.bread.iconColor).toBe("#785a12");
   });
 
   it("includes all expected toggle chip keys", () => {

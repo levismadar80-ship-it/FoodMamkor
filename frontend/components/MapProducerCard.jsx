@@ -28,6 +28,7 @@ import { COLOR } from "@/lib/color-tokens";
 import { producerPath } from "@/lib/producer-path";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
+import { catInk } from "@/lib/category-ink";
 
 // MEH-1133: aspect at/above which a thumbnail source is treated as "logo-like"
 // (wide banner/logo) and letterboxed (object-contain) instead of cropped
@@ -92,7 +93,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
   const metaLabel = tagline || categoryName;
   // MEH-798/MEH-1243: category color + Phosphor glyph drive the meta line + the
   // pin-echo selected state + the no-photo placeholder.
-  const { color: categoryColor, icon: CategoryIcon } = styleForProducer(p);
+  const { color: categoryColor, textColor: categoryInk = categoryColor, icon: CategoryIcon } = styleForProducer(p);
 
   // MEH-1243 (🔒 rating): Google format ★ X.X (N), shown only at ≥3 reviews. Below
   // the threshold the row still reserves its height so every card is equal-height.
@@ -292,8 +293,8 @@ export default function MapProducerCard({ producer, active, onClick }) {
         onClick={(e) => e.stopPropagation()}
         aria-label={t("full_profile")}
         data-testid="map-chevron"
-        className="shrink-0 self-stretch w-11 flex items-center justify-center rounded border-s border-border text-fg-muted hover:text-primary focus-visible:text-primary transition-colors focus-ring"
-        style={active ? { color: categoryColor } : undefined}
+        className={`shrink-0 self-stretch w-11 flex items-center justify-center rounded border-s border-border text-fg-muted hover:text-primary focus-visible:text-primary transition-colors focus-ring${active ? " cat-ink" : ""}`}
+        style={active ? catInk(categoryInk) : undefined}
       >
         <CaretRight size={18} weight="regular" aria-hidden="true" className="rtl:rotate-180" />
       </Link>

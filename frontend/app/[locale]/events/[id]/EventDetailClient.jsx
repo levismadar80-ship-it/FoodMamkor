@@ -351,9 +351,9 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               <span className={infoIcon}><Coins size={18} aria-hidden="true" /></span>
               {/* MEH-1031: bidi-isolate the price (currency+number) so it can't flip in RTL.
                   MEH-2804 / ADR-039: the same display-numeral token as the event
-                  row (Frank Ruhl bold, primary) for free and paid alike — minus
+                  row (Frank Ruhl bold, dark text) for free and paid alike — minus
                   ms-auto, since here it sits beside its icon, not at the row end. */}
-              <p className={`${PRICE_BASE} text-primary`} data-testid="event-detail-price">
+              <p className={PRICE_BASE} data-testid="event-detail-price">
                 {/* MEH-4423: «מחיר בפנייה» (the product wording), never «כניסה חופשית». */}
                 {event.price_on_request
                   ? tPrice("varies")

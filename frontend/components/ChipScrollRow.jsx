@@ -9,6 +9,7 @@ import { useChipCopy } from "@/lib/use-chip-copy";
 import Pressable from "@/components/ui/Pressable";
 import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED } from "@/components/ui/discovery-chip";
 import { scrollBehavior } from "@/lib/reduced-motion";
+import { catInk } from "@/lib/category-ink";
 
 // Firefox mouse wheels report deltaMode=DOM_DELTA_LINE (units = lines,
 // ~3/notch) — normalize to px or the wheel-scroll crawls. 16px/line is
@@ -485,9 +486,9 @@ export default function ChipScrollRow({
               ) : (
                 chip.icon && (
                   <span
-                    className="shrink-0"
+                    className={!active && chip.iconColor ? "shrink-0 cat-ink" : "shrink-0"}
                     aria-hidden="true"
-                    style={!active && chip.iconColor ? { color: chip.iconColor } : undefined}
+                    style={!active && chip.iconColor ? catInk(chip.iconColor) : undefined}
                   >
                     {chip.icon}
                   </span>

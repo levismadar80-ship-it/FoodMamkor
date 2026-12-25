@@ -193,7 +193,7 @@ export default function EditAccordionCard({
                 data-testid={`section-chip-${anchorId}`}
                 className={`shrink-0 rounded-full px-2 text-xs font-normal ${
                   required
-                    ? "bg-primary/10 text-primary"
+                    ? "bg-primary/10 text-primary-dark"
                     : chipKey === "chip_recommended"
                       ? "bg-accent/10 text-text"
                       : "bg-border/60 text-fg-muted"

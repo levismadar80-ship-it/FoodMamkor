@@ -291,7 +291,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
             dir="ltr"
           />
           {/* MEH-992: pre-submit price-rule helper — muted hint, turns red on violation (pre-400) */}
-          <p className={`text-xs mt-1 ${priceInvalid ? "text-danger-500" : "text-fg-muted"}`}>
+          <p className={`text-xs mt-1 ${priceInvalid ? "text-danger-600" : "text-fg-muted"}`}>
             {t("price_helper")}
           </p>
         </div>
@@ -750,7 +750,7 @@ export default function ProducerGroupBuysPage() {
         {!ended && (
           <>
             <div className="flex items-center gap-4 text-sm mb-3">
-              <span className="font-bold text-primary">{formatPrice(Number(gb.price_per_unit_group).toFixed(0))}</span>
+              <span className="font-bold text-text">{formatPrice(Number(gb.price_per_unit_group).toFixed(0))}</span>
               <StruckPrice decorative={false}>{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>
             </div>
             <div className="mb-2">

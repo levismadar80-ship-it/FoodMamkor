@@ -36,7 +36,7 @@ export default function JoinBenefits() {
       <ul className="flex flex-col gap-6">
         {BENEFITS.map(({ key, Icon }) => (
           <li key={key} className="flex items-start gap-4" data-testid="join-benefit">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary-dark">
               <Icon size={24} aria-hidden="true" />
             </span>
             <div>
@@ -55,7 +55,7 @@ export default function JoinBenefits() {
         <Link
           href={JOIN_TOOLS_PATH}
           data-testid="join-tools-link"
-          className="tap-area inline-block text-primary font-semibold hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="tap-area inline-block text-primary-dark font-semibold hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {t("tools_link")}
           {/* Inline, so it follows the last word when the English line wraps. */}

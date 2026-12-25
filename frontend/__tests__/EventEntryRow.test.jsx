@@ -218,7 +218,7 @@ describe("EventEntryRow", () => {
     // No forced direction: ₪ sits where it does in every price (24/12).
     expect(paidEl.hasAttribute("dir")).toBe(false);
     expect(paidEl.className.split(/\s+/).sort()).toEqual(freeCls);
-    for (const want of ["font-headline-display", "font-bold", "text-base", "md:text-lg", "ms-auto", "text-primary"]) {
+    for (const want of ["font-headline-display", "font-bold", "text-base", "md:text-lg", "ms-auto", "text-text"]) {
       expect(freeCls, want).toContain(want);
     }
     for (const banned of ["italic", "font-english", "text-sm"]) expect(freeCls, banned).not.toContain(banned);

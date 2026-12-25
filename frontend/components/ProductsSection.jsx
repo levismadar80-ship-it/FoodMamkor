@@ -880,9 +880,9 @@ export default function ProductsSection({
                 )}
                 {(() => {
                   if (hasNumericPrice(product))
-                    return <p className="text-xs text-accent"><ProductPrice product={product} /></p>;
+                    return <p className="text-xs text-text"><ProductPrice product={product} /></p>;
                   if (product.price_range)
-                    return <p className="text-xs text-accent">{priceLabelText(product.price_range)}</p>;
+                    return <p className="text-xs text-text">{priceLabelText(product.price_range)}</p>;
                   // MEH-2924: no price at all = a seasonal price, said in words.
                   return <p className="text-xs text-fg-muted">{tPrice("varies")}</p>;
                 })()}

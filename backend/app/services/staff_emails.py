@@ -40,7 +40,7 @@ def _html(business: str, link: str) -> str:
     b = html_escape(business)
     href = html_escape(link, quote=True)
     para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
-    small = 'style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;"'
+    small = 'style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;"'
     return frame(
         html_escape(_subject(business)),
         greeting_html("שלום,")
@@ -51,7 +51,7 @@ def _html(business: str, link: str) -> str:
             f"<p {small}>הקישור תקף ל-7 ימים ועובד רק עם חשבון בכתובת המייל הזאת. אין עדיין חשבון? אפשר להירשם עם הכתובת הזאת ואז לפתוח שוב את הקישור.</p>"
             f"<p {small}>לא מכירים את בית העסק? אפשר להתעלם מהמייל.</p>"
             '<hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">'
-            '<p style="color:#6B6860;font-size:11px;word-break:break-all;margin:0 0 16px;">'
+            '<p style="color:#545048;font-size:11px;word-break:break-all;margin:0 0 16px;">'
             f'אם הכפתור לא עובד, אפשר להעתיק את הקישור לדפדפן:<br><a href="{href}" style="color:#2e6853;">{href}</a></p>'
         ),
         preheader=f"בית העסק {business} מזמין אתכם לעזור בטיפול בהזמנות שמגיעות דרך מהמקור.",

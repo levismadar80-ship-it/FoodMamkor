@@ -855,7 +855,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
         {fridgeOpen && (
           <p
-            className="self-start rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary"
+            className="self-start rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary-dark"
             data-testid="card-extra-open"
           >
             {statusText}

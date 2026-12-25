@@ -130,7 +130,7 @@ describe("ProducerHeader facts line (MEH-2592)", () => {
     const link = screen.getByTestId("producer-header-category-link");
     const glyph = within(link).getByTestId("producer-header-category-glyph");
     // CATEGORY_STYLES.bread.color — the same colour as its map pin.
-    expect(glyph.style.color).toBe("rgb(137, 103, 20)");
+    expect(glyph.style.color).toBe("rgb(120, 90, 18)");
     expect(glyph).toHaveAttribute("aria-hidden", "true");
   });
 

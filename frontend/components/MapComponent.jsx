@@ -104,7 +104,7 @@ const FIT_MAX_ZOOM = 15;
  */
 // Inline hex in the divIcon HTML below is required — Leaflet renders a raw HTML
 // string, so Tailwind tokens can't apply. Values map to design tokens:
-// #2e6853 = primary, #2E4A2E = primary-dark, #fff = surface, #896714 = accent.
+// #2e6853 = primary, #2E4A2E = primary-dark, #fff = surface, #785a12 = accent.
 
 // MEH-1060 (SEO-14): the marker photo is a meaningful image (the producer),
 // not decorative — it needs an alt for image indexing + a11y (matches the

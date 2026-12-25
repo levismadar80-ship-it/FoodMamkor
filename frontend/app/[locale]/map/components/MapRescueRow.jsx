@@ -48,7 +48,7 @@ export default function MapRescueRow({ producer }) {
           </span>
         )}
       </span>
-      <RescueRowPrice offer={bag} testId="map-rescue-row" className="shrink-0" priceClass="font-semibold text-primary numeric" />
+      <RescueRowPrice offer={bag} testId="map-rescue-row" className="shrink-0" priceClass="font-semibold text-text numeric" />
       <CaretRight size={16} weight="regular" aria-hidden="true" className="shrink-0 text-fg-muted rtl:rotate-180" />
     </Link>
   );

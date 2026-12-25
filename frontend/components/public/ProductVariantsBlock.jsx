@@ -57,7 +57,7 @@ export default function ProductVariantsBlock({ product, orderable = null, picks 
                   start is the side away from the name. */}
               <span className={`flex items-baseline gap-2 ${v.in_stock ? "text-text" : "text-fg-muted"}`}>
                 <span>{v.name}</span>
-                {price && <span className="text-accent">{price}</span>}
+                {price && <span>{price}</span>}
               </span>
               {orderable && menu && onChange ? (
                 <OrderStepper

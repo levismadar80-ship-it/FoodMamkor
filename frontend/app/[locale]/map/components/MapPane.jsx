@@ -20,6 +20,7 @@ import ButtonSpinner from "@/components/ButtonSpinner";
 import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
+import { catInk } from "@/lib/category-ink";
 
 // NearMePill sits at sheet-edge + 12px and is 44px tall; +12px again clears it.
 const NEAR_ME_STACK_OFFSET_PX = 68;
@@ -271,7 +272,7 @@ export default function MapPane({
                       aria-hidden="true"
                     >
                       {/* MEH-3076: the WCAG-safe tint (textColor) where the pin colour is too light for a 12px glyph. */}
-                      <Icon size={12} weight="fill" style={{ color: cat.textColor ?? cat.color }} />
+                      <Icon size={12} weight="fill" className="cat-ink" style={catInk(cat.textColor ?? cat.color)} />
                     </span>
                     <span className="text-xs text-text">{t(`map_category_chips.${cat.key}`)}</span>
                   </Pressable>

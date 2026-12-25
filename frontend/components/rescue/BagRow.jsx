@@ -163,7 +163,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
             offer={offer}
             testId="rescue-row"
             className="ms-auto md:ms-4"
-            priceClass="font-headline-display font-bold text-primary numeric"
+            priceClass="font-headline-display font-bold text-text numeric"
           />
         </div>
       </div>

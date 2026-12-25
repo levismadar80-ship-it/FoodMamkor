@@ -43,7 +43,7 @@ describe("MEH-2564 · /join step numerals", () => {
     expect(nums.map((n) => n.textContent)).toEqual(["1", "2", "3", "4"]);
     for (const n of nums) {
       const cls = n.className.split(/\s+/);
-      expect(cls).toContain("text-primary");
+      expect(cls).toContain("text-primary-dark");
       expect(cls).not.toContain("font-english");
       expect(cls).not.toContain("text-accent");
       expect(cls.some((c) => /^text-(3xl|4xl|5xl|6xl)$/.test(c))).toBe(false);

@@ -335,7 +335,7 @@ function RegisterPageBody() {
           {/* MEH-929: gold eyebrow rule — exact parity with LoginClient's
               eyebrow (LoginClient.jsx:161-164). */}
           <span className="inline-flex items-center gap-3 text-accent text-2xs font-medium mb-3">
-            <span className="h-px w-7 bg-accent" aria-hidden="true" />
+            <span className="h-px w-7 bg-current text-accent" aria-hidden="true" />
             {t("auth.register.consumer.eyebrow")}
           </span>
           {/* MEH-788: headline-lg token (32px/900) — utility-page scale, exact

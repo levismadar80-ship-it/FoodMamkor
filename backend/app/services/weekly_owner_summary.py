@@ -251,7 +251,7 @@ def build_email(m: SummaryEmail) -> tuple[str, str, str]:
           <tr><td style="padding:16px 22px 24px;text-align:center;">{button_table(m.insights_url, "לכל הנתונים")}</td></tr>
 """,
         f"""{e(footer)}<br>
-        <a href="{e(m.unsubscribe_url)}" style="color:#5C584F;text-decoration:underline;">{e(stop)}</a>""",
+        <a href="{e(m.unsubscribe_url)}" style="color:#4B4840;text-decoration:underline;">{e(stop)}</a>""",
     )
     return subject, plain, html
 

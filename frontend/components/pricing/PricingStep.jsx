@@ -19,7 +19,7 @@ export default function PricingStep({ n, title, summary, open = false, testId, c
     <details open={open} data-testid={testId} className="group rounded-lg border border-border bg-surface">
       {/* REUSES: components/FaqRow.jsx — summary row look + focus ring */}
       <summary className="flex min-h-touch cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
-        <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+        <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary-dark">
           {n}
         </span>
         {/* The title wraps only when it alone is wider than the row (200% text);

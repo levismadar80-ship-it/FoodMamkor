@@ -73,7 +73,7 @@ describe("/about/why-local — FinalWhyLocal", () => {
     const items = [...card.querySelectorAll("ul > li")];
     expect(items.map((li) => li.textContent)).toEqual([W.changes_1, W.changes_2, W.changes_3]);
     for (const li of items) {
-      expect(classes(li.querySelector('[aria-hidden="true"]'))).toEqual(expect.arrayContaining(["bg-accent", "rounded-full"]));
+      expect(classes(li.querySelector('[aria-hidden="true"]'))).toEqual(expect.arrayContaining(["bg-current", "text-accent", "rounded-full"]));
     }
   });
 

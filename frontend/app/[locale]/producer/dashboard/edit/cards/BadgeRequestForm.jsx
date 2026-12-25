@@ -66,7 +66,7 @@ export function hasNewerRequest(requests, r) {
 
 const TONES = {
   bad: "bg-error/10 text-error",
-  good: "bg-primary/10 text-primary",
+  good: "bg-primary/10 text-primary-dark",
 };
 
 /**

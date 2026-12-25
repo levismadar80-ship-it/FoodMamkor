@@ -11,7 +11,6 @@ import { humanCheck, robotRefusal } from "@/lib/human-check";
 import CollectionNotice from "@/components/CollectionNotice";
 import ChatMessageText from "@/components/ChatMessageText";
 import { INERT_PRESENT } from "@/lib/inert-attr";
-import { COLOR } from "@/lib/color-tokens";
 import { CHAT_INPUT_MAX, useBusinessChatRequest } from "@/lib/business-chat";
 import BusinessChatAfterAnswer from "@/components/BusinessChatAfterAnswer";
 import Pressable from "@/components/ui/Pressable";
@@ -599,8 +598,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
               ref={inputRef} id="chat-input" type="text"
               value={input} onChange={(e) => setInput(e.target.value)}
               placeholder={t("input_placeholder")} maxLength={CHAT_INPUT_MAX} disabled={sending}
-              className="flex-1 min-w-0 min-h-touch md:min-h-0 px-2 md:px-0 bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-muted disabled:opacity-50"
-              style={{ caretColor: COLOR.primary }}
+              className="flex-1 min-w-0 min-h-touch md:min-h-0 px-2 md:px-0 bg-transparent caret-primary outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-fg-muted disabled:opacity-50"
               autoComplete="off"
             />
             <IconButton

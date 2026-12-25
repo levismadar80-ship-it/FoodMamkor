@@ -372,7 +372,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
                   </p>
                   {ex.moderation_suggestion && (
                     <p className="text-xs text-fg-muted mt-1 inline-flex items-center gap-1">
-                      <Lightbulb size={14} weight="fill" className="text-warning-500" aria-hidden="true" />
+                      <Lightbulb size={14} weight="fill" className="text-warning-700" aria-hidden="true" />
                       {ex.moderation_suggestion}
                     </p>
                   )}

@@ -57,7 +57,7 @@ export default function AdminLicenceExpiry() {
   return (
     <section data-testid="admin-home-licences" className="bg-surface border border-warning-300 rounded-md p-5">
       <h2 className="font-semibold mb-1 flex items-center gap-2">
-        <IdentificationCard size={20} aria-hidden="true" className="text-warning-600" />
+        <IdentificationCard size={20} aria-hidden="true" className="text-warning-700" />
         {t("heading")}
         <span className="bg-warning-200 text-warning-900 text-xs font-bold px-2 py-0.5 rounded-full leading-none">
           {rows.length}

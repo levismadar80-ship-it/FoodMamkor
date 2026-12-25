@@ -17,7 +17,7 @@
  *           state (centred card) — that is EmptyState's job.
  * Why:      until 13/11 the site had 99 role="alert" nodes in 44 class
  *           combinations and two reds: text-error (#b3261e) and
- *           the danger-500/600/700 shades (danger-600 reads below 4.5:1 on the cream
+ *           the danger-500/600/700 shades (danger-600 then read below 4.5:1 on the cream
  *           page). Guard: InlineMessageGuard.test.js.
  *
  * @example

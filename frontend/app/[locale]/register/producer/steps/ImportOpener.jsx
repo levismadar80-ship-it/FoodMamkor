@@ -88,7 +88,7 @@ async function menuForm(files, source = null) {
 function Way({ icon, title, body, testId, onClick, href }) {
   const inner = (
     <span className="flex items-center gap-3 text-start">
-      <span className="shrink-0 w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center" aria-hidden="true">{icon}</span>
+      <span className="shrink-0 w-11 h-11 rounded-full bg-primary/10 text-primary-dark flex items-center justify-center" aria-hidden="true">{icon}</span>
       <span className="flex flex-col">
         <span className="font-semibold text-text">{title}</span>
         {body && <span className="text-sm text-fg-muted">{body}</span>}

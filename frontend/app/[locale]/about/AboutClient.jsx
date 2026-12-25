@@ -91,7 +91,7 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
     <LocaleLink
       href={href}
       data-testid={testId}
-      className={`${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+      className={`${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary-dark underline underline-offset-4 hover:decoration-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
     >
       {children}
       <ArrowLeft size={16} aria-hidden="true" className="ltr:rotate-180" />
@@ -106,7 +106,7 @@ function CloseLink({ href, testId, children }) {
     <Link
       href={href}
       data-testid={testId}
-      className="inline-flex items-center min-h-touch font-body-md font-semibold underline underline-offset-4 hover:text-background-alt rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+      className="inline-flex items-center min-h-touch font-body-md font-semibold underline underline-offset-4 hover:decoration-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
     >
       {children}
     </Link>
