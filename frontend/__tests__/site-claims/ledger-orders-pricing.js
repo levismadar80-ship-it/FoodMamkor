@@ -24,22 +24,30 @@ export const ORDER_AND_PRICE_CLAIMS = {
     sha: "73167f4142c4",
     noClaim: "a heading over the closed questions",
   },
-  "pricing.page.launch_body": {
-    sha: "582b9eb82920",
+  "pricing.page.launch_title": {
+    sha: "3b3605525f48",
     claims: [
       { says: "nothing is billed yet", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
     ],
   },
-  "pricing.page.step2_title": {
-    sha: "8691b3929458",
+  "pricing.page.launch_body": {
+    sha: "09faeb7c4acd",
     claims: [
-      { says: "the owner can leave ordering off and the page then takes no orders", check: "pytest:tests/test_meh3216_order_cart.py::test_ordering_switched_off_or_never_set_reads_false" },
+      { says: "nothing is billed yet", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
+      { says: "nothing starts without the approval", check: "pytest:tests/test_meh3180_billing_notice.py::test_no_answer_by_the_last_day_is_not_charged" },
+    ],
+  },
+  "pricing.page.step2_title": {
+    sha: "bdb64cb4f617",
+    claims: [
+      { says: "a business that joins now pays the reduced rate for its first charged months", check: "pytest:tests/test_meh3180_monthly_statement.py::test_a_launch_joiner_pays_the_reduced_rate_for_twelve_charged_months" },
     ],
   },
   "pricing.page.step2_body": {
-    sha: "231aea4b79a7",
+    sha: "d7adae2523d2",
     claims: [
-      { says: "the owner can leave ordering off and the page then takes no orders", check: "pytest:tests/test_meh3216_order_cart.py::test_ordering_switched_off_or_never_set_reads_false" },
+      { says: "a business that joins now pays the reduced rate for its first charged months", check: "pytest:tests/test_meh3180_monthly_statement.py::test_a_launch_joiner_pays_the_reduced_rate_for_twelve_charged_months" },
+      { says: "the commission is only on the part above the free amount", check: "pytest:tests/test_meh3180_monthly_statement.py::test_the_commission_is_only_on_the_part_above_the_threshold_and_has_no_cap" },
     ],
   },
   "pricing.page.counted_body": {

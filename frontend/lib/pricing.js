@@ -78,9 +78,6 @@ function fromServer(pl) {
     disputeDays: pl.dispute_days,
     priceChangeNoticeDays: pl.price_change_notice_days,
     trialDays: pl.trial_days,
-    // The price of the paid sign-up used in the worked example on the price
-    // list. The fee shown next to it is computed, never typed.
-    exampleBookingPrice: 100,
     // A busy month (shekels) where the subscription is the cheaper track; fixed, so a
     // lower threshold does not move it. PricingCopyGuard checks it is cheaper.
     exampleBusyMonth: 5000,
@@ -157,8 +154,9 @@ export function pricingCopyValues(list = currentPriceList()) {
   return {
     // «14.11.2026» — the day this list took effect, shown on the price list.
     asOf: `${Number(day)}.${Number(month)}.${year}`,
-    examplePrice: String(list.exampleBookingPrice),
-    exampleFee: String((list.exampleBookingPrice * list.commission.paidBookingPercent) / 100),
+    // «עכשיו: 0»: nothing is charged during the launch. That is launch copy, so
+    // the backend's BILLING_PHASE cannot move while it stands (MEH-4459).
+    nowFee: "0",
     monthly: String(list.subscription.monthly),
     yearly: String(list.subscription.yearly),
     percent: String(list.commission.paidBookingPercent),
@@ -170,14 +168,13 @@ export function pricingCopyValues(list = currentPriceList()) {
     breakEven: numberFormat("en-US").format(subscriptionBreakEven(list)),
     // «כשהעמלות מגיעות ל-100 ₪ בחודש»: true for percent bookings and for bags alike.
     breakEvenFees: String(subscriptionBreakEvenFees(list)),
-    // What a business keeps of the example booking: price − fee.
-    exampleKeep: String(
-      list.exampleBookingPrice - (list.exampleBookingPrice * list.commission.paidBookingPercent) / 100
-    ),
     // «1,000»: one fixed grouping, so it reads the same in every locale.
     threshold: numberFormat("en-US").format(list.thresholdPaidBookingsPerMonth),
     monthAbove: numberFormat("en-US").format(monthAbove),
     monthAboveFee: numberFormat("en-US").format(commissionOn(monthAbove, list.commission.paidBookingPercent)),
+    monthAboveSubFee: numberFormat("en-US").format(
+      commissionOn(monthAbove, list.subscriberCommission.paidBookingPercent)
+    ),
     bigMonth: numberFormat("en-US").format(bigMonth),
     bigMonthPlain: numberFormat("en-US").format(commissionOn(bigMonth, list.commission.paidBookingPercent)),
     bigMonthSub: numberFormat("en-US").format(
