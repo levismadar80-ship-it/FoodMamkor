@@ -25,7 +25,8 @@ import Pressable from "@/components/ui/Pressable";
  *           so the copy says «אומרים בקופה» and stops there.
  * Related:  app/[locale]/rescue/[offerId]/RescueOfferAction.jsx (the bag page
  *           reserves, then renders this; MEH-3586)
- * History:  MEH-3897 (the business's «סמן כשולם»: `order.paid_at` swaps the
+ * History:  MEH-4467 (`order.prepay_timing`: a paid deposit keeps its balance) ·
+ *           MEH-3897 (the business's «סמן כשולם»: `order.paid_at` swaps the
  *           pay button for «בית העסק אישר…» and the price for «שולם מראש») ·
  *           MEH-2648 (creation) · MEH-2737 (cancel asks first; past the
  *           cutoff the terms say it can no longer be cancelled) · MEH-3704
@@ -46,7 +47,8 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
   const [asking, setAsking] = useState(false);
   if (!order) return null;
 
-  const price = shekels(order.price_agorot);
+  // The whole reservation, as the emails say it (an order may hold two bags).
+  const price = shekels(order.price_agorot * (order.qty ?? 1));
   const cancelUntil = rescueCancelText(order.cancel_until, t, day); // MEH-3702
   const from = israelTime(order.pickup_start);
   const until = israelTime(order.pickup_end);
@@ -71,9 +73,18 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
   // MEH-3897: a marked order drives the price line by itself — handed, or
   // after the business removed its link — so a paid bag never falls back to
   // «לשלם בקופה». Only a deposit keeps the counter line.
-  const deposit = prepay?.timing === "deposit";
+  // MEH-4467: the reservation's own terms decide, not what the business asks
+  // for today.
+  const timing = order.prepay_timing || prepay?.timing;
+  const deposit = timing === "deposit";
   const payDeposit = (hasPrepay || paidConfirmed) && deposit;
-  const payAhead = !payDeposit && (paidConfirmed || (hasPrepay && prepay?.timing === "advance"));
+  const payAhead = !payDeposit && (paidConfirmed || (hasPrepay && timing === "advance"));
+  // MEH-4467: asked to pay ahead, and the business took its link away since.
+  // She may have paid already, so the line never asks for the whole price.
+  const payRest = order.status === "reserved" && !hasPrepay && !paidConfirmed && Boolean(order.prepay_timing);
+  const priceKey = payAhead ? (paidConfirmed ? "paid_ahead" : "pay_ahead") : payDeposit ? "pay_deposit" : payRest ? "pay_rest" : "pay";
+  // Until the business marks the deposit, the friend can't be told it was paid.
+  const friendPays = priceKey === "pay_deposit" && !paidConfirmed ? "pay_rest" : priceKey;
   const when = from && until
     ? t(bagDay(order.date, day) === "tomorrow" ? "row.pickup_tomorrow" : "row.pickup", { from, until })
     : null;
@@ -103,7 +114,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
 
       {price !== null && (
         <p className="font-headline-md text-base font-bold text-text mt-3" data-testid="rescue-confirmation-price">
-          {t(payAhead ? (paidConfirmed ? "confirm.paid_ahead" : "confirm.pay_ahead") : payDeposit ? "confirm.pay_deposit" : "confirm.pay", { price })}
+          {t(`confirm.${priceKey}`, { price })}
         </p>
       )}
 
@@ -127,12 +138,12 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
           nothing left to pay for. */}
       {paidConfirmed && (
         <p className="mt-4 font-body-sm text-sm text-primary font-semibold" data-testid="rescue-paid-confirmed">
-          {t("confirm.paid_confirmed")}
+          {t(deposit ? "confirm.paid_deposit_confirmed" : "confirm.paid_confirmed")}
         </p>
       )}
       {showPrepay && (
         <div className="mt-4">
-          <PrepayButton link={prepay.link} timing={prepay.timing} code={order.pickup_code} testId="rescue-prepay" />
+          <PrepayButton link={prepay.link} timing={timing} code={order.pickup_code} testId="rescue-prepay" />
         </div>
       )}
 
@@ -154,7 +165,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
         <div className="mt-4">
           <ShareCodeButton
             text={shareCodeText(
-              { code: order.pickup_code, business: place?.name, when, address: place?.address, price: price === null ? null : String(price) },
+              { code: order.pickup_code, business: place?.name, when, address: place?.address, price: price === null ? null : String(price), pays: friendPays },
               t,
             )}
           />

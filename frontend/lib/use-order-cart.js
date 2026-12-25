@@ -49,6 +49,7 @@ import { useManualOrder, useOwnerOrderMenu } from "@/lib/preview-mode";
  *   picks: Record<string, number>,
  *   change: (id: string, qty: number) => void,
  *   reload: () => void,
+ *   failed: boolean,
  *   count: number,
  *   totalAgorot: number,
  *   openRequests: number,
@@ -122,6 +123,7 @@ export function useOrderCart(producer) {
   // Bumped to read the menu again: the order sheet does it when the server
   // says a pick is no longer orderable, so the sold-out line drops out of the
   // picks and the page shows «אזל כרגע» (fresh review of #4837).
+  const [failed, setFailed] = useState(false); // the menu read broke (MEH-4467)
   const [generation, setGeneration] = useState(0);
   const reload = useCallback(() => setGeneration((n) => n + 1), []);
   // MEH-4821: how many times this page was reached with `?order=open`
@@ -142,8 +144,10 @@ export function useOrderCart(producer) {
     // takes no orders, so no state is reset here.
     if (!producerId || !takesOrders) return undefined;
     let live = true;
-    (preview ? loadOwnerMenuPreview() : loadOrderMenu(producerId)).then((read) => {
+    let broke = false;
+    (preview ? loadOwnerMenuPreview() : loadOrderMenu(producerId, () => { broke = true; })).then((read) => {
       if (!live) return;
+      setFailed(broke);
       // The owner route answers for HER business; a page of another business
       // never shows her menu.
       const loaded = read && read.producer_id === producerId ? read : null;
@@ -240,6 +244,7 @@ export function useOrderCart(producer) {
     picks: shown,
     change,
     reload,
+    failed: takesOrders && failed,
     count: pickedCount(shown) + (open ? freeCount(free) : 0),
     totalAgorot: open ? pickedTotalAgorot(shown, open.products) + freeTotalAgorot(free) : 0,
     openRequests,

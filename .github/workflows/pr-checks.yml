@@ -80,7 +80,8 @@ concurrency:
   # cancel-in-progress off, GitHub keeps one running + one pending per bucket
   # and a newer pending run replaces the older pending one, which never started
   # and so posts nothing. Since 21/12 ready_for_review waits the same way;
-  # only a code event (opened, synchronize, reopened) cancels.
+  # only a code event (opened, synchronize, reopened) cancels. Since 25/12 a
+  # cancelled staging run's gates post `cancelled`, not a red verdict (ci-gate).
   cancel-in-progress: ${{ !(github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && !contains(fromJSON('["ready_for_review","labeled","unlabeled","edited"]'), github.event.action) }}
 
 # MEH-4440 (23/12/2026): Mergify rewrites the body of a batch PR whenever the
@@ -100,6 +101,8 @@ jobs:
   branch-name-gate:
     name: Branch name gate
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    # MEH-4838: a stuck job holds a runner for GitHub's default 6 h. Normal run: 2 s.
+    timeout-minutes: 5
     # Skip for staging → main release PRs (MEH-1105): the head branch is always
     # `staging`, which cannot match the feature/meh-* convention by design.
     # Feature-branch enforcement (the grep below) is untouched.
@@ -281,9 +284,20 @@ jobs:
       prior: ${{ steps.reuse.outputs.prior }}
       # MEH-4782: «full» = the heavy legs run in this run (see step `tier`).
       full: ${{ steps.tier.outputs.full }}
+      # MEH-4467: which unit test files a PR run runs (see step `pick`). Empty
+      # or «full» = the whole suite; only «some» narrows a leg.
+      vitest_mode: ${{ steps.pick.outputs.vitest_mode }}
+      vitest_shards: ${{ steps.pick.outputs.vitest_shards }}
+      vitest_total: ${{ steps.pick.outputs.vitest_total }}
+      vitest_files: ${{ steps.pick.outputs.vitest_files }}
+      pytest_mode: ${{ steps.pick.outputs.pytest_mode }}
+      pytest_shards: ${{ steps.pick.outputs.pytest_shards }}
+      pytest_total: ${{ steps.pick.outputs.pytest_total }}
+      pytest_files: ${{ steps.pick.outputs.pytest_files }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2  # MEH-4467: step `pick` diffs the merge commit against its first parent
           persist-credentials: true  # paths-filter fetches the base commit on push events
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
@@ -319,6 +333,7 @@ jobs:
               - 'frontend/package.json'
               - 'docs/privacy/**'
               - 'docs/DB_SCHEMA.md'
+              - 'docs/checks/**'                        # test_checks_tracker_values (a row per status value)
               # MEH-2486: the contract tool is covered by tests/ (pytest, incl.
               # --self-test) and by the static audit, both gated on this filter.
               # Without this line a PR touching only the tool skips both.
@@ -600,6 +615,34 @@ jobs:
           [ -n "$k" ] && no_reuse "::warning::No earlier result for $k on this commit and base — running every leg here."
           echo "reuse=true" >> "$GITHUB_OUTPUT"
           echo "prior=$prior" >> "$GITHUB_OUTPUT"
+      # MEH-4467 (Sapir 25/12): a PR waiting for the queue runs the unit tests
+      # its change can affect; the queue batch runs every one of them, once,
+      # before anything lands. Until now each suite ran in full twice: 153 full
+      # runs on PRs on 25/12 used 38% of the runner minutes and 6 failed. The
+      # E2E suite already works this way (e2e.yml, step `select`). A batch, a
+      # release PR and a manual run never narrow, and neither does a PR whose
+      # change the selector cannot map, or a selector that fails.
+      - name: Which unit tests run (related on a PR, all on the batch)
+        id: pick
+        if: ${{ steps.reuse.outputs.reuse != 'true' && steps.tier.outputs.full != 'false' }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          PRIVATE_MODE: ${{ vars.CI_MODE == 'private' || github.event.repository.private }}
+        run: |
+          set -uo pipefail
+          out=""
+          if [ "$EVENT_NAME" != "pull_request" ] || [ "$BASE_REF" = "main" ] || [[ "$HEAD_REF" == mergify/merge-queue/* ]]; then
+            echo "Queue batch, release PR or manual run: every unit test runs."
+          elif [ "$PRIVATE_MODE" = "true" ]; then
+            echo "Private mode (one runner): every unit test runs."
+          else
+            out=$(node scripts/ci/select-unit-tests.mjs --base HEAD^1) || { echo "::warning::The unit test selector failed: every unit test runs."; out=""; }
+          fi
+          [ -n "$out" ] || out=$'vitest_mode=full\npytest_mode=full'
+          printf '%s\n' "$out" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$out" | grep -v '_files='
 
   # ─────────────────────────────────────────────
   # JOB 1: npm run build
@@ -752,7 +795,7 @@ jobs:
   # CI-gate median. The split itself lives in tests/ci_shard.py (round-robin
   # over collection order, PYTEST_SHARD=i/n); it is a no-op without the env.
   pytest-shard:
-    name: Backend tests (pytest ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }})
+    name: Backend tests (pytest ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || needs.changes.outputs.pytest_total || 3 }})
     needs: changes
     if: ${{ (needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
@@ -762,7 +805,7 @@ jobs:
       fail-fast: false
       matrix:
         # MEH-3453: 3 shards when public (free minutes); 1 when private (one runner, Sapir's PC).
-        shard: ${{ fromJSON((vars.CI_MODE == 'private' || github.event.repository.private) && '[1]' || '[1, 2, 3]') }}
+        shard: ${{ fromJSON((vars.CI_MODE == 'private' || github.event.repository.private) && '[1]' || needs.changes.outputs.pytest_shards || '[1, 2, 3]') }}
 
     services:
       postgres:
@@ -896,7 +939,28 @@ jobs:
       # MEH-2779: this shard's third of the parallel suite. No coverage report
       # here — a third of the suite reports a meaningless percentage; the
       # floor is applied once, in the `pytest` job, over the combined data.
+      # MEH-4467: only the files step `pick` named. No coverage: the floor is
+      # over the whole suite and is applied on the batch. Exit 5 is «no test
+      # collected» (a picked file whose tests are all `serial`, or none are).
+      - name: Run the related tests (shard ${{ matrix.shard }}/${{ needs.changes.outputs.pytest_total }})
+        if: needs.changes.outputs.pytest_mode == 'some'
+        run: |
+          set -euo pipefail
+          read -ra files <<<"$FILES"
+          echo "${#files[@]} test files related to this change"
+          run() { local rc=0; backend/.venv/bin/python -m pytest "${files[@]}" --tb=long --timeout=60 "$@" || rc=$?; [ "$rc" = 0 ] || [ "$rc" = 5 ]; }
+          run -n auto -m "not serial" --durations=15
+          if [ "$SHARD" = 1 ]; then unset PYTEST_SHARD; run -m serial; fi
+        env:
+          FILES: ${{ needs.changes.outputs.pytest_files }}
+          SHARD: ${{ matrix.shard }}
+          PYTEST_SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.pytest_total || 1 }}
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_test
+          SECRET_KEY: ci-test-secret-not-for-production
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_test
+
       - name: Run tests (parallel, shard ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }})
+        if: needs.changes.outputs.pytest_mode != 'some'
         run: |
           backend/.venv/bin/python -m pytest tests/ \
             -n auto -m "not serial" \
@@ -914,7 +978,7 @@ jobs:
       # The serial pass is NOT sharded (no PYTEST_SHARD): it runs whole, once,
       # on shard 1, appending to that shard's coverage data.
       - name: Run serial tests (shard 1 only)
-        if: matrix.shard == 1
+        if: matrix.shard == 1 && needs.changes.outputs.pytest_mode != 'some'
         run: |
           backend/.venv/bin/python -m pytest tests/ \
             -m serial \
@@ -927,6 +991,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_test
 
       - name: Stage coverage data for the combine job
+        if: needs.changes.outputs.pytest_mode != 'some'
         run: |
           set -euo pipefail
           mkdir -p shard-out
@@ -934,6 +999,7 @@ jobs:
           mv shard-report.txt "shard-out/shard-report-${{ matrix.shard }}.txt"
 
       - name: Upload coverage data
+        if: needs.changes.outputs.pytest_mode != 'some'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pytest-coverage-${{ matrix.shard }}
@@ -963,11 +1029,15 @@ jobs:
             exit 1
           fi
 
+      # MEH-4467: a related run has no coverage to combine, so every step
+      # below is for the whole suite (batch, release PR, or a full pick).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.outputs.pytest_mode != 'some'
         with:
           persist-credentials: false
 
       - name: Set up uv
+        if: needs.changes.outputs.pytest_mode != 'some'
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
@@ -975,10 +1045,12 @@ jobs:
           cache-dependency-glob: "backend/uv.lock"
 
       - name: Install dependencies
+        if: needs.changes.outputs.pytest_mode != 'some'
         run: uv sync --frozen
         working-directory: backend
 
       - name: Download shard coverage data
+        if: needs.changes.outputs.pytest_mode != 'some'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: pytest-coverage-*
@@ -990,6 +1062,7 @@ jobs:
       # collected nothing, or two shards that both thought they were "1/3",
       # fail here — not as a mysteriously lower coverage number.
       - name: Shards together ran the whole suite
+        if: needs.changes.outputs.pytest_mode != 'some'
         run: |
           set -euo pipefail
           cat shard-out/shard-report-*.txt
@@ -1009,6 +1082,7 @@ jobs:
 
       # MEH-489 / MEH-1980 coverage floor, unchanged: 89, over the whole suite.
       - name: Combine coverage + coverage gate
+        if: needs.changes.outputs.pytest_mode != 'some'
         run: |
           set -euo pipefail
           backend/.venv/bin/coverage combine shard-out/.coverage.shard*
@@ -1023,7 +1097,7 @@ jobs:
       # SMOKESHOW_AUTH_KEY lands as a repo secret post-merge. Fork PR
       # guard skips the upload on forks (no secret access there).
       - name: Upload coverage to Smokeshow
-        if: success() && github.event.pull_request.head.repo.full_name == github.repository
+        if: success() && needs.changes.outputs.pytest_mode != 'some' && github.event.pull_request.head.repo.full_name == github.repository
         continue-on-error: true
         run: |
           backend/.venv/bin/python -m pip install smokeshow
@@ -1369,15 +1443,16 @@ jobs:
       - name: tsc ratchet (baseline frozen; only NEW errors fail)
         run: node scripts/tsc-ratchet.mjs
 
-  # MEH-2779: 4 parallel shards (`vitest --shard`, blob reporter); the
+  # MEH-2779: 6 parallel shards (`vitest --shard`, blob reporter); the
   # `frontend-vitest` job below merges them (`--merge-reports --coverage`)
   # and runs the coverage ratchet on the merged numbers. Measured 4–6/11/2026:
   # ~9 min as one job, most of it per-file jsdom setup (vitest.config.js,
   # MEH-1912), which is exactly the cost that splits across machines.
   # 3 shards until 24/12/2026: with 1,731 test files shard 2 was cut twice at the
   # 15 minute limit (04:46Z, 05:12Z) and shard 1 took 14.5 minutes.
+  # 4 until 25/12/2026: 1,769 files, one shard cut at 15:17 and one at 12.8 minutes.
   frontend-vitest-shard:
-    name: Frontend unit tests (vitest ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 4 }})
+    name: Frontend unit tests (vitest ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || needs.changes.outputs.vitest_total || 6 }})
     needs: changes
     if: ${{ (needs.changes.outputs.frontend == 'true' || needs.changes.outputs.workflows == 'true') && (github.event.pull_request.draft == false || startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.outputs.reuse != 'true' && needs.changes.outputs.full != 'false' }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
@@ -1385,8 +1460,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # MEH-3453: 4 shards when public (free minutes); 1 when private (one runner, Sapir's PC).
-        shard: ${{ fromJSON((vars.CI_MODE == 'private' || github.event.repository.private) && '[1]' || '[1, 2, 3, 4]') }}
+        # MEH-3453: 6 shards when public (free minutes); 1 when private (one runner, Sapir's PC).
+        shard: ${{ fromJSON((vars.CI_MODE == 'private' || github.event.repository.private) && '[1]' || needs.changes.outputs.vitest_shards || '[1, 2, 3, 4, 5, 6]') }}
     defaults:
       run:
         working-directory: frontend
@@ -1406,12 +1481,25 @@ jobs:
       # more attempt, so one slow run does not drop five PRs; a test that
       # needed it is written to .vitest-flaky/ and gets a Linear card below.
       # A PR run keeps retry 0: the author still sees the flake red.
-      - name: Run vitest shard ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 4 }} (with coverage — merged below)
+      # MEH-4467: only the files step `pick` named, without coverage (the
+      # ratchet is over the whole suite and runs on the batch).
+      - name: Run the related vitest files (shard ${{ matrix.shard }}/${{ needs.changes.outputs.vitest_total }})
+        if: needs.changes.outputs.vitest_mode == 'some'
+        env:
+          FILES: ${{ needs.changes.outputs.vitest_files }}
+          SHARD: ${{ matrix.shard }}/${{ needs.changes.outputs.vitest_total || 1 }}
+        run: |
+          read -ra files <<<"$FILES"
+          echo "${#files[@]} test files related to this change"
+          npx vitest run "${files[@]}" --shard="$SHARD" --retry=0
+      - name: Run vitest shard ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 6 }} (with coverage — merged below)
+        if: needs.changes.outputs.vitest_mode != 'some'
         env:
           VITEST_RETRY: ${{ startsWith(github.head_ref, 'mergify/merge-queue/') && '1' || '0' }}
           VITEST_FLAKY_OUT: .vitest-flaky/flaky-${{ matrix.shard }}.json
-        run: npx vitest run --coverage --shard=${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 4 }} --retry="$VITEST_RETRY" --includeTaskLocation --reporter=blob --reporter=default --reporter=../scripts/ci/vitest-flaky-reporter.mjs
+        run: npx vitest run --coverage --shard=${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 6 }} --retry="$VITEST_RETRY" --includeTaskLocation --reporter=blob --reporter=default --reporter=../scripts/ci/vitest-flaky-reporter.mjs
       - name: Upload blob report
+        if: needs.changes.outputs.vitest_mode != 'some'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vitest-blob-${{ matrix.shard }}
@@ -1447,41 +1535,51 @@ jobs:
         working-directory: .
         run: |
           if [ "$R_SHARDS" != "success" ]; then
-            echo "::error::A vitest shard did not pass (result=$R_SHARDS) — see the 'Frontend unit tests (vitest N/4)' jobs."
+            echo "::error::A vitest shard did not pass (result=$R_SHARDS) — see the 'Frontend unit tests (vitest N/6)' jobs."
             exit 1
           fi
+      # MEH-4467: a related run has no coverage to merge, so every step below
+      # is for the whole suite (batch, release PR, or a full pick).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.outputs.vitest_mode != 'some'
         with:
           persist-credentials: false
       - name: Set up Node.js 20
+        if: needs.changes.outputs.vitest_mode != 'some'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
+        if: needs.changes.outputs.vitest_mode != 'some'
         run: npm ci --ignore-scripts && npm run postinstall
       - name: Download blob reports
+        if: needs.changes.outputs.vitest_mode != 'some'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: vitest-blob-*
           path: frontend/.vitest-reports
           merge-multiple: true
       - name: Exactly one blob report per shard
+        if: needs.changes.outputs.vitest_mode != 'some'
         env:
-          SHARDS: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 4 }}
+          SHARDS: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 6 }}
         run: |
           set -euo pipefail
           ls -la .vitest-reports
           n=$(ls .vitest-reports/blob-*-"$SHARDS".json | wc -l)
           if [ "$n" -ne "$SHARDS" ]; then echo "::error::expected $SHARDS vitest blob reports, got $n"; exit 1; fi
       - name: Merge shard reports + coverage (feeds the ratchet below)
+        if: needs.changes.outputs.vitest_mode != 'some'
         run: npx vitest run --merge-reports --coverage
 
       - name: Coverage ratchet self-test (the comparator must still discriminate)
+        if: needs.changes.outputs.vitest_mode != 'some'
         run: node ../scripts/checks/coverage-ratchet.mjs --self-test
 
       - name: Coverage ratchet (baseline frozen; only a DROP fails)
+        if: needs.changes.outputs.vitest_mode != 'some'
         run: node ../scripts/checks/coverage-ratchet.mjs
 
       # MEH-4763: a test that passed only on the batch's retry gets a Linear
@@ -1617,7 +1715,15 @@ jobs:
 
   ci-gate:
     name: CI gate (required)${{ (github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && ' (batch body edit, not run)' || '' }}
-    if: ${{ always() && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
+    # MEH-4440 (25/12/2026): not plain always(). GitHub re-reads `if` when a run
+    # is cancelled, and always() kept this job of a replaced run waiting for a
+    # runner; the run stayed «queued» and held its PR's only lane, so the newer
+    # commit could not start. A cancelled staging run now ends at once and this
+    # check reads `cancelled`, which Mergify does not count as success. Same
+    # condition as deploy-gate (deploy.yml). A leg that timed out does not
+    # cancel the run, so the gate still runs there.
+    # docs.github.com «Workflow cancellation reference».
+    if: ${{ !(cancelled() && github.event_name == 'pull_request' && github.base_ref == 'staging') && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     # MEH-4782: `Full checks` must not trust a verdict this run only copied.
     outputs:
       stale: ${{ steps.stale.outputs.stale }}
@@ -1915,13 +2021,16 @@ jobs:
   # heavy leg: docs-only), and is green only when CI gate is. Elsewhere it
   # skips, and a skipped check is not `check-success` for Mergify, so the PR
   # is not queued until its full run passed (.mergify.yml queue_conditions).
+  # On a PR the pytest and vitest legs run the related files only (step
+  # `pick`); every file runs on the batch, before anything lands.
   full-checks:
     # MEH-4440: a batch body edit runs nothing, so this required name must not
     # be posted as skipped there (same suffix as CI gate and Repo guards).
     name: Full checks${{ (github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && ' (batch body edit, not run)' || '' }}
     # Skips on a light run, and on a stale draft run whose CI gate only copied
     # another run's verdict (that run may have been light, MEH-4178).
-    if: ${{ always() && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.result == 'success' && needs.ci-gate.outputs.stale != 'true' && (needs.changes.outputs.full != 'false' || (needs.changes.outputs.frontend != 'true' && needs.changes.outputs.backend != 'true' && needs.changes.outputs.workflows != 'true')) }}
+    # A cancelled staging run posts no verdict (MEH-4440, see ci-gate).
+    if: ${{ !(cancelled() && github.event_name == 'pull_request' && github.base_ref == 'staging') && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.result == 'success' && needs.ci-gate.outputs.stale != 'true' && (needs.changes.outputs.full != 'false' || (needs.changes.outputs.frontend != 'true' && needs.changes.outputs.backend != 'true' && needs.changes.outputs.workflows != 'true')) }}
     needs: [changes, ci-gate, build, ai-artifact-scan, pytest, seed-coverage, frontend-vitest]
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 2

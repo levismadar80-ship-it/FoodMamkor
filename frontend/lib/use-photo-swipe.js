@@ -8,11 +8,19 @@
  *           ends) or handle the arrow keys.
  * Related:  components/ImageGallery.jsx, components/Lightbox.jsx.
  * History:  MEH-2562 (direction, full screen only); MEH-4467 (one owner: the
- *           page's own copy kept the English direction on /he).
+ *           page's own copy kept the English direction on /he; no swipe
+ *           while the page is zoomed in).
  */
 import { useCallback, useRef } from "react";
 
 const SWIPE_MIN_PX = 50;
+
+/**
+ * Not a swipe: a second finger is a zoom, and on a page already zoomed in one
+ * finger moves around the photo.
+ * @param {import("react").TouchEvent} e
+ */
+export const isZoomTouch = (e) => e.touches.length > 1 || (window.visualViewport?.scale ?? 1) > 1.05;
 
 /**
  * Spread the result on the element that takes the swipe.
@@ -23,8 +31,7 @@ export default function usePhotoSwipe({ onNext, onPrev }) {
   const end = useRef(/** @type {{ x: number, y: number } | null} */ (null));
 
   const onTouchStart = useCallback((/** @type {import("react").TouchEvent} */ e) => {
-    // A second finger is a zoom, not a swipe: drop the gesture.
-    start.current = e.touches.length > 1 ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    start.current = isZoomTouch(e) ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
     end.current = null;
   }, []);
 

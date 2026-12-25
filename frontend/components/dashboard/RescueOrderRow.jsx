@@ -68,20 +68,23 @@ export default function RescueOrderRow({ order, closed, tomorrow = false, action
  */
 function PaidCell({ order, busy, markPaid }) {
   const t = useTranslations("rescue.dashboard");
+  // MEH-4467: on a deposit the mark is the deposit's; the balance is still
+  // collected until the bag is handed over.
+  const deposit = order.prepay_timing === "deposit";
   // A mark outlives a link removed since: «✓ שולם» and its undo stay.
   if (!(order.prepay || order.paid_at) || !PAYABLE.includes(order.status)) return null;
   return (
     <span className="basis-full flex items-center justify-end gap-2" data-testid="rescue-order-paid-cell">
       {order.paid_at ? (
         <>
-          <span className="text-sm text-primary" data-testid="rescue-order-paid">{t("paid")}</span>
-          <Button variant="text" size="sm" disabled={busy} onClick={() => markPaid(order, false)} data-testid="rescue-order-unpaid">
+          <span className="text-sm text-primary" data-testid="rescue-order-paid">{t(!deposit ? "paid" : order.status === "handed" ? "paid_deposit" : "paid_deposit_rest")}</span>
+          <Button variant="text" size="sm" className="shrink-0 whitespace-nowrap" disabled={busy} onClick={() => markPaid(order, false)} data-testid="rescue-order-unpaid">
             {t("unmark_paid")}
           </Button>
         </>
       ) : (
         <Button variant="outlined" size="sm" disabled={busy} onClick={() => markPaid(order, true)} data-testid="rescue-order-mark-paid">
-          {t("mark_paid")}
+          {t(deposit ? "mark_deposit_paid" : "mark_paid")}
         </Button>
       )}
     </span>

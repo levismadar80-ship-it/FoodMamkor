@@ -158,7 +158,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     `/producer/dashboard`, is shot as the staging demo account, MEH-3816). Nobody captures by hand: the comment's artifact
     link goes on the `Screenshots:` line. A state no URL opens (a picked map
     card, an open sheet) gets a `Screenshot state: <route> click <selector>`
-    line; other steps (`fill`, `type`, `drag`, `show`, `answer`, `pretend`, `built with NEXT_PUBLIC_X=v` for a part drawn only when a build setting is on, `crash frame` for `app/global-error.js`), `at 320` for another width, `as phone_verified=false` for who is signed in and `hold <api path>` for a loading state are in the header of `scripts/ci/pr-screenshots.mjs`. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
+    line; other steps (`fill`, `type`, `drag`, `show`, `answer`, `pretend`, `fail <api path>` for a load or a send that got no answer, `built with NEXT_PUBLIC_X=v` for a part drawn only when a build setting is on, `crash frame` for `app/global-error.js`), `at 320` for another width, `as phone_verified=false` for who is signed in and `hold <api path>` for a loading state are in the header of `scripts/ci/pr-screenshots.mjs`. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
     reads every shot (`scripts/ci/visual-review.py`): is the changed screen
     there, and what looks wrong; since 21/12 it also runs the visual checks
     of `critique`, the design principles and `polish` (items 9 to 13,
@@ -171,7 +171,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     status is pending (23/12). A reviewer that never answered fails
     the status with its own error text (21/12). It runs over the Claude API
     with `ANTHROPIC_API_KEY_CI` (`scripts/ci/visual_review_api.py`, 22/12), or
-    through claude-code-action while that secret is not set. `PR screenshots` and `Visual review`
+    through claude-code-action on the subscription when the key gave no answer or is not set (25/12). `PR screenshots` and `Visual review`
     are both queue conditions. A body that says any evidence is still
     pending, or a UI PR whose Skills line says screenshot-review did not run,
     fails `pr-evidence-guard.sh` (#6413 merged with both). A VRT diff still
@@ -230,6 +230,11 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     shadow job makes the run read `cancelled`). Rule 39 = when a red may be
     passed; this = there must be a run at all. Unit-test-only PRs still need
     the rule-5a reviewer.
+    **A PR that left the queue (label `dequeued`) is handled in the turn that
+    shows it (MEH-4844):** read why, fix it or bring the branch up to date with
+    staging, check its new CI, and see it `queued` again (a `do-not-merge` or
+    another hold still wins, rule 30). If it cannot go back, tell Sapir in one
+    line. On 25/12 a thread saw the label on #7767 and ended the turn.
 
 ---
 
@@ -306,6 +311,12 @@ the audits when a manifest changed. `CI gate` is green on those and prints the
 heavy legs (build, AI scan, pytest, vitest, seed coverage) as `NOT RUN`. The
 `merge-queue` or `run-e2e` label, a Mergify batch, a release PR and a manual
 run are full runs: every heavy leg runs and `CI gate` enforces it as before.
+On a PR's own full run, pytest and vitest run only the files its change can
+affect (`scripts/ci/select-unit-tests.mjs`, step `pick`, Sapir 25/12/2026); any
+backend code, manifest or shared test file runs the whole suite. The batch, a
+release PR and a manual run always run every test, and only there do the
+coverage floors apply. So a red unit test or a coverage drop can first show on
+the batch: fix it in the PR that caused it.
 The batch and a release PR also ignore the path lists: every stack runs
 whatever changed (step `stacks`), because tests read files the lists miss
 (pytest reads `frontend/messages`, `docs/`, `scripts/`).

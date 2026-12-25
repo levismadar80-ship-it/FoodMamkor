@@ -45,6 +45,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import FormFillBox from "@/components/FormFillBox";
+import { useKeptDraft } from "@/lib/use-kept-draft";
 import { applyRecipeDraft } from "@/lib/recipe-draft";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
@@ -84,7 +85,8 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
   // MEH-1096: per-instance id prefix so label↔control ids never collide if two
   // RecipeForms ever mount on one page (modal + inline, etc.).
   const uid = useId();
-  const [form, setForm] = useState({ ...EMPTY, ...(initial || {}) });
+  // Leaving the form unsaved keeps what she wrote; «ביטול» drops it.
+  const [form, setForm, forgetForm] = useKeptDraft(`recipe:${initial?.id ?? "new"}`, { ...EMPTY, ...(initial || {}) });
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -177,6 +179,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         mode === "edit" ? t("toast_updated") : createdToast,
         mode === "edit" ? undefined : { icon: <Leaf size={18} /> },
       );
+      forgetForm();
       onSaved?.(res.data);
     } catch (err) {
       const detail = err.response?.data?.detail;
@@ -404,6 +407,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         submitLabel={submitting ? t("submit_saving") : t("submit")}
         disabled={submitting || uploading}
         cancelLabel={t("cancel")}
+        beforeCancel={forgetForm}
         onCancel={onCancel}
       />
     </form>

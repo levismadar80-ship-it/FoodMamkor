@@ -21,7 +21,7 @@ vi.mock("next-intl", () => ({
       "cert.dialog_label": "תעודת כשרות",
       "cert.close": "סגירה",
       "cert.image_alt": "צילום תעודת הכשרות",
-      "cert.verified_by": "אומתה על ידי מהמקור",
+      "cert.verified_by": "צוות מהמקור בדק את התעודה",
       "cert.original_at_business": "התעודה המקורית מוצגת בבית העסק",
       "cert.image_unavailable": "צילום התעודה לא זמין כרגע",
     };
@@ -89,7 +89,7 @@ describe("KashrutBadgeStrip certificate viewer — chips variant (MEH-1672)", ()
     // The proxy route, never a Cloudinary address.
     expect(img.getAttribute("src")).toBe("/api/producers/123/kashrut-cert/badatz");
     expect(screen.getByText(/בתוקף עד/)).toBeTruthy();
-    expect(screen.getByText("אומתה על ידי מהמקור")).toBeTruthy();
+    expect(screen.getByText("צוות מהמקור בדק את התעודה")).toBeTruthy();
     expect(screen.getByText("התעודה המקורית מוצגת בבית העסק")).toBeTruthy();
   });
 
@@ -264,6 +264,6 @@ describe("CertModal when the photo cannot load (MEH-3583)", () => {
       "צילום התעודה לא זמין כרגע",
     );
     // The caption under the photo still tells the visitor who verified it.
-    expect(screen.getByText("אומתה על ידי מהמקור")).toBeTruthy();
+    expect(screen.getByText("צוות מהמקור בדק את התעודה")).toBeTruthy();
   });
 });

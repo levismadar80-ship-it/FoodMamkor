@@ -25,18 +25,9 @@ vi.mock("next/image", () => ({
 // page now loads lazily resolve to the real components, so the tests still see them.
 // optionalChunk passes the loader through, so the mock below still reads its source (MEH-3946).
 vi.mock("@/lib/optional-chunk", () => ({ optionalChunk: (load) => load }));
-vi.mock("next/dynamic", async () => {
-  const { default: ProductSheet } = await import("@/components/public/ProductSheet");
-  const { default: ReportInfoModal } = await import("@/components/ReportInfoModal");
-  return {
-    default: (loader) => {
-      const src = String(loader);
-      if (src.includes("ProductSheet")) return ProductSheet;
-      if (src.includes("ReportInfoModal")) return ReportInfoModal;
-      return () => null;
-    },
-  };
-});
+vi.mock("next/dynamic", async () => ({
+  default: (await import("./helpers/real-dynamic")).realDynamic(),
+}));
 
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(() => new Promise(() => {})) },
@@ -124,6 +115,12 @@ vi.mock("@/components/ReviewsSection", () => ({ default: () => null }));
 import ProducerSections from "@/app/[locale]/producer/[id]/components/ProducerSections";
 import { productShareUrl } from "@/components/public/ProductSheet";
 import { seedColorFor } from "@/lib/brand-seeds";
+import { showReal } from "./helpers/real-dynamic";
+import ProductSheet from "@/components/public/ProductSheet";
+import ReportInfoModal from "@/components/ReportInfoModal";
+import Lightbox from "@/components/Lightbox";
+
+showReal({ ProductSheet, ReportInfoModal, Lightbox });
 
 const baseProps = {
   events: [],
@@ -143,19 +140,29 @@ describe("ProducerSections products — imageless canonical placeholder (MEH-113
     render(
       <ProducerSections
         {...baseProps}
-        producer={producerWith([{ id: 11, name: "גרנולה ביתית", image_url: null }])}
+        producer={producerWith([
+          { id: 11, name: "גרנולה ביתית", image_url: null },
+          { id: 12, name: "דבש", image_url: "https://res.cloudinary.com/demo/image/upload/h.jpg" },
+        ])}
       />,
     );
     // The product initial carries the grid's no-photo state on a
-    // bg-primary/[0.06] tint (MEH-1126 "no icon" intent). (The leaf check that
+    // sand tint (MEH-1126 "no icon" intent). (The leaf check that
     // stood here can no longer fail: MEH-2833 removed Leaf from the file.)
     const initial = screen.getByText("ג"); // first letter of "גרנולה"
     expect(initial).toBeInTheDocument();
     const placeholder = initial.closest("div");
-    expect(placeholder.className).toMatch(/bg-primary\/\[0\.06\]/);
+    expect(placeholder.className).toMatch(/bg-background-alt/);
     expect(placeholder.getAttribute("aria-label")).toContain("גרנולה ביתית");
     // MEH-1168 P1: the brand wordmark stays gone from the product placeholder.
     expect(screen.queryByText("מהמקור")).not.toBeInTheDocument();
+  });
+
+  it("MEH-4467: no product with a photo → text rows, no letter squares", () => {
+    render(<ProducerSections {...baseProps} producer={producerWith([{ id: 11, name: "גרנולה ביתית", image_url: null }])} />);
+    expect(screen.queryByTestId("product-thumb")).toBeNull();
+    expect(screen.queryByText("ג")).toBeNull();
+    expect(screen.getByText("גרנולה ביתית")).toBeInTheDocument();
   });
 
   it("imageless card still shows the product name in the card body", () => {

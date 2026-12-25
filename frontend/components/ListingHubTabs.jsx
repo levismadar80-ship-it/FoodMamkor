@@ -116,9 +116,14 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
   // switch to; the page's own H1 already says where she is.
   // MEH-4821: a tab of the other group counts too. Unknown there, it could
   // land after paint and bring the whole row with it.
-  const serverDecided = HUB_TABS.every((tab) =>
-    tab.group !== group ? serverNav[tab.value] !== null : !tab.gate || tab.value === active || typeof serverSupply?.[tab.gate] === "number",
+  const otherGroupDecided = HUB_TABS.every((tab) => tab.group === group || serverNav[tab.value] !== null);
+  const serverDecided = otherGroupDecided && HUB_TABS.every((tab) =>
+    tab.group !== group || !tab.gate || tab.value === active || typeof serverSupply?.[tab.gate] === "number",
   );
+  // On a phone the toolbar sits beside two tabs, and under more than two. A tab
+  // that can still land after paint gets the second layout from the start, or
+  // the toolbar drops a line and pushes the list 52px down (MEH-4821).
+  const toolbarBeside = Boolean(toolbar) && tabs.length <= 2 && otherGroupDecided;
   const loneTabDecided = tabs.length === 1 && serverDecided && !action && !toolbar;
 
   const isLocal = (tab) => Boolean(onSelect) && tab.local;
@@ -153,7 +158,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
           it: below md the TABLIST carries the rule, so the active tab's
           `-mb-px` underline still meets a line directly beneath it; from md
           the container carries it, exactly as it did before this change. */}
-      <div className={`flex flex-wrap items-end gap-x-3 gap-y-2 md:gap-x-4 ${toolbar ? (tabs.length > 2 ? "" : "max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto]") : "md:border-b md:border-border"}`}>
+      <div className={`flex flex-wrap items-end gap-x-3 gap-y-2 md:gap-x-4 ${toolbarBeside ? "max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto]" : ""} ${toolbar ? "" : "md:border-b md:border-border"}`}>
         {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
         <div
           role="tablist"

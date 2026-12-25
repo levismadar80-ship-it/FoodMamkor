@@ -112,6 +112,7 @@ import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 // MEH-1408: hub-and-spoke group layer OVER the existing accordion. The card
 // keys and anchor contract above are UNCHANGED — this only assigns each card to
@@ -322,7 +323,7 @@ function EditPageInner() {
       requestAnimationFrame(() => {
         document
           .getElementById(KEY_TO_ANCHOR[key])
-          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+          ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
       });
     },
     [group, enterGroup]
@@ -405,7 +406,7 @@ function EditPageInner() {
       requestAnimationFrame(() => {
         document
           .getElementById(KEY_TO_ANCHOR[key])
-          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+          ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
       });
     };
     if (followedHashRef.current !== window.location.hash) applyHash();
@@ -424,7 +425,7 @@ function EditPageInner() {
     requestAnimationFrame(() => {
       document
         .getElementById(KEY_TO_ANCHOR[key])
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
     });
   }, [group]);
 
@@ -1124,7 +1125,7 @@ function EditPageInner() {
           onHoursSaved={() => setLocationsRefresh((n) => n + 1)}
           onGoToLocations={() => {
             setOpenKey("locations");
-            document.getElementById("locations")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            document.getElementById("locations")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
           }}
         />
       </div>

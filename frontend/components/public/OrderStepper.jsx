@@ -16,7 +16,8 @@
  *           «אזל לימים הקרובים» when no offered day has any left); a bin in
  *           place of «−» at 1, «+» off at the per-item cap with its reason
  *           (21/12, MEH-4619); `outlined` for the /cart lines (22/12);
- *           the photo that flies to the bag (lib/fly-to-cart.js, 23/12)
+ *           the photo that flies to the bag (lib/fly-to-cart.js, 23/12);
+ *           `compact` round «+» for the search card's price line (Sapir 24/12)
  */
 
 import { useEffect, useRef } from "react";
@@ -42,16 +43,37 @@ const OUTLINED = "border border-action-primary text-action-primary bg-surface";
 const PRESS_MS = 1000;
 
 /**
+ * «הוספה» as a round «+»: on a photo a ground of its own, on a price line an outline.
+ * @param {{ onPhoto: boolean, label: string, onClick: () => void }} props
+ */
+function RoundAdd({ onPhoto, label, onClick }) {
+  return (
+    <IconButton className={onPhoto ? PHOTO_ADD : ROUND} label={label} data-testid="order-add" onClick={onClick}>
+      {onPhoto ? (
+        <Plus size={20} weight="bold" aria-hidden="true" />
+      ) : (
+        <span className={`flex h-9 w-9 items-center justify-center rounded-full ${OUTLINED}`}>
+          <Plus size={18} weight="bold" aria-hidden="true" />
+        </span>
+      )}
+    </IconButton>
+  );
+}
+
+/**
  * @param {{
  *   product: { id: string, name: string, in_stock: boolean, left?: number | null },
  *   qty: number,
  *   onChange: (id: string, qty: number) => void,
  *   outlined?: boolean,
+ *   compact?: boolean,
  *   onPhoto?: boolean,
- * }} props `onPhoto`: the control lies on the product's photo, so «הוספה» is a
- * round «+» and the words get a light ground of their own.
+ * }} props
+ *   `compact`: at zero a round «+» in place of the word, same accessible name.
+ *   `onPhoto`: the control lies on the product's photo, so «הוספה» is a round
+ *   «+» and the words get a light ground of their own.
  */
-export default function OrderStepper({ product, qty, onChange, outlined = false, onPhoto = false }) {
+export default function OrderStepper({ product, qty, onChange, outlined = false, compact = false, onPhoto = false }) {
   const t = useTranslations("producer.detail.order_cart");
   const root = useRef(/** @type {HTMLSpanElement | null} */ (null));
   // The qty a press asked for, when that press hides the pressed button.
@@ -124,15 +146,8 @@ export default function OrderStepper({ product, qty, onChange, outlined = false,
   if (qty === 0) {
     return (
       <span ref={root} className={low ? "flex flex-col items-center gap-0.5" : "contents"}>
-        {onPhoto ? (
-          <IconButton
-            className={PHOTO_ADD}
-            label={`${t("add")} ${product.name}`}
-            data-testid="order-add"
-            onClick={() => set(1)}
-          >
-            <Plus size={20} weight="bold" aria-hidden="true" />
-          </IconButton>
+        {compact || onPhoto ? (
+          <RoundAdd onPhoto={onPhoto} label={`${t("add")} ${product.name}`} onClick={() => set(1)} />
         ) : (
           <Button
             variant="outlined"

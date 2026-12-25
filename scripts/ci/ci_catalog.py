@@ -21,6 +21,7 @@ names a file that is gone, or the generated block is stale.
 
   python scripts/ci/ci_catalog.py            # rewrite the generated block
   python scripts/ci/ci_catalog.py --check    # exit 1 if stale (what the test does)
+  python scripts/ci/ci_catalog.py --counts   # print how many test files per layer
   python scripts/ci/ci_catalog.py --live     # compare the `state` column with
                                              # GitHub (needs `gh`, network)
 
@@ -445,48 +446,37 @@ def layer_problems(
     return problems
 
 
-def render_test_layers(rows: list[dict[str, str]], repo: Path = REPO) -> str:
-    counts = [layer_files(r, repo) for r in rows]
-    by_level = {lv: 0 for lv in LEVELS}
-    for r, n in zip(rows, counts):
-        by_level[r["level"]] += n or 0
-    total = sum(by_level.values()) or 1
+def render_test_layers(rows: list[dict[str, str]]) -> str:
+    """No file counts here: every PR that added a test rewrote the same lines, so
+    each landing knocked the others out of the merge queue. `--counts` prints them."""
     out = [
-        "קבצים לפי רמה: "
-        + " · ".join(f"{lv} {n} ({round(100 * n / total)}%)" for lv, n in by_level.items())
-        + ".",
+        "כמה קבצים בכל רמה: `python scripts/ci/ci_catalog.py --counts`.",
         "",
-        "| רמה | שכבה | מה היא תופסת | איפה בקוד | קבצים | איזה job מריץ | מתי |",
-        "|---|---|---|---|---|---|---|",
+        "| רמה | שכבה | מה היא תופסת | איפה בקוד | איזה job מריץ | מתי |",
+        "|---|---|---|---|---|---|",
     ]
-    for r, n in zip(rows, counts):
+    for r in rows:
         where = f"`{r['glob']}`" if r["glob"].strip() else "—"
         jobs = " · ".join(f"`{j}`" for j in _jobs_of(r)) or "—"
         out.append(
             f"| {r['level']} | {_cell(r['layer'])} | {_cell(r['catches'])} | {where} | "
-            f"{'—' if n is None else n} | {jobs} | {_cell(r['when'])} |"
+            f"{jobs} | {_cell(r['when'])} |"
         )
+    return "\n".join(out)
+
+
+def layer_counts(rows: list[dict[str, str]], repo: Path = REPO) -> str:
+    counts = [(r, layer_files(r, repo)) for r in rows]
+    total = sum(n or 0 for _, n in counts) or 1
+    out = [f"{r['level']} {r['layer']}: {'—' if n is None else n}" for r, n in counts]
+    for lv in LEVELS:
+        n = sum(k or 0 for r, k in counts if r["level"] == lv)
+        out.append(f"{lv}: {n} ({round(100 * n / total)}%)")
     return "\n".join(out)
 
 
 def build_test_layers() -> str:
     return render_test_layers(layer_rows())
-
-
-def mask_counts(block: str) -> str:
-    """The table without its file counts. A PR that adds one test file must
-    not go red for a stale count, so drift is checked on everything but the
-    numbers; a regeneration refreshes them (MEH-4248)."""
-    out = []
-    for line in block.splitlines():
-        if line.startswith("קבצים לפי רמה"):
-            line = re.sub(r"\d+", "#", line)
-        elif line.startswith("| L"):
-            cells = line.split(" | ")
-            cells[4] = re.sub(r"^\d+$", "#", cells[4])  # «—» stays: a glob losing its * is drift
-            line = " | ".join(cells)
-        out.append(line)
-    return "\n".join(out)
 
 
 # ── repo guards (scripts/checks/) ───────────────────────────────────────────
@@ -622,6 +612,9 @@ def live_state_problems() -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    if "--counts" in argv:
+        print(layer_counts(layer_rows()))
+        return 0
     wfs, rows = workflows(), registry()
     guard_rows = guards()
     problems = registry_problems(wfs, rows) + layer_problems(layer_rows()) + guard_problems(guard_rows)
@@ -633,7 +626,7 @@ def main(argv: list[str]) -> int:
     if "--check" in argv or "--live" in argv:
         text = DOC.read_text(encoding="utf-8")
         stale = generated_block(text) != render(wfs, rows) or (
-            mask_counts(generated_block(text, TL_BEGIN, TL_END)) != mask_counts(build_test_layers())
+            generated_block(text, TL_BEGIN, TL_END) != build_test_layers()
         ) or generated_block(text, G_BEGIN, G_END) != render_guards(guard_rows)
         if stale:
             print("docs/CI_CATALOG.md is stale: python scripts/ci/ci_catalog.py")

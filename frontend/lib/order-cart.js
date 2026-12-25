@@ -37,10 +37,12 @@ export { MAX_QTY_PER_ITEM, MAX_LINES, setQty, pickedCount } from "@/lib/order-ca
  * page payload can be a few minutes stale) or the read failed. A failed read
  * hides «הוספה»; it never breaks the page.
  * @param {string} producerId
+ * @param {string} producerId
+ * @param {() => void} [onFail] the read failed (not a 404, which means no orders)
  * @returns {Promise<OrderMenu | null>}
  */
-export async function loadOrderMenu(producerId) {
-  return readMenu(() => api.get(`/producers/${producerId}/order-menu`));
+export async function loadOrderMenu(producerId, onFail) {
+  return readMenu(() => api.get(`/producers/${producerId}/order-menu`), onFail);
 }
 
 /**
@@ -56,14 +58,18 @@ export async function loadOwnerMenuPreview() {
  * Each caller passes its own `api.get` with the path written out, so the
  * route scanners (unwired-route-guard, check_api_contract) see both reads.
  * @param {() => Promise<{ data: unknown }>} read
+ * @param {() => void} [onFail]
  * @returns {Promise<OrderMenu | null>}
  */
-async function readMenu(read) {
+async function readMenu(read, onFail) {
   try {
     const { data } = await read();
     const parsed = GetOrderMenuProducersProducerIdOrderMenuGetResponse.safeParse(data);
-    return parsed.success ? withDailyStock(parsed.data) : null;
-  } catch {
+    if (parsed.success) return withDailyStock(parsed.data);
+    onFail?.();
+    return null;
+  } catch (err) {
+    if (/** @type {any} */ (err)?.response?.status !== 404) onFail?.();
     return null;
   }
 }

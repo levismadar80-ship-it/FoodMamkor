@@ -52,6 +52,7 @@ import IconButton from "@/components/ui/IconButton";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { useCityLabel } from "@/lib/place-names-context";
 import { SkeletonBlock } from "@/components/Skeleton";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 const EMPTY_DISCOVERY_SCOPE = readDiscoveryScope(null);
 
@@ -417,7 +418,7 @@ export default function MapPage({ initialChipGate = null }) {
           setSortBy("nearest");
           mapApiRef.current
             ?.getMap()
-            ?.flyTo([coords.lat, coords.lng], CITY_FLY_ZOOM, { duration: 1.2 });
+            ?.flyTo([coords.lat, coords.lng], CITY_FLY_ZOOM, { duration: 1.2, animate: !prefersReducedMotion() });
         })
         .catch(() => {
           if (token !== cityOriginRequestRef.current) return;
@@ -471,7 +472,7 @@ export default function MapPage({ initialChipGate = null }) {
       showToast.error(msgs[fix.error] ?? t("map.client.errors.gps_unknown"));
       return;
     }
-    mapApiRef.current?.getMap()?.flyTo([fix.lat, fix.lng], 13, { duration: 1.2 });
+    mapApiRef.current?.getMap()?.flyTo([fix.lat, fix.lng], 13, { duration: 1.2, animate: !prefersReducedMotion() });
   }, [gpsLoading, mapApiRef, t]);
 
   // MEH-2014: "מרחק" used to be <option disabled> whenever no fix was cached,
@@ -598,7 +599,7 @@ export default function MapPage({ initialChipGate = null }) {
     if (!nearMeFlyHome) return;
     mapApiRef.current
       ?.getMap()
-      ?.flyTo(NEAR_ME_DEFAULT_CENTER, NEAR_ME_DEFAULT_ZOOM, { duration: 1.2 });
+      ?.flyTo(NEAR_ME_DEFAULT_CENTER, NEAR_ME_DEFAULT_ZOOM, { duration: 1.2, animate: !prefersReducedMotion() });
   }, [nearMeFlyHome, mapApiRef]);
 
   // MEH-970: the 800ms first-visit auto-open of LocationModal was removed
@@ -895,7 +896,7 @@ export default function MapPage({ initialChipGate = null }) {
         }
       }
       if (bottom < edge - 16) return;
-      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+      const reduce = prefersReducedMotion();
       api.panBy([0, bottom - (edge - 24)], { animate: !reduce });
     }
     const timer = window.setTimeout(() => {

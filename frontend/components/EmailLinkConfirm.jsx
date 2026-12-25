@@ -84,6 +84,7 @@ export default function EmailLinkConfirm({ token, endpoint, copy, testid, parse 
         title={copy.errorTitle}
         body={copy.errorBody}
         primary={home}
+        secondary={{ href: "/contact", label: tErr("contact") }}
         testid={`${testid}-invalid`}
       />
     );
