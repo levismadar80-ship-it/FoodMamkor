@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-108 tables, 1386 columns.
+108 tables, 1387 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -82,7 +82,7 @@
 | `producer_offers` | 11 | producers |
 | `producer_order_destinations` | 17 | producer_locations, producer_staff, producers |
 | `producer_order_feeds` | 4 | producers |
-| `producer_order_settings` | 21 | producers |
+| `producer_order_settings` | 22 | producers |
 | `producer_order_windows` | 10 | producer_locations, producers |
 | `producer_page_views` | 7 | producers |
 | `producer_posts` | 7 | producers |
@@ -1635,6 +1635,7 @@
 | `enabled` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `auto_confirm` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `auto_confirm_slot_cap` | `INTEGER` | yes |  |  | business |
+| `auto_confirm_repeats` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `cancel_cutoff_hours` | `INTEGER` | NOT NULL | server: `24`<br>app: `24` |  | business |
 | `shabbat_observant` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `min_order_agorot` | `INTEGER` | yes |  |  | business |
