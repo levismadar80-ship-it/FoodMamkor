@@ -137,6 +137,25 @@ CONFIRMED_BODY = "בית העסק אישר את ההזמנה.\n{facts}לפרטי
 SELLER_LINE = "המוכר: {name} · מס׳ עוסק / ת״ז {number}. מהמקור לא המוכרת ולא צד לעסקה."
 SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ולא צד לעסקה."
 
+# Refs MEH-4467 (Sapir 24/12): a weekly order whose sum changed. One line right
+# under the email's opening. No colon: «label: value» would become a table row.
+_SUM = " " + MARKET.currency_symbol
+REPEAT_PRICE_BUYER = (
+    "הסכום של ההזמנה הקבועה השתנה מ-{before}" + _SUM + " ל-{after}" + _SUM + ". "
+    "אם זה לא מתאים לכם, אפשר לבטל בעמוד ההזמנה את ההזמנה של השבוע, "
+    "או לעצור את ההזמנה הקבועה מהשבוע הבא."
+)
+# Approved, and the business's cancellation time has passed.
+REPEAT_PRICE_BUYER_LATE = (
+    "הסכום של ההזמנה הקבועה השתנה מ-{before}" + _SUM + " ל-{after}" + _SUM + ". "
+    "את ההזמנה של השבוע כבר אי אפשר לבטל באתר. אם הסכום לא מתאים לכם, "
+    "אפשר לעצור בעמוד ההזמנה את ההזמנה הקבועה מהשבוע הבא."
+)
+REPEAT_PRICE_BUSINESS = (
+    "זו הזמנה קבועה, והסכום שלה השתנה מ-{before}" + _SUM + " ל-{after}" + _SUM + "."
+)
+REPEAT_PRICE_WHY_WAITING = " לכן צריך לאשר אותה, גם כשהאישור האוטומטי פעיל."
+
 # MEH-4066: what the big sites send a buyer with an account. Copy drafted
 # 30/11; Sapir's word-for-word approval is recorded in the PR (rule 22). «לפרטי ההזמנה: <link>» sits on its own
 # line, so the email frame (email_layout.text_to_html) draws a button. One

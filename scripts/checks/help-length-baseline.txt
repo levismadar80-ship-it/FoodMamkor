@@ -182,7 +182,6 @@ order_destination_verify.body	19
 order_handover.code_hint	19
 order_handover.live_note	15
 order_repeat.business_line	15
-order_repeat.sheet_hint	18
 order_repeat.status_active	18
 order_status.account_offer.body	16
 order_status.change_body	24

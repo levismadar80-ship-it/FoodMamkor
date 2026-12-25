@@ -466,6 +466,19 @@ class ProductOrderNewV1(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderAutoV1(ProductOrderNewV1):
+    """To the business: an order the site approved in its name (Sapir
+    24/12/2026). The fields of ProductOrderNewV1, whose text asks for approval.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_auto_v1"
+    # Submitted as UTILITY 24/12/2026. DO NOT turn on
+    # order_destination_outbox.AUTO_APPROVED_LIVE before WhatsApp Manager shows it.
+    meta_category: ClassVar[str] = "UTILITY"
+
+
 class ProductOrderWaitingV1(WhatsAppTemplate):
     """To the business, after 4 active hours with no answer.
 

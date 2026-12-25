@@ -609,6 +609,13 @@ def sold_out_line(db: Session, order: ProductOrder) -> str:
     return f"\n\nליום {_day(order.slot_start)} כבר אזל: {listed}. לקוחות לא יוכלו להזמין אותם לאותו יום."
 
 
+def price_line(db: Session, order: ProductOrder, body: str, reader: str) -> str:
+    """The email with a weekly order's changed price (Refs MEH-4467)."""
+    from app.services.product_order_repeat import with_price_line  # import cycle
+
+    return with_price_line(db, order, body, reader)
+
+
 def repeat_tag(orders: int) -> str:
     """« (לקוח חוזר · שתי הזמנות)» after the customer's name in the new-order
     email, in the order card's words (he.json orders.card.repeat_count), or
@@ -1010,7 +1017,9 @@ def _received_email(
         )
         subject = CUSTOM_RECEIVED_SUBJECT.format(business_name=name)
         return _Message(_mail(address, subject, body, test, "order_received"))
-    body = received_body(order, name, link, seller_line(db, producer))
+    body = price_line(
+        db, order, received_body(order, name, link, seller_line(db, producer)), "buyer"
+    )
     subject = RECEIVED_SUBJECT.format(business_name=name)
     return _Message(
         _mail(
@@ -1138,6 +1147,7 @@ def _confirmed_email(
         link=link,
         seller=seller_line(db, producer),
     )
+    body = price_line(db, order, body, "buyer")
     subject = CONFIRMED_SUBJECT.format(business_name=name)
     return _Message(
         _mail(
@@ -1224,6 +1234,7 @@ def _business_message(
     if row.channel == "email":
         address = owner.email if owner is not None else None
         if row.kind == "new_order":
+            body = price_line(db, order, body, "business")
             body += sold_out_line(db, order)  # daily stock (27/11)
         # MEH-3691 (04/12): the business's own name first, as Shopify's
         # «[Store] Order placed» does. Her inbox also holds the mails of
@@ -1236,7 +1247,10 @@ def _business_message(
         kind = f"order_{row.kind}"
         return _Message(_mail(str(address), subject, body, test, kind, html=html))
     if row.kind == "new_order" and str(order.status) != "pending":
-        return "auto_confirmed"
+        approved = _destinations().auto_approved_template(db, order, template)
+        if approved is None:
+            return "auto_confirmed"
+        template = approved
     # The business's phone is stored as typed (0501234567); WhatsApp
     # needs the international form, and a landline has none.
     msisdn = canonical_il_msisdn(str(producer.phone or "")) or _owner_mobile(owner)
