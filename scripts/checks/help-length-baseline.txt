@@ -79,7 +79,7 @@ dashboard.producer.dietaryScope.scope_helper	17
 dashboard.producer.draft.body	16
 dashboard.producer.faq.unanswered_intro	26
 dashboard.producer.grassFed.scope_helper	15
-dashboard.producer.kashrut.intro	17
+dashboard.producer.kashrut.intro	28
 dashboard.producer.kashrut.none_helper	16
 dashboard.producer.license.required_hint	21
 dashboard.producer.license.where	16

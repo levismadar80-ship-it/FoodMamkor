@@ -2500,7 +2500,7 @@ POST   /users/me/verify-phone                    auth      — MEH-3302 (D14): s
 POST   /users/me/verify-phone/confirm            auth      — MEH-3302: { code: 6 digits } → stamps users.phone_verified_at + whatsapp_consent_at (5/min). Wrong guess increments attempts; the 5th kills the token. PATCH /users/me with a DIFFERENT canonical number clears phone_verified_at and kills unused codes; a reformatted same number keeps it. «הסר» clears whatsapp_consent_at. fire_alerts sends WhatsApp only when both stamps are set (the whatsapp_opt_in flag is kept, so verifying resumes alerts). GET /auth/me → phone_verified (bool) + whatsapp_ready (verified AND consent; false after «הסר», and then a new code restores consent). Caps run before the opt-out check, so a capped opted-out number answers 429 like any capped one
 POST   /producers/me/verify-phone                producer  — send WhatsApp OTP (3/10min); MEH-2122 B: 503 «לא הצלחנו לשלוח את הקוד בוואטסאפ כרגע…» when WhatsApp is configured and the send failed (test rows and unconfigured envs stay 200)
 POST   /producers/me/verify-phone/confirm        producer  — confirm code, sets phone_verified (5/min). MEH-3245: the code must have been sent to the CURRENT number (a code for an earlier number → 400)
-POST   /producers/me/kashrut-request             producer  — request a kashrut or certificate badge (10/hr); a certificate code needs cert_url (400)
+POST   /producers/me/kashrut-request             producer  — request a kashrut or certificate badge (10/hr); needs cert_url (400 badge_request_photo_required)
 POST   /producers/me/name-change-requests        producer  — MEH-1872 file a business-name change for re-moderation (5/hr).
                                                The public producers.name does NOT move here — only an admin approval moves it.
                                                400 if the requested name equals the current one; 409 if a PENDING request
@@ -2927,11 +2927,12 @@ GET    /admin/kashrut                          admin — list badge requests (?s
 POST   /admin/kashrut/{id}/approve             admin — body {expires_on: date} = the expiry printed on the certificate
                                                (MEH-2518; 422 unless after today and ≤ today+400d). Activates the badge in
                                                kashrut_badges[]; kashrut_expires_at = end of that day in Israel (naive UTC).
-                                               With another badge still live the EARLIER date wins (one expiry per
-                                               business); approving the only badge replaces it. KNOWN LIMIT (fail-closed):
-                                               with no per-badge date, renewing one badge while another is live, or
-                                               revoking one of two, cannot move the date LATER — the badge may drop
-                                               early, never late. Per-badge expiry needs an Alembic expand (follow-up).
+                                               The printed date is also kept on the request row (expires_on, MEH-4467), and
+                                               the business's one date is the earliest of its badges' own dates; a badge
+                                               whose own certificate ended is dropped. A row approved before MEH-4467 has
+                                               no date: the business's date is then never moved later (fail-closed).
+                                               400 badge_approval_needs_photo with no photo · 409 kashrut_needs_rabbinate:
+                                               no kashrut badge without a live «rabanut» (the request stays pending).
 POST   /admin/kashrut/read-cert                admin, 20/minute — MEH-4238: body {producer_id, cert_url}. The AI reads the
                                                certificate photo (Cloudinary only, as JPEG) and returns what is printed:
                                                is_certificate, issuer, level, business_name, expires_on, expiry_uncertain,
@@ -2941,7 +2942,9 @@ POST   /admin/kashrut/read-cert                admin, 20/minute — MEH-4238: bo
                                                «menu» AI budget tier (ai_budget.py, 200/day, shared with the menu reader).
 POST   /admin/kashrut/{id}/revoke              admin — MEH-2518: body {notes?}. 409 unless approved. Marks every approved
                                                request for that badge code "revoked", drops the code from kashrut_badges[];
-                                               no badge left → kashrut_verified_at/expires_at cleared.
+                                               no badge left → kashrut_verified_at/expires_at cleared. 409
+                                               kashrut_revoke_others_first for «rabanut» while another badge has an
+                                               approved request; a badge with none comes down together with it.
 POST   /admin/kashrut/{id}/reject              admin — rejects request with optional notes
 GET    /admin/holiday-campaigns                admin — MEH-4210: every holiday email campaign, newest send_at first
 GET    /admin/holiday-campaigns/audience       admin — {proven, unproven}: subscribers a campaign would reach, and those it would not (no recorded consent)
@@ -2964,6 +2967,7 @@ POST   /admin/producers/{producer_id}/kashrut  admin — MEH-3081: body {badge_c
                                                422; expiry not after today → 422; unknown badge code → 400; unknown
                                                business → 404; organizer → 409 (the proxy never serves its cert,
                                                ADR-036). 201 + the row.
+                                               409 kashrut_needs_rabbinate as in approve (MEH-4467).
                                                POST /upload/kashrut-cert accepts an admin with no business (her folder).
 GET    /admin/product-stamps                   admin — MEH-4254: product package stamps waiting for review
                                                (packaging_stamp_status='pending', drafts excluded, ≤200):

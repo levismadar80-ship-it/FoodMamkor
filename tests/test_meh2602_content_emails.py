@@ -125,7 +125,11 @@ def test_control_no_owner_account_no_mail(client, db, sent):
 
 
 def _kashrut_request(db, producer):
-    req = KashrutBadgeRequest(producer_id=producer.id, badge_code="rabanut")
+    req = KashrutBadgeRequest(
+        producer_id=producer.id,
+        badge_code="rabanut",
+        cert_url="https://res.cloudinary.com/demo/image/upload/v1/cert.jpg",
+    )
     db.add(req)
     db.commit()
     db.refresh(req)
