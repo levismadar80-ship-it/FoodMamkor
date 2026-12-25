@@ -1,6 +1,6 @@
 ---
 name: resolve-conflicts
-description: Resolve merge conflicts per Mehamakor categorization rules. Use when reconciling a feature branch with origin/staging produces CONFLICT markers. Categorizes each conflict file by path and applies a deterministic rule; STOPS on business-logic conflicts that require human judgment.
+description: "Resolve merge conflicts by Mehamakor's rules per file path. Use when merging origin/staging into a feature branch leaves CONFLICT markers. Stops on business-logic conflicts that need human judgment."
 ---
 
 # resolve-conflicts

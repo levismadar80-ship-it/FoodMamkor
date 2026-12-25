@@ -75,6 +75,12 @@ describe("member card: what happens next (MEH-3734)", () => {
     expect(text("group-buy-member-pay")).toBeNull();
   });
 
+  it("a cancelled group no longer says she joined", () => {
+    panel({ status: "cancelled" }, false);
+    expect(text("group-buy-member-off")).toBe("member_off");
+    expect(document.body.textContent).not.toContain("committed_confirm");
+  });
+
   it("a funded group past its deadline (not joinable, pickup still ahead) keeps the pay line", () => {
     panel({ status: "funded" }, false);
     expect(text("group-buy-member-pay")).toBe("pay_line");
