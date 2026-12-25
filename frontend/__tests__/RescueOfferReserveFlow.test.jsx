@@ -435,6 +435,18 @@ describe("the bag page — cancelling a reservation (MEH-2737)", () => {
     expect(screen.getByTestId("rescue-reserve")).toBeTruthy();
   });
 
+  it("the cancel notice is brought out from under the header", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    cancelOrder.mockResolvedValue({ ...order(), status: "cancelled" });
+    await reserved();
+    fireEvent.click(screen.getByTestId("rescue-confirmation-cancel"));
+    fireEvent.click(screen.getByTestId("rescue-cancel-yes"));
+    const notice = await screen.findByTestId("rescue-cancelled-notice");
+    expect(scroll.mock.contexts).toContain(notice);
+    delete Element.prototype.scrollIntoView;
+  });
+
   it("the last bag: after the cancel the re-read shows it available again, with the notice", async () => {
     fetchMyOrders.mockResolvedValue([order()]);
     cancelOrder.mockResolvedValue({ ...order(), status: "cancelled" });
