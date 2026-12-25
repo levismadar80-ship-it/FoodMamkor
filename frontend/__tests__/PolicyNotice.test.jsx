@@ -23,7 +23,7 @@ const translator = (locale, messages) => createTranslator({ locale, messages, na
 describe("the notice about the terms and the privacy policy", () => {
   it.each([
     ["he", he, "תנאי השימוש", "מדיניות הפרטיות", "תנאי התשלום לבתי עסק"],
-    ["en", en, "terms of use", "privacy policy", "payment terms for businesses"],
+    ["en", en, "Terms of Use", "Privacy Policy", "payment terms for businesses"],
   ])(
     "%s: says what changed and links to the pages until its last day",
     (locale, messages, terms, privacy, business) => {
