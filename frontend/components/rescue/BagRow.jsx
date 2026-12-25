@@ -93,7 +93,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
     <Link
       href={rescueOfferPath(offer) || "/rescue"}
       data-testid="rescue-bag-row"
-      className="relative grid grid-cols-[64px_minmax(0,1fr)_auto] md:grid-cols-[88px_minmax(0,1fr)_auto] border-b border-border transition hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="relative grid grid-cols-[76px_minmax(0,1fr)_auto] md:grid-cols-[96px_minmax(0,1fr)_auto] border-b border-border transition hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       {/* Start-edge tick, full height — EventEntryRow's, same colour. */}
       <span aria-hidden="true" className="absolute start-0 inset-y-0 w-[3px] bg-primary" />
