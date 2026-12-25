@@ -1501,6 +1501,12 @@ the absolute minimum for secondary/compact controls (`sm` buttons, dense
 metadata actions); nothing interactive renders below it. Sub-14px type is
 reserved for the documented non-interactive or exception cases below.
 
+**Form fields on a phone or touch screen: ≥ 16px (MEH-4835).** iPhone Safari
+zooms the page in when a tapped field's text is under 16px. `app/globals.css`
+lifts every `input`, `select` and `textarea` to at least 16px below 768px and on
+any touch screen; a `text-sm` field is 14px only on a mouse screen from 768px.
+Spec: `frontend/e2e/flows/94-field-text-no-zoom.spec.ts`.
+
 **Tap-target floor (reach).** On mobile (< md) every tappable control has a
 hit area of **≥ 44 × 44px; the only exceptions are the documented ones below** (WCAG 2.5.5 Target Size
 (Enhanced); Apple HIG 44pt). On desktop (md+) **≥ 32px** is allowed — pointer

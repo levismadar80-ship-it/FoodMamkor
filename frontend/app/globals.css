@@ -1555,21 +1555,18 @@ body:has([aria-modal="true"]:not(
   }
 }
 
-/* MEH-4835 — iPhone Safari zooms the whole page in when a tapped form field's
-   text is smaller than 16px, and does not zoom back out. Many fields here are
-   `text-sm` (14px: components/ui/field.jsx sizes sm and xs, the chat box), so
-   on a phone every field gets at least 16px. A field with no size class of its
-   own inherits its parent's (preflight), so the floor is max(1rem, 1em); a
-   larger class (`text-lg`) still wins it. `text-xs` / `text-sm` on the field
-   itself are lifted to 16px, and the `md:` size returns from 768px. Unlayered
-   on purpose: these selectors outrank the utilities by specificity. */
-@media (max-width: 767.98px) {
-  input,
+/* MEH-4835: iPhone Safari zooms the page in on a tapped field under 16px.
+   On a phone or touch screen every field gets at least 16px; a field's own
+   larger class still wins (:where keeps the floor at element weight), small
+   ones are lifted. File pickers never zoom. DESIGN.md «Type floor»; spec
+   e2e/flows/94-field-text-no-zoom.spec.ts. */
+@media (max-width: 767.98px), (pointer: coarse) {
+  input:where(:not([type="file"])),
   select,
   textarea {
     font-size: max(1rem, 1em);
   }
-  :is(input, select, textarea):is(.text-xs, .text-sm) {
+  :is(input:not([type="file"]), select, textarea):is(.text-2xs, .text-xs, .text-sm, .sm\:text-xs, .sm\:text-sm) {
     font-size: 1rem;
   }
 }
