@@ -1,7 +1,7 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3180 PR)
 """
 Module:   billing_track
-Purpose:  Which track a business is on after its notice (terms §11): what it
+Purpose:  Which track a business is on after its notice (business terms §4): what it
           may choose, the choice it made, and what happens when the notice
           runs out. The only writer of `business_billing.state`.
 Touches:  billing_tracks, billing_notices (read, locked), business_billing,

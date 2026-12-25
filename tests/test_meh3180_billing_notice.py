@@ -1,6 +1,6 @@
 """MEH-3180 stage 3: the written notice, the choice, and the day it ends.
 
-Each test is a promise of terms §11 («launch», «early», «nochoice») or a way
+Each test is a promise of business terms §4 («launch», «early», «nochoice») or a way
 to tell a business the wrong thing about money.
 """
 

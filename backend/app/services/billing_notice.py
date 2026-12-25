@@ -1,7 +1,7 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3180 PR)
 """
 Module:   billing_notice
-Purpose:  The written notice terms §11 requires before a business is charged:
+Purpose:  The written notice business terms §4 requires before a business is charged:
           sends it once, on an admin's click, and records the day it left.
           Two reminders before it ends, and a confirmation of the track.
 Touches:  billing_notices; business_billing and billing_tracks through
@@ -12,7 +12,7 @@ Does NOT: send a notice by itself, or at all while
           the end-of-launch-rates notice (`joiner_end`): it counts charged
           months, which start with the monthly statement (stage 4).
 Related:  app/services/billing_track.py (what may be chosen, and the end) ·
-          app/routers/billing.py · docs/PRICING.md · terms §11.
+          app/routers/billing.py · docs/PRICING.md · business terms §4.
 History:  MEH-3180 (stage 3, 2026-12-23).
 
 The row is the proof of the 60 days, so `sent_at` is written only after the

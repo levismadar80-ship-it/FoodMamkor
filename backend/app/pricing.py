@@ -53,7 +53,7 @@ class PriceList:
 
 # CHANGING A PRICE (docs/PRICING.md «איך משנים מחיר»). DO NOT edit a version a
 # business may already have agreed to: add the next version with its own
-# `effective_from`, at least price_change_notice_days ahead (terms §11
+# `effective_from`, at least price_change_notice_days ahead (business terms §4
 # «change»). Nothing else moves: price_list_on() starts using it on that day (the
 # site too, lib/pricing.js), and a booking counted before keeps its old rate.
 PRICE_LISTS: Final[dict[int, PriceList]] = {
@@ -106,7 +106,7 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
 BILLING_PHASE: str = "launch"
 BILLING_PHASES: Final = ("launch", "billing")
 
-# MEH-3180 stage 3: may the written notice of terms §11 go out? It has to be
+# MEH-3180 stage 3: may the written notice of business terms §4 go out? It has to be
 # sent notice_days BEFORE the phase moves, so it has its own switch, and like
 # BILLING_PHASE it is a constant: opening it is Sapir's decision and a reviewed
 # change. False = the admin's button answers 409 and no email leaves.
@@ -137,7 +137,7 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # voids sign-ups that did take place. The ledger row does not hold the
     # item's date at sign-up, so the fix needs a column (billing stage).
     "void-after-redate",
-    # MEH-3413: promises in terms §11 (frontend/messages/he.json
+    # MEH-3413: promises in business terms §4 (frontend/messages/he.json
     # «terms.sections.pricing») that no code keeps yet. Each one is a promise
     # the switch would break the day it moves; remove a line only in the
     # change that builds it. Classified in tests/test_meh3413_terms11_enforcement.py.

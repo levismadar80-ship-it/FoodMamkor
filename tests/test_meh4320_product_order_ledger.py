@@ -66,7 +66,7 @@ def test_a_handed_order_counts_once_on_its_confirmed_goods_total(client, db):
 def test_a_page_only_business_still_pays_the_commission_on_a_product_order(
     client, db, monkeypatch
 ):
-    """MEH-3180: terms §11 «nochoice» and the price page say so. «Page only»
+    """MEH-3180: business terms §4 «nochoice» and the price page say so. «Page only»
     closes paid sign-ups and group buys, never product orders."""
     monkeypatch.setattr(pricing, "BILLING_PHASE", "billing")
     shop = Shop(db)

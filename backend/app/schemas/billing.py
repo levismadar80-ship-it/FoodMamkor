@@ -96,7 +96,7 @@ class BillingOverviewOut(BaseModel):
     phase: Literal["launch", "billing"]  # "launch" = nothing is charged
     # MEH-3180: False = the notice button is not offered.
     notices_open: bool = False
-    # How long after the email the commission starts (terms §11).
+    # How long after the email the commission starts (business terms §4).
     notice_days: int
     year: BillingYearOut
     # The month and the five before it, newest first.
@@ -128,7 +128,7 @@ class BillingAccountOut(BaseModel):
     # Set while a notice runs; all None / empty otherwise.
     choose_until: date | None
     offered: list[BillingTrackName]
-    # The launch joiner's notice asks for nothing (terms §11 «early»).
+    # The launch joiner's notice asks for nothing (business terms §4 «early»).
     must_choose: bool
     # The commission is the launch joiner's (prices.subscriber_booking_percent).
     reduced_rate: bool

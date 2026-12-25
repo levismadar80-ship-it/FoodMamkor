@@ -195,7 +195,7 @@ def _live_rescue_offers(db: Session, producer_id: UUID) -> int:
 
 
 def _billing_notice(db: Session, producer_id: UUID) -> BillingNoticeItem | None:
-    # MEH-3180: the written notice of terms §11 is under way. The row links to
+    # MEH-3180: the written notice of business terms §4 is under way. The row links to
     # the screen where the track is chosen.
     notice: Any = billing_track.open_notice(db, producer_id)
     if notice is None:

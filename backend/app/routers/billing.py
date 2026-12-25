@@ -215,7 +215,7 @@ def admin_send_billing_notice(
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Send one business the written notice of terms §11. Once per business."""
+    """Send one business the written notice of business terms §4. Once per business."""
     producer = db.get(Producer, producer_id)
     if producer is None:
         raise business_not_found()

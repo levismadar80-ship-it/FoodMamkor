@@ -43,6 +43,7 @@ SITE_PAGES: Final[tuple[tuple[str, str, str], ...]] = (
     ("about", "/about", "אודות"),
     ("contact", "/contact", "יצירת קשר"),
     ("terms", "/terms", "תנאי השימוש"),
+    ("terms_business", "/terms/business", "התנאים לבתי עסק"),
     ("privacy", "/privacy", "מדיניות הפרטיות"),
     ("accessibility", "/accessibility", "הצהרת נגישות"),
 )

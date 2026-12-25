@@ -5,7 +5,7 @@
  * Module:   BillingTrackChoice
  * Purpose:  How the business goes on once billing starts: the tracks its
  *           written notice offers, what happens with no choice, and saving
- *           one (terms §11 «nochoice», «early»). MEH-3180 stage 3.
+ *           one (business terms §4 «nochoice», «early»). MEH-3180 stage 3.
  * Touches:  POST /producers/me/billing/track.
  * Does NOT: read the account (dashboard/billing/page.js does), take payment,
  *           or hold a price: every number is in `account.prices`, the list the

@@ -14,7 +14,7 @@ Does NOT: start billing — that is pricing.BILLING_PHASE, a reviewed code
           scheduler (app.startup).
 Related:  app/services/billing_summary.py:39-41 (the rule) ·
           app/services/admin_pending_reminder.py (the same admin-email shape).
-History:  MEH-3413 (creation, 18/11/2026 — terms §11 enforcement audit).
+History:  MEH-3413 (creation, 18/11/2026 — business terms §4 enforcement audit).
 """
 
 from __future__ import annotations

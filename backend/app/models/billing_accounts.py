@@ -11,7 +11,7 @@ Does NOT: charge. Statements and adjustments have no writer yet; the other
           Does NOT hold a card, a bank account or a payment provider's id
           (stage 5 adds what the chosen provider needs), an email address or the text of a message.
 Related:  app/models/billing.py (the ledger and the current state) ·
-          app/services/billing_statement.py (computes a statement) · terms §11.
+          app/services/billing_statement.py (computes a statement) · business terms §4.
 History:  MEH-3180 (creation, 2026-12-23).
 
 Kept after the business is deleted, like the ledger (MEH-3208): `producer_id`
@@ -85,7 +85,7 @@ def _updated_at() -> sa.Column[Any]:
 
 
 class BillingNotice(Base):
-    """One written notice terms §11 requires before something changes. Without
+    """One written notice business terms §4 requires before something changes. Without
     a row here nothing may be charged: `ends_on` is the last day of it."""
 
     __tablename__ = "billing_notices"
@@ -236,7 +236,7 @@ class BillingStatement(Base):
 class BillingAdjustment(Base):
     """A correction to one statement, always with a reason: `dispute`, a booking
     the business says did not happen; `objection`, a written objection to the
-    charge itself (terms §11: not a debt until answered, and the answer starts
+    charge itself (business terms §4: not a debt until answered, and the answer starts
     a new 14 days); `refund`, money returned; `manual`, an admin's change."""
 
     __tablename__ = "billing_adjustments"

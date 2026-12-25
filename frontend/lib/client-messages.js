@@ -94,7 +94,8 @@ export const CORE_NAMESPACES = [
   "share",
   "share_page",
   "sweep_tail",
-  "terms",
+  "terms", // MEH-4815: nothing of it (CORE_SUBTREES); listed so `auth…terms.*` reads stay core
+  "terms_business", // MEH-4815: only sections.pricing (CORE_SUBTREES)
 ];
 
 /**
@@ -472,7 +473,10 @@ export const CORE_SUBTREES = {
   ],
   // The site layout, and the account menu (lib/nav-registry.js).
   sweep_tail: ["layout", "event_new.crumb_dashboard"],
-  terms: ["sections.pricing"],
+  // MEH-4815: the pricing clauses (PRICING_COPY_KEYS) moved from terms to the
+  // business terms; the chrome reads nothing else of either.
+  terms: [],
+  terms_business: ["sections.pricing"],
 };
 
 /** @param {any} tree @param {string[]} paths */

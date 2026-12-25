@@ -48,6 +48,7 @@
       "add_business": "Add Your Business",
       "login": "Sign In",
       "terms": "Terms of Service",
+      "business_terms": "Terms for businesses",
       "privacy_short": "Privacy",
       "accessibility": "Accessibility",
       "contact": "Contact us",
@@ -424,9 +425,10 @@
         "terms": {
           "intro": "I am over 18 and agree to",
           "tos_link": "the Terms of Use",
+          "btos_link": "the terms for businesses",
           "and": "and ",
           "privacy_link": "the Privacy Policy",
-          "combined": "I am over 18 and accept the <tos>Terms of Use</tos>, the <privacy>Privacy Policy</privacy> and the <declaration>licensing declaration</declaration>",
+          "combined": "I am over 18 and accept the <tos>Terms of Use</tos>, the <btos>terms for businesses</btos>, the <privacy>Privacy Policy</privacy> and the <declaration>licensing declaration</declaration>",
           "declaration": "Declaration: we are responsible for checking which licences and permits the business needs and for meeting the law's requirements. We know that Mehamakor checks licences only for businesses with the “verified” badge. The details we gave are true, and we will update them if anything changes.",
           "farmer_declaration": "The produce I will offer through Mehamakor is produce that I grew on my own plot only."
         },
@@ -6588,23 +6590,18 @@
       },
       "service": {
         "title": "1. Nature of the service",
-        "body": "\"Mehamakor\" (the \"platform\" or the \"site\") is a platform that presents businesses and connects them with buyers in Israel. The platform <b>does not sell</b> products, is not a party to any transaction, and is not responsible for delivery or payment. It passes order requests, approvals and messages between businesses and buyers (see section 12). When a business sets requests to be approved automatically, the site approves them in the business's name, according to the settings the business chose, and such an approval binds the business as if it had approved it itself. Every transaction takes place directly between the business and the buyer, at their sole responsibility. \"Business page\" in these terms is what the dashboard calls \"your shop\"."
-      },
-      "licensing": {
-        "title": "2. Seller responsibility for licensing",
-        "intro": "Every seller listed on the platform bears <b>sole responsibility</b> for holding all licenses, approvals, and permits required by law, including (but not limited to): the Business Licensing Law (1968), public-health (food) regulations, Ministry of Health directives, and relevant kashrut and labeling provisions.",
-        "outro": "On registering as a business, the seller declares that she is responsible for finding out which licenses, approvals and permits her business needs, and for meeting the law throughout her use of the platform. A business can be listed without presenting a licensing document; it then shows no \"Verified\" badge, and Mehamakor has not checked its documents. Mehamakor inspects a licensing document or exemption approval that the seller presents to it, at the time of presentation only (see section 5). It <b>does not verify the document against the authorities, does not supervise sellers on an ongoing basis, does not confirm that the licence is valid at any given moment, and is not a party to the transaction</b>. Compliance responsibility lies solely with the seller."
+        "body": "\"Mehamakor\" (the \"platform\" or the \"site\") is a platform that presents businesses and connects them with buyers in Israel. The platform <b>does not sell</b> products, is not a party to any transaction, and is not responsible for delivery or payment. It passes order requests, approvals and messages between businesses and buyers (see section 10). When a business sets requests to be approved automatically, the site approves them in the business's name, according to the settings the business chose, and such an approval binds the business as if it had approved it itself. Every transaction takes place directly between the business and the buyer, at their sole responsibility. \"Business page\" in these terms is what the dashboard calls \"your shop\"."
       },
       "age": {
-        "title": "3. Minimum age",
+        "title": "2. Minimum age",
         "body": "Use of the site is permitted only for users aged <b>18 and over</b>. By registering or using the platform you confirm that you are 18+ and have legal capacity to be bound by these terms."
       },
       "responsibility": {
-        "title": "4. Product and transaction responsibility",
-        "body": "Every product listed on the site is the sole responsibility of the seller. Mehamakor is not responsible for product quality, safety, freshness, kashrut, fit to description, delivery times, or any damage, direct or indirect, arising from use or reliance on them. The buyer purchases at her own responsibility directly from the seller. A seller that adds addresses for receiving orders is responsible for making sure only people who handle orders on its behalf receive them, and that whoever receives them keeps customer details with the same care the seller itself gives them. A seller may use a customer's details only to handle the order, and may not send them advertising without their consent."
+        "title": "3. Product and transaction responsibility",
+        "body": "Every product listed on the site is the sole responsibility of the seller. Mehamakor is not responsible for product quality, safety, freshness, kashrut, fit to description, delivery times, or any damage, direct or indirect, arising from use or reliance on them. The buyer purchases at her own responsibility directly from the seller."
       },
       "verified": {
-        "title": "5. Verification & display tiers",
+        "title": "4. Verification & display tiers",
         "intro": "Every business on Mehamakor goes through a manual acceptance review that includes basic identity verification, getting to know the business's story, and, where needed, getting in touch with the people behind it. This review is not a regulatory inspection and does not guarantee the quality of the products, their standard, or the business's compliance with any law.",
         "verified_badge_title": "“Verified” badge",
         "verified_badge_body": "A business that presented us with an official licensing document or exemption approval, whose existence and validity we checked at the time of presentation, is marked with a “Verified” badge together with the date of the check. The check is limited to verifying the document presented, does not include ongoing monitoring with the authorities, and provides no guarantee that the document remained valid after the date of the check. Where the document's expiry date was also given to us, the badge is withdrawn automatically once that date passes; where no expiry date was given, the badge is not withdrawn by itself, and the date of the check shown on the business page is the only information about how current it is. The badge is provided free of charge.",
@@ -6612,12 +6609,10 @@
         "certificates_body": "A business that presented us with an organic certificate from a certification body, a laboratory test of its olive oil or an Olive Board approval, where we checked the document at the time of presentation, is marked with the matching badge. The check is limited to the document presented: we do not test the growing, the products or the oil themselves, and the badge does not guarantee their quality or that the document remained valid after the date of the check. The badge is withdrawn automatically once the validity date set for the badge passes. The badge is provided free of charge.",
         "declared_title": "“Declared” business",
         "declared_body": "A business operating in a category that is legally exempt from the licensing requirement is displayed on the site on the basis of a binding declaration it provided, stating that it operates lawfully. We do not verify this declaration with the authorities; responsibility for its accuracy and for keeping it up to date rests with the business alone.",
-        "indemnity_title": "Indemnification",
-        "indemnity_body": "A business shall indemnify the site operator for any damage, expense (including reasonable attorneys' fees), or claim arising from a breach of its declaration, a breach of its obligations, or the provision of false information, without derogating from any other remedy, except for damage caused by the operator's own negligence. Before asking for payment, the operator will promptly notify the business of the claim and allow it to defend itself.",
         "no_supervision": "Nothing in this section shall impose on the site operator an ongoing duty to supervise the businesses."
       },
       "report": {
-        "title": "6. Reporting violations",
+        "title": "5. Reporting violations",
         "intro": "Encountered a product or business that does not comply with the law or these terms? You can report it in one of the following ways:",
         "item_button": "Click the \"Report\" button on the business or product page.",
         "item_email": "Email directly to <email>contact@mehamakor.co.il</email>.",
@@ -6625,67 +6620,98 @@
         "outro": "We will review every report within <b>3 business days</b>. The platform reserves the right to remove content, suspend accounts, and refer matters to authorities in case of a violation."
       },
       "ip": {
-        "title": "7. Intellectual property",
-        "p1": "7.1. The site belongs to the site operator, including: the name «Mehamakor», the logo, the design, the interface, the code, and the texts, photos and illustrations the site operator prepared. The site's directory of businesses also belongs to the site operator: the selection of businesses and the sorting, arrangement and grouping of the information about them. All of these are protected by copyright, trademark and other laws. This section does not apply to content uploaded by businesses and users, which is covered by section 7.4.",
-        "p2": "7.2. You may not copy, reproduce, distribute, publish, sell, translate or create derivative works from content on the site, in whole or in part, without the site operator's prior written consent. Sharing a link to a page on the site is allowed, as is fair use as defined by law.",
-        "p3": "7.3. You may not collect information from the site automatically or systematically, including by robots, crawlers or scraping tools. You may not use information from the site to build a competing database, index or service, or to train artificial intelligence systems. Search engines may crawl the site according to the instructions in its robots.txt file.",
-        "p4": "7.4. Content that a business or user uploads to the site, such as texts, photos, videos and reviews, remains theirs. By uploading content, or by approving a page the site operator prepared for them, they grant the site operator a non-exclusive, royalty-free license, for as long as the content appears on the site, to display, store, resize and publish it on the site, in newsletters and on Mehamakor's social media channels, to promote the business and the site. A business may ask at any time for its content to be removed from these channels.",
-        "p5": "7.5. Anyone who uploads content to the site declares that they hold the rights to it and that it does not infringe the rights of others.",
-        "p6": "7.6. Think content on the site infringes your rights? Write to <email>contact@mehamakor.co.il</email> with the content and the right concerned. We will review the request and remove the content if needed."
+        "title": "6. Intellectual property",
+        "p1": "6.1. The site belongs to the site operator, including: the name «Mehamakor», the logo, the design, the interface, the code, and the texts, photos and illustrations the site operator prepared. The site's directory of businesses also belongs to the site operator: the selection of businesses and the sorting, arrangement and grouping of the information about them. All of these are protected by copyright, trademark and other laws. This section does not apply to content uploaded by businesses and users, which is covered by section 6.4.",
+        "p2": "6.2. You may not copy, reproduce, distribute, publish, sell, translate or create derivative works from content on the site, in whole or in part, without the site operator's prior written consent. Sharing a link to a page on the site is allowed, as is fair use as defined by law.",
+        "p3": "6.3. You may not collect information from the site automatically or systematically, including by robots, crawlers or scraping tools. You may not use information from the site to build a competing database, index or service, or to train artificial intelligence systems. Search engines may crawl the site according to the instructions in its robots.txt file.",
+        "p4": "6.4. Content that a business or user uploads to the site, such as texts, photos, videos and reviews, remains theirs. By uploading content, or by approving a page the site operator prepared for them, they grant the site operator a non-exclusive, royalty-free license, for as long as the content appears on the site, to display, store, resize and publish it on the site, in newsletters and on Mehamakor's social media channels, to promote the business and the site. A business may ask at any time for its content to be removed from these channels.",
+        "p5": "6.5. Anyone who uploads content to the site declares that they hold the rights to it and that it does not infringe the rights of others.",
+        "p6": "6.6. Think content on the site infringes your rights? Write to <email>contact@mehamakor.co.il</email> with the content and the right concerned. We will review the request and remove the content if needed."
       },
       "changes": {
-        "title": "8. Changes to these terms",
+        "title": "7. Changes to these terms",
         "body": "Mehamakor may update these terms from time to time. The updated version will be published on this page with the update date. Continued use after an update constitutes acceptance of the updated terms."
       },
       "law": {
-        "title": "9. Governing law and jurisdiction",
+        "title": "8. Governing law and jurisdiction",
         "body": "These terms, use of the platform, and any dispute arising from them are governed exclusively by the laws of <b>the State of Israel</b>. Exclusive jurisdiction in any matter concerning these terms is vested in the competent courts of the Tel Aviv–Jaffa district."
       },
       "privacy": {
-        "title": "10. Privacy",
+        "title": "9. Privacy",
         "body": "Use of the platform is also subject to the <privacylink>privacy policy</privacylink>, which forms an integral part of these terms."
       },
+      "orders": {
+        "title": "10. Orders, group buys and registrations",
+        "p1": "10.1. On the site you can send a business an order request, join a group buy, and register for an event, a workshop or an experience. In all of these the agreement is between the customer and the business. The site passes on the details and sends notifications, and is not a party to the transaction.",
+        "p2": "10.2. An order request binds the customer and the business from the moment it is approved. A business can approve each request itself, or set requests to be approved automatically, up to the number of orders it has set for each pickup or delivery time. A request approved automatically is approved the moment it is sent, and the order page shows the customer that it was approved. It too can be cancelled under section 10.4. A request that was not approved automatically waits for the business, which may approve it, propose a change or decline it.",
+        "p3": "10.3. Payment goes directly to the business, in the way it has set. The site does not collect money from customers, does not hold it and does not know whether a payment was made.",
+        "p4": "10.4. A request not yet approved can be cancelled on the site at any time. An approved order can be cancelled on the site until the deadline the business has set, as long as it is not ready yet. After that deadline, cancellations are made with the business.",
+        "p5": "10.5. In a group buy, a business that asks for payment in advance asks for it only after the group has reached its target. You can leave the group until its closing date. In the last 24 hours you cannot leave if leaving would take the group below its target.",
+        "p6": "10.6. A registration for an event, a workshop or an experience can be cancelled with the link in the confirmation email.",
+        "p7": "10.7. When a business cancels something that was already paid for, the refund is its responsibility."
+      },
+      "reviews": {
+        "title": "11. Reviews",
+        "p1": "11.1. Anyone who contacted a business or ordered from it through the site can write a review of it. The review is shown with the first name and the initial of the last name.",
+        "p2": "11.2. Every review is checked before it is published. An offensive review will not be published. Neither will a review by someone with an interest in the business, such as its owner or the owner of a business in the same field.",
+        "p3": "11.3. The business can reply to a review. The reply is shown below the review."
+      },
+      "ai_orders": {
+        "title": "12. Ordering through an AI assistant",
+        "p1": "12.1. You can connect your Mehamakor account to an AI assistant, such as Claude or ChatGPT, and send order requests through it. The connection is made only with your approval. You can disconnect an AI assistant at any time, from the assistant itself or in your Mehamakor account settings (the «Security» tab).",
+        "p2": "12.2. A request sent through the assistant is an ordinary order request, and section 10 applies to it.",
+        "p3": "12.3. Before sending, the assistant shows a summary of the order and asks for confirmation. The assistant belongs to another company, and Mehamakor is not responsible for its mistakes. So it is worth checking the summary.",
+        "p4": "12.4. Every order sent through an AI assistant is kept by us together with the name of the assistant that sent it."
+      },
+      "business": {
+        "title": "13. Businesses",
+        "body": "A business that joins the site also accepts the <link>terms for businesses</link>, which are part of these terms. They cover licensing, indemnity, keeping customer details safe, prices and payment."
+      },
+      "contact": {
+        "title": "14. Contact",
+        "intro": "For any question or inquiry regarding the terms of use:"
+      }
+    }
+  },
+  "terms_business": {
+    "meta_title": "Terms for businesses",
+    "meta_description": "Mehamakor's terms for businesses: licensing, indemnity, keeping customer details safe, prices and payment.",
+    "heading": "Terms for businesses",
+    "date_label": "Last updated: {date}",
+    "intro": "These terms apply to a business that joins Mehamakor. They are part of the <terms>Terms of Use</terms> and apply together with them. By joining the site, the business accepts both. An update to these terms will be published on this page, with the date of the update.",
+    "sections": {
+      "licensing": {
+        "title": "1. Responsibility for licensing",
+        "intro": "Every business listed on the platform bears <b>sole responsibility</b> for holding all licenses, approvals, and permits required by law, including (but not limited to): the Business Licensing Law (1968), public-health (food) regulations, Ministry of Health directives, and relevant kashrut and labeling provisions.",
+        "outro": "On registering as a business, the seller declares that she is responsible for finding out which licenses, approvals and permits her business needs, and for meeting the law throughout her use of the platform. A business can be listed without presenting a licensing document; it then shows no \"Verified\" badge, and Mehamakor has not checked its documents. Mehamakor inspects a licensing document or exemption approval that the seller presents to it, at the time of presentation only (see section 4 of the Terms of Use). It <b>does not verify the document against the authorities, does not supervise sellers on an ongoing basis, does not confirm that the licence is valid at any given moment, and is not a party to the transaction</b>. Compliance responsibility lies solely with the seller."
+      },
+      "indemnity": {
+        "title": "2. Indemnity",
+        "body": "A business shall indemnify the site operator for any damage, expense (including reasonable attorneys' fees), or claim arising from a breach of its declaration, a breach of its obligations, or the provision of false information, without derogating from any other remedy, except for damage caused by the operator's own negligence. Before asking for payment, the operator will promptly notify the business of the claim and allow it to defend itself.",
+        "no_supervision": "Nothing in these terms shall impose on the site operator an ongoing duty to supervise the businesses."
+      },
+      "customers": {
+        "title": "3. Customer details",
+        "body": "A seller that adds addresses for receiving orders is responsible for making sure only people who handle orders on its behalf receive them, and that whoever receives them keeps customer details with the same care the seller itself gives them. A seller may use a customer's details only to handle the order, and may not send them advertising without their consent."
+      },
       "pricing": {
-        "title": "11. Prices and payment for businesses",
+        "title": "4. Prices and payment",
         "free": "Joining the site and the business page are free. The prices of the paid tools are published on <pricinglink>the price list</pricinglink>.",
         "launch": "During the launch period businesses are not charged. A business is charged only after written notice, {noticeDays} days ahead. A business may choose to keep the page only, without paid tools: the page stays on the site free, with no time limit, also after the notice.",
-        "scope": "The commission applies only to bookings recorded in the site's tools. Direct contact between a business and its customers, on WhatsApp, by phone or by email, is not charged. Customers pay the business directly. The commission is a payment from the business to the site for using the tools, and does not change the section «Nature of the service»: the site is not a party to the transaction between a business and its customers.",
+        "scope": "The commission applies only to bookings recorded in the site's tools. Direct contact between a business and its customers, on WhatsApp, by phone or by email, is not charged. Customers pay the business directly. The commission is a payment from the business to the site for using the tools, and does not change the section «Nature of the service» of the Terms of Use: the site is not a party to the transaction between a business and its customers.",
         "dispute": "Once a month, before the charge, the business receives a summary of the bookings that were counted. The business may tell us, within {disputeDays} days of receiving the summary, about a booking that did not take place. Such a booking is not charged until it is checked, and if it did not take place it is removed from the charge.",
         "early": "A business that registered on the site before the end of the launch period receives the reduced-commission subscription without a subscription fee, for the first {earlyMonths} months in which it is charged, with no need to choose a track. During this time it pays the reduced commission that subscribers pay, as published on the price list (currently {subPercent}% of a paid booking). {noticeDays} days before the period ends, the business will be notified in writing and will choose a track. The launch period lasts until the site starts charging businesses. Its end date will be published on the price list {priceChangeDays} days ahead.",
-        "change": "Despite the section «Changes to these terms», a change to the price list is published on the price list and sent in writing to businesses, and takes effect only {priceChangeDays} days after the notice. A yearly subscription keeps the price it was bought at until it renews.",
+        "change": "Despite the section «Changes to these terms» of the Terms of Use, a change to the price list is published on the price list and sent in writing to businesses, and takes effect only {priceChangeDays} days after the notice. A yearly subscription keeps the price it was bought at until it renews.",
         "threshold": "A business is charged a commission only for a calendar month in which the paid bookings recorded in the site's tools totalled ₪{threshold} or more. A free registration is not counted.",
-        "nochoice": "A track is how a business continues on the site once charging starts. There are three tracks: a subscription, monthly or yearly, with a subscription fee and a lower commission on bookings; a commission on bookings, without a subscription; or the page only, free. The prices of each track are published on the price list. In the section «Prices and payment for businesses», a «day» is a calendar day, and every written notice to a business is sent by email to the address of its account on the site, and is deemed received on the day it was sent. The business is responsible for keeping that address up to date. The notice period is the {noticeDays} days after the day the business was sent notice that it must choose a track, and the chosen track applies from the end of that period. A business that has not picked a track by then keeps the page only, and cannot open a new group buy, or a new paid registration for an event, a workshop or an experience, on the site, but keeps receiving order requests from its page. Customers can still sign up for registrations and join group buys opened earlier, bookings already made go ahead as usual, and direct contact with customers carries on. On the page-only track the page itself is free, but paid bookings recorded in the site's tools, including product orders from the page, carry the commission paid by a business without a subscription, as published on the price list. On this track too, the commission applies only to a month in which paid bookings reached the amount set in this section.",
+        "nochoice": "A track is how a business continues on the site once charging starts. There are three tracks: a subscription, monthly or yearly, with a subscription fee and a lower commission on bookings; a commission on bookings, without a subscription; or the page only, free. The prices of each track are published on the price list. In the section «Prices and payment», a «day» is a calendar day, and every written notice to a business is sent by email to the address of its account on the site, and is deemed received on the day it was sent. The business is responsible for keeping that address up to date. The notice period is the {noticeDays} days after the day the business was sent notice that it must choose a track, and the chosen track applies from the end of that period. A business that has not picked a track by then keeps the page only, and cannot open a new group buy, or a new paid registration for an event, a workshop or an experience, on the site, but keeps receiving order requests from its page. Customers can still sign up for registrations and join group buys opened earlier, bookings already made go ahead as usual, and direct contact with customers carries on. On the page-only track the page itself is free, but paid bookings recorded in the site's tools, including product orders from the page, carry the commission paid by a business without a subscription, as published on the price list. On this track too, the commission applies only to a month in which paid bookings reached the amount set in this section.",
         "trial": "A business that registers on the site after the end of the launch period is not charged a commission in its first {trialDays} days on the site, and is not asked for a payment method in that period.",
         "cancel": "A subscription can be cancelled at any time. A monthly subscription stays in force until the end of the paid month. When a yearly subscription is cancelled, the share of the full months that remain is refunded.",
         "unpaid": "If a charge is not paid by the date stated on it, the business is sent a reminder. If the charge is not settled within {unpaidDays} days of the day the reminder was sent, the business cannot open a new group buy, or a new paid registration for an event, a workshop or an experience, on the site until it is, but keeps receiving order requests from its page. The page stays on the site, customers can still sign up for registrations and join group buys opened earlier, and bookings already made go ahead as usual. A business that disputes a charge may write about it to the address in the «Contact» section before the settling date passes. The undisputed part is settled by the end of the {unpaidDays} days from the reminder. The site answers about the disputed amount in writing within {unpaidDays} days of receiving the request, and until then the amount is not treated as owed. If the amount is found wrong, it is corrected or cancelled. If it is found correct, it can be settled up to {unpaidDays} days after the answer, and a further request about the same charge does not postpone that date. This right is in addition to the right to report, before the charge, a booking that did not take place (see the paragraph on the monthly summary).",
         "vat": "Prices include VAT, if it applies."
       },
-      "orders": {
-        "title": "12. Orders, group buys and registrations",
-        "p1": "12.1. On the site you can send a business an order request, join a group buy, and register for an event, a workshop or an experience. In all of these the agreement is between the customer and the business. The site passes on the details and sends notifications, and is not a party to the transaction.",
-        "p2": "12.2. An order request binds the customer and the business from the moment it is approved. A business can approve each request itself, or set requests to be approved automatically, up to the number of orders it has set for each pickup or delivery time. A request approved automatically is approved the moment it is sent, and the order page shows the customer that it was approved. It too can be cancelled under section 12.4. A request that was not approved automatically waits for the business, which may approve it, propose a change or decline it.",
-        "p3": "12.3. Payment goes directly to the business, in the way it has set. The site does not collect money from customers, does not hold it and does not know whether a payment was made.",
-        "p4": "12.4. A request not yet approved can be cancelled on the site at any time. An approved order can be cancelled on the site until the deadline the business has set, as long as it is not ready yet. After that deadline, cancellations are made with the business.",
-        "p5": "12.5. In a group buy, a business that asks for payment in advance asks for it only after the group has reached its target. You can leave the group until its closing date. In the last 24 hours you cannot leave if leaving would take the group below its target.",
-        "p6": "12.6. A registration for an event, a workshop or an experience can be cancelled with the link in the confirmation email.",
-        "p7": "12.7. When a business cancels something that was already paid for, the refund is its responsibility."
-      },
-      "reviews": {
-        "title": "13. Reviews",
-        "p1": "13.1. Anyone who contacted a business or ordered from it through the site can write a review of it. The review is shown with the first name and the initial of the last name.",
-        "p2": "13.2. Every review is checked before it is published. An offensive review will not be published. Neither will a review by someone with an interest in the business, such as its owner or the owner of a business in the same field.",
-        "p3": "13.3. The business can reply to a review. The reply is shown below the review."
-      },
-      "ai_orders": {
-        "title": "14. Ordering through an AI assistant",
-        "p1": "14.1. You can connect your Mehamakor account to an AI assistant, such as Claude or ChatGPT, and send order requests through it. The connection is made only with your approval. You can disconnect an AI assistant at any time, from the assistant itself or in your Mehamakor account settings (the «Security» tab).",
-        "p2": "14.2. A request sent through the assistant is an ordinary order request, and section 12 applies to it.",
-        "p3": "14.3. Before sending, the assistant shows a summary of the order and asks for confirmation. The assistant belongs to another company, and Mehamakor is not responsible for its mistakes. So it is worth checking the summary.",
-        "p4": "14.4. Every order sent through an AI assistant is kept by us together with the name of the assistant that sent it."
-      },
       "contact": {
-        "title": "15. Contact",
-        "intro": "For any question or inquiry regarding the terms of use:"
+        "title": "5. Contact",
+        "intro": "For any question or inquiry regarding these terms:"
       }
     }
   },
@@ -10524,6 +10550,7 @@
       "about": "About",
       "contact": "Contact us",
       "terms": "Terms of use",
+      "terms_business": "Terms for businesses",
       "privacy": "Privacy policy",
       "accessibility": "Accessibility statement",
       "rescue": "Surprise bags"

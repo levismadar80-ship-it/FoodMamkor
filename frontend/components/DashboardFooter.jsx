@@ -4,6 +4,7 @@
 // MEH-2578: locale-aware Link — next/link dropped the /en prefix, and with
 // localeDetection off an /en reader landed on the Hebrew page.
 import { Link } from "@/i18n/navigation";
+import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 // MEH-2850: Link elements here carry prefetch={false} — this renders inside
 // the site chrome on every page it appears on, and its targets are static, so
 // a viewport prefetch would fetch them IN FULL. See Header.jsx.
@@ -50,6 +51,8 @@ export default function DashboardFooter({ year }) {
         <ul className="flex flex-wrap items-center justify-center gap-4">
           {[
             { href: "/terms", label: t("nav.footer.terms") },
+            // MEH-4815: the owner's own terms (licensing, pricing) sit one tap away.
+            { href: BUSINESS_TERMS_PATH, label: t("nav.footer.business_terms") },
             { href: "/privacy", label: t("nav.footer.privacy_short") },
             // MEH-867: IL IS 5568 — the accessibility statement must stay
             // reachable from every page's footer. The MEH-1954 card lists five

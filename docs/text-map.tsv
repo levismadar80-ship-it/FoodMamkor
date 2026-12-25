@@ -43,17 +43,17 @@ docs/privacy/*	privacy	Privacy	frontend/messages/he.json → privacy
 frontend/lib/cookie-consent.js	privacy	Privacy	frontend/messages/he.json → privacy
 frontend/components/*Script.jsx	privacy	Privacy	frontend/messages/he.json → privacy
 frontend/components/Cookie*	privacy	Privacy	frontend/messages/he.json → privacy
-backend/app/constants.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
-backend/app/routers/billing.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
-backend/app/services/billing_*	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
-backend/app/services/verification_status.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
-backend/app/services/cert_badges.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/constants.py	terms	Terms	frontend/messages/he.json → terms + terms_business (MEH-4815) (+ TERMS_VERSION)
+backend/app/routers/billing.py	terms	Terms	frontend/messages/he.json → terms_business (MEH-4815) (+ TERMS_VERSION)
+backend/app/services/billing_*	terms	Terms	frontend/messages/he.json → terms_business (MEH-4815) (+ TERMS_VERSION)
+backend/app/services/verification_status.py	terms	Terms	frontend/messages/he.json → terms + terms_business (MEH-4815) (+ TERMS_VERSION)
+backend/app/services/cert_badges.py	terms	Terms	frontend/messages/he.json → terms + terms_business (MEH-4815) (+ TERMS_VERSION)
 backend/app/routers/reports.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
 frontend/lib/cookie-consent.js	cookies	Cookies	frontend/messages/he.json → privacy.sections.cookies
 frontend/components/*Script.jsx	cookies	Cookies	frontend/messages/he.json → privacy.sections.cookies
 frontend/components/Cookie*	cookies	Cookies	frontend/messages/he.json → privacy.sections.cookies
 frontend/lib/analytics*	cookies	Cookies	frontend/messages/he.json → privacy.sections.cookies
-backend/app/routers/product_order*	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/routers/product_order*	terms	Terms	frontend/messages/he.json → terms + terms_business (MEH-4815) (+ TERMS_VERSION)
 backend/app/routers/my_orders*	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
 backend/app/routers/group_buy*	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
 backend/app/routers/rescue*	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
@@ -61,9 +61,9 @@ backend/app/routers/registrations.py	terms	Terms	frontend/messages/he.json → t
 backend/app/routers/events.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
 backend/app/routers/experiences.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
 backend/app/routers/reviews.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
-backend/app/pricing.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/pricing.py	terms	Terms	frontend/messages/he.json → terms_business (MEH-4815) (+ TERMS_VERSION)
 backend/app/services/mcp_customer*	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
-frontend/app/*/terms/*	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+frontend/app/*/terms/*	terms	Terms	frontend/messages/he.json → terms + terms_business (MEH-4815) (+ TERMS_VERSION)
 backend/app/pricing.py	outreach	Outreach	.agents/skills/mehamakor-daily-outreach/references/messages.md (facts sheet)
 frontend/lib/business-features.js	outreach	Outreach	.agents/skills/mehamakor-daily-outreach/references/messages.md (facts sheet)
 backend/app/services/producer_approval.py	outreach	Outreach	.agents/skills/mehamakor-daily-outreach/references/messages.md (facts sheet)

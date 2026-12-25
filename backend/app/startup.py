@@ -502,7 +502,7 @@ def _run_registration_reminder_job() -> None:
         db.close()
 
 
-# MEH-3413: monthly «הגיע הזמן» email (terms §11 enforcement audit).
+# MEH-3413: monthly «הגיע הזמן» email (business terms §4 enforcement audit).
 @heartbeat(
     "billing-start-signal-monthly", cron_monitor_config(BILLING_START_SIGNAL_CRON)
 )

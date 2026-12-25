@@ -40835,7 +40835,7 @@
     },
     "/admin/producers/{producer_id}/billing/notice": {
       "post": {
-        "description": "Send one business the written notice of terms §11. Once per business.",
+        "description": "Send one business the written notice of business terms §4. Once per business.",
         "operationId": "admin_send_billing_notice_admin_producers__producer_id__billing_notice_post",
         "parameters": [
           {

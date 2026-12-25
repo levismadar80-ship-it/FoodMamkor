@@ -1,7 +1,7 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3180 PR)
 """
 Module:   billing_statement
-Purpose:  What one business owes for one calendar month, by terms §11: the
+Purpose:  What one business owes for one calendar month, by business terms §4: the
           commission, the subscription fee, and the free months. A pure
           calculation: the same input always gives the same statement.
 Touches:  nothing — no database, no clock, no network.
@@ -9,7 +9,7 @@ Does NOT: charge, store or send anything, and nothing calls it yet
           (MEH-3180 stage 1). It is not told about disputes: the caller passes
           only the rows that stay.
 Related:  app/pricing.py (every number) · app/services/billing_summary.py
-          (Month) · docs/PRICING.md (the rules in words) · terms §11
+          (Month) · docs/PRICING.md (the rules in words) · business terms §4
           (frontend/messages/he.json «terms.sections.pricing»).
 History:  MEH-3180 (creation, 2026-12-23).
 

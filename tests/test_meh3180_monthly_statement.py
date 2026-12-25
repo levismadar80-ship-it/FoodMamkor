@@ -1,4 +1,4 @@
-"""MEH-3180 stage 1 — the monthly statement keeps terms §11 to the agora.
+"""MEH-3180 stage 1 — the monthly statement keeps business terms §4 to the agora.
 
 A pure calculation, no database. Nothing is charged; BILLING_PHASE stays
 "launch". The list in force by date and fractional percents are tested in
