@@ -346,7 +346,7 @@
 | GET | `/producers/me` | business owner | — |
 | PUT | `/producers/me` | business owner | 30 per 1 hour |
 | POST | `/producers/me/ai-fill-image` | business owner | 20 per 1 day; 10 per 1 hour |
-| POST | `/producers/me/ai-fill/{form}` | business owner | 20 per 1 day; 10 per 1 hour |
+| POST | `/producers/me/ai-fill/{form}` | business owner | 10 per 1 hour; 20 per 1 day |
 | GET | `/producers/me/alert-reach` | business owner | 120 per 1 minute |
 | GET | `/producers/me/analytics` | business owner | — |
 | POST | `/producers/me/availability-confirm` | business owner | 20 per 1 hour |
@@ -396,7 +396,7 @@
 | GET | `/producers/me/order-destinations` | business owner | 120 per 1 minute |
 | POST | `/producers/me/order-destinations` | verified business owner | 10 per 1 day; 20 per 1 day |
 | DELETE | `/producers/me/order-destinations/{destination_id}` | business owner | 60 per 1 hour |
-| POST | `/producers/me/order-destinations/{destination_id}/sample` | verified business owner | 10 per 1 day; 1 per 10 minute |
+| POST | `/producers/me/order-destinations/{destination_id}/sample` | verified business owner | 1 per 10 minute; 10 per 1 day |
 | POST | `/producers/me/order-destinations/{destination_id}/send-code` | verified business owner | 10 per 1 day; 10 per 1 hour |
 | GET | `/producers/me/order-menu/preview` | business owner | 60 per 1 minute |
 | GET | `/producers/me/order-settings` | business owner | 120 per 1 minute |
@@ -552,7 +552,7 @@
 | GET | `/reviews` | anyone (sign-in optional) | 60 per 1 minute |
 | DELETE | `/reviews/{review_id}` | signed in | 30 per 1 hour |
 | PUT | `/reviews/{review_id}/reply` | signed in | 30 per 1 hour |
-| POST | `/reviews/{review_id}/reply/suggest` | signed in | 30 per 1 day; 10 per 1 hour |
+| POST | `/reviews/{review_id}/reply/suggest` | signed in | 10 per 1 hour; 30 per 1 day |
 | GET | `/search` | anyone | 60 per 1 minute |
 | GET | `/search/products` | anyone | 60 per 1 minute |
 | GET | `/shared-favorites/{token}` | anyone | 300 per 1 minute |
