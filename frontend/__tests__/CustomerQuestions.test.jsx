@@ -139,7 +139,11 @@ describe("CustomerQuestions", () => {
 
   it("keeps the remaining question actionable after closing the open one and hiding the other", async () => {
     put.mockResolvedValueOnce({ data: { dismissed_hints: ["question:payment"], customer_questions_missing: ["kosher"] } });
-    render(<Card producer={producer(["kosher", "payment"])} />);
+    const { container } = render(<Card producer={producer(["kosher", "payment"])} />);
+    // Inside the checklist the questions are one closed row until tapped.
+    const fold = container.querySelector("details");
+    expect(fold.open).toBe(false);
+    fold.open = true;
     const toggle = screen.getByRole("button", { name: Q.items.kosher.q });
     expect(toggle).toHaveAttribute("aria-controls", "customer-question-body-kosher");
     expect(screen.getByRole("button", { name: Q.ask_assistant })).toBeVisible();
