@@ -79,12 +79,17 @@ describe("price list and the rescue-bag flag (MEH-3219)", () => {
   });
 
   // The terms are one text for both flag states: they name the reduced
-  // commission by what subscribers pay, never a per-bag fee.
+  // commission by what subscribers pay, never a per-bag fee. A bag is named
+  // only where the terms say what closes (MEH-4843): capabilities.py closes it.
   it.each(["he", "en"])("%s: the terms' pricing section names no bag fee", (locale) => {
     const section = MESSAGES[locale].terms_business.sections.pricing;
     expect(Object.keys(section).length).toBeGreaterThan(10);
     for (const [key, text] of Object.entries(section)) {
-      expect(text, `${locale} terms_business.sections.pricing.${key}`).not.toMatch(BAG_WORDS[locale]);
+      const where = `${locale} terms_business.sections.pricing.${key}`;
+      if (["nochoice", "unpaid"].includes(key)) {
+        expect(text, where).toMatch(BAG_WORDS[locale]);
+        expect(text, where).not.toMatch(/₪[^.]*(סל הפתעה|bag)|(סל הפתעה|bag)[^.]*₪/i);
+      } else expect(text, where).not.toMatch(BAG_WORDS[locale]);
     }
   });
 });

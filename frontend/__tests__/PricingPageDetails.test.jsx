@@ -46,7 +46,7 @@ describe.each(["he", "en"])("price list, closed rows (%s)", (locale) => {
 
   it("drops no sentence: the detail is inside the rows", async () => {
     const inRows = [...(await render()).querySelectorAll("details")].map((row) => row.textContent).join("\n");
-    for (const key of ["sub_example", "fee_item_order", "fee_example", "stay_body", "notice_body", "cancel_body", "unpaid_body"]) {
+    for (const key of ["sub_example", "fee_item_order", "fee_example", "stay_body_no_rescue", "notice_body", "cancel_body", "unpaid_body_no_rescue"]) {
       expect(inRows, key).toContain(t(key, v));
     }
   });

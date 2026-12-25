@@ -180,6 +180,11 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # (services/draft_merge_policy.py DRAFT_KEEPS). After the launch ends that
     # would give or take the reduced rate by the wrong date.
     "launch-joiner-date-after-draft-merge",
+    # MEH-4843: business terms §4 «nochoice» / «unpaid» name the surprise bag
+    # among what closes only since TERMS_VERSION 2026-12-v9. A business that
+    # accepted an earlier version was never told: the written notice before
+    # billing has to say it, or the business accepts the current terms first.
+    "terms-bag-closing-not-accepted",
 )
 
 
