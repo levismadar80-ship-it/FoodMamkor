@@ -435,7 +435,7 @@ export default function ChipScrollRow({
         // on an active chip stops clear of the fade zone (no JS offset math).
         // MEH-3911: snap-proximity can re-snap a chip past the END edge back
         // under the fade, so that case scrolls to "start" (chipPastEndEdge).
-        className="flex gap-2 overflow-x-auto py-[3px] scrollbar-hide min-w-0 ps-0 snap-x snap-proximity scroll-ps-0 scroll-pe-12 chip-scroll-fade-mask"
+        className="relative flex gap-2 overflow-x-auto py-[3px] scrollbar-hide min-w-0 ps-0 snap-x snap-proximity scroll-ps-0 scroll-pe-12 chip-scroll-fade-mask"
         // MEH-1572: the two mask stop depths (the gradient is in globals.css).
         style={fadeVars}
         // MEH-1465: category is now MULTI-select (a toolbar of toggle buttons),
