@@ -275,6 +275,7 @@ export default function RecommendClient() {
                 label={t("field_instagram_label")}
                 value={form.instagram}
                 onChange={set("instagram")}
+                dir="ltr"
                 maxLength={SHARED.instagram_max}
               />
               <div className="mt-3">
