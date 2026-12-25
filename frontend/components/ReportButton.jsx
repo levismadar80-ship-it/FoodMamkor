@@ -31,6 +31,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
 
 
   if (!user) return null;
@@ -46,7 +47,9 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!reason.trim()) return;
+    if (!reason.trim() || sending) return;
+    setSending(true);
+    setError("");
     try {
       if (kind) await api.post(`/reports/${kind}/${itemId}`, { reason });
       else await api.post(`/producers/${producerId}/report`, { reason });
@@ -55,6 +58,8 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
       // MEH-959: detailToMessage collapses a 422 array detail to one string
       // so it never renders as a raw React child; no-op for string/absent.
       setError(detailToMessage(err.response?.data?.detail) || t("error_generic"));
+    } finally {
+      setSending(false);
     }
   };
 
@@ -104,7 +109,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
                 />
                 {error && <p className="text-error text-sm mb-3">{error}</p>}
                 <div className="flex gap-3">
-                  <Button variant="danger" size="md" type="submit">
+                  <Button variant="danger" size="md" type="submit" loading={sending}>
                     {t("submit")}
                   </Button>
                   <Pressable

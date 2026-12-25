@@ -107,7 +107,7 @@ export default function CardHeart({ producer, onCountChange = undefined }) {
     <Pressable
       type="button"
       onClick={toggle}
-      aria-label={t("producer.card.favorites.aria")}
+      aria-label={producer.name ? `${t("producer.card.favorites.aria")}: ${producer.name}` : t("producer.card.favorites.aria")}
       aria-pressed={filled}
       aria-busy={pending || undefined}
       aria-disabled={pending || undefined}
