@@ -155,6 +155,18 @@ export default function ProducerDashboardReviewsPage() {
 
   const unanswered = (reviews || []).filter((r) => !r.reply).length;
 
+  // MEH-3786: the owner who came to read reviews can ask for one here, not
+  // only from «כלים». Approved only: the link endpoint 403s for any other
+  // status (RequestReviewCard's header). Reviews she has come first (she
+  // arrives from «2 ביקורות בלי תגובה»); with none yet, the request leads.
+  // MEH-4271: praise screenshots right under the link.
+  const request = me.data?.status === "approved" && (
+    <div data-testid="owner-reviews-request" className="my-4">
+      <RequestReviewCard />
+      <TestimonialsCard />
+    </div>
+  );
+
   return (
     <DashboardPage
       template="list"
@@ -162,40 +174,31 @@ export default function ProducerDashboardReviewsPage() {
       title={t("quick_links.reviews.title")}
     >
 
-      {/* MEH-3786: the owner who came to read reviews can ask for one here,
-          not only from «כלים». Approved only: the link endpoint 403s for any
-          other status (RequestReviewCard's header). */}
-      {me.data?.status === "approved" && (
-        <div data-testid="owner-reviews-request" className="mb-4">
-          <RequestReviewCard />
-          {/* MEH-4271: praise screenshots right under the link, so the
-              nudge after an upload («שלחי לה את הקישור») points at it. */}
-          <TestimonialsCard />
-        </div>
-      )}
-
-      {/* MEH-4503: until `/producers/me` answers, one placeholder of its own.
-          The request card above mounts only when it answers (≈310px on a
-          phone); a list skeleton already on screen was pushed down by it,
-          CLS 0.24 measured 3/3 on staging. A placeholder that is replaced
-          rather than moved is not a layout shift. */}
+      {/* MEH-4503: the request cards mount together with what the list
+          resolved to, never above a skeleton already on screen (CLS 0.24). */}
       {me.data === undefined && !failed ? (
         <Skeleton key="me" count={3} label={t("loading_data")} className="py-4" />
       ) : failed ? (
+        <>
         <div data-testid="owner-reviews-error" className="bg-surface border border-border rounded-lg p-4 flex items-center justify-between gap-3">
           <p className="text-sm text-fg-muted">{t("section_errors.tools")}</p>
           <Pressable type="button" onClick={load} className="tap-area text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0">
             {t("section_errors.retry_cta")}
           </Pressable>
         </div>
+          {request}
+        </>
       ) : reviews === null ? (
         <Skeleton key="list" count={3} label={t("loading_data")} className="py-4" />
       ) : reviews.length === 0 ? (
-        <Empty
-          icon={Star}
-          title={tReviews("owner_empty_title")}
-          description={tReviews("owner_empty_description")}
-        />
+        <>
+          {request}
+          <Empty
+            icon={Star}
+            title={tReviews("owner_empty_title")}
+            description={tReviews("owner_empty_description")}
+          />
+        </>
       ) : (
         <>
           <p data-testid="owner-reviews-summary" className="text-sm text-fg-muted mb-4 tabular-nums">
@@ -206,6 +209,7 @@ export default function ProducerDashboardReviewsPage() {
               <OwnerReviewRow key={r.id} review={r} onSaved={handleSaved} />
             ))}
           </ul>
+          {request}
         </>
       )}
     </DashboardPage>

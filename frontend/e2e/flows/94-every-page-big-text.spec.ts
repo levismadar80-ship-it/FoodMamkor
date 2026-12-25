@@ -9,6 +9,8 @@ import {
   resolvePath,
   sessionOf,
 } from "./_every-page";
+import { RUN_FIXTURE_NAME, stableCatalog } from "./_stable-catalog";
+import he from "../../messages/he.json";
 import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
 
 /**
@@ -32,6 +34,10 @@ import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
 
 const WIDTH = 375;
 const SETTLE_MS = 8_000;
+/** One page load each: the most businesses one test opens. */
+const MOST_BUSINESSES = 5;
+/** The heading of app/[locale]/error.js. */
+const CRASH_HEADING = he.errors.boundary.heading;
 
 /** The site's own reads that have not been answered yet. */
 function openReads(page: Page): () => string[] {
@@ -43,6 +49,19 @@ function openReads(page: Page): () => string[] {
   page.on("requestfinished", answered);
   page.on("requestfailed", answered);
   return () => [...waiting].map((r) => new URL(r.url()).pathname);
+}
+
+/**
+ * The page that was asked for: a 200 with a heading is also what a redirect to
+ * another page and the site's own crash screen give, and their controls fit.
+ */
+async function expectAsked(page: Page, target: string): Promise<void> {
+  const [, businessId] = /^\/producer\/([0-9a-f-]{36})$/.exec(target) ?? [];
+  // A business page moves to the business's own short address: that one, no other.
+  const business = businessId ? await (await page.request.get(`/api/producers/${businessId}`)).json() : null;
+  const asked = business?.slug ? `/${business.slug}` : new URL(target, page.url()).pathname;
+  expect(decodeURI(new URL(page.url()).pathname), `${target} stays on its own address`).toBe(decodeURI(asked));
+  await expect(page.getByRole("heading", { name: CRASH_HEADING }), `${target} did not crash`).toHaveCount(0);
 }
 
 /**
@@ -59,6 +78,7 @@ async function open(page: Page, entry: ScanEntry): Promise<void> {
   await expect(page.locator(".skeleton-box:visible, [data-route-loader]:visible"), `${target} draws no skeleton`).toHaveCount(0);
   await expect.poll(reads, { message: `${target}: every read is answered` }).toEqual([]);
   await expect(page.locator('[data-testid$="load-error"]:visible'), `${target} loaded, it does not say it failed`).toHaveCount(0);
+  await expectAsked(page, target);
 }
 
 async function expectFits(page: Page, entry: ScanEntry): Promise<void> {
@@ -91,14 +111,15 @@ test.describe("control: the reader sees what does not fit", () => {
   const html = (row: string) =>
     `<html dir="rtl"><meta name="viewport" content="width=device-width"><body style="margin:0"><main>${row}</main></body></html>`;
   const buttons = (style: string) =>
-    `<div style="display:flex;gap:8px;${style}">${["שמירה", "ביטול", "תצוגה מקדימה", "שכפול"].map((w) => `<button style="flex-shrink:0;font-size:1rem;padding:0 1.5rem">${w}</button>`).join("")}</div>`;
+    `<div style="display:flex;gap:8px;${style}">${["שמירה", "ביטול", "תצוגה מקדימה", "שכפול"].map((w, i) => `<button data-testid="tool-${i}" style="flex-shrink:0;font-size:1rem;padding:0 1.5rem">${w}</button>`).join("")}</div>`;
 
   test("a row that cannot wrap is found, in the page's width and by name", async ({ page }) => {
     await page.setContent(html(buttons("")));
     await scaleText(page, "200%");
     const r = await readTextScale(page);
     expect(r.overflowX).toBeGreaterThan(50);
-    expect(r.offscreen.join()).toContain("שכפול");
+    expect(r.offscreen.join()).toContain("@tool-3");
+    expect(JSON.stringify(r), "a name says where, never the words of the page").not.toContain("שכפול");
     expect(r.wide.length).toBeGreaterThan(0);
   });
 
@@ -117,10 +138,10 @@ test.describe("control: the reader sees what does not fit", () => {
   });
 
   test("text squeezed to a letter a line is found; a long word in a narrow card is not", async ({ page }) => {
-    const row = (width: string) => `<div style="display:flex"><p style="width:${width};overflow-wrap:anywhere;margin:0">מאפיית המחמצת</p></div>`;
+    const row = (width: string) => `<div style="display:flex"><p data-testid="name" style="width:${width};overflow-wrap:anywhere;margin:0">מאפיית המחמצת</p></div>`;
     await page.setContent(html(row("1px")));
     await scaleText(page, "200%");
-    expect((await readTextScale(page)).squeezed.join()).toContain("מאפיית");
+    expect((await readTextScale(page)).squeezed.join()).toContain("@name");
     await page.setContent(html(row("3em")));
     await scaleText(page, "200%");
     expect((await readTextScale(page)).squeezed).toEqual([]);
@@ -144,6 +165,19 @@ test.describe("control: the reader sees what does not fit", () => {
     await scaleText(page, "200%");
     expect((await readTextScale(page)).overlapping).toEqual([]);
   });
+});
+
+test("control: a 200 that shows another page is refused", async ({ page }) => {
+  const shell = (body: string) => page.route("**/contact", (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body }));
+  await shell("<h1>יצירת קשר</h1>");
+  await page.goto("/contact");
+  await expectAsked(page, "/contact");
+  await shell(`<h1>${CRASH_HEADING}</h1>`);
+  await page.goto("/contact");
+  await expect(expectAsked(page, "/contact")).rejects.toThrow("did not crash");
+  await shell('<h1>כניסה</h1><script>history.replaceState(null, "", "/login")</script>');
+  await page.goto("/contact");
+  await expect(expectAsked(page, "/contact")).rejects.toThrow("stays on its own address");
 });
 
 test.describe("200% text on every public page", () => {
@@ -171,3 +205,47 @@ for (const role of SIGNED_IN_ROLES) {
     }
   });
 }
+
+/**
+ * The page list opens one business per page, the first by id, and ids are drawn
+ * again with every seed. So the edit form of a business that delivers, the
+ * longest form there is, was opened on some runs only: 25/12/2026 it passed
+ * locally and failed the burn-in, up to 317px too wide. Here it is every one.
+ */
+test.describe("200% text on the edit form of every business that delivers", () => {
+  const reason = notProvisioned("admin");
+  // eslint-disable-next-line playwright/no-skipped-test -- as above: the login fixture, not the product
+  test.skip(reason !== null, reason ?? "");
+  test.use({ storageState: async ({}, use) => use(sessionOf("admin")) });
+
+  test("delivery fields, zones and opening hours stay on the screen", async ({ page }) => {
+    const res = await page.request.get("/api/producers?limit=100");
+    const rows = (await res.json()) as Array<{ id: string; name: string; offers_delivery?: boolean }>;
+    // Not stableCatalog: the business it leaves out, «delivery-days-demo», has the zones.
+    const delivering = rows
+      .filter((row) => row.offers_delivery && !RUN_FIXTURE_NAME.test(row.name))
+      .slice(0, MOST_BUSINESSES);
+    expect(delivering.length, "a seeded business delivers").toBeGreaterThan(0);
+    for (const { id } of delivering) {
+      const path = `/admin/producers/${id}/edit`;
+      await expectFits(page, { route: path });
+      await expect(page.getByTestId("delivery-default-block"), `${path} shows the delivery fields`).toBeVisible();
+    }
+  });
+});
+
+/**
+ * The same gap on the public page: with no photo the name is drawn on the
+ * colored panel, and at 200% it stood a letter a line (25/12/2026, 23 of 37
+ * seeded businesses; the first by id has a photo on some seeds only).
+ */
+test("200% text on the page of a business with no photo keeps the words of its name", async ({ page }) => {
+  const res = await page.request.get("/api/producers?limit=100");
+  const rows = stableCatalog((await res.json()) as Array<{ id: string; images?: unknown[] }>);
+  const bare = rows.filter((row) => !row.images?.length).slice(0, MOST_BUSINESSES);
+  expect(bare.length, "a seeded business has no photo").toBeGreaterThan(0);
+  for (const { id } of bare) {
+    await expectFits(page, { route: `/producer/${id}` });
+    await expect(page.getByTestId("masthead-name-block"), `${id} draws its name on the panel`).toBeVisible();
+  }
+});
