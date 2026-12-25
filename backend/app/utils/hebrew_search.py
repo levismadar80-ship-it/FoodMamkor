@@ -224,6 +224,16 @@ _IRREGULAR_FORMS = {
 }
 
 
+def regular_form(word: str) -> str:
+    """The other direction of rule (e): a trailing final letter -> regular, so
+    «שמן» reaches «שמנים». Not part of token_variants: over products it would
+    let «שמן» match «שמנת». Callers use it for category names only.
+    """
+    if word and word[-1] in _FINAL_TO_REGULAR:
+        return word[:-1] + _FINAL_TO_REGULAR[word[-1]]
+    return word
+
+
 def number_forms(word: str) -> list[str]:
     """Rule (f) — MEH-4095: the other grammatical number, as substrings.
 
