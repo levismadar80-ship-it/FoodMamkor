@@ -9,7 +9,7 @@ import he from "../messages/he.json";
  * about, and is counted by where it was tapped.
  */
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>,
+  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
   usePathname: () => "/",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
