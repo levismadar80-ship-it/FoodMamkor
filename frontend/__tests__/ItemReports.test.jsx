@@ -81,9 +81,10 @@ describe("ReportButton for one item", () => {
     render(<ReportButton kind="recipe" itemId="rec-1" />);
     fireEvent.click(screen.getByText("דיווח על המתכון"));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "תמונה לא מתאימה" } });
-    const form = screen.getByRole("textbox").closest("form");
-    fireEvent.submit(form);
-    fireEvent.submit(form);
+    // A submit event bubbles from the field to its form, past the button.
+    const field = screen.getByRole("textbox");
+    fireEvent.submit(field);
+    fireEvent.submit(field);
     expect(apiMock.post).toHaveBeenCalledTimes(1);
     await act(async () => answer({ data: {} }));
     expect(screen.getByText("תודה על הדיווח")).toBeInTheDocument();
@@ -94,11 +95,12 @@ describe("ReportButton for one item", () => {
     render(<ReportButton kind="recipe" itemId="rec-1" />);
     fireEvent.click(screen.getByText("דיווח על המתכון"));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "תמונה לא מתאימה" } });
-    const form = screen.getByRole("textbox").closest("form");
-    fireEvent.submit(form);
+    // A submit event bubbles from the field to its form, past the button.
+    const field = screen.getByRole("textbox");
+    fireEvent.submit(field);
     expect(await screen.findByText("לא נשלח")).toBeInTheDocument();
     apiMock.post.mockImplementationOnce(() => new Promise(() => {}));
-    fireEvent.submit(form);
+    fireEvent.submit(field);
     expect(screen.queryByText("לא נשלח")).toBeNull();
   });
 
