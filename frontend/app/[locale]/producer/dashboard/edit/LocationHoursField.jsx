@@ -146,7 +146,7 @@ export default function LocationHoursField({
     <fieldset className="text-xs" data-testid="location-hours">
       <legend className="mb-1 block font-medium text-fg-muted">{tForm("hours_label")}</legend>
       {where && (
-        <p className="mb-2 text-2xs text-fg-muted" data-testid="location-hours-where">
+        <p className="mb-2 text-xs text-fg-muted" data-testid="location-hours-where">
           {tForm(where)}
         </p>
       )}

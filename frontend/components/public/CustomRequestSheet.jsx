@@ -79,7 +79,7 @@ function FormPart({ n, title, testId, children }) {
     <div className="border-t border-border-subtle pt-5 first:border-t-0 first:pt-0">
       <fieldset className="space-y-4" data-testid={testId}>
         <legend className="flex items-center gap-2 text-base font-semibold text-text">
-          <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-background">{n}</span>
+          <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-compact font-bold text-background">{n}</span>
           {title}
         </legend>
         {children}

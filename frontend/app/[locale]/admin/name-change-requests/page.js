@@ -187,7 +187,7 @@ export default function AdminNameChangeRequestsPage() {
 
                 <div className="flex items-center gap-2 flex-wrap">
                   <span
-                    className={`text-xs px-2 py-1 rounded-full ${STATUS_COLORS[r.status] || ""}`}
+                    className={`text-compact px-2 py-1 rounded-full ${STATUS_COLORS[r.status] || ""}`}
                   >
                     {STATUS_LABELS[r.status] || r.status}
                   </span>

@@ -265,7 +265,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
             {ex.title}
           </Pressable>
           {ex.is_active === false && (
-            <span className={`ms-2 text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
+            <span className={`ms-2 text-compact px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
               {tHost("badge_inactive")}
             </span>
           )}
@@ -280,7 +280,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
           <ModerationStatusChip status={ex.status} />
         </td>
         <td className="p-3" data-label={t("experiences.columns.claude")}>
-          <span className={`text-xs px-2 py-1 rounded-full ${modBadge}`}>
+          <span className={`text-compact px-2 py-1 rounded-full ${modBadge}`}>
             {moderationLabel(ex.moderation_status, t)}
           </span>
         </td>

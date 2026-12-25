@@ -41,7 +41,7 @@ function PraiseShot({ item, onDelete, busy }) {
       {/* raw img: an uploaded preview that may be the local placeholder fallback (as AdminLogoField). */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={optimizeCloudinary(item.url, { width: 320 })} alt={t("image_alt")} className="w-28 h-40 object-cover rounded-md border border-border bg-surface" />
-      <p className={`text-2xs mt-1 leading-snug ${tone}`}>{t(item.status)}</p>
+      <p className={`text-xs mt-1 leading-snug ${tone}`}>{t(item.status)}</p>
       <Button variant="text" size="sm" type="button" disabled={busy} onClick={() => onDelete(item.id)} data-testid="testimonial-delete">
         {tProducer("manage_events.action_delete")}
       </Button>

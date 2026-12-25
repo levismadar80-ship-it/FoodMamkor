@@ -63,7 +63,7 @@ export default function AdminReviewReply({ review, onRemoved }) {
         {review.reply_ai_moderation_status === "FLAGGED" && (
           <span
             data-testid="review-reply-ai-flag"
-            className="inline-block px-2 py-0.5 rounded-full text-xs bg-accent/10 border border-accent/30 text-gold-deep"
+            className="inline-block px-2 py-0.5 rounded-full text-compact bg-accent/10 border border-accent/30 text-gold-deep"
           >
             {t("reviews.ai_flagged")}
           </span>

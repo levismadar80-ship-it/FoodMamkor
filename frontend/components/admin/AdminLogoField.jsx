@@ -66,9 +66,9 @@ export default function AdminLogoField({ url, onChange, candidate = null }) {
     <div className="mb-4 pb-4 border-b border-border" data-testid="admin-logo-field">
       <div className="flex items-baseline gap-2">
         <span className="text-sm font-medium">{t("label")}</span>
-        <span className="text-2xs text-fg-muted">{t("where")}</span>
+        <span className="text-xs text-fg-muted">{t("where")}</span>
       </div>
-      <p className="text-2xs text-fg-muted mb-2">{t("hint")}</p>
+      <p className="text-xs text-fg-muted mb-2">{t("hint")}</p>
       <div className="flex items-center gap-3">
         {url && (
           /* raw img, as LogoCard: an uploaded preview that may be the local

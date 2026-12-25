@@ -1,5 +1,5 @@
 // @ts-check
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Clock, MapPin, Star, StarOfDavid } from "@phosphor-icons/react";
@@ -53,16 +53,6 @@ const GOOGLE_MIN_REVIEWS = SERVER.google_min_reviews;
 // status (no tint, no dot, no colour of its own).
 const KOSHER_CHIP =
   "inline-flex min-h-[28px] items-center rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-sm text-text";
-
-// The «·» between facts on the one line. aria-hidden: a screen reader gets the
-// facts as separate runs already.
-function FactsSeparator() {
-  return (
-    <span aria-hidden="true" className="opacity-60">
-      ·
-    </span>
-  );
-}
 
 // The category's own glyph + colour from lib/category-registry (the same pair
 // as its map pin), 16px, before the category name. An unknown or renamed
@@ -429,22 +419,26 @@ export default function ProducerHeader({
           Rating decimal stays dir="ltr" + .numeric so RTL can't flip
           "4.8" → "8.4" (MEH-763). */}
       {facts.length > 0 && (
+        // Each fact carries its dot in the 20px before it, and the line starts
+        // 20px early inside a clipped box, so the dot shows only between two
+        // facts on one line, never where the line breaks (MEH-4467).
+        <div className="-mx-1 overflow-x-clip px-1">
         <p
           // Load jumps 04/12: our rating (text-lg, 28px) leaves this line
           // when the Google chip arrives and leads; with min-h-7 the line
           // keeps its height, so nothing under it moves (measured: 4px).
-          className={`flex items-center flex-wrap gap-x-2 gap-y-1 text-sm text-muted mt-3${
+          className={`-ms-5 flex items-center flex-wrap gap-y-1 text-sm text-muted mt-3${
             producer.google_place_id && producer.reviews_count > 0 ? " min-h-7" : ""
           }`}
           data-testid="producer-header-meta"
         >
-          {facts.map((fact, i) => (
-            <Fragment key={fact.key}>
-              {i > 0 && <FactsSeparator />}
+          {facts.map((fact) => (
+            <span key={fact.key} className="relative inline-flex items-center ps-5 before:absolute before:start-2 before:opacity-60 before:content-['·']">
               {fact}
-            </Fragment>
+            </span>
           ))}
         </p>
+        </div>
       )}
 
       {/* Status line — the status ALONE (Sapir, 30/10: a separate line, so a

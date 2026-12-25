@@ -630,7 +630,7 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
               {loc.label || kindLabel}
             </span>
             {loc.is_primary ? (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-xs text-primary-dark">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-compact text-primary-dark">
                 <Star size={12} weight="fill" />
                 {t("primary_badge")}
               </span>
@@ -981,7 +981,7 @@ function LocationForm({
 
       {/* MEH-1563: every field carries a hint and/or an example placeholder
           (MEH-1539 standard items 2–3). REUSES: edit/cards.jsx `*_where` /
-          `scope_helper` lines — same `text-2xs text-fg-muted` treatment.
+          `scope_helper` lines — same `text-xs text-fg-muted` treatment.
           MEH-1595: single column below `sm`. Two columns gave each input 134px
           at 375px (108px usable) while the example placeholders measure
           125–186px, so four of five were cut mid-example — `למשל: 050-1234567`
@@ -1065,7 +1065,7 @@ function LocationForm({
             // The line above the map (AddressState) already says it.
             hideNoResultsHint
           />
-          <span className="mt-1 block text-2xs text-fg-muted">{placeHint}</span>
+          <span className="mt-1 block text-xs text-fg-muted">{placeHint}</span>
         </div>
       </div>
 
@@ -1258,7 +1258,7 @@ function LocationForm({
         >
           {tForm("coords_summary")}
         </summary>
-        <p className="mt-1 text-2xs text-fg-muted">{tForm("coords_hint")}</p>
+        <p className="mt-1 text-xs text-fg-muted">{tForm("coords_hint")}</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
           <Field label={tForm("lat_label")}>
             <TextInput
@@ -1424,7 +1424,7 @@ function Field({ label, hint, children }) {
         {children}
       </label>
       {hint ? (
-        <span className="mt-1 block text-2xs text-fg-muted">{hint}</span>
+        <span className="mt-1 block text-xs text-fg-muted">{hint}</span>
       ) : null}
     </div>
   );

@@ -717,7 +717,7 @@ export default function ProducerGroupBuysPage() {
             )}
           </div>
           <div className="flex shrink-0 max-w-[60%] items-start gap-1">
-            <span className={`text-center text-xs border px-2 py-0.5 rounded-full ${cls}`}>
+            <span className={`text-center text-compact border px-2 py-0.5 rounded-full ${cls}`}>
               {deadlinePassed ? t("status_deadline_passed") : statusLabel(gb.status)}
             </span>
             {actions.includes("deliver") && actions.length > 1 && (

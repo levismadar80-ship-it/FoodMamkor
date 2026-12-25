@@ -108,7 +108,7 @@ export default function AdminWhatsappFailuresPage() {
                       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.kind")}>{whatsappKindName(t, row.kind)}</td>
                       <td className="px-5 py-3" data-label={t("whatsapp_failures.columns.status")}>
                         <span
-                          className={`inline-block whitespace-nowrap text-xs font-medium px-2 py-0.5 rounded-full ${
+                          className={`inline-block whitespace-nowrap text-compact font-medium px-2 py-0.5 rounded-full ${
                             STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
                           }`}
                         >

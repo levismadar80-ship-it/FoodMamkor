@@ -86,7 +86,7 @@ function Marker({ children, as: Tag = "span" }) {
   return (
     <div className="flex items-center gap-3.5 mb-6">
       <span className="h-px w-10 bg-current text-accent/70" aria-hidden />
-      <Tag className="font-body-md font-medium text-2xs text-fg-muted">
+      <Tag className="font-body-md font-medium text-xs text-fg-muted">
         {children}
       </Tag>
     </div>
@@ -106,19 +106,19 @@ export default function AboutProcessClient() {
   // solid bg-surface-card gets text-accent to 5.19:1, independent of the page
   // background since the chip is now fully opaque.
   const VerifiedTag = () => (
-    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold bg-surface-card text-accent border border-accent/30 whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-compact font-semibold bg-surface-card text-accent border border-accent/30 whitespace-nowrap">
       <SealCheck size={14} aria-hidden />
       <span className="ms-[0.14em]">{t("tier.verified")}</span>
     </span>
   );
   const OptVerifiedTag = () => (
-    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold bg-transparent text-fg-muted border border-dashed border-border whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-compact font-semibold bg-transparent text-fg-muted border border-dashed border-border whitespace-nowrap">
       <SealCheck size={14} aria-hidden />
       <span className="ms-[0.14em]">{t("tier.verified")}</span>
     </span>
   );
   const DeclaredTag = () => (
-    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold bg-green-50 text-primary-dark border border-primary/20 whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-compact font-semibold bg-green-50 text-primary-dark border border-primary/20 whitespace-nowrap">
       <Note size={14} aria-hidden />
       <span className="ms-[0.14em]">{t("tier.declared")}</span>
     </span>

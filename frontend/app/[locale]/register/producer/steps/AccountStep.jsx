@@ -117,7 +117,7 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
           finger would miss that press. The negative margin sits it in the
           normal gap between two fields, so an empty line leaves no hole.
           After «הבא» every error gets the full gap below it. */}
-      <p id="register-email-error" aria-live="polite" className={`min-h-4 text-xs text-error text-start ${attempted && emailError ? "mt-1.5" : "mt-1 -mb-2.5"}`}>{emailError}</p>
+      <p id="register-email-error" aria-live="polite" className={`min-h-5 md:min-h-4 text-xs text-error text-start ${attempted && emailError ? "mt-1.5" : "mt-1 -mb-2.5"}`}>{emailError}</p>
       </div>
       <EmailTypoHint fieldId="producer-account-email" value={form.email} onAccept={(email) => set("email")({ target: { value: email } })} />
       {/* MEH-328 Chunk C: emailExistsWarning render block removed

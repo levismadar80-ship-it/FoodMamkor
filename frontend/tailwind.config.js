@@ -173,7 +173,17 @@ module.exports = {
       // `read-page` is the column of a page that is all text.
       maxWidth: { read: "31em", "read-page": "38rem" },
       // ── Canonical tokens (generated; additive, no legacy collision) ──
-      fontSize: tokens.theme.extend.fontSize,
+      // MEH-4467 (Sapir 24/12): the small step is 14px on a phone and 12px from
+      // md up. The size lives in globals.css (--text-xs), so every `text-xs`
+      // on the site moves together. `text-compact` is the 12px that does not
+      // grow: status pills, counters, step and tab labels, table headers.
+      // Here and not in tailwind.tokens.json: the design.md exporter has no
+      // per-width sizes.
+      fontSize: {
+        ...tokens.theme.extend.fontSize,
+        xs: ["var(--text-xs)", { lineHeight: "var(--text-xs-leading)" }],
+        compact: ["0.75rem", { lineHeight: "1rem" }],
+      },
       spacing: tokens.theme.extend.spacing,
       // MEH-4350: FILL for backgrounds and gradient stops (Tailwind derives
       // ring-offset, box-shadow and accent colours from `colors` too).

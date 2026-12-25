@@ -301,7 +301,7 @@ export default function AdminSocialPostsPage() {
                         </td>
                         <td className="px-5 py-3 space-y-2" data-label={t("social_posts.columns.status")}>
                           <span
-                            className={`inline-block whitespace-nowrap text-xs font-medium px-2 py-0.5 rounded-full ${
+                            className={`inline-block whitespace-nowrap text-compact font-medium px-2 py-0.5 rounded-full ${
                               STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
                             }`}
                           >

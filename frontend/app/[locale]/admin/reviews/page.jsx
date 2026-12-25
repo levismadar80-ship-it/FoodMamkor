@@ -364,7 +364,7 @@ export default function AdminReviewsPage() {
                       {r.is_hidden && (
                         <span
                           data-testid="review-hidden-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-xs bg-surface border border-border text-fg-muted"
+                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-surface border border-border text-fg-muted"
                         >
                           {t("reviews.hidden")}
                         </span>
@@ -372,7 +372,7 @@ export default function AdminReviewsPage() {
                       {r.is_hidden && r.edited_after_hidden_at && (
                         <span
                           data-testid="review-edited-after-hidden-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-xs bg-accent/10 border border-accent/30 text-gold-deep"
+                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-accent/10 border border-accent/30 text-gold-deep"
                         >
                           {t("reviews.edited_after_hidden")}
                         </span>
@@ -382,7 +382,7 @@ export default function AdminReviewsPage() {
                       {r.conflict && (
                         <span
                           data-testid="review-conflict-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-xs bg-surface border border-border text-fg-muted"
+                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-surface border border-border text-fg-muted"
                         >
                           {t(r.conflict === "owner" ? "reviews.conflict_owner" : "reviews.conflict_competitor")}
                         </span>
@@ -390,7 +390,7 @@ export default function AdminReviewsPage() {
                       {r.ai_moderation_status === "FLAGGED" && (
                         <span
                           data-testid="review-ai-flag"
-                          className="inline-block mb-1 px-2 py-0.5 rounded-full text-xs bg-warning-100 text-warning-800"
+                          className="inline-block mb-1 px-2 py-0.5 rounded-full text-compact bg-warning-100 text-warning-800"
                         >
                           {t("reviews.ai_flagged")}
                         </span>

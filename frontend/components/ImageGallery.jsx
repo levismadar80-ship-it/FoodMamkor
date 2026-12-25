@@ -535,7 +535,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       <div
         // A business with a video has «סרטון» in that corner: the counter
         // stands above it.
-        className={`absolute end-4 z-10 rounded-full bg-black/55 px-2.5 py-1 text-xs font-label-md text-white numeric pointer-events-none md:hidden ${video ? "bottom-16" : "bottom-4"}`}
+        className={`absolute end-4 z-10 rounded-full bg-black/55 px-2.5 py-1 text-compact font-label-md text-white numeric pointer-events-none md:hidden ${video ? "bottom-16" : "bottom-4"}`}
         data-testid="gallery-counter"
       >
         {/* .numeric bidi-isolates the fraction so RTL can't flip "1/5" */}

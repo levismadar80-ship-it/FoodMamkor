@@ -92,7 +92,7 @@ function CommunityLeaderItem() {
           with the real TrustBadge: AboutTrustCards.test.jsx. */}
       <span
         data-testid="community-chip"
-        className="justify-self-start inline-flex items-center rounded-full border font-medium text-xs px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200"
+        className="justify-self-start inline-flex items-center rounded-full border font-medium text-compact px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200"
       >
         {tTrust("tier_4.label")}
       </span>
@@ -111,7 +111,7 @@ function BadgeFace({ badge, icon }) {
   if (badge.key === "verified") return <VerifiedChip label={badge.label} className="justify-self-start" />;
   return (
     <span
-      className={`justify-self-start inline-flex items-center gap-1 px-2.5 text-xs py-0.5 rounded-full font-medium ${COLOR_CLASSES[badge.color] || COLOR_CLASSES.muted}`}
+      className={`justify-self-start inline-flex items-center gap-1 px-2.5 text-compact py-0.5 rounded-full font-medium ${COLOR_CLASSES[badge.color] || COLOR_CLASSES.muted}`}
     >
       {icon && <span aria-hidden="true" className="inline-flex">{icon}</span>}
       {badge.label}

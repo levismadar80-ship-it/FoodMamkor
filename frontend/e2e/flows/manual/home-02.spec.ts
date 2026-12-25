@@ -641,9 +641,10 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
     await expect(long.locator("img").first()).toHaveCSS("object-fit", "cover");
     const line = long.getByTestId("card-context");
     await expect(line.getByTestId("card-place")).toContainText(String(P5.city));
-    // One line, like Wolt and Airbnb cards (15/12): a long city ends in «…»
-    // inside its own box instead of wrapping.
-    await expect(line.getByTestId("card-place")).toHaveCSS("text-overflow", "ellipsis");
+    // On a phone a long city wraps, so it can be read whole (MEH-4467). From
+    // 640px it ends in «…» inside its own box, on one line.
+    const wide = (page.viewportSize()?.width ?? 0) >= 640;
+    await expect(line.getByTestId("card-place")).toHaveCSS("text-overflow", wide ? "ellipsis" : "clip");
     const [scrollW, clientW] = await line.evaluate((el) => [el.scrollWidth, (el as HTMLElement).clientWidth]);
     expect(scrollW, "the long city line does not spill sideways").toBeLessThanOrEqual(clientW + 1);
     const [lineBox, cardBox] = [await box(line), await box(long)];

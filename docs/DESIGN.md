@@ -690,12 +690,29 @@ the home trust band and the admin help ToC label).
 
 **One type scale (MEH-1687 phase 4, 06/11/2026).** Font sizes are scale steps,
 never `text-[Npx]`: `text-2xs` 11/16 (badges, chips; Material 3 label-small) ·
-`text-xs` 12 · `text-sm` 14 · `text-base` 16 · `text-lg` 18 · `text-xl` 20 ·
+`text-xs` 12, and 14/20 under 768px · `text-compact` 12/16 · `text-sm` 14 · `text-base` 16 · `text-lg` 18 · `text-xl` 20 ·
 `text-2xl` 24 · `text-3xl` 30 · `text-4xl` 36 · `text-5xl` 48 · `text-6xl` 60.
 The 308 arbitrary sizes (26 values: 10, 13, 15, 17, 22 …) were snapped to the
 nearest step, ties up for phone legibility. Fluid display headings
 (`text-[clamp(…)]`) are allowed — that is fluid type, not drift.
 `TypeScaleCodemod.test.js` blocks a new arbitrary size.
+
+**What a person reads is 14px on a phone (MEH-4467, Fable 24/12/2026).** The
+12px step is split in two. `text-xs` is small reading text (facts on a card,
+field hints, notes): 14/20 under 768px, 12/16 from there up, through
+`--text-xs` in `globals.css`. `text-compact` is a label that is seen and not
+read (status pills, count badges, order step names, the owner's top tab bar,
+table column headers): 12/16 everywhere. Under 12px stay only: bottom bar
+labels, number bubbles, date tiles, badges on a photo, the small heading above
+a heading, numbers in a chart, the map credit, and print and share pictures. On a phone small and body text are both 14, so tell them apart by
+weight, not by a paler grey. A line that no longer fits wraps; it is not cut,
+except the second line of cards that all keep one height. A line that appears
+on leaving a field keeps its height while empty (`min-h-5 md:min-h-4`), so the
+button below does not move under the finger.
+Facts joined by « · » drop the dot where the line breaks (each fact draws the
+dot before it, inside a clipped box). Under 360px the owner's top bar and the
+names under the round contact buttons are `text-2xs`.
+Guard: `PhoneTextSize.test.js`.
 
 ### Seed layer (MEH-2833, approved by Sapir 08/11/2026)
 
@@ -1024,7 +1041,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     not on the card (Sapir, v4). The v4 mock showed it on name-hover; it was
     intentionally not shipped. A future re-port must not reintroduce it.
   - **Place (Sapir 23/12/2026; replaces MEH-2440's city above the name):** the
-    city and the distance sit in the muted 12px line under the description. No
+    city and the distance sit in the muted `text-xs` line under the description. No
     city and no distance → no place line on a phone.
   - **No photo (MEH-2440):** a typographic name plate — the business name in
     Frank Ruhl 900 (22px / 30px sm+), `background-alt` fill, bottom-aligned.
@@ -1039,8 +1056,8 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     they open above it, over the photo. (MEH-3321, 15/11, had moved the whole
     row into the body; it added rows to the card and was reversed.)
   - **Fact lines (MEH-3508; MEH-4222, Sapir 03/12/2026):** below the category,
-    first «איך מקבלים» — one 12px muted line, no icon, the map card's facts
-    (`lib/fulfillment-tags.js`) joined by « · », the fee on the delivery word
+    first «איך מקבלים» — one muted `text-xs` line, no icon, the map card's facts
+    (`lib/fulfillment-tags.js`) joined by « · » (dropped where the line breaks), the fee on the delivery word
     («משלוח: 29 ₪ · איסוף עצמי · חנות»; `components/CardFulfillmentLine.jsx`).
     Then «הזמנה במהמקור» in `primary`, bold, with a bag, only for a business
     that takes site orders (Sapir: «אני רוצה שיזמינו באתר»; every business can

@@ -66,7 +66,7 @@ export function LogoCard({ profile, onSave }) {
     <div className="space-y-1.5 pb-4 mb-4 border-b border-border" data-testid="logo-card">
       <div className="flex items-baseline gap-2">
         <span className="text-sm font-medium">{t("label")}</span>
-        <span className="text-2xs text-fg-muted">{t("where")}</span>
+        <span className="text-xs text-fg-muted">{t("where")}</span>
       </div>
       <div className="flex items-center gap-3">
         {logoUrl ? (

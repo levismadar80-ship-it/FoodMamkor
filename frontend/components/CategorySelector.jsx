@@ -213,7 +213,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
         </span>
       </div>
       {/* MEH-1297: primary-first + cap hint */}
-      <p className="text-2xs text-fg-muted mb-2">{t("cap_hint")}</p>
+      <p className="text-xs text-fg-muted mb-2">{t("cap_hint")}</p>
 
       {/* Search — magnifier on the start side, 16px font to avoid iOS zoom. */}
       <div className="mb-3">
@@ -313,7 +313,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
                       {isPrimary && (
                         <span
                           data-testid="primary-badge"
-                          className="ms-2 align-middle inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-medium text-primary-dark"
+                          className="ms-2 align-middle inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-compact font-medium text-primary-dark"
                         >
                           {t("primary_badge")}
                         </span>

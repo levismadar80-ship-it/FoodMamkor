@@ -120,25 +120,25 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
   if (!tags.length && !p.takes_site_orders) return null;
   return (
     <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      {tags.length > 0 && <p className="min-w-0 text-xs text-fg-muted [text-wrap:balance]" data-testid="card-fulfillment">
+      {/* Every fact carries its dot in 12px before it, and the paragraph starts
+          12px early inside a clipped box. So the dot shows only between two
+          facts on one line: a wrapped line neither starts nor ends with it. */}
+      {tags.length > 0 && <div className="min-w-0 overflow-x-clip"><p className="-ms-3 text-xs text-fg-muted [text-wrap:balance]" data-testid="card-fulfillment">
         {tags.map((tag, i) => (
           // Wrap between facts first, but allow a single long fact to wrap
           // inside a narrow card rather than clipping the fee or qualifier.
           <Fragment key={tag.key}>
             {i > 0 && " "}
-            <span data-testid={`card-fulfillment-${tag.key}`} className="inline-block max-w-full [overflow-wrap:anywhere]">
+            <span data-testid={`card-fulfillment-${tag.key}`} className="relative inline-block max-w-full ps-3 [overflow-wrap:anywhere] before:absolute before:start-1 before:content-['·']">
               {!tag.key.startsWith("delivery") ? (
                 tag.label
               ) : (
                 <DeliveryText t={t} label={tag.label} fee={fee} freeAbove={freeAbove} nationwide={nationwide} />
               )}
-              {/* The dot stays with the fact before it, so a wrapped line
-                  never starts with « · » (Sapir 15/12). */}
-              {i < tags.length - 1 && "\u00a0·"}
             </span>
           </Fragment>
         ))}
-      </p>}
+      </p></div>}
       {externalOrderLabel && (
         <p className="text-xs text-fg-muted" data-testid="card-external-orders">
           {t(externalOrderLabel)}

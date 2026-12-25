@@ -1097,7 +1097,7 @@ export default function MapPage({ initialChipGate = null }) {
                   </p>
                 )}
                 {mapRegion && (
-                  <p className="text-2xs text-fg-muted mt-0.5" data-testid="map-list-subhead">{t("map.client.subhead", { region: cityLabel(mapRegion) })}</p>
+                  <p className="text-xs text-fg-muted mt-0.5" data-testid="map-list-subhead">{t("map.client.subhead", { region: cityLabel(mapRegion) })}</p>
                 )}
               </div>
               {/* MEH-1110: borderless text+chevron sort control — appearance-none

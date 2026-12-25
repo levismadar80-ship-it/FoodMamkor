@@ -107,7 +107,7 @@ export default function AdminReportsPage() {
                       <div className="flex items-center gap-2">
                         <h3 className="font-semibold">{r.producer_name}</h3>
                         {r.auto_flagged && (
-                          <span className="bg-danger-100 text-danger-700 px-2 py-0.5 rounded-full text-xs font-medium">
+                          <span className="bg-danger-100 text-danger-700 px-2 py-0.5 rounded-full text-compact font-medium">
                             {t("reports.auto_flag_badge")}
                           </span>
                         )}

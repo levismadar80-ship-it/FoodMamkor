@@ -77,7 +77,7 @@ export function BadgeRequestRow({ label, status, tone = "good", note }) {
   return (
     <li className="flex flex-wrap items-center gap-2 text-sm">
       <span className="font-medium">{label}</span>
-      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${TONES[tone]}`}>
+      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-compact font-medium ${TONES[tone]}`}>
         {status}
       </span>
       {note && <span className="text-xs text-fg-muted">{note}</span>}

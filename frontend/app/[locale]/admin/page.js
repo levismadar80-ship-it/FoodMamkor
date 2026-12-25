@@ -91,7 +91,7 @@ export default function AdminHome() {
             />
             {t("dashboard.pending_panel.heading")}
             {pendingCount > 0 && (
-              <span className="bg-warning-200 text-warning-900 text-xs font-bold px-2 py-0.5 rounded-full leading-none">
+              <span className="bg-warning-200 text-warning-900 text-compact font-bold px-2 py-0.5 rounded-full leading-none">
                 {pendingCount}
               </span>
             )}
@@ -151,7 +151,7 @@ export default function AdminHome() {
                     <q.Icon size={18} aria-hidden="true" className="text-primary" />
                     {t(`layout.nav.${q.key}`)}
                   </span>
-                  <span className="bg-warning-200 text-warning-900 text-xs font-bold px-2 py-0.5 rounded-full leading-none">
+                  <span className="bg-warning-200 text-warning-900 text-compact font-bold px-2 py-0.5 rounded-full leading-none">
                     {q.count}
                   </span>
                 </Link>

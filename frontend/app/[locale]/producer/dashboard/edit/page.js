@@ -566,7 +566,7 @@ function EditPageInner() {
     // past shoulders/screenshots); the open card shows it. MEH-2430: the chip
     // says "רישיון ✓" instead of a masked fragment.
     license: licenseSummary ? (
-      <span className="inline-block px-2 py-0.5 rounded-full border border-border text-xs font-normal text-fg-muted">
+      <span className="inline-block px-2 py-0.5 rounded-full border border-border text-compact font-normal text-fg-muted">
         {licenseSummary}
       </span>
     ) : (

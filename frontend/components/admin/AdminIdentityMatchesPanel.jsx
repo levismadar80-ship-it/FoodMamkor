@@ -47,7 +47,7 @@ function MergeControl({ match, fills, busy, onMerge }) {
   const tCommon = useTranslations("admin.common");
   const [confirming, setConfirming] = useState(false);
   if (!match.can_merge) {
-    return match.merge_blocked ? <p className="text-2xs text-muted">{match.merge_blocked}</p> : null;
+    return match.merge_blocked ? <p className="text-xs text-muted">{match.merge_blocked}</p> : null;
   }
   if (!confirming) {
     return (

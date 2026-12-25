@@ -853,7 +853,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
 
       <Section title={t("producers.form.sections.categories_tags")}>
         {/* MEH-1297: primary-first + ≤3 cap hint (parity with the register CategorySelector) */}
-        <p className="text-2xs text-fg-muted mb-2">
+        <p className="text-xs text-fg-muted mb-2">
           {t("producers.form.category_cap_hint")}
         </p>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(6rem,100%),1fr))] md:grid-cols-3 gap-2 mb-4">
@@ -876,7 +876,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                   {isPrimary && (
                     <span
                       data-testid="admin-primary-badge"
-                      className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-medium text-primary-dark"
+                      className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-compact font-medium text-primary-dark"
                     >
                       {t("producers.form.primary_badge")}
                     </span>
