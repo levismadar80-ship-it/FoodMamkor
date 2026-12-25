@@ -6423,12 +6423,13 @@
       "play": "Play video",
       "sample_label": "Sample business",
       "media_alt": {
-        "page": "The Ruach HaSadeh bakery's shop on a phone",
-        "found": "The site map, centred on Zichron Ya'akov, with the business's pin",
+        "page": "A dairy shop on a phone",
+        "found": "The site map moving in on the Zichron Ya'akov area, with pins of businesses",
         "contact": "A delivery check for a city, and pickup points",
         "return": "A group-buy page",
         "trust": "Reviews on a business's shop",
-        "insights": "The dashboard: a views chart and top cities"
+        "insights": "The dashboard: a views chart and top cities",
+        "bakery": "A bakery shop: a photo of challahs, the name and a line about the business"
       }
     },
     "closing": {
@@ -6457,11 +6458,9 @@
       "heading": "Businesses that joined recently"
     },
     "demo": {
-      "eyebrow": "What customers see",
       "heading": "A sample product card. Go ahead and tap it",
       "body": "This is how a product from your shop shows up in search on Mehamakor. If you turn on orders, customers can add it to the cart and send you an order.",
-      "product_name": "Extra virgin olive oil",
-      "product_city": "Pardes Hanna"
+      "product_name": "Chocolate chip cookies"
     },
     "compare_page": {
       "h1": "People looking for what you sell can find you here",
@@ -6796,11 +6795,10 @@
       }
     },
     "showcase": {
-      "label": "Example",
+      "shop_alt": "A spice shop: a photo of trays of spices, the business name and a line about it",
+      "products_alt": "The product list in the shop: a photo, a name, a short description and a price for each product",
       "heading": "What a complete shop on Mehamakor looks like",
       "intro": "A complete shop is the difference between a business card and a place people want to order from. These are the elements customers actually read:",
-      "example_name": "Ruach HaSadeh Bakery",
-      "example_tagline": "Slow-fermented sourdough, stone-milled flour, baked daily in a stone oven.",
       "items": {
         "photos": {
           "title": "Real photos",
@@ -7373,7 +7371,6 @@
       "og_description": "Short guides for businesses on Mehamakor: story, photos, messages, reviews, pricing and holidays.",
       "heading": "Short guides for businesses",
       "intro": "What works for businesses on Mehamakor, in brief. Each guide takes a few minutes to read.",
-      "cta": "Read the guide →",
       "footer_prefix": "Have a question the guides didn't answer? <link>Write to us</link>",
       "card_previews": {
         "business_story": "The one field that changes everything in your shop: how to write it once, right, without it reading like an ad.",
@@ -12511,11 +12508,11 @@
     "customer_2": "Sees the total and taps “Order”",
     "customer_2_alt": "The order button at the bottom of the screen, with the number of items and the total",
     "customer_3": "Picks a time you opened, pickup or delivery, and sends",
-    "customer_3_alt": "The order form: products, when, name and phone",
+    "customer_3_alt": "The order form: day, time, name and phone",
     "customer_3_after": "The customer's phone is confirmed by a code, so you always have a real number to call back. The form shows your business name and says Mehamakor is not a party to the sale.",
     "owner_title": "What you get",
     "owner_wa_label": "When an order waits for approval: a WhatsApp message, and an email",
-    "owner_wa": "Hello, a new order arrived through the Mehamakor site.\nCustomer: Dana Levi\nItems: 3\nTotal to pay: ₪92\nHow: pickup\nWhen: Sunday, between 08:00 and 09:00\nTo approve or decline the order, go to the dashboard on the site: mehamakor.co.il/…\nThanks, the Mehamakor team",
+    "owner_wa": "Hello, a new order arrived through the Mehamakor site.\nCustomer: Dana Levi\nItems: 2\nTotal to pay: ₪55\nHow: pickup\nWhen: Sunday, between 08:00 and 09:00\nTo approve or decline the order, go to the dashboard on the site: mehamakor.co.il/…\nThanks, the Mehamakor team",
     "owner_wa_after": "The message is always signed “the Mehamakor team”, and it never asks for a password. Tap the link and sign in to the site as usual.",
     "owner_nav": "Sign in and tap “Orders”",
     "owner_nav_alt": "The top row of the business screen, with Orders",
@@ -12550,7 +12547,7 @@
         "body": "A customer with an account on the site gets an email inviting them to write a review. A customer without one sees “{write_review}” on their order page."
       }
     },
-    "after_wa": "Hello, your order from Ruach HaSadeh Bakery was approved.\nHow: pickup\nWhen: Sunday, between 08:00 and 09:00\nTotal to pay: ₪92. Payment is made directly with the business, not through the site.",
+    "after_wa": "Hello, your order from Sample Bakery was approved.\nHow: pickup\nWhen: Sunday, between 08:00 and 09:00\nTotal to pay: ₪55. Payment is made directly with the business, not through the site.",
     "setup_title": "Getting started: 5 steps",
     "setup_lead": "Sign in and tap “Orders” in the top row. A list of what's missing is waiting there, and every step you finish gets a check mark.",
     "see": "What you'll see:",
@@ -12657,7 +12654,12 @@
     "faq_no_show_q": "A customer didn't come",
     "faq_no_show_a": "Mark «Didn't come». Someone who didn't come twice within 30 days can't reserve new bags.",
     "faq_prepay_q": "Can I take payment in advance?",
-    "faq_prepay_a": "Yes. Under «How do customers pay?» choose «In advance» or «Deposit» and paste your own payment link, for example Bit or PayBox. After reserving, the customer sees a «Pay» button. The money goes straight to you."
+    "faq_prepay_a": "Yes. Under «How do customers pay?» choose «In advance» or «Deposit» and paste your own payment link, for example Bit or PayBox. After reserving, the customer sees a «Pay» button. The money goes straight to you.",
+    "hero_alt": "A surprise bag page: photo, pickup hours and the business",
+    "customer_1_alt": "A surprise bag in the list, with pickup hours and price",
+    "customer_2_alt": "The bag price, how many are left and the reserve button",
+    "customer_3_alt": "The reservation with a 4-digit pickup code",
+    "owner_alt": "Today's reservations, a code for each and the handover buttons"
   },
   "group_buys_guide": {
     "h1": "How to open a group buy through Mehamakor",
@@ -12701,7 +12703,12 @@
     "faq_cancel_q": "I need to cancel a group",
     "faq_cancel_a": "Tap «Cancel the group». All participants get an email.",
     "faq_delivery_q": "I chose delivery. How do I know where to send it?",
-    "faq_delivery_a": "When the group reaches its goal, participants contact you, and you arrange the address and payment with them."
+    "faq_delivery_a": "When the group reaches its goal, participants contact you, and you arrange the address and payment with them.",
+    "hero_alt": "A group buy for a vegetable crate: photo, group price and regular price, and how many joined",
+    "customer_1_alt": "A group buy card with the price and how many joined",
+    "customer_2_alt": "Choosing a quantity and the join button",
+    "customer_3_alt": "The confirmation with the pickup code",
+    "owner_alt": "A group buy on the business screen: 7 of 10 joined, and the last day"
   },
   "account_deleted": {
     "heading": "Account deleted",
@@ -13867,7 +13874,8 @@
       "points_heading": "What your shop gives you",
       "faq_heading": "Questions before you join",
       "more_link": "More about joining",
-      "by_type_heading": "An online shop for each type of business"
+      "by_type_heading": "An online shop for each type of business",
+      "other_types_heading": "For other kinds of businesses too"
     },
     "cakes": {
       "nav_label": "Cakes and desserts",
@@ -13883,7 +13891,8 @@
       "q1_a": "Each product has an «Ask about this» button that opens a conversation with you on the channel you chose, where you settle the details and price.",
       "q2_q": "What if I'm fully booked?",
       "q2_a": "You can pause orders for a while, with a return date, and your shop stays on Mehamakor.",
-      "list_heading": "Cake and dessert businesses already on Mehamakor"
+      "list_heading": "Cake and dessert businesses already on Mehamakor",
+      "screen_alt": "A cake in the shop: photo, allergens and a price per size"
     },
     "bakery": {
       "nav_label": "Bakeries",
@@ -13899,7 +13908,8 @@
       "q1_a": "Yes. Every branch, pickup point or stall appears in one shop, each with its own address and hours.",
       "q2_q": "What if the bread runs out mid-day?",
       "q2_a": "Mark the product as sold out, and customers can ask to be told when it's back.",
-      "list_heading": "Bakeries already on Mehamakor"
+      "list_heading": "Bakeries already on Mehamakor",
+      "screen_alt": "An order of challah and cookies: choosing a pickup day and hour"
     },
     "farm": {
       "nav_label": "Farms",
@@ -13915,7 +13925,8 @@
       "q1_a": "Yes. You can post workshops, events and experiences on the farm, with sign-up on the site.",
       "q2_q": "Our produce is also sold in shops. Can we say so?",
       "q2_a": "Yes. Your shop can list the shops that sell your products.",
-      "list_heading": "Farms already on Mehamakor"
+      "list_heading": "Farms already on Mehamakor",
+      "screen_alt": "Delivery check by city, with the delivery price for each area"
     },
     "dairy_eggs": {
       "nav_label": "Dairies and eggs",
@@ -13931,7 +13942,8 @@
       "q1_a": "You send us the licence of your business and we check it. After the check your shop gets a «Verified» badge. If you have a kashrut certificate and we've checked it, a kashrut badge shows too.",
       "q2_q": "What if the eggs run out this week?",
       "q2_a": "Mark the product as sold out, and your shop shows a «Tell me when it's back» button.",
-      "list_heading": "Dairies and egg farms already on Mehamakor"
+      "list_heading": "Dairies and egg farms already on Mehamakor",
+      "screen_alt": "A dairy shop: cheese priced per kg and yogurt per jar"
     },
     "pantry": {
       "nav_label": "Honey, oil and pantry goods",
@@ -13947,7 +13959,8 @@
       "q1_a": "Yes. Upload products from a spreadsheet, or photograph your price list and we'll read it for you.",
       "q2_q": "Can I take payment in advance?",
       "q2_a": "Yes. You can ask for payment in advance or a deposit, paid straight to you.",
-      "list_heading": "Pantry businesses already on Mehamakor"
+      "list_heading": "Pantry businesses already on Mehamakor",
+      "screen_alt": "Olive oil in the shop: a price for half a litre, a litre and 5 litres"
     },
     "cooked": {
       "nav_label": "Cooked to order",
@@ -13963,7 +13976,9 @@
       "q1_a": "Yes. The «Ask about this» button next to each dish opens a conversation with you, where you settle quantities and the date.",
       "q2_q": "What if the menu changes every week?",
       "q2_a": "Update the dishes from your dashboard, or photograph a menu and let us read it instead of typing.",
-      "list_heading": "Cooked-to-order businesses already on Mehamakor"
+      "list_heading": "Cooked-to-order businesses already on Mehamakor",
+      "screen_alt": "Tomorrow's prep list: how many of each dish to make",
+      "screen_note": "A prep sheet, in your own account"
     }
   },
   "order_handover": {

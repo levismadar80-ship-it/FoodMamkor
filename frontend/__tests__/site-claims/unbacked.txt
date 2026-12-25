@@ -100,8 +100,6 @@ about_business.meta_description 2c47c25d6c26
 about_business.meta_title 5e0d47a009cc
 about_business.og_description b4633cf2f768
 about_business.og_title 5e0d47a009cc
-about_business.showcase.example_name 3e0bf2d597d8
-about_business.showcase.example_tagline c607a9cb964b
 about_business.showcase.items.delivery.desc 44a764b16c21
 about_business.showcase.items.delivery.title 50d75f0a7452
 about_business.showcase.items.photos.desc 1cb5307610eb
@@ -114,7 +112,6 @@ about_business.showcase.items.story.desc 249765e71ab6
 about_business.showcase.items.story.title ea96825e12ec
 about_business.showcase.items.verified.desc da2f983d506f
 about_business.showcase.items.verified.title de1db812db3d
-about_business.showcase.label ffd1e35cc3bf
 about_why_local.changes_1 264271eac7ef
 about_why_local.changes_2 0780dada2c6b
 about_why_local.changes_3 a47dd723a8d6
@@ -482,7 +479,6 @@ guides.getting_paid.preview ef08d9b5fcae
 guides.getting_paid.subtitle 65da8e9ce2e0
 guides.getting_paid.title 8ceb169b242f
 guides.index.card_previews.asking_for_reviews 40cdaaf7a6e6
-guides.index.cta 3286c37923b5
 guides.index.footer_prefix 3c21e9484e18
 guides.index.heading cf0969d63b60
 guides.index.intro bab65bb53670
@@ -803,10 +799,8 @@ join.compare.rows.prices.topic 3c82fa760eb9
 join.compare.rows.reviews.topic 67406f901cc7
 join.compare.rows.seen.page a398f25fe20a
 join.compare.rows.seen.topic d565b876628e
-join.demo.eyebrow 51c6e0e0a0ad
+join.cta 2ed155bea5b8
 join.demo.heading ce805654aac3
-join.demo.product_city f611a1b498ff
-join.demo.product_name 71c541d17ae7
 join.draft.cta 903d1dfafa5d
 join.draft.cta_own c3166371bdda
 join.eyebrow 8e6a2a76d2ad
@@ -819,7 +813,6 @@ join.faq.q_customers 6ca76b9885b3
 join.faq.q_integrations b8ae912e0a16
 join.features.eyebrow 278deb5237c3
 join.features.media_alt.contact 6b18b9842619
-join.features.media_alt.found 5d1199e719d4
 join.features.media_alt.insights b82b8d6fdbfa
 join.features.media_alt.return 8bc19c6721c4
 join.features.more a9bc82d2c6fd
@@ -875,7 +868,6 @@ orders_guide.after_steps.ready.title 40f6f138fee5
 orders_guide.after_steps.review.body e3e392265dc5
 orders_guide.after_steps.review.title aa6ddf7ca816
 orders_guide.after_title d60846bed37e
-orders_guide.after_wa 4e8b820560b8
 orders_guide.answers_label 82f16b9ba084
 orders_guide.back_link 4c64a30880be
 orders_guide.chip_off 4fbd57555773
@@ -884,7 +876,6 @@ orders_guide.contact_line cb4c6b81a44b
 orders_guide.cost_body cf4fd5370ec6
 orders_guide.cta b90c15e8b5ce
 orders_guide.customer_2_alt 5b6141cc2e58
-orders_guide.customer_3_alt 68500582bd43
 orders_guide.faq_cancel_a cf26c0592dcd
 orders_guide.faq_cancel_q d037c131e743
 orders_guide.faq_delivery_q af86af2bb3b1
@@ -920,7 +911,6 @@ orders_guide.owner_nav_alt 1b3bd376c0ec
 orders_guide.owner_order a8e64b0bb3ee
 orders_guide.owner_order_alt 2272365d0179
 orders_guide.owner_title 004b5070f946
-orders_guide.owner_wa b15aadbcd9db
 orders_guide.owner_wa_after 294642f2c7d7
 orders_guide.see 015f5a43b0ce
 orders_guide.setup_1 6a2da239085c

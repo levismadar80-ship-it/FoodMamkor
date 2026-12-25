@@ -195,6 +195,7 @@ describe("RescueOfferPage — an available bag", () => {
     );
   });
 
+  // The isolate keeps 50 before 70: without it the Hebrew line showed «70–50» (24/12/2026).
   it("a range of worth reads as a line, not a struck figure", async () => {
     await renderWith(offer({ value_max_agorot: 7000 }));
     expect(screen.queryByTestId("rescue-offer-worth")).toBeNull();

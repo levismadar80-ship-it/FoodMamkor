@@ -731,7 +731,7 @@ export const SITE_CLAIMS = {
   },
   // the free tools on /join/tools (PR 7180). «בלי הרשמה» states an absence, as
   // in presence_check.lead: neither page asks for an account.
-  "join.free_tools.heading": { sha: "3bf8a321bedc", claims: [{ says: "two tools stand under it", check: "vitest:__tests__/JoinTools.test.jsx::opens with the free tools: the presence check and the price calculator, right under the h1" }] },
+  "join.free_tools.heading": { sha: "3bf8a321bedc", claims: [{ says: "two tools stand under it", check: "vitest:__tests__/JoinTools.test.jsx::has the free tools, the presence check and the price calculator, under the list of tools" }] },
   "join.video.real_pages_link": {
     sha: "2428fa6b9bbc",
     claims: [
@@ -739,7 +739,7 @@ export const SITE_CLAIMS = {
       { says: "the pages there are real: a test business is not on the list", check: "pytest:tests/test_meh2952_is_test_exclusion.py::TestBusinessSurfaces::test_listing" },
     ],
   },
-  "join.tools_link": { sha: "f71f37e2505c", claims: [{ says: "the page it opens starts with the two tools", check: "vitest:__tests__/JoinTools.test.jsx::opens with the free tools: the presence check and the price calculator, right under the h1" }] },
+  "join.tools_link": { sha: "f71f37e2505c", claims: [{ says: "the page it opens holds the two tools", check: "vitest:__tests__/JoinTools.test.jsx::has the free tools, the presence check and the price calculator, under the list of tools" }] },
   "join.free_tools.check_title": { sha: "f49493db2694", noClaim: "a question about the reader's own business" },
   "join.free_tools.check_text": {
     sha: "98c285696fbd",
@@ -1191,8 +1191,23 @@ export const SITE_CLAIMS = {
     ],
   },
   // /about for businesses, the questions
-  "join.features.media_alt.page": { sha: "1875bc0633b4", noClaim: "names what a picture shows" },
+  "join.features.media_alt.bakery": { sha: "46a7fe4668fd", noClaim: "names what a picture shows" },
+  "join.features.media_alt.page": { sha: "be845b0aafc0", noClaim: "names what a picture shows" },
+  "join.features.media_alt.found": { sha: "f4fa0a7a3261", noClaim: "names what a picture shows" },
+  "about_business.showcase.shop_alt": { sha: "058e4e4c0f78", noClaim: "names what a picture shows" },
+  "about_business.showcase.products_alt": { sha: "5a5d71fc42b5", noClaim: "names what a picture shows" },
+  "group_buys_guide.hero_alt": { sha: "83fa626d7b39", noClaim: "names what a picture shows" },
+  "group_buys_guide.customer_1_alt": { sha: "effbc24e18c4", noClaim: "names what a picture shows" },
+  "group_buys_guide.customer_2_alt": { sha: "7c17454d99ef", noClaim: "names what a picture shows" },
+  "group_buys_guide.customer_3_alt": { sha: "263c5659b404", noClaim: "names what a picture shows" },
+  "group_buys_guide.owner_alt": { sha: "1673a97ab0f8", noClaim: "names what a picture shows" },
+  "rescue_guide.hero_alt": { sha: "5ada21b923f0", noClaim: "names what a picture shows" },
+  "rescue_guide.customer_1_alt": { sha: "f494cf9ed6f5", noClaim: "names what a picture shows" },
+  "rescue_guide.customer_2_alt": { sha: "10c8217dbea5", noClaim: "names what a picture shows" },
+  "rescue_guide.customer_3_alt": { sha: "b96b80ed6901", noClaim: "names what a picture shows" },
+  "rescue_guide.owner_alt": { sha: "63f30a2a51a6", noClaim: "names what a picture shows" },
   "join.features.media_alt.trust": { sha: "7e06970a8b0a", noClaim: "names what a picture shows" },
+  "join.demo.product_name": { sha: "6563ba0b5350", noClaim: "the made-up product on the sample card, marked «לדוגמה»" },
   "join.demo.body": {
     sha: "2a66e6d191ec",
     claims: [

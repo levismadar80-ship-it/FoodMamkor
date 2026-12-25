@@ -450,11 +450,11 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-lg border-2 border-primary bg-background px-3 py-2.5" data-testid="group-buy-price-group">
           <p className="text-xs font-semibold text-primary">{tForm("price_group_label")}</p>
-          <p className="mt-0.5 flex items-baseline gap-1">
+          <p className="mt-0.5 flex flex-wrap items-baseline gap-1">
             <span className="font-headline-md text-4xl font-bold text-primary leading-none">
               {formatPrice(Number(gb.price_per_unit_group).toFixed(0))}
             </span>
-            {gb.unit && <span className="text-xs text-fg-muted">{t("unit_suffix", { unit: gb.unit })}</span>}
+            {gb.unit && <span className="whitespace-nowrap text-xs text-fg-muted">{t("unit_suffix", { unit: gb.unit })}</span>}
           </p>
         </div>
         {/* 1px more top padding: the paid tile's border is 2px. */}

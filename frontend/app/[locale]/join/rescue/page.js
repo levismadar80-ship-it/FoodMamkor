@@ -20,6 +20,15 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
  * rescue_bags row on /join, the dashboard «מדריכים» group, the bags screen.
  */
 
+/** Real screens of the demo bakery, phone width at 2x. */
+const SHOTS = {
+  hero: { src: "/join/rescue/hero-bakery.webp", width: 800, height: 1250 },
+  customer_1: { src: "/join/rescue/customer-1-bag.webp", width: 820, height: 265 },
+  customer_2: { src: "/join/rescue/customer-2-price-line.webp", width: 720, height: 560 },
+  customer_3: { src: "/join/rescue/customer-3-pickup-number.webp", width: 720, height: 795 },
+  owner: { src: "/join/rescue/owner-evening.webp", width: 720, height: 825 },
+};
+
 export async function generateMetadata({ params }) {
   const { locale } = await params;
   return buildSeoPageMetadata(locale, { namespace: "seo.rescue_guide", path: RESCUE_GUIDE_PATH });
@@ -42,6 +51,7 @@ export default async function RescueGuidePage({ params }) {
       setupSteps={4}
       handover={["code", "no_show", "leftover"]}
       faq={["buyer_cancel", "cancel", "no_show", "prepay", "receipts"]}
+      shots={SHOTS}
     />
   );
 }

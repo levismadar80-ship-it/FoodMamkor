@@ -76,7 +76,7 @@ describe("deliveryTimeMessage", () => {
     expect(deliveryTimeMessage(null, 5)).toEqual({ key: "business_days_upto", values: { max: 5 } });
     expect(deliveryTimeMessage(3, null)).toEqual({ key: "business_days_exact", values: { days: 3 } });
     expect(deliveryTimeMessage(3, 3)).toEqual({ key: "business_days_exact", values: { days: 3 } });
-    expect(deliveryTimeMessage(3, 5)).toEqual({ key: "business_days_range", values: { min: 3, max: 5 } });
+    expect(deliveryTimeMessage(3, 5)).toEqual({ key: "business_days_range", values: { min: "\u20663", max: "5\u2069" } });
   });
 });
 
