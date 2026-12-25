@@ -4843,7 +4843,7 @@
       "loading": "Loading experience…",
       "not_found": "We couldn't find this experience",
       "back_to_all": "← Back to all experiences",
-      "all_experiences": "← All experiences",
+      "all_experiences": "All experiences →",
       "status_pending": "Your experience is waiting for review by the Mehamakor team",
       "status_changes_requested": "Changes are required before we can publish",
       "status_rejected": "This experience was not approved for publication",
