@@ -372,7 +372,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       <div className="flex items-start justify-between gap-3 mb-3">
         {/* MEH-4004: whose order this is, as Wolt names the restaurant on top of the cart. */}
         <h2 id="order-sheet-title" className="text-xl font-bold text-text pt-1.5">{producer?.name ? t("title_at", { name: producer.name }) : t("title")}</h2>
-        <IconButton label={t("close")} onClick={onClose} className="-mt-1 -me-2 w-11 h-11 flex items-center justify-center rounded-full text-text hover:bg-primary/[0.06] focus-ring" data-testid="order-sheet-x" data-autofocus="">
+        <IconButton label={t("close")} onClick={onClose} className="-mt-1 -me-2 w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-text hover:bg-primary/[0.06] focus-ring" data-testid="order-sheet-x" data-autofocus="">
           <X size={20} aria-hidden="true" />
         </IconButton>
       </div>
