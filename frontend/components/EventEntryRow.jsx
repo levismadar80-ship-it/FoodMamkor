@@ -39,6 +39,7 @@ import { formatPrice } from "@/lib/utils";
 import { useCityLabel } from "@/lib/place-names-context";
 import { eventCategoryLabel } from "@/lib/event-categories";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 // Category glyph per wire value (Phosphor only — ADR-013). Falls back to
 // CalendarBlank for any unmapped/free-text category.
@@ -234,9 +235,9 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
           </h3>
           {/* MEH-2476: line-clamp — a long recurring schedule must not stack
               several lines into a 375px row. */}
-          {meta && <p className="text-sm text-fg-muted mt-1 line-clamp-2 [text-wrap:balance]">{meta}</p>}
+          {meta && <p className="text-sm text-fg-muted mt-1 line-clamp-2 [text-wrap:balance]">{keepNumbersWhole(meta)}</p>}
           {entry.description && (
-            <p className="max-w-read text-sm text-text/85 line-clamp-2 mt-2 leading-relaxed" lang={hebrewLang(entry.description)}>{entry.description}</p>
+            <p className="max-w-read text-sm text-text/85 line-clamp-2 mt-2 leading-relaxed" lang={hebrewLang(entry.description)}>{keepNumbersWhole(entry.description)}</p>
           )}
           <div
             className={`flex items-center gap-2 mt-3 flex-wrap${fill.footer}`}

@@ -15,6 +15,7 @@
  *           (the by-slug read this mirrors).
  * History:  MEH-3994 (creation).
  */
+import { notFoundMetadata } from "@/lib/not-found-metadata";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -51,7 +52,9 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const { locale, slug } = await params;
   const story = storyBySlug(slug);
-  if (!story) return {};
+  // Without its own metadata an unknown address kept the home page's title
+  // and «index, follow» beside the 404.
+  if (!story) return notFoundMetadata(locale);
   return buildGuideMetadata(locale, { namespace: story.namespace, path: storyPath(story) });
 }
 
