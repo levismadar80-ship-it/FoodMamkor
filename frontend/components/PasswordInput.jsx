@@ -52,7 +52,7 @@ import Pressable from "@/components/ui/Pressable";
 
 const HIBP_DEBOUNCE_MS = 500;
 
-/** @param {{ name?: string, id?: string, value?: string, onChange?: (e: import("react").ChangeEvent<HTMLInputElement>) => void, showCurrentPasswordReuse?: boolean, placeholder?: string, ariaLabel?: string, required?: boolean, autoComplete?: string, onValidityChange?: (valid: boolean) => void, testId?: string }} props */
+/** @param {{ name?: string, id?: string, value?: string, onChange?: (e: import("react").ChangeEvent<HTMLInputElement>) => void, showCurrentPasswordReuse?: boolean, placeholder?: string, ariaLabel?: string, required?: boolean, autoComplete?: string, onValidityChange?: (valid: boolean) => void, testId?: string, invalid?: boolean, error?: string }} props */
 export default function PasswordInput({
   name = "password",
   id,
@@ -68,6 +68,9 @@ export default function PasswordInput({
   // the same commit, never sprinkled). Undefined at the two call sites that
   // don't pass it, so React omits the attribute and their DOM is unchanged.
   testId,
+  // A submit that failed on this field: red outline, and `error` under it.
+  invalid = false,
+  error,
 }) {
   // MEH-628: scoped translator for password-policy failure copy.
   const tValidation = useTranslations("auth.passwordValidation");
@@ -165,8 +168,10 @@ export default function PasswordInput({
           aria-label={ariaLabelText}
           required={required}
           autoComplete={autoComplete}
+          aria-invalid={invalid || undefined}
+          aria-describedby={error ? `${inputId}-error` : undefined}
           dir="ltr"
-          className="w-full min-h-touch border border-control rounded-sm bg-surface-card text-text pr-12 pl-3 py-2.5 text-right outline-none focus-visible:ring-2 focus-visible:ring-primary transition" // rtl-ok: pr-12 reserves the dir="ltr" eye toggle (MEH-2554 — pr-11 let the 44px toggle sit on the text)
+          className={`w-full min-h-touch border ${invalid ? "border-error" : "border-control"} rounded-sm bg-surface-card text-text pr-12 pl-3 py-2.5 text-right outline-none focus-visible:ring-2 focus-visible:ring-primary transition`} // rtl-ok: pr-12 reserves the dir="ltr" eye toggle (MEH-2554 — pr-11 let the 44px toggle sit on the text)
         />
         <Pressable
           type="button"
@@ -184,6 +189,12 @@ export default function PasswordInput({
           )}
         </Pressable>
       </div>
+
+      {error && (
+        <p id={`${inputId}-error`} className="mt-1.5 text-xs text-error">
+          {error}
+        </p>
+      )}
 
       {/* Checklist — only render once the user starts typing so the form
           doesn't show "failing" tiles before any input. aria-live keeps
