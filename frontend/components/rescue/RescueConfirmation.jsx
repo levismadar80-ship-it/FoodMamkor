@@ -83,6 +83,8 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
   // She may have paid already, so the line never asks for the whole price.
   const payRest = order.status === "reserved" && !hasPrepay && !paidConfirmed && Boolean(order.prepay_timing);
   const priceKey = payAhead ? (paidConfirmed ? "paid_ahead" : "pay_ahead") : payDeposit ? "pay_deposit" : payRest ? "pay_rest" : "pay";
+  // Until the business marks the deposit, the friend can't be told it was paid.
+  const friendPays = priceKey === "pay_deposit" && !paidConfirmed ? "pay_rest" : priceKey;
   const when = from && until
     ? t(bagDay(order.date, day) === "tomorrow" ? "row.pickup_tomorrow" : "row.pickup", { from, until })
     : null;
@@ -163,7 +165,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
         <div className="mt-4">
           <ShareCodeButton
             text={shareCodeText(
-              { code: order.pickup_code, business: place?.name, when, address: place?.address, price: price === null ? null : String(price), pays: priceKey },
+              { code: order.pickup_code, business: place?.name, when, address: place?.address, price: price === null ? null : String(price), pays: friendPays },
               t,
             )}
           />
