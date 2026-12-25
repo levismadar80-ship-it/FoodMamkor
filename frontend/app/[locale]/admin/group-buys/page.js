@@ -141,8 +141,10 @@ export default function AdminGroupBuysPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm mb-3 *:whitespace-nowrap">
-                      <span className="font-bold text-primary">{formatPrice(Number(gb.price_per_unit_group).toFixed(0))}</span>
-                      <StruckPrice decorative={false}>{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>
+                      <span className="inline-flex items-center gap-2">
+                        <span className="font-bold text-primary">{formatPrice(Number(gb.price_per_unit_group).toFixed(0))}</span>
+                        <StruckPrice decorative={false}>{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>
+                      </span>
                       <span className="text-fg-muted">
                         {/* Design sweep 21/12: «3 / 0 · 100%» had no words, and a
                             minimum of 0 made the percent meaningless; with no minimum the

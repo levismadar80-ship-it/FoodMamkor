@@ -65,7 +65,7 @@ function MethodTile({ method, on, label, onToggle }) {
       aria-pressed={on}
       onClick={onToggle}
       data-testid={`payment-method-${method}`}
-      className={`relative flex flex-col items-center gap-1.5 text-center min-h-[72px] rounded-lg px-2 py-3 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+      className={`relative flex flex-col items-center justify-start gap-1.5 text-center min-h-[72px] rounded-lg px-2 py-3 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
         on ? "bg-green-50 text-primary font-medium ring-2 ring-primary" : "bg-background-alt text-text hover:bg-green-50"
       }`}
     >
@@ -242,7 +242,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
           placeholder={t("note_placeholder")}
           aria-describedby="payment-note-help"
           data-testid="payment-note"
-          className="w-full"
+          className="w-full text-ellipsis"
         />
         <p id="payment-note-help" className="mt-1 text-xs text-fg-muted">{t("note_help")}</p>
       </div>

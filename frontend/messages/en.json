@@ -8713,7 +8713,7 @@
           "deposit": "Deposit"
         },
         "note_label": "Anything else? (optional)",
-        "note_placeholder": "Custom cakes: 30% deposit with the order",
+        "note_placeholder": "30% deposit with the order",
         "note_help": "Up to 80 characters",
         "save_cta": "Save",
         "saving": "Saving…",
