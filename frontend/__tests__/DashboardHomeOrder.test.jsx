@@ -44,9 +44,10 @@ vi.mock("@/lib/api", () => {
     if (url === "/producers/me") return Promise.resolve({ data: { ...st.profile, status } });
     return Promise.reject(new Error(`not mocked: ${url}`));
   };
-  return { default: { get: vi.fn(get), post: vi.fn(() => Promise.resolve({ data: {} })), put: vi.fn(() => Promise.resolve({ data: {} })) } };
+  return { default: { get: vi.fn(get), post: vi.fn(() => Promise.resolve({ data: {} })), put: vi.fn(() => Promise.resolve({ data: { dismissed_hints: [], customer_questions_missing: [] } })) } };
 });
 
+import api from "@/lib/api";
 import { announceOwnerPageUpdated } from "@/lib/owner-page-updated";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 
@@ -191,11 +192,89 @@ describe("a page that is not live, or needs a fix, opens on that (MEH-4467)", ()
     expect(order(...ALL)).toEqual([first, "owner-attention", "dashboard-search"]);
   });
 
-  it("changes requested: that banner is first, above the welcome", async () => {
+  it("changes requested: that card is first and the welcome is gone", async () => {
     Object.assign(st, { status: "pending", attention: ONE, profile: { ...NEW, requested_changes: "חסרה תמונה" } });
     await show();
     const first = screen.getByText("חסרה תמונה", { exact: false });
-    expect(first.compareDocumentPosition(screen.getByTestId("owner-welcome")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId("owner-welcome")).toBeNull();
+    expect(first.compareDocumentPosition(screen.getByTestId("owner-attention")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("a page that stopped: one card says what to do (MEH-4467)", () => {
+  const STOPPED = [
+    ["changes requested", { status: "pending" }, { requested_changes: "חסרה תמונה" }, "changes-requested-banner"],
+    ["rejected", { status: "rejected" }, {}, "status-rejected-banner"],
+    ["inactive", { status: "inactive" }, {}, "status-inactive-banner"],
+  ];
+  const NEW = { ...COMPLETE, created_at: new Date(NOW).toISOString() };
+
+  it.each(STOPPED)("%s, new and complete: the card, no welcome and no checklist with nothing to do", async (_n, state, over, card) => {
+    Object.assign(st, state, { profile: { ...NEW, ...over } });
+    await show();
+    expect(screen.getByTestId(card)).toBeInTheDocument();
+    expect(order("owner-welcome", "profile-completeness-card")).toEqual([]);
+  });
+
+  it.each(STOPPED.slice(0, 2))("%s, a detail missing: the checklist stays under the card, its button not filled", async (_n, state, over, card) => {
+    Object.assign(st, state, { profile: { ...NEW, images: [], ...over } });
+    await show();
+    expect(order("owner-welcome", "profile-completeness-card", card)).toEqual([card, "profile-completeness-card"]);
+    expect(screen.getByTestId(/^completeness-open-cta-/).className).not.toContain("bg-action-primary");
+  });
+
+  it("paused by the team, a detail missing: no checklist, since only talking to us brings the shop back", async () => {
+    Object.assign(st, { status: "inactive", profile: { ...NEW, images: [] } });
+    await show();
+    expect(order("status-inactive-banner", "profile-completeness-card")).toEqual(["status-inactive-banner"]);
+  });
+
+  it.each([
+    ["no product", { products: [] }],
+    ["Instagram only, the WhatsApp number not verified", { phone: null, instagram: "ruach", phone_verified: false }],
+  ])("rejected, %s: the checklist stays, since sending again would be refused", async (_n, over) => {
+    Object.assign(st, { status: "rejected", profile: { ...COMPLETE, ...over } });
+    await show();
+    expect(screen.getByTestId("profile-completeness-card")).toBeInTheDocument();
+  });
+
+  it("no checklist on the screen: the questions card brings back every hidden tip", async () => {
+    const hidden = ["checklist:owner_photo", "question:kosher"];
+    Object.assign(st, { status: "inactive", profile: { ...COMPLETE, dismissed_hints: hidden } });
+    api.put.mockClear();
+    await show();
+    fireEvent.click(within(screen.getByTestId("customer-questions-card")).getByTestId("dismissed-hints-restore"));
+    await waitFor(() => expect(api.put.mock.calls.map(([, body]) => body.key)).toEqual(hidden));
+  });
+
+  it("ending the break keeps the availability card where it is, open", async () => {
+    Object.assign(st, { attention: ONE, producer: { availability_state: "on_vacation", vacation_until: "2026-12-30" } });
+    await show();
+    const card = screen.getByTestId("availability-card");
+    card.open = true;
+    fireEvent.click(within(card).getByRole("button", { name: he.dashboard.producer.availability.resume }));
+    await waitFor(() => expect(within(screen.getByTestId("availability-card")).getByTestId("availability-status")).toHaveTextContent("פתוח להזמנות"));
+    expect(screen.getByTestId("availability-card")).toBe(card);
+    expect(card.open).toBe(true);
+    expect(order("availability-card", "owner-attention")).toEqual(["availability-card", "owner-attention"]);
+  });
+
+  it("not live yet: the customer questions are one closed row", async () => {
+    Object.assign(st, { status: "pending", profile: NEW });
+    await show();
+    expect(screen.getByTestId("customer-questions-card").open).toBe(false);
+  });
+
+  it("a draft has no customer questions yet", async () => {
+    Object.assign(st, { status: "draft", profile: NEW });
+    await show();
+    expect(screen.queryByTestId("customer-questions-card")).toBeNull();
+  });
+
+  it("on a break: the availability card comes before the tasks", async () => {
+    Object.assign(st, { attention: ONE, producer: { availability_state: "on_vacation", vacation_until: "2026-12-30" } });
+    await show();
+    expect(order("availability-card", "owner-attention")).toEqual(["availability-card", "owner-attention"]);
   });
 });
 
