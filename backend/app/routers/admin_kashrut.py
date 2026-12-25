@@ -49,7 +49,7 @@ from app.services.trust_tier import (
     REQUESTABLE_BADGE_CODES,
 )
 from app.services.whatsapp import send_template
-from app.services.whatsapp_templates import KashrutExpiryReminderV1
+from app.services.whatsapp_templates import KashrutExpiryReminderV2
 from app.utils.pii import mask_phone
 from app.utils.phone import whatsapp_destination
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
@@ -510,9 +510,8 @@ def kashrut_expiry_reminders(
         try:
             ok = send_template(
                 _normalize_il_phone(producer.phone),  # type: ignore[arg-type]
-                KashrutExpiryReminderV1(
+                KashrutExpiryReminderV2(
                     owner_name=producer.contact_name or producer.name,
-                    producer_name=producer.name,
                     expires_at=producer.kashrut_expires_at.strftime("%d/%m/%Y"),
                 ),
                 test_cause=bool(producer.is_test),  # MEH-2952
@@ -539,7 +538,7 @@ def kashrut_expiry_reminders(
         else:
             # send_template is fail-open and returns False on a Meta error —
             # including 132001 (template not approved yet), which is the
-            # EXPECTED state until Meta approves `kashrut_expiry_reminder`.
+            # EXPECTED state until Meta approves `kashrut_expiry_reminder_v2`.
             row.error = "ההודעה לא נשלחה. ייתכן שה-template עדיין לא אושר"
             failed_count += 1
         rows.append(row)

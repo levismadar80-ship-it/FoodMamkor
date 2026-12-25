@@ -86,7 +86,8 @@ describe("each guide renders its dashboard links and related guides", () => {
           const a = shown[i].querySelector("a");
           expect(a.getAttribute("href")).toBe(place.href);
           expect(a.textContent).toBe(tArticle.dashboard_link.replace("{place}", resolve(locale, place.labelKey)));
-          expect(shown[i].querySelector("img").getAttribute("src")).toBe(place.image);
+          // The pictures show the Hebrew dashboard: Hebrew gets them, English gets the link alone.
+          expect(shown[i].querySelector("img")?.getAttribute("src")).toBe(locale === "he" ? place.image : undefined);
           // Right after the block that tells her to go there.
           const body = MESSAGES[locale].guides[guide.nsKey].body[l.after];
           const anchorText = (typeof body === "string" ? body : Object.values(body).at(-1)).replace(/\*\*/g, "").split("\n")[0];

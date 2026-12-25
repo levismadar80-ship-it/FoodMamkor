@@ -125,8 +125,10 @@ async def _draft(
 
 
 @router.post("/producers/me/ai-fill/{form}", response_model=FormFillOut)
+# Shared: a plain limit counts per URL, so per form and not per business.
+# First in the list, so counted last: a press another limit refused does not spend it.
+@limiter.shared_limit(DAILY_CAP, scope="ai-fill-form", key_func=_business_key)
 @limiter.limit("10/hour")
-@limiter.limit(DAILY_CAP, key_func=_business_key)
 async def fill_my_form(
     request: Request,
     form: str,
