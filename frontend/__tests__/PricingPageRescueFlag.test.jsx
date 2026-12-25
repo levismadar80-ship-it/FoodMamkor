@@ -79,12 +79,20 @@ describe("price list and the rescue-bag flag (MEH-3219)", () => {
   });
 
   // The terms are one text for both flag states: they name the reduced
-  // commission by what subscribers pay, never a per-bag fee.
+  // commission by what subscribers pay, never a per-bag fee. The places a
+  // bag is named are the list of what «paid bookings» are and the day each kind
+  // is counted on (approved 24/12/2026), and that a bag's fee is a fixed amount
+  // (approved 25/12/2026), without the amount.
+  const NAMED_BAGS = /** @type {Record<string, RegExp>} */ ({
+    nochoice: /ושמירת סלי הפתעה|סל הפתעה ביום שבו נאסף|and reserving surprise bags|a surprise bag on the day it is collected/g,
+    threshold: /על סל הפתעה העמלה היא סכום קבוע|On a surprise bag the commission is a fixed amount/g,
+  });
   it.each(["he", "en"])("%s: the terms' pricing section names no bag fee", (locale) => {
     const section = MESSAGES[locale].terms.sections.pricing;
     expect(Object.keys(section).length).toBeGreaterThan(10);
     for (const [key, text] of Object.entries(section)) {
-      expect(text, `${locale} terms.sections.pricing.${key}`).not.toMatch(BAG_WORDS[locale]);
+      const rest = text.replace(NAMED_BAGS[key] ?? "", "");
+      expect(rest, `${locale} terms.sections.pricing.${key}`).not.toMatch(BAG_WORDS[locale]);
     }
   });
 });

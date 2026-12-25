@@ -203,6 +203,7 @@ export default async function PricingPage({ params }) {
             </p>
             <OptionCard label={t("fee_title")} price={t("fee_price", v)} testId="pricing-commission">
               <p className="leading-relaxed text-text/85">{t("fee_note", v)}</p>
+              <p className="leading-relaxed text-text" data-testid="pricing-fee-off">{t("fee_off")}</p>
               <div className="border-t border-border pt-3">
                 <p className="font-medium text-text">{t("fee_fit")}</p>
                 <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("fee_more")} testId="pricing-commission-more">
@@ -211,18 +212,6 @@ export default async function PricingPage({ params }) {
                 </MoreDetails>
               </div>
             </OptionCard>
-          </div>
-          <div
-            className="mt-3 flex flex-col gap-1 rounded-lg border border-dashed border-border px-5 py-4 sm:mt-4"
-            data-testid="pricing-stay-free"
-          >
-            <p className="font-headline-md text-lg font-bold text-primary-dark">
-              {t("stay_title")}: {t("stay_price")}
-            </p>
-            <p className="leading-relaxed text-text">{t("stay_note", v)}</p>
-            <MoreDetails bodyClassName="flex flex-col gap-3 pb-1 pt-2" label={t("stay_more")} testId="pricing-stay-more">
-              <p className="leading-relaxed text-text/85">{t("stay_body")}</p>
-            </MoreDetails>
           </div>
           <p className="mt-4 leading-relaxed text-text/85" data-testid="pricing-compare">
             {t("compare_body", v)}

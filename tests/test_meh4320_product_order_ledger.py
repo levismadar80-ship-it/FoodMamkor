@@ -63,14 +63,14 @@ def test_a_handed_order_counts_once_on_its_confirmed_goods_total(client, db):
     assert row.fee_agorot == booking_fee_agorot(8000) == 400
 
 
-def test_a_page_only_business_still_pays_the_commission_on_a_product_order(
+def test_a_business_with_closed_paid_tools_still_pays_the_commission_on_a_product_order(
     client, db, monkeypatch
 ):
-    """MEH-3180: terms §11 «nochoice» and the price page say so. «Page only»
-    closes paid sign-ups and group buys, never product orders."""
+    """MEH-3180: terms §11 «unpaid» and the price page say so. A closed state
+    stops new paid sign-ups and group buys, never product orders."""
     monkeypatch.setattr(pricing, "BILLING_PHASE", "billing")
     shop = Shop(db)
-    db.add(BusinessBilling(producer_id=shop.producer.id, state="page_only"))
+    db.add(BusinessBilling(producer_id=shop.producer.id, state="unpaid"))
     db.commit()
     order = stored_order(db, shop, "ready", pickup_code="4821", final_total_agorot=8000)
     assert _hand_over(client, shop, order).status_code == 200

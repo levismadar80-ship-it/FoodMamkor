@@ -1032,7 +1032,6 @@ pricing.page.as_of dfb8fd753fdb
 pricing.page.back_link 43389b0ddb00
 pricing.page.cancel_body 4ee92f0b4e30
 pricing.page.cancel_title 7083d437f717
-pricing.page.change_body 9d7334a5261b
 pricing.page.change_title 93ab55648783
 pricing.page.counted_title 7ac48d145567
 pricing.page.dispute_body 4a4deab537e3
@@ -1044,7 +1043,6 @@ pricing.page.fee_fit 1ec4363b6242
 pricing.page.fee_item_bag 5401f60a628c
 pricing.page.fee_item_booking 34d8a542cf5d
 pricing.page.fee_item_free d8bc5819c738
-pricing.page.fee_item_group 2cb643ef94be
 pricing.page.fee_item_order b4818cebdf22
 pricing.page.fee_title 793dcec3137a
 pricing.page.free_item_found 652e63c549fd
@@ -1058,7 +1056,6 @@ pricing.page.money_title dfd9765154e4
 pricing.page.never_title dfb06fcb158d
 pricing.page.notice_title 21bbf487c61f
 pricing.page.or 28f6fab1a2fe
-pricing.page.step3_title 886aa64515ed
 pricing.page.steps_label 46d3eaad713f
 pricing.page.sub_fee a30535955225
 pricing.page.sub_fee_no_rescue e6f49b9ed199

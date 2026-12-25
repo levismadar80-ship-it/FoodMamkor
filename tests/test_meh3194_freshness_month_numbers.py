@@ -103,7 +103,7 @@ class TestNumbers:
             ContactClick(producer_id=p.id, method="phone", clicked_at=_naive(IN_LAST))
         )
         db.commit()
-        # A rescue order counts each collected bag (billing_summary._BOOKINGS).
+        # A rescue order counts each collected bag (billing_summary._bookings).
         assert fmn.month_numbers(db, p.id, LAST) == {
             "bookings": 4,
             "value_agorot": 15050,

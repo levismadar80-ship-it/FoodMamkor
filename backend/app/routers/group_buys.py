@@ -472,6 +472,15 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
         )
     capacity.refuse_own_group(gb, current_user)  # MEH-3691
     no_show.refuse_if_blocked(db, current_user)  # MEH-3735
+    # MEH-3180: the business did not approve the payment terms. Who joined
+    # before stays; a new join waits for the approval.
+    if capabilities.orders_stopped(db, gb.producer_id):
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "group_buy_not_open", "קבוצת הרכישה אינה פתוחה להצטרפות"
+            ),
+        )
 
     # MEH-773: fresh count under the lock — gb.commits is a cached
     # relationship and can be stale within the serialized critical section.
