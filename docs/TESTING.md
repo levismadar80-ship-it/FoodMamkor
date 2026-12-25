@@ -643,7 +643,7 @@ npx @lhci/cli@0.17.0 assert  --config=scripts/checks/lighthouserc.cjs
 
 ## טסטים שעוברים מהסיבה הלא נכונה (MEH-3295)
 
-ארבע בדיקות אוטומטיות, הכללים ב-[.claude/rules/testing.md](../.claude/rules/testing.md) «Tests that pass for the wrong reason»:
+הבדיקות האוטומטיות, והכללים ב-[.claude/rules/testing.md](../.claude/rules/testing.md) «Tests that pass for the wrong reason»:
 
 | מה | איפה | מתי |
 |---|---|---|
@@ -651,6 +651,7 @@ npx @lhci/cli@0.17.0 assert  --config=scripts/checks/lighthouserc.cjs
 | טסט pytest חדש בלי בדיקה, skip/xfail בלי כרטיס, xfail לא strict, `.only` | `scripts/checks/test-honesty-guard.sh` | Repo guards, חוסם |
 | בדיקת מוטציות על קבצי הכסף וההרשאות | `bash scripts/mutation/run.sh` · `[tool.mutmut]` ב-`backend/pyproject.toml` · הסברים ב-`backend/mutation-survivors.txt` | PR שנוגע בקבצים (`mutation-guard.sh` חוסם, ודורש את טבלת הדוח, MEH-4448) + הרצה חודשית (`recurring-checks.yml`, job mutation) |
 | טסטים מבוססי-תכונות (Hypothesis) לעמלות ולימי עסקים | `tests/test_meh3295_properties.py` | כל ריצה |
+| בקשות אקראיות לכל כתובות השרת (Schemathesis): אף אחת לא נגמרת ב-500 | `bash scripts/ops/api_fuzz.sh` · `tests/test_fuzz_schemathesis.py` | שבועי (`recurring-checks.yml`, job api_fuzz) |
 | טסט vitest שבודק דרך עזר שלא בודק כלום, `expect` בתוך `if`, `waitFor` סביב `getBy`, ניקוי ידני (MEH-4467) | כללי `vitest/*` ו-`testing-library/*` ב-`frontend/eslint.config.mjs`, נעולים ב-`scripts/checks/eslint-ratchet.mjs` (המספר רק יורד) | כל PR |
 
 תוצאות הריצה הראשונה: [docs/research/mutation-testing.md](./research/mutation-testing.md).

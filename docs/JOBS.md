@@ -33,7 +33,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-31 server jobs · 19 GitHub Actions schedules.
+31 server jobs · 20 GitHub Actions schedules.
 
 ### משימות בשרת (APScheduler)
 
@@ -46,14 +46,14 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `meh_3079_weekly_owner_summary_catchup` | `_send_weekly_owner_summary` | פעם אחת, אחרי עליית השרת | `summary_enabled()` (app.services.weekly_owner_summary.summary_enabled) and `catchup_due(now)` (app.services.weekly_owner_summary.catchup_due) | — | backend/app/startup.py · _register_weekly_owner_summary | MEH-3079: Sunday-morning weekly summary email to business owners. |
 | `meh_3147_admin_pending_reminder_daily` | `_run_admin_pending_reminder_job` | cron `0 8 * * *` (`ADMIN_PENDING_REMINDER_TZ`) | תמיד | admin-pending-reminder-daily | backend/app/startup.py · register_scheduler_jobs | MEH-4148: the admin's morning digest at 08:00 Israel — everything deferred since the last one, plus businesses waiting 2+ business days. |
 | `meh_3180_billing_notice_daily` | `run_billing_notice_job` | cron `10 9 * * *` (`BILLING_NOTICE_TZ`) | תמיד | billing-notice-daily | backend/app/services/billing_notice.py · register_billing_notice | End the notices whose last day passed and remind the others. |
-| `meh_3287_group_buy_expiry_daily` | `_run_group_buy_expiry_job` | cron `0 6 * * *` (UTC) | תמיד | group-buy-expiry-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3287: close open group buys whose deadline passed below their minimum, and mail the participants; MEH-4416: freeze the final price of funded groups with price tiers, and mail it; MEH-4406: end «בחירת העורכות» marks older than a year. |
+| `meh_3287_group_buy_expiry_daily` | `_run_group_buy_expiry_job` | cron `0 6 * * *` (UTC) | תמיד | group-buy-expiry-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3287: close open group buys whose deadline passed below their minimum, and mail the participants and the business; MEH-4416: freeze the final price of funded groups with price tiers, and mail it; MEH-4406: end «בחירת העורכות» marks older than a year. |
 | `meh_3296_product_orders` | `_run_product_order_jobs` | כל 2 minutes | `product_orders_enabled()` (app.routers.product_orders.product_orders_enabled) | product-orders-tick | backend/app/startup.py · _register_product_order_job | MEH-3296: one 2-minute tick for on-site orders — expire the requests nobody answered, then send the messages that are due. |
-| `meh_3312_registration_reminder_daily` | `_run_registration_reminder_job` | cron `0 17 * * *` (`REGISTRATION_REMINDER_TZ`) | תמיד | registration-reminder-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3312: the evening-before reminder to on-site registrants. |
+| `meh_3312_registration_reminder_daily` | `run_registration_reminder_job` | cron `0 12,17,21 * * *` (`REGISTRATION_REMINDER_TZ`) | תמיד | registration-reminder-daily | backend/app/services/registration_reminders.py · register_registration_reminders | MEH-3312: the evening-before reminder to on-site registrants. |
 | `meh_3327_social_publish_noon` | `run_social_publish_job` | cron `*/15 12-14 * * *` (`PUBLISH_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | social-publish-noon | backend/app/services/social_publisher.py · register_social_publisher | The scheduled job. |
 | `meh_3332_job_staleness_check` | `_run_job_staleness_check` | כל 30 minutes | `_enabled()` (app.services.job_heartbeat._enabled) | — | backend/app/startup.py · _register_job_staleness_check | MEH-3332: every 30 minutes, report to Sentry (ops_alert, MEH-3705; email to the admin when Sentry is off) a registered @heartbeat job with no recent success. |
 | `meh_3413_billing_start_signal_monthly` | `_run_billing_start_signal_job` | cron `0 5 1-3 * *` (UTC) | תמיד | billing-start-signal-monthly | backend/app/startup.py · register_scheduler_jobs | MEH-3413: early in the month, email the admin when the month that just ended reached the billing-start signal. |
 | `meh_3535_email_outbox` | `_run_email_outbox_job` | כל 1 minutes | `not (settings.outbox_external_worker)` (app.config.settings) | email-outbox-tick | backend/app/startup.py · _register_outbox_jobs | MEH-3535: send the queued emails that are due (services/email_outbox). |
-| `meh_3610_group_buy_pickup_reminder_daily` | `_run_group_buy_pickup_reminder_job` | cron `0 17 * * *` (`GROUP_BUY_PICKUP_REMINDER_TZ`) | תמיד | group-buy-pickup-reminder-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3610: mail each participant of a funded group before its pickup. |
+| `meh_3610_group_buy_pickup_reminder_daily` | `run_group_buy_pickup_reminder_job` | cron `0 12,17,21 * * *` (`GROUP_BUY_PICKUP_REMINDER_TZ`) | תמיד | group-buy-pickup-reminder-daily | backend/app/services/group_buy_pickup_reminder.py · register_pickup_reminders | MEH-3610: mail each participant of a funded group before its pickup. |
 | `meh_3630_staging_weekly_reset` | `run` | cron `0 23 * * sat` (UTC) | `enabled()` | — | backend/app/services/staging_reset_job.py · register | One weekly wipe + re-seed of the staging DB, staging only (MEH-3630). |
 | `meh_3702_rescue_morning_reminder` | `_run_rescue_morning_reminder_job` | cron `0 8 * * *` (`RESCUE_REMINDER_TZ`) | `settings.rescue_bags_enabled` (app.config.settings) | rescue-morning-reminder-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3702: queue today's reminder emails. |
 | `meh_3703_rescue_schedule_publish` | `_run_rescue_schedule_job` | cron `5 * * * *` (`RESCUE_SCHEDULE_TZ`) | `settings.rescue_bags_enabled` (app.config.settings) | rescue-schedule-publish-hourly | backend/app/startup.py · register_scheduler_jobs | MEH-3703: publish today's and tomorrow's routine bags. |
@@ -90,6 +90,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `recurring-checks.yml` | Recurring checks | `13 8 * * 0` | AI golden set on staging, Sunday 10:13 Israel (winter) |
 | `recurring-checks.yml` | Recurring checks | `17 22 3 * *` | monthly mutation run (about 2 hours), the 4th, 00:17 Israel (winter) |
 | `recurring-checks.yml` | Recurring checks | `17 5 * * *` | daily: green PRs to staging that are not in the merge queue, 07:17 Israel (winter) |
+| `recurring-checks.yml` | Recurring checks | `37 3 * * 2` | random requests to the API + passive scan of the live site, Tuesday 05:37 Israel (winter) |
 | `release-check.yml` | Release check | `37 * * * *` | — |
 | `stale-pr-runs.yml` | Reclaim stale PR checks | `23 * * * *` | — |
 | `stale.yml` | Stale PR sweep | `0 6 * * *` | daily 06:00 UTC |

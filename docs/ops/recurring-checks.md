@@ -48,6 +48,8 @@
 | חולשות בספריות | חבילות עם בעיות אבטחה | `.github/workflows/dependency-audit.yml`, ב׳ 05:00 | GitHub | פעילה | GitHub |
 | סט הזהב של ה-AI | טקסטים אמיתיים של בעלי עסקים עוברים דרך קוראי ה-AI ב-staging, ומשווים לתשובה הנכונה (`scripts/ai_golden/cases.json`) | `.github/workflows/recurring-checks.yml` (job ai_golden), א׳ 10:13. בערך 6 קריאות קצרות למודל בשבוע, על המפתח של staging | GitHub | פעילה | issue כשמקרה נכשל |
 | מסלול הזהב ב-staging | שבע הדמויות המוכנות (`frontend/e2e/golden/`) עוברות את האתר ב-staging | `.github/workflows/golden-path.yml`, ב׳ 06:00 | GitHub | פעילה | issue `ci-alert` כשנכשל |
+| בקשות אקראיות לשרת | כל כתובת של השרת מקבלת בקשות מוזרות (מספר ענק, אובייקט במקום מייל, תו אסור), ובודקים שאף אחת לא מפילה אותו (Schemathesis, `scripts/ops/api_fuzz.sh`, MEH-4467) | `recurring-checks.yml` (job api_fuzz), ג׳ 05:37, מול מסד נתונים זמני, בלי AI | GitHub | פעילה | issue כשבקשה הפילה את השרת פעמיים |
+| סריקת האתר החי | מה האתר החי שולח החוצה: כותרות אבטחה, עוגיות, פרטים בעמודי שגיאה. קריאה בלבד, בלי תקיפה (OWASP ZAP, `scripts/ops/passive_scan.py`, MEH-4467) | `recurring-checks.yml` (job passive_scan), ג׳ 05:37, בלי AI | GitHub | פעילה | issue עם הכמות בלבד, הפירוט בהרצה מקומית |
 | שחזור גיבוי | שהגיבוי של מסד הנתונים באמת עולה | `.github/workflows/backup-restore-verify.yml`, ב׳ 06:00 | GitHub | פעילה | GitHub |
 | בדיקת אייפון | האתר ב-Safari של אייפון | `.github/workflows/ios-safari-check.yml`, ב-PR של גרסה ל-main וידנית (אין לה לוח שבועי, נבדק 24/12) | GitHub | פעילה | GitHub |
 | בדיקות אחרי עלייה לאוויר | דפים מרכזיים באתר החי | `.github/workflows/post-deploy-checks.yml`, א׳ 05:17 | GitHub | פעילה | GitHub |
@@ -100,6 +102,7 @@
 |---|---|---|---|
 | סריקת ora.ai | אחרי ש-v1.5.39 עולה לאוויר | כמה האתר מוכן לסוכני AI (47 ב-3/12, 48 ב-7/12) | השוואה לציון הקודם |
 | בדיקת מוטציות | כל PR שנוגע בכסף או בהרשאות | שהטסטים באמת תופסים באגים | טבלה בגוף ה-PR (`scripts/mutation/run.sh`) |
+| קורא מסך אמיתי | שינוי גדול בעמוד ציבורי חשוב | מה גולש עיוור שומע בעמוד, בעברית (Orca) | פלט של `scripts/qa/screen-reader/listen.sh <כתובת>`, קוראים אותו |
 | בדיקות CI | כל PR | build, טסטים, שומרים | GitHub |
 
 ## איפה כל בדיקה רצה (ספיר, 16/12/2026)

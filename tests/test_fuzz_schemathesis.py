@@ -47,12 +47,29 @@ from hypothesis import HealthCheck, settings  # noqa: E402
 
 import app.routers.auth as auth_router  # noqa: E402
 import app.routers.auth_register_producer as reg_router  # MEH-3293
+from app import startup  # noqa: E402
 from app.config import settings as app_settings  # noqa: E402
 from app.main import app  # noqa: E402
 from tests.conftest import auth_header, make_user  # noqa: E402
 
 # Keep per-PR runtime controllable; override via FUZZ_MAX_EXAMPLES in CI.
 FUZZ_MAX_EXAMPLES = int(os.environ.get("FUZZ_MAX_EXAMPLES", "15"))
+
+
+def _no_crash(ctx, response, case):
+    """Fail on a 500 only. A 502 or 503 here is a route saying that an outside
+    service or a feature is off in the test environment, not a crash. An
+    exception that escapes the app reaches the test by itself."""
+    if response.status_code == 500:
+        raise AssertionError(f"500 on {case.method} {case.formatted_path}")
+
+
+# The weekly run (scripts/ops/api_fuzz.sh, FUZZ_CRASHES_ONLY=1) asks one
+# question: does any generated request crash the server? The default checks
+# mostly report statuses that openapi.json does not list (475 of 511 findings
+# on 25/12/2026), so a crash would drown in them. Without the variable every
+# check still runs.
+_CHECKS = {"checks": [_no_crash]} if os.environ.get("FUZZ_CRASHES_ONLY") else {}
 
 # Build the schema once from the live app object (in-process ASGI).
 schema = schemathesis.openapi.from_asgi("/openapi.json", app)
@@ -72,6 +89,17 @@ _fuzz_settings = settings(
         HealthCheck.too_slow,
     ],
 )
+
+
+@pytest.fixture(autouse=True)
+def seeded_before_the_requests(monkeypatch, _clean_tables):
+    """The example data, written before the requests and not beside them.
+
+    Each request starts the app, whose startup seeds the database in a thread.
+    That thread deadlocked with the next test's TRUNCATE (60 of 1,128 tests on
+    25/12/2026), which looks like a failure of a route."""
+    startup._run_db_init_sync()
+    monkeypatch.setattr(startup, "_run_db_init_sync", lambda: None)
 
 
 @pytest.fixture
@@ -101,7 +129,7 @@ def oauth_configured(monkeypatch):
 @_fuzz_settings
 def test_fuzz_unauthenticated(case, db, oauth_configured):
     # no-assert: call_and_validate raises on any failed schemathesis check.
-    case.call_and_validate()
+    case.call_and_validate(**_CHECKS)
 
 
 @pytest.mark.fuzz
@@ -109,4 +137,4 @@ def test_fuzz_unauthenticated(case, db, oauth_configured):
 @_fuzz_settings
 def test_fuzz_authenticated(case, db, admin_headers, oauth_configured):
     # no-assert: call_and_validate raises on any failed schemathesis check.
-    case.call_and_validate(headers=admin_headers)
+    case.call_and_validate(headers=admin_headers, **_CHECKS)
