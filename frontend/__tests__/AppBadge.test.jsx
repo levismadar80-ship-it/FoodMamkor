@@ -81,6 +81,14 @@ describe("the dashboard keeps the number true", () => {
     expect(clearAppBadge).not.toHaveBeenCalled();
   });
 
+  it("takes the number off when the server says she may not see the orders any more", async () => {
+    // Removed from the staff while the app was open: no push will correct it.
+    pendingCount.mockRejectedValue({ response: { status: 403 } });
+    renderHook(() => useOrdersTab({ ...options, staff: true }));
+    await waitFor(() => expect(clearAppBadge).toHaveBeenCalledTimes(1));
+    expect(setAppBadge).not.toHaveBeenCalled();
+  });
+
   it("does nothing for an account that takes no orders", async () => {
     renderHook(() => useOrdersTab({ ...options, enabled: false }));
     await act(async () => {});

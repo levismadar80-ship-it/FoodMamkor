@@ -28,6 +28,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Switch from "@/components/ui/Switch";
 import { IosAddToHomeSteps, useIosBrowserTab } from "@/components/InstallPrompt";
 import api from "@/lib/api";
+import { showWaitingOnIcon } from "@/lib/app-badge";
 import { useHydrated } from "@/lib/use-client-store";
 import { requestPushPermission, subscribeToPush } from "@/lib/push";
 
@@ -70,6 +71,8 @@ async function turnOn() {
 async function turnOff() {
   const sub = await currentSubscription();
   if (sub) await api.delete("/producers/me/push-subscription", { data: { endpoint: sub.endpoint } });
+  // No push will update the number on the app icon from here on.
+  showWaitingOnIcon(0);
 }
 
 /** The switch's state: on, busy, why it cannot be turned on, a failed save. */

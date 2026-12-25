@@ -19,6 +19,8 @@ import { useEffect, useState } from "react";
 import { showWaitingOnIcon } from "@/lib/app-badge";
 import { ORDERS_CHANGED_EVENT, loadSettings, pendingCount } from "@/lib/product-orders";
 
+const FORBIDDEN = 403;
+
 /**
  * @param {{ enabled: boolean, refreshKey: string, staff?: boolean }} options `enabled` false
  *   (an organizer, or no business yet) skips both requests. `staff` (MEH-3526):
@@ -49,7 +51,11 @@ export function useOrdersTab({ enabled, refreshKey, staff = false }) {
       if (!live) return;
       setState({ visible: settings !== null, pending });
       showWaitingOnIcon(pending);
-    })().catch(() => {});
+    })().catch((error) => {
+      // Not hers to see any more (removed from the staff, blocked): no push
+      // will correct the number. Any other failure leaves it as it was.
+      if (live && error?.response?.status === FORBIDDEN) showWaitingOnIcon(0);
+    });
     return () => {
       live = false;
     };

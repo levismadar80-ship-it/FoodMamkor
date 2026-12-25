@@ -96,6 +96,22 @@ describe("OrdersPushRow", () => {
     expect(unsubscribe).not.toHaveBeenCalled();
   });
 
+  it("turning it off takes the number off the app icon: no push will update it", async () => {
+    browser({ subscribed: SUB.endpoint });
+    apiMock.get.mockResolvedValue({ data: { subscribed: true } });
+    const clearAppBadge = vi.fn().mockResolvedValue(null);
+    Object.assign(navigator, { clearAppBadge });
+    try {
+      render(intl(<OrdersPushRow />));
+      await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("true"));
+      expect(clearAppBadge).not.toHaveBeenCalled();
+      fireEvent.click(theSwitch());
+      await waitFor(() => expect(clearAppBadge).toHaveBeenCalledTimes(1));
+    } finally {
+      delete navigator.clearAppBadge;
+    }
+  });
+
   it("does not fall back to putting the endpoint in a query if hashing fails", async () => {
     const digest = vi.fn().mockRejectedValue(new Error("no digest"));
     vi.stubGlobal("crypto", { subtle: { digest } });
