@@ -149,7 +149,7 @@ code). As a business owner or a customer, it says in its own words what each str
 asks or tells, and which words can go without losing anything (COPY_STYLE.md §9, four
 questions). A string it explains wrongly, or one whose «ממנה» / «הזאת» / «זה»
 points at nothing on the screen, is rewritten and read again. The PR body records it:
-`Cold read: <who read, which screens, N strings, M fixed>`
+`Cold read: <who read, which screens, N strings, M fixed>`; a finding left for later names its card there (MEH-4844)
 (`hebrew-copy-skills-guard.sh`, blocking from 17/12). Why a second reader: the
 author knows what she meant, so her own words always read as clear to her; the
 skills (`hebrew-content-writer`, `clarify`) let the author check herself, and on
