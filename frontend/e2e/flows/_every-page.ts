@@ -14,7 +14,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Request } from "@playwright/test";
 import { OWN_TEST, SCANNED, type ScanEntry } from "../axe-routes";
 import { stableCatalog } from "./_stable-catalog";
 
@@ -30,6 +30,29 @@ export const GUEST_PAGES: ScanEntry[] = [
   ...OWN_TEST.map((route) => ({ route, ...OWN_ADDRESS[route] })),
   ...SCANNED.guest,
 ];
+
+/** The site's own reads that have not been answered yet. Call it before the page opens. */
+export function openReads(page: Page): () => string[] {
+  const waiting = new Set<Request>();
+  page.on("request", (r) => {
+    if (r.method() === "GET" && new URL(r.url()).pathname.startsWith("/api/")) waiting.add(r);
+  });
+  const answered = (r: Request) => void waiting.delete(r);
+  page.on("requestfinished", answered);
+  page.on("requestfailed", answered);
+  return () => [...waiting].map((r) => new URL(r.url()).pathname);
+}
+
+/**
+ * The loaded page: no read is out (a list with no loader of its own says «אין»
+ * until its answer comes), no skeleton is drawn, and no «did not load» box.
+ */
+export async function expectLoaded(page: Page, reads: () => string[], target: string): Promise<void> {
+  await expect(page.locator('[aria-busy="true"]:visible'), `${target} finishes loading`).toHaveCount(0);
+  await expect(page.locator(".skeleton-box:visible, [data-route-loader]:visible"), `${target} draws no skeleton`).toHaveCount(0);
+  await expect.poll(reads, { message: `${target}: every read is answered` }).toEqual([]);
+  await expect(page.locator('[data-testid$="load-error"]:visible'), `${target} loaded, it does not say it failed`).toHaveCount(0);
+}
 
 /** The address to open: fixed, or built from the first stable row of a feed. */
 export async function resolvePath(page: Page, entry: ScanEntry): Promise<string> {

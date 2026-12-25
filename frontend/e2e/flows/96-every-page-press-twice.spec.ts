@@ -42,6 +42,19 @@ async function note(report: PressReport): Promise<void> {
 /** Where the parts every page shares (the footer, the owner's assistant) are pressed. */
 const CHROME_PAGES = new Set(["/", "/producer/dashboard"]);
 
+/** Pages that show no button of their own (billing is closed to the test business). Any other page with none pressed did not open as it should. */
+const NO_BUTTONS = new Set([
+  "/categories", "/about/process", "/about/badges", "/about/why-local",
+  "/about/for-businesses/guides", "/accessibility", "/terms", "/account-deleted",
+  "/business-gone", "/join/for/[type]", "/stories/[slug]", "/producer/dashboard/billing",
+  // Opened from a link in a message: without a real one they only say it is not valid, so their button is NOT checked here.
+  "/reset-password", "/verify-email", "/claim", "/owner-invite",
+  "/staff-invite", "/delivery-waitlist/host-confirm", "/delivery-waitlist/unsubscribe", "/freshness/confirm",
+  "/holiday-hours/confirm", "/newsletter/confirm", "/newsletter/unsubscribe", "/oauth/authorize",
+  "/order-destinations/verify", "/order/handover", "/unsubscribe/cart-reminders", "/unsubscribe/order-copies",
+  "/unsubscribe/owner", "/unsubscribe/weekly",
+]);
+
 /**
  * All pages take about 25 minutes of one worker. So on a PR only the self-tests
  * run, and the nightly (or a manual run) takes one seventh of the pages, by the
@@ -83,6 +96,13 @@ for (const { what, label, onclick, writes, doubled } of [
   });
 }
 
+test("self-test: a page that is still loading is waited for, not passed with nothing pressed", async ({ page }) => {
+  const late = `setTimeout(() => { document.querySelector('main').innerHTML = '<button onclick="${SEND.replaceAll("'", "&quot;")}">send</button>'; }, 1500)`;
+  await page.route(`${ORIGIN}/`, (r) => r.fulfill({ contentType: "text/html", body: `<main><div aria-busy="true">wait</div></main><script>${late}</script>` }));
+  const report = await pressEveryButtonTwice(page, `${ORIGIN}/`);
+  expect(report.pressed).toEqual(["||send"]);
+});
+
 test.describe("a double press sends once, as a guest", () => {
   for (const entry of GUEST_PAGES) {
     const myTurn = pageTurn();
@@ -93,6 +113,7 @@ test.describe("a double press sends once, as a guest", () => {
       test.skip(!myTurn(), "in CI: nightly, one seventh of the pages a night");
       const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route) });
       await note(report);
+      expect(NO_BUTTONS.has(entry.route) || report.pressed.length > 0, "control: something was pressed").toBe(true);
       expect(report.doubled, "a write left twice").toEqual([]);
       expect(report.writes.join(), "control: the page's form was sent").toContain(mustSend);
     });
@@ -113,6 +134,7 @@ for (const role of SIGNED_IN_ROLES) {
         test.skip(!myTurn(), "in CI: nightly, one seventh of the pages a night");
         const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route) });
         await note(report);
+        expect(NO_BUTTONS.has(entry.route) || report.pressed.length > 0, "control: something was pressed").toBe(true);
         expect(report.doubled, "a write left twice").toEqual([]);
         await keepRefreshedSession(page, role);
       });

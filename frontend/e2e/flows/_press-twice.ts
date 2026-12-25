@@ -1,4 +1,5 @@
 import { expect, type Page, type Route } from "@playwright/test";
+import { expectLoaded, openReads } from "./_every-page";
 
 /**
  * Module:   _press-twice
@@ -153,10 +154,12 @@ async function settledNames(page: Page, n: number, skip: string): Promise<string
 class Presser {
   readonly report: PressReport = { pressed: [], writes: [], doubled: [], missed: [] };
   private address = "";
+  private readonly reads: () => string[];
   private asked = false;
   private kept: Record<string, string> | null = null;
 
   constructor(private readonly page: Page, private readonly path: string, private readonly sent: string[], private readonly skip: string) {
+    this.reads = openReads(page);
     // A native confirm() covers the page, so a finger's second tap never reaches
     // the button: the first question of a press is answered «yes», a second «no».
     page.on("dialog", (d) => {
@@ -193,6 +196,8 @@ class Presser {
       if (this.kept) await this.restoreStorage();
       await this.page.goto(this.path);
     }).toPass({ timeout: 30_000 });
+    // A page still loading stands still too: with no buttons yet, it would pass with none pressed.
+    await expectLoaded(this.page, this.reads, this.path);
     let names = await settledNames(this.page, 15, this.skip);
     this.address = this.page.url();
     if (!this.path.includes("/login")) expect(this.address, "control: the page itself, not the sign-in page").not.toContain("/login");
