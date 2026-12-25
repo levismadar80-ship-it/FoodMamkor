@@ -55,6 +55,7 @@ import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { useSeen } from "@/lib/use-seen";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -89,7 +90,7 @@ function focusFirstInvalidProductField(errors, idPrefix) {
   if (!first) return;
   const el = document.getElementById(`${idPrefix}-${PRODUCT_FIELD_ID_SUFFIX[first]}`);
   el?.focus();
-  el?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  el?.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
 }
 
 // MEH-3261: the backend's own Hebrew sentence for a refused save (409 cap,
