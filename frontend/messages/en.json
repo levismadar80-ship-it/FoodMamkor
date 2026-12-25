@@ -6079,6 +6079,7 @@
       "section_cities": "Cities",
       "recent_heading": "Recent searches",
       "remove_recent_aria": "Remove {q} from recent searches",
+      "search_typed": "Search for “<bdi>{query}</bdi>”",
       "corrected_showing": "Showing results for <strong>{word}</strong>",
       "corrected_typed": "You typed <bdi>{original}</bdi>. Maybe the keyboard was set to English.",
       "corrected_search_as_typed": "Search for “<bdi>{original}</bdi>” instead"
