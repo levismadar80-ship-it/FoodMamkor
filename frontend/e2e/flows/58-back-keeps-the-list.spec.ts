@@ -649,7 +649,6 @@ test("login and registration keep the shared mobile search and flower geometry",
 test("group-buy hero never renders a translation key when home shelf copy changes", async ({ page }) => {
   await page.goto("/group-buys");
   await expect(page.getByRole("heading", { level: 1, name: "קבוצות רכישה", exact: true })).toBeVisible();
-  await expect(page.getByText("קרוב לבית", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/home\.whats_on\.eyebrow|nav\.hub_near_home/)).toHaveCount(0);
 });
 

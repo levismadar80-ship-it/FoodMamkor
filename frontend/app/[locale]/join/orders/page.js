@@ -105,7 +105,6 @@ export default async function OrdersGuidePage({ params }) {
   const tActions = await getTranslations({ locale, namespace: "dashboard.producer.orders.actions" });
   const tFaq = await getTranslations({ locale, namespace: "join.faq" });
   const sample = (await getTranslations({ locale, namespace: "join.features" }))("sample_label");
-  const tBusiness = await getTranslations({ locale, namespace: "about_business" });
   const v = { ...(await pricingCopyValuesToday()), ...ORDERS_GUIDE_NUMBERS };
   const tOrderStatus = await getTranslations({ locale, namespace: "order_status" });
   // Sapir 12/12: the three ways to take orders are the dashboard's own
@@ -141,7 +140,6 @@ export default async function OrdersGuidePage({ params }) {
       <div className="read-lines mx-auto max-w-2xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
         <header className="mb-8 sm:text-center">
           <SeedMark size={48} className="mb-4 hidden sm:mx-auto sm:block" />
-          <p className="mb-3 text-sm font-medium text-accent">{tBusiness("eyebrow")}</p>
           <PageTitle kind="hero" className="mb-4 text-balance">
             {t("h1")}
           </PageTitle>

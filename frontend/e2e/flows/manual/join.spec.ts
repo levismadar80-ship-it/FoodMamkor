@@ -214,7 +214,6 @@ test.describe("manual › /join (MEH-995)", () => {
     await gotoJoin(page);
     const faq = scope(page).getByTestId("join-faq");
     await faq.scrollIntoViewIfNeeded();
-    await expect(faq).toContainText(COPY.faq.eyebrow);
     await expect(faq.getByRole("heading", { level: 2 })).toHaveText(COPY.faq.heading);
     const questions = faq.getByRole("heading", { level: 3 });
     // Sapir 23/12: the comparison and the draft offer are closed rows above the questions.

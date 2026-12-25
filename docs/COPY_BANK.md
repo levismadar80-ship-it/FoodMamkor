@@ -718,7 +718,7 @@ outstanding. Source MEH-760 / ADR-022 / Brief Q1+Q3.
 | `process.hero.h1` | `כל בית עסק כאן נבדק — לפני שהוא עולה.` | ✅ **LOCKED verbatim** (MEH-4321, 05/12; «בדיקה ידנית» swapped per BRAND.md §7 redundant-check; gold `<em>` on `לפני שהוא עולה`; stored with `<em>` rich-tag, visible text matches the lock char-for-char) |
 | `process.closing.quote` | `אני רוצה לדעת ממי אני קונה. בניתי מקום שבו גם אתם יודעים.` | ✅ **LOCKED verbatim** |
 | `process.closing.attrib` | `— ספיר` | ✅ **LOCKED verbatim** |
-| `process.hero.eyebrow` / `.sub` | `תהליך הקבלה` / `לפני שעסק עולה לאתר…` | ⏳ draft (Sapir-as-drafted) |
+| `process.hero.sub` (the eyebrow was removed 24/12/2026, MEH-4467) | `לפני שעסק עולה לאתר…` | ⏳ draft (Sapir-as-drafted) |
 | `process.steps.s1–3.*` + `badge_aside_*` | 3-step process (MEH-4321, Sapir 05/12: the visit step removed, there are no visits; marker «הבדיקה», s3 «עלייה לאתר — אחרי הבדיקה») + the "separate optional badge" aside | ⏳ draft (the last step MUST stay separate from badge) |
 | `process.everyone.*` | `מה נבדק אצל כל בית עסק` + 3 cards (זהות · סיפור · שיחה) | ⏳ draft |
 | `process.badge.oneliner` | `תג "מאומת" אומר דבר אחד… ואנחנו בדקנו אותו.` | ⏳ draft (gold `<em>` on closing clause) |
@@ -853,7 +853,7 @@ The slot renders a self-describing placeholder (`join.testimonial.*`): `כאן �
 | `join.draft.title` *(new)* | `אין זמן למלא טפסים? נפתח לכם חנות אונליין במהמקור` |
 | `join.draft.body` *(new)* | `שלחו לנו קישור לאינסטגרם, לגוגל מפות או לאתר שכבר יש לכם. נבנה לכם חנות אונליין עם המוצרים, בכתובת ⁦mehamakor.co.il/שם-העסק⁩, ותקבלו קישור אישי לבדוק, לתקן ולאשר. שום דבר לא מתפרסם בלי האישור שלכם.` |
 | `join.draft.cta` *(new)* | `כתבו לנו` |
-| `join.video.eyebrow` *(new)* | `סרטון קצר` |
+| `join.video.eyebrow` *(removed 24/12/2026, MEH-4467)* | `סרטון קצר` |
 | `join.video.heading` *(new)* | `חנות של בית עסק, בטלפון` |
 | `join.video.aria` *(new)* | `סרטון: ככה נראית חנות של בית עסק במהמקור` |
 | `join.video.real_pages_link` *(MEH-4619, chosen 11/12)* | `לראות אתרים אמיתיים של בתי עסק` |
@@ -887,7 +887,7 @@ The slot renders a self-describing placeholder (`join.testimonial.*`): `כאן �
 | `join.closing.question` *(new)* | `שאלה לפני?` + link `כתבו לנו` (reuses `join.draft.cta`) |
 | sticky bar button | `פותחים חנות` — reuses `join.cta` |
 
-Unchanged and reused as-is: `join.eyebrow` · `join.h1` · `join.subhead` · `join.cta` · `join.trust_hint` · `join.how.*` (except step 3) · `join.prepare.*` · `join.faq.eyebrow` · `join.faq.q_cost` · `join.faq.all_link` · `business_features.groups.{g}.label` / `.lead`.
+Unchanged and reused as-is: `join.eyebrow` · `join.h1` · `join.subhead` · `join.cta` · `join.trust_hint` · `join.how.*` (except step 3) · `join.prepare.*` · `join.faq.eyebrow` (removed 24/12/2026, MEH-4467) · `join.faq.q_cost` · `join.faq.all_link` · `business_features.groups.{g}.label` / `.lead`.
 
 **Removed from the page and from he/en in #4123** (grep-before-delete: only `join/page.js` read them): `join.card.*` (the duplicate «כל בית עסק עובר היכרות אישית» card) · `join.testimonial.*` (already render-gated off, MEH-2419) · the per-panel total line.
 

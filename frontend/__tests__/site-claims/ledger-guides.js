@@ -844,14 +844,14 @@ export const GUIDE_CLAIMS = {
   },
   "process.badge.absence_h3": { sha: "f7e28a2c4498", noClaim: "a question; its answer carries the claims" },
   "process.matrix.intro": {
-    sha: "c48c94f799f5",
+    sha: "c2588e350425",
     claims: [
       { says: "the document that grants «מאומת» is a licence, an exemption or a cosmetics document", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
     ],
   },
   "process.matrix.groupA_title": { sha: "3a4724386279", noClaim: "a heading; the text under it carries the claims" },
   "process.matrix.groupA_desc": {
-    sha: "52257295e792",
+    sha: "2b81d4d2e8d4",
     claims: [
       { says: "a valid licence that we checked grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "the badge drops when the licence is no longer valid", check: "pytest:tests/test_meh2520_verification_honesty.py::test_lapsed_licence_drops_the_verified_badge" },
@@ -860,7 +860,7 @@ export const GUIDE_CLAIMS = {
   },
   "process.matrix.groupB_title": { sha: "0b603c73a72d", noClaim: "a heading" },
   "process.matrix.groupB_desc": {
-    sha: "0d3e3ae375f2",
+    sha: "baddce3fef39",
     claims: [
       { says: "a licence, an exemption or a registration that we checked grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
       { says: "a business that showed none is approved without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },

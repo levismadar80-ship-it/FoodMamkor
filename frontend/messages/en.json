@@ -18,7 +18,6 @@
     "login": "Sign in",
     "register": "Sign up",
     "add_business": "Add your business",
-    "hub_near_home": "Close to home",
     "business_question": "Run a food business?",
     "mobile_label": "Mobile navigation",
     "profile": "Profile",
@@ -167,7 +166,6 @@
     "login": {
       "loading": "Loading…",
       "title": "Sign in to Mehamakor",
-      "welcome": "Good to see you again",
       "reason_favorites": "Once you sign in, you'll see all your favorites.",
       "hero_overlay": "Fresh · Local · From the source",
       "value_save": "Save businesses",
@@ -186,7 +184,7 @@
       "reset_success": "Password updated successfully. You can sign in",
       "or": "or",
       "no_account": "Don't have an account?",
-      "register_cta": "Join →",
+      "register_cta": "Sign up →",
       "email_placeholder": "name@example.com",
       "oauth_terms_google": "By continuing with Google, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>.",
       "oauth_terms_apple": "By continuing with Apple, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>.",
@@ -208,9 +206,7 @@
     },
     "register": {
       "consumer": {
-        "eyebrow": "Join Mehamakor",
-        "heading": "Join the community",
-        "subtitle": "Welcome to Mehamakor",
+        "heading": "Sign up for Mehamakor",
         "email_hint": "A verification email will be sent after signup",
         "oauth_divider": "or",
         "have_account": "Already have an account?",
@@ -241,7 +237,7 @@
           "privacy_link": "the Privacy Policy"
         },
         "actions": {
-          "submit": "Join",
+          "submit": "Sign up",
           "submitting": "Signing up…"
         },
         "email_sent": {
@@ -338,7 +334,6 @@
           "name_label": "Full name",
           "email": "name@example.com",
           "email_label": "Email",
-          "password": "At least 12 characters",
           "password_label": "Password",
           "producer_name": "e.g. Ruth's Bakery",
           "producer_name_label_organizer": "Market or organizer name",
@@ -5047,8 +5042,6 @@
       "title": "What's on at local businesses",
       "subtitle": "Weekend after weekend, straight from the source",
       "subtitle_experiences": "Learn, taste, and discover at local businesses",
-      "eyebrow_events": "Events · Close to home",
-      "eyebrow_experiences": "Experiences",
       "h1_experiences": "Food experiences & workshops",
       "breadcrumb_events": "Events",
       "breadcrumb_experiences": "Experiences",
@@ -5652,7 +5645,7 @@
     },
     "email_typo": "Did you mean <fix>{email}</fix>?",
     "password": {
-      "placeholder_default": "Password",
+      "placeholder_default": "At least 12 characters",
       "aria_label_default": "Password",
       "toggle_show": "Show password",
       "toggle_hide": "Hide password",
@@ -6445,7 +6438,7 @@
     "trust_hint": "The shop is free",
     "how": {
       "eyebrow": "How it works",
-      "heading": "Four steps",
+      "heading": "How it works in four steps",
       "step1_title": "Sign up",
       "step1_text": "A short form about your business and contact details. About 3 minutes. Photos come later, from the dashboard.",
       "step2_title": "Complete your shop",
@@ -6463,7 +6456,6 @@
       "item_license": "Producer license, if you have one. Without it the shop goes live without the \"verified\" badge, and you can add it later"
     },
     "faq": {
-      "eyebrow": "Common questions",
       "q_cost": "How much does it cost?",
       "a_cost": "Joining and your shop are free, and for now so is every tool. Later there will be a small commission on paid orders through Mehamakor, only on what is above ₪{threshold} a month. You will also be able to choose a ₪{monthly} monthly subscription with a lower commission. We'll tell you {noticeDays} days ahead.",
       "all_link": "All the questions",
@@ -6485,7 +6477,6 @@
     },
     "import_link": "Have a website, a menu or a Wolt store?",
     "video": {
-      "eyebrow": "A short video",
       "heading": "A business shop, on a phone",
       "aria": "Video: what a business shop on Mehamakor looks like",
       "real_pages_link": "See real business shops"
@@ -11016,12 +11007,10 @@
     },
     "crosslink_from_about": "How we vet every business",
     "hero": {
-      "eyebrow": "Our acceptance process",
       "h1": "Every business here is approved, <em>before it goes live</em>.",
       "sub": "We go over the details and the story, and get in touch if needed. The \"Verified\" badge appears only on a business whose licensing documents we checked."
     },
     "steps": {
-      "marker": "The check",
       "lead": "Three steps, one person on the other side. This is how it works from the request to going live.",
       "s1_title": "The request reaches us",
       "s1_body": "It all starts with a short form: what's made, from which ingredients, and where. Every request is read by a person, from the very first word.",
@@ -11033,7 +11022,6 @@
       "badge_aside_body": "The badge is added after we check a licensing document or an official exemption. A business without it was approved like everyone else."
     },
     "everyone": {
-      "marker": "For everyone",
       "h2": "What's checked for every business",
       "intro": "No matter the category and no matter whether there's a badge: these three things are checked for everyone, always.",
       "c1_title": "Identity",
@@ -11044,7 +11032,6 @@
       "c3_body": "A person reads every application and decides. Not a form that approved itself."
     },
     "badge": {
-      "marker": "The badge",
       "h2": "The \"Verified\" badge: what it adds",
       "oneliner": "The \"Verified\" badge says one thing: an official licensing or exemption document was submitted, <em>and we reviewed it.</em>",
       "absence_h3": "No verified badge?",
@@ -11052,7 +11039,6 @@
       "absence_kicker": "The badge marks an extra document, not extra trust."
     },
     "matrix": {
-      "marker": "In the open",
       "h2": "What's actually checked, by category",
       "intro": "We don't hide the criteria. Here, by category, is the document that earns the \"Verified\" badge.",
       "path_or": "or",

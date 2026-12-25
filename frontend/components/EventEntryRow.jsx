@@ -61,6 +61,9 @@ export const CATEGORY_ICON = {
 // colour, docs/DESIGN.md «Prices»); the row adds ms-auto to push it to the row's end.
 export const PRICE_BASE = "font-headline-display font-bold text-base md:text-lg numeric text-text";
 const PRICE_TOKEN = `ms-auto ${PRICE_BASE}`;
+// MEH-4467: a full-width desktop row is ~900px wide, and a price at its far end
+// loses its chip. There it follows the chip; the narrow home cards keep the end.
+const PRICE_WIDE = `${PRICE_TOKEN} md:ms-1`;
 
 // MEH-2547: toEventEntry lives in lib/event-entry.js (no "use client") so the
 // server-rendered organizer page can build rows too; re-exported for the
@@ -91,7 +94,8 @@ function ByArrangementRail({ className }) {
 }
 
 // The date-rail row — the page's signature gesture. Date leads (Frank
-// Ruhl day numeral on a colored tick down the start edge); the time and
+// Ruhl day numeral); the type is said by its chip, not by a colour bar down
+// the edge (MEH-4467); the time and
 // the price are upright Frank Ruhl too (MEH-4487, ADR-039): Cormorant's
 // thin italic old-style figures read as a rendering fault on a phone.
 export default function EventEntryRow({ entry, freeLabel, compact = false }) {
@@ -102,7 +106,6 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   const isExp = entry.accent === "gold";
   const Icon = CATEGORY_ICON[entry.category] ?? CalendarBlank;
   const accentText = isExp ? "text-accent" : "text-primary";
-  const tickBg = isExp ? "bg-current text-accent" : "bg-current text-primary";
   // MEH-2069: bg-accent/10 on the page background (cream, #f5f0e8) computed
   // 4.07:1 — AA fail for text-xs (12px). Same usage-level fix already applied
   // twice (MEH-2025/#2825, MEH-2032/#2909): solid bg-surface-card gets
@@ -112,10 +115,11 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   const weekday = formatEventDate(entry.date, locale, { weekday: "long" });
   const month = formatEventDate(entry.date, locale, { month: "long" });
   // MEH-2619: start time only. The «09:30–15:00» range (MEH-2469) is wider
-  // than the 64px date rail at 375 and ran into the tick; the full range
+  // than the 64px date rail at 375; the full range
   // stays on the event page, as in Meetup/Facebook lists.
   const time = formatTimeRange(entry.time);
   const meta = [entry.who, cityLabel(entry.city), entry.schedule].filter(Boolean).join(" · ");
+  const priceToken = compact ? PRICE_TOKEN : PRICE_WIDE;
   const isFree = !(entry.price > 0);
 
   // MEH-2546: every row has a picture — the event photo, else the owner's
@@ -137,7 +141,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
     : "grid-cols-[64px_1fr_auto] md:grid-cols-[104px_1fr_auto]";
   // MEH-2802: in the home 3-up grid (lg+) every row must FILL its grid cell, or
   // the cell stretches while the row ends where its content ends — three cards
-  // of three heights, the tick and the bottom border stopping short, the
+  // of three heights, the bottom border stopping short, the
   // chip+price rows on three different lines. Card pattern (MDN cookbook, as
   // ProducerCard): wrapper + link h-full, band = row 1, rail+body = the 1fr
   // row 2, body a column with the chip row pushed to its bottom. lg-only and
@@ -206,8 +210,6 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
             {pictureFace}
           </div>
         )}
-        {/* species tick — start edge, full height */}
-        <span aria-hidden="true" className={`absolute start-0 inset-y-0 w-[3px] ${tickBg}`} />
         {/* date rail */}
         {/* MEH-4020: a by-arrangement workshop's date is a placeholder —
             the rail names the arrangement instead. */}
@@ -219,7 +221,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
             {day}
           </span>
           <span className="text-xs font-semibold text-fg-muted mt-1">{weekday}</span>
-          <span className="text-2xs text-fg-muted">{month}</span>
+          <span className="text-xs text-fg-muted">{month}</span>
           {time && (
             <span dir="ltr" data-testid="event-row-time" className={`font-headline-display font-semibold text-sm mt-1 numeric ${accentText}`}>
               {time}
@@ -258,13 +260,13 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
                 reads as an offer and not as the weakest thing on the card.
                 The date-rail TIME above is upright Frank Ruhl too (MEH-4487). */}
             {entry.priceOnRequest ? (
-              <span className={PRICE_TOKEN} data-testid="event-row-price">
+              <span className={priceToken} data-testid="event-row-price">
                 <PriceOnRequestLabel />
               </span>
             ) : isFree ? (
-              <span className={PRICE_TOKEN} data-testid="event-row-price">{freeLabel}</span>
+              <span className={priceToken} data-testid="event-row-price">{freeLabel}</span>
             ) : (
-              <span className={PRICE_TOKEN} data-testid="event-row-price">
+              <span className={priceToken} data-testid="event-row-price">
                 {formatPrice(entry.price)}
                 {/* A workshop is priced per person; say so beside the number. */}
                 {isExp && ` ${tUnit("person")}`}

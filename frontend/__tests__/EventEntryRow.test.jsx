@@ -237,6 +237,21 @@ describe("EventEntryRow", () => {
     expect(price({ ...EVENT, price: 60 }, "events")).toBe("60\u00A0₪");
   });
 
+  // MEH-4467: on the desktop list the price follows its chip; in the narrow
+  // home cards it stays at the row's end.
+  it("the price stands beside the chip on a wide row, at the end in a home card", () => {
+    const price = (compact) => {
+      const { container, unmount } = render(
+        <EventEntryRow entry={toEventEntry(EVENT, "events", t)} freeLabel="כניסה חופשית" compact={compact} />,
+      );
+      const cls = container.querySelector('[data-testid="event-row-price"]').className.split(/\s+/);
+      unmount();
+      return cls;
+    };
+    expect(price(false)).toContain("md:ms-1");
+    expect(price(true)).not.toContain("md:ms-1");
+  });
+
   // MEH-4487 (Sapir 08/12): the time on the date rail is upright Frank Ruhl
   // in the row's accent; Cormorant's thin italic «10:00» read as a fault.
   it("the time is upright Frank Ruhl in the row's accent, never Cormorant italic", () => {

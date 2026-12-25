@@ -214,6 +214,14 @@ function renderBlock(block, i, Sub = "h3") {
           {renderBlock({ ...block.list, newWindow: block.newWindow, whatsThis: block.whatsThis, refs: block.refs }, `${i}-list`)}
         </GuideDetails>
       );
+    // A ready-to-copy text is not a quote, so it gets a box of its own
+    // (MEH-4467). The bar below stays for words someone really said.
+    case "message":
+      return (
+        <div key={key} className="my-5 rounded-lg border border-border bg-surface p-4 text-base leading-[1.8] text-text">
+          <InlineBold text={block.text} idBase={key} refs={block.refs} />
+        </div>
+      );
     case "blockquote":
       return (
         <blockquote

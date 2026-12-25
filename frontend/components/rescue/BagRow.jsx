@@ -95,14 +95,11 @@ export default function BagRow({ offer, headingTag = "h3" }) {
       data-testid="rescue-bag-row"
       className="relative grid grid-cols-[76px_minmax(0,1fr)_auto] md:grid-cols-[96px_minmax(0,1fr)_auto] border-b border-border transition hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
-      {/* Start-edge tick, full height — EventEntryRow's, same colour. */}
-      <span aria-hidden="true" className="absolute start-0 inset-y-0 w-[3px] bg-primary" />
-
       {/* Pickup rail — the events row's date rail, with the time as the numeral.
           Five figures are wider than a day number: at the events row's 64/88px
-          «17:00» ran over the green rule and into the name (24/12/2026). */}
+          «17:00» ran into the name (24/12/2026). */}
       <div
-        className="py-3 sm:py-4 grid justify-items-center content-start gap-0.5"
+        className="py-3 sm:py-4 grid justify-items-start content-start gap-0.5"
         data-testid="rescue-row-pickup"
       >
         <span className="text-xs font-semibold text-fg-muted">{t("row.pickup_label")}</span>

@@ -16,7 +16,6 @@
  */
 
 import {
-  Path,
   PaperPlaneTilt,
   ChatsCircle,
   Storefront,
@@ -78,21 +77,6 @@ const CATS_B = [
   { key: "candles", declaredOnly: true },
 ];
 
-// section marker: hairline gold rule + eyebrow (MEH-2439 dropped the numeral).
-// Module scope (MEH-4467): a component declared inside the page is a new type
-// every render, so React remounts its subtree each time.
-/** @param {{ children: import("react").ReactNode, as?: "span" | "h2" }} props `as="h2"`: the section has no other heading. */
-function Marker({ children, as: Tag = "span" }) {
-  return (
-    <div className="flex items-center gap-3.5 mb-6">
-      <span className="h-px w-10 bg-current text-accent/70" aria-hidden />
-      <Tag className="font-body-md font-medium text-xs text-fg-muted">
-        {children}
-      </Tag>
-    </div>
-  );
-}
-
 export default function AboutProcessClient() {
   const t = useTranslations("process");
   const tBadge = useTranslations("producer.badge");
@@ -129,10 +113,6 @@ export default function AboutProcessClient() {
       {/* ======== 01 — Hero ======== */}
       <section data-testid="process-hero" className="bg-background py-12 md:py-20 scroll-mt-24">
         <div className="max-w-3xl mx-auto px-4 md:px-12">
-          <span className="inline-flex items-center gap-2 font-body-md font-semibold text-xs text-accent mb-4">
-            <Path size={16} aria-hidden />
-            {t("hero.eyebrow")}
-          </span>
           <PageTitle kind="hero" className="max-w-[15ch]">
             {t.rich("hero.h1", {
               em: (chunks) => (
@@ -149,7 +129,6 @@ export default function AboutProcessClient() {
       {/* ======== 02 — The 4-step personal process ======== */}
       <section className="bg-background py-12 md:py-20 scroll-mt-24">
         <div className="max-w-5xl mx-auto px-4 md:px-12">
-          <Marker as="h2">{t("steps.marker")}</Marker>
           <p data-testid="process-steps-lead" className="font-english italic text-xl text-fg-muted mb-8 max-w-read">
             {t("steps.lead")}
           </p>
@@ -218,7 +197,6 @@ export default function AboutProcessClient() {
       {/* ======== 03 — What's checked for everyone ======== */}
       <section data-testid="process-everyone" className="bg-background-alt py-12 md:py-20 scroll-mt-24">
         <div className="max-w-5xl mx-auto px-4 md:px-12">
-          <Marker>{t("everyone.marker")}</Marker>
           <SectionHeading className="leading-tight">
             {t("everyone.h2")}
           </SectionHeading>
@@ -244,7 +222,6 @@ export default function AboutProcessClient() {
       {/* ======== 04 — The badge: what it adds ======== */}
       <section data-testid="process-badge" className="bg-background py-12 md:py-20 scroll-mt-24">
         <div className="max-w-5xl mx-auto px-4 md:px-12">
-          <Marker>{t("badge.marker")}</Marker>
           <div className="rounded-lg border border-border bg-surface/40 p-8 md:p-12 grid grid-cols-1 md:grid-cols-[1.05fr_0.95fr] gap-10 md:gap-12 md:items-center">
             <div>
               <p className="font-headline-md font-bold text-text text-[clamp(23px,5vw,28px)] leading-snug max-w-[24ch] tracking-tight">
@@ -276,7 +253,7 @@ export default function AboutProcessClient() {
               </div>
             </div>
             {/* affirmative absence — never a negative flag */}
-            <div className="border-s-2 border-green-300 ps-5">
+            <div>
               <h3 className="font-headline-md font-bold text-text text-xl leading-tight mb-2.5">
                 {t("badge.absence_h3")}
               </h3>
@@ -294,7 +271,6 @@ export default function AboutProcessClient() {
       {/* ======== 05 — Public verification matrix ======== */}
       <section data-testid="process-matrix" className="bg-background-alt py-12 md:py-20 scroll-mt-24">
         <div className="max-w-5xl mx-auto px-4 md:px-12">
-          <Marker>{t("matrix.marker")}</Marker>
           <SectionHeading className="leading-tight">
             {t("matrix.h2")}
           </SectionHeading>

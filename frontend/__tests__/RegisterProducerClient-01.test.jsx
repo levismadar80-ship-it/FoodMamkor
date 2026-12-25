@@ -269,7 +269,7 @@ async function renderWizard() {
 async function fillAccountToDetails() {
   fireEvent.change(ph("name"), { target: { value: "טסט" } });
   fireEvent.change(ph("email"), { target: { value: "t@example.com" } });
-  fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } }); // ≥12 (passwordValid)
+  fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } }); // ≥12 (passwordValid)
   fireEvent.click(nextBtn());
   await screen.findByText(`${K}.steps.business.title`); // DETAILS marker
 }
@@ -306,7 +306,7 @@ describe("RegisterProducerClient — wizard nav + submit body (MEH-866)", () => 
     expect(await screen.findByText(`${K}.steps.account.title`)).toBeInTheDocument();
     fireEvent.change(ph("name"), { target: { value: "טסט" } });
     fireEvent.change(ph("email"), { target: { value: "not-an-email" } });
-    fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } });
+    fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } });
     fireEvent.click(nextBtn());
     // Still on ACCOUNT — invalid email surfaces the validation message.
     expect(screen.getByText(`${K}.steps.account.title`)).toBeInTheDocument();
@@ -393,7 +393,7 @@ describe("RegisterProducerClient — error-state a11y (MEH-883/886)", () => {
     await screen.findByText(`${K}.steps.account.title`);
     fireEvent.change(ph("name"), { target: { value: "טסט" } });
     fireEvent.change(ph("email"), { target: { value: "not-an-email" } });
-    fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } });
+    fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } });
     fireEvent.click(nextBtn());
     // 23/12/2026: the alert counts; the reason sits on the field it is about.
     expect(screen.getByRole("alert")).toHaveTextContent(`${K}.validation.missing_count 1`);

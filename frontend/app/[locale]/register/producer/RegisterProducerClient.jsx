@@ -1049,11 +1049,11 @@ function RegisterProducerPageBody({ routeKind }) {
                 aria-current={s === step ? "step" : undefined}
                 className={`flex items-baseline gap-1.5 border-b-2 pb-1.5 ${s === step ? "border-accent text-accent" : "border-transparent text-fg-muted"}`}
               >
-                <span dir="ltr" className="font-english italic text-base leading-none">
+                <span dir="ltr" className="numeric text-base font-semibold leading-none">
                   {/* MEH-0000: the VISIBLE position, not the enum value. The
                       `s <= step` and `aria-current` comparisons above stay on
                       the enum — only the printed digit is derived. */}
-                  {String(stepNumber(s)).padStart(2, "0")}
+                  {stepNumber(s)}
                 </span>
                 <span className={`text-xs leading-none ${s === step ? "font-bold" : "font-medium"}`}>{caption}</span>
               </div>
