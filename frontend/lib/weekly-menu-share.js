@@ -17,7 +17,8 @@ import { dayLabel, israelDay } from "@/lib/product-orders";
 import { israelToday } from "@/lib/israel-date";
 import { agorotToShekels } from "@/lib/money";
 import { formatPriceRange } from "@/lib/utils";
-import { isOpen, israelWeekday } from "@/lib/product-weekdays";
+import { soldOn } from "@/lib/daily-stock";
+import { productSlots } from "@/lib/product-weekdays";
 import { isolate } from "@/lib/bidi";  // MEH-3978
 
 const WEEK_DAYS = 7;
@@ -43,13 +44,14 @@ export function weekDays(menu, now = new Date()) {
 
 /**
  * «32₪», «40₪–60₪», plus «לק״ג» / «ל-100 גרם» for a price that is not per unit.
- * With sizes or flavours (MEH-3617), the range of the ones in stock: each
- * carries the price the order stores.
- * @param {{ price_min_agorot: number, price_max_agorot: number, price_unit: string, variants?: { price_agorot: number, in_stock: boolean }[] }} product
+ * With sizes or flavours (MEH-3617), the range of the ones she can still
+ * order this week: each carries the price the order stores.
+ * @param {{ price_min_agorot: number, price_max_agorot: number, price_unit: string }} product
+ * @param {{ price_agorot: number }[]} variants
  * @param {(key: string) => string} tUnit the `price_unit` translator
  */
-function priceText(product, tUnit) {
-  const sold = (product.variants ?? []).filter((v) => v.in_stock).map((v) => v.price_agorot);
+function priceText(product, variants, tUnit) {
+  const sold = variants.map((v) => v.price_agorot);
   const low = sold.length ? Math.min(...sold) : product.price_min_agorot;
   const high = sold.length ? Math.max(...sold) : product.price_max_agorot;
   const range = formatPriceRange(agorotToShekels(low), agorotToShekels(high));
@@ -58,8 +60,43 @@ function priceText(product, tUnit) {
 }
 
 /**
+ * What the week offers: each product she can still sell, the days it can be
+ * ordered for and the sizes left on them. The rules are the order route's, so
+ * the message never sends a customer to a day the route refuses.
+ * @param {any} menu
+ * @param {Date} now
+ */
+function weekOffers(menu, now) {
+  const offers = [];
+  for (const product of menu.products ?? []) {
+    if (!product.in_stock) continue;
+    const sold = weekDays({ slots: productSlots(menu, product, now) }, now)
+      .map((day) => ({ day, ...soldOn(menu, product, day) }))
+      .filter((d) => d.open);
+    if (sold.length === 0) continue;
+    offers.push({ product, days: sold.map((d) => d.day), variants: [...new Set(sold.flatMap((d) => d.variants))] });
+  }
+  return offers;
+}
+
+/**
+ * The products on the menu that cannot be ordered for any of the seven days,
+ * for the ready post «מה יש השבוע». A menu with no open day at all says
+ * nothing about a product (she may sell only at the counter), so it rules
+ * out none.
+ * @param {any} menu
+ * @param {Date} [now]
+ * @returns {string[]}
+ */
+export function notThisWeek(menu, now = new Date()) {
+  if (weekDays(menu, now).length === 0) return [];
+  const offered = new Set(weekOffers(menu, now).map((o) => o.product.id));
+  return (menu.products ?? []).filter((/** @type {any} */ p) => !offered.has(p.id)).map((/** @type {any} */ p) => String(p.id));
+}
+
+/**
  * The message, or null when there is nothing to offer this week (no product
- * in stock, or no open day).
+ * in stock, or no day any of them can be ordered for).
  * @param {{
  *   menu: any,
  *   name: string,
@@ -72,20 +109,16 @@ function priceText(product, tUnit) {
  * @returns {string | null}
  */
 export function weekMenuText({ menu, name, url, locale, t, tUnit, now = new Date() }) {
-  const days = weekDays(menu, now);
+  const offers = weekOffers(menu, now);
+  if (offers.length === 0) return null;
+  const days = [...new Set(offers.flatMap((o) => o.days))].sort();
   // Noon UTC is the same date on the Israel clock, winter and summer.
   const words = (/** @type {string[]} */ list) => list.map((d) => dayLabel(`${d}T12:00:00Z`, locale)).join(", ");
-  const lines = [];
-  for (const product of menu.products ?? []) {
-    if (!product.in_stock) continue;
-    // MEH-3618: a product made on some days only is offered on those days.
-    const own = days.filter((d) => isOpen(product.available_weekdays, israelWeekday(`${d}T12:00:00Z`)));
-    if (own.length === 0) continue;
-    const price = priceText(product, tUnit);
+  const lines = offers.map(({ product, days: own, variants }) => {
+    const price = priceText(product, variants, tUnit);
     const line = price ? `• ${isolate(product.name)} · ${price}` : `• ${isolate(product.name)}`;
-    lines.push(own.length < days.length ? `${line} · ${t("message.only", { days: words(own) })}` : line);
-  }
-  if (lines.length === 0) return null;
+    return own.length < days.length ? `${line} · ${t("message.only", { days: words(own) })}` : line;
+  });
   const dayWords = words(days);
   return [
     t("message.title", { name: isolate(name) }),

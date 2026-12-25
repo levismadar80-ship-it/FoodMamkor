@@ -9245,7 +9245,7 @@
         "share": {
           "title": "Share what's on this week",
           "intro": "A ready message with what can be ordered this week, the open days and the order link. Send it to customers, a group or your WhatsApp status.",
-          "empty": "Nothing in stock or no open days this week, so there is nothing to share yet.",
+          "empty": "No product can be ordered this week, so there is nothing to share yet.",
           "load_error": "Couldn't load this week's menu.",
           "message": {
             "title": "What's on this week at {name}:",
