@@ -2,7 +2,7 @@
 """Check a business's photos before they go on its page, and fix copies.
 
 Why (MEH-4816): on 25/12 a look at the 114 photos of the 34 live businesses
-found 16 that were screen captures (empty bars at the sides, a strip of
+found 17 that were screen captures (empty bars at the sides, a strip of
 the browser's scrollbar), and covers that were not the best photo of the set.
 The first photo is the one on the card, so which one it is matters most.
 
