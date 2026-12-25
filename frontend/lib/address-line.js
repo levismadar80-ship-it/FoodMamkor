@@ -13,6 +13,7 @@
  *           components/DeliveryBlock.jsx: the Markdown twin asks it too) ·
  *           MEH-4467 («גן יבנה» does not name «יבנה»).
  */
+import TOWN_DATA from "./towns-holding-a-town.json";
 
 /** @param {string | null | undefined} text */
 function squash(text) {
@@ -53,16 +54,9 @@ const SPACED_DASH = / [-–] /g;
 const LABEL_SEPARATOR = /[·,|/()]/;
 // MEH-4467: towns whose name holds another town as a whole word («גן יבנה»,
 // «יבנה»). A label naming one of these does not name the shorter town.
-// AddressLine.test.js holds the list to backend/app/data/city_coordinates.json.
-export const TOWNS_HOLDING_A_TOWN = [
-  "אבן ספיר", "אבני איתן", "אחוזת ברק", "באר אורה", "בית חירות", "בית קשת", "בני ברק", "גבע בנימין",
-  "גבע כרמל", "גן יבנה", "גנות הדר", "גשר הזיו", "טירת כרמל", "טל שחר", "כפר מצר", "מגדל העמק", "מגן שאול",
-  "מעגן מיכאל", "מצפה אביב", "מצפה אילן", "מצפה יריחו", "מצפה נטופה", "מצפה רמון", "מצפה שלם", "נווה אבות",
-  "נווה אור", "נווה אטיב", "נווה אילן", "נווה איתן", "נווה זוהר", "נווה זיו", "נווה חריף", "נווה ים",
-  "נווה ימין", "נווה ירק", "נווה מבטח", "נווה מיכאל", "ניצן ב'", "עין דור", "עין חצבה", "עין כרמל",
-  "עין שריד", "פני חבר", "קבוצת יבנה", "רמות השבים", "רמות מאיר", "רמות מנשה", "רמות נפתלי", "רמת מגשימים",
-  "שדה ניצן", "שדי חמד", "שדמות דבורה", "שדמות מחולה", "שלווה במדבר", "תל קציר", "תלמי אלעזר",
-];
+// The list is lib/towns-holding-a-town.json; AddressLine.test.js holds it to
+// backend/app/data/city_coordinates.json.
+export const TOWNS_HOLDING_A_TOWN = TOWN_DATA.towns;
 /** @param {string} label @param {string} city @returns {boolean} */
 export function labelNamesCity(label, city) {
   const target = city.trim().replace(/\s+/g, " ");
