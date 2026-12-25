@@ -1,0 +1,27 @@
+name: Cancel probe
+on:
+  push:
+    branches: [feature/meh-4440-cancel-probe]
+permissions: {}
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: sleep 120
+  old:
+    name: Old gate
+    if: ${{ always() }}
+    needs: [a]
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: echo ran
+  renamed:
+    name: New gate${{ contains(needs.*.result, 'cancelled') && ' (cancelled, not run)' || '' }}
+    if: ${{ !cancelled() }}
+    needs: [a]
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: echo ran
