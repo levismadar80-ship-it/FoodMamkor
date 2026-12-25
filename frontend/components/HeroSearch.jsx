@@ -387,6 +387,15 @@ export default function HeroSearch({
   // The single set of rows the arrow keys + activedescendant address.
   const navRows = foundNothing ? suggestRows : [...queryRows, ...(showAutocomplete ? flatRows : showEmpty ? emptyRows : [])];
 
+  // The answer can take the «לחפש «…»» row away, and the marked index would then
+  // name a row nobody chose: Enter would open the first business or category.
+  const rowsMode = `${queryRows.length}|${foundNothing}`;
+  const [markedMode, setMarkedMode] = useState(rowsMode);
+  if (markedMode !== rowsMode) {
+    setMarkedMode(rowsMode);
+    setHighlightIdx(-1);
+    setKeyboardSelected(false);
+  }
   // A stale highlight must never turn into a selection of the first suggestion.
   if (highlightIdx >= navRows.length && highlightIdx !== -1) {
     setHighlightIdx(-1);
@@ -477,7 +486,8 @@ export default function HeroSearch({
         e.preventDefault();
         const next = deleteRecent(navRows[highlightIdx].data);
         setRecentSearches(next);
-        setHighlightIdx((i) => Math.min(i, next.length - 1));
+        const left = letter ? next.filter((q) => letterRank(q, letter) === 0) : next;
+        setHighlightIdx((i) => Math.min(i, queryRows.length + left.length - 1));
       }
     } else if (e.key === "Enter") {
       e.preventDefault();
@@ -853,7 +863,7 @@ export default function HeroSearch({
       )}
     </div>
     {showGuide && (
-      <p className="mt-2 px-3 text-sm text-fg-muted" data-testid="hero-search-empty-guide">
+      <p className={`mt-2 px-3 text-sm text-fg-muted ${fillScreen ? "max-md:hidden" : ""}`} data-testid="hero-search-empty-guide">
         {[t("section_producers"), t("section_categories"), t("section_cities")].join(" · ")}
       </p>
     )}

@@ -160,4 +160,26 @@ describe("one typed letter (MEH-4821)", () => {
     fireEvent.mouseDown(screen.getByTestId("hero-search-query"));
     expect(push).toHaveBeenCalledExactlyOnceWith(`/producers?q=${encodeURIComponent("ח")}`);
   });
+
+  it("a marked «search for» row that the answer takes away marks no other row", async () => {
+    const nothing = { producers: [], categories: [], cities: [], offers: [], products: [], corrected_query: null };
+    vi.mocked(api.get).mockImplementation((url) => Promise.resolve({ data: url === "/categories" ? DB : nothing }));
+    const input = await type("גגג");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(input).toHaveAttribute("aria-activedescendant");
+    // The mocked server finds nothing: the row leaves and the categories come.
+    await screen.findByTestId("hero-search-no-results-categories");
+    expect(input).not.toHaveAttribute("aria-activedescendant");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(push).toHaveBeenCalledExactlyOnceWith(`/producers?q=${encodeURIComponent("גגג")}`);
+  });
+
+  it("Delete on the last of two recent searches marks the other one", async () => {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(["גבינה", "גלידה"]));
+    const input = await type("ג");
+    for (let i = 0; i < 3; i += 1) fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Delete" });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(push).toHaveBeenCalledExactlyOnceWith(`/producers?q=${encodeURIComponent("גבינה")}`);
+  });
 });
