@@ -25,6 +25,7 @@ import NavigationProgress from "@/components/NavigationProgress";
 import CustomCursor from "@/components/CustomCursor";
 import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 import InstallPrompt from "@/components/InstallPrompt";
+import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import { PREHYDRATION_CAPTURE_SCRIPT } from "@/lib/prehydration-capture-inline";
 import { CALL_LINK_WHILE_LOADING_SCRIPT } from "@/lib/call-link-while-loading-inline";
 import { PREHYDRATION_TAP_SCRIPT } from "@/lib/prehydration-tap-inline";
@@ -393,6 +394,7 @@ export default async function LocaleLayout({ children, params }) {
                 <CustomCursor />
                 <ForgetOnSignOut><Suspense fallback={null}><ChatWidgetLazy /></Suspense></ForgetOnSignOut>
                 <InstallPrompt />
+                <ServiceWorkerRegister />
                 {/* iOS drift pin: iOS 26 Safari fixed-bottom drift compensation (publishes --vv-shift for .vv-pin layers). */}
                 <IosViewportPin />
                 <FocusedFieldInView />
