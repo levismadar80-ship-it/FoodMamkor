@@ -29,7 +29,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, selectinload
 
 from app.models import Producer, User
 from app.owner_sections import (
@@ -260,9 +260,9 @@ def load_owner_business(db: Session, user: User) -> Producer | None:
     return (
         db.query(Producer)
         .options(
-            joinedload(Producer.categories),
-            joinedload(Producer.products),
-            joinedload(Producer.delivery_areas),
+            selectinload(Producer.categories),
+            selectinload(Producer.products),
+            selectinload(Producer.delivery_areas),
         )
         .filter(Producer.id == user.producer_id)
         .first()
