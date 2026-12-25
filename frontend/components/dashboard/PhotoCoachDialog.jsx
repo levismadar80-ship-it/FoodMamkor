@@ -45,7 +45,7 @@ function Photo({ file, alt, chosen = false }) {
           the whole photo shows, so a cut bar is seen to be gone. */}
       {url && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt={alt} className="h-full w-full object-contain" />
+        <img src={url} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-contain" />
       )}
     </span>
   );
@@ -73,15 +73,19 @@ function fixKey(issues) {
 }
 
 /**
- * @param {{ photo: CheckedPhoto, number: number, useImproved: boolean, onPick: (improved: boolean) => void }} props
+ * @param {{ photo: CheckedPhoto, number: number, useImproved: boolean,
+ *   onPick: (improved: boolean) => void, onDrop?: () => void }} props
  */
-function PhotoRow({ photo, number, useImproved, onPick }) {
+function PhotoRow({ photo, number, useImproved, onPick, onDrop }) {
   const t = useTranslations("dashboard.producer.images.coach");
+  const tImages = useTranslations("dashboard.producer.images");
   const name = useId();
   const { file, improved, issues } = photo;
   const tip = issues.includes("blurry") ? "tip_blurry" : issues.includes("small") ? "tip_small" : null;
   return (
     <li className="border-t border-border-subtle py-4 first:border-t-0 first:pt-0" data-testid="photo-coach-row">
+      {/* Before the choice, not under it: neither version fixes this. */}
+      {tip && <p className="mb-3 text-sm text-fg-muted">{t(tip)}</p>}
       {improved ? (
         <fieldset>
           <legend className="mb-2 text-sm font-medium">
@@ -98,7 +102,11 @@ function PhotoRow({ photo, number, useImproved, onPick }) {
           <Photo file={file} alt={t("photo_n", { number })} />
         </div>
       )}
-      {tip && <p className="mt-2 text-sm text-fg-muted">{t(tip)}</p>}
+      {tip && onDrop && (
+        <Button onClick={onDrop} variant="text" size="sm" className="-ms-3 mt-2">
+          {tImages("remove_aria")} <span className="sr-only">{number}</span>
+        </Button>
+      )}
     </li>
   );
 }
@@ -112,9 +120,12 @@ function PhotoRow({ photo, number, useImproved, onPick }) {
  */
 export default function PhotoCoachDialog({ photos, onUpload, onClose }) {
   const t = useTranslations("dashboard.producer.images.coach");
+  const tDashboard = useTranslations("dashboard.producer");
   const titleId = useId();
   const [keepOriginal, setKeepOriginal] = useState(/** @type {Set<number>} */ (new Set()));
 
+  const [dropped, setDropped] = useState(/** @type {Set<number>} */ (new Set()));
+  const count = photos.length - dropped.size;
   const pick = (/** @type {number} */ index, /** @type {boolean} */ improved) =>
     setKeepOriginal((prev) => {
       const next = new Set(prev);
@@ -122,36 +133,41 @@ export default function PhotoCoachDialog({ photos, onUpload, onClose }) {
       else next.add(index);
       return next;
     });
-  const upload = () => onUpload(photos.map((p, i) => (p.improved && !keepOriginal.has(i) ? p.improved : p.file)));
+  const others = photos.filter((p) => !p.issues.length).length;
+  const upload = () => onUpload(
+      photos.flatMap((p, i) => (dropped.has(i) ? [] : [p.improved && !keepOriginal.has(i) ? p.improved : p.file])),
+    );
 
   return (
     <Dialog onClose={onClose} labelledBy={titleId} mobileSheet closeOnBackdrop={false} testId="photo-coach">
       <h2 id={titleId} className="text-lg font-semibold">
-        {t("title", { count: photos.length })}
+        {t("title", { count })}
       </h2>
-      {photos.some((p) => p.improved) && <p className="mt-1 text-sm text-fg-muted">{t("subtitle")}</p>}
+      {photos.some((p, i) => p.improved && !dropped.has(i)) && <p className="mt-1 text-sm text-fg-muted">{t("subtitle")}</p>}
       <ul className="mt-4">
         {photos.map((photo, i) =>
-          photo.issues.length ? (
+          photo.issues.length && !dropped.has(i) ? (
             <PhotoRow
               key={i}
               photo={photo}
               number={i + 1}
               useImproved={!keepOriginal.has(i)}
               onPick={(improved) => pick(i, improved)}
+              onDrop={count > 1 ? () => setDropped((prev) => new Set(prev).add(i)) : undefined}
             />
           ) : null,
         )}
       </ul>
+      {others > 0 && <p className="border-t border-border-subtle py-4 text-sm text-fg-muted">{t("others", { count: others })}</p>}
       <DialogFooter>
         <div className="flex gap-3">
           {/* Focus starts here, not on the first radio: a focus ring round the
               original read as «this one is picked». */}
           <Button onClick={upload} variant="primary" size="md" className="flex-1" data-autofocus>
-            {t("upload", { count: photos.length })}
+            {t("upload", { count })}
           </Button>
           <Button onClick={onClose} variant="secondary" size="md">
-            {t("cancel")}
+            {tDashboard("manage_events.action_cancel")}
           </Button>
         </div>
       </DialogFooter>

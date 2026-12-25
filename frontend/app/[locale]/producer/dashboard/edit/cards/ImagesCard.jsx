@@ -61,6 +61,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   const [errorMsg, setErrorMsg] = useState(null);
   const [dragOver, setDragOver] = useState(false);
   // MEH-4817: the picked photos, while she compares before and after.
+  const [checking, setChecking] = useState(false);
   const [review, setReview] = useState(/** @type {import("@/lib/photo-coach-browser").CheckedPhoto[] | null} */ (null));
   // MEH-2911: whether the last-photo removal was refused. A boolean, not
   // an index: the note renders once, immediately after the thumbnail grid,
@@ -115,7 +116,9 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
     setUploading(true);
     // MEH-4817: a photo with something to fix or say opens the before/after
     // window; when no photo has, they go up as before, with no extra step.
+    setChecking(true);
     const checked = await checkPhotos(files);
+    setChecking(false);
     if (checked.some((p) => p.issues.length)) {
       setUploading(false);
       setReview(checked);
@@ -286,11 +289,13 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
         />
         {atCap
           ? t("zone_full")
-          : uploading
-            ? t("uploading")
-            : dragOver
-              ? t("drop_here")
-              : t("add_cta")}
+          : checking
+            ? t("coach.checking")
+            : uploading
+              ? t("uploading")
+              : dragOver
+                ? t("drop_here")
+                : t("add_cta")}
       </label>
 
       {/* MEH-1099: photography tips — wording from Brand Hub 05-photography-style
@@ -341,6 +346,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
               />
               <IconButton
                 onClick={() => removeImage(i)}
+                disabled={uploading}
                 className="absolute top-1 start-1 bg-error text-white rounded-full w-6 h-6 inline-flex items-center justify-center opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
                 label={`${t("remove_aria")} ${i + 1}`}
               >

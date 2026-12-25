@@ -18,6 +18,13 @@ import { fitWithin } from "@/lib/prepare-upload";
 const WORK_EDGE = 512;
 const CHECKED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
+/** iOS counts canvas memory until it is collected, and past its limit draws
+ *  blank instead of throwing. @param {HTMLCanvasElement} canvas */
+function release(canvas) {
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
 /** @param {ImageBitmap} bitmap @param {number} width @param {number} height */
 function readPixels(bitmap, width, height) {
   const canvas = document.createElement("canvas");
@@ -26,10 +33,12 @@ function readPixels(bitmap, width, height) {
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("no 2d context");
   // JPEG has no alpha: a transparent PNG gets a white ground, not black.
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = "white";
   ctx.fillRect(0, 0, width, height);
   ctx.drawImage(bitmap, 0, 0, width, height);
-  return ctx.getImageData(0, 0, width, height);
+  const pixels = ctx.getImageData(0, 0, width, height);
+  release(canvas);
+  return pixels;
 }
 
 /** @param {import("./photo-coach").Pixels} pixels @param {string} name @returns {Promise<File | null>} */
@@ -44,6 +53,7 @@ async function toJpeg({ data, width, height }, name) {
   ctx.putImageData(image, 0, 0);
   /** @type {Blob | null} */
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+  release(canvas);
   const base = name.replace(/\.[^.]+$/, "") || "image";
   return blob && new File([blob], `${base}.jpg`, { type: "image/jpeg" });
 }
@@ -83,6 +93,10 @@ async function checkPhoto(file) {
  */
 export async function checkPhotos(files) {
   const checked = [];
-  for (const file of files) checked.push(await checkPhoto(file));
+  for (const file of files) {
+    checked.push(await checkPhoto(file));
+    // Let the page paint and answer taps between two photos.
+    await new Promise((resolve) => setTimeout(resolve));
+  }
   return checked;
 }

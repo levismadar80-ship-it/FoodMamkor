@@ -58,6 +58,7 @@ describe("photo check before upload", () => {
     const group = within(dialog).getByRole("group", { name: new RegExp(C.fixed_light) });
     expect(within(group).getByRole("radio", { name: C.before })).not.toBeChecked();
     expect(within(group).getByRole("radio", { name: C.after })).toBeChecked();
+    expect(within(dialog).queryByText(/יעלו כמו|תעלה כמו/)).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "העלאת התמונה" }));
     await waitFor(() => expect(sent()).toEqual(["dark-better.jpg"]));
@@ -76,6 +77,7 @@ describe("photo check before upload", () => {
     await screen.findByRole("dialog");
     expect(screen.getAllByTestId("photo-coach-row")).toHaveLength(3);
     expect(screen.getAllByText(C.tip_small)).toHaveLength(2);
+    expect(screen.getByText("עוד תמונה אחת תעלה כמו שהיא.")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("radio", { name: C.before })[0]);
     fireEvent.click(screen.getByRole("button", { name: "העלאת 4 התמונות" }));
     await waitFor(() => expect(sent()).toEqual(["clean.jpg", "dark.jpg", "bars-better.jpg", "tiny.jpg"]));
@@ -88,9 +90,17 @@ describe("photo check before upload", () => {
     expect(screen.queryByText(C.subtitle)).toBeNull();
   });
 
+  it("many: a photo with advice can be left out, and the button counts what is left", async () => {
+    await pick([dark, tiny]);
+    fireEvent.click(await screen.findByRole("button", { name: /הסרת התמונה/ }));
+    expect(screen.getAllByTestId("photo-coach-row")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "העלאת התמונה" }));
+    await waitFor(() => expect(sent()).toEqual(["dark-better.jpg"]));
+  });
+
   it("cancel uploads nothing", async () => {
     await pick([dark]);
-    fireEvent.click(await screen.findByRole("button", { name: C.cancel }));
+    fireEvent.click(await screen.findByRole("button", { name: "ביטול" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
     expect(api.put).not.toHaveBeenCalled();

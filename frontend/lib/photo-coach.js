@@ -24,13 +24,21 @@
  */
 
 /** Google Business Profile asks for 720 px; under it a photo looks soft on a phone. */
-export const MIN_SHORT_SIDE = 720;
+const MIN_SHORT_SIDE = 720;
 /** Best tile's Laplacian variance, on a copy whose long side is 512. On the 20 live
  *  cover photos: 15 and up as they are, 4.7 and down once blurred (MEH-4817). */
-export const MIN_SHARPNESS = 8;
-/** Offer the light fix only when it moves the average pixel by this much (of 1). */
-const MIN_LIGHT_CHANGE = 0.04;
-const FLAT_STD = 0.035;
+const MIN_SHARPNESS = 8;
+/** Offer the light fix only when it moves the average pixel by this much (of 1):
+ *  below it the two pictures look the same on a phone. */
+const MIN_LIGHT_CHANGE = 0.06;
+/** A bar is drawn, not photographed: one colour, up to JPEG noise. A real wall or
+ *  backdrop is lit unevenly and fails this. */
+const FLAT_STD = 0.012;
+const FLAT_GAP = 5;
+/** …and it ends in a straight edge along (nearly) its whole length. */
+const MIN_EDGE = 0.9;
+/** Keep less than this of the picture and it was a product on a backdrop. */
+const MIN_KEPT = 0.3;
 const TILES = 4;
 
 /** @param {number} r @param {number} g @param {number} b */
@@ -70,6 +78,20 @@ function lineStats({ data, width, height }, isRow, idx) {
 const colourGap = (a, b) => Math.max(...a.map((v, c) => Math.abs(v - b[c])));
 
 /**
+ * How much of a row or column is NOT the bar's colour.
+ * @param {Pixels} img @param {boolean} isRow @param {number} idx @param {number[]} colour
+ */
+function shareOff({ data, width, height }, isRow, idx, colour) {
+  const n = isRow ? width : height;
+  let off = 0;
+  for (let k = 0; k < n; k++) {
+    const o = (isRow ? idx * width + k : k * width + idx) * 4;
+    if (colourGap([data[o], data[o + 1], data[o + 2]], colour) > 12) off++;
+  }
+  return off / n;
+}
+
+/**
  * How many lines from one edge are a single flat colour. A desktop screenshot
  * can end in a thin scrollbar, so the band may start up to 2% in.
  * @param {Pixels} img @param {boolean} isRow @param {boolean} fromEnd
@@ -83,10 +105,14 @@ function edgeBand(img, isRow, fromEnd) {
     let k = off;
     while (k < size * 0.45) {
       const line = at(k);
-      if (line.std > FLAT_STD || colourGap(line.mean, ref.mean) > 12) break;
+      if (line.std > FLAT_STD || colourGap(line.mean, ref.mean) > FLAT_GAP) break;
       k++;
     }
-    if (k - off >= size * 0.03) return { lines: k, colour: ref.mean };
+    // Two lines past the bar: the first one is half bar once the photo is shrunk.
+    const inside = Math.min(size - 1, k + 2);
+    if (k - off >= size * 0.03 && shareOff(img, isRow, fromEnd ? size - 1 - inside : inside, ref.mean) >= MIN_EDGE) {
+      return { lines: k, colour: ref.mean };
+    }
   }
   return { lines: 0, colour: [0, 0, 0] };
 }
@@ -98,7 +124,7 @@ function edgeBand(img, isRow, fromEnd) {
  * @param {Pixels} img
  * @returns {Box | null}
  */
-export function findBars(img) {
+function findBars(img) {
   /** @param {boolean} isRow */
   const pair = (isRow) => {
     const a = edgeBand(img, isRow, false);
@@ -110,7 +136,8 @@ export function findBars(img) {
   if (!rows === !cols) return null;
   const [top, bottom] = rows ?? [0, 0];
   const [left, right] = cols ?? [0, 0];
-  return { x: left, y: top, w: img.width - left - right, h: img.height - top - bottom };
+  const box = { x: left, y: top, w: img.width - left - right, h: img.height - top - bottom };
+  return box.w * box.h < MIN_KEPT * img.width * img.height ? null : box;
 }
 
 /**
