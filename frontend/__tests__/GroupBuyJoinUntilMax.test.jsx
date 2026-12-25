@@ -107,6 +107,12 @@ describe("a group that missed its deadline (MEH-3287)", () => {
     expect(screen.queryByText("missed")).toBeNull();
   });
 
+  it("off-site people who filled the minimum count too (MEH-4802)", async () => {
+    await show({ status: "cancelled", deadline: PAST, commits_count: 1, outside_participants: 50, missed_deadline: true });
+    expect(screen.getByText("cancelled")).not.toBeNull();
+    expect(screen.queryByText("missed")).toBeNull();
+  });
+
   it("cancelled early, seen after the deadline, does not claim it ran out of time", async () => {
     await show({ status: "cancelled", deadline: PAST, commits_count: 1, missed_deadline: false });
     expect(screen.getByText("cancelled")).not.toBeNull();

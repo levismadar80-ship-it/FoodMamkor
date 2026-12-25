@@ -20,7 +20,7 @@ import { FailedOrGone } from "@/components/LoadFailedPage";
 import { showToast } from "@/lib/toast";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
-import { groupBuyDiscountPct, groupBuyGoalReached, groupBuySpotsLeft } from "@/lib/group-buy-progress"; // MEH-2544 · MEH-3588
+import { groupBuyDiscountPct, groupBuyGoalReached, groupBuyJoined, groupBuySpotsLeft } from "@/lib/group-buy-progress"; // MEH-2544 · MEH-3588
 import { GroupBuyProgressMark, SEEDS_BESIDE_TEXT } from "@/app/[locale]/producer/[id]/components/ProducerActivities"; // MEH-2827 PR 7: one mark, card + page
 import Input from "@/components/ui/Input";
 import api from "@/lib/api";
@@ -384,8 +384,10 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   // MEH-3289: a funded group still takes joiners until it is full or the
   // deadline passes (group_buys.py commit route); leaving stays open the same way.
   const joinable = (open || funded) && !expired;
+  // MEH-4802: with the people the business added from off the site.
+  const joined = groupBuyJoined(gb);
   // MEH-3592: full = no room for one more person with one unit (either cap).
-  const full = (typeof gb.max_participants === "number" && gb.commits_count >= gb.max_participants) || gb.units_left === 0;
+  const full = (typeof gb.max_participants === "number" && joined >= gb.max_participants) || gb.units_left === 0;
   const joinsClosed = Boolean(gb.joins_closed);
   // MEH-3691: the business's own account cannot join its group (the commit
   // route answers 403), so the owner sees no join form or waitlist.
@@ -416,12 +418,12 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   // MEH-3289: past the minimum the group keeps filling, so «7 מתוך 5» would read
   // as an error — the count alone is shown instead.
   // MEH-3588: «2 מתוך 2» read as «full»; from the goal on, the count alone.
-  const goalReached = groupBuyGoalReached(gb.commits_count, gb.min_participants);
-  const spotsLeft = groupBuySpotsLeft(gb.commits_count, gb.max_participants);
+  const goalReached = groupBuyGoalReached(joined, gb.min_participants);
+  const spotsLeft = groupBuySpotsLeft(joined, gb.max_participants);
   const progressLabel = goalReached
-    ? t("progress_joined", { commits: gb.commits_count })
-    : t("progress_label", { commits: gb.commits_count, min: gb.min_participants });
-  const remaining = Math.max(0, gb.min_participants - gb.commits_count);
+    ? t("progress_joined", { commits: joined })
+    : t("progress_label", { commits: joined, min: gb.min_participants });
+  const remaining = Math.max(0, gb.min_participants - joined);
   // Stacked (count above, mark full width) for the bar and for 6–10 seeds;
   // side by side only while the seeds fit beside the count at 375.
   const stacked = gb.min_participants > SEEDS_BESIDE_TEXT;
@@ -439,6 +441,9 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
       {showRemaining && <p className="text-sm font-bold text-text">{t("remaining_to_open", { n: remaining })}</p>}
       {showGoalReached && <p className="text-sm font-bold text-primary-dark" data-testid="group-buy-goal-reached">{t("goal_reached")}</p>}
       <p className="text-xs text-fg-muted">{progressLabel}</p>
+      {gb.outside_participants > 0 && (
+        <p className="text-xs text-fg-muted" data-testid="group-buy-outside-note">{t("outside_note", { n: gb.outside_participants })}</p>
+      )}
       {showSpots && <p className="text-xs font-semibold text-text" data-testid="group-buy-spots-left">{t("spots_left", { n: spotsLeft })}</p>}
     </>
   );
@@ -482,12 +487,12 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             <div className="text-end mb-2">
               {statusLines}
             </div>
-            <GroupBuyProgressMark size="lg" commits={gb.commits_count} min={gb.min_participants} funded={funded || fulfilled} label={progressLabel} />
+            <GroupBuyProgressMark size="lg" commits={joined} min={gb.min_participants} funded={funded || fulfilled} label={progressLabel} />
           </>
         ) : (
           <div className="flex items-end justify-between gap-3">
             <span className="min-w-0 flex-1">
-              <GroupBuyProgressMark size="lg" commits={gb.commits_count} min={gb.min_participants} funded={funded || fulfilled} label={progressLabel} />
+              <GroupBuyProgressMark size="lg" commits={joined} min={gb.min_participants} funded={funded || fulfilled} label={progressLabel} />
             </span>
             <div className="text-end shrink-0">
               {statusLines}
@@ -629,7 +634,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             that missed its minimum (MEH-3287), and that one says why. */}
         {cancelled && (
           <div className="mb-5 rounded-md bg-border px-5 py-3 text-center text-text text-sm" data-testid="group-buy-off">
-            {t(gb.missed_deadline && gb.commits_count < gb.min_participants ? "missed" : "cancelled")}
+            {t(gb.missed_deadline && !groupBuyGoalReached(joined, gb.min_participants) ? "missed" : "cancelled")}
           </div>
         )}
         {fulfilled && (

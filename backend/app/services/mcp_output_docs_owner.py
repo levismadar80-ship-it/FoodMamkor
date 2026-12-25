@@ -237,11 +237,13 @@ _GROUP_BUY: Docs = {
     "deadline": "When joining closes, ISO 8601.",
     "city": "The town.",
     "status": "open, funded (enough joined), fulfilled (handed over) or cancelled.",
-    "commits_count": "How many people joined.",
+    "commits_count": "How many people joined on the site.",
+    "outside_participants": "Her own count of people who joined off the site; they count toward the minimum and the limit.",
+    "outside_units": "Units those people ordered; they count toward the unit limit, never toward the price.",
     "units_left": "Units still free; null for no limit.",
     "pickup_starts_at": "When pickup starts; null if not set.",
     "pickup_ends_at": "When pickup ends; null if not set.",
-    "units_total": "How many units were ordered in all.",
+    "units_total": "How many units were ordered on the site.",
     "url": "The group buy's page on the site.",
 }
 _GROUP_BUY_ARGS: Docs = {
