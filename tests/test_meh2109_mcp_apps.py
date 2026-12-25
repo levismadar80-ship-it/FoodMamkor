@@ -105,8 +105,10 @@ def test_every_label_is_an_existing_he_json_value(key):
         node = node[part]
     # The site puts the direction marks on the values (lib/rescue.js
     # pickupEnds); this view has only the label to carry them.
-    marks = str.maketrans("", "", "\u2066\u2069")
-    assert mcp_apps.LABELS[key].translate(marks) == node.translate(marks)
+    label = mcp_apps.LABELS[key]
+    if key == "pickup_window":
+        label = label.replace("\u2066", "").replace("\u2069", "")
+    assert label == node
 
 
 def test_the_customer_server_serves_the_view_its_tool_points_at():
