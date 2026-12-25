@@ -101,9 +101,11 @@ export function namesOf(file) {
   const parts = file.split("/");
   const base = parts.at(-1);
   const common = /^(page|layout|route|index|loading|error|not-found|template|default|README|SKILL|CLAUDE)\./.test(base);
-  return common ? [parts.slice(-2).join("/")] : [base, base.replace(/\.[^.]+$/, "")].filter((n) => n.length > 5);
+  // A test may build the path from pieces: join("[locale]", "layout.js").
+  return common ? [parts.slice(-2).join("/"), `"${parts.at(-2)}", "${base}"`] : [base, base.replace(/\.[^.]+$/, "")].filter((n) => n.length > 5);
 }
 
+const ICU_WORD = /,\s*(plural|select|selectordinal|number|date|time)\b|^(zero|one|two|few|many|other|=\d+)$/;
 /** The fixed parts of a wording: what a test would quote. */
 export function wordingChunks(json) {
   let v;
@@ -113,9 +115,9 @@ export function wordingChunks(json) {
     return [];
   }
   return (typeof v === "string" ? v : JSON.stringify(v))
-    .split(/\{[^{}]*\}|<[^>]+>|[{}[\]"]|\\n/)
+    .split(/\{\w+\}|<[^>]+>|[{}[\]"#]|\\n/) // {name}, tags, and the braces of a plural
     .map((s) => s.trim())
-    .filter((s) => s.length >= 4);
+    .filter((s) => s.length >= 4 && !ICU_WORD.test(s));
 }
 
 /**
@@ -155,7 +157,7 @@ export function select({ repo, changed, baseText }) {
   const names = new Set();
   const wordings = new Set();
   let messagesChanged = false;
-  const src = changed.filter((f) => f.startsWith("frontend/") && SRC_RE.test(f) && !f.startsWith("frontend/e2e/"));
+  const src = changed.filter((f) => f.startsWith("frontend/") && (SRC_RE.test(f) || f.endsWith(".json")) && !MESSAGES_RE.test(f) && !f.startsWith("frontend/e2e/"));
   if (out.vitest.mode !== "full" && src.length) {
     const rev = reverseGraph(repo, front.filter((f) => SRC_RE.test(f)));
     for (const f of src) for (const t of closure(f, rev)) if (VITEST_RE.test(t) && existsSync(path.join(repo, t))) picked.vitest.add(t);

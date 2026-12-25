@@ -57,6 +57,14 @@ test("a source file picks the tests that reach it, the tests that name it and th
   assert.deepEqual(s.pytest.files, ["tests/test_mirror.py", "tests/test_scan.py"]);
 });
 
+test("an imported data file picks the tests that reach it", () => {
+  const s = pick(["frontend/lib/words.json"], {
+    "frontend/lib/words.json": "[]",
+    "frontend/components/Map.jsx": 'import w from "@/lib/words.json";\nexport default w;',
+  });
+  assert.ok(s.vitest.files.includes("frontend/__tests__/Map.test.jsx"));
+});
+
 test("a changed wording picks the tests that quote it and the ones that read the whole message file", () => {
   const s = pick(["frontend/messages/he.json"]);
   assert.deepEqual(s.vitest.files, T("Catalog.test.js", "Copy.test.jsx", "Guard.test.js"));
@@ -98,9 +106,10 @@ test("an empty pick is not trusted", () => {
 });
 
 test("names, wordings, shards and output lines", () => {
-  assert.deepEqual(namesOf("frontend/app/map/page.jsx"), ["map/page.jsx"]);
+  assert.deepEqual(namesOf("frontend/app/map/page.jsx"), ["map/page.jsx", '"map", "page.jsx"']);
   assert.deepEqual(namesOf("frontend/lib/product-price.js"), ["product-price.js", "product-price"]);
   assert.deepEqual(wordingChunks(JSON.stringify("סך הכול {sum} <b>לתשלום</b>")), ["סך הכול", "לתשלום"]);
+  assert.deepEqual(wordingChunks(JSON.stringify("בעוד {n, plural, one {יום אחד} two {יומיים} other {# ימים}}")), ["בעוד", "יום אחד", "יומיים", "ימים"]);
   assert.deepEqual(shardsFor("vitest", { mode: "full", files: [] }), [1, 2, 3, 4]);
   assert.deepEqual(shardsFor("pytest", { mode: "some", files: Array(151).fill("x") }), [1, 2]);
   const lines = outputs({ vitest: { mode: "some", files: ["frontend/__tests__/a.test.js"] }, pytest: { mode: "full", files: [] } });

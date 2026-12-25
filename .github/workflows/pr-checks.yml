@@ -2008,6 +2008,8 @@ jobs:
   # heavy leg: docs-only), and is green only when CI gate is. Elsewhere it
   # skips, and a skipped check is not `check-success` for Mergify, so the PR
   # is not queued until its full run passed (.mergify.yml queue_conditions).
+  # On a PR the pytest and vitest legs run the related files only (step
+  # `pick`); every file runs on the batch, before anything lands.
   full-checks:
     # MEH-4440: a batch body edit runs nothing, so this required name must not
     # be posted as skipped there (same suffix as CI gate and Repo guards).
