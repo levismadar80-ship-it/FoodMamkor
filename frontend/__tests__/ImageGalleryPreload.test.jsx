@@ -109,6 +109,19 @@ describe("ImageGallery phone carousel preloads its neighbours", () => {
     expect(visible()[0].dataset.src).toBe(OUR(0));
   });
 
+  it("one finger on a zoomed-in page moves around the photo, it does not change it (MEH-4467)", () => {
+    vi.stubGlobal("visualViewport", { ...window.visualViewport, scale: 2 });
+    try {
+      render(<ImageGallery images={[OUR(0), OUR(1), OUR(2), OUR(3)]} producerName="x" />);
+      swipeNext();
+      expect(visible()[0].dataset.src).toBe(OUR(0));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    swipeNext();
+    expect(visible()[0].dataset.src).toBe(OUR(1));
+  });
+
   it("one photo: one slide, visible", () => {
     render(<ImageGallery images={[OUR(0)]} producerName="x" />);
     expect(slides()).toHaveLength(1);

@@ -93,6 +93,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
  */
 
 import useBackCloses from "@/lib/use-back-closes";
+import { isZoomTouch } from "@/lib/use-photo-swipe";
 import useDragToClose from "@/lib/use-drag-to-close";
 
 // MEH-1916: the sheet's CTA follows the channel the producer actually chose
@@ -209,7 +210,7 @@ export default function ProductSheet({
   // mostly-horizontal move of 50px+ counts, so scrolling the sheet never pages.
   const onTouchStart = (e) => {
     const p = e.touches[0];
-    touchRef.current = { x: p.clientX, y: p.clientY };
+    touchRef.current = isZoomTouch(e) ? null : { x: p.clientX, y: p.clientY };
   };
   const onTouchEnd = (e) => {
     const start = touchRef.current;
