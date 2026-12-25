@@ -304,7 +304,7 @@ export default function ProducerSections({
     route: route ?? "/",
     enabled: Boolean(route && finderEnabled),
     searchLabel: finderEnabled ? t("chat.business.find_label") : undefined,
-    askBusiness: () => assistant.open(),
+    askBusiness: (from) => assistant.open(undefined, from),
     scopedSearch: ({ close, searchSite }) => {
       const afterClose = (action) => {
         close();
@@ -313,7 +313,7 @@ export default function ProducerSections({
       };
       return <BusinessQuickFind key={producer.id} producer={producer}
         onProduct={(item) => afterClose(() => openFoundProduct(item))}
-        onAsk={(question) => afterClose(() => assistant.open(question))}
+        onAsk={(question) => afterClose(() => assistant.open(question, "search"))}
         onSection={(id) => afterClose(() => revealSection(id))}
         searchSite={searchSite} prompts={[]}
         // Read here: the header that draws the finder has only the root messages.

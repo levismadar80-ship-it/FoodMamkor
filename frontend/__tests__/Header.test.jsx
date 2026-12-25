@@ -824,7 +824,7 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     userRef.current = null;
     authLoadingRef.current = true;
     render(<Header />);
-    expect(screen.getByTestId("header-account-slot")).toHaveClass("size-[44px]", "md:hidden");
+    expect(screen.getByTestId("header-account-slot")).toHaveClass("size-touch", "md:hidden");
   });
 
   it("no account button on a page with a bottom bar, nor for a guest (MEH-4821)", () => {

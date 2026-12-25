@@ -137,8 +137,8 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-chips-row")).toBeNull();
     expect(screen.queryByTestId("hero-delivery-cta")).toBeNull();
-    // The two search bars: the phone's and the desktop's (each hidden at the other width).
-    expect(screen.queryAllByRole("button")).toEqual([screen.getByTestId("home-search-entry"), screen.getByTestId("home-search-entry-desktop")]);
+    // The two search bars (each hidden at the other width) and the phone's assistant button (MEH-4821).
+    expect(screen.queryAllByRole("button")).toEqual([screen.getByTestId("home-search-entry"), screen.getByTestId("header-assistant"), screen.getByTestId("home-search-entry-desktop")]);
     expect(screen.queryByText("קרוב אליי")).toBeNull();
   });
 

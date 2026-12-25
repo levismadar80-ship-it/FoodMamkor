@@ -65,6 +65,7 @@ import {
 } from "./_home-shared";
 import { icu } from "./_map-shared";
 import { layoutSettled } from "../_layout-settled";
+import { assistantEntry, openAndCloseAssistant } from "../_assistant";
 
 
 test.beforeAll(() => {
@@ -275,23 +276,19 @@ test.describe("manual › hero search placeholders (MEH-1800)", () => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-test.describe("manual › chat launcher on mobile (MEH-2499)", () => {
-  // The launcher sits above the BottomNav pill and stays put through scrolling
-  // (it hid on scroll-down until 4/11 — on a phone that read as broken).
-  test("mobile: visible at the top, after scrolling down, and after scrolling up", async ({ page }, info) => {
-    mobileOnly(info, "the launcher position above the BottomNav is mobile-only");
+test.describe("manual › the assistant on a phone (MEH-4821)", () => {
+  test("mobile: no floating button; the button beside the search opens it, at the top and after a scroll", async ({ page }, info) => {
+    mobileOnly(info, "from 768px up the assistant is the corner button");
     await consent(page);
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
-    const launcher = page.getByTestId("chat-launcher");
-    await expect(launcher).toBeVisible(FIRST_PAINT);
-    for (const y of [900, 600]) {
-      await page.evaluate((top) => window.scrollTo(0, top), y);
-      await expect(launcher).toBeVisible();
-      await expect(launcher).toHaveCSS("opacity", "1");
-      await expect(launcher).toHaveCSS("pointer-events", "auto");
-    }
+    await expect(assistantEntry(page)).toHaveAttribute("data-testid", "header-assistant", FIRST_PAINT);
+    await openAndCloseAssistant(page);
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await expect(assistantEntry(page)).toBeInViewport();
+    await openAndCloseAssistant(page);
+    await expect(page.getByTestId("chat-launcher")).toHaveCount(0);
   });
 });
 

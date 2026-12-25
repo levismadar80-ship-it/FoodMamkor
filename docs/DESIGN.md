@@ -1485,7 +1485,8 @@ icons doing the same job look the same anywhere on the site.
   where AI answers or writes (the business chat, the owner assistant, the AI
   description, the menu-photo import). Anywhere else, pick an icon that says
   what the thing is. `frontend/__tests__/SparkleOnlyForAi.test.js` lists the
-  files allowed to import it.
+  files allowed to import it. The assistant itself is a Sparkle everywhere, never
+  a chat bubble, which reads as WhatsApp or a person (Sapir 25/12, MEH-4821).
 - **One symbol per meaning (Sapir 25/12/2026, MEH-4821).** Choose the symbol
   people already know for the thing, put a word beside it, and check this list
   before using one for something new:

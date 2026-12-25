@@ -23,7 +23,7 @@ type Toolbar = {
   mapHref?: string;
   searchLabel?: string;
   scopedSearch?: ScopedSearch;
-  askBusiness?: () => void;
+  askBusiness?: (from: "header" | "search") => void;
   onSearch?: (query: string) => void;
   count?: number;
   panelId?: string;
@@ -88,7 +88,7 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, on
         route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel,
         onLocation: hasLocation ? () => place.current?.() : undefined,
         savedCity: offers ? { city: offeredCity, ready: offerReady, onPick: (city) => pickSaved.current?.(city) } : undefined,
-        askBusiness: hasAsk ? () => ask.current?.() : undefined,
+        askBusiness: hasAsk ? (from) => ask.current?.(from) : undefined,
         scopedSearch: hasScope ? (actions) => scope.current?.(actions) : undefined,
         onOpen: hasFilter ? () => action.current?.() : undefined,
         onSearch: hasSearch ? (query) => search.current?.(query) : undefined,

@@ -25,6 +25,7 @@ import { highlightMatch } from "@/lib/highlight-match";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { avatarInitial } from "@/components/ui/Avatar";
 import { OfferLine, offerPath, offersOf } from "@/components/SearchOffers";
+import { AssistantRow } from "@/components/AssistantButton";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote";
 import { producerPath } from "@/lib/producer-path";
 import Pressable from "@/components/ui/Pressable";
@@ -174,6 +175,8 @@ export default function HeroSearch({
   onDraftChange = undefined,
   onSearch = undefined,
   resultsHref = (query) => `/producers?q=${encodeURIComponent(query)}`,
+  /** @type {((from: "search" | "no_results") => void) | undefined} */
+  onAskAssistant = undefined,
 }) {
   const t = useTranslations("search.hero");
   const tRoot = useTranslations();
@@ -778,17 +781,14 @@ export default function HeroSearch({
             </Section>
           )}
           </div>
+          {foundNothing && onAskAssistant && <AssistantRow onClick={() => onAskAssistant("no_results")} />}
         </div>
       )}
 
       {/* ---- Empty-input dropdown (recent searches) ---- */}
       {showEmpty && (
-        <div
-          id={listboxId}
-          role="listbox"
-          data-testid="hero-search-discovery"
-          className={`z-hero-suggestions ${panelClass}`}
-        >
+        <div className={`z-hero-suggestions ${panelClass}`}>
+        <div id={listboxId} role="listbox" data-testid="hero-search-discovery">
           {queryRow && <ul role="presentation">{queryRow}</ul>}
           {shownRecent.length > 0 && (
           <Section title={t("recent_heading")} testId="hero-search-history">
@@ -859,6 +859,9 @@ export default function HeroSearch({
               })}
             </Section>
           )}
+        </div>
+        {/* Outside the listbox, which may hold only options. */}
+        {onAskAssistant && <AssistantRow onClick={() => onAskAssistant("search")} />}
         </div>
       )}
     </div>
