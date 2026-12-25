@@ -18,6 +18,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
+import ModerationStatusChip from "@/components/admin/ModerationStatusChip";
 import Button from "@/components/ui/Button";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
@@ -165,6 +166,7 @@ export default function AdminExperiencesPage() {
                     <th className="text-start p-3 font-medium">{t("experiences.columns.host")}</th>
                     <th className="text-start p-3 font-medium">{t("experiences.columns.date")}</th>
                     <th className="text-start p-3 font-medium">{t("experiences.columns.city")}</th>
+                    <th className="text-start p-3 font-medium">{t("recipes.columns.status")}</th>
                     <th className="text-start p-3 font-medium">
                       {t("experiences.columns.claude")}
                       <InfoTooltip
@@ -214,6 +216,11 @@ export default function AdminExperiencesPage() {
   );
 }
 
+function decisionNote(ex) {
+  if (ex.status === "rejected") return ex.rejection_reason;
+  return ex.status === "changes_requested" ? ex.admin_feedback : null;
+}
+
 // MEH-2426: the AI verdict rendered raw ("PENDING"). Labels are the ones the
 // column tooltip already defines (ממתין / דורש תיקון) plus the recipes queue's
 // approved/rejected; an unknown value still shows as-is rather than vanishing.
@@ -246,7 +253,8 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
         <td className="p-3">
           <Pressable
             onClick={() => setExpanded((v) => !v)}
-            className="min-h-touch md:min-h-0 font-medium text-text hover:text-primary text-start"
+            aria-expanded={expanded}
+            className="min-h-touch md:min-h-8 font-medium text-text hover:text-primary text-start"
           >
             {ex.title}
           </Pressable>
@@ -262,6 +270,9 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
           {ex.by_arrangement ? tWhen("when_by_arrangement") : shortDate(ex.event_date, locale)}
         </td>
         <td className="p-3 text-fg-muted" data-label={t("experiences.columns.city")}>{ex.city || "—"}</td>
+        <td className="p-3" data-label={t("recipes.columns.status")}>
+          <ModerationStatusChip status={ex.status} />
+        </td>
         <td className="p-3" data-label={t("experiences.columns.claude")}>
           <span className={`text-xs px-2 py-1 rounded-full ${modBadge}`}>
             {moderationLabel(ex.moderation_status, t)}
@@ -306,7 +317,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
       </tr>
       {expanded && (
         <tr className="bg-green-50/20 border-t border-border">
-          <td colSpan={6} className="p-4">
+          <td colSpan={7} className="p-4">
             <div className="text-sm space-y-2 text-text">
               <p className="whitespace-pre-wrap">{ex.description}</p>
               {ex.address && (
@@ -333,6 +344,16 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
               {ex.requirements && (
                 <p>
                   <span className="font-medium">{t("experiences.requirements_label")}</span> {ex.requirements}
+                </p>
+              )}
+              {/* What the admin wrote to the host. Both texts stay on the row
+                  after a later decision, so each shows only in its own status. */}
+              {decisionNote(ex) && (
+                <p className="whitespace-pre-wrap" data-testid="admin-experience-decision-note">
+                  <span className="font-medium">
+                    {t(ex.status === "rejected" ? "experiences.modal.reject_label" : "experiences.modal.changes_label")}:
+                  </span>{" "}
+                  {decisionNote(ex)}
                 </p>
               )}
               {ex.moderation_reason && (

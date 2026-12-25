@@ -123,6 +123,19 @@ describe("AdminExperiencesPage — queue rendering (MEH-2280)", () => {
     });
   });
 
+  // Both texts stay on the row after a later decision, so a row holds both.
+  it.each([
+    ["rejected", `${he.admin.experiences.modal.reject_label}: לא מתאים לאתר`],
+    ["changes_requested", `${he.admin.experiences.modal.changes_label}: חסרה כתובת`],
+    ["approved", null],
+  ])("an open %s row shows the text of its own decision", async (status, text) => {
+    await renderWith([{ ...PENDING, status, rejection_reason: "לא מתאים לאתר", admin_feedback: "חסרה כתובת" }]);
+    expect(screen.queryByTestId("admin-experience-decision-note")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: PENDING.title }));
+    expect(screen.getByText(PENDING.description)).toBeInTheDocument();
+    expect(screen.queryByTestId("admin-experience-decision-note")?.textContent ?? null).toBe(text);
+  });
+
   it("0 rows → the empty copy, and no table at all", async () => {
     await renderWith([]);
     expect(screen.getByText(X.empty)).toBeInTheDocument();
@@ -328,6 +341,13 @@ describe("AdminExperiencesPage — decision wiring", () => {
 describe("AdminExperiencesPage — phone layout + AI label (MEH-2426)", () => {
   beforeEach(resetMocks);
 
+  it("«סטטוס» says what the admin decided, in the recipes queue's words", async () => {
+    const S = he.admin.recipes.status_labels;
+    await renderWith(["pending", "changes_requested", "approved", "rejected"].map((status) => ({ ...PENDING, id: status, status })));
+    const shown = [...bodyRows()].map((r) => r.querySelector(`[data-label="${he.admin.recipes.columns.status}"]`)?.textContent);
+    expect(shown).toEqual([S.pending, S.needs_revision, S.approved, S.rejected]);
+  });
+
   it("every known AI verdict renders its Hebrew label; an unknown one renders as-is", async () => {
     await renderWith([
       { ...PENDING, id: "a", moderation_status: "PENDING" },
@@ -335,7 +355,8 @@ describe("AdminExperiencesPage — phone layout + AI label (MEH-2426)", () => {
       { ...PENDING, id: "c", moderation_status: "REJECTED" },
       { ...PENDING, id: "d", moderation_status: "SOMETHING_NEW" },
     ]);
-    const rows = bodyRows();
+    // The verdict cell alone: «סטטוס» beside it can hold the same word.
+    const rows = [...bodyRows()].map((r) => r.querySelector(`[data-label="${X.columns.claude}"]`));
     expect(within(rows[0]).getByText(X.moderation_labels.PENDING)).toBeInTheDocument();
     expect(within(rows[1]).getByText(X.moderation_labels.APPROVED)).toBeInTheDocument();
     expect(within(rows[2]).getByText(X.moderation_labels.REJECTED)).toBeInTheDocument();
@@ -352,7 +373,7 @@ describe("AdminExperiencesPage — phone layout + AI label (MEH-2426)", () => {
     const labels = [...bodyRows()[0].querySelectorAll("td[data-label]")].map((td) =>
       td.getAttribute("data-label"),
     );
-    expect(labels).toEqual([X.columns.host, X.columns.date, X.columns.city, X.columns.claude]);
+    expect(labels).toEqual([X.columns.host, X.columns.date, X.columns.city, he.admin.recipes.columns.status, X.columns.claude]);
     expect(bodyRows()[0].querySelectorAll('td[data-cell="actions"]')).toHaveLength(1);
   });
 });
