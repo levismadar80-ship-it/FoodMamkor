@@ -76,7 +76,7 @@ vi.mock("@phosphor-icons/react", () => ({
 }));
 
 const RAW = "https://res.cloudinary.com/dfzpscjks/image/upload/v1796816473/mehamakor/u/a/b.jpg";
-const R2_PREVIEW = "https://img.mehamakor.co.il/4x3/w320/v1796816473/mehamakor/u/a/b.jpg";
+const R2_PREVIEW = "https://img.mehamakor.co.il/1x1/w320/v1796816473/mehamakor/u/a/b.jpg";
 const producer = (images) => ({
   id: "00000000-0000-4000-8000-000000000001",
   name: "מאפיית רוח השדה",

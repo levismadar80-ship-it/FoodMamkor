@@ -368,7 +368,7 @@ class RescueCodesDigestV1(WhatsAppTemplate):
     UTILITY category, no buttons — three body params in {{n}} order:
 
         {{1}} producer_name — the business's name
-        {{2}} window        — the pickup window, "HH:MM–HH:MM" on the Israel clock
+        {{2}} window        — the pickup window, "HH:MM-HH:MM" on the Israel clock
         {{3}} codes         — the code list, "NNNN (qty)" per order, joined
                               with ", " — e.g. "0431 (2), 0887 (1)"
 
@@ -464,6 +464,19 @@ class ProductOrderNewV1(WhatsAppTemplate):
     starts: str
     ends: str
     link: str
+
+
+class ProductOrderAutoV1(ProductOrderNewV1):
+    """To the business: an order the site approved in its name (Sapir
+    24/12/2026). The fields of ProductOrderNewV1, whose text asks for approval.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_auto_v1"
+    # Submitted 24/12/2026, approved as UTILITY 25/12. Its switch is
+    # order_destination_outbox.AUTO_APPROVED_LIVE.
+    meta_category: ClassVar[str] = "UTILITY"
 
 
 class ProductOrderWaitingV1(WhatsAppTemplate):

@@ -79,11 +79,13 @@ IMAGE_DETAIL = api_error_detail(
 )
 
 
-def custom_request_too_soon_detail(days: int) -> dict[str, Any]:
+def custom_request_too_soon_detail(first: date) -> dict[str, Any]:
+    """Names the first day that is possible, not a count: «לפחות 1 ימים» read
+    wrong for a business that asks for one day or two (MEH-4467)."""
     return api_error_detail(
         "custom_request_too_soon",
-        "בית העסק מקבל בקשות אישיות לפחות {days} ימים מראש. צריך לבחור יום מאוחר יותר",
-        days=days,
+        "בית העסק מקבל בקשות אישיות רק מ-{day} והלאה. צריך לבחור תאריך אחר",
+        day=f"{first.day}/{first.month}",
     )
 
 
@@ -113,8 +115,9 @@ def _check_day(producer: Producer, row: ProducerOrderSettings, day: date) -> Non
     business (Friday and an eve stay open, the hour is agreed)."""
     today = israel_today()
     lead = int(row.custom_lead_days)
-    if day < today + timedelta(days=lead):
-        raise _conflict(custom_request_too_soon_detail(lead))
+    first = today + timedelta(days=lead)
+    if day < first:
+        raise _conflict(custom_request_too_soon_detail(first))
     if day > today + timedelta(days=CUSTOM_MAX_DAYS_AHEAD):
         raise _conflict(TOO_FAR_DETAIL)
     if closed_days(producer).covers(day):

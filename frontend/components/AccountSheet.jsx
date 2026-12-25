@@ -4,6 +4,7 @@
 // MEH-2578: locale-aware Link — next/link dropped the /en prefix, and with
 // localeDetection off an /en reader landed on the Hebrew page.
 import { Link } from "@/i18n/navigation";
+import JoinLink from "@/components/join/JoinLink";
 import { useEffect, useRef } from "react";
 import { User, ArrowUpLeft, Sparkle, X } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
@@ -268,7 +269,7 @@ export default function AccountSheet({ open, onClose, user, logout, workArea = f
           {row("registerProducer") && !user?.producer_id && (
             <li className={liCls}>
               {/* Keep the guest affordance; for signed-in users this is an internal action. */}
-              <Link href={row("registerProducer").item.href} onClick={onClose} className={rowCls}>
+              <JoinLink href={row("registerProducer").item.href} placement="account-sheet" onClick={onClose} className={rowCls}>
                 {/* MEH-4306: gold-deep on the light panel (gold-on-dark was for green-900). */}
                 <Icon id="registerProducer" size={20} weight="regular" className="text-gold-deep" aria-hidden="true" />
                 {t(labelKeyFor(row("registerProducer").surface, user))}
@@ -277,7 +278,7 @@ export default function AccountSheet({ open, onClose, user, logout, workArea = f
                     MEH-4821: on /en the row ends on the right, so the arrow
                     is mirrored there to keep pointing outward. */}
                 {!isIn && <ArrowUpLeft size={16} weight="bold" className="ms-auto text-gold-deep ltr:-scale-x-100" aria-hidden="true" />}
-              </Link>
+              </JoinLink>
             </li>
           )}
           {/* MEH-4821: the assistant, with words. The sheet closes first, so

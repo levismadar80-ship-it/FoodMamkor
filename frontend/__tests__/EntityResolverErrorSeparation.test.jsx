@@ -125,6 +125,34 @@ describe("MEH-2101 — a missing entity is a 404, an unavailable backend is not"
       );
     });
 
+    // The backend also serves /events/upcoming (a list) and /experiences/count
+    // (a number), so those words answered 200 and drew a page with no heading.
+    it.each([["a list", []], ["a filled list", [{ id: 1 }]], ["a count", { total: 3 }]])(
+      "%s under a word that is another backend route → notFound()",
+      async (_what, body) => {
+        serverFetch.mockResolvedValue(response(200, body));
+        await expect(
+          generateMetadata({ params: Promise.resolve({ id: "upcoming", locale: "he" }) })
+        ).rejects.toThrow("NEXT_NOT_FOUND");
+      }
+    );
+
+    it("a signed-in list under the same address («/events/mine», 401) → notFound()", async () => {
+      serverFetch.mockResolvedValue(response(401, {}));
+      await expect(
+        generateMetadata({ params: Promise.resolve({ id: "mine", locale: "he" }) })
+      ).rejects.toThrow("NEXT_NOT_FOUND");
+    });
+
+    it("a real id whose payload lost its id still draws the page", async () => {
+      serverFetch.mockResolvedValue(response(200, { ...entity, id: undefined }));
+      await expect(
+        generateMetadata({
+          params: Promise.resolve({ id: "11111111-1111-1111-1111-111111111111", locale: "he" }),
+        })
+      ).resolves.toBeDefined();
+    });
+
     it.each([500, 502, 503])(
       "%i from the API → throws, and NOT as a not-found",
       async (status) => {

@@ -181,7 +181,7 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/events$/,
     side: "desktop",
-    key: /^button (הכל|היום|מחר|סוף השבוע|שוק|אחר)$/,
+    key: /^button (הכו?ל|היום|מחר|סוף השבוע|שוק|אחר)$/,
     reason: "On the phone the time and category choices sit in the top bar's «סינון» sheet (EventsClient.jsx events-sheet-refinements); on desktop the time choices are in «סינון» too (MEH-3080). 76-discovery-bar-parity checks both sheets.",
     card: "MEH-3080",
   },

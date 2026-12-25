@@ -308,6 +308,15 @@ def owner_experiences_count(producer: Producer) -> int:
     )
 
 
+def is_host_page(producer: Producer) -> bool:
+    """MEH-4467: a market organizer, or a workshop host who lists no product.
+    In copy, what they have here is «העמוד», and every other business has
+    «החנות»."""
+    if getattr(producer, "kind", "producer") == "organizer":
+        return True
+    return not (producer.products or []) and owner_experiences_count(producer) > 0
+
+
 def upcoming_events_count(producer: Producer) -> int:
     """Active events on or after Israel's today — the organizer's one content
     requirement. Read through the row's own session (Event.producer has no

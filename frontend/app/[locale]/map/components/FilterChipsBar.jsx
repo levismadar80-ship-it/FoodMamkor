@@ -170,7 +170,6 @@ function FilterChipsBarLayout({
   const tagStrip = (inRow) =>
     activeTags.length > 0 && (
       <div
-        dir="rtl"
         data-testid="map-active-filter-tags"
         className={`${inRow ? "" : "mb-2 "}flex flex-wrap items-center gap-1.5`}
         aria-live="polite"
@@ -272,7 +271,7 @@ function FilterChipsBarLayout({
   ) : null;
 
   return (
-    <div dir="rtl" className="min-w-0">
+    <div className="min-w-0">
       {originTag || committedScopePills ? (
         // mt-3 / mb-1: the origin ✕ keeps a 44px hit area that reaches 12px
         // past the tag on both sides — clear of the buttons above, and inside

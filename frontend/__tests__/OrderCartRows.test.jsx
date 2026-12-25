@@ -98,7 +98,7 @@ const producer = {
   name: "מאפייה",
   slug: "bakery",
   products: [
-    { id: A, name: "חלה", image_url: null, price_min: 25, price_max: 25 },
+    { id: A, name: "חלה", image_url: "https://res.cloudinary.com/x/image/upload/a.jpg", price_min: 25, price_max: 25 },
     { id: B, name: "עוגה", image_url: null, price_min: 60, price_max: 80 },
     { id: C, name: "יין", image_url: null, price_min: 90, price_max: 90 },
     { id: "d", name: "לא להזמנה", image_url: null, price_min: 10, price_max: 10 },

@@ -72,17 +72,19 @@ registry `one-owner-per-job.json` lists each job and the copies frozen today.
 | Street + city on one line (no city printed twice) | `address-line.js` | `addressLine` |
 | Share / copy a link | `share-link.js` · `clipboard.js` | `shareOrCopy` · `copyText` |
 | API error → Hebrew message / toast | `errors.js` | `errorMessage` (reads error.api.CODE via `defaultCodeResolver`, MEH-1943), `detailToMessage`, `showErrorToast` |
-| Toast | `toast.js` | `showToast` |
+| Toast (how long it stays is set by its kind: error 6 s, with a link or button 8 s; never shorten it, docs/DESIGN.md «In-place messages») | `toast.js` | `showToast` |
 | Login link that returns here · safe redirect target | `safe-redirect.js` | `loginHrefBackHere`, `safeInternalRedirect` |
 | Image URL / ratio | `cloudinary.js` | `optimizeCloudinary`, `IMAGE_RATIOS` |
 | Read from the API in a client component (MEH-3536) | `use-api.js` | `useApi`, `useUserApi`, `invalidateApi` |
 | A browser-only value in a component: mounted yet, a media query, localStorage, "now" once on mount, the query string a form prefills from (MEH-4467; never `useEffect(() => setX(read()), [])`) | `use-client-store.js` | `useHydrated`, `useMediaQuery`, `useStoredValue`, `notifyClientStore`, `useMountMoment`, `useUrlSearch` |
 | One read per key (retry counter, id) with the plain `api` client, no state reset in an effect (MEH-4467) | `use-keyed-read.js` | `useKeyedRead` |
 | Editable state seeded from a prop, re-seeded when the stored value changes (MEH-4467) | `use-seeded-state.js` | `useSeededState` |
+| What a person typed in a window or form that can close before it is sent (every `<Dialog>` with a text field; docs/DESIGN.md «Typed text is never lost») | `use-kept-draft.js` | `useKeptDraft` |
 | A signed-in list screen's read: rows, first-load flag, error, reload after a write (MEH-4467) | `use-admin-list.js` | `useAdminList` |
 | Fetch in a server component | `server-fetch.js` | `serverFetch` |
 | Steps of one screen held in React state (a wizard, a quiz): each step a `?step=` history entry, so the phone's own Back returns a step (Sapir 22/12) | `use-history-step.js` | `useHistoryStep` |
-| A sheet or dialog the phone's Back closes (one history entry on the same address; never `history.back()` on close, Sapir 22/12) | `use-back-closes.js` | `useBackCloses` (default export) |
+| A scroll or a map flight from code: glides, or jumps for a visitor who asked for less motion (ESLint `structural/reduced-motion-scroll`) (MEH-4467) | `reduced-motion.js` | `scrollBehavior`, `prefersReducedMotion` |
+| A sheet or dialog the phone's Back closes (one history entry on the same address; never `history.back()` on close, Sapir 22/12) | `use-back-closes.js` | `useBackCloses` (default export); `useBackClosesBelow` for a panel that covers the page only below a width |
 | A sideways swipe between photos, in the page's direction (/he: finger right = next) (MEH-4467) | `use-photo-swipe.js` | `usePhotoSwipe` (default export) |
 | A phone sheet that follows the finger on its handle and closes on a pull or a flick down · what a release meant (flick or slow drag, also `MapBottomSheet`) (MEH-4467) | `use-drag-to-close.js` · `drag-release.js` | `useDragToClose` (default export) · `releaseVelocity`, `flickDirection` |
 

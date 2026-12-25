@@ -88,6 +88,16 @@ describe("AdminDeliveryPaymentPanel (MEH-3475)", () => {
     expect(screen.getByTestId("delivery-bulk-apply")).toBeDisabled();
   });
 
+  it("cities ticked, no day picked: apply waits, and the days stay (MEH-4467)", () => {
+    mount([area("חיפה", { delivery_day: "שלישי" }), area("עכו", { delivery_day: "שני" })]);
+    fireEvent.click(screen.getByTestId("delivery-bulk-city-עכו"));
+    expect(screen.getByTestId("delivery-bulk-apply")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("delivery-bulk-apply"));
+    expect(screen.getByTestId("delivery-day-select-עכו")).toHaveValue("שני");
+    fireEvent.change(screen.getByTestId("delivery-bulk-day-select"), { target: { value: "שלישי" } });
+    expect(screen.getByTestId("delivery-bulk-apply")).toBeEnabled();
+  });
+
   it("bulk day goes to the ticked cities only and saves to the admin route", async () => {
     mount([area("חיפה"), area("עכו"), area("נהריה", { delivery_day: "שני" })]);
     fireEvent.click(screen.getByTestId("delivery-bulk-city-חיפה"));

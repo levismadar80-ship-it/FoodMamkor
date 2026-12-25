@@ -347,3 +347,12 @@ describe("the chat button steps aside for the sign-up controls", () => {
     expect(actions()).toBeNull();
   });
 });
+
+describe("a cancelled event says so", () => {
+  it("shows the notice and no add-to-calendar", async () => {
+    await renderEvent({ is_active: false });
+    expect(screen.getByTestId("event-cancelled-notice").textContent).toContain("events.detail.cancelled_notice");
+    expect(screen.queryByTestId("event-past-notice")).toBeNull();
+    expect(screen.queryByText("events.calendar.add")).toBeNull();
+  });
+});

@@ -159,7 +159,7 @@ export default function AdminTestimonialsPage() {
         {(shown) =>
           shown.map((r) => (
             <section key={r.producer_id} className="bg-surface border border-border rounded-md p-5 space-y-3" data-testid="testimonial-queue-row">
-              <Link href={`/admin/producers/${r.producer_id}/edit`} className="font-semibold">
+              <Link href={`/admin/producers/${r.producer_id}/edit`} className="tap-area font-semibold">
                 {r.producer_name}
               </Link>
               <ul className="flex gap-4 overflow-x-auto pb-2">

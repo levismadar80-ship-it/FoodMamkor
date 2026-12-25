@@ -7,6 +7,7 @@ import { ArrowUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useMediaQuery } from "@/lib/use-client-store";
 import IconButton from "@/components/ui/IconButton";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 /**
  * Module:   BackToTop
@@ -143,8 +144,7 @@ export default function BackToTop() {
   if (!visible || footerInView) return null;
 
   const handleClick = () => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
   return (

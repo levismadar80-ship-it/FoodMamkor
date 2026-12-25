@@ -175,7 +175,7 @@ describe("MEH-2799 · /join v2 structure", () => {
       expect(video.hasAttribute("controls")).toBe(true);
       expect(video.getAttribute("preload")).toBe("none");
       expect(video.hasAttribute("autoplay")).toBe(false);
-      expect(video.getAttribute("src")).toBe("/images/join/video-page.mp4");
+      expect(video.getAttribute("src")).toBe("/images/join/video-shop.mp4");
     }
     expect(screen.getAllByTestId("join-sample-label")).toHaveLength(1);
   });

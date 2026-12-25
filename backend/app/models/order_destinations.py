@@ -46,7 +46,15 @@ ORDER_DESTINATION_CHANNELS = ("whatsapp", "email")
 # order is still unanswered at the business reminder (4 active hours).
 ORDER_DESTINATION_STEPS = (1, 2)
 ORDER_DESTINATION_PAUSE_REASONS = ("failures", "opted_out")
-ORDER_DESTINATION_DELIVERY_KINDS = ("new_order", "buyer_cancelled")
+ORDER_DESTINATION_DELIVERY_KINDS = (
+    "new_order",
+    "buyer_cancelled",
+    # MEH-4467: the buyer accepted the change; the order expired unanswered by
+    # the business; it expired with the business's change unanswered.
+    "change_accepted",
+    "expired",
+    "change_unanswered",
+)
 ORDER_DESTINATION_DELIVERY_OUTCOMES = ("pending", "sent", "failed", "skipped")
 # A destination is paused after this many deliveries in a row failed for a
 # reason tied to its address (ADR-045 §3).

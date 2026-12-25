@@ -721,8 +721,8 @@ outstanding. Source MEH-760 / ADR-022 / Brief Q1+Q3.
 | `process.steps.s1–3.*` + `badge_aside_*` | 3-step process (MEH-4321, Sapir 05/12: the visit step removed, there are no visits; marker «הבדיקה», s3 «עלייה לאתר — אחרי הבדיקה») + the "separate optional badge" aside | ⏳ draft (the last step MUST stay separate from badge) |
 | `process.everyone.*` | `מה נבדק אצל כל בית עסק` + 3 cards (זהות · סיפור · שיחה) | ⏳ draft |
 | `process.badge.oneliner` | `תג "מאומת" אומר דבר אחד… ואנחנו בדקנו אותו.` | ⏳ draft (gold `<em>` on closing clause) |
-| `process.badge.absence_h3 / _body / _kicker` | `אין תג מאומת? זה לא אומר פחות` / explainer / `התג מסמן מסמך נוסף — לא אמון נוסף.` | ⏳ draft — **3 separate keys, NOT collapsed** |
-| `process.matrix.*` (groupA/B + 16 cats + caveat) | published criteria matrix by category | ⏳ draft (honey = 3-license row; candles = `מוצהר`-only, no badge path) |
+| `process.badge.absence_h3 / _body / _kicker` | `אין תג מאומת?` / explainer (MEH-4467: the heading no longer compares, the body names who is responsible for licences) / `התג מסמן מסמך נוסף — לא אמון נוסף.` | ⏳ draft — **3 separate keys, NOT collapsed** |
+| `process.matrix.*` (groupA/B + 16 cats + caveat) | published criteria matrix by category | ⏳ draft (MEH-4467: honey is a row like the others; group B says the business checks what it needs; candles = `מוצהר`-only, no badge path) |
 | `process.cta.*` | `יש לכם בית עסק שמגיע לו בית?` + `ספרו לנו על העסק` → `/register/producer` | ✅ h2 neutral plural, approved by Sapir verbatim 08/11 (MEH-2824; was `יש לך…`) · rest ⏳ draft |
 | `process.tier.verified` / `.declared` | `מאומת` / `מוצהר` | ⏳ draft (tag labels, page-wide) |
 | `process.crosslink_from_about` | `כך אנחנו מכירות כל בית עסק` (/about → /about/process link) | ⏳ draft |
@@ -1305,7 +1305,7 @@ Rule: BRAND.md §7. he.json only; en.json, keys and code unchanged. Left in Lati
 From here on a sentence about fees, a subscription or "free forever" lives in one of two places, and `frontend/__tests__/PricingCopyGuard.test.js` fails on any other. The guard's vocabulary is those promises only: «חינם להצטרף» on its own is not flagged, because joining and the page stay free under ADR-042 §1.
 
 - the `pricing.*` namespace (the price-list page `/join/pricing` and the short link labels), or
-- a key listed in `PRICING_COPY_KEYS` in `frontend/lib/pricing.js`.
+- a key listed in `PRICING_COPY_KEYS` in `frontend/lib/pricing-copy-keys.js`.
 - A `pricing.page` sentence that mentions rescue bags has a `<key>_no_rescue` twin, listed in `RESCUE_COPY_KEYS`; the page shows the twin while rescue bags are off (MEH-3219).
 
 Numbers are never written into the copy. They are ICU values (`{monthly}`, `{yearly}`, `{percent}`, `{bagFee}`, `{subPercent}`, `{subBagFee}`, `{breakEven}`, `{breakEvenFees}`, `{threshold}`, `{noticeDays}`, `{asOf}`, `{examplePrice}`, `{exampleFee}`, `{exampleKeep}`, `{trialDays}`) supplied by `frontend/lib/pricing.js`, the same numbers as `docs/PRICING.md`.

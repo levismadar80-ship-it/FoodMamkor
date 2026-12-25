@@ -2112,6 +2112,7 @@ frontend/components/CatalogSync.jsx	sonarjs/cognitive-complexity	8
 frontend/components/CategoryRequestModal.jsx	design-system/no-html-heading	1
 frontend/components/CategoryRequestModal.jsx	jsx-a11y/no-autofocus	1
 frontend/components/ChatWidget.jsx	sonarjs/cognitive-complexity	19
+frontend/components/ChatWidget.jsx	structural/dialog-contract	1
 frontend/components/ChipScrollRow.jsx	design-system/no-raw-color-style	2
 frontend/components/ClosingCtaBand.jsx	design-system/no-html-heading	1
 frontend/components/CustomerQuestions.jsx	sonarjs/cognitive-complexity	1
@@ -2228,6 +2229,7 @@ frontend/components/producer/RequestReviewCard.jsx	design-system/no-html-heading
 frontend/components/producer/WeeklySummaryToggle.jsx	design-system/no-html-heading	1
 frontend/components/producer/WhatsNewCard.jsx	design-system/no-html-heading	1
 frontend/components/producer/print-kit/PrintKitLayouts.jsx	design-system/no-html-heading	3
+frontend/components/public/OrderBar.jsx	structural/reduced-motion-scroll	1
 frontend/components/public/OrderSheet.jsx	design-system/no-html-heading	1
 frontend/components/public/OrderSheet.jsx	react-hooks/set-state-in-effect	1
 frontend/components/public/OrderSheet.jsx	sonarjs/cognitive-complexity	94
