@@ -5736,7 +5736,6 @@
       "section_cities": "ערים",
       "recent_heading": "חיפושים אחרונים",
       "remove_recent_aria": "הסירו את {q} מהחיפושים האחרונים",
-      "cancel": "ביטול",
       "search_typed": "לחפש «<bdi>{query}</bdi>»",
       "corrected_showing": "מציגים תוצאות עבור <strong>{word}</strong>",
       "corrected_typed": "הקלדתם <bdi>{original}</bdi>. אולי המקלדת הייתה באנגלית.",
