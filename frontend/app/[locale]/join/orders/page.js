@@ -302,7 +302,7 @@ export default async function OrdersGuidePage({ params }) {
           <div className="flex flex-col gap-2">
             {FAQ.map((key) => (
               <details key={key} className={`${CARD} group`} data-testid="orders-guide-faq-item">
-                <summary className="-my-2.5 md:my-0 py-2.5 md:py-0 cursor-pointer font-semibold text-text focus-ring rounded-sm">{t(`faq_${key}_q`)}</summary>
+                <summary className="-my-2.5 py-2.5 cursor-pointer font-semibold text-text focus-ring rounded-sm">{t(`faq_${key}_q`)}</summary>
                 <p className="mt-2 leading-relaxed text-text/85">
                   {key === "mcp" ? t.rich("faq_mcp_a", { link: linkTo(MCP_PATH, "orders-guide-mcp") }) : t(`faq_${key}_a`, v)}
                 </p>
