@@ -14,6 +14,7 @@
  */
 
 import { useCallback, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 
 import AccountSheet from "@/components/AccountSheet";
@@ -41,7 +42,9 @@ export default function HeaderAccountButton({ user, logout }) {
       >
         <Avatar src={user.avatar_url} name={user.name} size={32} decorative />
       </Pressable>
-      <AccountSheet open={open} onClose={close} user={user} logout={logout} />
+      {/* In the body: the sticky header is a layer of its own below the cookie
+          banner, which would cover the sheet's last rows, sign-out among them. */}
+      {open && createPortal(<AccountSheet open onClose={close} user={user} logout={logout} />, document.body)}
     </>
   );
 }

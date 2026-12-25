@@ -628,6 +628,8 @@ export default function Header() {
                 cart is always here and the account follows it. */}
             <HeaderCartLink className={hasBottomNav(pathname) || inWorkArea ? "max-md:hidden" : ""} />
             {inWorkArea && user && <HeaderAccountButton user={user} logout={logout} />}
+            {/* Its place while /auth/me answers, so the search beside it does not shrink. */}
+            {inWorkArea && !user && authLoading && <span aria-hidden="true" data-testid="header-account-slot" className="size-[44px] shrink-0 md:hidden" />}
             {user ? (
               <UserMenu
                 user={user}
