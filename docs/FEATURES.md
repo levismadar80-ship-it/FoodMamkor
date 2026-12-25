@@ -176,6 +176,7 @@ left in v1" vs "what's planned for v2".
 | `/terms` | Terms of use |
 | `/mcp` | How to connect an AI assistant (Claude, ChatGPT, any MCP client) to the public MCP server, plus sections for the customer and business-owner servers (linked from the footer); the documentation URL the connector directories link to (MEH-2109) |
 | `/help` | Help: questions of customers and of businesses in one place, with a search that also covers the owner guides |
+| `/terms/business` | Terms for businesses (part of /terms): licensing, indemnity, customer details, pricing |
 
 ### Admin (`/admin`, admin role only)
 
@@ -369,6 +370,7 @@ column and use staging's `SECTIONS`-array layout with `font-headline` + `site-te
 |---|---|---|---|
 | ✅ | v1 | `/privacy` — Privacy Policy aligned with חוק הגנת הפרטיות amendment 13 (2025); data categories, third parties (Cloudinary/Google/Anthropic/Twilio/Vercel/Railway), user rights, cookies, 18+, contact | `frontend/app/[locale]/privacy/page.js` |
 | ✅ | v1 | `/terms` — Terms of Service: directory-only platform; seller licensing responsibility under חוק רישוי עסקים התשכ״ח–1968; 18+ requirement; violation reporting; Israeli governing law + Tel Aviv jurisdiction | `frontend/app/[locale]/terms/page.js` |
+| ✅ | v1 | `/terms/business` — Terms for businesses, part of `/terms` (MEH-4815): licensing responsibility, indemnity, customer-details duty, prices and payment; linked from the business sign-up and owner-invite consent, the dashboard footer and order settings | `frontend/app/[locale]/terms/business/page.js` |
 | ✅ | v1 | `/contact` — WhatsApp row above the email row, same copy as the dashboard support sheet (MEH-3720); public contact form with SMTP delivery to `CONTACT_EMAIL` (falls back to `ADMIN_EMAIL`), fail-open to `contact_messages` DB row, 3-business-day SLA copy | `frontend/app/[locale]/contact/page.js`, `backend/app/routers/marketing.py::submit_contact` |
 | ✅ | v1 | `/accessibility` — Israeli Standard ת״י 5568 AA / WCAG 2.1 AA statement with an accessibility coordinator email | `frontend/app/[locale]/accessibility/page.js` |
 | ✅ | v1 | `DirectoryDisclaimer` — shared "פלטפורמת דירקטורי בלבד. האחריות על המוצרים ורישוי המוכר חלה על המוכר בלבד." note, rendered on every producer detail page and inline on every `HomeProductCard` | `frontend/components/DirectoryDisclaimer.jsx` |

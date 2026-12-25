@@ -134,9 +134,16 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #      carries the commission on paid bookings, product orders included. The
 #      code already counted them; the terms said only «free». No re-consent:
 #      like v3–v6, stamped on the next acceptance only.
-TERMS_VERSION: str = "2026-12-v7"
+#   v8 ("2026-12-v8") — MEH-4815 (Sapir 25/12): the terms became two pages.
+#      /terms keeps what applies to everyone; /terms/business («תנאים לבתי
+#      עסק», part of /terms) holds what was §2 licensing, the §5 indemnity,
+#      the §4 sentences on a business's duty over customer details and §11
+#      pricing, word for word except cross-references and numbering. The
+#      business sign-up and owner-invite consent now link both pages. No
+#      re-consent: no obligation changed; stamped on the next acceptance only.
+TERMS_VERSION: str = "2026-12-v8"
 
-# Terms §11 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
+# Business terms §4 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
 # the reminder about an unpaid charge until opening new paid bookings closes;
 # also the days to answer a good-faith dispute, and to settle after the answer.
 # Here and not in pricing.PRICE_LISTS: price list 1 is frozen, and this is a

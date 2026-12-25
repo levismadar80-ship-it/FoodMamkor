@@ -53,7 +53,7 @@ class PriceList:
 
 # CHANGING A PRICE (docs/PRICING.md «איך משנים מחיר»). DO NOT edit a version a
 # business may already have agreed to: add the next version with its own
-# `effective_from`, at least price_change_notice_days ahead (terms §11
+# `effective_from`, at least price_change_notice_days ahead (business terms §4
 # «change»). Nothing else moves: price_list_on() starts using it on that day (the
 # site too, lib/pricing.js), and a booking counted before keeps its old rate.
 PRICE_LISTS: Final[dict[int, PriceList]] = {
@@ -74,7 +74,7 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
         trial_days=90,
     ),
     # Sapir 23/12/2026: a subscriber pays 3%, not 2%, every business alike.
-    # §11 «change» asks for price_change_notice_days of written notice. Nobody
+    # business terms §4 «change» asks for price_change_notice_days of written notice. Nobody
     # is charged yet, and the notice before billing starts (notice_days, §11
     # «launch») names the prices of the list charged, so 3% is told in writing
     # before anyone pays it. A change after billing starts has no such notice.
@@ -106,7 +106,7 @@ PRICE_LISTS: Final[dict[int, PriceList]] = {
 BILLING_PHASE: str = "launch"
 BILLING_PHASES: Final = ("launch", "billing")
 
-# MEH-3180 stage 3: may the written notice of terms §11 go out? It has to be
+# MEH-3180 stage 3: may the written notice of business terms §4 go out? It has to be
 # sent notice_days BEFORE the phase moves, so it has its own switch, and like
 # BILLING_PHASE it is a constant: opening it is Sapir's decision and a reviewed
 # change. False = the admin's button answers 409 and no email leaves.
@@ -117,7 +117,7 @@ BILLING_NOTICES_OPEN: bool = False
 CANCELLATIONS_SHOWN: bool = False
 
 # The first day after the launch period (Israel date). None = it still runs, so
-# every business is a launch joiner (§11 «early»). Set once, with the date the
+# every business is a launch joiner (business terms §4 «early»). Set once, with the date the
 # price page publishes price_change_notice_days ahead.
 LAUNCH_OVER_FROM: date | None = None
 
@@ -141,38 +141,38 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
     # voids sign-ups that did take place. The ledger row does not hold the
     # item's date at sign-up, so the fix needs a column (billing stage).
     "void-after-redate",
-    # MEH-3413: promises in terms §11 (frontend/messages/he.json
-    # «terms.sections.pricing») that no code keeps yet. Each one is a promise
+    # MEH-3413: promises in business terms §4 (frontend/messages/he.json
+    # «terms_business.sections.pricing») that no code keeps yet. Each one is a promise
     # the switch would break the day it moves; remove a line only in the
     # change that builds it. Classified in tests/test_meh3413_terms11_enforcement.py.
-    # §11 «dispute»: a monthly summary before the charge, and dispute_days to
+    # business terms §4 «dispute»: a monthly summary before the charge, and dispute_days to
     # report a booking that did not happen. No email, no «disputed» status.
     "terms11-monthly-summary-and-dispute",
-    # §11 «early»: a launch-period joiner pays the subscriber's rates for
+    # business terms §4 «early»: a launch-period joiner pays the subscriber's rates for
     # launch_joiner_months. services/billing_statement.py computes it; nothing
     # stores who gets it or charges by it yet. Also promised: notice_days of
     # notice before those months end. The last month is known only once it was
     # charged, so the reduced rate has to go on until that notice has run out.
     "terms11-launch-joiner-reduced-rate",
-    # §11 «trial»: trial_days without commission for a later joiner. Computed
+    # business terms §4 «trial»: trial_days without commission for a later joiner. Computed
     # in services/billing_statement.py; nothing charges by it yet.
     "terms11-trial-days",
-    # §11 «cancel»: cancel any time; a yearly plan refunds the remaining full
+    # business terms §4 «cancel»: cancel any time; a yearly plan refunds the remaining full
     # months. services/billing_statement.py computes both; no subscription
     # flow exists.
     "terms11-cancel-and-refund",
-    # §11 «unpaid»: a reminder before the paid tools close. No reminder exists.
+    # business terms §4 «unpaid»: a reminder before the paid tools close. No reminder exists.
     "terms11-unpaid-reminder",
-    # §11 «change»: a new price list takes effect price_change_notice_days
+    # business terms §4 «change»: a new price list takes effect price_change_notice_days
     # after written notice to the businesses. Editing version 1 is blocked by
     # tests/test_meh3413_terms11_enforcement.py; sending the notice is not built,
-    # and neither is showing the coming list on the price page, which §11 also
+    # and neither is showing the coming list on the price page, which business terms §4 also
     # promises: the page shows only the list in force.
     "terms11-price-change-notice",
-    # §11 «change»: a yearly subscriber keeps the price it bought until renewal.
+    # business terms §4 «change»: a yearly subscriber keeps the price it bought until renewal.
     # No subscription records its purchase price.
     "terms11-yearly-price-kept",
-    # §11 «early»: the end of the launch period is published on the price page
+    # business terms §4 «early»: the end of the launch period is published on the price page
     # price_change_notice_days ahead. Nothing publishes or checks that date.
     "terms11-launch-end-published",
     # Who is a launch joiner is read from producers.created_at, and merging an

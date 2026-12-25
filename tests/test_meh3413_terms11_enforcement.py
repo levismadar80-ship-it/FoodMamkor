@@ -1,6 +1,6 @@
-"""MEH-3413 — terms §11 (pricing and payment for businesses) is kept by code.
+"""MEH-3413 — business terms §4 (pricing and payment for businesses) is kept by code.
 
-Every paragraph of «terms.sections.pricing» in he.json is classified here:
+Every paragraph of «terms_business.sections.pricing» in he.json is classified here:
 either a test that keeps it, or a SWITCH_ON_BLOCKERS line that keeps billing
 off until it is built. A new paragraph, or a blocker removed without building
 it, turns this file red.
@@ -107,7 +107,7 @@ def _keepers(kind):
 
 
 # Price list 1 as published on 14/11/2026. DO NOT edit to make this pass —
-# add version 2 to PRICE_LISTS instead (terms §11 «change»).
+# add version 2 to PRICE_LISTS instead (business terms §4 «change»).
 PRICE_LIST_1 = {
     "version": 1,
     "effective_from": "2026-11-14",
@@ -127,7 +127,7 @@ PRICE_LIST_1 = {
 
 
 def _terms11_keys():
-    pricing_section = json.loads(HE.read_text(encoding="utf-8"))["terms"]["sections"][
+    pricing_section = json.loads(HE.read_text(encoding="utf-8"))["terms_business"]["sections"][
         "pricing"
     ]
     return set(pricing_section) - {"title"}
@@ -184,7 +184,7 @@ def test_price_list_versions_are_contiguous_and_dated_in_order():
         assert 0 <= pl.subscriber_bag_fee_agorot < pl.rescue_bag_fee_agorot
 
 
-# ---------- the page stays free (terms §11 «free», «launch», «nochoice») ----------
+# ---------- the page stays free (business terms §4 «free», «launch», «nochoice») ----------
 
 
 @pytest.mark.parametrize("state", ["page_only", "unpaid"])

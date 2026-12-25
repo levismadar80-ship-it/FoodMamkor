@@ -194,7 +194,7 @@ function formatTierDate(isoDate) {
  * The retired copy ("...עובר אישור ידני ופועל ברישיון") was false for two of the
  * three doc types: an `exemption` business operates lawfully with NO licence
  * (honey, raw produce), and `cosmetics` fell through to the same claim. That put
- * the popover in direct conflict with /terms §5, which already disclaims any
+ * the popover in direct conflict with /terms §4, which already disclaims any
  * guarantee about licences.
  *
  * Exported because ImageGallery's masthead seal renders this same popover on the
@@ -314,7 +314,7 @@ function VerifiedTierBadge({ producer, surface, t, avoidRef = null }) {
   // one-size-fits-all. MEH-1843 reverses both halves of that: the body is now
   // per-doc-type and carries the check date again. Not a regression of that
   // decision — a supersession of it, on newer grounds (copy-honesty guard +
-  // the /terms §5 conflict, since the flat "פועל ברישיון" claim was untrue for
+  // the /terms §4 conflict, since the flat "פועל ברישיון" claim was untrue for
   // exemption and cosmetics businesses). The industry pattern it now follows —
   // declared scope + a date + no promise — is Thumbtack/Airbnb/Yelp's.
   // Unchanged from MEH-1334: the verified SEAL only renders for

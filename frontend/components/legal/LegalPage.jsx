@@ -1,7 +1,8 @@
 // @ts-check
 /**
  * Module:   LegalPage
- * Purpose:  The shell of the three legal pages (privacy, terms, accessibility):
+ * Purpose:  The shell of the legal pages (privacy, terms, terms/business,
+ *           accessibility):
  *           the page heading, its date line(s), and one card per section with
  *           an h2.
  * Does NOT: hold any copy (each page passes its own translated strings),
@@ -21,11 +22,12 @@ import PageTitle from "@/components/ui/PageTitle";
  *   testId: string,
  *   heading: string,
  *   dateLines: string[],
+ *   intro?: import("react").ReactNode,
  *   sections: { id: string, title: string, body: import("react").ReactNode }[],
  *   contentsLabel?: string,
  * }} props
  */
-export default function LegalPage({ testId, heading, dateLines, sections, contentsLabel }) {
+export default function LegalPage({ testId, heading, dateLines, intro, sections, contentsLabel }) {
   return (
     <section className="min-h-svh" data-testid={testId}>
       <div className="read-lines max-w-read-page mx-auto px-4 py-16">
@@ -40,6 +42,9 @@ export default function LegalPage({ testId, heading, dateLines, sections, conten
             {line}
           </p>
         ))}
+
+        {/* MEH-4815: /terms/business opens with one paragraph on how it relates to /terms. */}
+        {intro ? <p className="text-text/85 leading-relaxed mb-8">{intro}</p> : null}
 
         {/* Long documents: jump to a section instead of scrolling past them all. */}
         {contentsLabel && sections.length > 4 && (

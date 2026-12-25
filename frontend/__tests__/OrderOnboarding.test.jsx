@@ -177,7 +177,7 @@ describe("OrderSettingsCard commission line", () => {
     render(wrap(<OrderSettingsCard settings={settings()} onSaved={() => {}} />));
     const line = screen.getByTestId("orders-commission");
     expect(line.textContent).toBe("על הזמנות דרך האתר חלה עמלה לפי המסלול שלכם. הפרטים בתקנון.");
-    expect(line.querySelector("a").getAttribute("href")).toBe("/terms#pricing");
+    expect(line.querySelector("a").getAttribute("href")).toBe("/terms/business#pricing");
   });
 });
 

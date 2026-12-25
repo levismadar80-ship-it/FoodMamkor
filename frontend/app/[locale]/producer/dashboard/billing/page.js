@@ -6,7 +6,7 @@
  * Purpose:  «המסלול שלכם»: where the business stands in billing. While a
  *           written notice runs it chooses how to go on; before one it reads
  *           that everything is free; after one it reads the track that runs
- *           (MEH-3180 stage 3, terms §11).
+ *           (MEH-3180 stage 3, business terms §4).
  * Touches:  GET /producers/me/billing/account.
  * Does NOT: hold the options or save one (components/producer/
  *           BillingTrackChoice.jsx), charge, or show monthly statements

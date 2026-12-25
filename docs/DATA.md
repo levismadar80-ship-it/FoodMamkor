@@ -87,6 +87,8 @@
 
 > **MEH-4437 (2026-12-08) — `TERMS_VERSION` → `2026-12-v5`.** Terms gain §12 (orders, group buys and sign-ups), §13 (reviews: shown with the first name and the last-name initial, `reviews.py::public_reviewer_name`) and §14 (orders placed through an AI assistant); contact moves to §15. Rows stamped earlier keep naming the wording they accepted.
 
+> **MEH-4815 (2026-12-25) — `TERMS_VERSION` → `2026-12-v8`.** The business-only clauses (licensing, indemnity, customer details, pricing) moved from /terms to /terms/business (`terms_business` in the messages), which /terms §13 makes part of the terms of use. Same obligations, so no re-consent screen, as with v3–v7. Old «terms §11» references now read «business terms §4»; /terms is renumbered 1–14.
+
 > **MEH-3180 (2026-12-23) — `TERMS_VERSION` → `2026-12-v7`.** Terms §11 «nochoice» says that a business on the page-only track still pays the commission on paid bookings made through the site, product orders included, above the monthly threshold. The billing code already did this. No re-consent screen, as with v3–v6.
 >
 > **MEH-4467 (2026-12-15, Sapir 15/12) — `TERMS_VERSION` → `2026-12-v6`.** Terms §11 «nochoice» and «unpaid» now name what a closed business cannot open (a new paid registration or group buy) instead of «the paid tools close»: product orders are not closed in a closed billing state (`capabilities.PAID_TOOL_ROUTES["product_orders"]` is empty). §12.2 says an order binds once it is approved, by the business or automatically (`product_order_create._may_auto_confirm`). No re-consent screen exists: as with v3–v5, the new string is stamped only at the next acceptance, and rows stamped earlier keep naming the wording they accepted. The same v6 (stacked PR, never released apart) also rewrites §1 (the site passes requests and approves automatically in the business's name; «אינה מתווכת» and «מציגה מידע בלבד» dropped), opens §11 «nochoice» with what a track and the notice period are; written notice is an email to the account's address, deemed received on sending), gives «unpaid» a deadline (`constants.UNPAID_SETTLE_DAYS`, 14, exported as `unpaid_settle_days`) and a good-faith dispute, and §12.2 says an automatic approval happens on sending.
@@ -775,7 +777,7 @@ over it when the value of its paid bookings reaches `threshold_agorot`.
   read, nothing stored). Read by `/admin/billing` (MEH-3182).
 
 **Notice and track (MEH-3180 stage 3, `services/billing_notice.py`,
-`services/billing_track.py`).** Terms §11: nobody is charged before a written
+`services/billing_track.py`).** Business terms §4: nobody is charged before a written
 notice, `notice_days` ahead.
 - 🔒 `POST /admin/producers/{producer_id}/billing/notice` (60/hour) → `{ sent_on,
   ends_on }`. Emails the notice to the owner's verified address, once per
@@ -807,13 +809,13 @@ sent. Repeats each month the rule holds. Writes nothing; the same numbers are
 on `/admin/billing`.
 
 **Monthly statement (MEH-3180, `services/billing_statement.py`).** What one
-business would owe for one month by terms §11: commission, subscription fee,
+business would owe for one month by business terms §4: commission, subscription fee,
 the launch joiner's twelve months, the trial days, cancelling and refunds. A
 pure calculation with no reader yet; it stores and charges nothing. The price
 list is chosen by date (`pricing.price_list_on`), and a counted booking keeps
 the list on its row. How to change a price: `docs/PRICING.md` «איך משנים מחיר».
 
-**Terms §11 → code (MEH-3413).** Every paragraph of «terms.sections.pricing»
+**Business terms §4 → code (MEH-3413).** Every paragraph of «terms_business.sections.pricing»
 is classified in `tests/test_meh3413_terms11_enforcement.py`: kept by a named
 test, or listed in `pricing.SWITCH_ON_BLOCKERS`, which keeps billing off until
 it is built. Price list 1 is frozen by the same file. One more line,
@@ -847,7 +849,7 @@ same id, kept), so they outlive the business like the ledger. No card, bank
 account, email address or provider id.
 
 ```sql
-billing_notices (       -- a written notice terms §11 requires; UNIQUE (producer_id, kind, about)
+billing_notices (       -- a written notice business terms §4 requires; UNIQUE (producer_id, kind, about)
   kind: start|joiner_end|price_change|unpaid,
   about varchar(20),    -- '' | the price-list version | the month
   sent_at NULL, ends_on date NULL,   -- both or neither

@@ -92,7 +92,7 @@ export const BADGE_CONFIG = {
     // document against the Ministry of Health register (ADR-022).
     scope: "business",
     evidence: "admin-verified",
-    // MEH-762: ADR-022 tier-1 copy lock (terms §5.2-aligned). Replaces the
+    // MEH-762: ADR-022 tier-1 copy lock (terms §4.2-aligned). Replaces the
     // pre-ADR-022 over-claim ("עבר אימות זהות ורישוי"). (MEH-2740: the
     // copy now lives in messages, en included.)
     color: "primary",

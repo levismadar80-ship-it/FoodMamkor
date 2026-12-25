@@ -150,24 +150,24 @@ describe("PricingCopyGuard (MEH-3166)", () => {
   // MEH-3197: the he/en comparison above passes when BOTH locales use the same
   // wrong number, so each promise names the number it must carry.
   it.each([
-    ["terms.sections.pricing.launch", ["noticeDays"]],
-    ["terms.sections.pricing.dispute", ["disputeDays"]],
+    ["terms_business.sections.pricing.launch", ["noticeDays"]],
+    ["terms_business.sections.pricing.dispute", ["disputeDays"]],
     // MEH-4467: the notice period is defined with its length; the unpaid
     // deadline names its own number, not the dispute window's.
-    ["terms.sections.pricing.nochoice", ["noticeDays"]],
+    ["terms_business.sections.pricing.nochoice", ["noticeDays"]],
     // Four uses: the reminder window, the dispute deadline, our answer and
     // the settling after the answer.
-    ["terms.sections.pricing.unpaid", Array(4).fill("unpaidDays")],
-    ["terms.sections.pricing.early", ["earlyMonths", "noticeDays", "priceChangeDays", "subPercent"]],
-    ["terms.sections.pricing.change", ["priceChangeDays"]],
+    ["terms_business.sections.pricing.unpaid", Array(4).fill("unpaidDays")],
+    ["terms_business.sections.pricing.early", ["earlyMonths", "noticeDays", "priceChangeDays", "subPercent"]],
+    ["terms_business.sections.pricing.change", ["priceChangeDays"]],
     // MEH-3420: the launch joiner gets the subscription as a gift, so the
     // sentence names the fee it waives and the notice before it ends.
     ["pricing.page.early_body", ["earlyMonths", "monthly", "noticeDays", "subBagFee", "subPercent"]],
     ["pricing.page.dispute_body", ["disputeDays"]],
     ["pricing.page.change_body", ["priceChangeDays"]],
     ["pricing.page.trial_body", ["trialDays"]],
-    ["terms.sections.pricing.trial", ["trialDays"]],
-    ["terms.sections.pricing.threshold", ["threshold"]],
+    ["terms_business.sections.pricing.trial", ["trialDays"]],
+    ["terms_business.sections.pricing.threshold", ["threshold"]],
     ["pricing.page.fee_note", ["monthAbove", "monthAboveFee", "monthBelow", "threshold"]],
     ["pricing.page.stay_note", ["threshold"]],
     ["pricing.page.fee_example", ["exampleFee", "exampleKeep", "examplePrice"]],

@@ -4,7 +4,7 @@
 /**
  * Module:   BillingNoticeAction
  * Purpose:  One business's line on /admin/billing about the written notice of
- *           terms §11: a button that sends it, after a confirmation, or what
+ *           business terms §4: a button that sends it, after a confirmation, or what
  *           already happened (MEH-3180 stage 3).
  * Touches:  POST /admin/producers/{id}/billing/notice (an email to the owner;
  *           it cannot be taken back, so it asks first).

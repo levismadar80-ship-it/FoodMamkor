@@ -28,6 +28,7 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
+import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 
 import BusinessIdField from "@/components/dashboard/orders/BusinessIdField";
 
@@ -191,7 +192,7 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
       <p className="text-sm text-fg-muted" data-testid="orders-commission">
         {t.rich("commission", {
           link: (chunks) => (
-            <Link href="/terms#pricing" className="text-primary underline underline-offset-4">
+            <Link href={`${BUSINESS_TERMS_PATH}#pricing`} className="text-primary underline underline-offset-4">
               {chunks}
             </Link>
           ),
