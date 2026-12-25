@@ -26,6 +26,7 @@ import StatusPage from "@/components/StatusPage";
 /** @param {{ onRetry: () => void, testid: string }} props */
 export default function LoadFailedPage({ onRetry, testid }) {
   const t = useTranslations("errors.boundary");
+  const tHome = useTranslations("errors.not_found");
   return (
     <StatusPage
       testid={testid}
@@ -34,7 +35,7 @@ export default function LoadFailedPage({ onRetry, testid }) {
       body={t("message")}
       bodyRole="alert"
       primary={{ label: t("retry"), onClick: onRetry, testid: `${testid}-retry` }}
-      secondary={{ label: t("home"), href: "/" }}
+      secondary={{ label: tHome("home"), href: "/" }}
     />
   );
 }

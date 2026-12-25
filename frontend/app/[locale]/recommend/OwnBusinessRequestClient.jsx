@@ -56,7 +56,7 @@ const EMPTY = {
 export default function OwnBusinessRequestClient() {
   const t = useTranslations("recommend");
   const tContact = useTranslations("contact");
-  const tHome = useTranslations("errors.producer_not_found");
+  const tHome = useTranslations("errors.not_found");
   const [form, setForm] = useState(EMPTY);
   const [status, setStatus] = useState("idle");
   const [refusal, setRefusal] = useState(/** @type {string | null} */ (null)); // MEH-4467
