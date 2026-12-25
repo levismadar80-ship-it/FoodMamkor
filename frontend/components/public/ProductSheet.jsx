@@ -94,6 +94,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 
 import useBackCloses from "@/lib/use-back-closes";
 import { isZoomTouch } from "@/lib/use-photo-swipe";
+import useDragToClose from "@/lib/use-drag-to-close";
 
 // MEH-1916: the sheet's CTA follows the channel the producer actually chose
 // (primary_contact_method) instead of hardcoding WhatsApp. MEH-4147: icon +
@@ -169,6 +170,7 @@ export default function ProductSheet({
   const closeRef = useRef(null);
   useBackCloses(true, onClose); // the phone's Back closes the product, not the page (Sapir 22/12)
   const scrollRef = useRef(null);
+  const dragHandle = useDragToClose({ panelRef: dialogRef, onClose });
   // MEH-1976: the src whose load failed (Cloudinary 401, MEH-1925). Must sit
   // above the `if (!product) return null` below — hooks cannot be conditional.
   const [failedSrc, setFailedSrc] = useState(null);
@@ -456,6 +458,16 @@ export default function ProductSheet({
         >
           <X size={20} weight="bold" aria-hidden="true" />
         </IconButton>
+        {/* MEH-4467: pull the handle down to close, as on the other phone
+            sheets. It sits between the two corner buttons, over the photo. */}
+        <div
+          className="absolute top-0 inset-x-20 z-10 flex justify-center pt-2 pb-5 cursor-grab touch-none md:hidden"
+          data-testid="product-sheet-handle"
+          {...dragHandle}
+          aria-hidden="true"
+        >
+          <div className="w-11 h-[5px] rounded-full bg-surface shadow-md" />
+        </div>
         {/* MEH-3622: share THIS product — the page's own URL + `?product=<id>`,
             which the page already opens on arrival (PR #3972). Wolt and Etsy
             give every item its own link; a post about one cake should open

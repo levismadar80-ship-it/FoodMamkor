@@ -92,7 +92,7 @@ export default function NewEventPage() {
   return (
     <DashboardPage
       template="form"
-      back={{ href: "/producer/dashboard/events", label: t("crumb_dashboard") }}
+      back={{ href: "/producer/dashboard/events", label: tDup("back") }}
       title={t("heading")}
       description={t.rich("intro", {
         link: (chunks) => (
