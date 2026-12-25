@@ -1002,6 +1002,82 @@
       }
     }
   },
+  "ask_first": {
+    "no_restore": "It cannot be restored after it is deleted.",
+    "no_show": {
+      "title": "Mark as “did not come”?",
+      "body_group": "The customer will get an email. After two within 30 days they are blocked from new group buys. This cannot be undone.",
+      "body_bag": "The customer will get an email. After two within 30 days they are blocked from reserving bags. This cannot be undone.",
+      "confirm": "Mark as “did not come”"
+    },
+    "location": {
+      "title": "Delete “{name}”?",
+      "body": "Its address, hours and the bags you published there will be deleted and cannot be restored.",
+      "confirm": "Delete location"
+    },
+    "staff": {
+      "title": "Remove {email} from the team?",
+      "body": "This account will no longer have access to orders. To add it again, send a new link.",
+      "body_invite": "The link we sent will stop working. To add them again, send a new link.",
+      "confirm": "Remove from team"
+    },
+    "payment": {
+      "title": "Delete this payment record?",
+      "body": "{payment}. The balance due on the order will update."
+    },
+    "destination": {
+      "title": "Remove {who}?",
+      "body": "New orders will no longer be sent to this recipient."
+    },
+    "link": {
+      "stop_title": "Stop this link?",
+      "remake_title": "Create a new link?",
+      "list_body": "The link you sent will stop working, and whoever has it will not be able to open the list.",
+      "list_remake_body": "The current link will stop working, and you will need to send the new one.",
+      "calendar_stop_body": "The calendar will stop updating. The orders themselves are not deleted.",
+      "calendar_remake_body": "The current link will stop working. Connect the calendar again with the new link so it keeps updating."
+    },
+    "draft": {
+      "title": "Delete the draft “{name}”?",
+      "body": "The draft cannot be restored after it is deleted.",
+      "confirm": "Delete draft"
+    },
+    "recipe": {
+      "title": "Delete the recipe “{title}”?",
+      "confirm": "Delete recipe"
+    },
+    "event": {
+      "title": "Delete the event “{title}”?",
+      "body": "It cannot be restored. If people signed up for an event that has not happened yet, we will email them that it was cancelled.",
+      "confirm": "Delete event",
+      "cancel_title": "Cancel the event “{title}”?",
+      "cancel_body": "Every sign-up will be cancelled and the people who signed up will get an email. Reactivating does not bring the sign-ups back.",
+      "cancel_confirm": "Cancel event"
+    },
+    "experience": {
+      "title": "Delete the experience “{title}”?",
+      "body": "It cannot be restored. If people signed up for one that has not happened yet, we will email them that it was cancelled.",
+      "confirm": "Delete experience",
+      "cancel_title": "Cancel the experience “{title}”?",
+      "cancel_confirm": "Cancel experience"
+    },
+    "group_buy": {
+      "title": "Cancel the group buy “{title}”?",
+      "body": "Everyone who joined will get an email. It cannot be opened again."
+    },
+    "invite": {
+      "title": "Cancel the owner invite?",
+      "body": "The link that was sent will stop working."
+    },
+    "testimonial": {
+      "title": "Delete this testimonial?",
+      "confirm": "Delete testimonial"
+    },
+    "lead": {
+      "title": "Delete the lead “{name}”?",
+      "confirm": "Delete lead"
+    }
+  },
   "common": {
     "undo": "Undo",
     "date_field": {
@@ -1979,7 +2055,6 @@
       "not_published": "Not yet published",
       "edit": "Edit",
       "delete": "Delete",
-      "delete_confirm": "Delete this recipe?",
       "toast_deleted": "Recipe deleted",
       "toast_delete_error": "Delete failed"
     },
@@ -3533,7 +3608,6 @@
         "copied": "Text copied",
         "copy_failed": "Could not copy. Copy manually"
       },
-      "confirm_delete": "Permanently delete this lead?",
       "modal_add": {
         "title": "New lead",
         "name_placeholder": "Business name *",
@@ -8715,7 +8789,6 @@
         "action_activate": "Reactivate",
         "action_delete": "Delete",
         "action_error": "Action failed. Please try again.",
-        "delete_confirm": "Delete the event \"{title}\"? This cannot be undone.",
         "badge_past": "Ended",
         "action_duplicate": "Duplicate",
         "copied_from": "Details copied from \"{title}\". Just pick a date."
@@ -8738,7 +8811,6 @@
         "action_delete": "Delete",
         "action_error": "Action failed. Please try again.",
         "badge_inactive": "Canceled",
-        "delete_confirm": "Delete the experience \"{title}\"? This cannot be undone.",
         "status_pending": "Under review",
         "status_approved": "Approved",
         "status_rejected": "Rejected",

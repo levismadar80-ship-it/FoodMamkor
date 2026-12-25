@@ -24,6 +24,7 @@ import he from "../messages/he.json";
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
 import api from "@/lib/api";
 import OrderDestinationsCard from "@/components/dashboard/orders/OrderDestinationsCard";
+import { confirmAsked } from "./helpers/ask-first";
 
 const D = he.dashboard.producer.orders.destinations;
 const URL = "/producers/me/order-destinations";
@@ -227,6 +228,7 @@ describe("OrderDestinationsCard", () => {
     fireEvent.submit(form);
     await screen.findByTestId("destinations-next-whatsapp");
     fireEvent.click(screen.getByTestId("destinations-remove"));
+    confirmAsked(api.delete);
     expect(await screen.findByTestId("destinations-empty")).toBeTruthy();
     expect(screen.queryByTestId("destinations-next-whatsapp")).toBeNull();
   });
@@ -293,6 +295,7 @@ describe("OrderDestinationsCard", () => {
     api.delete.mockResolvedValue({});
     renderIt();
     fireEvent.click(await screen.findByTestId("destinations-remove"));
+    confirmAsked(api.delete);
     expect(await screen.findByTestId("destinations-empty")).toBeTruthy();
     expect(api.get).toHaveBeenCalledTimes(2);
   });

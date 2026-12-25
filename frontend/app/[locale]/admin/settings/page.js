@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { withSeen } from "@/lib/use-seen";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import InfoTooltip from "@/components/InfoTooltip";
@@ -36,6 +37,7 @@ const preloadInto = (url, set) =>
 export default function AdminSettingsPage() {
   const t = useTranslations("admin");
   const tError = useTranslations("error");
+  const { ask, question } = useAskFirst();
   const [settings, setSettings] = useState(null);
   // MEH-250 — pristine copy of what the server returned; compared to
   // `settings` to compute the diff for the confirm dialog + disable the
@@ -125,14 +127,15 @@ export default function AdminSettingsPage() {
     : [];
   const isDirty = changedKeys.length > 0;
 
-  const save = async () => {
+  const askToSave = () => {
     if (!isDirty) return;
     const summary = changedKeys
       .map((key) => `• ${key}: ${originalSettings[key] || "∅"} → ${settings[key] || "∅"}`)
       .join("\n");
-    if (!globalThis.confirm(`${t("settings.save.confirm_prefix")}\n\n${summary}`)) {
-      return;
-    }
+    ask({ title: t("settings.save.confirm_prefix"), body: summary, confirm: t("settings.save.submit"), danger: false, run: save });
+  };
+
+  const save = async () => {
     setSaving(true);
     try {
       // MEH-3625: only what changed here, so another admin's switch stays.
@@ -194,6 +197,7 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="space-y-6 max-w-2xl">
+      {question}
       <PageTitle kind="tool">{t("settings.title")}</PageTitle>
 
       {/* MEH-1399: the pre-approval review checklist, now DB-editable. Its own
@@ -381,7 +385,7 @@ export default function AdminSettingsPage() {
 
       <div className="flex items-center gap-3">
         <Button
-          onClick={save}
+          onClick={askToSave}
           disabled={saving || !isDirty}
           variant="primary" size="sm"
           title={isDirty ? undefined : t("settings.save.nothing_to_save_title")}
