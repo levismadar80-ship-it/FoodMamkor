@@ -759,7 +759,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/account-deleted` | GAP | GAP | GAP |
 | `/business-gone` | GAP | `frontend/__tests__/ProducerGonePage.test.jsx:202` | covered |
 | `/c/[token]` | GAP | GAP | GAP |
-| `/cart` | `frontend/e2e/visual/parity.spec.ts:1012` | GAP | covered |
+| `/cart` | `frontend/e2e/visual/parity.spec.ts:1023` | `frontend/__tests__/CartEmptyServerList.test.jsx:18` | covered |
 | `/categories` | GAP | `frontend/__tests__/CategoriesPageTiles.test.jsx:26` | covered |
 | `/claim/[token]` | GAP | GAP | GAP |
 | `/claim` | GAP | `frontend/__tests__/title-pattern.test.js:181` | covered |
