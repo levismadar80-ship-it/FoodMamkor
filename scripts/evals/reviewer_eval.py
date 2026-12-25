@@ -15,7 +15,7 @@ Run:      prepare, then one fresh subagent per folder (model: sonnet) with only
           findings with `answers`. Steps and last results: docs/evals/reviewer.md.
 Does NOT: call a model, or score by itself: a person or session decides if a
           finding names the same mechanism. Needs gh (REST) for code cases, and
-          the project files folder (REVIEWER_EVAL_SHOTS) for visual ones.
+          the project files folder for visual ones.
 """
 import importlib.util
 import json
@@ -29,7 +29,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 REPO = "levismadar80-ship-it/foodmamkor"
-SHOTS = os.environ.get("REVIEWER_EVAL_SHOTS", "/mnt/project-files/reviewer-eval/shots")
+SHOTS = "/mnt/project-files/reviewer-eval/shots"
 BINARY = re.compile(r"\.(png|jpe?g|webp|gif|ico|woff2?|ttf|mp4|pdf|zip)$", re.I)
 COMMANDS = ".claude/commands"
 # Lines about the first review, not lines about a business's customer reviews or a preview.
