@@ -73,7 +73,7 @@ function BusinessSignals({ row }) {
 
 export default function BillingSignals() {
   const t = useTranslations("admin.billing.signals");
-  const tCommon = useTranslations("common");
+  const tCommon = useTranslations("a11y");
   const [round, setRound] = useState(0);
   const { data, error } = useKeyedRead(String(round), () =>
     api.get("/admin/billing/signals").then((r) => SignalsOut.parse(r.data)),
