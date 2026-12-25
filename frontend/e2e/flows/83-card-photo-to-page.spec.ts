@@ -1,4 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
+import { hydrated } from "./_hydrated";
 import type { Page } from "@playwright/test";
 
 /**
@@ -18,8 +19,7 @@ import type { Page } from "@playwright/test";
  * overlay ran every animation and showed nothing (23/12).
  *
  * NOT COVERED: how it looks (the PR's mid-movement screenshots); the map's
- * small card, which has no movement on purpose; whether WebKit paints the
- * photo, when its screenshot shows nothing of the overlay (that test then skips).
+ * small card, which has no movement on purpose.
  */
 
 type Run = { photo: string[]; read: boolean };
@@ -86,8 +86,18 @@ for (const [way, target] of [
   });
 }
 
+// The stub's photo is one black pixel, and the page's gallery is black behind
+// it: black moving over black changed nothing in the picture, and the nightly
+// iPhone run failed on it (25/12) while Safari did paint the photo. A photo with
+// two colours looks different in the moving box and in the page.
+const TWO_COLOURS = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><rect width="1200" height="900" fill="#c33"/><circle cx="600" cy="450" r="300" fill="#fc3"/></svg>';
+
 test("the photo is painted while it moves", async ({ page }) => {
+  await page.route(/\/_next\/image\?|res\.cloudinary\.com|img\.mehamakor\.co\.il/, (route) =>
+    route.fulfill({ status: 200, contentType: "image/svg+xml", body: TWO_COLOURS }));
   await open(page, "/producers");
+  // A tap before React runs the card is a plain link: a new page, no movement.
+  await hydrated(photoCards(page).first().getByTestId("producer-card-media"), "first card's photo");
   await page.evaluate(() => { (window as unknown as Probe).__hold = true; });
   await photoCards(page).first().getByTestId("producer-card-media").click();
   await page.waitForFunction(() => (window as unknown as Probe).__held);

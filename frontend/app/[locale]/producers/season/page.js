@@ -138,11 +138,11 @@ export default async function SeasonHubPage({ params, searchParams }) {
     <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12" data-testid="season-page">
       <Breadcrumb className="mb-4" items={[{ href: "/producers", label: tP("breadcrumb_producers") }, { label: t("heading") }]} />
       <PageTitle kind="page">{t("heading")}</PageTitle>
-      <p className="mt-3 max-w-3xl text-base leading-relaxed text-fg-muted">{t("intro")}</p>
+      <p className="mt-3 max-w-read text-base leading-relaxed text-fg-muted">{t("intro")}</p>
 
       <section className="mt-10" aria-labelledby="season-businesses">
         <SectionHeading id="season-businesses">{t("businesses_heading")}</SectionHeading>
-        <p className="mt-2 max-w-3xl text-sm text-fg-muted">{t("businesses_note")}</p>
+        <p className="mt-2 max-w-read text-sm text-fg-muted">{t("businesses_note")}</p>
         {items.length === 0 ? (
           <div className="mt-6 max-w-3xl" data-testid="season-empty">
             <p className="text-base text-fg">{t("businesses_empty")}</p>
@@ -190,7 +190,7 @@ export default async function SeasonHubPage({ params, searchParams }) {
 
       <section className="mt-12 max-w-3xl" aria-labelledby="season-owners" data-testid="season-owners">
         <SectionHeading id="season-owners">{tAccount("biz_cta")}</SectionHeading>
-        <p className="mt-2 text-base text-fg">{t("owners_text")}</p>
+        <p className="mt-2 max-w-read text-base text-fg">{t("owners_text")}</p>
         <p className="mt-3">
           <Link href={GUIDE_PATH} className="tap-area text-sm font-semibold text-primary underline underline-offset-4">
             {t("owners_link")}

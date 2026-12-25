@@ -72,6 +72,24 @@ describe("cancel page", () => {
     expect(screen.queryByTestId("registration-cancel-waitlisted")).toBeNull();
   });
 
+  it("an event that already took place offers no cancel", async () => {
+    api.get.mockResolvedValue({ data: { ...INFO, kind: "event", event_date: "2000-01-01" } });
+    page();
+    expect((await screen.findByTestId("registration-cancel-past")).textContent).toBe(X.past_event);
+    expect(screen.queryByTestId("registration-cancel-confirm")).toBeNull();
+  });
+
+  it.each([
+    [{ is_recurring: false }, "registration-cancel-past"],
+    [{ is_recurring: true }, "registration-cancel-confirm"],
+  ])("a workshop dated in the past, %o → %s", async (item, testId) => {
+    api.get.mockImplementation((url) =>
+      Promise.resolve({ data: url.startsWith("/experiences/") ? item : { ...INFO, event_date: "2000-01-01" } }),
+    );
+    page();
+    expect(await screen.findByTestId(testId)).toBeInTheDocument();
+  });
+
   it("unknown token → the not-found line", async () => {
     api.get.mockRejectedValue({ response: { status: 404 } });
     page();

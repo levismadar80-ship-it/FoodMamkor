@@ -16,7 +16,7 @@ Related:  services/product_order_margin.py (order_margin, one order's figure),
           orders for the «דרך האתר» line),
           services/product_order_payments.py:47 (to_pay_agorot, the price)
 History:  MEH-3962 (creation, 09/12/2026) · MEH-4572 (top_products, 10/12/2026) ·
-          MEH-4575 (channels, 10/12/2026)
+          MEH-4575 (channels, 10/12/2026) · MEH-3180 (cancellations, 24/12/2026)
 """
 
 from datetime import date, datetime
@@ -24,11 +24,17 @@ from typing import Any, TypedDict
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
+from app import pricing
 from app.api_errors import api_error_detail
 from app.models.product_order_payments import ProductOrderPayment
-from app.models.product_orders import PRODUCT_ORDER_CHANNELS, ProductOrder
+from app.models.product_orders import (
+    PRODUCT_ORDER_CHANNELS,
+    ProductOrder,
+    ProductOrderEvent,
+)
 from app.services.billing_summary import Month
 from app.services.product_order_margin import order_margin
 
@@ -125,6 +131,40 @@ def _orders(db: Session, producer_id: UUID, month: Month) -> list[Any]:
     )
 
 
+def _cancellations(db: Session, producer_id: UUID, month: Month) -> tuple[int, int]:
+    """(site orders the business accepted, those it then cancelled itself).
+    An order belongs to the month it was due to be handed over in, as on the
+    rest of this card, whenever it was accepted. One the buyer, or a deleted
+    account, cancelled is not the business's."""
+    by_business = (
+        db.query(ProductOrderEvent.id)
+        .filter(
+            ProductOrderEvent.order_id == ProductOrder.id,
+            ProductOrderEvent.to_status == "cancelled",
+            ProductOrderEvent.actor == "business",
+        )
+        .exists()
+    )
+    # One SELECT, so an order cancelled meanwhile can't show as «2 of 1».
+    accepted, cancelled = (
+        db.query(
+            func.count(ProductOrder.id),
+            func.count(ProductOrder.id).filter(
+                ProductOrder.status == "cancelled", by_business
+            ),
+        )
+        .filter(
+            ProductOrder.producer_id == producer_id,
+            ProductOrder.slot_start >= _utc_naive(month.start()),
+            ProductOrder.slot_start < _utc_naive(month.next().start()),
+            ProductOrder.source == "site",
+            ProductOrder.confirmed_at.isnot(None),
+        )
+        .one()
+    )
+    return accepted, cancelled
+
+
 def _payments(db: Session, producer_id: UUID, month: Month) -> list[PaymentRow]:
     rows = (
         db.query(ProductOrderPayment, ProductOrder)
@@ -165,6 +205,11 @@ def month_report(db: Session, producer_id: UUID, month: Month) -> dict[str, Any]
         )
     margins = [order_margin(order) for order in orders]
     known = [m for m in margins if m is not None]
+    accepted, cancelled = (
+        _cancellations(db, producer_id, month)
+        if pricing.CANCELLATIONS_SHOWN
+        else (None, None)
+    )
     cost = sum(m["materials_agorot"] + m["labour_agorot"] for m in known)
     return {
         "month": month.label(),
@@ -177,4 +222,6 @@ def month_report(db: Session, producer_id: UUID, month: Month) -> dict[str, Any]
         "payments": payments,
         "top_products": _top_products(orders),
         "channels": _channels(orders),
+        "accepted_orders": accepted,
+        "cancelled_by_business": cancelled,
     }

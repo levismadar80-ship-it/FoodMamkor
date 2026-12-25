@@ -32,8 +32,11 @@ export const CUSTOM_REQUEST_INTENT = "custom_request";
 /** The form fields kept across that sign-in. Never the WhatsApp code. */
 const DRAFT_FIELDS = ["day", "guests", "text", "fulfilment", "city", "address", "name", "phone"];
 
+/** Her unsent request to this business (lib/use-kept-draft.js). @param {string} producerId */
+export const customRequestKey = (producerId) => `custom-request:${producerId}`;
+
 /**
- * What of the form to keep while she signs in.
+ * What of the form to keep while she signs in, or closes it unsent.
  * @param {Record<string, any>} form
  */
 export function customRequestDraft(form) {

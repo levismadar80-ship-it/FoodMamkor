@@ -32,6 +32,9 @@ from app.utils.clock import ISRAEL_TZ  # noqa: E402  # imports must follow sys.p
 # images uploaded to our Cloudinary cloud (dfzpscjks) under mehamakor/demo/,
 # tagged staging-only (MEH-1198 SYNC 16/07 → MEH-1252). One image per slot:
 # hero + one per product (sourdough / challah / spelt / cookies).
+# DO NOT drop the version (v178…) or the .jpg from a photo URL: without them
+# the site cannot use our R2 copy (frontend/lib/cloudinary.js r2Url), and every
+# CI build fetches the photo from Cloudinary again (25/12, 88% of the quota).
 # GUARD — STAGING ONLY: never promote/import this row to production (DNA:
 # licensed-only, trust); MEH-409 swaps it for the best real profile after
 # first-10. The _assert_not_production() gate below enforces staging-only.
@@ -86,7 +89,7 @@ DEMO_PRODUCER = {
     # that leave BOTH images[] and the owner photo, and the hero stays in
     # images[]. DO NOT point this at an asset nobody uploaded.
     "owner_photo_url": (
-        "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-hero"
+        "https://res.cloudinary.com/dfzpscjks/image/upload/v1784235898/mehamakor/demo/ruach-hasadeh-hero.jpg"
     ),
     # MEH-1706 §2 item 3 — order_window (MEH-1543 column, MEH-1869 value shape).
     # CANONICAL shape is a LIST of ranges per day (schemas.py:87-118); the legacy
@@ -115,9 +118,9 @@ DEMO_PRODUCER = {
     "producer_license_number": "10-000001",  # fictional — admin-only surface
     "images": [
         # dfzpscjks cloud (MEH-1198 SYNC) — free-stock, tagged staging-only.
-        "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-hero",
-        "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-sourdough",
-        "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-challah",
+        "https://res.cloudinary.com/dfzpscjks/image/upload/v1784235898/mehamakor/demo/ruach-hasadeh-hero.jpg",
+        "https://res.cloudinary.com/dfzpscjks/image/upload/v1784235663/mehamakor/demo/ruach-hasadeh-sourdough.jpg",
+        "https://res.cloudinary.com/dfzpscjks/image/upload/v1784236374/mehamakor/demo/ruach-hasadeh-challah.jpg",
     ],
     "top_product_name": "לחם מחמצת כפרי",
     "price_range": "מ-₪24",
@@ -129,21 +132,21 @@ DEMO_PRODUCTS = [
         "description": "כיכר קלאסית 800 גרם — קמח לבן וקמח מלא טחינת אבן, התפחה של 24 שעות.",
         "price_min": 28,
         "price_max": 34,
-        "image_url": "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-sourdough",
+        "image_url": "https://res.cloudinary.com/dfzpscjks/image/upload/v1784235663/mehamakor/demo/ruach-hasadeh-sourdough.jpg",
     },
     {
         "name": "חלה קלועה לשבת",
         "description": "חלה רכה ומבריקה על בסיס מחמצת, נאפית בימי חמישי ושישי בלבד.",
         "price_min": 24,
         "price_max": 28,
-        "image_url": "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-challah",
+        "image_url": "https://res.cloudinary.com/dfzpscjks/image/upload/v1784236374/mehamakor/demo/ruach-hasadeh-challah.jpg",
     },
     {
         "name": "לחם כוסמין מלא",
         "description": "כיכר 100% כוסמין מלא, מתאימה גם למי שמעדיפות דגנים עתיקים.",
         "price_min": 30,
         "price_max": 36,
-        "image_url": "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-spelt",
+        "image_url": "https://res.cloudinary.com/dfzpscjks/image/upload/v1784235905/mehamakor/demo/ruach-hasadeh-spelt.jpg",
     },
     {
         "name": "עוגיות שקדים ללא גלוטן",
@@ -151,7 +154,7 @@ DEMO_PRODUCTS = [
         "price_min": 25,
         "price_max": 30,
         "is_gluten_free": True,
-        "image_url": "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-cookies",
+        "image_url": "https://res.cloudinary.com/dfzpscjks/image/upload/v1784235677/mehamakor/demo/ruach-hasadeh-cookies.jpg",
     },
 ]
 
@@ -185,7 +188,7 @@ DEMO_RECIPE = {
     "cook_time_min": 5,
     "servings": 6,
     # Bruschetta made from the כפרי sourdough loaf → reuse its photo.
-    "image_url": "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-sourdough",
+    "image_url": "https://res.cloudinary.com/dfzpscjks/image/upload/v1784235663/mehamakor/demo/ruach-hasadeh-sourdough.jpg",
 }
 
 # MEH-1657: this used to seed a bread-baking WORKSHOP as an Event — a sign-up
@@ -329,7 +332,7 @@ DEMO_EVENT = {
     "price": 0,
     "max_participants": None,
     # Open house at the bakery → reuse the hero (basket of assorted breads).
-    "image_url": "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-hero",
+    "image_url": "https://res.cloudinary.com/dfzpscjks/image/upload/v1784235898/mehamakor/demo/ruach-hasadeh-hero.jpg",
 }
 
 # Seed reviewers — @example.com per tests convention; passwords are random
@@ -601,7 +604,7 @@ DELIVERY_ONLY_PRODUCER = {
     # Project-owned cloud (dfzpscjks), same staging-only demo bucket as the
     # primary demo producer — resilient vs the public cloudinary/demo sample.
     "images": [
-        "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-hero"
+        "https://res.cloudinary.com/dfzpscjks/image/upload/v1784235898/mehamakor/demo/ruach-hasadeh-hero.jpg"
     ],
 }
 # MEH-1938 follow-up (Sapir, 02/09): `is_primary` is False, and that is the
@@ -679,7 +682,7 @@ DIETARY_SCOPE_DEMOS = [
     },
 ]
 # Shared demo hero image (project-owned dfzpscjks cloud, staging-only bucket).
-DIETARY_DEMO_IMAGE = "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-hero"
+DIETARY_DEMO_IMAGE = "https://res.cloudinary.com/dfzpscjks/image/upload/v1784235898/mehamakor/demo/ruach-hasadeh-hero.jpg"
 DIETARY_DEMO_CITY = "זכרון יעקב"
 
 # MEH-1706 §2 item 9 — the availability state the demo never exercised.

@@ -884,13 +884,23 @@ html[data-friday-mode] [data-friday-off] {
   display: none;
 }
 /* MEH-3080: the city button offers the city of an earlier visit from the
-   first frame. React takes over with the same text (SavedCityOffer.jsx). */
-html:not([data-saved-city]) [data-saved-city-on],
+   first frame. React takes over with the same text (SavedCityOffer.jsx).
+   The name and its «?» belong to one element, so neither is ever painted
+   without the other while the HTML is still arriving (MEH-4467). */
 html[data-saved-city] [data-saved-city-off] {
   display: none;
 }
-html[data-saved-city] [data-saved-city-on="name"]::after {
+html[data-saved-city] [data-saved-city-slot]::before {
   content: var(--saved-city);
+  min-width: 0;
+  max-width: var(--saved-city-max, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-saved-city] [data-saved-city-slot]::after {
+  content: "?";
+  flex-shrink: 0;
 }
 /* Small delight 7: the home hero greeting, picked before the first paint
    (data-greeting, lib/prehydration-flags-inline.js). One word shows, or none. */
@@ -1622,6 +1632,23 @@ body:has([aria-modal="true"]:not(
       opacity: 1;
       animation: none;
     }
+  }
+}
+/* Running text under 75 characters a line (docs/DESIGN.md «Line length»). Put
+   on the column of a page or a part made of text: every paragraph and bulleted
+   line inside takes `max-w-read`, and headings, cards, tables and pictures keep
+   the column's width. In @layer components, so a block's own max-w-* wins. */
+@layer components {
+  .read-lines :where(p, dd, blockquote, ul.list-disc > li, ol.list-decimal > li) {
+    max-width: theme("maxWidth.read");
+    text-wrap: pretty;
+  }
+  /* No last line of a single word, where the browser can help it. */
+  .max-w-read {
+    text-wrap: pretty;
+  }
+  .read-lines :where(p.text-center, .text-center > p) {
+    margin-inline: auto;
   }
 }
 /* The same rhythm, faster, for a button that works (ButtonSpinner). */
