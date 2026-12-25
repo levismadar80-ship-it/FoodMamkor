@@ -3563,7 +3563,7 @@ OR-ed with their text, and `GET /search` reads them on the product row itself, s
 
 **Wrong keyboard layout, niqqud, final letters (MEH-3415).** The query is normalised
 first (`hebrew_search.normalise`: niqqud dropped, nothing else; a trailing regular
-letter also tries its final form). When the query as typed returns nothing, both
+letter also tries its final form; category names alone also try the other direction, `hebrew_search.regular_form`, so «שמן» reaches «שמנים» without matching «שמנת» in products). When the query as typed returns nothing, both
 endpoints re-read it on the other SI 1452 layout (`hebrew_search.layout_alternative`:
 `sca` → `דבש`, `נרקשג` → `bread`; ≥ 3 characters, no 1-character token, one script
 only) and run once more. `GET /search` then sets `corrected_query` to the

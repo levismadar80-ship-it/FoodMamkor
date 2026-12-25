@@ -43,7 +43,9 @@ vi.mock("@/lib/auth-context", () => ({
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/lib/env", () => ({ SITE_URL: "https://mehamakor.co.il" }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {})), post: vi.fn(() => Promise.resolve({ data: {} })) } }));
-vi.mock("@/components/CitySearch", () => ({ default: () => <input data-testid="city" /> }));
+vi.mock("@/components/CitySearch", () => ({
+  default: ({ value, onChange }) => <input data-testid="city" value={value} onChange={(e) => onChange(e.target.value)} />,
+}));
 vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => false, useExperiencesNavGateState: () => ({ visible: !!(false), settled: true }) }));
 vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => false, useEventsNavGateState: () => ({ visible: !!(false), settled: true }) }));
 
@@ -123,6 +125,7 @@ describe("/recommend carries «שתפו את מהמקור»", () => {
   it("after a send: the thank-you panel AND the same section under it", async () => {
     render(<RecommendClient />);
     fireEvent.change(document.getElementById("recommend-name"), { target: { value: "מאפייה" } });
+    fireEvent.change(screen.getByTestId("city"), { target: { value: "חיפה" } });
     fireEvent.change(document.getElementById("recommend-instagram"), { target: { value: "bakery" } });
     fireEvent.submit(screen.getByTestId("recommend-form"));
     expect(await screen.findByTestId("recommend-success")).toBeInTheDocument();
