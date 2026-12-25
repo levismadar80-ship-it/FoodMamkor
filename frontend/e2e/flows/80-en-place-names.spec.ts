@@ -19,7 +19,8 @@ import serverConstants from "../../lib/server-constants.json";
  *
  * A street address stays in Hebrew on purpose: it is what a driver types into
  * a map. So a town after a house number («הרצל 5, חיפה») is not reported, and
- * neither is a business's own name that has a town in it («משק חיפה»).
+ * neither is a business's own name that has a town in it («משק חיפה») or its own
+ * name for a pickup spot («איסוף — גן שמואל»).
  */
 const names: Record<string, string> = placeNames.places;
 const TAGS = new Set<string>([...serverConstants.event_categories, ...serverConstants.experience_categories].map(([key]) => key as string));
@@ -37,7 +38,7 @@ const HEBREW_RUN = /[\u05D0-\u05EA][\u05D0-\u05EA\s"'\u05F3\u05F4\u05BE-]*/g;
 function hebrewLeft(texts: string[]): string[] {
   return texts.flatMap((text) =>
     [...text.matchAll(HEBREW_RUN)]
-      .filter((run) => !/\d\s*,\s*$/.test(text.slice(0, run.index)))
+      .filter((run) => !/\d\s*,\s*$|[\u05D0-\u05EA]\s*—\s*$/.test(text.slice(0, run.index)))
       .map((run) => run[0].trim())
       .filter((run) => TAGS.has(run) || Object.hasOwn(names, foldPlace(run))),
   );
@@ -70,7 +71,7 @@ async function rows(request: APIRequestContext, feed: string): Promise<Row[]> {
 
 test("the finder reports a Hebrew town and tag, and not an address, a business name or English", () => {
   expect(
-    hebrewLeft(["חיפה · שוק", " פרדס חנה-כרכור ", "Delivery to חיפה", "Haifa, עכו", "הרצל 5, חיפה", "משק חיפה", "Haifa · Market"]),
+    hebrewLeft(["חיפה · שוק", " פרדס חנה-כרכור ", "Delivery to חיפה", "Haifa, עכו", "הרצל 5, חיפה", "משק חיפה", "איסוף — גן שמואל", "Haifa · Market"]),
   ).toEqual(["חיפה", "שוק", "פרדס חנה-כרכור", "חיפה", "עכו"]);
 });
 
