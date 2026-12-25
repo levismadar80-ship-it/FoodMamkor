@@ -13,10 +13,6 @@ import en from "../messages/en.json";
  * visible label (WCAG 2.5.3 label-in-name).
  */
 
-vi.mock("next/navigation", () => {
-  const router = { push: vi.fn(), replace: vi.fn() };
-  return { useRouter: () => router };
-});
 // Stable identity: FavoritesClient's fetch effect depends on `user`.
 const stableUser = { id: "u1" };
 vi.mock("@/lib/auth-context", () => ({
@@ -53,9 +49,13 @@ vi.mock("@/components/AlertPrefsPanel", () => ({
 vi.mock("@/components/Breadcrumb", () => ({ default: () => <nav /> }));
 // MEH-2560: the page now imports EventEntryRow (saved events), whose
 // locale-aware Link pulls next-intl navigation in.
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
-}));
+vi.mock("@/i18n/navigation", () => {
+  const router = { push: vi.fn(), replace: vi.fn() };
+  return {
+    Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
+    useRouter: () => router,
+  };
+});
 
 import api from "@/lib/api";
 import { contractRow } from "./helpers/contract-row";

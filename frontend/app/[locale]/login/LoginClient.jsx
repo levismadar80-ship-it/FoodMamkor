@@ -15,7 +15,7 @@ import AppleAuthButton from "@/components/AppleAuthButton";
 import { oauthTermsKey } from "@/lib/oauth-terms-key";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { validateEmail } from "@/lib/validators";
-import { safeInternalRedirect } from "@/lib/safe-redirect";
+import { landingPath, safeInternalRedirect } from "@/lib/safe-redirect";
 import { onAdminHost } from "@/lib/admin-host";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
@@ -88,8 +88,6 @@ function LoginPageBody() {
   // null until QueryReader has read the URL (one effect after mount).
   const [query, setQuery] = useState(/** @type {URLSearchParams | null} */ (null));
   const params = query ?? NO_QUERY;
-  // MEH-810: clamp ?redirect= to an internal path (open-redirect guard).
-  const redirectTo = safeInternalRedirect(params.get("redirect"));
   // MEH-1428 chunk 2: hand a valid ?redirect= on to /register, which honours
   // it too (RegisterClient.jsx:74) — a first-time customer arriving from an
   // owner's review link must land back on the form after signing up. Only a
@@ -115,8 +113,8 @@ function LoginPageBody() {
     const q = query ?? new URLSearchParams(window.location.search);
     const passed = safeInternalRedirect(q.get("redirect"), null);
     // MEH-4467: the admin address has one place to land.
-    if (passed === null && onAdminHost()) return "/admin";
-    return passed === null && me?.producer_id ? "/producer/dashboard" : safeInternalRedirect(q.get("redirect"));
+    if (passed === null && onAdminHost()) return landingPath("/admin");
+    return landingPath(passed, me?.producer_id ? "/producer/dashboard" : "/");
   };
   // MEH-2233: false in the server HTML and the first client render. Until it
   // flips, the page carries data-prehydration, which app/globals.css makes
@@ -155,7 +153,7 @@ function LoginPageBody() {
   useEffect(() => {
     // The target needs ?redirect=, so wait until the URL is read.
     if (query && !authLoading && user) router.replace(landingFor(user));
-  }, [query, authLoading, user, router, redirectTo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [query, authLoading, user, router]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // MEH-2623: the submit button is never disabled for invalid input — a grey
   // button gives no reason, and Chrome hides autofilled values from JS until a
@@ -312,14 +310,14 @@ function LoginPageBody() {
               {googleConfigured && (
                 <GoogleAuthButton
                   termsAccepted
-                  onSuccess={() => router.push(redirectTo)}
+                  onSuccess={(_credential, me) => router.push(landingFor(me))}
                   onError={(msg) => setError(msg)}
                 />
               )}
               {appleConfigured && (
                 <AppleAuthButton
                   termsAccepted
-                  onSuccess={() => router.push(redirectTo)}
+                  onSuccess={(_credential, me) => router.push(landingFor(me))}
                   onError={(msg) => setError(msg)}
                 />
               )}

@@ -73,7 +73,7 @@ registry `one-owner-per-job.json` lists each job and the copies frozen today.
 | Share / copy a link | `share-link.js` · `clipboard.js` | `shareOrCopy` · `copyText` |
 | API error → Hebrew message / toast | `errors.js` | `errorMessage` (reads error.api.CODE via `defaultCodeResolver`, MEH-1943), `detailToMessage`, `showErrorToast` |
 | Toast | `toast.js` | `showToast` |
-| Login link that returns here · safe redirect target | `safe-redirect.js` | `loginHrefBackHere`, `safeInternalRedirect` |
+| Login link that returns here · safe redirect target · where a sign-in lands, in the reader's language (links and `router.push` come from `@/i18n/navigation`: ESLint `structural/locale-router`, MEH-4467) | `safe-redirect.js` | `loginHrefBackHere`, `safeInternalRedirect`, `landingPath` |
 | Image URL / ratio | `cloudinary.js` | `optimizeCloudinary`, `IMAGE_RATIOS` |
 | Read from the API in a client component (MEH-3536) | `use-api.js` | `useApi`, `useUserApi`, `invalidateApi` |
 | A browser-only value in a component: mounted yet, a media query, localStorage, "now" once on mount, the query string a form prefills from (MEH-4467; never `useEffect(() => setX(read()), [])`) | `use-client-store.js` | `useHydrated`, `useMediaQuery`, `useStoredValue`, `notifyClientStore`, `useMountMoment`, `useUrlSearch` |

@@ -42,8 +42,8 @@ export default function AppleAuthButton({ onSuccess, onError, termsAccepted = fa
       try {
         const { authorization, user } = event.detail;
         const name = user ? `${user.name?.firstName || ""} ${user.name?.lastName || ""}`.trim() : null;
-        await loginWithApple(authorization.id_token, name, { termsAccepted: termsRef.current });
-        onSuccess?.();
+        const me = await loginWithApple(authorization.id_token, name, { termsAccepted: termsRef.current });
+        onSuccess?.(authorization.id_token, me);
       } catch (err) {
         // MEH-3305: the recovery-code form lives on /login (the ticket stays in
         // the auth context across the client-side move); on /login it shows in place.

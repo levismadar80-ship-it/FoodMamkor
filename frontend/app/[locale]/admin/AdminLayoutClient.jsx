@@ -2,13 +2,12 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 // MEH-731: locale-stripping usePathname so isActive() matches the
 // non-prefixed NAV_HREFS ("/admin", …) under next-intl [locale] routing.
 // next/navigation's usePathname keeps the "/he" / "/en" prefix, so no
-// sidebar tab ever highlighted. useRouter stays on next/navigation —
-// only the path-comparison was buggy (router.push redirect unchanged).
-import { usePathname } from "@/i18n/navigation";
+// sidebar tab ever highlighted. MEH-4467: useRouter too, so the push to
+// /login below keeps an English reader in English.
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { Link } from "@/i18n/navigation";
 import {
   CaretDown,
@@ -175,8 +174,8 @@ function AdminShell({ children }) {
   // through /login to "/" (LoginClient.jsx:89-91 replace()s an authenticated
   // visitor straight past the form). Only a genuinely unauthenticated visitor
   // is redirected, and now with ?redirect= so she returns to her target.
-  // `router` is next/navigation by MEH-731's explicit choice; `pathname` is
-  // the locale-stripped one, which is exactly what ?redirect= wants.
+  // `pathname` is the locale-stripped one, which is what ?redirect= wants;
+  // the locale-aware router adds «/en» to /login itself.
   // MEH-3172: a stored token whose /auth/me never answered is not "signed
   // out" — that state renders a retry below instead of the /login push.
   const isUnreachable = !loading && !user && authUnreachable;

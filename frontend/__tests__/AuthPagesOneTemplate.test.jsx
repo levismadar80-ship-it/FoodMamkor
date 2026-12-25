@@ -25,13 +25,13 @@ import ResetPasswordClient from "@/app/[locale]/reset-password/ResetPasswordClie
 
 const paramsRef = { current: new URLSearchParams("token=abc") };
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => paramsRef.current,
 }));
 vi.mock("next-intl", () => ({
   useTranslations: (scope) => (key) => (scope ? `${scope}.${key}` : key),
 }));
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   Link: ({ children, href, ...props }) => (
     <a href={typeof href === "string" ? href : "#"} {...props}>
       {children}

@@ -100,6 +100,52 @@ const producerPathOwner = {
   },
 };
 
+/** The path a router call goes to, when it is written in place: "/x", `/x/${y}`, a ? "/x" : b, producerPath(…). */
+function isBarePath(node) {
+  if (!node) return false;
+  if (node.type === "ConditionalExpression") return isBarePath(node.consequent) || isBarePath(node.alternate);
+  if (node.type === "CallExpression") return node.callee.name === "producerPath";
+  const text = node.type === "TemplateLiteral" ? node.quasis[0].value.cooked : node.value;
+  return typeof text === "string" && text.startsWith("/") && !/^\/en(\/|$)/.test(text);
+}
+
+// MEH-4467: MEH-2578/2579 moved every Link to @/i18n/navigation; the same loss
+// of "/en" stayed in router.push() for ten more files, because nothing looked.
+// Blind spot: a path that arrives in a variable, a router passed as a prop,
+// `location.href = `, and next/navigation's redirect().
+const localeRouter = {
+  meta: {
+    type: "problem",
+    docs: { description: "A link or a router call to a page keeps the reader's language" },
+    schema: [],
+    messages: {
+      link: "next/link drops /en. Import Link from @/i18n/navigation.",
+      assign: "window.location adds no /en: an English reader lands on the Hebrew page. Use the router from @/i18n/navigation, or loginHrefBackHere() for the login page.",
+      push: "next/navigation's router drops /en: an English reader lands on the Hebrew page. Import useRouter from @/i18n/navigation.",
+    },
+  },
+  create(context) {
+    let plainRouter = false;
+    return {
+      ImportDeclaration(node) {
+        if (node.source.value === "next/link") context.report({ node, messageId: "link" });
+        if (node.source.value === "next/navigation" && node.specifiers.some((s) => s.imported?.name === "useRouter")) plainRouter = true;
+      },
+      CallExpression(node) {
+        const { callee } = node;
+        if (callee.type === "MemberExpression" && /^(assign|replace)$/.test(callee.property.name) && (callee.object.property ?? callee.object).name === "location") {
+          const [to] = node.arguments;
+          if (isBarePath(to) || to?.callee?.name === "loginLinkBackHere") context.report({ node, messageId: "assign" });
+          return;
+        }
+        if (!plainRouter || callee.type !== "MemberExpression" || !/^(push|replace)$/.test(callee.property.name)) return;
+        if (!/router$/i.test(callee.object.name ?? "")) return;
+        if (isBarePath(node.arguments[0])) context.report({ node, messageId: "push" });
+      },
+    };
+  },
+};
+
 const MOTION_SOURCES = new Set(["framer-motion", "motion/react", "motion/react-client"]);
 const POSE_PROPS = new Set(["initial", "whileInView"]);
 
@@ -638,6 +684,7 @@ const savedCityRender = {
 export default {
   meta: { name: "structural" },
   rules: {
+    "locale-router": localeRouter,
     "producer-path-owner": producerPathOwner,
     "kept-page-motion": keptPageMotion,
     "dialog-contract": dialogContract,

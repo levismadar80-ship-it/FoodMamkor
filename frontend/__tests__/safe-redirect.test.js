@@ -1,6 +1,6 @@
 // MEH-810: open-redirect guard for the post-login ?redirect= param.
-import { describe, it, expect } from "vitest";
-import { safeInternalRedirect, loginHrefBackHere, loginLinkFor } from "@/lib/safe-redirect";
+import { describe, it, expect, afterEach } from "vitest";
+import { landingPath, safeInternalRedirect, loginHrefBackHere, loginLinkFor } from "@/lib/safe-redirect";
 
 describe("safeInternalRedirect (MEH-810)", () => {
   it("passes through internal same-origin paths", () => {
@@ -83,5 +83,42 @@ describe("loginLinkFor — the login LINK that returns a guest to her page", () 
   it("round-trips through the clamp the login page applies", () => {
     const raw = new URL(loginLinkFor("/producers?q=1"), "https://x.test").searchParams.get("redirect");
     expect(safeInternalRedirect(raw)).toBe("/producers?q=1");
+  });
+});
+
+// MEH-4467: an English reader signed in on /en/login and landed on a Hebrew page.
+describe("landingPath — where a sign-in lands, in the language it was made in", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("on the English page every target gets its /en, once", () => {
+    window.history.replaceState(null, "", "/en/login");
+    expect(landingPath(null)).toBe("/en");
+    expect(landingPath("/")).toBe("/en");
+    expect(landingPath("/?chip=x")).toBe("/en?chip=x");
+    expect(landingPath("/favorites")).toBe("/en/favorites");
+    expect(landingPath(null, "/producer/dashboard")).toBe("/en/producer/dashboard");
+    expect(landingPath("/en/map?city=x#list")).toBe("/en/map?city=x#list");
+    // A slug that merely starts with «en» is an ordinary page.
+    expect(landingPath("/ena-bakery")).toBe("/en/ena-bakery");
+  });
+
+  it("on the Hebrew page the target is left as it is", () => {
+    window.history.replaceState(null, "", "/login");
+    expect(landingPath(null)).toBe("/");
+    expect(landingPath("/favorites")).toBe("/favorites");
+    // A shared link to an English page opens that page.
+    expect(landingPath("/en/favorites")).toBe("/en/favorites");
+    window.history.replaceState(null, "", "/england-bakery");
+    expect(landingPath("/favorites")).toBe("/favorites");
+  });
+
+  it("keeps the open-redirect clamp in both languages", () => {
+    for (const at of ["/login", "/en/login"]) {
+      window.history.replaceState(null, "", at);
+      const home = at === "/login" ? "/" : "/en";
+      for (const hostile of ["https://evil.com", "//evil.com", "/\\evil.com", "javascript:alert(1)"]) {
+        expect(landingPath(hostile)).toBe(home);
+      }
+    }
   });
 });

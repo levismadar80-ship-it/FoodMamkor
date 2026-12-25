@@ -9,6 +9,7 @@ import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useFocusReturn } from "@/lib/use-focus-return";
 import { trackEvent } from "@/lib/analytics";
+import { landingPath } from "@/lib/safe-redirect";
 import LoginPromptGoogle from "@/components/LoginPromptGoogle";
 import { preloadGsiWhenIdle } from "@/lib/use-google-sign-in";
 import { env } from "@/lib/env";
@@ -158,7 +159,8 @@ export default function LoginPromptModal({
 
   if (!open) return null;
 
-  const loginHref = `/login?redirect=${encodeURIComponent(nextPath)}`;
+  // The link below is a plain <a>, so it carries the language itself.
+  const loginHref = `${landingPath("/login")}?redirect=${encodeURIComponent(nextPath)}`;
 
   const overlay = (
     <div
