@@ -49,7 +49,7 @@
     "business-type-check": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "17539a955370a43c691075af5133b0400f51df74e0e5a36dac0f2b15e4536f8b"
+      "computedHash": "eeb1272ad0f1d294563b4ddef793e40f4c81910438d558668d697c051572b6ad"
     },
     "clarify": {
       "source": "pbakaus/impeccable",
