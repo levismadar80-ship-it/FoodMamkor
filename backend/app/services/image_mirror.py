@@ -122,9 +122,9 @@ class Box(NamedTuple):
 # (a 4:3 photo is 0.75, a square 1.0). Wider photos are not asked about: an
 # Admin API call each, of the 500 an hour the Free plan allows.
 FACE_CHECK_MIN_TALL = 0.86
-# Cloudinary's box is the face from the forehead to the chin; hair and a hat
-# are above it.
-FACE_MARGIN = 0.2
+# Cloudinary's box already reaches the hairline. More room above it pushes what
+# the person holds out of the bottom of the crop (seen on 4 live photos).
+FACE_MARGIN = 0.05
 
 
 def _is_tall(size: tuple[int, int]) -> bool:
