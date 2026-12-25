@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import DiscoverySearchBar from "@/components/DiscoverySearchBar";
 import HeaderCartLink from "@/components/HeaderCartLink";
 import { requestDiscoveryLocation, useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
+import SeedMark from "@/components/brand/SeedMark";
 import PageTitle from "@/components/ui/PageTitle";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
@@ -51,6 +52,11 @@ const EASE_QUART = [0.25, 1, 0.5, 1];
 // draws is still correct; this is additive and local to the hero.
 const HEADLINE_SCRIM =
   "linear-gradient(to top, rgb(28 26 23 / 0.40) 0%, rgb(28 26 23 / 0.40) 70%, rgb(28 26 23 / 0) 100%)";
+
+// A soft shade behind the phone's mark only: its petals are the colours of the
+// produce it sits on, and it disappeared there (MEH-4821).
+const MARK_SCRIM =
+  "radial-gradient(closest-side, rgb(28 26 23 / 0.8) 0%, rgb(28 26 23 / 0.62) 45%, rgb(28 26 23 / 0) 100%)";
 
 /**
  * Render-blocking marker for the hero (flaky spec 64, 10/12/2026).
@@ -288,12 +294,14 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           of a 390×844 phone (e2e/flows/01-home-load.spec.ts measures it). */}
       <div className="relative flex flex-col min-h-[148px] md:min-h-[210px] justify-center pt-3 pb-9 md:py-8">
         <div className="relative mb-1 flex justify-start px-4 md:hidden" data-testid="home-photo-logo" aria-hidden="true">
-          <span aria-hidden="true" data-testid="home-hero-brand-mark" data-logo-he-seed="" data-logo-on-photo=""
-            className="block h-9 w-[26px] shrink-0" />
+          <span aria-hidden="true" data-testid="home-hero-brand-mark" className="relative block shrink-0">
+            <span className="absolute -inset-10" style={{ backgroundImage: MARK_SCRIM }} />
+            <SeedMark size={36} variant="dark" className="relative" />
+          </span>
         </div>
 
         {/* Text — centered at every width (Sapir 11/12, MEH-3080). */}
-        <div className="px-4 md:px-12 text-white">
+        <div className="relative px-4 md:px-12 text-white">
           {/* Move the two lines together. A separate title translation crossed
               the subtitle on WebKit. Both stay visible before hydration. */}
           <FadeInSection

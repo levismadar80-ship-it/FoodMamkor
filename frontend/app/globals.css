@@ -2089,16 +2089,6 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
   }
 }
 
-/* The home hero's brand mark crops the flower from the original logo assets. */
-[data-logo-he-seed] { background: url('/logo.png') right center / auto 100% no-repeat; }
-[data-logo-he-seed][data-logo-on-photo], :root[data-theme="dark"] [data-logo-he-seed] {
-  background-image: url('/logo-dark.png');
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] [data-logo-he-seed] { background-image: url('/logo-dark.png'); }
-}
-
-
 /* A photo control under the sticky header must be present whole or absent,
    not left behind as the bottom few pixels of a focusable button. */
 [data-chrome-clipped] {

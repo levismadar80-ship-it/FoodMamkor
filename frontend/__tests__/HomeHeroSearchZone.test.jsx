@@ -338,7 +338,8 @@ describe("MEH-3080 — a highlighted city name stays one line", () => {
 describe("ADR-046 row 2 — the hero links to no business", () => {
   it("keeps the flower without the wordmark on the mobile hero", () => {
     render(<HomeHero {...baseProps} />);
-    expect(screen.getByTestId("home-hero-brand-mark")).toBeInTheDocument();
+    // The on-dark set, on its own shade: the light set vanished in the photo (MEH-4821).
+    expect(screen.getByTestId("home-hero-brand-mark").querySelector('[data-seed-mark="dark"]')).toBeInTheDocument();
     expect(screen.getByTestId("home-hero").innerHTML, "no wordmark (it carries data-logo-locale)").not.toContain("data-logo-locale");
   });
 

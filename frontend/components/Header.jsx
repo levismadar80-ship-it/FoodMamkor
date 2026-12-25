@@ -671,8 +671,8 @@ export default function Header() {
 }
 
 /**
- * The guest's one account entry, «כניסה» (MEH-643 / MEH-732; since 13/12 the
- * filled pill, and the header's only guest button). Hidden on /login (gated at
+ * The guest's one account entry, «כניסה» (MEH-643 / MEH-732; since 13/12 an
+ * outlined pill, and the header's only guest button). Hidden on /login (gated at
  * the call site via isLoginPage). Desktop only: on a phone the AccountSheet
  * owns the account entries.
  */
@@ -686,11 +686,12 @@ function LoginAccount({ label, href = "/login" }) {
       // than only the one that happens to be present.
       data-testid="header-login-link"
       // 13/12 (Sapir's staging review, «למה הכניסה וההרשמה הם כפתורים
-      // שונים?»): one guest button, «כניסה», the bar's one filled pill.
+      // שונים?»): one guest button, «כניסה», one pill.
       // /login offers «הרשמה» to a new visitor, as Airbnb, Wolt and
       // Booking do with one «Log in or sign up» entry. Replaces MEH-1964's
       // separate «הרשמה» pill (MEH-3080 had made it the filled one).
-      className={buttonLook("primary", "md").replace("inline-flex", "hidden md:inline-flex")}
+      // MEH-4821: outlined, so the search button is the bar's one filled shape.
+      className={buttonLook("outlined", "md").replace("inline-flex", "hidden md:inline-flex")}
     >
       {label}
     </Link>

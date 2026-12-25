@@ -499,11 +499,11 @@ describe("Header", () => {
     // 13/12 (Sapir: «למה הכניסה וההרשמה הם כפתורים שונים?»): one guest
     // button. MEH-1964's separate «הרשמה» pill is gone; /login leads on to
     // /register.
-    it("one guest button: «כניסה» is the filled pill, and there is no «הרשמה» link", () => {
+    it("one guest button: «כניסה» is outlined (the search button is the filled one), and there is no «הרשמה» link", () => {
       render(<Header />);
       expect(screen.queryByRole("link", { name: "הרשמה" })).toBeNull();
       const login = screen.getByTestId("header-login-link");
-      expect(login.className).toContain("bg-action-primary");
+      expect(login.className).toContain("border-action-primary");
     });
 
     it("shows «כניסה» on /register too", () => {
