@@ -125,6 +125,7 @@ function clearFieldError(setErrors, field) {
 // instead of leaving it stale until reload.
 /**
  * @typedef {{
+ *   id?: string,
  *   name: string, description: string, image_url: string,
  *   price_min: string | number, price_max: string | number, price_unit: string,
  *   is_gluten_free: boolean, is_vegan: boolean, is_vegetarian: boolean,
