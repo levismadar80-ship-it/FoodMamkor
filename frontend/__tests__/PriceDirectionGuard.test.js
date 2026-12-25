@@ -27,6 +27,9 @@ const SIGN = "currencySymbol";
 const FIELD = /^(input|Input|textarea|Textarea)$/;
 
 export function forcedLtrPrices(src) {
+  // Every hit needs one of these in the text. Parsing only such files keeps the
+  // whole-tree check far from the 5 s limit on a busy machine.
+  if (!/["']ltr["']|<bdi|2068|\u2068/.test(src)) return [];
   const ast = parse(src, { sourceType: "module", plugins: ["jsx", "typescript"], errorRecovery: true });
   const hits = [];
   traverse(ast, {
