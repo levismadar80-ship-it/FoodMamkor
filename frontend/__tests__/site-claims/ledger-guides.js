@@ -657,6 +657,21 @@ export const GUIDE_CLAIMS = {
       { says: "and in the group-buy list", check: "pytest:tests/_test_group_buys_api__p01.py::TestListAndGet::test_list_returns_open_by_default" },
     ],
   },
+  "group_buys_guide.answer_no_goal_a": {
+    sha: "401c141df091",
+    claims: [
+      { says: "the group closes by itself and those who joined get an email", check: "pytest:tests/test_meh3287_group_buy_expiry.py::test_open_group_past_deadline_is_cancelled_and_each_participant_mailed" },
+      { says: "the business gets an email too", check: "pytest:tests/test_meh3287_group_buy_expiry.py::test_the_business_hears_that_its_group_closed" },
+      { says: "nobody pays: a group that closed short of its goal is cancelled, not funded", check: "pytest:tests/test_meh3287_group_buy_expiry.py::test_open_group_past_deadline_is_cancelled_and_each_participant_mailed" },
+    ],
+  },
+  "group_buys_guide.owner_email_body": {
+    sha: "3ecf69268e57",
+    claims: [
+      { says: "an email about whoever joins after the goal", check: "pytest:tests/test_meh3592_group_buy_capacity.py::test_a_join_after_the_goal_tells_the_business_count_and_units" },
+      { says: "and when the group drops below its goal", check: "pytest:tests/test_meh3311_group_buy_below_goal.py::test_the_business_hears_the_count_and_the_goal" },
+    ],
+  },
   "group_buys_guide.setup_2_body": {
     sha: "bebaba55ea9b",
     claims: [
