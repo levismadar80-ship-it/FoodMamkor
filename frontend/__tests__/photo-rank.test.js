@@ -63,13 +63,13 @@ describe("subjectSharpness", () => {
 });
 
 describe("coverScore", () => {
-  const good = { width: 1200, height: 900, mean: 0.5, p02: 0.05, p98: 0.95, barShare: 0, issues: [] };
+  const good = { width: 1200, height: 900, mean: 0.5, p02: 0.05, p98: 0.95, barShare: 0, clipped: 0 };
   const sig = { colorful: 50, flatShare: 0.1, subjectSharp: 200 };
   it("gives a clean landscape photo full marks", () => {
     expect(coverScore(good, sig)).toEqual({ score: 100, reasons: [] });
   });
   it("charges a too-bright photo once, not twice", () => {
-    const r = coverScore({ ...good, mean: 0.9, issues: [{ id: "bright" }] }, sig);
+    const r = coverScore({ ...good, mean: 0.9, clipped: 0.3 }, sig);
     expect(r.reasons.filter((c) => c.id === "bright")).toHaveLength(1);
   });
   it("puts the worst flaw first", () => {

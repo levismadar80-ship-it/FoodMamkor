@@ -8,7 +8,7 @@
  * Does NOT: reorder a saved gallery (the owner decides, MEH-4818), fix a photo
  *           (photo-coach.js `enhance`, MEH-4817), or crop around faces
  *           (backend image_mirror.py, MEH-4813).
- * Related:  lib/photo-coach.js (`analyze`) · lib/cloudinary.js IMAGE_RATIOS.card.
+ * Related:  lib/photo-coach.js (`analyzePhoto`: the bars) · lib/cloudinary.js IMAGE_RATIOS.card.
  * History:  MEH-4818 (creation; thresholds set on 107 live photos, 25/12).
  *
  * Adds to photo-coach what matters for a cover: colour (Hasler & Süsstrunk
@@ -17,7 +17,7 @@
  * and how much of the photo the 4:3 centre-cropped card keeps.
  */
 
-import { analyze } from "./photo-coach";
+import { analyzePhoto } from "./photo-coach";
 
 /** Card crop on every surface (IMAGE_RATIOS.card in cloudinary.js). */
 export const CARD_RATIO = 4 / 3;
@@ -96,11 +96,11 @@ const under = (value, bands) => (bands.find(([limit]) => value < limit) || [0, 0
 /**
  * One score, 0–100, for a photo as the business's first photo. Returns the
  * score and the reasons that cost points, worst first, so the UI can say why.
- * `a` = photo-coach's analysis, `s` = coverSignals.
+ * `a` = size, bars and light (`rankOne` builds it), `s` = coverSignals.
  */
 export function coverScore(a, s) {
   const tooLight = a.mean > 0.82;
-  const clipped = a.issues.some((i) => i.id === "bright");
+  const clipped = a.clipped > 0.12;
   const costs = [
     ["small", under((a.width * a.height) / 1e6, [[0.25, 30], [0.3, 12]])],
     ["blurry", under(s.subjectSharp, [[6, 30], [12, 12]])],
@@ -119,9 +119,35 @@ export function coverScore(a, s) {
   return { score, reasons };
 }
 
+/**
+ * Light of the photo: mean, the 2% and 98% points, and the share of blown-out
+ * white. photo-coach reads light as «how much would its tone curve change»,
+ * which says whether to fix it, not how it looks as a cover.
+ */
+export function lightStats(img) {
+  const hist = new Uint32Array(256);
+  const { data: d } = img;
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const l = Math.round(0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]);
+    hist[l]++;
+    sum += l;
+  }
+  const n = d.length / 4;
+  const at = (p) => {
+    let acc = 0;
+    for (let i = 0; i < 256; i++) if ((acc += hist[i]) >= n * p) return i / 255;
+    return 1;
+  };
+  return { mean: sum / n / 255, p02: at(0.02), p98: at(0.98), clipped: (hist[253] + hist[254] + hist[255]) / n };
+}
+
 /** Measures one photo. `img` = working-size ImageData, `orig` = {width, height}. */
 export function rankOne(img, orig) {
-  const a = analyze(img, orig);
+  const report = analyzePhoto(img, orig);
+  const b = report.bars;
+  const barShare = b ? 1 - (b.w * b.h) / (img.width * img.height) : 0;
+  const a = { width: orig.width, height: orig.height, barShare, ...lightStats(img) };
   const s = coverSignals(img);
   return { ...coverScore(a, s), analysis: a, signals: s };
 }
