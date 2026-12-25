@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { EVENT_CATEGORIES } from "@/lib/event-categories";
 import { FreshSwr } from "./helpers/fresh-swr";
@@ -307,7 +307,8 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
       setUrl(`/events?city=${CITY}`);
       render(<EventsClient initialRows={{ events: [row(1), row(2), row(3), row(4)] }} />, { wrapper: FreshSwr });
       const elsewhere = await screen.findByTestId("events-elsewhere");
-      expect(elsewhere.querySelectorAll("a[href*='/events/']").length).toBeGreaterThanOrEqual(1);
+      const links = within(elsewhere).getAllByRole("link").map((link) => link.getAttribute("href"));
+      expect(links).toContainEqual(expect.stringContaining("/events/"));
       expect(screen.queryByText("event 4")).toBeNull(); // three rows at most
     });
 

@@ -43,6 +43,24 @@ const OUTLINED = "border border-action-primary text-action-primary bg-surface";
 const PRESS_MS = 1000;
 
 /**
+ * «הוספה» as a round «+»: on a photo a ground of its own, on a price line an outline.
+ * @param {{ onPhoto: boolean, label: string, onClick: () => void }} props
+ */
+function RoundAdd({ onPhoto, label, onClick }) {
+  return (
+    <IconButton className={onPhoto ? PHOTO_ADD : ROUND} label={label} data-testid="order-add" onClick={onClick}>
+      {onPhoto ? (
+        <Plus size={20} weight="bold" aria-hidden="true" />
+      ) : (
+        <span className={`flex h-9 w-9 items-center justify-center rounded-full ${OUTLINED}`}>
+          <Plus size={18} weight="bold" aria-hidden="true" />
+        </span>
+      )}
+    </IconButton>
+  );
+}
+
+/**
  * @param {{
  *   product: { id: string, name: string, in_stock: boolean, left?: number | null },
  *   qty: number,
@@ -129,20 +147,7 @@ export default function OrderStepper({ product, qty, onChange, outlined = false,
     return (
       <span ref={root} className={low ? "flex flex-col items-center gap-0.5" : "contents"}>
         {compact || onPhoto ? (
-          <IconButton
-            className={onPhoto ? PHOTO_ADD : ROUND}
-            label={`${t("add")} ${product.name}`}
-            data-testid="order-add"
-            onClick={() => set(1)}
-          >
-            {onPhoto ? (
-              <Plus size={20} weight="bold" aria-hidden="true" />
-            ) : (
-              <span className={`flex h-9 w-9 items-center justify-center rounded-full ${OUTLINED}`}>
-                <Plus size={18} weight="bold" aria-hidden="true" />
-              </span>
-            )}
-          </IconButton>
+          <RoundAdd onPhoto={onPhoto} label={`${t("add")} ${product.name}`} onClick={() => set(1)} />
         ) : (
           <Button
             variant="outlined"

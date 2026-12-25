@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 
 const fetchMock = vi.fn();
 vi.mock("@/lib/server-fetch", () => ({ serverFetch: (...a) => fetchMock(...a) }));
@@ -110,9 +110,10 @@ describe("MEH-2461 organizer page", () => {
     respond(200, ORG);
     await renderPage();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("שוק גלם");
-    expect(screen.getByTestId("organizer-events-empty").querySelector("p").textContent).toBe("organizers.page.empty");
+    const empty = within(screen.getByTestId("organizer-events-empty"));
+    expect(empty.getByText("organizers.page.empty")).toBeInTheDocument();
     // A next step, not a dead end (24/12/2026).
-    expect(screen.getByTestId("organizer-events-empty").querySelector("a").getAttribute("href")).toContain("/events");
+    expect(empty.getByRole("link").getAttribute("href")).toContain("/events");
     expect(screen.queryByTestId("organizer-events")).not.toBeInTheDocument();
     expect(fetchMock.mock.calls[0][0]).toBe("https://api.test/organizers/gelem");
   });

@@ -192,12 +192,10 @@ describe("ChipScrollRow — left-to-right pages (/en)", () => {
     try {
       renderRow();
       // No dir of its own: the row reads in the page's direction.
-      expect(document.querySelector('[role="toolbar"]').closest("[dir]")).toBe(
-        document.documentElement,
-      );
+      expect(screen.getByRole("toolbar")).not.toHaveAttribute("dir");
       chipButtons()[0].focus();
       fireEvent.keyDown(chipButtons()[0], { key: "ArrowRight" });
-      expect(document.activeElement).toBe(chipButtons()[1]);
+      expect(chipButtons()[1]).toHaveFocus();
     } finally {
       document.documentElement.removeAttribute("dir");
     }
