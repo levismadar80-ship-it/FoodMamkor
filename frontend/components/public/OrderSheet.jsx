@@ -57,6 +57,7 @@ import OrderSheetFold from "@/components/public/OrderSheetFold"; // MEH-4467
 import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
+import CollectionNotice from "@/components/CollectionNotice"; // MEH-4467
 import AutoConfirmNote from "@/components/public/AutoConfirmNote"; // MEH-4467
 import { useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
@@ -503,8 +504,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         {!noTimes && confirmationKey && (confirmationKey === "auto_after_send"
           ? <AutoConfirmNote title={t("auto_title")} body={t(confirmationKey)} />
           : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(confirmationKey)}</p>)}
-        <div className="flex gap-3">
-          {!noTimes && <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
+        {/* Wraps when the text is enlarged (MEH-4467). */}
+        <div className="flex flex-wrap gap-3">
+          {!noTimes && <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1 min-w-[min(10rem,100%)]">
             {busy && <ButtonSpinner />}
             {inert ? t("preview_send") : sendLabel(quote, t, manual)}
           </Button>}
@@ -575,6 +577,8 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
   // share the other. Both are what distance selling asks for (MEH-3216) —
   // shorter wording, nothing hidden behind a tap.
   const terms = [payment, cancel].filter(Boolean).join(" ");
+  // The sign-up screens already own these words.
+  const tp = useTranslations("auth.register.consumer.terms");
   return (
     <div className="mt-4 space-y-1 text-xs text-fg-muted" data-testid="order-sheet-disclosures">
       {terms && <p data-testid="order-sheet-terms">{terms}</p>}
@@ -585,6 +589,7 @@ function Disclosures({ producer, menu, deadline, locale, t, manual }) {
       {!manual && <p data-testid="order-sheet-refund">{t("refund_line")}</p>}
       {/* MEH-4232: whoever hands the order over may be someone else. */}
       {!manual && <p data-testid="order-sheet-handover-line">{t("handover_line")}</p>}
+      {!manual && <CollectionNotice message={t("privacy_line")} linkLabel={tp("privacy_link")} testId="order-sheet-privacy" className="!mt-1" />}
       {/* MEH-3216: the seller's identity before the order, as distance selling requires.
           The city only: the street address stays private (MEH-829). MEH-4008: behind
           «פרטי המוכר»; «not a party» stays in view. MEH-3763: an empty number reaches
