@@ -11685,6 +11685,7 @@
       "generic": "Something went wrong. Try again.",
       "waitlist_submit": "Join the waitlist",
       "waitlist_success": "You're on the waitlist. If a spot opens up, we'll email you a sign-up link.",
+      "total_line": "Total: {qty} × {price} = {total}",
       "party_size": "How many people",
       "session": "Date",
       "session_placeholder": "Choose a date",

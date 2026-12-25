@@ -11675,6 +11675,7 @@
       "generic": "משהו נתקע. נסו שוב.",
       "waitlist_submit": "הצטרפות לרשימת ההמתנה",
       "waitlist_success": "נכנסתם לרשימת ההמתנה. אם יתפנה מקום, נשלח מייל עם קישור להרשמה.",
+      "total_line": "סה״כ: {qty} × {price} = {total}",
       "party_size": "כמה אנשים",
       "session": "מועד",
       "session_placeholder": "בחרו מועד",

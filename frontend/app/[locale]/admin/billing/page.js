@@ -52,7 +52,7 @@ const monthName = (label, locale) =>
 /** An amount inside a sentence, kept left-to-right. @param {number} agorot */
 const amountOf = (agorot) =>
   function Amount() {
-    return <span dir="ltr">{formatAgorot(agorot)}</span>;
+    return <span>{formatAgorot(agorot)}</span>;
   };
 
 const CARD = "rounded-lg border border-border bg-surface p-4";
@@ -137,7 +137,6 @@ function MonthCard({ data }) {
           <dt className="text-fg-muted">{t("month_would_label")}</dt>
           <dd
             className="numeric shrink-0 text-lg font-bold text-text"
-            dir="ltr"
             data-testid="admin-billing-would-pay"
           >
             {formatAgorot(data.would_pay_total_agorot)}

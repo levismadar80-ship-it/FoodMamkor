@@ -14,8 +14,8 @@
  *           one-sided version of this sentence is what let the start boundary
  *           go missing for a whole ticket while the header still sounded
  *           complete.
- * Related:  frontend/components/DeliveryBlock.jsx:271-280 (the <bdi> reasoning
- *           this file reuses verbatim).
+ * Related:  frontend/components/DeliveryBlock.jsx:271-280 (the isolated-amount
+ *           reasoning this file reuses).
  * History:  MEH-1823 (creation, chunk 3/3).
  *
  * ZERO VISUAL CHANGE when there is no offer: every caller renders nothing at
@@ -56,11 +56,10 @@ const CUSTOM = "custom";
 const UNITS = new Set(["ils", "units", "liters", "kg"]);
 
 // Split marker for the {amount} placeholder. The translated sentence puts the
-// number mid-phrase in Hebrew, so the amount is isolated in its own <bdi> —
-// RTL otherwise reorders "150 ₪". Same choice, and the same reason, as
-// DeliveryBlock: <bdi> rather than U+2066/U+2069, because the Unicode isolates
-// land in textContent where they are invisible and silently break getByText and
-// Playwright assertions written against the rendered copy.
+// number mid-phrase in Hebrew, so the amount sits in its own isolated span, in
+// the page's direction (not <bdi>: «150 ₪» has no letters, so it would read
+// left-to-right). A span rather than U+2066/U+2069, which land in textContent
+// invisibly and break getByText and Playwright assertions.
 // Written as an explicit \u escape, never as the invisible literal: MEH-1373
 // hit exactly this in alerts.py, where ZWJ/VS16 sat unescaped inside a
 // character class and copy-paste, linters and merges silently dropped or
@@ -169,7 +168,7 @@ export default function OfferBadge({ offer, variant = "badge", className = "" })
     content = (
       <>
         {before}
-        <bdi>{amount}</bdi>
+        <span className="[unicode-bidi:isolate]">{amount}</span>
         {after}
       </>
     );

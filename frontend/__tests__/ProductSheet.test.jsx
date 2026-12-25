@@ -200,13 +200,11 @@ describe("ProductSheet — diet chips render only true flags", () => {
 });
 
 describe("ProductSheet — price follows MEH-1305 F verbatim", () => {
-  it("numeric price → formatPriceRange inside a dir=ltr span", () => {
+  it("numeric price → formatPriceRange, with no forced direction", () => {
     renderSheet({ ...baseProduct, price_min: 35, price_max: 50 });
     const price = screen.getByTestId("product-sheet-price");
-    const span = price.querySelector("span[dir='ltr']");
-    expect(span).not.toBeNull();
-    expect(span.textContent).toContain("35");
-    expect(span.textContent).toContain("50");
+    expect(price.textContent).toContain("35\u00A0₪–50\u00A0₪");
+    expect(price.querySelector("[dir]")).toBeNull();
   });
 
   it("MEH-3076: a free-text price that is only a number shows with the shekel sign", () => {
@@ -226,7 +224,8 @@ describe("ProductSheet — price follows MEH-1305 F verbatim", () => {
     renderSheet({ ...baseProduct, price_min: 35, price_range: "מ-30₪ לחבילה" });
     const prices = screen.getAllByTestId("product-sheet-price");
     expect(prices).toHaveLength(1);
-    expect(prices[0].querySelector("span[dir='ltr']")).not.toBeNull();
+    expect(prices[0].textContent).toContain("35\u00A0₪");
+    expect(prices[0].textContent).not.toContain("לחבילה");
   });
 });
 
