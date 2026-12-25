@@ -25,13 +25,23 @@ vi.mock("@/lib/holidays", () => ({ getUpcomingHoliday: () => null }));
 vi.mock("@/components/producer/feed-post-draw", () => ({ drawPost: () => Promise.resolve(true) }));
 
 // Keys resolve to their path + values, so the assertion names the key.
-vi.mock("next-intl", () => ({
-  useTranslations: (ns) => {
+// One `t` per namespace, as next-intl keeps it: a new one on every render made
+// FeedPostCanvas redraw after the copy click, and the share button is off while
+// it draws, so on a slow machine the next click did nothing (MEH-4365).
+vi.mock("next-intl", () => {
+  const byNamespace = new Map();
+  const make = (ns) => {
     const t = (k, v) => `${ns ? `${ns}.${k}` : k}${v ? JSON.stringify(v) : ""}`;
     t.rich = (k) => (ns ? `${ns}.${k}` : k);
     return t;
-  },
-}));
+  };
+  return {
+    useTranslations: (ns) => {
+      if (!byNamespace.has(ns)) byNamespace.set(ns, make(ns));
+      return byNamespace.get(ns);
+    },
+  };
+});
 
 beforeAll(() => {
   const ctxStub = new Proxy({}, { get: (_, p) => (p === "measureText" ? () => ({ width: 0 }) : p === "createLinearGradient" ? () => ({ addColorStop: () => {} }) : () => {}) });
