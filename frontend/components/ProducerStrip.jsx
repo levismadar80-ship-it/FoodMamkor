@@ -44,7 +44,7 @@ const GRID_COLS = { 3: "md:grid-cols-3", 4: "md:grid-cols-4" };
 const LOOKS = {
   rail: {
     section: "max-w-7xl mx-auto px-4",
-    list: "flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-1 ps-1 after:content-[''] after:shrink-0 after:w-4",
+    list: "relative flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-1 ps-1 after:content-[''] after:shrink-0 after:w-4",
     card: STRIP_CARD,
     photo: STRIP_CARD_IMAGE,
     frame: "w-full h-[100px]",
@@ -54,7 +54,7 @@ const LOOKS = {
   },
   grid: {
     section: "",
-    list: "flex gap-3 overflow-x-auto pb-2 scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0 md:grid md:gap-4 md:overflow-visible",
+    list: "relative flex gap-3 overflow-x-auto pb-2 scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0 md:grid md:gap-4 md:overflow-visible",
     card: `shrink-0 w-[152px] md:w-auto ${CARD_SURFACE}`,
     photo: "w-full aspect-[4/3] bg-green-50",
     frame: "w-full aspect-[4/3]",

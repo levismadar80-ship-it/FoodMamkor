@@ -96,7 +96,7 @@ export function HomeOrderAgainShelf({ items, reserve = false, hydrated = true })
           <SectionHeading>{t("order_again.button")}</SectionHeading>
           <Link href="/my-orders" className={LINK} data-testid="home-order-again-all">{t("home.order_again.all")}</Link>
         </div>
-        <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-1 ps-1" data-testid="home-order-again-rail">
+        <div className="relative flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-1 ps-1" data-testid="home-order-again-rail">
           {placeholder
             ? Array.from({ length: PLACEHOLDER_CARDS }, (_, i) => (
                 <div key={i} aria-hidden="true" className={`${CARD} skeleton-reveal`}>
