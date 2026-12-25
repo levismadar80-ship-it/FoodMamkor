@@ -46,7 +46,8 @@ import GroupBuyCalendarButton from "@/components/group-buy/GroupBuyCalendarButto
 // MEH-3592: the join card's member / waitlist / line-total parts.
 import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
 import GroupBuyWaitlistPanel from "@/components/group-buy/GroupBuyWaitlistPanel";
-import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
+import GroupBuyJoinAction from "@/components/group-buy/GroupBuyJoinAction"; // MEH-4821
+import GroupBuyLineTotal, { groupBuyLine } from "@/components/group-buy/GroupBuyLineTotal";
 import GroupBuyPriceTiers from "@/components/group-buy/GroupBuyPriceTiers";
 import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // MEH-4446
 import { useNow } from "@/lib/use-israel-today";
@@ -157,6 +158,10 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   const joinSent = useRef(false);
   const commitRef = useRef(/** @type {null | (() => Promise<void>)} */ (null));
   const [error, setError] = useState("");
+  // MEH-4821: a join from the phone bar is answered in the card, which may be
+  // off screen, so the card's controls are brought into view after it.
+  const controlsRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const joinedFromBar = useRef(false);
   // MEH-2453: the business's public row, for the map's pin. Null until fetched
   // and valid; on any failure the map simply stays away. (The
   // «מאת {name}» link to its page is MEH-2472's and needs no fetch.)
@@ -240,6 +245,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
 
   const handleCommit = async (e) => {
     e.preventDefault();
+    joinedFromBar.current = e.nativeEvent.submitter?.dataset.fromBar !== undefined;
     if (!user) {
       // MEH-2982: the quantity survives the trip to /login and back.
       saveDraftQuantity(id, quantity);
@@ -269,6 +275,9 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
       load();
     } finally {
       setSubmitting(false);
+      // On the next frame, once the answer is drawn.
+      if (joinedFromBar.current) requestAnimationFrame(() => controlsRef.current?.scrollIntoView({ block: "center" }));
+      joinedFromBar.current = false;
     }
   };
 
@@ -368,6 +377,10 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   // MEH-3691: the business's own account cannot join its group (the commit
   // route answers 403), so the owner sees no join form or waitlist.
   const isOwner = ownsBusiness(user, gb.producer_id);
+  const canJoin = joinable && !full && !joinsClosed && !gb.user_committed && !isOwner;
+  // MEH-4821: something to press in the card, so the chat button steps aside.
+  const hasControls = joinable && !isOwner && (gb.user_committed || !joinsClosed);
+  const line = groupBuyLine(gb, quantity);
   const qtyMax = typeof gb.units_left === "number" ? Math.min(QTY_MAX, gb.units_left) : QTY_MAX;
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const heroSrc = gb.producer_image_url
@@ -475,9 +488,9 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
         </p>
       </div>
 
-      <div className="mt-5">
+      <div ref={controlsRef} className="mt-5" data-chat-hide={hasControls ? "" : undefined}>
         {/* Commit form */}
-        {joinable && !full && !joinsClosed && !gb.user_committed && !isOwner && (
+        {canJoin && (
           <form onSubmit={handleCommit} className="space-y-4">
             {/* MEH-1145 Wave E2: number field → ui/Input; the clamp-on-blur and
                 the ltr end-anchored digits (a text-align via className, not a
@@ -503,13 +516,11 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             />
             <GroupBuyLineTotal gb={gb} quantity={quantity} />
             {error && <InlineMessage>{error}</InlineMessage>}
-            <Button
-              type="submit"
+            <GroupBuyJoinAction
+              label={submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}
               disabled={submitting || settling}
-              variant="primary" size="lg" className="w-full"
-            >
-              {submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}
-            </Button>
+              note={`${line.qty} ${gb.unit || t("unit_fallback")} · ${formatPrice(line.total)}`}
+            />
             {/* MEH-2999: the «יש להתחבר כדי להצטרף…» line under the button is
                 gone — the button already says «כניסה להצטרפות». */}
             {/* MEH-3597: when she pays, before she joins (Sapir 21/11). */}

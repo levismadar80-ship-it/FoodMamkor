@@ -343,7 +343,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                 <p className="text-text">{t("participants_limit", { n: event.max_participants })}</p>
               </div>
             )}
-            <div className="border-t border-border p-4 space-y-3">
+            {/* MEH-4821: the phone's chat button steps aside for the sign-up. */}
+            <div className="border-t border-border p-4 space-y-3" data-chat-hide={cta ? "" : undefined}>
               {cta}
               {/* MEH-2468 share + add-to-calendar; MEH-2548 as two equal
                   buttons with icons (Luma, Eventbrite). */}

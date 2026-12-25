@@ -265,3 +265,16 @@ describe("the price says it is for one person", () => {
     expect(screen.getByTestId("experience-price").textContent).toBe(he.product_price.varies);
   });
 });
+
+// MEH-4821: on a phone the chat button sat over the sign-up and calendar buttons.
+describe("the chat button steps aside for the sign-up controls", () => {
+  const actions = () => screen.getByTestId("experience-actions").closest("[data-chat-hide]");
+  it("sign-up open: the block with the sign-up, share and calendar is marked", async () => {
+    await renderWith();
+    expect(actions()).not.toBeNull();
+  });
+  it("cancelled by the host: no mark", async () => {
+    await renderWith({ is_active: false });
+    expect(actions()).toBeNull();
+  });
+});
