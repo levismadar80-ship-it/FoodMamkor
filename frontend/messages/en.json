@@ -137,7 +137,8 @@
           "invalid_token": "The reset link is invalid. Request a new link.",
           "expired_token": "The reset link has expired. Request a new link.",
           "generic": "Failed to update password, please try again"
-        }
+        },
+        "expired_link": "The reset link has expired"
       }
     },
     "verifyEmail": {

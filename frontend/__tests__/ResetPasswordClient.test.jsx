@@ -95,6 +95,12 @@ const deferred = () => {
   return { promise, resolve, reject: rejectFn };
 };
 
+// The page asks /check on arrival; these act on the form's own POST.
+const CHECK = "/auth/reset-password/check";
+const submits = () => apiMock.post.mock.calls.filter(([url]) => url !== CHECK);
+const onSubmit = (impl) =>
+  apiMock.post.mockImplementation((url) => (url === CHECK ? Promise.resolve({ data: {} }) : impl()));
+
 function mountWithToken(token = "tok-123") {
   paramsRef.current = new URLSearchParams(token ? { token } : {});
   return render(<ResetPasswordClient />);
@@ -143,7 +149,7 @@ describe("ResetPasswordClient — form gating and client-side checks (:59-66, :1
     fireEvent.change(pw(), { target: { value: VALID } });
     fireEvent.click(submit());
     expect(screen.getByRole("alert")).toHaveTextContent(R("errors.mismatch"));
-    expect(apiMock.post).not.toHaveBeenCalled();
+    expect(submits()).toEqual([]);
   });
 
   it("too short → errors.too_short alert, no request", async () => {
@@ -151,7 +157,7 @@ describe("ResetPasswordClient — form gating and client-side checks (:59-66, :1
     fill("short");
     await submitForm();
     expect(screen.getByRole("alert")).toHaveTextContent(R("errors.too_short"));
-    expect(apiMock.post).not.toHaveBeenCalled();
+    expect(submits()).toEqual([]);
   });
 
   it("mismatch → errors.mismatch alert, no request", async () => {
@@ -159,7 +165,7 @@ describe("ResetPasswordClient — form gating and client-side checks (:59-66, :1
     fill(VALID, `${VALID}x`);
     await submitForm();
     expect(screen.getByRole("alert")).toHaveTextContent(R("errors.mismatch"));
-    expect(apiMock.post).not.toHaveBeenCalled();
+    expect(submits()).toEqual([]);
   });
 
   it("client-side errors never carry the request-new-link affordance", async () => {
@@ -177,7 +183,7 @@ describe("ResetPasswordClient — success + loading (:67-71, :99-111)", () => {
     fill(VALID);
     await submitForm();
 
-    expect(apiMock.post).toHaveBeenCalledTimes(1);
+    expect(submits()).toHaveLength(1);
     expect(apiMock.post).toHaveBeenCalledWith("/auth/reset-password", {
       token: "tok-123",
       new_password: VALID,
@@ -199,7 +205,7 @@ describe("ResetPasswordClient — success + loading (:67-71, :99-111)", () => {
 
   it("while the request is in flight the button reads submit_updating and is disabled", async () => {
     const d = deferred();
-    apiMock.post.mockReturnValueOnce(d.promise);
+    onSubmit(() => d.promise);
     mountWithToken();
     fill(VALID);
     await submitForm();
@@ -218,7 +224,7 @@ describe("ResetPasswordClient — success + loading (:67-71, :99-111)", () => {
 
 describe("ResetPasswordClient — server error branches (:72-93)", () => {
   it("404 → errors.invalid_token + request-new-link inside the alert; form stays", async () => {
-    apiMock.post.mockImplementationOnce(reject(404, "not found"));
+    onSubmit(reject(404, "not found"));
     mountWithToken();
     fill(VALID);
     await submitForm();
@@ -232,7 +238,7 @@ describe("ResetPasswordClient — server error branches (:72-93)", () => {
   });
 
   it("410 → errors.expired_token + request-new-link", async () => {
-    apiMock.post.mockImplementationOnce(reject(410, "gone"));
+    onSubmit(reject(410, "gone"));
     mountWithToken();
     fill(VALID);
     await submitForm();
@@ -242,7 +248,7 @@ describe("ResetPasswordClient — server error branches (:72-93)", () => {
   });
 
   it("422 {failures:[same_as_current]} → the policy message via the auth.passwordValidation scope, no link", async () => {
-    apiMock.post.mockImplementationOnce(reject(422, { failures: ["same_as_current"] }));
+    onSubmit(reject(422, { failures: ["same_as_current"] }));
     mountWithToken();
     fill(VALID);
     await submitForm();
@@ -252,7 +258,7 @@ describe("ResetPasswordClient — server error branches (:72-93)", () => {
   });
 
   it("422 with an unknown failure key falls back to auth.passwordValidation.fallback", async () => {
-    apiMock.post.mockImplementationOnce(reject(422, { failures: ["something_new"] }));
+    onSubmit(reject(422, { failures: ["something_new"] }));
     mountWithToken();
     fill(VALID);
     await submitForm();
@@ -260,7 +266,7 @@ describe("ResetPasswordClient — server error branches (:72-93)", () => {
   });
 
   it("422 WITHOUT a failures array is not a policy error → errors.generic", async () => {
-    apiMock.post.mockImplementationOnce(reject(422, "Unprocessable"));
+    onSubmit(reject(422, "Unprocessable"));
     mountWithToken();
     fill(VALID);
     await submitForm();
@@ -269,7 +275,7 @@ describe("ResetPasswordClient — server error branches (:72-93)", () => {
   });
 
   it("500 → errors.generic, no link; a network error (no response) too", async () => {
-    apiMock.post.mockImplementationOnce(reject(500, "boom"));
+    onSubmit(reject(500, "boom"));
     const first = mountWithToken();
     fill(VALID);
     await submitForm();
@@ -285,7 +291,7 @@ describe("ResetPasswordClient — server error branches (:72-93)", () => {
   });
 
   it("a second submit clears the previous link-error before the new result lands", async () => {
-    apiMock.post.mockImplementationOnce(reject(404, "not found"));
+    onSubmit(reject(404, "not found"));
     mountWithToken();
     fill(VALID);
     await submitForm();
@@ -313,5 +319,39 @@ describe("ResetPasswordClient — confirm-field eye toggle (:136-154)", () => {
     fireEvent.click(screen.getByRole("button", { name: R("toggle_hide") }));
     expect(input).toHaveAttribute("type", "password");
     expect(screen.getByRole("button", { name: R("toggle_show") })).toBeInTheDocument();
+  });
+});
+
+describe("ResetPasswordClient — a dead link says so on arrival", () => {
+  it.each([
+    [404, "invalid_link"],
+    [410, "expired_link"],
+  ])("%s from the check → the message and a new-link link, no form", async (status, key) => {
+    apiMock.post.mockImplementation(reject(status, "dead"));
+    await act(async () => {
+      mountWithToken();
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(R(key));
+    expect(screen.getByRole("link", { name: LINK_NAME })).toHaveAttribute("href", "/forgot-password");
+    expect(screen.queryByTestId("pw")).toBeNull();
+    expect(apiMock.post).toHaveBeenCalledWith(CHECK, { token: "tok-123" });
+  });
+
+  it("a backend without the check route (404 Not Found) leaves the form", async () => {
+    apiMock.post.mockImplementation(reject(404, "Not Found"));
+    await act(async () => {
+      mountWithToken();
+    });
+    expect(screen.getByTestId("pw")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: LINK_NAME })).toBeNull();
+  });
+
+  it.each([429, 500])("%s from the check leaves the form", async (status) => {
+    apiMock.post.mockImplementation(reject(status, "x"));
+    await act(async () => {
+      mountWithToken();
+    });
+    expect(screen.getByTestId("pw")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
