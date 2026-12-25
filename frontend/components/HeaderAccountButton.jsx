@@ -38,7 +38,7 @@ export default function HeaderAccountButton({ user, logout }) {
         aria-expanded={open}
         aria-label={t("account.menu.aria", { name: user.name })}
         data-testid="header-account-button"
-        className="flex size-[44px] shrink-0 items-center justify-center rounded-full focus-ring md:hidden"
+        className="flex size-touch shrink-0 items-center justify-center rounded-full focus-ring md:hidden"
       >
         <Avatar src={user.avatar_url} name={user.name} size={32} decorative />
       </Pressable>
