@@ -43,7 +43,7 @@ import { DEFAULT_CAP, applyStyle } from "@/lib/order-style";
 import HoursChoice from "./HoursChoice";
 import OrderSettingsAdvanced from "./OrderSettingsAdvanced";
 import ShippingSettings, { shippingBody, shippingForm } from "./ShippingSettings"; // MEH-4293
-import { Helped, SwitchRow } from "./OrderSettingsFields";
+import { Helped, SettingsGroup, SwitchRow } from "./OrderSettingsFields";
 import SHARED from "@/lib/server-constants.json";
 import { PRICING_PATH, currentPriceList } from "@/lib/pricing";
 
@@ -209,56 +209,62 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
       <SwitchRow id="orders-enabled" label={t("enabled")} checked={form.enabled} onChange={(on) => set("enabled", on)}
         state={t(form.enabled ? "state_enabled_on" : "state_enabled_off")} warn={!form.enabled} />
       <BusinessIdField value={form.businessId} onChange={(value) => set("businessId", value)} />
-      <Helped id={`${uid}lead`} field="lead_time_hours" label={t("lead_time")}>
-        <HoursChoice id={`${uid}lead`} value={form.lead_time_hours} choices={HOUR_CHOICES}
-          optionLabel={(hours) => t("lead_hours", { hours })} onChange={(hours) => set("lead_time_hours", hours)} testId="orders-lead" />
-      </Helped>
-      <SwitchRow
-        id="orders-auto"
-        // MEH-4009: «עד 3» only when a cap is set — an empty field is no limit.
-        label={namedCap(form.cap) ? t("auto_confirm", { count: namedCap(form.cap) }) : t("auto_confirm_any")}
-        checked={form.auto_confirm}
-        // The on-line names the cap it applies, or says every order confirms
-        // itself when the field is empty (no limit).
-        state={
-          !form.auto_confirm
-            ? t(repeatsShown && form.auto_confirm_repeats ? "state_auto_off_repeats" : "state_auto_off")
-            : namedCap(form.cap)
-              ? t("state_auto_on", { count: namedCap(form.cap) })
-              : t("state_auto_on_any")
-        }
-        onChange={(on) =>
-          setForm((old) =>
-            on
-              ? { ...old, auto_confirm: true, capBefore: old.cap, cap: old.cap || String(DEFAULT_CAP) }
-              : // Off again: give back the cap she had before, so the default
-                // filled in for auto-confirm never becomes a silent limit.
-                { ...old, auto_confirm: false, cap: old.capBefore ?? old.cap }
-          )
-        }
-      />
-      {repeatsShown ? (
-        <SwitchRow id="orders-auto-repeats" label={t("auto_repeats")} checked={Boolean(form.auto_confirm_repeats)}
-          onChange={(on) => set("auto_confirm_repeats", on)}
-          state={t(form.auto_confirm_repeats ? "state_repeats_on" : "state_repeats_off")} />
-      ) : null}
-      {/* MEH-4389: a custom request, answered with a price. In view: a business
-          that takes event orders looks for it here, not under «מתקדמות». */}
-      <SwitchRow id="orders-custom" label={t("custom_requests")} checked={Boolean(form.custom_requests)}
-        onChange={(on) => set("custom_requests", on)}
-        state={t(form.custom_requests ? "state_custom_on" : "state_custom_off")} />
-      {form.custom_requests ? (
-        <div className="space-y-2" data-testid="orders-custom-panel">
-          <p className="text-xs text-fg-muted">{t("custom_hint")}</p>
-          <Select id={`${uid}custom-days`} label={t("custom_lead_days")} value={form.custom_lead_days ?? CUSTOM_DEFAULT_DAYS}
-            onChange={(e) => set("custom_lead_days", Number(e.target.value))} data-testid="orders-custom-days">
-            {CUSTOM_DAY_CHOICES.map((days) => (
-              <option key={days} value={days}>{t("custom_days", { days })}</option>
-            ))}
-          </Select>
-        </div>
-      ) : null}
-      <ShippingSettings form={form} set={set} />
+      <SettingsGroup title={t("group_approval")}>
+        <SwitchRow
+          id="orders-auto"
+          // MEH-4009: «עד 3» only when a cap is set — an empty field is no limit.
+          label={namedCap(form.cap) ? t("auto_confirm", { count: namedCap(form.cap) }) : t("auto_confirm_any")}
+          checked={form.auto_confirm}
+          // The on-line names the cap it applies, or says every order confirms
+          // itself when the field is empty (no limit).
+          state={
+            !form.auto_confirm
+              ? t(repeatsShown && form.auto_confirm_repeats ? "state_auto_off_repeats" : "state_auto_off")
+              : namedCap(form.cap)
+                ? t("state_auto_on", { count: namedCap(form.cap) })
+                : t("state_auto_on_any")
+          }
+          onChange={(on) =>
+            setForm((old) =>
+              on
+                ? { ...old, auto_confirm: true, capBefore: old.cap, cap: old.cap || String(DEFAULT_CAP) }
+                : // Off again: give back the cap she had before, so the default
+                  // filled in for auto-confirm never becomes a silent limit.
+                  { ...old, auto_confirm: false, cap: old.capBefore ?? old.cap }
+            )
+          }
+        />
+        {repeatsShown ? (
+          <SwitchRow id="orders-auto-repeats" label={t("auto_repeats")} checked={Boolean(form.auto_confirm_repeats)}
+            onChange={(on) => set("auto_confirm_repeats", on)}
+            state={t(form.auto_confirm_repeats ? "state_repeats_on" : "state_repeats_off")} />
+        ) : null}
+      </SettingsGroup>
+      <SettingsGroup title={t("group_ordering")}>
+        <Helped id={`${uid}lead`} field="lead_time_hours" label={t("lead_time")}>
+          <HoursChoice id={`${uid}lead`} value={form.lead_time_hours} choices={HOUR_CHOICES}
+            optionLabel={(hours) => t("lead_hours", { hours })} onChange={(hours) => set("lead_time_hours", hours)} testId="orders-lead" />
+        </Helped>
+        {/* MEH-4389: a custom request, answered with a price. In view: a business
+            that takes event orders looks for it here, not under «מתקדמות». */}
+        <SwitchRow id="orders-custom" label={t("custom_requests")} checked={Boolean(form.custom_requests)}
+          onChange={(on) => set("custom_requests", on)}
+          state={t(form.custom_requests ? "state_custom_on" : "state_custom_off")} />
+        {form.custom_requests ? (
+          <div className="space-y-2" data-testid="orders-custom-panel">
+            <p className="text-xs text-fg-muted">{t("custom_hint")}</p>
+            <Select id={`${uid}custom-days`} label={t("custom_lead_days")} value={form.custom_lead_days ?? CUSTOM_DEFAULT_DAYS}
+              onChange={(e) => set("custom_lead_days", Number(e.target.value))} data-testid="orders-custom-days">
+              {CUSTOM_DAY_CHOICES.map((days) => (
+                <option key={days} value={days}>{t("custom_days", { days })}</option>
+              ))}
+            </Select>
+          </div>
+        ) : null}
+      </SettingsGroup>
+      <SettingsGroup title={t("group_shipping")}>
+        <ShippingSettings form={form} set={set} />
+      </SettingsGroup>
       <OrderSettingsAdvanced form={form} set={set} hours={HOUR_CHOICES} open={advanced} onToggle={() => setAdvanced(!advanced)} />
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {state.saved && <InlineMessage tone="success">{t("saved")}</InlineMessage>}

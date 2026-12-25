@@ -337,7 +337,7 @@ describe("settings cards: open until ordering is set up, closed after", () => {
     for (const id of ["order-settings", "order-windows"]) {
       const card = screen.getByTestId(id);
       expect(card).not.toHaveAttribute("open");
-      fireEvent.click(within(card).getByRole("heading"));
+      fireEvent.click(within(card).getByRole("heading", { level: 2 }));
       expect(card).toHaveAttribute("open");
     }
   });

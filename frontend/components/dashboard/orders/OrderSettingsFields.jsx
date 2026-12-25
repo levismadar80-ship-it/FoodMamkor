@@ -10,6 +10,7 @@
  *           fields went under «הגדרות מתקדמות»).
  */
 
+import { useId } from "react";
 import { useTranslations } from "next-intl";
 
 import FieldHelpLabel from "@/components/FieldHelpLabel";
@@ -25,7 +26,7 @@ export function SwitchRow({ id, label, checked, onChange, state, warn = false })
   return (
     <div className="flex items-center justify-between gap-3 py-1">
       <span className="flex flex-col">
-        <span id={id} className="text-sm text-text">{label}</span>
+        <span id={id} className="text-sm font-medium text-text">{label}</span>
         {state ? (
           <span id={`${id}-state`} className={`text-xs ${warn ? "text-warning-700" : "text-fg-muted"}`} data-testid={`${id}-state`}>
             {state}
@@ -40,6 +41,20 @@ export function SwitchRow({ id, label, checked, onChange, state, warn = false })
         data-testid={id}
       />
     </div>
+  );
+}
+
+/**
+ * One subject of the settings card, under its own heading (Refs MEH-4467).
+ * @param {{ title: string, children: import("react").ReactNode }} props
+ */
+export function SettingsGroup({ title, children }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="space-y-3 border-t border-border pt-4">
+      <h3 id={id} className="text-base font-bold text-text">{title}</h3>
+      {children}
+    </section>
   );
 }
 
