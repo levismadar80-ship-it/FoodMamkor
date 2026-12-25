@@ -34,3 +34,10 @@ site	עיצוב: מיילים של אירועים, שקיות וקניות קב�
 site	האם האתר מספר על הכלים שלו: עמודים, טופס ההזמנה ומיילי החודש הראשון	text	2	found	2026-12-24	9e3cc8a97	project-files:audits/feature-marketing-2026-12-24/audit.md		commit לפי שעת הבדיקה
 site	האם האתר מספר על הכלים שלו: כל כלי בנפרד מול המסך שלו	text	2	unchecked					
 site	האם האתר מספר על הכלים שלו: הרשתות החברתיות	text	2	unchecked					
+site	גודל כפתורים: כל דף כמו שהוא נפתח	look	2	found	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		155 דפים. התיקונים ב-#7587
+site	גודל כפתורים: חלונות, טפסים ותפריטים אחרי לחיצה	look	2	found	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		כל כפתור בגוף הדף. התיקונים ב-#7587
+site	גודל כפתורים: אחרי טעינה שנכשלה	look	2	found	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		דף הסלים בלוח הבקרה. התיקון מוכן, עוד לא באתר
+site	גודל כפתורים: דפים מקישור אישי	look	2	found	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		עם תשובות לדוגמה. /claim, התיקון ב-#7587
+site	גודל כפתורים: אחרי שמירה שהצליחה	look	2	unchecked					השמירות נחסמו בבדיקה
+site	גודל כפתורים: חלון שנפתח מתוך חלון	look	2	unchecked					נפתח רק החלון הראשון
+site	גודל כפתורים: דפים בלי דוגמה באתר הבדיקות	look	2	unchecked					תזונה, מועדפים משותפים, וקישורים אישיים אמיתיים
