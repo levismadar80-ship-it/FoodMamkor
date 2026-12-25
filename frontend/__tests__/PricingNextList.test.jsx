@@ -74,9 +74,9 @@ describe("comingPrices", () => {
 
   it("has a line for every value of a list that differs", () => {
     const lines = comingPrices(DAY, true, [NOW, NEXT]).lines;
-    // currency, phase, version, the example's month and the start day are not terms.
+    // currency, phase, version, the example's month, the start day and the shown day are not terms.
     const leaves = Object.entries(NEXT)
-      .filter(([key]) => !["version", "effectiveFrom", "currency", "phase", "exampleBusyMonth"].includes(key))
+      .filter(([key]) => !["version", "effectiveFrom", "publishedOn", "currency", "phase", "exampleBusyMonth"].includes(key))
       .flatMap(([, value]) => (typeof value === "object" ? Object.values(value) : [value]));
     expect(lines).toHaveLength(leaves.length);
   });
