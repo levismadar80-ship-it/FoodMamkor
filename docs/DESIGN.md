@@ -1769,6 +1769,13 @@ input belongs to the form-field primitives (MEH-3060). Guard:
 `__tests__/InlineMessageGuard.test.js` (per-file ratchet on hand-written
 `role="alert"`).
 
+**A toast stays long enough to read** (Apple HIG «Accessibility», «Minimize use
+of time-boxed interface elements»; approved 24/12/2026): a plain confirmation
+2.8 s, an error 6 s, a toast with a link or a button 8 s. `lib/toast.js`
+(`lifeOf`) holds the floors, so a caller can ask an error or an action to stay
+longer and never shorter. It also waits while a pointer or the focus is on it.
+Guard: `__tests__/toast.test.js`.
+
 ## Small brand touches (Sapir 07/12/2026)
 
 Details a visitor meets without looking for them. Each one is quiet, uses the
