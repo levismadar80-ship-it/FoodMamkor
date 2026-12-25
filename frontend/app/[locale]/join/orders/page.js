@@ -50,13 +50,13 @@ const DASHBOARD_ORDERS = "/producer/dashboard/orders";
 const SHOTS = {
   customer_1: { src: "/join/orders/customer-1-page.webp", width: 780, height: 1158 },
   customer_2: { src: "/join/orders/customer-2-bar.webp", width: 780, height: 808 },
-  customer_3: { src: "/join/orders/customer-3-form.webp", width: 780, height: 1328 },
+  customer_3: { src: "/join/orders/customer-3-form.webp", width: 780, height: 1688 },
   owner_nav: { src: "/join/orders/owner-nav.webp", width: 780, height: 180 },
-  owner_order: { src: "/join/orders/owner-order.webp", width: 716, height: 712 },
-  setup_1: { src: "/join/orders/setup-1-business-id.webp", width: 716, height: 250 },
+  owner_order: { src: "/join/orders/owner-order.webp", width: 716, height: 820 },
+  setup_1: { src: "/join/orders/setup-1-business-id.webp", width: 716, height: 256 },
   setup_2: { src: "/join/orders/setup-2-windows.webp", width: 716, height: 860 },
-  setup_3: { src: "/join/orders/setup-3-products.webp", width: 716, height: 1000 },
-  setup_4: { src: "/join/orders/setup-4-enable.webp", width: 716, height: 110 },
+  setup_3: { src: "/join/orders/setup-3-products.webp", width: 716, height: 680 },
+  setup_4: { src: "/join/orders/setup-4-enable.webp", width: 716, height: 120 },
   setup_5: { src: "/join/orders/setup-5-preview.webp", width: 780, height: 720 },
 };
 // MEH-4574: the objections first (WhatsApp, Wolt, effort, a missed order), then the how-to.
@@ -295,7 +295,7 @@ export default async function OrdersGuidePage({ params }) {
           <div className="flex flex-col gap-2">
             {FAQ.map((key) => (
               <details key={key} className={`${CARD} group`} data-testid="orders-guide-faq-item">
-                <summary className="-my-2.5 md:my-0 py-2.5 md:py-0 cursor-pointer font-semibold text-text focus-ring rounded-sm">{t(`faq_${key}_q`)}</summary>
+                <summary className="-my-2.5 md:-my-1 py-2.5 md:py-1 cursor-pointer font-semibold text-text focus-ring rounded-sm">{t(`faq_${key}_q`)}</summary>
                 <p className="mt-2 leading-relaxed text-text/85">
                   {key === "mcp" ? t.rich("faq_mcp_a", { link: linkTo(MCP_PATH, "orders-guide-mcp") }) : t(`faq_${key}_a`, v)}
                 </p>
