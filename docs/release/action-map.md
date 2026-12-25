@@ -577,7 +577,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 512 | DELETE | `/producers/{producer_id}/slot-alert` | `product_order_slot_alerts.delete_slot_alert` | registered user | `tests/test_slot_alerts.py:176` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 9 |
 | 513 | POST | `/product-orders/phone-code` | `product_order_buyer.send_order_phone_code` | anonymous (optional auth) | `tests/_test_meh3263_order_route__common.py:140` | n/a | e2e-mock `frontend/e2e/flows/69-send-once-and-offline.spec.ts:77` | 6 |
 | 514 | POST | `/product-orders/phone-known` | `product_order_buyer.phone_known` | anonymous (optional auth) | `tests/test_meh3684_guest_device.py:72` | n/a | — | 4 |
-| 515 | POST | `/product-orders` | `product_order_buyer.send_order` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:360` | n/a | e2e-mock `frontend/e2e/flows/69-send-once-and-offline.spec.ts:269` | 4 |
+| 515 | POST | `/product-orders` | `product_order_buyer.send_order` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:360` | n/a | e2e-mock `frontend/e2e/flows/69-send-once-and-offline.spec.ts:274` | 4 |
 | 516 | POST | `/product-orders/custom` | `product_order_buyer.send_custom_request` | anonymous (optional auth) | `tests/test_meh3684_guest_device.py:143` | n/a | — | 4 |
 | 517 | POST | `/product-orders/quote` | `product_order_buyer.quote_order_route` | anonymous (optional auth) | `tests/test_meh2109_mcp_orders.py:142` | n/a | — | 4 |
 | 518 | POST | `/product-orders/status` | `product_order_buyer.read_order_status` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:745` | n/a | — | 4 |
@@ -782,7 +782,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/holiday-hours/confirm` | GAP | GAP | GAP |
 | `/join/check` | `frontend/e2e/flows/67-presence-check.spec.ts:50` | `frontend/__tests__/title-pattern.test.js:178` | covered |
 | `/join/check/s/[score]` | `frontend/e2e/flows/67-presence-check.spec.ts:150` | `frontend/__tests__/title-pattern.test.js:179` | covered |
-| `/join/for/[type]` | GAP | `frontend/__tests__/JoinTypePages.test.jsx:37` | covered |
+| `/join/for/[type]` | GAP | `frontend/__tests__/EntityShareMetadata.test.js:48` | covered |
 | `/join/group-buys` | GAP | `frontend/__tests__/ToolGuidePages.test.jsx:45` | covered |
 | `/join/orders` | `frontend/e2e/flows/87-section-tabs-height.spec.ts:15` | `frontend/__tests__/OrdersGuidePage.test.jsx:45` | covered |
 | `/join` | `frontend/e2e/flows/79-register-import-back.spec.ts:48` | `frontend/__tests__/BusinessFaqNewSite.test.jsx:46` | covered |
@@ -801,7 +801,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/order/[id]` | `frontend/e2e/flows/62-delivery-days-host-driver.spec.ts:136` | `frontend/__tests__/OrderStatusPage.test.jsx:22` | covered |
 | `/order/handover` | GAP | GAP | GAP |
 | `/order-destinations/verify` | GAP | `frontend/__tests__/title-pattern.test.js:187` | covered |
-| `/organizers/[slug]` | GAP | `frontend/__tests__/OrganizerPage.test.jsx:50` | covered |
+| `/organizers/[slug]` | GAP | `frontend/__tests__/EntityShareMetadata.test.js:30` | covered |
 | `/owner-invite/[token]` | `frontend/e2e/flows/46-owner-invite.spec.ts:383` | GAP | covered |
 | `/owner-invite` | GAP | GAP | GAP |
 | `/p/[slug]` | GAP | `frontend/__tests__/VanityRedirectKeepsQuery.test.js:16` | covered |
@@ -812,7 +812,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/producers/[category]` | GAP | `frontend/__tests__/CategoryLandingPage.test.jsx:46` | covered |
 | `/producers/diet/[dietSlug]` | GAP | `frontend/__tests__/DietLandingPage.test.jsx:98` | covered |
 | `/producers/holiday/[holidaySlug]` | GAP | `frontend/__tests__/HolidayLandingPage.test.jsx:61` | covered |
-| `/producers` | `frontend/e2e/flows/03-view-producer-detail.spec.ts:46` | `frontend/__tests__/LaunchHardening.test.jsx:86` | covered |
+| `/producers` | `frontend/e2e/flows/03-view-producer-detail.spec.ts:46` | `frontend/__tests__/EntityShareMetadata.test.js:59` | covered |
 | `/producers/region/[region]` | GAP | `frontend/__tests__/CategoryLandingPage.test.jsx:49` | covered |
 | `/producers/season` | GAP | `frontend/__tests__/SeasonHubPage.test.jsx:42` | covered |
 | `/recommend` | `frontend/e2e/flows/manual/share.spec.ts:119` | `frontend/__tests__/OwnBusinessRequest.test.jsx:9` | covered |
@@ -826,7 +826,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/settings` | `frontend/e2e/flows/11-password-policy.spec.ts:209` | `frontend/__tests__/MobileNoOuterCard.test.jsx:36` | covered |
 | `/staff-invite/[token]` | GAP | GAP | GAP |
 | `/staff-invite` | GAP | GAP | GAP |
-| `/stories/[slug]` | GAP | `frontend/__tests__/StoryProducerLink.test.jsx:61` | covered |
+| `/stories/[slug]` | GAP | `frontend/__tests__/EntityShareMetadata.test.js:47` | covered |
 | `/terms` | GAP | `frontend/__tests__/TermsIpSection.test.jsx:22` | covered |
 | `/unsubscribe/cart-reminders` | GAP | GAP | GAP |
 | `/unsubscribe/order-copies` | GAP | `frontend/__tests__/title-pattern.test.js:185` | covered |
@@ -948,7 +948,7 @@ A site `file:line` is mapped to the route whose handler contains it (or reaches 
 | 6 | user account deletion (DB cascade) | user_deletion.py:112 | — | weak `tests/test_meh3252_pii_after_account_delete.py:122` (names delete_user_and_data) | — |
 | 7 | §7 — whole section | whatsapp_webhook.py:588 | `POST /webhook/whatsapp` | `tests/test_meh4432_order_destination_verify.py:72` | — |
 | 8 | §8 — whole section | home_products.py:177, router_registry.py:100, router_registry.py:66, home_products.py:228 … | `POST /experiences`, `GET /producers/me/recipes/{recipe_id}`, `POST /admin/categories`, `POST /admin/users/{user_id}/block` | weak `tests/test_meh997_e2e_journeys.py:727` (only error-path calls) | a delete transition reached no DELETE handler — audit line may be off; nearest function — audit line may have drifted |
-| 9 | `registrations.status` | registrations.py:375, registrations.py:377, registrations.py:383, registrations.py:226 … | `POST /events/{event_id}/registrations`, `POST /experiences/{experience_id}/registrations`, `POST /experiences`, `POST /registrations/{token}/cancel` | `tests/test_meh2763_registrations.py:116` | — |
+| 9 | `registrations.status` | registrations.py:375, registrations.py:377, registrations.py:383, registrations.py:226 … | `POST /experiences/{experience_id}/registrations`, `POST /events/{event_id}/registrations`, `POST /experiences`, `POST /registrations/{token}/cancel` | `tests/test_meh2763_registrations.py:230` | — |
 | 9 | `events` | — | — | GAP | — |
 | 9 | `users` | admin_extra.py:185, auth.py:627, auth.py:830, producer_claim.py:249 | `POST /admin/users/{user_id}/block`, `POST /auth/login`, `POST /auth/forgot-password`, `POST /admin/producers/{producer_id}/claim-link` | `tests/_test_api__p03.py:168` | nearest write handler — audit line may have drifted |
 | 9 | not covered by the audit (time box) | admin_kashrut.py:210 | `POST /admin/kashrut/{request_id}/approve` | `tests/test_meh2518_kashrut_real_expiry.py:45` | — |
@@ -975,7 +975,7 @@ A row is covered when one test function calls the listed route(s) and matches th
 | time | rescue: reserve inside the window, up to the cutoff | `tests/test_rescue.py:239` | clock frozen | 11 |
 | time | rescue: reserve / list after the window or cutoff | `tests/test_rescue.py:601` | clock frozen | 3 |
 | time | group buy: commit after the deadline passed | `tests/_test_group_buys_api__p01.py:604` | real clock | 13 |
-| time | ended event / experience: registration refused | `tests/test_meh3288_signup_closes_at_start.py:116` | clock frozen | 10 |
+| time | ended event / experience: registration refused | `tests/test_meh3288_signup_closes_at_start.py:117` | clock frozen | 10 |
 | time | Friday / holiday mode | `tests/test_holiday_mode.py:17` | real clock | 5 |
 | time | special hours on a date (clock frozen) | `tests/test_meh2264_special_hours_b.py:91` | clock frozen | 3 |
 | time | the 24 h WhatsApp customer-service window | weak `tests/test_meh2122_otp_failure_visibility.py:66` (grep, no route call) | real clock | 10 |
