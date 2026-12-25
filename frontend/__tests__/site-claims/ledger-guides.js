@@ -118,17 +118,20 @@ export const GUIDE_CLAIMS = {
   },
   // «מספרות על כל עסק חדש ברשתות שלנו» is our practice; no code holds it (reported).
   "about_business.faq.revenue_model.a": {
-    sha: "fd4d28282594",
+    sha: "884f35a39c35",
     claims: [
       {
         says: "nobody pays for a place: no sort the API accepts knows about money",
         check: () => ["daily", "newest", "rating", "distance"].join() === sortValuesFor(true, true).join(),
       },
+      { says: "the commission is on orders placed through the site", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_a_handed_order_counts_once_on_its_confirmed_goods_total" },
+      { says: "and on paid sign-ups", check: "pytest:tests/test_meh3179_billing_ledger.py::TestRegistrations::test_experience_signup_is_counted_for_the_hosts_business" },
+      { says: "an order the business typed in itself is not charged", check: "pytest:tests/test_meh4320_product_order_ledger.py::test_an_order_the_business_entered_itself_is_not_counted" },
+      { says: "nothing is charged today", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
     ],
   },
-  "about_business.faq.new_site.q": { sha: "d047f4121b44", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.new_site.a": {
-    sha: "4fc175e148e1",
+    sha: "a3ba8a412890",
     claims: [
       { says: "the page has the story, photos, products and prices", check: () => hasFeature("gallery_story", "product_details") },
       { says: "one link to send: the business page has an address of its own", check: () => existsSync(path.join(FRONTEND, "app/[locale]/producer/[id]/page.js")) },
@@ -333,6 +336,7 @@ export const GUIDE_CLAIMS = {
       { says: "we remove a business on request: the admin deletes it", check: "pytest:tests/test_admin_delete_producer.py::test_admin_delete_self_registered_producer_unlinks_fk" },
     ],
   },
+  "about_business.faq.new_site.q": { sha: "3c78cd87e68e", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.revenue_model.q": { sha: "6edb0d77776a", noClaim: "a question; its answer carries the claims" },
   "guides.seasonal_calendar.body.s4.i0": {
     sha: "2685885f20e1",
