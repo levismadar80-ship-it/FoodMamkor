@@ -66,7 +66,7 @@ from _test_meh2952_send_layer__common import (  # noqa: F401
     email_module,
     whatsapp_module,
     OtpCodeV1,
-    ProducerApprovedV1,
+    ProducerApprovedV2,
     SUBMIT_READY_IMAGE,
     auth_header,
     make_producer,
