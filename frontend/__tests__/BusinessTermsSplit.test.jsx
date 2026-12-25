@@ -10,9 +10,10 @@ import en from "@/messages/en.json";
 
 const MESSAGES = { he, en };
 
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href }) => <a href={href}>{children}</a>,
-}));
+vi.mock("@/i18n/navigation", async () => {
+  const { default: Link } = await import("next/link");
+  return { Link };
+});
 
 vi.mock("next-intl/server", () => ({
   setRequestLocale: vi.fn(),
