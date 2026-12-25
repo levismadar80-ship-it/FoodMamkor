@@ -106,6 +106,8 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
         size="sm"
         onClick={toggle}
         aria-expanded={open}
+        // The text lines up with the card's other lines, as «הגדרות הצטרפות» under it does.
+        className="!px-0"
         data-testid="group-buy-pickups-toggle"
       >
         {t("title")}
