@@ -67,7 +67,7 @@ def test_without_a_value_a_campaign_leaves_from_the_usual_address(
         == "sent"
     )
     assert payloads[0]["from"] == USUAL
-    assert "reply_to" not in payloads[0]
+    assert payloads[0]["reply_to"] == "contact@mehamakor.co.il"
 
 
 def test_every_other_email_keeps_the_usual_address(payloads, monkeypatch):

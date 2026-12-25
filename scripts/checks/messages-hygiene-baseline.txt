@@ -298,7 +298,6 @@ duplicate	2	עדכנו סיסמה
 duplicate	2	עזרו לעוד אנשים לגלות בתי עסק מקומיים של אוכל ושתפו את מהמקור.
 duplicate	2	עימוד
 duplicate	2	עסק של מילואימניקים
-duplicate	2	עריכת מתכון
 duplicate	2	ערים מובילות
 duplicate	2	ערים שמשלוחים אליהן
 duplicate	2	פורים
@@ -318,6 +317,7 @@ duplicate	2	פתחו חשבון חינמי וגלו בתי עסק מקומיים
 duplicate	2	צפיות
 duplicate	2	צפיות בחנות שלכם
 duplicate	2	צפייה
+duplicate	2	צפייה בחנות שלכם
 duplicate	2	צרכן
 duplicate	2	קבוצת הרכישה בוטלה
 duplicate	2	קבוצת הרכישה לא נמצאה
@@ -462,7 +462,6 @@ duplicate	3	ערים
 duplicate	3	פחות
 duplicate	3	פעולה
 duplicate	3	פרופיל
-duplicate	2	צפייה בחנות שלכם
 duplicate	3	קוד אימות
 duplicate	3	קליקים בוואטסאפ
 duplicate	3	קרוב אליי

@@ -159,7 +159,6 @@ def campaign_sender() -> str | None:
 def _send_one(campaign: HolidayCampaign, email: str, sender: str | None = None) -> str:
     """Resend's outcome for one address ("sent", "failed", "skipped", …)."""
     from app.routers.marketing import create_unsubscribe_token
-    from app.services.submission_confirmation import SUPPORT_REPLY_TO
 
     token = create_unsubscribe_token(email)
     unsubscribe_url = f"{settings.frontend_url}/newsletter/unsubscribe?token={token}"
@@ -172,8 +171,6 @@ def _send_one(campaign: HolidayCampaign, email: str, sender: str | None = None) 
         kind=EMAIL_KIND,
         headers=campaign_unsubscribe_headers(token),
         sender=sender,
-        # The separate address has no mailbox: an answer goes to the site's.
-        reply_to=SUPPORT_REPLY_TO if sender else None,
     )
 
 
