@@ -5,7 +5,7 @@ import EventDetailClient from "./EventDetailClient";
 import { EventMetadataSchema } from "@/lib/schemas"; // MEH-1885: minimal metadata contract
 import { fetchSsrEntity } from "@/lib/ssr-entity-fetch";
 import { buildUntranslatedEntityMeta, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
-import { buildEventJsonLd, serializeJsonLd, buildEventMetaText } from "@/lib/seo"; // MEH-1062: Event + Breadcrumb JSON-LD
+import { buildEventJsonLd, serializeJsonLd, buildEventMetaText, ogImage } from "@/lib/seo"; // MEH-1062: Event + Breadcrumb JSON-LD
 import { brandNameFor } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
@@ -72,7 +72,8 @@ export async function generateMetadata(props) {
   // MEH-3459: the same picture the card and the page cover show — the event's
   // photo, else its owner's first photo (MEH-2546), else the site image.
   const cover = event?.image_url || event?.owner_image_url;
-  const shareImage = cover ? [cover] : [siteOgImageUrl(locale)];
+  // The 1200x630 copy, so a chat app fetches a small file (MEH-4190).
+  const shareImage = [ogImage(cover) || siteOgImageUrl(locale)];
 
   // MEH-4459: one clean line, cut on a word (the owner's text kept its line
   // breaks and was cut mid-word in the snippet).

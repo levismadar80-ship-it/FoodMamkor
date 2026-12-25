@@ -55,6 +55,7 @@ import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 /**
  * @param {object} props
@@ -827,7 +828,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             data-testid="card-description"
             lang={hebrewLang(descriptionText)}
           >
-            {descriptionText}
+            {keepNumbersWhole(descriptionText)}
           </p>
         )}
         </div>
