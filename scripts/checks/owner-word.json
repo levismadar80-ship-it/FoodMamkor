@@ -186,6 +186,7 @@
     "backend/app/routers/producer_google_profile.py: הפרופיל הזה בגוגל כבר מחובר לב": "a profile on Google, Instagram or WhatsApp",
     "backend/app/services/content_notifications.py: , הזמנה לשתף את הפוסט (Collab)": "a profile on Google, Instagram or WhatsApp",
     "backend/app/services/content_notifications.py: העמוד": "workshop hosts and market organizers get «עמוד», not a shop",
+    "backend/app/services/owner_email_prefs.py: להפסקת הטיפים והתזכורות להשלמת": "workshop hosts and market organizers get «עמוד», not a shop",
     "backend/app/services/pending_nudge.py: העמוד": "workshop hosts and market organizers get «עמוד», not a shop",
     "backend/app/services/pending_nudge.py: • כמה מילים על השוק או האירועי": "workshop hosts and market organizers get «עמוד», not a shop",
     "backend/app/services/pending_nudge.py: • אירוע קרוב אחד לפחות. העמוד ": "workshop hosts and market organizers get «עמוד», not a shop",
