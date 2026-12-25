@@ -64,8 +64,10 @@ describe("ready captions tag Mehamakor's Instagram", () => {
 
   it("owner story caption ends with the tag line", () => {
     render(<StoryCardCanvas producer={producer} mode="owner" />);
-    const endsWithTag = (content) => content.trim().endsWith(TAG);
-    expect(screen.getByText(endsWithTag)).toBeInTheDocument();
+    const caption = screen.getByTestId("story-card-caption");
+    expect(caption.textContent.trim().endsWith(TAG)).toBe(true);
+    // MEH-4467: the preview showed «mehamakor@», the @ on the far side.
+    expect(caption.querySelector("bdi[dir=ltr]").textContent).toBe(INSTAGRAM_HANDLE);
   });
 
   it("admin story caption does not tag Mehamakor (it is our own post)", () => {
@@ -87,7 +89,10 @@ describe("ready captions tag Mehamakor's Instagram", () => {
   });
 
   it("feed post: the copied text and the share-sheet text end with the tag, after the link", async () => {
-    apiMock.get.mockResolvedValue({ data: [{ id: "a", name: "לחם", price_min: 28, price_max: 28 }] });
+    // A site with no ordering: only her product list answers.
+    apiMock.get.mockImplementation((url) => url === "/producers/me/products"
+      ? Promise.resolve({ data: [{ id: "a", name: "לחם", price_min: 28, price_max: 28 }] })
+      : Promise.reject(Object.assign(new Error("404"), { response: { status: 404 } })));
     render(<FeedPostCanvas producer={producer} />);
     const shareBtn = await screen.findByTestId("feed-post-share");
     await waitFor(() => expect(shareBtn).not.toBeDisabled());

@@ -54,6 +54,7 @@ import { copyOrThrow } from "@/lib/clipboard";
 import { COLOR } from "@/lib/color-tokens";
 import { isCloudinaryUrl } from "@/lib/cloudinary";
 import Pressable from "@/components/ui/Pressable";
+import CaptionPreview from "@/components/producer/CaptionPreview";
 
 const W = 1080;
 const H = 1920;
@@ -522,9 +523,7 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
       )}
 
       {/* Caption preview */}
-      <pre className="text-xs bg-green-50 rounded-sm p-3 whitespace-pre-wrap text-text font-body-md text-right" dir="rtl">
-        {caption}
-      </pre>
+      <CaptionPreview text={caption} data-testid="story-card-caption" />
     </div>
   );
 }
