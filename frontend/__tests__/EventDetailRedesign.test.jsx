@@ -359,3 +359,16 @@ describe("few places left", () => {
     expect(screen.getByTestId("event-info").textContent).not.toContain("spots_left_few");
   });
 });
+
+// MEH-4821: on a phone the chat button sat over the sign-up and calendar buttons.
+describe("the chat button steps aside for the sign-up controls", () => {
+  const actions = () => screen.getByTestId("event-actions").closest("[data-chat-hide]");
+  it("sign-up open: the block with the sign-up, share and calendar is marked", async () => {
+    await renderEvent();
+    expect(actions()).not.toBeNull();
+  });
+  it("a past event has nothing to sign up to: no mark", async () => {
+    await renderEvent({ event_date: "2020-01-01" });
+    expect(actions()).toBeNull();
+  });
+});
