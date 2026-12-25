@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { scrollBehavior } from "@/lib/reduced-motion";
 import { useMemo, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 
@@ -145,10 +146,7 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
     // view. Desktop: the list is beside the grid; "nearest" moves it only
     // when the day's rows are off screen.
     const first = listRef.current?.querySelector(`[data-day="${key}"]`);
-    const reduceMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    first?.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
+    first?.scrollIntoView?.({ behavior: scrollBehavior(), block: "nearest" });
   };
 
   // Grid Dates encode local calendar cells, not real instants. Pass date-only
