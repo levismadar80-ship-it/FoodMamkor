@@ -181,4 +181,4 @@ def test_day_30_never_calls_mehamakor_small_or_new_and_never_scolds():
     body = onboarding_followup._EMAIL_5A_BODY
     for phrase in ("פרויקט קטן", "מהראשונים", "פעם בשבוע", "נטושה"):
         assert phrase not in body
-    assert "תודה שאתם איתנו." in body
+    assert "תודה שבחרתם להצטרף." in body
