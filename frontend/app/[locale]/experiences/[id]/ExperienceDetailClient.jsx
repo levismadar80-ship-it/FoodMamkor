@@ -468,8 +468,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
               </div>
             )}
             {isApproved && (
-              <div className="border-t border-border p-4 space-y-3">
-                {/* MEH-2768: the CTA follows the host's «איך נרשמים?» choice.
+              <div className="border-t border-border p-4 space-y-3" data-chat-hide={showCta ? "" : undefined}>
+                {/* MEH-4821: the mark moves the phone's chat button aside for
+                    the sign-up. MEH-2768: the CTA follows the host's «איך נרשמים?» choice.
                     A full workshop keeps the WhatsApp waitlist, but only when
                     there is a mobile to reach. */}
                 {showCta && (
