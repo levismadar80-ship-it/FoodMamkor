@@ -161,7 +161,9 @@ def follow_town(
     An address (any other point) and a point given with this very save stay, and
     so does the point when the new town is unknown to the table.
     """
-    if place.city == town_before or (place.lat, place.lng) != point_before:  # guard-ok: asks if the saved text changed
+    if (
+        place.city == town_before or (place.lat, place.lng) != point_before
+    ):  # guard-ok: asks if the saved text changed
         return
     if point_before != city_centroid(db, town_before):
         return

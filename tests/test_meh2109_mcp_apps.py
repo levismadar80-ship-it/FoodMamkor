@@ -103,7 +103,10 @@ def test_every_label_is_an_existing_he_json_value(key):
     node = json.loads(HE_JSON.read_text(encoding="utf-8"))
     for part in mcp_apps.LABEL_KEYS[key].split("."):
         node = node[part]
-    assert mcp_apps.LABELS[key] == node
+    # The site puts the direction marks on the values (lib/rescue.js
+    # pickupEnds); this view has only the label to carry them.
+    marks = str.maketrans("", "", "\u2066\u2069")
+    assert mcp_apps.LABELS[key].translate(marks) == node.translate(marks)
 
 
 def test_the_customer_server_serves_the_view_its_tool_points_at():
