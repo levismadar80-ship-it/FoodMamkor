@@ -158,7 +158,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     `/producer/dashboard`, is shot as the staging demo account, MEH-3816). Nobody captures by hand: the comment's artifact
     link goes on the `Screenshots:` line. A state no URL opens (a picked map
     card, an open sheet) gets a `Screenshot state: <route> click <selector>`
-    line; other steps (`fill`, `type`, `drag`, `show`, `answer`, `pretend`), `at 320` for another width, `as phone_verified=false` for who is signed in and `hold <api path>` for a loading state are in the header of `scripts/ci/pr-screenshots.mjs`. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
+    line; other steps (`fill`, `type`, `drag`, `show`, `answer`, `pretend`, `built with NEXT_PUBLIC_X=v` for a part drawn only when a build setting is on, `crash frame` for `app/global-error.js`), `at 320` for another width, `as phone_verified=false` for who is signed in and `hold <api path>` for a loading state are in the header of `scripts/ci/pr-screenshots.mjs`. **Since MEH-3816 follow-up (20/12)** a Claude that did not write the code then
     reads every shot (`scripts/ci/visual-review.py`): is the changed screen
     there, and what looks wrong; since 21/12 it also runs the visual checks
     of `critique`, the design principles and `polish` (items 9 to 13,
@@ -216,7 +216,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 40. **A PR that touches `frontend/` or `backend/app` gets the full E2E
     before it reaches staging, once per merge-queue batch (Sapir 13/12,
     MEH-4440; was: a `run-e2e` label on every PR, Sapir 11/11).** It gets the
-    `merge-queue` label; Mergify tests up to 5 queued PRs together on a
+    `merge-queue` label; Mergify tests up to 10 queued PRs together on a
     `mergify/merge-queue/*` draft PR, and `E2E gate` is a merge condition there
     (`.mergify.yml`), so nothing merges without a full run. A red batch is
     split until the PR that broke it leaves the queue. `run-e2e` stays as an

@@ -22,6 +22,8 @@ const SHOTS = "/images/guides/dashboard";
  * Places in the dashboard a guide can point to. `labelKey` is a full message
  * key; `image` is a 390px-wide phone screenshot of the demo business on
  * staging (2x), cropped to the card. width/height are the file's pixels.
+ *
+ * Taken by frontend/e2e/marketing/site-pictures.mjs (rows in _site-pictures-list.mjs).
  */
 export const DASHBOARD_PLACES = Object.freeze({
   my_link: { href: "/producer/dashboard/share", labelKey: "dashboard.producer.vanity_link.label", image: `${SHOTS}/my-link.webp`, width: 748, height: 476 },
