@@ -3,6 +3,8 @@
 # tests/test_meh4456_analytics_events.py fails when a trackEvent() call names an
 # event missing here, or a row names an event no code sends. Renaming an event
 # breaks every PostHog insight that uses the old name: update them too.
+app_installed	the browser reported that the site was installed on the device (Chrome and Edge; an iPhone reports nothing) (MEH-4793)
+app_opened_from_icon	the site was opened from its home-screen icon, once per session (MEH-4793)
 back_first_frame	diagnostic: ms from a Back or Forward (popstate) to the first frame after it, i.e. how long the page froze; async work after that frame is not in it; at most 20 per page load (MEH-4167)
 business_page_viewed	a business page was opened, once per load (the ?from= tag and the entry source only, never the business)
 consumer_signup_submitted	a customer submitted the sign-up form
@@ -12,6 +14,8 @@ delivery_days_filter	the delivery-days filter was used, on the home page or the 
 home_category_filter	a category was picked on the home page
 home_chip_navigate	a home-page chip that leads to the business list was tapped
 home_chip_toggle	a home-page filter chip was switched on or off
+install_prompt_answered	a visitor answered the browser's install window (accepted or dismissed) (MEH-4793)
+install_row_clicked	a visitor tapped the install row in the account menu (browser_prompt, or ios_steps when the iPhone steps opened) (MEH-4793)
 ios_viewport_drift	diagnostic: the iPhone viewport shifted after load (once per page load, with the readings)
 item_whatsapp_click	an off-site WhatsApp link on an event or workshop was tapped (main action, waitlist or question)
 join_cta_clicked	a «join as a business» link was clicked (with its placement)
