@@ -277,7 +277,7 @@ export const ROUTE_NAMESPACES = {
     "sweep_tail",
   ],
   "events/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "product_price", "registration", "report"],
-  "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "product_price", "registration", "report"],
+  "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "price_unit", "product_price", "registration", "report"],
   "favorites": ["badges", "common", "events", "experiences", "favorites", "group_buys", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail"],
   "freshness/confirm": ["page_freshness"],
   "holiday-hours/confirm": ["page_freshness", "producer"], // MEH-4568: reuses its «שומרים…»
