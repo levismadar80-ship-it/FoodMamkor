@@ -76,11 +76,10 @@ def prepay_link(info: Any) -> str | None:
 
 
 def reservation_timing(info: Any) -> str:
-    """The value stored on a new reservation: the business's timing when it
-    shows a prepay link right now, else "counter"."""
-    if prepay_link(info) is None:
-        return "counter"
-    return str(info["timing"])
+    """The value stored on a new reservation, or on an order the business takes
+    on: its timing when it asks for the money ahead right now, with a link or
+    without (as refund_timing), else "counter"."""
+    return refund_timing(None, info) or "counter"
 
 
 def refund_timing(stored: str | None, info: Any) -> str | None:

@@ -1319,6 +1319,8 @@ erDiagram
 > notes read it together with today's link, so a link removed later still
 > leaves a note. NULL = a row from before the column (today's settings only).
 > Adds no table → `EXPECTED_TABLES` unchanged. Migration `c5e7a9b1d3f4`.
+> 24/12/2026: `product_orders.prepay_timing`, the same column, written when the
+> business confirms the order. Migration `f3b6d9a2c8e5`.
 
 > **MEH-3179 — `billable_events` (14/11/2026):** the ledger ADR-042's monthly
 > billing will count from: one row per booking a business got through the site,

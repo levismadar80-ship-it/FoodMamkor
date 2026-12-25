@@ -45,8 +45,8 @@ RESCUE_ORDER_STATUSES = ("reserved", "handed", "no_show", "cancelled")
 RESCUE_MAX_QTY_PER_OFFER = 20
 RESCUE_MAX_QTY_PER_ORDER = 2
 # MEH-3897: how a reservation (a bag or a group-buy join) is paid, stored when
-# it is made. "advance" / "deposit" = through the business's own link,
-# "counter" = at pickup. Read by schemas/payment_link.py.
+# it is made, or an order's when the business confirms it. "advance" /
+# "deposit" = ahead, by the business's link or without one, "counter" = at pickup. Read by schemas/payment_link.py.
 RESERVATION_TIMINGS = ("advance", "deposit", "counter")
 # MEH-4421: why a single item (or a bag) is up for grabs today — the tag
 # «הזמנה בוטלה» / «נשאר מהיום» / «הכנו יותר מדי». The business picks one from

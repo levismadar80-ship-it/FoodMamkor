@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-108 tables, 1383 columns.
+108 tables, 1386 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -56,7 +56,7 @@
 | `favorites` | 4 | producers, users |
 | `group_buy_commits` | 11 | group_buys, users |
 | `group_buy_waitlist` | 7 | group_buys, users |
-| `group_buys` | 32 | producer_locations, producers |
+| `group_buys` | 34 | producer_locations, producers |
 | `holiday_campaigns` | 13 | users |
 | `holiday_hours_reminders` | 6 | producers |
 | `home_product_ratings` | 8 | home_product_whatsapp_clicks, home_products, users |
@@ -105,7 +105,7 @@
 | `product_order_phone_codes` | 8 | — |
 | `product_order_repeats` | 19 | producer_locations, producers, users |
 | `product_order_slot_alerts` | 10 | producers, users |
-| `product_orders` | 48 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 49 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 10 | products |
@@ -1007,6 +1007,8 @@
 | `min_participants` | `INTEGER` | NOT NULL |  |  | business |
 | `max_participants` | `INTEGER` | yes |  |  | business |
 | `max_units` | `INTEGER` | yes |  |  | business |
+| `outside_participants` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
+| `outside_units` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `joins_closed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `pickup_starts_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `pickup_ends_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
@@ -1032,6 +1034,7 @@
 **CHECK**
 
 - `ck_group_buys_amounts`: `price_per_unit_regular >= 0 AND price_per_unit_group >= 0 AND min_participants >= 0 AND max_participants >= 0 AND max_units >= 0`
+- `ck_group_buys_outside`: `outside_participants >= 0 AND outside_units >= 0`
 - `group_buys_bulk_price_check`: `(bulk_min_units IS NULL AND bulk_price_per_unit IS NULL) OR (bulk_min_units IS NOT NULL AND bulk_price_per_unit IS NOT NULL AND bulk_min_units >= 2 AND bulk_price_per_unit > 0 AND bulk_price_per_unit < price_per_unit_group)`
 - `group_buys_final_price_check`: `final_price_per_unit IS NULL OR final_price_per_unit > 0`
 - `group_buys_price_tiers_check`: `price_tiers IS NULL OR jsonb_typeof(price_tiers) = 'array'`
@@ -2380,6 +2383,7 @@
 | `owner_note` | `VARCHAR(500)` | yes |  |  | orders |
 | `repeat_id` | `UUID` | yes |  | FK → `product_order_repeats.id` ON DELETE SET NULL | orders |
 | `paid_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
+| `prepay_timing` | `VARCHAR(10)` | yes |  |  | orders |
 | `arrival_confirmed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `arrival_asked_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
 | `arrival_cant_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | orders |
@@ -2413,6 +2417,7 @@
 - `product_orders_payment_status_check`: `payment_status IN ('direct_to_business')`
 - `product_orders_pickup_code_check`: `pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'`
 - `product_orders_place_check`: `(pickup_location_id IS NULL OR fulfilment = 'pickup') AND (delivery_zone_name IS NULL OR fulfilment = 'delivery')`
+- `product_orders_prepay_timing_check`: `prepay_timing IS NULL OR prepay_timing IN ('advance', 'deposit', 'counter')`
 - `product_orders_slot_check`: `slot_end > slot_start`
 - `product_orders_source_check`: `source IN ('site', 'owner')`
 - `product_orders_status_check`: `status IN ('pending', 'confirmed', 'change_proposed', 'ready', 'handed', 'declined', 'cancelled', 'expired', 'no_show')`

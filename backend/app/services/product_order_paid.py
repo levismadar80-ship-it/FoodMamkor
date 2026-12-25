@@ -111,8 +111,11 @@ def with_logged_payment(db: Session, orders: Iterable[ProductOrder]) -> set[Any]
 
 def cancelled_after_paying(order: ProductOrder, info: Any, logged: bool) -> bool:
     """A cancelled order whose buyer may already have paid: the business had
-    taken it on, and it marked or logged a payment, or it asks for the money
-    ahead, with a link or without (we never know who paid)."""
+    taken it on, and it marked or logged a payment, or it asked for the money
+    ahead then or asks for it today, with a link or without (we never know who
+    paid)."""
     if order.status != "cancelled" or order.confirmed_at is None:
         return False
-    return order.paid_at is not None or logged or refund_timing(None, info) is not None
+    if order.paid_at is not None or logged:
+        return True
+    return refund_timing(order.prepay_timing, info) is not None  # type: ignore[arg-type]

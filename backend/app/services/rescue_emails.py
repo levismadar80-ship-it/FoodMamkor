@@ -82,8 +82,8 @@ class ReservationEmail:
     paid: bool = False
     # MEH-4467: the reservation's own terms (payment_link.refund_timing):
     # "advance", "deposit" or None. A paid deposit still leaves the balance;
-    # terms with no `prepay` mean the business took its link away since, and
-    # she may have paid through it already.
+    # terms with no `prepay` mean the business shows no link (it took it away
+    # since, or asks by a Bit number), and she may have paid already.
     timing: str | None = None
 
 

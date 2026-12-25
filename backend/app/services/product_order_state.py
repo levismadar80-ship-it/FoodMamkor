@@ -3,9 +3,9 @@ Module:   product_order_state
 Purpose:  The one place an on-site order changes status. It says which moves
           are allowed, who may make each one, and writes the log row for every
           move it makes.
-Touches:  DB tables product_orders (status + the four timestamps) and
-          product_order_events (one row per transition). It does not commit —
-          the caller owns the transaction.
+Touches:  DB tables product_orders (status, the four timestamps and
+          prepay_timing) and product_order_events (one row per transition).
+          It does not commit — the caller owns the transaction.
 Does NOT: send any message, check who owns the order, or create an order.
           Ownership is the route's job (the house IDOR rule). Every move does
           WRITE the messages it owes, through product_order_outbox.on_status,
@@ -29,6 +29,8 @@ from app.models.product_orders import (
     ProductOrder,
     ProductOrderEvent,
 )
+from app.models.models import Producer
+from app.schemas.payment_link import reservation_timing
 from app.services import product_order_outbox as outbox
 from app.utils.clock import utc_now
 
@@ -147,6 +149,18 @@ def _stamp(order: ProductOrder, to_status: str) -> None:
         order.closed_at = now  # type: ignore[assignment]
 
 
+def _keep_payment_terms(db: Session, order: ProductOrder) -> None:
+    """Write on the order how the business takes its money today: from here on
+    the buyer is asked to pay, and a later change of the setting must not hide
+    that she may have. An order is confirmed once, so this is written once."""
+    info = (
+        db.query(Producer.payment_info)
+        .filter(Producer.id == order.producer_id)
+        .scalar()
+    )
+    order.prepay_timing = reservation_timing(info)  # type: ignore[assignment]
+
+
 def apply_transition(
     db: Session,
     order: ProductOrder,
@@ -177,6 +191,8 @@ def apply_transition(
 
     order.status = to_status  # type: ignore[assignment]
     _stamp(order, to_status)
+    if to_status == "confirmed":
+        _keep_payment_terms(db, order)
     event = ProductOrderEvent(
         order_id=order.id,
         from_status=from_status,
