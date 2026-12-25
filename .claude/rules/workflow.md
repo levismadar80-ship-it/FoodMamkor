@@ -441,7 +441,7 @@ Full text: [ci-and-merge.md](./ci-and-merge.md) «/loop — usage patterns»; re
 
     | Task | Skills |
     |---|---|
-    | New / changed page, block, component | `critique`, `design-review:design-principles`, `web-design-guidelines` (Vercel's Web Interface Guidelines); before PR `polish` |
+    | New / changed page, block, component | `critique`, `arrange`, `design-review:design-principles`, `web-design-guidelines` (Vercel's Web Interface Guidelines); before PR `polish` |
     | Any feature an owner fills or a customer sees on a business page, an email or a card (MEH-4423) | `business-type-check` — walk it through the ten types of `docs/business-types.md`; PR line `Business types:` (`business-types-guard.sh`, blocking) |
     | Anything that collects, keeps, sends out or shows personal data: models, migrations, deps, settings, schemas, the AI connector, sign-in, email / WhatsApp / push, analytics (MEH-4435) | `israeli-privacy-shield`; PR line `Privacy:` — the three questions in `docs/privacy/README.md` |
     | Code that the terms, cookie notice, owner guides or outreach facts sheet describe (MEH-4436) | PR lines `Terms:` / `Cookies:` / `Guides:` / `Outreach:` as `docs/text-map.tsv` maps them (`text-map-guard.sh`, blocking); new copy still needs Sapir's word-for-word OK |
@@ -457,7 +457,7 @@ Full text: [ci-and-merge.md](./ci-and-merge.md) «/loop — usage patterns»; re
     | RTL / i18n | `hebrew-rtl-best-practices`, `hebrew-i18n` |
     | Any task that takes screenshots (QA, PR evidence, a gallery, a bug report) | `screenshot-review` (MEH-3816) |
     | Errors, edge cases, empty states | `harden` |
-    | Design refinement: mobile layout, drift from the design system, motion, first-run screens, a whole-screen sweep, a screen too loud or too plain (MEH-4731: none of these was named on a PR in 30 days) | `adapt`, `normalize`, `animate`, `onboard`, `audit`, `quieter` / `bolder` / `colorize` / `delight`; each reads `frontend-design` first; `emil-design-eng` for how a component feels: press, popover origin, transitions and their timing (`docs/DESIGN.md` wins where they differ) |
+    | Design refinement: mobile layout, drift from the design system, motion, first-run screens, a whole-screen sweep, a screen too loud or too plain (MEH-4731: none of these was named on a PR in 30 days) | `adapt`, `normalize`, `animate`, `onboard`, `audit`, `distill`, `typeset`, `extract`, `quieter` / `bolder` / `colorize` / `delight`; each reads `frontend-design` first; `emil-design-eng` for how a component feels: press, popover origin, transitions and their timing (`docs/DESIGN.md` wins where they differ) |
     | Speed | `optimize`, `vercel-react-best-practices`; for slow App Router requests, navigation or heavy client JavaScript, use the pinned `next-performance` / `next-bundle-optimizer` guidance under the restrictions below |
     | Big or ambiguous feature | `grilling` (rule 4 interview) |
     | Linear grooming | `backlog-groom` |
