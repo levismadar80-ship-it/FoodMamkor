@@ -48,7 +48,7 @@ vi.mock("@/components/ProducerCard", () => ({
 }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
 // Reads its text from the page's i18n provider, which this test does not mount.
-vi.mock("@/components/BusinessListHeading", () => ({ default: () => <h2>בתי עסק</h2> }));
+vi.mock("@/components/BusinessListHeading", () => ({ default: () => null }));
 vi.mock("@/components/ui/BackLink", () => ({ default: ({ label }) => <span>{label}</span> }));
 
 vi.mock("next-intl/server", () => ({
