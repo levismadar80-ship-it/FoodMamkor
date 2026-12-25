@@ -21,7 +21,7 @@ import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useBadgeCodeLabel } from "@/lib/use-badge-code-label";
 import { detailToMessage } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
-import Button from "@/components/ui/Button";
+import Button, { buttonLook } from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
 
@@ -136,11 +136,14 @@ function useRequestForm({ needsPhoto, onSent, idPrefix, text }, t) {
   };
 }
 
-/** @param {{ form: ReturnType<typeof useRequestForm>, t: (k: string) => string, idPrefix: string }} props */
-function PhotoField({ form, t, idPrefix }) {
+/** @param {{ form: ReturnType<typeof useRequestForm>, t: (k: string) => string, idPrefix: string, required: boolean }} props */
+function PhotoField({ form, t, idPrefix, required }) {
   return (
     <div className="space-y-1.5">
-      <span className="text-sm font-medium block">{t("upload_label")}</span>
+      <span className="text-sm font-medium block">
+        {t("upload_label")}
+        {required && <span className="text-error" aria-hidden="true">{" *"}</span>}
+      </span>
       <div className="flex items-center gap-3">
         {form.certUrl && (
           /* raw img: certificate upload preview, same mixed provenance as the
@@ -152,7 +155,7 @@ function PhotoField({ form, t, idPrefix }) {
             className="w-16 h-16 rounded-sm object-cover border border-border"
           />
         )}
-        <label className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary-dark cursor-pointer transition rounded-sm focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2">
+        <label className={`${buttonLook("outlined", "sm")} cursor-pointer focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2`}>
           <input
             type="file"
             id={`${idPrefix}-cert-input`}
@@ -160,6 +163,7 @@ function PhotoField({ form, t, idPrefix }) {
             className="sr-only"
             onChange={form.upload}
             disabled={form.uploading}
+            required={(required && !form.certUrl) || undefined}
             data-testid={`${idPrefix}-cert-input`}
           />
           <span aria-live="polite">
@@ -201,6 +205,7 @@ export default function BadgeRequestForm({ idPrefix, codes, text, needsPhoto = f
       <Select
         tone="tinted"
         label={text.select}
+        required
         id={`${idPrefix}-badge-select`}
         value={form.badgeCode}
         onChange={(e) => form.pick(e.target.value)}
@@ -211,7 +216,7 @@ export default function BadgeRequestForm({ idPrefix, codes, text, needsPhoto = f
           <option key={code} value={code}>{labelOf(code)}</option>
         ))}
       </Select>
-      <PhotoField form={form} t={t} idPrefix={idPrefix} />
+      <PhotoField form={form} t={t} idPrefix={idPrefix} required={needsPhoto} />
       {text.photoHint && form.badgeCode && !form.certUrl && !form.error && (
         <p className="text-xs text-fg-muted" data-testid={`${idPrefix}-photo-hint`}>{text.photoHint}</p>
       )}

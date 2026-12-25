@@ -9132,7 +9132,7 @@
         "select_label": "Kosher type",
         "select_placeholder": "Choose a kosher type",
         "none_helper": "This is not shown in your shop. It is used for Mehamakor's filter and for answers in AI assistants such as ChatGPT and Claude.",
-        "upload_label": "Certificate photo (JPG/PNG, up to 4MB)",
+        "upload_label": "A clear photo of the certificate, up to 4MB",
         "upload_cta": "Upload photo",
         "upload_replace_cta": "Replace photo",
         "uploading": "Uploading…",

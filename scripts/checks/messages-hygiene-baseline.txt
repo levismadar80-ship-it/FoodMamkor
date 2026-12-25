@@ -10,11 +10,11 @@
 duplicate	10	בשליחה…
 duplicate	10	בתי עסק
 duplicate	10	חוויות
-duplicate	10	סגירה
 duplicate	10	פייסבוק
 duplicate	10	קבוצות רכישה
 duplicate	11	הכול
 duplicate	11	מוצרים
+duplicate	11	סגירה
 duplicate	12	השמירה נכשלה. נסו שוב.
 duplicate	12	וואטסאפ
 duplicate	12	משלוח
@@ -529,6 +529,7 @@ duplicate	4	מתכונים
 duplicate	4	נדחתה
 duplicate	4	ניקוי הסינון
 duplicate	4	נשמר ✓
+duplicate	4	סגרו
 duplicate	4	סינון
 duplicate	4	צמחוני
 duplicate	4	קרוב לבית
@@ -576,6 +577,7 @@ duplicate	8	אירועים
 duplicate	8	בתיאום מראש
 duplicate	8	הועתק
 duplicate	8	מחיקה
+duplicate	8	נסו שוב
 duplicate	8	סלי הפתעה
 duplicate	8	עריכה
 duplicate	8	קטגוריה

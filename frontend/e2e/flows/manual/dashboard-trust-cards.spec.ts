@@ -49,7 +49,7 @@ test.beforeEach(async ({ page }) => {
  *
  * ─── Doc-vs-code drift found, REPORTED and not fixed ───────────────────────
  * D1 · MT:MEH-1167:1 lists a "צילום התעודה" control; the live label is
- *      «צילום התעודה (JPG/PNG, עד 4MB)» and the input carries accept="image/*".
+ *      «צילום ברור של התעודה, עד 4MB» and the input carries accept="image/*".
  *      The PDF rejection in :4 is therefore a SERVER answer the client surfaces
  *      — the browser's own accept filter is bypassable and not what the row
  *      relies on.
