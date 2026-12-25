@@ -24,7 +24,9 @@
  *           (backend/app/services/product_order_create.py `_replayed`): for
  *           10 minutes it answers with the first order, later it refuses and
  *           says that the order was already sent.
- * Blind spot: details typed differently after a reload (another spelling of
+ * Blind spot: the same order sent from two tabs at the same moment gets one key
+ *           through Web Locks (Safari 15.4, Chrome 69, Firefox 96 and later);
+ *           an older browser can still make two there. Details typed differently after a reload (another spelling of
  *           the name) are another order here.
  * Related:  components/public/OrderSheet.jsx, components/public/CustomRequestSheet.jsx
  * History:  MEH-4467 (creation, 24/12/2026)
@@ -140,6 +142,21 @@ function whatIsSent(body) {
   return numberOf(JSON.stringify({ ...body, code: undefined, items, phone: nationalFor(body.phone, "mobile") ?? body.phone }));
 }
 
+/**
+ * Run `pick` while no other tab runs one for the same `name`: two tabs that
+ * send the same order at the same moment then read and write one key, not two.
+ * A browser without Web Locks, or one that refuses them, runs it unguarded.
+ * @param {string} name @param {() => string} pick @returns {Promise<string>}
+ */
+async function oneTabAtATime(name, pick) {
+  if (typeof navigator === "undefined" || !navigator.locks) return pick();
+  try {
+    return await navigator.locks.request(name, async () => pick());
+  } catch {
+    return pick();
+  }
+}
+
 const CONFLICT = 409;
 const SERVER_ERROR = 500;
 
@@ -157,12 +174,14 @@ const SERVER_ERROR = 500;
 export async function sendOnce({ kind, body, now = Date.now() }, post) {
   const slot = `${PREFIX}${kind}_${body.producer_id}`;
   const name = `${PREFIX}${kind}_${body.producer_id}_${whatIsSent(body)}`;
-  const same = readKept(name, now);
-  const key = same?.key ?? crypto.randomUUID();
-  if (!same) {
-    writeKept(name, { key, at: now });
+  const key = await oneTabAtATime(name, () => {
+    const same = readKept(name, now);
+    if (same) return same.key;
+    const fresh = crypto.randomUUID();
+    writeKept(name, { key: fresh, at: now });
     tidyKept(slot, now);
-  }
+    return fresh;
+  });
   // Another tab may have started this order again meanwhile: only this key goes.
   const settle = () => {
     if (readKept(name, now)?.key === key) dropKept(name);

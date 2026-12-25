@@ -303,6 +303,53 @@ describe("sendOnce", () => {
     expect([...saved.values()].toSorted()).toEqual(["א", "ב"]);
   });
 
+  /** What the browser's Web Locks do: one holder for each name, the rest wait. */
+  function webLocks() {
+    const queues = new Map();
+    const request = (name, run) => {
+      const mine = (queues.get(name) ?? Promise.resolve()).then(run);
+      queues.set(name, mine.catch(() => {}));
+      return mine;
+    };
+    return { request };
+  }
+
+  it("two tabs that send the same cart at the same moment make one order", async () => {
+    vi.stubGlobal("navigator", { locks: webLocks() });
+    vi.resetModules();
+    const otherTab = await import("@/lib/send-once");
+    const { saved } = server();
+    const lose = async (sent) => {
+      saved.set(sent.idempotency_key, sent.customer_name);
+      throw fails();
+    };
+    // The other tab starts after this one read that nothing is kept, and before it wrote.
+    const realSet = Storage.prototype.setItem;
+    let other = null;
+    let started = false;
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function set(...args) {
+      if (!started) {
+        started = true;
+        other = otherTab.sendOnce({ kind: "order", body }, lose).catch(() => {});
+      }
+      return realSet.apply(this, args);
+    });
+    await sendOnce({ kind: "order", body }, lose).catch(() => {});
+    await other;
+    spy.mockRestore();
+    vi.unstubAllGlobals();
+    expect(saved.size).toBe(1);
+  });
+
+  it("still sends, with one key, where the browser refuses the lock", async () => {
+    vi.stubGlobal("navigator", { locks: { request: () => Promise.reject(new Error("refused")) } });
+    const first = await keyOf();
+    const again = await keyOf();
+    vi.unstubAllGlobals();
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(again).toBe(first);
+  });
+
   it.each([
     ["an older shape", '{"key":"x"}'],
     ["null", "null"],
