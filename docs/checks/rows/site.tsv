@@ -26,3 +26,11 @@ site	טקסטים מול ההחלטות של ספיר: עברית, מסכי ני
 site	טקסטים מול ההחלטות של ספיר: תוכן שנשמר במסד הנתונים (רשימת בדיקה, קטגוריות, הגדרות)	text	2	found	2026-12-25	ebd906640	project-files:audits/stale-rules-2026-12-25/findings2.md		רשימת הבדיקה לאישור; המיגרציה מוכנה ועוד לא מוזגה
 site	טקסטים מול ההחלטות של ספיר: אנגלית מלאה	text	2	unchecked					
 site	טקסטים מול ההחלטות של ספיר: הודעות שגיאה, מחרוזות קצרות, קבצים מצורפים וסרטונים	text	2	unchecked					
+site	מראה גנרי: קריאה חיצונית של 15 עמודים, טלפון ומחשב	look	2	found	2026-12-24	b172a828d	project-files:audits/ai-look/fable-read.md		התיקונים בטיפול; commit לפי שעת הבדיקה
+site	עיצוב: מיילי חשבון, הזמנה לבעלות ומצבי הרשמה	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/fable-design-check/account-emails.md		commit לפי שעת הבדיקה
+site	עיצוב: מצבי הזמנה, לוח ההזמנות ומיילי הזמנה	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/fable-design-check/orders-and-emails.md		commit לפי שעת הבדיקה
+site	עיצוב: מסכי בעל העסק והמיילים אליו	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/fable-design-check/owner-screens-and-emails.md		commit לפי שעת הבדיקה
+site	עיצוב: מיילים של אירועים, שקיות וקניות קבוצתיות	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/fable-design-check/event-bag-group-emails.md		30 מיילים, 25 חזרו לתיקון; commit לפי שעת הבדיקה
+site	האם האתר מספר על הכלים שלו: עמודים, טופס ההזמנה ומיילי החודש הראשון	text	2	found	2026-12-24	9e3cc8a97	project-files:audits/feature-marketing-2026-12-24/audit.md		commit לפי שעת הבדיקה
+site	האם האתר מספר על הכלים שלו: כל כלי בנפרד מול המסך שלו	text	2	unchecked					
+site	האם האתר מספר על הכלים שלו: הרשתות החברתיות	text	2	unchecked					

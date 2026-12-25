@@ -10,33 +10,33 @@ page	/organizers/[slug]	look	2	found	2026-12-24	948f267	project-files:audits/ski
 page	/registration/[token]	look	1	unchecked					לא נפתח באף סבב בשני הגדלים
 page	/rescue	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/rescue/[offerId]	look	2	found	2026-12-24	948f267	project-files:audits/design-improvements/home-search-events.md		
-state	אירוע: עבר	look	2	unchecked					
-state	אירוע: בוטל	look	2	unchecked					
-state	אירוע: נשארו מעט מקומות	look	2	unchecked					
-state	סדנה אצל הקונה: עברה	look	2	unchecked					
-state	סדנה אצל הקונה: בוטלה	look	2	unchecked					
+state	אירוע: עבר	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/screen-states/group3-findings.md		התיקון ב-PR 7590
+state	אירוע: בוטל	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/screen-states/group3-findings.md		התיקון ב-PR 7590
+state	אירוע: נשארו מעט מקומות	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/screen-states/group3-findings.md		התיקון ב-PR 7603
+state	סדנה אצל הקונה: עברה	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/screen-states/group3-findings.md		התיקון ב-PR 7590
+state	סדנה אצל הקונה: בוטלה	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/screen-states/group3-findings.md		התיקון ב-PR 7590
 state	הרשמה: רשום	look	2	unchecked				registrations.status=registered	
 state	הרשמה: ברשימת המתנה	look	2	unchecked				registrations.status=waitlisted	
 state	הרשמה: בוטלה	look	2	unchecked				registrations.status=cancelled	
 state	הרשמה: מתעניין, בלי תאריך	look	2	unchecked				registrations.status=interested	
 state	הרשמה: התפנה מקום	look	2	unchecked					
-state	הרשמה: רשימת ההמתנה מלאה	look	2	unchecked					
+state	הרשמה: רשימת ההמתנה מלאה	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/screen-states/group3-findings.md		התיקון ב-PR 7603
 state	קישור הרשמה: אחרי ביטול	look	2	unchecked					
 state	קישור הרשמה: כבר בוטל	look	2	unchecked					
 state	קישור הרשמה: האירוע עבר	look	2	unchecked					
-state	שקית: שמורה לקונה	look	2	unchecked				rescue_orders.status=reserved	
-state	שקית: נמסרה	look	2	unchecked				rescue_orders.status=handed	
-state	שקית: לא נאספה	look	2	unchecked				rescue_orders.status=no_show	
-state	שקית: בוטלה	look	2	unchecked				rescue_orders.status=cancelled	
+state	שקית: שמורה לקונה	look	2	unchecked				rescue_orders.status=reserved	נראה בטלפון בלבד (project-files:audits/screen-states/group3-findings.md), חסר מחשב
+state	שקית: נמסרה	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/screen-states/group3-findings.md	rescue_orders.status=handed	התיקון ב-PR 7603
+state	שקית: לא נאספה	look	2	unchecked				rescue_orders.status=no_show	נראה בטלפון בלבד (project-files:audits/screen-states/group3-findings.md), חסר מחשב
+state	שקית: בוטלה	look	2	unchecked				rescue_orders.status=cancelled	נראה בטלפון בלבד (project-files:audits/screen-states/group3-findings.md), חסר מחשב
 state	שקית: העסק ביטל את ההצעה	look	2	unchecked				rescue_offers.status=cancelled	
-state	קנייה קבוצתית: מתחת למינימום	look	2	unchecked					
-state	קנייה קבוצתית: 24 שעות אחרונות	look	2	unchecked					
-state	קנייה קבוצתית: הצטרפתי	look	2	unchecked					
-state	קנייה קבוצתית: ההצטרפות נעצרה	look	2	unchecked					
-state	קנייה קבוצתית: מלאה עם רשימת המתנה	look	2	unchecked					
-state	קנייה קבוצתית: נגמר הזמן מתחת למינימום	look	2	unchecked					
-state	קנייה קבוצתית: בוטלה	look	2	unchecked					
-state	קנייה קבוצתית: חולקה	look	2	unchecked					
-state	קנייה קבוצתית: מדרגות מחיר	look	2	unchecked					
-state	רשימת סדנאות: 0	look	2	unchecked					
+state	קנייה קבוצתית: מתחת למינימום	look	2	unchecked					נראה בטלפון בלבד (project-files:audits/screen-states/group3-findings.md), חסר מחשב
+state	קנייה קבוצתית: 24 שעות אחרונות	look	2	unchecked					נראה בטלפון בלבד (project-files:audits/screen-states/group3-findings.md), חסר מחשב
+state	קנייה קבוצתית: הצטרפתי	look	2	unchecked					נראה בטלפון בלבד (project-files:audits/screen-states/group3-findings.md), חסר מחשב
+state	קנייה קבוצתית: ההצטרפות נעצרה	look	2	unchecked					נראה בטלפון בלבד (project-files:audits/screen-states/group3-findings.md), חסר מחשב
+state	קנייה קבוצתית: מלאה עם רשימת המתנה	look	2	unchecked					נראה בטלפון בלבד (project-files:audits/screen-states/group3-findings.md), חסר מחשב
+state	קנייה קבוצתית: נגמר הזמן מתחת למינימום	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/screen-states/group3-findings.md		התיקון ב-PR 7592
+state	קנייה קבוצתית: בוטלה	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/screen-states/group3-findings.md		התיקון ב-PR 7592
+state	קנייה קבוצתית: חולקה	look	2	unchecked					נראה בטלפון בלבד (project-files:audits/screen-states/group3-findings.md), חסר מחשב
+state	קנייה קבוצתית: מדרגות מחיר	look	2	unchecked					נראה בטלפון בלבד (project-files:audits/screen-states/group3-findings.md), חסר מחשב
+state	רשימת סדנאות: 0	look	2	unchecked					נראה בטלפון בלבד (project-files:audits/screen-states/group3-findings.md), חסר מחשב
 state	שקית: מוצעת	look	2	found	2026-12-24	948f267	project-files:audits/design-improvements/home-search-events.md	rescue_offers.status=active	
