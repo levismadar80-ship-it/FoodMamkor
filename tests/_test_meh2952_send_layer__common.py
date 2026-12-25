@@ -28,7 +28,7 @@ from app.models.models import (
 from app.utils.clock import israel_today, utc_now
 from app.services import email as email_module
 from app.services import whatsapp as whatsapp_module
-from app.services.whatsapp_templates import OtpCodeV1, ProducerApprovedV1
+from app.services.whatsapp_templates import OtpCodeV1, ProducerApprovedV2
 from tests.conftest import (
     SUBMIT_READY_IMAGE,
     auth_header,
