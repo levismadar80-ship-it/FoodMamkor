@@ -6,8 +6,8 @@
  *           with its photo and the same − n + stepper as the order sheet
  *           (OrderSheetLines: a quantity is changed or a line taken out here),
  *           the total, how much is missing to the business's minimum, and two
- *           actions: «להמשך ההזמנה» (the business page, where the same cart
- *           is restored and sent) and «לרוקן».
+ *           actions: «להמשך ההזמנה» (the business page with the order sheet
+ *           open on the same cart, MEH-4821) and «לרוקן».
  * Touches:  GET /producers/{id} (name, page link) and
  *           GET /producers/{id}/order-menu (what is orderable now, prices);
  *           localStorage through saveCart / clearSavedCart.
@@ -44,6 +44,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import { useOrderBusiness } from "@/app/[locale]/order/[id]/OrderBusinessLinks";
 import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/generated/api.zod";
 import { keepOrderable, pickedLine, setQty, withDailyStock } from "@/lib/order-cart";
+import { openOrderPath } from "@/lib/order-link";
 import { clearSavedCart, restoreCartLine, saveCart } from "@/lib/order-cart-saved";
 import { dismissToast, showToast } from "@/lib/toast";
 import NoOpenTimes from "@/components/public/NoOpenTimes";
@@ -211,7 +212,7 @@ export default function CartBusinessCard({ producerId, picks }) {
       {usable && priced && <CartTotal total={priced.total} estimate={priced.estimate} />}
       {usable && canContact && <div className="mt-3"><PrimaryContactButton producer={producer} /></div>}
       {usable && href && !canContact && (
-        <Link href={href} className={`${buttonLook("primary", "md")} w-full mt-3`} data-testid="cart-continue">
+        <Link href={openOrderPath(href)} className={`${buttonLook("primary", "md")} w-full mt-3`} data-testid="cart-continue">
           {t("continue")}
         </Link>
       )}
