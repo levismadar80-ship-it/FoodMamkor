@@ -49,7 +49,7 @@
     "business-type-check": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "17539a955370a43c691075af5133b0400f51df74e0e5a36dac0f2b15e4536f8b"
+      "computedHash": "eeb1272ad0f1d294563b4ddef793e40f4c81910438d558668d697c051572b6ad"
     },
     "clarify": {
       "source": "pbakaus/impeccable",
@@ -399,7 +399,7 @@
     "screenshot-review": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "b871ef981afa1bc2ccd4b917b43c169f1a01cf35ec9c88913ad1d288f925a43f"
+      "computedHash": "543c85e0898885e54280986c92c9b0d994254d198028b9b61681d3a870361901"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
