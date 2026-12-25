@@ -379,7 +379,12 @@
     "mehamakor-business-page": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "b3cfa3116d2e2fc597c2f6ae308e732f5259d67b2aeb24c132506759ddc6c435"
+      "computedHash": "9c73cad8f26d468c67e84802f42cd87d9e985217a7ff330d15595b17e08d7e98"
+    },
+    "mehamakor-business-photos": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "6e80801f8bc7bdddf1cfdde25549cecf00efbada2ca56f4d8ace7697a9178e71"
     },
     "mehamakor-daily-outreach": {
       "source": "local",
