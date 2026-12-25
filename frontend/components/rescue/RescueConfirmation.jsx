@@ -8,7 +8,7 @@ import Button from "@/components/ui/Button";
 import ShareCodeButton, { shareCodeText } from "@/components/rescue/ShareCodeButton";
 import PrepayButton from "@/components/ui/PrepayButton";
 
-import { bagDay, rescueCancelText, israelTime, shekels } from "@/lib/rescue";
+import { bagDay, rescueCancelText, pickupEnds, shekels } from "@/lib/rescue";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import Pressable from "@/components/ui/Pressable";
 
@@ -50,8 +50,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
   // The whole reservation, as the emails say it (an order may hold two bags).
   const price = shekels(order.price_agorot * (order.qty ?? 1));
   const cancelUntil = rescueCancelText(order.cancel_until, t, day); // MEH-3702
-  const from = israelTime(order.pickup_start);
-  const until = israelTime(order.pickup_end);
+  const ends = pickupEnds(order);
   const started = order.pickup_start ? new Date(order.pickup_start) <= now : false;
   // MEH-2694: once the bag is handed, or the cancel cutoff has passed, the API
   // refuses a cancel (409), so the button would be a tap that can only fail.
@@ -85,8 +84,8 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
   const priceKey = payAhead ? (paidConfirmed ? "paid_ahead" : "pay_ahead") : payDeposit ? "pay_deposit" : payRest ? "pay_rest" : "pay";
   // Until the business marks the deposit, the friend can't be told it was paid.
   const friendPays = priceKey === "pay_deposit" && !paidConfirmed ? "pay_rest" : priceKey;
-  const when = from && until
-    ? t(bagDay(order.date, day) === "tomorrow" ? "row.pickup_tomorrow" : "row.pickup", { from, until })
+  const when = ends
+    ? t(bagDay(order.date, day) === "tomorrow" ? "row.pickup_tomorrow" : "row.pickup", ends)
     : null;
 
   return (
@@ -124,7 +123,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
         </p>
       )}
 
-      {from && until && !handed && (
+      {ends && !handed && (
         <p className="font-body-sm text-sm text-text mt-1" data-testid="rescue-confirmation-window">
           {/* MEH-3702: a bag for tomorrow says so; today's keeps the bare window. */}
           {when}

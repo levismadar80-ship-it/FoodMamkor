@@ -32,6 +32,7 @@ import {
 } from "@/lib/extra-hours";
 import { DAY_KEYS } from "@/lib/hours";
 import { getOrderWindowRanges } from "@/lib/order-window-status";
+import HoursText from "@/components/HoursText";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -140,7 +141,7 @@ function ExtraHoursRow({ item, busy, onEdit, onDelete }) {
     <div className="rounded-md bg-primary/5 px-3 py-2.5" data-testid="extra-hours-row" data-kind={item.kind}>
       <p className="text-sm font-semibold text-text">{t(`kinds.${item.kind}`)}</p>
       <p className="text-xs text-fg-muted">
-        {item.always_open ? t("always_open") : weekText(item.hours, tDays)}
+        {item.always_open ? t("always_open") : <HoursText text={weekText(item.hours, tDays)} />}
       </p>
       <div className="mt-1.5 flex gap-4">
         <Pressable type="button" onClick={onEdit} disabled={busy} className={LINK_CLASS} data-testid="extra-hours-edit">

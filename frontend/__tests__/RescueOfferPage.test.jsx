@@ -8,7 +8,7 @@
  *   state:      available · sold_out · cancelled · ended · not found · failed
  *   typical:    0 items · 1 item · many items
  *   allergens:  not declared (null) · declared list
- *   worth:      none · one figure (struck) · a range
+ *   worth:      none · one figure (in words) · a range
  *   reservation: guest tap → login prompt · signed-in reserve → confirmation ·
  *                a reservation read back after reload
  */
@@ -161,16 +161,13 @@ describe("RescueOfferPage — an available bag", () => {
     expect(screen.getByText(lookup("rescue.offer_page.how_3"))).toBeTruthy();
   });
 
-  it("shows price, struck worth, stock, pickup, address, map, how it works and the cancel rule", async () => {
+  it("shows price, worth, stock, pickup, address, map, how it works and the cancel rule", async () => {
     await renderWith(offer());
     expect(fetchOffer).toHaveBeenCalledWith("o1");
     expect(screen.getByTestId("rescue-offer-title").textContent).toBe("מאפיית ההצלה");
     expect(screen.getByTestId("rescue-offer-price").textContent).toBe("25\u00A0₪");
-    // The price follows the page's direction, so it starts where the worth does.
-    const price = screen.getByTestId("rescue-offer-price");
-    expect(price.getAttribute("dir")).toBeNull();
-    expect(price.querySelector('[dir="ltr"]')).toBeNull();
-    expect(screen.getByTestId("rescue-offer-worth").textContent).toBe("50\u00A0₪");
+    expect(screen.queryByTestId("rescue-offer-worth")).toBeNull(); // not struck
+    expect(screen.getByTestId("rescue-offer-worth-text").textContent).toBe("שווי משוער 50\u00A0₪");
     expect(screen.getByTestId("rescue-offer-stock").textContent).toBe("נשארו 3 סלים");
     expect(screen.getByTestId("rescue-offer-address").textContent).toBe("הנביאים 10, חיפה");
     expect(screen.getByTestId("mini-map").dataset.lat).toBe("32.79");
@@ -313,6 +310,7 @@ describe("RescueOfferPage — what is inside and allergens", () => {
     await renderWith(offer());
     const line = screen.getByTestId("rescue-offer-pickup").textContent;
     expect(line.startsWith(`${lookup("rescue.offer_page.pickup_title")} `)).toBe(true);
+    // One left-to-right run: unmarked, Hebrew draws 17:00–19:00 as 19:00–17:00.
     expect(line).toMatch(/\u2066\d{2}:\d{2}–\d{2}:\d{2}\u2069$/);
   });
   // MEH-3610: the bag draws the group buy's AllergenSection, which reads only

@@ -670,6 +670,13 @@ export const GUIDE_CLAIMS = {
       { says: "and its minimum holds", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_an_order_below_the_business_minimum_is_refused" },
     ],
   },
+  "rescue_guide.setup_3_body": {
+    sha: "1999532a598f",
+    claims: [
+      { says: "up to 20 bags: the number is the backend's", check: () => he.rescue_guide.setup_3_body.includes(`עד ${SHARED.rescue_max_qty_per_offer})`) },
+      { says: "customers see the worth beside the price, in words", check: "vitest:__tests__/RescueWorthNotStruck.test.jsx::a bag: the worth in words, nothing struck, the sentence read once" },
+    ],
+  },
   "rescue_guide.fit": {
     sha: "5f091b995f01",
     claims: [

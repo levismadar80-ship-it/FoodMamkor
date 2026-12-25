@@ -15,7 +15,7 @@ import ReviewExcerpt from "@/app/[locale]/producer/[id]/components/ReviewExcerpt
 import RatingCompact from "@/components/ui/RatingCompact";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
-import { bagDay, fetchOffer, israelTime } from "@/lib/rescue";
+import { bagDay, fetchOffer, pickupEnds } from "@/lib/rescue";
 import { readFirstReviewsPage } from "@/lib/reviews-page";
 import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 import useIsraelToday from "@/lib/use-israel-today";
@@ -123,6 +123,7 @@ export default function RescueOfferPage({ offerId }) {
   const town = producer.location_city || producer.city;
   // MEH-4421: a single item is named by itself and shows its own photo.
   const itemName = offer.item_name || null;
+  const ends = pickupEnds(offer);
   const coverUrl = offer.item_image_url || producer.image_url;
   const eyebrow = itemName ? tHome("title") : t("offer_page.eyebrow");
   const shareTitle = `${itemName || eyebrow} · ${producer.name}`;
@@ -165,7 +166,7 @@ export default function RescueOfferPage({ offerId }) {
               section starts below the fold. */}
           <PickupLine
             label={t(bagDay(offer.date, day) === "tomorrow" ? "offer_page.pickup_title_tomorrow" : "offer_page.pickup_title")}
-            text={`\u2066${israelTime(offer.pickup_start)}–${israelTime(offer.pickup_end)}\u2069`}
+            text={ends ? `${ends.from}–${ends.until}` : ""}
             testId="rescue-offer-pickup"
             className="mb-4"
           />

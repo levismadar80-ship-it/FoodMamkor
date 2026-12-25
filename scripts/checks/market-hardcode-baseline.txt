@@ -103,7 +103,6 @@
 1	currency-sign	frontend/components/public/OrderBar.jsx
 2	currency-sign	frontend/components/public/OrderSheet.jsx
 2	currency-sign	frontend/components/public/ProductSheet.jsx
-1	currency-sign	frontend/components/rescue/BagRow.jsx
 2	currency-sign	frontend/components/ui/Input.jsx
 1	currency-sign	frontend/components/ui/StruckPrice.jsx
 1	currency-sign	frontend/lib/about-field-hints.js
