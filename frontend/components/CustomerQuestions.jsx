@@ -129,23 +129,9 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
   // choice of questions, "" still means the owner explicitly closed the row.
   const active = listed.length === 1 ? listed[0] : picked === "" ? null : picked && listed.includes(picked) ? picked : listed[0];
 
-  return (
-    <section
-      className={standalone ? "" : "mt-6 border-t border-border pt-5"}
-      data-testid="customer-questions"
-      aria-labelledby="customer-questions-title"
-    >
-      {!standalone && (
-        <Heading level={3} size={4} id="customer-questions-title">
-          {t("title")}
-        </Heading>
-      )}
+  const body = (
+    <>
       <p className="text-sm text-fg-muted mt-1">{t("sub")}</p>
-      {!standalone && progress && (
-        <p className="text-sm font-medium text-text mt-2" data-testid="customer-questions-progress">
-          {t("progress", progress)}
-        </p>
-      )}
       {justHidden && (
         <DismissHintNotice text={t("hidden")} onUndo={dh.undo} testId="customer-question-hidden" />
       )}
@@ -194,7 +180,46 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
         );
       })}
       {/* MEH-4463 (15/12): the details customers see on Google, checked by itself. */}
-      <GoogleDetailsCheck producer={producer} exceptDifference={standalone} />
+      <GoogleDetailsCheck producer={producer} exceptDifference />
+    </>
+  );
+  // On its own the caller's FoldCard holds the title and the open state.
+  if (standalone) {
+    return (
+      <section data-testid="customer-questions" aria-labelledby="customer-questions-title">
+        {body}
+      </section>
+    );
+  }
+  // Inside the setup checklist: one row until tapped, like that card.
+  return (
+    <section
+      className="mt-6 border-t border-border pt-3"
+      data-testid="customer-questions"
+      aria-labelledby="customer-questions-title"
+    >
+      <details className="group/questions">
+        <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-3 rounded focus-ring [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 flex-1">
+            <Heading level={3} size={4} id="customer-questions-title">
+              {t("title")}
+            </Heading>
+            {progress && (
+              <span className="block text-sm text-fg-muted" data-testid="customer-questions-progress">
+                {t("progress", progress)}
+              </span>
+            )}
+          </span>
+          <CaretDown
+            size={18}
+            aria-hidden="true"
+            className="shrink-0 text-primary transition-transform group-open/questions:rotate-180 motion-reduce:transition-none"
+          />
+        </summary>
+        {body}
+      </details>
+      {/* A difference from Google is said in the open, never inside the closed row. */}
+      <GoogleDetailsCheck producer={producer} quiet className="mt-2" />
     </section>
   );
 }
