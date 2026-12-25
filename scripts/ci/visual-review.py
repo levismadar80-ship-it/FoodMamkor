@@ -45,7 +45,9 @@ CHECKLIST = """\
    it. A step can also be `fill <selector> with "<text>"`; `<route> hold <api
    path>` shows a loading state (that shot is meant to show placeholders),
    `<route> at 320 show <selector>` a narrower or wider screen,
-   `<route> pretend <api path> with <json>` a screen behind a switch that is off, and
+   `<route> pretend <api path> with <json>` a screen behind a switch that is off,
+   `<route> built with NEXT_PUBLIC_X=value` a part drawn only when a build setting is on,
+   `<route> crash frame` the last error page (app/global-error.js), and
    `<route> as phone_verified=false click ...` a state only another kind of
    customer sees.
 2. Layout: anything cut off, overlapping, squeezed, on two lines where it
@@ -65,7 +67,8 @@ CHECKLIST = """\
 8. The measured lines under each shot come from screenChecks. Each one is a
    finding unless the image shows it is harmless; say which. «not run on this
    head» is not a finding: it only means you have no measurements for that
-   shot, so look harder.
+   shot, so look harder. «Small button alone on a row» is harmless for a reply
+   link under a review, or where a mistaken tap would do harm.
 
 The design skills, run here on every screen PR instead of trusted from a
 Skills: line (MEH-3816 follow-up, 21/12: 158 of 210 UI PRs never ran them).
@@ -283,6 +286,12 @@ def brief(folder, body, out_path):
         if re.search(r"(^| )pretend /", str(s.get("state") or "")):
             lines.append("  - the server's answer on this shot was written in the PR body, for a screen behind a switch "
                          "that is off on staging: judge how the screen looks, and take no fact about the server from it")
+        if s.get("built"):
+            lines.append("  - this shot was opened as if the site was built with that setting; the live site may not "
+                         "have it: judge how the screen looks, and take no fact about the live site from it")
+        if s.get("crash"):  # a flag, not the text: a typed value can hold the same words
+            lines.append("  - the capture made the site's frame fail on purpose, to show the last error page "
+                         "(app/global-error.js): the crash itself is not a finding, the look of the page is")
         if s.get("error"):
             lines.append(f"  - capture error: {s['error']} (the state may not be on this shot)")
         probs = s.get("problems")
@@ -564,6 +573,16 @@ def self_test():
         told.append("was written in the PR body" in brief(d, "", "-"))
     status |= 0 if told == [True, False] else 1
     print(f"  [{'ok' if told == [True, False] else 'XX'}] a pretended answer is named in the brief")
+    # 24/12: the same for a pretended build setting and a crash made on purpose.
+    for flag, note in (("built", "built with that setting"), ("crash", "fail on purpose")):
+        told = []
+        for said in ({flag: True}, {"state": 'fill #x with "a crash frame built with NEXT_PUBLIC_A=b"'}):
+            d = tempfile.mkdtemp()
+            with open(os.path.join(d, "manifest.json"), "w", encoding="utf-8") as f:
+                json.dump([dict(shot[0], **said)], f)
+            told.append(note in brief(d, "", "-"))
+        status |= 0 if told == [True, False] else 1
+        print(f"  [{'ok' if told == [True, False] else 'XX'}] a shot with `{flag}` is named in the brief, a typed value that says so is not")
     # 21/12: the reviewer's own error reaches the status, a token never does.
     d = tempfile.mkdtemp()
     log = os.path.join(d, "claude-execution-output.json")
