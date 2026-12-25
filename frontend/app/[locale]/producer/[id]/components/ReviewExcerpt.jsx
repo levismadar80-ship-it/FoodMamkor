@@ -99,7 +99,7 @@ export default function ReviewExcerpt({ producerId, reviewsCount = 0, initialExc
         <span aria-hidden="true">·</span>
         {t("producer.detail.header.excerpt_all")}
         {/* Forward chevron points LEFT in RTL (revision-1 #11) */}
-        <CaretLeft size={12} aria-hidden="true" />
+        <CaretLeft size={12} className="ltr:rotate-180" aria-hidden="true" />
       </span>
       <span className="sr-only">{t("producer.detail.header.review_excerpt_aria")}</span>
     </Anchor>

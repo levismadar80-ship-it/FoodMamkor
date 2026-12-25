@@ -146,12 +146,22 @@ describe("a sentence the business wrote is marked Hebrew on /en", () => {
   });
 });
 
+const lintIds = (code, rule) =>
+  new Linter()
+    .verify(code, [{ files: ["**/*.jsx"], languageOptions: { ecmaVersion: "latest", sourceType: "module", parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { p: plugin }, rules: { [`p/${rule}`]: "error" } }], "components/X.jsx")
+    .map((m) => m.messageId || `fatal: ${m.message}`);
+
+describe("page-direction/arrow-follows-page", () => {
+  it.each(["<CaretLeft size={14} />;", '<ArrowRight className="shrink-0" />;'])("reports %s", (code) => {
+    expect(lintIds(code, "arrow-follows-page")).toEqual(["fixed"]);
+  });
+  it.each(['<CaretLeft className="ltr:rotate-180" />;', '<ArrowRight className="rtl:rotate-180" />;', "<CaretLeft className={side} />;", "<CaretDown />;"])("leaves alone %s", (code) => {
+    expect(lintIds(code, "arrow-follows-page")).toEqual([]);
+  });
+});
+
 describe("page-direction/no-pinned-rtl", () => {
-  const linter = new Linter();
-  const ids = (code) =>
-    linter
-      .verify(code, [{ files: ["**/*.jsx"], languageOptions: { ecmaVersion: "latest", sourceType: "module", parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { p: plugin }, rules: { "p/no-pinned-rtl": "error" } }], "components/X.jsx")
-      .map((m) => m.messageId || `fatal: ${m.message}`);
+  const ids = (code) => lintIds(code, "no-pinned-rtl");
 
   it.each(['<div dir="rtl" />;', "<div dir={'rtl'} />;", "<div dir={`rtl`} />;", '<div style={{ direction: "rtl" }} />;', 'const s = { "direction": "rtl" };'])("reports %s", (code) => {
     expect(ids(code)).toEqual(["pinned"]);

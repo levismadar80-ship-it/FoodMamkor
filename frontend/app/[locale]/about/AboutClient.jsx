@@ -94,7 +94,7 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
       className={`${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
     >
       {children}
-      <ArrowLeft size={16} aria-hidden="true" />
+      <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
     </LocaleLink>
   );
 }
@@ -166,7 +166,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
             className="mt-6 inline-flex items-center gap-2 min-h-[48px] px-6 py-3 bg-primary text-white rounded-full font-body-md font-semibold text-base hover:bg-primary-dark transition-colors focus-ring"
           >
             {t("hero.cta_map")}
-            <ArrowLeft size={20} aria-hidden="true" />
+            <ArrowLeft size={20} className="ltr:rotate-180" aria-hidden="true" />
           </Link>
           {/* MEH-2192: dateline. Small muted line, start-aligned like the rest
               of the hero — an E-E-A-T freshness signal a reader can check. */}
@@ -442,7 +442,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
                 className="inline-flex items-center gap-2 mt-6 text-primary font-semibold hover:underline"
               >
                 {t("testimonials.cta")}
-                <ArrowLeft size={18} aria-hidden="true" />
+                <ArrowLeft size={18} className="ltr:rotate-180" aria-hidden="true" />
               </Link>
             </div>
           </div>
@@ -467,7 +467,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
             className={`${buttonLook("onDark", "lg")} font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary`}
           >
             {t("cta.explore")}
-            <ArrowLeft size={20} aria-hidden="true" />
+            <ArrowLeft size={20} className="ltr:rotate-180" aria-hidden="true" />
           </Link>
           <SectionHeading size="content" className="mt-7 text-background leading-snug">{t("cta.heading")}</SectionHeading>
           <div className="mt-1 flex flex-wrap gap-x-5">
