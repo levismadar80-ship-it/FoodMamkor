@@ -71,7 +71,8 @@ from app.utils.sql import escape_like
 # Hard caps — a hostile 200-char query (the Query(max_length=200) ceiling on
 # both endpoints) must not turn into an unbounded pile of OR branches.
 MAX_TOKENS = 5
-MAX_VARIANTS = 8
+# 10, not 8, since rule (f) grew: «הלחמניות» needs all ten to reach «לחמנייה».
+MAX_VARIANTS = 10
 
 # MEH-252 — the מש"ה כל"ב single-letter prefixes (definite article,
 # in/to/from/that/as/and).
@@ -221,6 +222,16 @@ _IRREGULAR_FORMS = {
     "סדנאות": ["סדנה", "סדנת"],
     "שווקים": ["שוק"],
     "שוק": ["שווק"],
+    # Measured on the live site 24/12/2026: «חלות» missed a «חלה», «עופות» was
+    # "corrected" to «עוגות» and «יינות» missed every «יין». Listed one by one:
+    # as a rule, 4-letter ...ות would send «חנות» to «פרדס חנה» and base + final
+    # letter would send «מתנות» to a business owner named «מתן».
+    "חלות": ["חלה"],
+    "יינות": ["יין"],
+    "יין": ["יינות"],
+    "עופות": ["עוף"],
+    "עוף": ["עופות"],
+    "שום": [],  # «שומים» is inside «רשומים»
 }
 
 
@@ -244,6 +255,9 @@ def number_forms(word: str) -> list[str]:
     * ...ים (>= 5 chars) -> the base («ביצים» -> «ביצ», reaching «ביצה»;
       «אורגנים» -> «אורגנ», reaching «אורגניים»).
     * ...ות (>= 5 chars) -> base + ה and base + ת («גבינות» -> «גבינה», «גבינת»).
+    * a word whose letter before the ending has a final form also tries it:
+      «לחמים» -> «לחם», «כריכים» -> «כריך»; and back, «סבון» -> «סבונים».
+    * ...יות -> ...ייה («עגבניות» -> «עגבנייה»), and ...ייה -> ...יות, ...יה.
     * a 3-letter word ending in ה -> its ...ות plural («חלה» -> «חלות»); 4+
       letters are already reached by rule (c)'s stem.
 
@@ -253,12 +267,32 @@ def number_forms(word: str) -> list[str]:
         return list(_IRREGULAR_FORMS[word])
     forms: list[str] = []
     if len(word) >= 5 and word.endswith("ים"):
-        forms.append(word[:-2])
+        forms += [word[:-2], final_form(word[:-2])]
     elif len(word) >= 5 and word.endswith("ות"):
         forms += [word[:-2] + "ה", word[:-2] + "ת"]
+        if word.endswith("יות"):
+            forms.append(word[:-2] + "יה")
+    elif len(word) >= 5 and word.endswith("ייה"):
+        forms += [word[:-3] + "יות", word[:-3] + "יה"]
     elif len(word) == 3 and word.endswith("ה"):
         forms.append(word[:-1] + "ות")
+    elif len(word) >= 3 and word[-1] in _FINAL_TO_REGULAR and word[-2:] != "ים":
+        forms.append(word[:-1] + _FINAL_TO_REGULAR[word[-1]] + "ים")
     return forms
+
+
+def _stripped_number_forms(stripped: str) -> list[str]:
+    """Rule (f) on a word whose first letter was only assumed to be a prefix.
+
+    «כריכים» is not «כ» + «ריכים», nor «כריך» «כ» + «ריך»: «ריך» is inside
+    «צריך», «ריכים» inside «צריכים», and «לימון» would try «ימונים» of
+    «אימונים». So a form that adds or drops a final letter is left out here.
+    """
+    if stripped.endswith("ים"):
+        return [
+            form for form in number_forms(stripped) if form[-1] not in _FINAL_TO_REGULAR
+        ]
+    return [] if stripped[-1] in _FINAL_TO_REGULAR else number_forms(stripped)
 
 
 def token_variants(token: str) -> list[str]:
@@ -271,7 +305,7 @@ def token_variants(token: str) -> list[str]:
         stem(stripped),
         final_form(token),
         *number_forms(token),
-        *(number_forms(stripped) if stripped != token else []),
+        *(_stripped_number_forms(stripped) if stripped != token else []),
     )
     variants: list[str] = []
     for candidate in candidates:
