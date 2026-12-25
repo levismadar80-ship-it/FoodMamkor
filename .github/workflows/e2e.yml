@@ -310,7 +310,9 @@ jobs:
     # shard is red.
     name: Playwright E2E (Vercel preview) ${{ matrix.shard }}/${{ needs.filter.outputs.e2e_mode == 'selected' && needs.filter.outputs.e2e_shard_total || (github.event_name == 'pull_request' && !(vars.CI_MODE == 'private' || github.event.repository.private) && 4 || 3) }}
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
-    timeout-minutes: 30
+    # Was 30: on 25/12 a staging shard whose 1,010 tests had all passed was cut
+    # at 30 minutes (run 51782950411), after 18 to 25 minutes earlier that day.
+    timeout-minutes: 45
     needs: filter
     strategy:
       fail-fast: false
