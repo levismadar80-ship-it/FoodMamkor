@@ -60,7 +60,7 @@ export default function DeliveryContextBanner({ city }) {
       </div>
       <Link
         href={`/producers?city=${encodeURIComponent(city)}`}
-        className="mt-1 inline-block text-2xs text-primary underline underline-offset-2 hover:opacity-80 transition"
+        className="tap-area mt-1 inline-block text-2xs text-primary underline underline-offset-2 hover:opacity-80 transition"
       >
         {t("map.filter.day_bridge_cta")}
       </Link>
