@@ -45,13 +45,13 @@ import { trackEvent } from "@/lib/analytics";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import CollectionNotice from "@/components/CollectionNotice";
-import ShareSiteActions from "@/components/ShareSiteActions";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { RegistrationSheet, StickyRegistrationBar, isDesktop, useInView } from "@/components/RegistrationOverlays";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
 import RegistrationSessionSelect, { isFullSession, sessionKey } from "@/components/RegistrationSessionSelect";
 import Pressable from "@/components/ui/Pressable";
+import DoneMessage from "@/components/ui/DoneMessage";
 import IconButton from "@/components/ui/IconButton";
 import ExternalLink from "@/components/ui/ExternalLink";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
@@ -348,26 +348,33 @@ export default function RegistrationCta(props) {
       : kind === "events"
         ? t("signup_event")
         : t("signup_experience");
-  const successText =
+  const success =
     done === "waitlisted"
-      ? tSignup("waitlist_success")
+      ? { title: tSignup("waitlist_success_title"), body: tSignup("waitlist_success") }
       : done === "interested"
-        ? props.producerName
-          ? tSignup("interest_success", { name: props.producerName })
-          : tSignup("interest_success_bare")
-        : tSignup("success");
+        ? {
+            title: tSignup("interest_success_title"),
+            body: props.producerName
+              ? tSignup("interest_success", { name: props.producerName })
+              : tSignup("interest_success_bare"),
+          }
+        : { title: tSignup("success_title"), body: tSignup("success") };
 
+  // The phone sheet closes once the sign-up went through: the answer stands in
+  // the event's own card, with the date, the calendar and the share beside it,
+  // and not alone on an empty screen (Sapir 24/12, MEH-4467).
+  const onDone = (/** @type {string} */ result) => {
+    setDone(result);
+    setOpen(null);
+  };
   const openForm = () => setOpen(isDesktop() ? "inline" : "sheet");
   const closeForm = useCallback(() => {
     setOpen(null);
     // Focus goes back to the button that opened it (WAI-ARIA dialog pattern),
     // without scrolling: a sheet opened from the sticky bar must close onto
-    // the same reading position. After a sign-up the button is gone and focus
-    // goes to the confirmation that replaced it.
-    requestAnimationFrame(() => {
-      const target = openBtnRef.current ?? document.querySelector('[data-testid="registration-success"]');
-      target?.focus({ preventScroll: true });
-    });
+    // the same reading position. After a sign-up the button is gone and the
+    // confirmation that replaced it takes focus by itself (DoneMessage).
+    requestAnimationFrame(() => openBtnRef.current?.focus({ preventScroll: true }));
   }, []);
 
   if (!action) return null;
@@ -409,7 +416,7 @@ export default function RegistrationCta(props) {
         : undefined;
   const showBar = action.kind !== "full" && action.kind !== "none" && !done && !open && inlineVisible === false;
 
-  const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} interest={interest} maxParty={props.maxParty} onDone={setDone} />;
+  const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} interest={interest} maxParty={props.maxParty} onDone={onDone} />;
   const question = formAction && action.questionHref && (
     <ExternalLink
       href={action.questionHref}
@@ -433,8 +440,6 @@ export default function RegistrationCta(props) {
           label={label}
           done={done}
           open={open}
-          kind={kind}
-          title={title}
           form={form}
           question={question}
           signupLabel={signupLabel}
@@ -445,7 +450,7 @@ export default function RegistrationCta(props) {
           onActionClick={onActionClick}
           fullText={t("full")}
           noneText={t("none")}
-          successText={successText}
+          success={success}
           interestNote={interest ? t("interest_note") : null}
         />
       </div>
@@ -462,21 +467,15 @@ export default function RegistrationCta(props) {
       )}
       {open === "sheet" && (
         <RegistrationSheet title={`${signupLabel} · ${title}`} closeLabel={tCommon("close")} onClose={closeForm}>
-          {done ? (
-            <DoneBlock kind={kind} title={title} successText={successText} />
-          ) : (
-            <>
-              <div id="registration-form-panel">{form}</div>
-              {question}
-            </>
-          )}
+          <div id="registration-form-panel">{form}</div>
+          {question}
         </RegistrationSheet>
       )}
     </>
   );
 }
 
-function InlineBlock({ action, label, done, open, kind, title, form, question, signupLabel, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, noneText, successText, interestNote = null }) {
+function InlineBlock({ action, label, done, open, form, question, signupLabel, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, noneText, success, interestNote = null }) {
   if (action.kind === "none") {
     return (
       <p className="text-center font-semibold text-text" data-testid="registration-none">
@@ -502,9 +501,9 @@ function InlineBlock({ action, label, done, open, kind, title, form, question, s
     </p>
   );
 
-  // While the phone sheet is open it carries the confirmation itself; the
-  // card shows it once the sheet closes (one copy on screen at a time).
-  if (done && open !== "sheet") return <DoneBlock kind={kind} title={title} successText={successText} />;
+  if (done) {
+    return <DoneMessage heading="panel" testId="registration-success" title={success.title} body={success.body} />;
+  }
 
   return (
     <div className="space-y-3" data-testid="registration-site-form">
@@ -547,25 +546,6 @@ function InlineBlock({ action, label, done, open, kind, title, form, question, s
       {open !== "inline" && note}
       {/* While the phone sheet is open it carries the question link. */}
       {open !== "sheet" && question}
-    </div>
-  );
-}
-
-function DoneBlock({ kind, title, successText }) {
-  // MEH-2827 PR 5: just signed up is when a friend gets invited — one «שתפו»
-  // that shares THIS event page (title + its own URL, no site message).
-  // Events only; experiences keep the plain confirmation.
-  const eventUrl = kind === "events" && typeof window !== "undefined"
-    ? `${window.location.origin}${window.location.pathname}`
-    : "";
-  return (
-    <div className="space-y-3">
-      <p role="status" tabIndex={-1} className="text-sm bg-green-50 border border-primary/30 text-text rounded-md p-3 focus:outline-none" data-testid="registration-success">
-        {successText}
-      </p>
-      {eventUrl && (
-        <ShareSiteActions layout="compact" url={eventUrl} title={title} message="" />
-      )}
     </div>
   );
 }

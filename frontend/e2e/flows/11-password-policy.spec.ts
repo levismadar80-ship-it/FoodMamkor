@@ -153,7 +153,7 @@ test.describe.serial("Password policy wire-up (MEH-306 sub-B)", () => {
     // server copy sits in a hidden `S:n` div next to the client-rendered one,
     // so a strict getByText can see two. Wait for the visible message, then
     // for exactly one: a second message that stays still fails.
-    const invalid = page.getByText(/קישור האיפוס לא תקין/);
+    const invalid = page.getByText(/^הקישור הזה כבר לא פעיל$/);
     await expect(invalid.filter({ visible: true })).toBeVisible();
     await expect(invalid).toHaveCount(1);
   });

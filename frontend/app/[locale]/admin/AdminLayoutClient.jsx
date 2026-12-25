@@ -254,7 +254,7 @@ function AdminShell({ children }) {
     );
   }
 
-  if (isUnreachable) return <AuthUnreachableState className="max-w-7xl mx-auto px-4" />;
+  if (isUnreachable) return <AuthUnreachableState />;
 
   if (loading || !user) {
     // MEH-2599: brand mark instead of the bare «בטעינה…» line; same copy, sr-only.

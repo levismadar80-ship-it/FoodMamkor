@@ -3,10 +3,14 @@
 
 import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { LinkBreak } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
+import StatusPage from "@/components/StatusPage";
+import DoneMessage from "@/components/ui/DoneMessage";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { blockedRequestMessage } from "@/lib/errors";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import PasswordInput from "@/components/PasswordInput";
 import { firstFailureMessage } from "@/lib/password-messages";
@@ -33,6 +37,7 @@ function ResetPasswordForm() {
   const t = useTranslations();
   // MEH-628: scoped translator for password-policy failure copy.
   const tValidation = useTranslations("auth.passwordValidation");
+  const tError = useTranslations("error");
   const router = useRouter();
   const params = useSearchParams();
   const token = params.get("token") || "";
@@ -58,25 +63,13 @@ function ResetPasswordForm() {
 
   if (!token) {
     return (
-      <AuthSplitLayout
-        testId="reset-password-page"
-        title={t("auth.passwordRecovery.reset.title")}
-      >
-        <div
-          role="alert"
-          className="bg-danger-50 border border-danger-200 rounded-md p-4 grid gap-2"
-        >
-          <p className="text-danger-700 font-medium">
-            {t("auth.passwordRecovery.reset.invalid_link")}
-          </p>
-          <Link
-            href="/forgot-password"
-            className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-sm justify-self-start"
-          >
-            {t("auth.passwordRecovery.reset.request_new_link")}
-          </Link>
-        </div>
-      </AuthSplitLayout>
+      <StatusPage
+        testid="reset-password-page"
+        icon={LinkBreak}
+        title={<span role="alert">{t("auth.passwordRecovery.reset.invalid_link")}</span>}
+        body={t("auth.passwordRecovery.reset.invalid_link_body")}
+        primary={{ href: "/forgot-password", label: t("auth.passwordRecovery.reset.request_new_link") }}
+      />
     );
   }
 
@@ -124,7 +117,9 @@ function ResetPasswordForm() {
         // PasswordInput's checklist shows a "נבדק בשרת" pending tile pre-submit.
         setError(firstFailureMessage(detail.failures, tValidation));
       } else {
-        setError(t("auth.passwordRecovery.reset.errors.generic"));
+        // Only a lost connection and a rate limit are named; the server's other
+        // words are not written for this screen.
+        setError(blockedRequestMessage(err, tError) || t("auth.passwordRecovery.reset.errors.generic"));
       }
     } finally {
       setLoading(false);
@@ -135,13 +130,14 @@ function ResetPasswordForm() {
   // with a leaf badge. Copy unchanged.
   if (done) {
     return (
-      <AuthSplitLayout
-        testId="reset-password-page"
-        title={t("auth.passwordRecovery.reset.success_title")}
-      >
-        <p className="text-fg-muted text-sm text-start" role="status">
-          {t("auth.passwordRecovery.reset.success_subtitle")}
-        </p>
+      <AuthSplitLayout testId="reset-password-page">
+        <DoneMessage
+          heading="page"
+          title={t("auth.passwordRecovery.reset.success_title")}
+          body={t("auth.passwordRecovery.reset.success_subtitle")}
+          // The move to /login is a timer; the button is the way on when it stalls.
+          secondary={{ href: "/login?reset=1", label: t("auth.passwordRecovery.reset.success_cta") }}
+        />
       </AuthSplitLayout>
     );
   }

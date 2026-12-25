@@ -379,7 +379,7 @@ test.describe("dashboard shell — access control", () => {
     expect(new URL(page.url()).pathname).toMatch(/\/producer\/dashboard$/);
     await expect(denied).toContainText("אין גישה ללוח הבקרה");
     await expect(denied.getByRole("link", { name: "רשמו בית עסק" })).toBeVisible();
-    await expect(denied.getByRole("link", { name: "חזרו לדף הבית" })).toBeVisible();
+    await expect(denied.getByRole("link", { name: "חזרה לדף הבית" })).toBeVisible();
     // Exactly one denied state — the layout returns before children mount, so
     // the child pages' own duplicate role guards cannot also render one.
     await expect(denied).toHaveCount(1);

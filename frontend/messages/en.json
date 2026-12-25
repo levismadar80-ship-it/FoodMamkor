@@ -106,8 +106,8 @@
       "forgot": {
         "title": "Reset password",
         "subtitle": "Enter the email you signed up with",
-        "success_main": "✓ If the email exists in our system, a reset link will be sent",
-        "success_contact_prefix": "Didn't receive it? Contact us:",
+        "success_main": "If the email exists in our system, a reset link will be sent.",
+        "success_contact_prefix": "Nothing arrived? Check your spam folder, or contact us:",
         "email_placeholder": "Your email",
         "submit_sending": "Sending…",
         "submit": "Send reset link",
@@ -118,7 +118,8 @@
       },
       "reset": {
         "loading": "Loading…",
-        "invalid_link": "The reset link is invalid",
+        "invalid_link": "This link is no longer active",
+        "invalid_link_body": "You can ask for a new password reset link.",
         "request_new_link": "Request a new link",
         "title": "New password",
         "subtitle": "At least {min} characters",
@@ -127,8 +128,9 @@
         "confirm_placeholder": "Confirm password",
         "toggle_show": "Show password",
         "toggle_hide": "Hide password",
-        "success_title": "✓ Password updated successfully",
-        "success_subtitle": "Redirecting you to the login page…",
+        "success_title": "Password updated",
+        "success_subtitle": "We'll take you to the login page in a moment.",
+        "success_cta": "Log in",
         "submit_updating": "Updating…",
         "submit": "Update password",
         "errors": {
@@ -182,7 +184,8 @@
       "email_placeholder": "name@example.com",
       "oauth_terms_google": "By continuing with Google, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>.",
       "oauth_terms_apple": "By continuing with Apple, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>.",
-      "oauth_terms": "By continuing with Google or Apple, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>."
+      "oauth_terms": "By continuing with Google or Apple, you confirm you are over 18 and agree to the <tos>Terms of Use</tos> and the <privacy>Privacy Policy</privacy>.",
+      "blocked": "This account is blocked. To find out more, <contact>contact us</contact>."
     },
     "oauth": {
       "google_continue": "Continue with Google",
@@ -238,8 +241,8 @@
         },
         "email_sent": {
           "title": "Check your inbox",
-          "body": "If the email is available, a verification message has been sent. If it doesn't arrive, check your spam folder.",
-          "hint": "Didn't get it? Check spam or try again in a minute.",
+          "body": "If the address isn't registered yet, a verification message was sent to it.",
+          "hint": "Nothing arrived? Check your spam folder, and the address for a typo.",
           "back_home": "Back to home"
         }
       },
@@ -461,10 +464,8 @@
           "share_msg": "Hi, my business is now on Mehamakor, a site where you find food from local businesses. Want to join too? https://mehamakor.co.il/register/producer",
           "share_cta": "Invite a neighbour",
           "inbox_title": "We got your details. Now check your email",
-          "inbox_body": "If this address has no account yet, we sent it a verification message. Can't see it? Check your spam folder.",
-          "inbox_hint": "Still not there? Once you log in to the dashboard, you can send it again.",
-          "inbox_cta": "Log in to the dashboard",
-          "inbox_next": "You can log in right now with your email and password and continue completing your shop. The link in the email verifies your email address.",
+          "inbox_body": "We sent an email with the next step. You can go on to the dashboard before you open it.",
+          "inbox_hint": "Didn't get it? Check your spam folder. Once you log in, you can send it again or fix the address.",
           "back_home": "Back to home"
         },
         "description_placeholder": {
@@ -514,6 +515,11 @@
       "submit": "Sign in with code",
       "back": "Back to sign in",
       "error": "The code was not accepted"
+    },
+    "sent_address": {
+      "label": "The address you entered",
+      "edit": "Edit",
+      "edit_label": "Edit the address"
     }
   },
   "account": {
@@ -545,6 +551,7 @@
     "try_again": "Error, please try again",
     "generic": "Something went wrong, try again",
     "retry": "Try again",
+    "dead_link_body": "It may have expired or been shortened on the way. Try again from the email, or write to us.",
     "mapper": {
       "offline": "No internet connection. Check your network and try again.",
       "timeout": "The server is taking longer than usual. Try again in a moment.",
@@ -711,7 +718,7 @@
       "order_destination_sample_unavailable": "A sample order can go only to a confirmed address that receives orders.",
       "order_destination_already_verified": "This address is already confirmed",
       "claim_phone_code_daily_cap": "We've already sent several codes for this business today. Try again tomorrow, or write to us.",
-      "claim_phone_code_wrong": "Wrong or expired code. Try again.",
+      "claim_phone_code_wrong": "The code is wrong or has expired. Check it, or ask for a new one.",
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
       "claim_no_phone": "This business has no phone number yet, so we can't send a code. Write to us and we'll connect you.",
       "rescue_already_reviewed": "You already rated this bag",
@@ -1845,14 +1852,20 @@
       "other_hours": "Other hours",
       "ask_as_usual": "Open as usual on the holiday days?",
       "ask_closed": "Closed on the holiday days?",
-      "ask_stop": "Don't send me reminders before holidays",
+      "ask_stop": "Stop the reminders before holidays?",
       "confirm": "Confirm",
-      "done_as_usual": "Updated. Your shop will show «Regular hours on the holiday» on these days.",
-      "done_closed": "Updated. Your shop will show «Not accepting orders» on these days.",
-      "done_stop": "Updated.",
-      "already_set": "The holiday days are already set in your shop. You can change them under «Other hours».",
+      "done_as_usual": "Your shop will show «Regular hours on the holiday» on these days.",
+      "done_closed": "Your shop will show «Not accepting orders» on these days.",
+      "done_stop": "We won't send you reminders before holidays anymore.",
+      "already_set": "The holiday days are already set",
       "dead_body": "You can update your holiday hours from your dashboard.",
-      "edit_hours": "Update holiday hours"
+      "edit_hours": "Update holiday hours",
+      "done_title": "Holiday hours updated",
+      "done_stop_title": "Reminders turned off",
+      "already_set_body": "You can change them under «Other hours».",
+      "refused_title": "We couldn't save the holiday hours",
+      "refused_body": "You can update them under «Other hours».",
+      "home": "Back to home"
     },
     "posts": {
       "page_title": "Updates and offers",
@@ -5565,12 +5578,11 @@
     "show_all": "{count, plural, one {Show the review} other {Show all # reviews}}"
   },
   "newsletter_unsubscribe": {
-    "meta_title": "Unsubscribe from the newsletter",
+    "meta_title": "Unsubscribe from Mehamakor updates",
     "loading": "Unsubscribing…",
     "success_title": "You've been unsubscribed",
-    "success_body": "You won't receive the newsletter anymore. You're always welcome back.",
+    "success_body": "We won't send you Mehamakor updates anymore. You can sign up again any time.",
     "error_title": "This link is no longer active",
-    "error_body": "The link may have expired or opened only partway. Try again from the email, or get in touch.",
     "cta_home": "Back to home"
   },
   "order_destination_verify": {
@@ -5592,13 +5604,13 @@
     "meta_title": "Stop order emails",
     "success_title": "No more orders will be sent here",
     "success_body": "This address will no longer receive orders from the business. Orders still reach the business itself.",
-    "error_title": "This link isn't valid"
+    "error_title": "This link is no longer active"
   },
   "cart_reminder_unsubscribe": {
     "meta_title": "Stop order reminders",
     "success_title": "Reminders turned off",
     "success_body": "We won't email you again about an order you didn't finish. You can turn reminders back on in your account settings.",
-    "error_title": "We couldn't stop the reminders"
+    "error_title": "This link is no longer active"
   },
   "weekly_summary_unsubscribe": {
     "meta_title": "Stop the weekly summary",
@@ -5606,7 +5618,6 @@
     "success_title": "The weekly summary is off",
     "success_body": "We won't send this business's weekly summary any more. The numbers stay on your dashboard, under Insights, and you can turn the summary on again there.",
     "error_title": "This link is no longer active",
-    "error_body": "The link may have opened only partway. Try again from the email, or get in touch.",
     "cta_insights": "Go to Insights",
     "cta_home": "Back to home"
   },
@@ -5621,11 +5632,11 @@
   "delivery_waitlist_host_confirm": {
     "meta_title": "Pickup point confirmation",
     "loading": "Confirming…",
-    "success_title": "Thanks! Your email was passed to {producer}.",
-    "expired_resent_title": "This link has expired. We've emailed you a new one.",
-    "expired_title": "This link has expired. A newer link was already sent to your email.",
+    "success_title": "Thanks! Your email address was passed to {producer}",
     "error_title": "This link is no longer active",
-    "cta_home": "Back to home"
+    "cta_home": "Back to home",
+    "expired_resent_body": "We've emailed you a new one.",
+    "expired_body": "A newer link was already sent to your email."
   },
   "delivery_waitlist_unsubscribe": {
     "meta_title": "Stop delivery updates",
@@ -5633,18 +5644,17 @@
     "success_title": "You've been removed from the waitlist",
     "success_body": "You won't get an update about these deliveries. You can always ask again from the business page.",
     "error_title": "This link is no longer active",
-    "error_body": "The link may have expired or opened only partway. Try again from the email, or get in touch.",
     "cta_home": "Back to home"
   },
   "contact": {
     "title": "Talk to us",
-    "subtitle": "Questions, ideas, or just hi. We'd love to hear",
+    "subtitle": "Questions, ideas, or just hi. We'd love to hear.",
     "whatsapp_label": "WhatsApp",
     "whatsapp_hours": "Available Sun–Thu 9:00–17:00",
     "email_label": "Email address:",
     "response_sla": "Response time: up to 3 business days",
-    "success_title": "Thanks! We got your message.",
-    "success_message": "We'll get back to you within 3 business days",
+    "success_title": "Thanks, we got your message",
+    "success_message": "We'll get back to you within 3 business days.",
     "success_send_another": "Send another message",
     "field_name_label": "Full name",
     "field_email_label": "Email",
@@ -5682,8 +5692,9 @@
     "privacy_link": "Privacy policy",
     "wants_update_label": "Let me know when the business joins",
     "submit": "Send recommendation",
-    "success": "Thank you! We got your recommendation. We'll check it and reach out to the business.",
-    "success_wants_update": "Thank you! We got your recommendation. If the business joins, we'll email you.",
+    "success_title": "Thank you, we got your recommendation",
+    "success": "We'll check it and reach out to the business.",
+    "success_wants_update": "If the business joins, we'll email you.",
     "error_contact_missing": "We need at least one way to contact the business",
     "error_rate_limited": "We've already had a few recommendations from you. Try again in an hour.",
     "error_generic": "Something went wrong. Try again in a moment.",
@@ -5700,7 +5711,8 @@
       "field_more_links_label": "More links, one per line (optional)",
       "field_phone_label": "WhatsApp, where we'll send the link",
       "submit": "Open me a shop",
-      "success": "Got it. We'll prepare the shop and send you a link on WhatsApp, usually within one working day."
+      "success_title": "We got your details",
+      "success": "We'll prepare the shop and send you a link on WhatsApp, usually within one working day."
     }
   },
   "search": {
@@ -10218,9 +10230,13 @@
         "save_toast": "Password updated successfully",
         "error_fallback": "Error updating password",
         "submit_cta": "Update password",
-        "submit_saving": "Saving…"
+        "submit_saving": "Saving…",
+        "new_missing": "Choose a password that meets all the requirements",
+        "new_empty": "Enter a new password",
+        "confirm_empty": "Enter the new password again"
       },
       "connected_apps": {
+        "load_failed": "We couldn't load the list of assistants.",
         "heading": "Connected AI assistants",
         "body": "The assistants you connected can do only what you approved. Once disconnected, they can no longer act for you.",
         "scope_owner": "Manages {business}",
@@ -10240,7 +10256,8 @@
         "body": "You will be signed out on every other device, and AI assistants you connected will be disconnected. On this one you stay signed in.",
         "confirm_prompt": "Log out of all other devices?",
         "confirm_submit": "Yes, log out",
-        "confirm_submitting": "Logging out…"
+        "confirm_submitting": "Logging out…",
+        "done": "You are signed out on all your other devices"
       },
       "danger_zone": {
         "heading": "Delete account",
@@ -10254,7 +10271,8 @@
         "pause_cta": "Go on break",
         "admin_blocked": "A system admin account can't be deleted from here. The main admin must first remove its admin permission.",
         "super_admin_blocked": "This is the site's main account and it can't be deleted.",
-        "reauth_prompt": "To confirm the deletion, sign in again with {provider}."
+        "reauth_prompt": "To confirm the deletion, sign in again with {provider}.",
+        "business_load_failed": "We couldn't load your business details, and the account can't be deleted without them."
       }
     }
   },
@@ -10699,7 +10717,7 @@
       "switch_account": "Switch account"
     },
     "has_business": {
-      "body": "Each account runs one business, and this one already has one. Is this shop yours? Write to us and we'll move it. Is it another business's? Sign in with another account.",
+      "body": "Each account runs one business, and this one already has one. Is this shop yours too? <contact>Write to us</contact> and we'll help. Is it another business's? Sign in with another account.",
       "dashboard": "Go to dashboard",
       "switch_account": "Switch account"
     },
@@ -10722,7 +10740,7 @@
   "qr_card": {
     "cta": "Scan to see our shop on Mehamakor",
     "cta_orders": "Scan to order",
-    "back": "Back to dashboard",
+    "back": "Back to Share",
     "formats": {
       "label": "What to print",
       "a6": "A6 card",
@@ -11414,14 +11432,16 @@
       "submit": "Send sign-up",
       "submitting": "Sending…",
       "privacy": "Your details go to the host only for this sign-up, and are deleted 30 days after the date.",
-      "success": "You're signed up. We sent a confirmation email with a cancellation link.",
+      "success_title": "You're signed up",
+      "success": "We sent a confirmation email with a cancellation link.",
       "required": "This field is required",
       "name_short": "The name needs at least 2 letters",
       "email_invalid": "That email address isn't valid",
       "phone_invalid": "Invalid phone number",
       "generic": "Something went wrong. Try again.",
       "waitlist_submit": "Join the waitlist",
-      "waitlist_success": "You're on the waitlist. If a spot opens up, we'll email you a sign-up link.",
+      "waitlist_success_title": "You're on the waitlist",
+      "waitlist_success": "If a spot opens up, we'll email you a sign-up link.",
       "party_size": "How many people",
       "session": "Date",
       "session_placeholder": "Choose a date",
@@ -11431,14 +11451,15 @@
       "interest_submit": "Send",
       "party_size_optional": "How many of you? (optional)",
       "interest_privacy": "Your details go to the business only to arrange a date, and are deleted 180 days after you leave them.",
-      "interest_success": "Got it. Your details were sent to {name} to arrange a date.",
-      "interest_success_bare": "Got it. Your details were sent to the business to arrange a date."
+      "interest_success_title": "We got your details",
+      "interest_success": "We sent them to {name} to arrange a date.",
+      "interest_success_bare": "We sent them to the business to arrange a date."
     },
     "cancel": {
-      "title": "Cancel sign-up for \"{title}\"",
+      "title": "Cancel sign-up: {title}",
       "confirm": "Cancel the sign-up",
       "cancelling": "Cancelling…",
-      "done": "Your sign-up was cancelled.",
+      "done": "Your sign-up was cancelled",
       "not_found": "This link is no longer active",
       "home": "Back to home",
       "generic": "Something went wrong. Try again.",
@@ -11447,9 +11468,12 @@
       "page_title": "Cancel sign-up",
       "waitlisted": "You're on the waitlist. If a spot opens up, we'll email you.",
       "confirm_waitlist": "Leave the waitlist",
-      "done_waitlist": "You've left the waitlist.",
+      "done_waitlist": "You've left the waitlist",
       "confirm_interest": "Remove my details",
-      "done_interest": "Your details were removed. We won't email you when a date opens."
+      "done_interest": "Your details were removed",
+      "title_waitlist": "Leave the waitlist: {title}",
+      "title_interest": "Remove your details: {title}",
+      "done_interest_body": "We won't email you when a date opens."
     }
   },
   "filter_axes": {
@@ -11897,8 +11921,8 @@
       "sign_out": "Not the right account? Sign out"
     },
     "invalid": {
-      "title": "This invitation is no longer active",
-      "body": "Write to us and we will send a new one.",
+      "title": "This link is no longer active",
+      "body": "Write to us and we'll send you a new one.",
       "contact": "Contact us"
     }
   },
@@ -12223,7 +12247,7 @@
     "cta_yes": "Yes, all correct",
     "cta_update": "I want to update",
     "sending": "Saving…",
-    "done_title": "Thanks! We marked your shop as checked today.",
+    "done_title": "Thanks! We marked your shop as checked today",
     "dead_title": "This link is no longer active",
     "dead_body": "You can update your shop from your dashboard."
   },
@@ -12545,7 +12569,9 @@
     "invalid_title": "This link is no longer active",
     "invalid_body": "You can ask the business to send a new link.",
     "home": "Back to home",
-    "error": "We couldn't add you. You can try again."
+    "error": "We couldn't add you. You can try again.",
+    "signed_in_as": "Signed in as <addr>{email}</addr>.",
+    "switch_account": "Switch account"
   },
   "prepay": {
     "cta": "Pay",
@@ -12838,6 +12864,7 @@
     "loading": "Checking the request…",
     "invalid_title": "This connection link is not valid",
     "invalid_body": "Start the connection again from your AI assistant.",
+    "home": "Back to home",
     "title": "{app} wants to connect to your shop",
     "login_body": "To approve, sign in to your business account on Mehamakor.",
     "login_cta": "Sign in to the business",
@@ -13481,9 +13508,10 @@
     "empty": "No orders are waiting to be handed over on this list.",
     "refresh": "Refresh the list",
     "live_note": "An order that was cancelled, or that the business marked as handed over, leaves the list. The link works until {day} at {time}.",
-    "dead_title": "The link to this list no longer works",
-    "dead_body": "Ask the business to send you a new one.",
-    "failed": "The list did not load. Try again in a moment."
+    "dead_title": "This link is no longer active",
+    "dead_body": "Ask the business to send you a new link to the list.",
+    "failed": "The list did not load. Try again in a moment.",
+    "home": "Back to home"
   },
   "choice_disclosure": {
     "change": "Change"

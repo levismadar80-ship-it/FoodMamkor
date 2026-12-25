@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link, getPathname, useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
+import { formErrorMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { ProducerClaimPreviewSchema, ProducerClaimResultSchema } from "@/lib/api-responses";
 import { requiresFarmerDeclaration } from "@/lib/farmer-declaration";
@@ -17,6 +17,7 @@ import { useStoredValue } from "@/lib/use-client-store";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
+import ActionRow from "@/components/ui/ActionRow";
 import Button, { buttonLook } from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
@@ -24,9 +25,10 @@ import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import OwnerInviteConsents from "../owner-invite/OwnerInviteConsents";
 import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 // MEH-4370: a /v/ preview code claims only with the WhatsApp code.
-import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH } from "./ClaimPhoneCode";
+import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH, ContactUs } from "./ClaimPhoneCode";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
 import { useCityLabel } from "@/lib/place-names-context";
 
 /**
@@ -65,6 +67,13 @@ const VIEW = {
   READY: "ready",
 };
 
+/** @param {any} user */
+const hasAnyBusiness = (user) => Boolean(user && (user.producer_id || user.is_producer));
+
+/** @param {unknown} user @param {boolean} unreachable @param {string} view */
+const isClaimSessionUnknown = (user, unreachable, view) =>
+  !user && unreachable && [VIEW.CLAIMED, VIEW.READY].includes(view);
+
 export default function ClaimClient({ tokenFromPath = null }) {
   const t = useTranslations("claim");
   const tReg = useTranslations("auth.register.producer");
@@ -78,7 +87,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
   useEffect(() => {
     routerRef.current = router;
   });
-  const { user, loading: authLoading, logout, refreshUser } = useAuth();
+  const { user, loading: authLoading, authUnreachable, logout, refreshUser } = useAuth();
 
   // MEH-4467: the token is read where it lives, not copied into state by an
   // effect. The tab's stored token: null when there is none, undefined on the
@@ -110,6 +119,8 @@ export default function ClaimClient({ tokenFromPath = null }) {
   // earlier (e.g. on WhatsApp), the server never clears it on a claim.
   const [socialConsent, setSocialConsent] = useState(false);
   const [phoneCode, setPhoneCode] = useState("");
+  // The code field turns red with the error line, until she types again.
+  const [codeRefused, setCodeRefused] = useState(false);
   const [validation, setValidation] = useState(null);
   const [submitError, setSubmitError] = useState(null);
   // MEH-4106: the claim needs a verified email; a 403 shows the resend notice.
@@ -192,7 +203,10 @@ export default function ClaimClient({ tokenFromPath = null }) {
     setSubmitError(null);
     if (!consented) return setValidation(tReg("validation.terms_required"));
     if (farmerRequired && !farmerConfirmed) return setValidation(tReg("validation.farmer_required"));
-    if (phoneRequired && phoneCode.length !== CLAIM_PHONE_CODE_LENGTH) return setValidation(tErr("api.claim_phone_code_needed"));
+    if (phoneRequired && phoneCode.length !== CLAIM_PHONE_CODE_LENGTH) {
+      setCodeRefused(true);
+      return setValidation(tErr("api.claim_phone_code_needed"));
+    }
     setValidation(null);
     setSubmitting(true);
     try {
@@ -223,7 +237,8 @@ export default function ClaimClient({ tokenFromPath = null }) {
       router.push("/producer/dashboard");
     } catch (error) {
       if (isUnverifiedEmailError(error)) setUnverifiedHits((hits) => hits + 1);
-      else setSubmitError(detailToMessage(error?.response?.data?.detail) || t("submit_error"));
+      else setSubmitError(formErrorMessage(error, tErr, t("submit_error")));
+      if (PHONE_CODE_REFUSALS.has(error?.response?.data?.detail?.code)) setCodeRefused(true);
     } finally {
       setSubmitting(false);
     }
@@ -282,7 +297,13 @@ export default function ClaimClient({ tokenFromPath = null }) {
   }
 
   // One predicate for both the claimed view and the signed-in form below.
-  const hasBusiness = Boolean(user && (user.producer_id || user.is_producer));
+  const hasBusiness = hasAnyBusiness(user);
+
+  // MEH-4467: signed in, but the server could not confirm it: a retry, not the
+  // guest's «sign in» or «open an account».
+  if (isClaimSessionUnknown(user, authUnreachable, view)) {
+    return <AuthUnreachableState />;
+  }
 
   if (view === VIEW.CLAIMED) {
     const contact = { href: "/contact?topic=business", label: t("claimed.contact") };
@@ -322,10 +343,14 @@ export default function ClaimClient({ tokenFromPath = null }) {
   return (
     <Shell testid="claim-ready">
       <Preview preview={preview} kicker={t("kicker")} />
-      <p className="text-fg-muted mb-6" data-testid="claim-explainer">
-        {/* MEH-3947: a link that outlived publish-with-consent opens a live page. */}
-        {t(preview.is_live ? "explainer_live" : "explainer")}
-      </p>
+      {/* An account that already has a business can't take this one, so what
+          happens after taking it is not said there. */}
+      {(isAdmin || !hasBusiness) && (
+        <p className="text-fg-muted mb-6" data-testid="claim-explainer">
+          {/* MEH-3947: a link that outlived publish-with-consent opens a live page. */}
+          {t(preview.is_live ? "explainer_live" : "explainer")}
+        </p>
+      )}
 
       {!user && (
         <div data-testid="claim-logged-out" className="space-y-4">
@@ -358,11 +383,15 @@ export default function ClaimClient({ tokenFromPath = null }) {
 
       {user && !isAdmin && hasBusiness && (
         <div data-testid="claim-has-business" className="space-y-4">
-          <p className="text-text">{t("has_business.body")}</p>
-          <div className="flex flex-col sm:flex-row gap-3">
+          <p className="text-text">
+            {t.rich("has_business.body", {
+              contact: (chunks) => <ContactUs label={chunks} testid="claim-has-business-contact" />,
+            })}
+          </p>
+          <ActionRow className="gap-3">
             <PrimaryLink href="/producer/dashboard">{t("has_business.dashboard")}</PrimaryLink>
             <SwitchAccount onClick={logout}>{t("has_business.switch_account")}</SwitchAccount>
-          </div>
+          </ActionRow>
         </div>
       )}
 
@@ -406,7 +435,11 @@ export default function ClaimClient({ tokenFromPath = null }) {
               token={token}
               hint={preview.phone_hint ?? null}
               code={phoneCode}
-              onCode={setPhoneCode}
+              codeRefused={codeRefused}
+              onCode={(next) => {
+                setPhoneCode(next);
+                setCodeRefused(false);
+              }}
               onUnverified={() => setUnverifiedHits((hits) => hits + 1)}
             />
           )}
@@ -433,6 +466,9 @@ export default function ClaimClient({ tokenFromPath = null }) {
     </Shell>
   );
 }
+
+// The two answers of POST /producer-claim that are about the code itself.
+const PHONE_CODE_REFUSALS = new Set(["claim_phone_code_wrong", "claim_phone_code_needed"]);
 
 /** @param {{ children: import("react").ReactNode, testid?: string }} props */
 function Shell({ children, testid }) {
