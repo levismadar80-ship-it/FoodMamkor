@@ -31,7 +31,7 @@ describe("terms page — §10–12", () => {
     const s = MESSAGES[locale].terms.sections;
     for (const [id, n] of Object.entries(SECTIONS)) {
       expect(screen.getByRole("heading", { name: s[id].title })).toBeTruthy();
-      for (let i = 1; i <= n; i += 1) expect(screen.getByText(s[id][`p${i}`])).toBeTruthy();
+      for (let i = 1; i <= n; i += 1) expect(screen.getByText(s[id][`p${i}`].replace(/\u00a0/g, " "))).toBeTruthy();
       expect(s[id][`p${n + 1}`]).toBeUndefined();
     }
   });
