@@ -332,7 +332,7 @@ export default async function JoinPage({ params }) {
             </Link>
           </p>
         </section>
-        {/* MEH-4619: the six /join/for/<type> pages */}
+        {/* MEH-4619: the seven /join/for/<type> pages */}
         <JoinTypeLinks />
       </div>
 

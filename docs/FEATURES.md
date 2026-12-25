@@ -143,7 +143,7 @@ left in v1" vs "what's planned for v2".
 | `/producer/dashboard/rescue` | Manage surprise bags: offers, reservations, pickups |
 | `/producer/dashboard/rescue/counter-card` | A5 card for the till: check the code, hand over the bag |
 | `/producer/dashboard/rescue/schedule` | Weekly surprise-bag routine per pickup point, and the days to skip |
-| `/join/for/[type]` | One /join page per food type: cakes, bakery, farm, dairy and eggs, pantry, cooked to order (MEH-4619) |
+| `/join/for/[type]` | One /join page per type: cakes, bakery, farm, dairy and eggs, pantry, cooked to order, food workshops (MEH-4619) |
 | `/order/handover` | One day's list for a pickup host or a driver, opened by the link the owner sends from the day sheet; no account, noindex, ends 24 hours after the last handover (MEH-4232) |
 
 ### About, trust and legal

@@ -8,6 +8,17 @@
  * History:  MEH-3200 (split out when ledger.js passed 1,500 lines).
  */
 export const ORDER_AND_PRICE_CLAIMS = {
+  // «המשתתפים משלמים ישירות לכם» has no test of its own: a workshop sign-up has no payment step in the code.
+  "pricing.workshop_cost": {
+    sha: "662b2e786f9a",
+    claims: [
+      { says: "sign-up is free for now: nothing is billed yet", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
+      { says: "a free workshop's sign-ups never count toward the fee", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
+      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "product orders and workshop sign-ups count together", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_many_rows_of_every_kind" },
+      { says: "billing cannot start before the written notice is built and recorded", check: "pytest:tests/test_meh3180_billing_state.py::test_the_switch_stays_off_while_a_known_hole_is_open" },
+    ],
+  },
   "pricing.page.stay_price": {
     sha: "2333ffa4e60e",
     claims: [
