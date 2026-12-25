@@ -13,9 +13,9 @@ Lifted verbatim from backend/app/routers/auth.py during the MEH-440
 refactor; SDK swapped Twilio → Meta Cloud API in MEH-508; MEH-509 PR1
 swapped the producer-facing welcome from free-text send_text to the
 pre-approved producer_welcome_v1 template and added the symmetric
-producer_approved_v1 hook for admin approval (works outside the 24h
+producer_approved_v2 hook for admin approval (works outside the 24h
 customer-service window — required since approval can land days after
-signup); MEH-1051 added the producer_changes_requested_v1 mirror for the
+signup); MEH-1051 added the producer_changes_requested_v2 mirror for the
 MEH-1011 request-changes flow (WhatsApp alongside the existing email).
 
 MEH-2952: every notifier caused by a business takes `test_cause` (True when
@@ -34,9 +34,9 @@ from app.services.email import send_email
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import (
     AdminBusinessPendingV1,
-    ProducerApprovedV1,
-    ProducerChangesRequestedV1,
-    ProducerWelcomeV2,
+    ProducerApprovedV2,
+    ProducerChangesRequestedV2,
+    ProducerWelcomeV3,
     flatten_wa_param,
 )
 from app.utils.pii import mask_phone
@@ -88,7 +88,7 @@ def notify_producer_registered(
 ) -> bool:
     """Send WhatsApp welcome template to the new producer (MEH-509 PR1).
 
-    Fires the Meta-approved ``producer_welcome_v2`` template with one
+    Fires the Meta-approved ``producer_welcome_v3`` template with one
     positional param: business name. Returns True on success, False on
     skip/failure (MEH-287 contract preserved).
     """
@@ -107,7 +107,7 @@ def notify_producer_registered(
         # MEH-2320: v2 — v1's copy claimed "in review" before submission.
         ok = send_template(
             normalized,
-            ProducerWelcomeV2(producer_name=name),
+            ProducerWelcomeV3(producer_name=name),
             test_cause=test_cause,
         )
     except Exception as e:  # belt-and-suspenders; send_template is fail-open
@@ -131,7 +131,7 @@ def notify_producer_approved(
 ) -> bool:
     """Send WhatsApp approval template once admin approves the producer.
 
-    Fires ``producer_approved_v1`` with one positional param: business
+    Fires ``producer_approved_v2`` with one positional param: business
     name. Returns True on success, False on skip/failure.
     """
     if test_cause:  # MEH-2952: before preflight / the send — no error log
@@ -150,7 +150,7 @@ def notify_producer_approved(
     try:
         ok = send_template(
             normalized,
-            ProducerApprovedV1(producer_name=name),
+            ProducerApprovedV2(producer_name=name),
             test_cause=test_cause,
         )
     except Exception as e:  # belt-and-suspenders; send_template is fail-open
@@ -188,7 +188,7 @@ def notify_producer_changes_requested(
     """Send WhatsApp changes-requested template after an admin asks a pending
     producer to complete details (MEH-1011 flow, MEH-1051 template).
 
-    Fires the Meta-approved ``producer_changes_requested_v1`` template with
+    Fires the Meta-approved ``producer_changes_requested_v2`` template with
     two positional params: business name + what's missing. Returns True on
     success, False on skip/failure (MEH-287 contract preserved).
     """
@@ -207,7 +207,7 @@ def notify_producer_changes_requested(
             normalized,
             # Name sanitized too (review round 2) — same Meta param rules apply;
             # a tab/newline in a name (e.g. future import paths) must not 400.
-            ProducerChangesRequestedV1(
+            ProducerChangesRequestedV2(
                 producer_name=_sanitize_wa_param(name), missing_details=sanitized
             ),
             test_cause=test_cause,
