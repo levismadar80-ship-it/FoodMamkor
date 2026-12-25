@@ -3,8 +3,7 @@
 A step a thread does again and again (open a PR, read CI, run the tests a change touches, sync with staging) has a
 script here, and a thread runs it instead of the hand steps. Sapir, 16/12/2026: «למה אתה לא משתמש בסקריפט כדי לקצר תהליכים?»
 
-Why: every hand step is a tool call whose output the model reads in full. A script does the same
-work in one call and prints only what matters (a failure, a count, a link). See code.claude.com/docs/en/best-practices.
+Why: every hand step is a tool call whose output the model reads in full. A script does the same work in one call and prints only what matters (a failure, a count, a link). See code.claude.com/docs/en/best-practices.
 
 ## The index
 
@@ -31,8 +30,8 @@ work in one call and prints only what matters (a failure, a count, a link). See 
 | See how much explaining text each screen shows before a tap; find lines over 75 characters on a computer | `node scripts/qa/text-sweep.mjs --role owner [--base URL]`; `node scripts/qa/line-length.mjs` (same flags, `--routes FILE`) | screens ranked by visible words of explanation, and the lines shown on many screens (COPY_STYLE.md §9); pages with a line too long (DESIGN.md «Line length») |
 | Take our own screens again for the guides, /join and /join/orders, or check our links to other sites | from `frontend/`: `node e2e/marketing/site-pictures.mjs [--check] [--only edit-bio]`, `node e2e/marketing/join-screenshots.mjs [--clips]`; `bash scripts/ops/open-pictures-pr.sh <report>` opens the PR; links: `python3 scripts/ops/outside_links.py` (MEH-4407) | per picture: same, changed or failed; per link: OPEN, BROKEN or NOT CHECKED (a sandbox reaches few) |
 | See which skills merged PRs ran, and which repo skills none named | `python scripts/skills/usage_report.py [--days N]`; after changing a skill description `python3 scripts/skills/pick_check.py` | each skill named on `Skills:` lines with its count, then the repo skills no PR named (MEH-4731); hits per run on 28 tasks (10 from past PRs), base against yours |
-| See how much explaining text each screen shows before a tap | `node scripts/qa/text-sweep.mjs --role owner [--base URL]` | screens ranked by visible words of explanation, and the lines shown on many screens (COPY_STYLE.md §9) |
 | See what was checked on the site and what was not, or record a check; check that one page sweep covered every route | `python scripts/ops/check_tracker.py report [--runs]`; `… mark "<item>" <check> passed\|found --evidence <link> --commit <sha>`; `… add <area> page\|state\|site "<item>" <check>`; the sweep: `node scripts/qa/sweep-coverage.mjs <list>` | counts, what failed or expired, the next 10 to check, a table per area ([docs/checks/README.md](../../docs/checks/README.md)); routes with no URL and no skip reason |
+| Try a changed review brief, checklist or model on past PRs and screenshots with a known answer | `python3 scripts/evals/reviewer_eval.py prepare <new dir> code` (or `visual`, a set, ids), then `answers` | one folder with a `brief.md` per case; steps and last result in [docs/evals/reviewer.md](../../docs/evals/reviewer.md) |
 
 ## The rules
 
