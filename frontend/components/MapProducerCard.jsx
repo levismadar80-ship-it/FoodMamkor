@@ -27,6 +27,7 @@ import {
 import { COLOR } from "@/lib/color-tokens";
 import { producerPath } from "@/lib/producer-path";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 // MEH-1133: aspect at/above which a thumbnail source is treated as "logo-like"
 // (wide banner/logo) and letterboxed (object-contain) instead of cropped
@@ -198,7 +199,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
           {metaLabel && (
             <span className="inline-flex items-center gap-1 min-w-0">
               <CategoryIcon size={14} weight="regular" aria-hidden="true" className="shrink-0 text-fg-muted" />
-              <span dir="auto" className="truncate" data-testid={tagline ? "map-card-tagline" : undefined} lang={hebrewLang(metaLabel)}>{metaLabel}</span>
+              <span dir="auto" className="truncate" data-testid={tagline ? "map-card-tagline" : undefined} lang={hebrewLang(metaLabel)}>{keepNumbersWhole(metaLabel)}</span>
             </span>
           )}
           {distanceLabel && (
