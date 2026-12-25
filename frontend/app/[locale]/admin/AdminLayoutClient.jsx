@@ -483,7 +483,7 @@ function AdminShell({ children }) {
           not <main> — the root layout's <main id="main-content"> already wraps
           every page, and a second main landmark nested in it is an a11y defect
           (one main per document). */}
-      <div data-testid="admin-content" className="flex-1 md:ms-60 min-w-0 p-5 md:p-8">
+      <div data-testid="admin-content" className="flex-1 md:ms-60 min-w-0 p-5 max-md:px-[min(1.25rem,6.5vw)] md:p-8">
         {children}
         {/* MEH-2533: below md /admin had no way out. The header avatar menu
             is md+ only (Header.jsx UserMenu `hidden md:block`) and BottomNav,

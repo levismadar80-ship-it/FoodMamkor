@@ -314,7 +314,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             <Link
               href={`/experiences?category=${encodeURIComponent(cat.key)}`}
               data-testid="experience-category"
-              className="inline-flex items-center gap-1 bg-surface-card text-accent text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+              className="relative after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''] inline-flex items-center gap-1 bg-surface-card text-accent text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
             >
               <CatIcon size={12} weight="bold" aria-hidden="true" />
               {tCat(cat.labelKey)}
@@ -496,7 +496,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                   />
                 )}
                 {/* MEH-2549: share + add-to-calendar, as on the event page. */}
-                <div className="flex gap-3" data-testid="experience-actions">
+                <div className="flex flex-wrap gap-3" data-testid="experience-actions">
                   <ShareButton
                     variant="outline"
                     subject="experience"

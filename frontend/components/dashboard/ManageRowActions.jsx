@@ -42,7 +42,7 @@ export default function ManageRowActions({ t, title, editHref, duplicateHref, du
     { key: "delete", label: t("action_delete"), onSelect: onDelete, tone: /** @type {"danger"} */ ("danger"), disabled: busy },
   ];
   return (
-    <div className="flex items-center gap-1.5 shrink-0">
+    <div className="flex flex-wrap items-center gap-1.5">
       <Link href={editHref} aria-label={t("action_edit")} className={LINK}>
         <PencilSimple size={16} aria-hidden="true" />
         {t("action_edit")}

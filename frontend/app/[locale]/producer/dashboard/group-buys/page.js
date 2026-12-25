@@ -695,15 +695,15 @@ export default function ProducerGroupBuysPage() {
         tabIndex={-1}
         className={ended && linked !== gb.id ? ENDED_ROW : `bg-surface rounded-lg border p-5 focus:outline-none scroll-mt-40 ${linked === gb.id ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
       >
-        <div className={`flex items-start justify-between gap-3 ${ended ? "mb-1" : "mb-3"}`}>
-          <div>
+        <div className={`flex flex-wrap items-start justify-between gap-x-3 gap-y-1 ${ended ? "mb-1" : "mb-3"}`}>
+          <div className="flex-1 min-w-24">
             <h2 className="font-semibold text-text">{gb.title}</h2>
             {/* MEH-4451: hidden when it only repeats the title. */}
             {distinctFrom(gb.product_name, gb.title) && (
               <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
             )}
           </div>
-          <span className={`text-xs border px-2 py-0.5 rounded-full whitespace-nowrap ${cls}`}>
+          <span className={`shrink-0 max-w-[60%] text-center text-xs border px-2 py-0.5 rounded-full ${cls}`}>
             {deadlinePassed ? t("status_deadline_passed") : statusLabel(gb.status)}
           </span>
         </div>

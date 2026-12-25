@@ -149,9 +149,9 @@ function AttentionRow({ row, onHide, slot }) {
   const tA = useTranslations("dashboard.producer.attention");
   const text = tA(row.text[0], row.text[1]);
   return (
-    <li data-testid={`owner-attention-${row.key}`} className="flex items-center gap-3 py-2">
+    <li data-testid={`owner-attention-${row.key}`} className="flex flex-wrap items-center gap-x-3 py-2">
       <span className="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true" />
-      <span className="flex-1 min-w-0 text-sm text-text">{text}</span>
+      <span className="flex-1 min-w-24 text-sm text-text">{text}</span>
       <Link
         href={row.href}
         className="min-h-touch inline-flex items-center text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"

@@ -198,7 +198,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             Never rotated or mirrored. Replaces the 6% green tint and the מ·ה
             corner monogram. */}
         <div
-          className="relative bg-background-alt px-6 pb-6 pt-16 md:pt-20 flex items-end min-h-[120px] md:min-h-[150px]"
+          className="[container:masthead/inline-size] relative bg-background-alt px-6 pb-6 pt-16 md:pt-20 flex items-end min-h-[120px] md:min-h-[150px]"
           data-testid="gallery-tint-layer"
         >
           {/* MEH-2844 (Sapir 08/11): below lg the bell/share/heart circles
@@ -217,7 +217,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
               vertically centred there, as on the board. */}
           <SeedMark
             size={SUPERGRAPHIC_PX}
-            className="absolute w-[200px] h-[200px] -bottom-[90px] -end-[70px] md:w-[280px] md:h-[280px] md:-bottom-[135px] md:-end-[95px] lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 lg:-end-[140px] pointer-events-none select-none"
+            className="[@container_masthead_(max-width:14rem)]:hidden absolute w-[200px] h-[200px] -bottom-[90px] -end-[70px] md:w-[280px] md:h-[280px] md:-bottom-[135px] md:-end-[95px] lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 lg:-end-[140px] pointer-events-none select-none"
           />
           {/* MEH-815: h1 rendered unconditionally — ProducerHeader always omits
               its own name h1 when imageless, so the masthead must always supply
@@ -229,10 +229,13 @@ export default function ImageGallery({ images = [], producerId = null, producerN
           {/* MEH-2833: the name block stops short of the bloom + a 12px gap,
               so the h1 never sits on a seed at any width. MEH-2844: the bloom
               shows more of itself below lg — 130px on a phone (→ 9rem), 185px
-              at md (→ 12.5rem); 140px from lg as before (→ 9.5rem). */}
+              at md (→ 12.5rem); 140px from lg as before (→ 9.5rem).
+              Enlarged text on a phone (a container's rem follows it): the
+              bloom goes and the name gets the whole line. Beside it a name at
+              200% kept 22px, a letter a line (25/12, 23 of 37 businesses). */}
           <div
             data-testid="masthead-name-block"
-            className="relative flex items-center flex-wrap gap-x-3 gap-y-2 max-w-[calc(100%-9rem)] md:max-w-[calc(100%-12.5rem)] lg:max-w-[calc(100%-9.5rem)]"
+            className="relative flex items-center flex-wrap gap-x-3 gap-y-2 max-w-[calc(100%-9rem)] [@container_masthead_(max-width:14rem)]:max-w-full md:max-w-[calc(100%-12.5rem)] lg:max-w-[calc(100%-9.5rem)]"
           >
             {/* MEH-2833: a long single word wraps inside the capped block
                 instead of running into the bloom. */}
