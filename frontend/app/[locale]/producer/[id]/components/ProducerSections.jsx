@@ -12,6 +12,7 @@ import { seedColorFor } from "@/lib/brand-seeds";
 import { useTranslations, useLocale } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import ProductThumb from "@/components/ui/ProductThumb"; // MEH-4002
+import ProductPhotoGrid, { cardAbovePhotos, photoGridFits, PHOTOS_PREVIEW_DESKTOP } from "./ProductPhotoGrid";
 import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
 import { hasNumericPrice } from "@/lib/product-price";
@@ -74,6 +75,7 @@ import ShowMore from "@/components/ui/ShowMore";
 import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 import Pressable from "@/components/ui/Pressable";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
 
 // MEH-1901: the signature card's outer element. A <button> when the free-text
@@ -257,7 +259,10 @@ export default function ProducerSections({
   // MEH-3021: a long list collapses to 6 rows on the phone, 8 from md (two
   // columns × 4). Up to 8 rows there is no button and everything shows, on
   // both — one threshold, so a list never collapses on one screen size only.
-  const collapsible = gridProducts.length > PRODUCTS_PREVIEW_DESKTOP;
+  // Sapir 23/12: photos instead of rows, only when every product has one.
+  const photoGrid = photoGridFits(producer.products);
+  const signatureCard = photoGrid ? cardAbovePhotos(producer, signatureProduct, producerPriceLabel) : hasSignature;
+  const collapsible = gridProducts.length > (photoGrid ? PHOTOS_PREVIEW_DESKTOP : PRODUCTS_PREVIEW_DESKTOP);
   const productsCollapsed = collapsible && !showAllProducts;
 
   // MEH-2045: the list the sheet pages through — the same products this section
@@ -396,6 +401,7 @@ export default function ProducerSections({
     : (isPriceLabel(signatureProduct?.price_range) ? priceLabelText(signatureProduct.price_range) : null) ||
       producerPriceLabel ||
       (signatureProduct ? t("product_price.varies") : null);
+  const photoCard = { orderCart, onOpen: openSheetFor, producerId: producer.id, inPreview };
 
   return (
     <>
@@ -437,7 +443,7 @@ export default function ProducerSections({
               no description, no diet flags and no id, so there is nothing for a
               sheet to show; it stays the static card it has always been rather
               than opening an empty overlay. */}
-          {hasSignature && (
+          {signatureCard && (
             <SignatureShell
               product={signatureProduct}
               onOpen={openSheetFor}
@@ -478,7 +484,7 @@ export default function ProducerSections({
                 <ProductWeekdaysLine product={signatureProduct} />{/* MEH-3618 */}
                 {/* MEH-1463: description fallback from the deduped grid product. */}
                 {signatureProduct?.description && (
-                  <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(signatureProduct.description)}>{signatureProduct.description}</p>
+                  <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(signatureProduct.description)}>{keepNumbersWhole(signatureProduct.description)}</p>
                 )}
                 {signatureProduct && <ProductStampLine product={signatureProduct} variant="row" />}{/* MEH-4254 */}
                 {signatureNumericPrice ? (
@@ -494,6 +500,16 @@ export default function ProducerSections({
                 <CaretLeft size={14} className="ms-auto shrink-0 text-fg-muted" aria-hidden="true" />
               )}
             </SignatureShell>
+          )}
+
+          {photoGrid && signatureProduct && (
+            <ProductPhotoGrid
+              {...photoCard}
+              lead={signatureProduct}
+              eyebrow={showSignatureLabel ? t("producer.detail.sections.products.signature_label") : null}
+              leadFallbackPrice={signatureFreeTextPrice}
+              className="mb-5"
+            />
           )}
 
           {/* MEH-1168 P2: compact product ROWS (approved 1b anatomy), replacing
@@ -541,7 +557,10 @@ export default function ProducerSections({
               </LocaleLink>
             </p>
           )}
-          {gridProducts.length > 0 && (
+          {gridProducts.length > 0 && photoGrid && (
+            <ProductPhotoGrid {...photoCard} products={gridProducts} collapsed={productsCollapsed} phoneCount={PRODUCTS_PREVIEW_MOBILE} alone={producer.products.length === 1} />
+          )}
+          {gridProducts.length > 0 && !photoGrid && (
             <div className="grid grid-cols-1 md:grid-cols-2 md:gap-x-6 border-t border-border">
               {(productsCollapsed ? gridProducts.slice(0, PRODUCTS_PREVIEW_DESKTOP) : gridProducts).map((product, idx) => {
                 // MEH-3021: rows 7–8 exist for the desktop preview only.
@@ -589,7 +608,7 @@ export default function ProducerSections({
                           way. (Worded without the old class name on purpose —
                           the ticket's verification greps the repo for it.) */}
                       {product.description && (
-                        <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(product.description)}>{product.description}</p>
+                        <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(product.description)}>{keepNumbersWhole(product.description)}</p>
                       )}
                       {/* MEH-3617: the sizes or flavours, by name. */}
                       {variantsOf(product).length > 0 && (
@@ -830,7 +849,7 @@ export default function ProducerSections({
               or many. md+ — the same cards in a 3-column grid. */}
           <div
             data-testid="producer-recipes-grid"
-            className="flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-proximity -me-4 pe-4 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:me-0 md:pe-0"
+            className="relative flex gap-3 overflow-x-auto scrollbar-hide snap-x snap-proximity -me-4 pe-4 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:me-0 md:pe-0"
           >
             {recipes.map((r) => (
               <RecipeCard key={r.id} slug={producer.slug} recipe={r} />

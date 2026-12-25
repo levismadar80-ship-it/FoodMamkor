@@ -76,6 +76,7 @@ import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { buttonLook } from "@/components/ui/Button";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 export { WHATS_ON_MAX_CARDS };
 
@@ -570,7 +571,7 @@ function WhatsOnCard({ entry, labels }) {
             <span className="mt-0.5 font-headline-md text-lg font-bold leading-snug text-text line-clamp-2 group-hover:text-primary" lang={hebrewLang(entry.title)}>
               {entry.title}
             </span>
-            {meta && <span className="mt-0.5 text-sm text-fg-muted line-clamp-1">{meta}</span>}
+            {meta && <span className="mt-0.5 text-sm text-fg-muted line-clamp-1">{keepNumbersWhole(meta)}</span>}
           </span>
           <span className="flex items-baseline justify-between gap-2 pt-1">
             {/* The calendar tile is decoration to assistive tech (the picture
@@ -636,7 +637,7 @@ function WhatsOnGroup({ group, first, labels }) {
           third of the width — one card does not stretch across the page. */}
       {/* MEH-4547: a rail on the phone, its first three on desktop (the
           «see all» link is on both); 69-viewport-parity.spec.ts skips it. */}
-      <ul data-parity-trim className="mt-4 flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x snap-proximity -mx-4 px-4 scroll-px-4 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0">
+      <ul data-parity-trim className="relative mt-4 flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x snap-proximity -mx-4 px-4 scroll-px-4 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0">
         {group.entries.map((entry) => (
           <WhatsOnCard key={entry.key} entry={entry} labels={labels} />
         ))}
