@@ -38,6 +38,14 @@ def test_no_email_goes_out_on_shabbat():
     assert tomorrow.due(weekday) and not tomorrow.due(weekday.replace(hour=21))
 
 
+def test_no_email_goes_out_on_a_festival():
+    # MEH-4467. Shavuot 2027 is Friday 11/6: its eve is a Thursday.
+    eve = datetime(2027, 6, 10, 12, tzinfo=ISRAEL_TZ)
+    assert tomorrow.due(eve) and not tomorrow.due(eve.replace(hour=18))
+    shavuot = eve + timedelta(days=1)
+    assert not tomorrow.due(shavuot) and not tomorrow.due(shavuot.replace(hour=18))
+
+
 def test_a_run_outside_the_hour_does_nothing(db):
     # 21:00 Israel on a Wednesday: not its hour, nothing is read or queued.
     assert tomorrow.send_tomorrow_emails(db, now=WED_18 + timedelta(hours=3)) == 0
