@@ -34,7 +34,7 @@ const SECTION_IDS = ["operator", "licensing", "indemnity", "customers", "pricing
 /** Bold markup used by the moved legal strings. */
 const b = (chunks) => <strong>{chunks}</strong>;
 
-function renderBody(id, t, tTerms, pricingValues) {
+function renderBusinessSection(id, t, tTerms, pricingValues) {
   switch (id) {
     case "operator":
       return <TermsOperatorBlock t={tTerms} />;
@@ -99,7 +99,7 @@ export default async function BusinessTermsPage({ params }) {
     <LegalPage
       testId="business-terms-page"
       heading={t("heading")}
-      dateLines={[t("date_label", { date: pageUpdated("terms_business", locale) })]}
+      dateLines={[tTerms("date_label", { date: pageUpdated("terms_business", locale) })]}
       intro={t.rich("intro", {
         terms: (chunks) => (
           <Link href="/terms" className="text-primary underline">
@@ -110,7 +110,7 @@ export default async function BusinessTermsPage({ params }) {
       sections={SECTION_IDS.map((x) => ({
         id: x,
         title: x === "operator" ? tTerms("sections.operator.title") : t(`sections.${x}.title`),
-        body: renderBody(x, t, tTerms, pricingValues),
+        body: renderBusinessSection(x, t, tTerms, pricingValues),
       }))}
     />
   );

@@ -475,6 +475,7 @@ duplicate	3	תג מאומת
 duplicate	3	תוכן
 duplicate	3	תיאור קצר
 duplicate	3	תמונה
+duplicate	3	תנאים לבתי עסק
 duplicate	4	7 הימים האחרונים
 duplicate	4	אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.
 duplicate	4	איך זה עובד
