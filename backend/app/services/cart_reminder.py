@@ -3,12 +3,14 @@ Module:   cart_reminder
 Purpose:  The server copy of a signed-in buyer's cart, her consent to a
           reminder, and the one email about a cart she left at a business
           (Sapir 14/12/2026: email only, like Wolt and Etsy; WhatsApp costs).
-Touches:  DB tables saved_carts, cart_reminder_consents; Resend through
+Touches:  DB tables saved_carts, cart_reminder_consents,
+          cart_reminder_past_consents; Resend through
           services/email.send_email_result (List-Unsubscribe headers).
 Does NOT: run on a clock (services/cart_reminder_job.py), or read the
           browser's copy (frontend/lib/order-cart-saved.js). Never sends
-          without a consent row: a reminder to buy is a commercial message
-          under s. 30A of the Communications Law, so it needs prior consent,
+          without a consent row in the current wording: a reminder to buy is
+          advertising under s. 30A of the Communications Law, so it needs
+          prior consent to advertising, the sender's name and contact,
           «פרסומת» at the start of the subject and a way out in every email.
 Related:  app/models/saved_carts.py, app/routers/saved_carts.py,
           app/services/holiday_campaigns.py (the same s. 30A shape),
@@ -24,7 +26,7 @@ from typing import Any
 from urllib.parse import urlencode
 from uuid import UUID
 
-from sqlalchemy import func, or_
+from sqlalchemy import and_, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -35,9 +37,16 @@ from app.models.product_orders import ProducerOrderSettings, ProductOrder
 from app.models.saved_carts import (
     CART_REMINDER_CONSENT_VERSIONS,
     CartReminderConsent,
+    CartReminderPastConsent,
     SavedCart,
 )
 from app.services import email_link_token
+from app.services.advertising_mail import (
+    ADVERTISING_PREFIX,
+    ADVERTISING_REPLY_TO,
+    SENDER_LINE,
+    sender_line_html,
+)
 from app.services.email import send_email_result
 from app.services.email_layout import button, frame, keep_quantities, note_row
 from app.services.mcp_orders import cart_link
@@ -64,9 +73,6 @@ ONE_PER = timedelta(days=7)
 EMAIL_KIND = "cart_reminder"
 SHOWN_ITEMS = 3
 
-# s. 30A(e): a commercial message says «פרסומת» at the start of its subject.
-# DO NOT drop it: the reminder asks her to buy (holiday_campaigns.py does the same).
-ADVERTISING_PREFIX = "פרסומת: "
 UNSUBSCRIBE_SCOPE = "cart_reminder_unsubscribe"
 UNSUBSCRIBE_PATH = "/unsubscribe/cart-reminders"
 ONE_CLICK_PATH = "/cart-reminders/unsubscribe/one-click"
@@ -130,22 +136,68 @@ def forget(db: Session, user_id: Any, producer_id: UUID) -> None:
 # --- consent -------------------------------------------------------------------
 
 
+def _consent_holds() -> Any:
+    """On, and given to a wording that says «פרסומת» (MEH-4467). DO NOT check
+    `withdrawn_at` alone in a new query: a consent to an old wording is not one."""
+    return and_(
+        CartReminderConsent.withdrawn_at.is_(None),
+        CartReminderConsent.consent_version.in_(
+            tuple(CART_REMINDER_CONSENT_VERSIONS.values())
+        ),
+    )
+
+
 def has_consent(db: Session, user_id: Any) -> bool:
-    row = db.get(CartReminderConsent, user_id)
-    return row is not None and row.withdrawn_at is None
+    return (
+        db.query(CartReminderConsent.user_id)
+        .filter(CartReminderConsent.user_id == user_id, _consent_holds())
+        .first()
+        is not None
+    )
+
+
+def consent_source(wording: str) -> str | None:
+    """The place whose current wording has this key; None = an old or unknown one."""
+    for source, version in CART_REMINDER_CONSENT_VERSIONS.items():
+        if version == wording:
+            return source
+    return None
+
+
+def _keep_as_proof(db: Session, row: CartReminderConsent, now: datetime) -> None:
+    """Copies the consent about to be written over, if a reminder went out
+    under it. Without one there is nothing it would have to prove."""
+    if row.last_reminded_at is None or row.last_reminded_at < row.created_at:
+        return
+    db.add(
+        CartReminderPastConsent(
+            user_id=row.user_id,
+            consent_version=row.consent_version,
+            given_at=row.created_at,
+            ended_at=row.withdrawn_at or now,
+        )
+    )
 
 
 def give_consent(db: Session, user_id: Any, source: str = "settings") -> None:
     """Idempotent while on: the time and wording of this consent are kept.
-    After a withdrawal it is a new consent, with its own time and wording."""
+    After a withdrawal, or on a row that holds an old wording, it is a new
+    consent, with its own time and wording."""
     version = CART_REMINDER_CONSENT_VERSIONS[source]
     row = db.get(CartReminderConsent, user_id)
     if row is None:
         db.add(CartReminderConsent(user_id=user_id, consent_version=version))
-    elif row.withdrawn_at is not None:
+    elif not has_consent(db, user_id):
+        now = utc_now()
+        _keep_as_proof(db, row, now)
         row.withdrawn_at = None  # type: ignore[assignment]
         row.consent_version = version  # type: ignore[assignment]
-        row.created_at = utc_now()  # type: ignore[assignment]
+        row.created_at = now  # type: ignore[assignment]
+        # Carts kept under the old wording stopped following her page when it
+        # changed (`save` writes nothing without consent), so they may be old.
+        db.query(SavedCart).filter(SavedCart.user_id == user_id).delete(
+            synchronize_session=False
+        )
     else:
         return
     try:
@@ -198,7 +250,7 @@ def _due_carts(db: Session, now: datetime) -> list[SavedCart]:
         .join(User, User.id == SavedCart.user_id)
         .filter(
             SavedCart.reminded_at.is_(None),
-            CartReminderConsent.withdrawn_at.is_(None),
+            _consent_holds(),
             _not_reminded_lately(now),
             SavedCart.updated_at <= now - QUIET_FOR,
             SavedCart.updated_at > now - TOO_OLD,
@@ -310,24 +362,25 @@ def render_reminder(
     items = _items_text(lines)
     intro = f"בחרתם אצל {business}: {items}. ההזמנה עוד לא נשלחה."
     why = (
-        "קיבלתם את המייל הזה כי ביקשתם תזכורת על הזמנה שלא נשלחה. "
-        "לא נשלח לכם יותר ממייל אחד כזה בשבוע."
+        "קיבלתם את המייל הזה כי הסכמתם לקבל מייל פרסומת על הזמנה שלא שלחתם. "
+        "לא יותר ממייל אחד בשבוע."
     )
     plain = (
         f"{intro}\n\n[להמשיך להזמנה]\n{link}\n\n{why}\n"
-        f"להפסקת התזכורות: {stop_url}\n\nצוות מהמקור"
+        f"להפסקת מיילי הפרסומת על הזמנות שלא שלחתם: {stop_url}\n\n{SENDER_LINE}\n\nצוות מהמקור"
     )
     para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
     small = 'style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;"'
     stop = (
         f'<a href="{html_escape(stop_url)}" style="color:#4B4840;'
-        f'text-decoration:underline;">להפסקת התזכורות</a>'
+        f'text-decoration:underline;">להפסקת מיילי הפרסומת על הזמנות שלא שלחתם</a>'
     )
     html = frame(
         f"ההזמנה שהתחלתם אצל {html_escape(business)} עוד מחכה",
         f"<p {para}>{html_escape(keep_quantities(intro))}</p>",
         button(link, "להמשיך להזמנה")
         + note_row(f"<p {small}>{html_escape(why)}</p><p {small}>{stop}</p>"),
+        footer_html=sender_line_html(),
     )
     return plain, html
 
@@ -359,7 +412,7 @@ def _claim_cart(db: Session, cart: SavedCart, now: datetime) -> datetime | None 
         db.query(CartReminderConsent)
         .filter(
             CartReminderConsent.user_id == cart.user_id,
-            CartReminderConsent.withdrawn_at.is_(None),
+            _consent_holds(),
             _not_reminded_lately(now),
         )
         .update({"last_reminded_at": now}, synchronize_session=False)
@@ -429,6 +482,7 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
         test_cause=bool(user.is_test) or bool(getattr(producer, "is_test", False)),
         kind=EMAIL_KIND,
         headers=reminder_unsubscribe_headers(token),
+        reply_to=ADVERTISING_REPLY_TO,
     )
     if outcome in _RETRY:
         _release(db, cart, before)  # type: ignore[arg-type]

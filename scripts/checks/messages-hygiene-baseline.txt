@@ -52,7 +52,6 @@ duplicate	2	אירועים וסדנאות
 duplicate	2	אירועים קרובים
 duplicate	2	אירועים של בתי עסק מקומיים: ימים פתוחים, דוכנים בשוק וקטיף
 duplicate	2	אישור
-duplicate	2	אישור הרשמה
 duplicate	2	אני רוצה להצטרף
 duplicate	2	אנליטיקס
 duplicate	2	אפשר לשריין עד שני סלים.
@@ -146,7 +145,6 @@ duplicate	2	השליחה לא הצליחה. נסו שוב.
 duplicate	2	השם המסחרי:
 duplicate	2	השמירה לא הצליחה. בדקו את החיבור ונסו שוב.
 duplicate	2	התג הוסר
-duplicate	2	התזכורות הופסקו
 duplicate	2	התחברו
 duplicate	2	התקשרו
 duplicate	2	זכרון יעקב

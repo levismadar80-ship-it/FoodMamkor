@@ -52,6 +52,7 @@ def build() -> dict[str, object]:
         product_order_payments,
         product_orders,
         rescue,
+        saved_carts,
     )
     from app.routers import alerts, events, google_rating
     from app.schemas import (
@@ -159,6 +160,9 @@ def build() -> dict[str, object]:
                 delivery_validation.MARKET_STAND_REQUIRED_DETAIL,  # MEH-4423
             )
         },
+        # The wording of the cart-reminder opt-in this build shows (MEH-4467):
+        # the page sends the key back, the server records only a current one.
+        "cart_reminder_consent_versions": saved_carts.CART_REMINDER_CONSENT_VERSIONS,
         # Contact-form topics, in picker order.
         "contact_topics": list(site.CONTACT_TOPIC_LABELS),
         # The submit gate: what a business / an organizer still needs.

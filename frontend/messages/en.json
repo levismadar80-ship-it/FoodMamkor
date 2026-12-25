@@ -873,6 +873,7 @@
       "billing_no_open_notice": "There is nothing to choose right now, or the deadline has passed.",
       "billing_track_not_offered": "This option isn't available to you right now.",
       "billing_prices_changed": "The prices changed since you opened this page. Refresh it and choose again.",
+      "consent_wording_changed": "The wording has changed since this page opened. Refresh it and tick again.",
       "billing_notices_closed": "Sending notices about the start of billing is still closed.",
       "billing_notice_not_eligible": "You can send this only to a business that is live on the site and hasn't started billing.",
       "billing_notice_no_owner": "This business has no account with a verified email, so there is no one to send to.",
@@ -1797,8 +1798,8 @@
         "use_saved_address": "Use saved address: {place}",
         "remove_saved_address": "Delete the saved address",
         "remove_saved_address_failed": "The address is still saved. Try deleting it again.",
-        "cart_reminder_label": "Email me when I don't finish an order",
-        "cart_reminder_hint": "Your consent covers every business on the site: one email about a cart you didn't send, a few hours after you stop choosing, and no more than one email a week. You can turn it off in your account settings or from the link in the email.",
+        "cart_reminder_label": "Consent to get an advertising email if you do not send the order",
+        "cart_reminder_hint": "The email is an advertisement by Mehamakor: a reminder with the products you chose and a link to continue the order. The consent covers every business on the site. No more than one email a week. You can cancel in the account settings or with the link in the email.",
         "cart_reminder_error": "Your choice wasn't saved. Please try again.",
         "handover_line": "The business may pass the order details to whoever hands it over, for example to a driver.",
         "privacy_line": "Your details go to the business for this order."
@@ -5914,9 +5915,10 @@
     "success_body": "New orders will now reach this address too. Every email has a link to stop them."
   },
   "newsletter_confirm": {
-    "meta_title": "Confirm signup",
-    "title": "Confirm your signup for Mehamakor updates",
-    "button": "Confirm signup",
+    "meta_title": "Confirm sign-up to Mehamakor's emails",
+    "title": "Sign-up to Mehamakor's emails",
+    "body": "We will send your address emails from Mehamakor: updates and advertising for the site and the businesses on it, for example before holidays. Pressing the button is consent to get them. You can cancel with the link in every email.",
+    "button": "Consent to get the emails",
     "success_title": "You're signed up.",
     "success_body": "We'll write when there's something worth telling."
   },
@@ -5927,9 +5929,9 @@
     "error_title": "This link is no longer active"
   },
   "cart_reminder_unsubscribe": {
-    "meta_title": "Stop order reminders",
-    "success_title": "Reminders turned off",
-    "success_body": "We won't email you again about an order you didn't finish. You can turn reminders back on in your account settings.",
+    "meta_title": "Stop advertising emails about orders you did not send",
+    "success_title": "The advertising emails have stopped",
+    "success_body": "We will not send you more advertising emails about orders you did not send. You can turn them on again in the account settings.",
     "error_title": "This link is no longer active"
   },
   "weekly_summary_unsubscribe": {
@@ -6913,7 +6915,7 @@
       "experience": "What you submit here is intended for publication on the site, after review, including an automated check by AI (Anthropic).",
       "event": "What you submit here is intended for publication on the site, after review, including an automated check by AI (Anthropic).",
       "category_request": "The request is sent to us for review and is not published on the site.",
-      "newsletter": "Your email is used only to send the updates.",
+      "newsletter": "We will send this address emails from Mehamakor: updates and advertising for the site and the businesses on it, for example before holidays. You can cancel with the link in every email.",
       "contact": "Your message is sent to us so we can reply, and is not published on the site.",
       "business_suggestion": "We use your email only to update you about this suggestion. It is not shared with the business or used for marketing.",
       "owner_chat": "What you write or attach here is sent to Anthropic's AI to draft the reply. To answer, it also reads your page details, reviews and orders, without customers' names.",
@@ -7015,7 +7017,7 @@
           },
           "notifications": {
             "label": "Notifications and communication:",
-            "value": "Essential account messages, registration confirmations, admin alerts, the newsletter (only if you opted in), and a reminder about an order you didn't send (only if you asked for one)."
+            "value": "Essential account messages, registration confirmations, admin alerts, the newsletter, which also carries advertising (only after you sign up for it), and an advertising email about an order you didn't send (only if you agreed)."
           },
           "compliance": {
             "label": "Legal compliance:",
@@ -10506,9 +10508,9 @@
       "field_phone_error": "Invalid phone number",
       "field_phone_placeholder": "050-1234567",
       "cart_reminder": {
-        "heading": "Reminder about an order you didn't send",
-        "body": "If you chose items at a business and didn't send the order, we'll send you one email a few hours later, with a link that brings the cart back. No more than one such email a week.",
-        "needs_verified": "To get the reminder, first verify your email address with the link we sent when you signed up.",
+        "heading": "Advertising email about an order you did not send",
+        "body": "If you chose products at a business and did not send the order, Mehamakor will send you, a few hours later, an advertising email with a link to continue the order. No more than one email a week. Turning the switch on is consent to get it, and it covers every business on the site. You can turn it off here or with the link in the email.",
+        "needs_verified": "To get this email, first verify your email address with the link we sent when you signed up.",
         "error": "We couldn't save your choice. Please try again."
       }
     },
