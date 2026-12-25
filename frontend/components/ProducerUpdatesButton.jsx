@@ -7,6 +7,7 @@ import { Bell } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
+import { postFavorite, putFavoriteAlerts } from "@/lib/favorite-save";
 import { showToast } from "@/lib/toast";
 import {
   isFavorited as isFavoritedCache,
@@ -179,7 +180,7 @@ export default function ProducerUpdatesButton({
     try {
       let saved = isFavoritedCache(producerId);
       if (!saved) {
-        await api.post(`/users/me/favorites/${producerId}`);
+        await postFavorite(producerId);
         setFavoritedLocal(producerId, true);
         saved = true;
       }
@@ -193,7 +194,7 @@ export default function ProducerUpdatesButton({
         // when a value is sent).
         push_subscription: null,
       };
-      await api.put(`/users/me/favorites/${producerId}/alerts`, body);
+      await putFavoriteAlerts(producerId, body);
       writeVersion.current += 1;
       setPrefs({ ...(prefs || {}), ...body, enabled: true });
       // The save above re-triggers the prefs read (favorites subscription)
