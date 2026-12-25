@@ -215,7 +215,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         alt={event.title}
         tone="primary"
         Icon={CatIcon}
-        actions={<SaveButton itemType="event" itemId={event.id} />}
+        actions={<SaveButton itemType="event" itemId={event.id} itemName={event.title} />}
         testIdPrefix="event"
       />
 
