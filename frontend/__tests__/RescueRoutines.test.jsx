@@ -178,7 +178,7 @@ describe("one form for several points", () => {
   it("opens on the points of the card, with its fields and the focus", async () => {
     const form = await openFirst();
     expect(within(form).getByRole("heading").textContent).toBe("הלוח של שתי נקודות");
-    expect(form).toHaveFocus();
+    await waitFor(() => expect(form).toHaveFocus());
     expect([pick("כרמל"), pick("השוק"), pick("הנמל"), pick("עכו")].map((c) => c.checked)).toEqual([true, true, false, false]);
     expect(within(screen.getByTestId("rescue-schedule-points")).getByText(/יש כבר לוח: שישי/)).toBeTruthy();
     expect(within(form).getByLabelText(s.qty_each).value).toBe("4");
@@ -250,7 +250,7 @@ describe("one form for several points", () => {
     fireEvent.click(screen.getByTestId("rescue-schedule-back"));
     expect(editor()).toBeNull();
     expect(put).not.toHaveBeenCalled();
-    expect(screen.getAllByTestId("rescue-schedule-edit")[0]).toHaveFocus();
+    await waitFor(() => expect(screen.getAllByTestId("rescue-schedule-edit")[0]).toHaveFocus());
     expect(groups()[0].textContent).toContain("4 סלים");
   });
 
@@ -389,9 +389,9 @@ describe("pause and remove", () => {
   it("asking moves the focus to the question, and «לא» gives it back", async () => {
     await openFirst();
     fireEvent.click(screen.getByTestId("rescue-schedule-remove"));
-    expect(screen.getByTestId("rescue-schedule-remove-ask")).toHaveFocus();
+    await waitFor(() => expect(screen.getByTestId("rescue-schedule-remove-ask")).toHaveFocus());
     fireEvent.click(screen.getByTestId("rescue-schedule-remove-no"));
-    expect(screen.getByTestId("rescue-schedule-remove")).toHaveFocus();
+    await waitFor(() => expect(screen.getByTestId("rescue-schedule-remove")).toHaveFocus());
   });
 });
 
