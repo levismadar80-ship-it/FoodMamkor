@@ -3,15 +3,17 @@
 
 /**
  * Module:   producer/dashboard/edit/cards/ImagesCard
- * Purpose:  Owner-facing gallery images editor (upload, remove, the gallery cap of GALLERY_MAX).
+ * Purpose:  Owner-facing gallery images editor (upload, remove, the gallery cap of GALLERY_MAX,
+ *           and which photo is the main one).
  * Does NOT: enforce the image cap: the schema's MAX_GALLERY_IMAGES on save does.
  * Related:  ../cards.jsx (re-exports this, so existing imports keep working);
  *           ../page.js (renders the cards).
  * History:  MEH-3152 — moved VERBATIM out of edit/cards.jsx (2,618 lines) into
  *           its own file; the per-change history is in the comments below.
+ *           MEH-4818 — choose the main (first) photo; a suggestion above the grid.
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Warning, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -28,6 +30,9 @@ import { GALLERY_MAX } from "@/lib/business-text-limits";
 import { useSeen } from "@/lib/use-seen";
 import { checkPhotos } from "@/lib/photo-coach-browser";
 import PhotoCoachDialog from "@/components/dashboard/PhotoCoachDialog";
+import CoverSuggestion, { MainPhotoMark } from "@/components/dashboard/CoverSuggestion";
+import { showToast, dismissToast } from "@/lib/toast";
+import { UNDO_MS } from "@/lib/use-undo-delete";
 
 // ============================================================
 // Edit-tab chunk B: producer-facing gallery images editor.
@@ -49,6 +54,9 @@ import PhotoCoachDialog from "@/components/dashboard/PhotoCoachDialog";
 // file to red on drift — so keep the members a one-line list of double-quoted
 // string literals, whatever container holds them.
 const LAST_PHOTO_GUARDED_STATUSES = new Set(["approved", "inactive"]);
+
+// MEH-4818: the «התמונה הראשית הוחלפה» toast, closed by any later change.
+const MOVED_TOAST = "cover-moved";
 
 // Exported for isolation tests (EditTabImagesCard.test.jsx) — see CategoriesCard.
 export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
@@ -94,8 +102,9 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
   // server's 422 stays as the safety net.
   const atCap = images.length >= GALLERY_MAX;
 
-  // Dirty when the list differs from the seeded set (order-sensitive: a reorder
-  // would count as dirty, but this editor has no reorder — add/remove only).
+  // Dirty when the list differs from the seeded set (order-sensitive). A new
+  // main photo (MEH-4818) on a clean card saves at once; on a dirty card it
+  // waits for «שמירה» with the rest.
   const dirty =
     seed.length !== images.length || seed.some((url, i) => url !== images[i]);
   // MEH-1100: lift to the page-level unsaved-changes aggregate.
@@ -112,6 +121,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
     // reaches Cloudinary just to be refused on save.
     const files = picked.slice(0, Math.max(0, GALLERY_MAX - images.length));
     if (!files.length) return;
+    dismissToast(MOVED_TOAST); // MEH-4818: its «ביטול» would drop this upload
     setSaved(false);
     setErrorMsg(null);
     setUploading(true);
@@ -203,18 +213,23 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
     setSaved(false);
     setErrorMsg(null);
     setLastPhotoBlocked(false);
+    dismissToast(MOVED_TOAST); // MEH-4818: its «ביטול» would restore this photo
     setImages((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSave = async () => {
+  // MEH-4818: `list` is what to store. handleSave passes the card's state;
+  // makeMain passes the new order at once, as setImages has not landed yet.
+  // Resolves true when the server took it.
+  const saveImages = async (list) => {
     setSaving(true);
     setSaved(false);
     setErrorMsg(null);
     try {
-      const payload = { images };
+      const payload = { images: list };
       seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
-      onSave({ images });
+      onSave({ images: list });
       setSaved(true); // MEH-2926: shown under the grid until the next change
+      return true;
     } catch (err) {
       const raw = err?.response?.data?.detail;
       // MEH-2911: reachable when the business was approved in another tab
@@ -234,9 +249,47 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
       } else {
         setErrorMsg(detailToMessage(raw) || t("save_error"));
       }
+      return false;
     } finally {
       setSaving(false);
     }
+  };
+  const handleSave = () => {
+    dismissToast(MOVED_TOAST);
+    return saveImages(images);
+  };
+
+  // MEH-4818: the first photo is the card photo and opens the gallery. On a
+  // clean card, moving one there saves at once (no second «שמירה» for one
+  // tap) and the toast offers the old order back, the way Google Photos and
+  // Airbnb do. On a card with an unsaved removal it only reorders: saving
+  // now would also save the removal, and the server deletes a removed photo
+  // for good (review of PR #7784). The toast closes on any other change, so
+  // its «ביטול» never writes back a list that is no longer the one on screen.
+  const busy = saving || uploading;
+  const gridRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const makeMain = async (index) => {
+    if (index <= 0 || index >= images.length || busy) return;
+    const before = images;
+    const next = [images[index], ...images.filter((_, i) => i !== index)];
+    setImages(next);
+    gridRef.current?.focus();
+    if (dirty) return;
+    if (!(await saveImages(next))) {
+      setImages(before);
+      return;
+    }
+    showToast.success(t("cover.moved"), {
+      id: MOVED_TOAST,
+      duration: UNDO_MS,
+      action: {
+        label: t("cover.undo"),
+        onClick: () => {
+          setImages(before);
+          saveImages(before);
+        },
+      },
+    });
   };
 
   return (
@@ -322,7 +375,12 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
       </Link>
 
       {images.length > 0 && (
-        <div className="grid grid-cols-3 md:grid-cols-5 gap-3 mt-4">
+        <div
+          ref={gridRef}
+          tabIndex={-1}
+          aria-label={t("heading")}
+          className="grid grid-cols-3 md:grid-cols-5 gap-3 mt-4 focus:outline-none"
+        >
           {images.map((url, i) => (
             <div key={`${url}-${i}`} className="relative group">
               {/* raw img: producer/admin-submitted URLs reach this grid, and
@@ -350,6 +408,7 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
               >
                 <X size={14} weight="bold" aria-hidden="true" />
               </IconButton>
+              <MainPhotoMark index={i} onMove={makeMain} disabled={busy} />
             </div>
           ))}
         </div>
@@ -377,6 +436,11 @@ export function ImagesCard({ profile, onSave, reportDirty = () => {} }) {
           {t("last_photo")}
         </InlineMessage>
       )}
+
+      {/* MEH-4818: under the grid, so its late arrival never moves a thumbnail
+          under a finger. Quiet while a save or an upload runs, and on a card
+          with unsaved changes. */}
+      <CoverSuggestion images={images} onMove={makeMain} paused={busy || dirty} />
 
       {saved && !errorMsg && (
         <InlineMessage tone="success" size="xs" className="mt-3" data-testid="images-saved">
