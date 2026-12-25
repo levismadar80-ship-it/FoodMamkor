@@ -254,8 +254,8 @@ const CLAIM_QUERY_ENCODED = new RegExp(String.raw`((?:%3F|%26)claim%3D)${SHORT_C
 // (/reset-password, ResetPasswordClient reads it and leaves it in the address),
 // and a Back to that page sends a back_first_frame event with $current_url.
 // Any `token` query value is a credential here: redact it whole.
-const TOKEN_QUERY = /([?&]token=)[^&#\s"']+/g;
-const TOKEN_QUERY_ENCODED = /((?:%3F|%26)token%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
+const TOKEN_QUERY = /([?&](?:token|rt|prefill)=)[^&#\s"']+/g;
+const TOKEN_QUERY_ENCODED = /((?:%3F|%26)(?:token|rt|prefill)%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
 
 export function redactClaimPath(value) {
   if (typeof value !== "string") return value;

@@ -1,4 +1,5 @@
 // @ts-check
+import { notFoundMetadata } from "@/lib/not-found-metadata";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -47,7 +48,9 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const { locale, type } = await params;
   const entry = joinTypeBySlug(type);
-  if (!entry) return {};
+  // Without its own metadata an unknown address kept the home page's title
+  // and «index, follow» beside the 404.
+  if (!entry) return notFoundMetadata(locale);
   const t = await getTranslations({ locale, namespace: `seo.join_types.${entry.key}` });
   const meta = landingMetadata({ title: t("title"), description: t("description"), path: joinTypePath(entry.slug), locale });
   // The same rule decides the sitemap (lib/join-type-listing.js).

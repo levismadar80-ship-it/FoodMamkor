@@ -84,7 +84,6 @@ about_business.faq.customer_ownership.a 0a5c24202573
 about_business.faq.customer_ownership.q 043ae847b3ef
 about_business.faq.difference.q 54836cb67aec
 about_business.faq.google_how_source fab39c1b9198
-about_business.faq.new_site.q f08df5ea8565
 about_business.faq.organizers.a 0ff17ea645e8
 about_business.faq.organizers.q 57d63ed06bfa
 about_business.faq.repeat_customers.a de580fc41e4b
@@ -305,7 +304,6 @@ group_buys.faq.items.pay.a 4600a79a13b3
 group_buys.faq.items.pickup.a e472962991bd
 group_buys.faq.items.what.a 05c270b624d0
 group_buys_guide.answer_cost_a ed525062d6f4
-group_buys_guide.answer_no_goal_a eff8c73d733a
 group_buys_guide.answer_no_goal_q 0178570acaa0
 group_buys_guide.answer_too_many_a b364e3f2f37a
 group_buys_guide.answer_too_many_q b5b2f105cc73
@@ -331,7 +329,6 @@ group_buys_guide.h1 0e4c1ec1e7a3
 group_buys_guide.lead 817ea99e8414
 group_buys_guide.owner_codes_body fc111b4e5fd6
 group_buys_guide.owner_codes_title 24b2ed1bc5f0
-group_buys_guide.owner_email_body c8c65c2833f6
 group_buys_guide.owner_email_title c4a69b610e3b
 group_buys_guide.setup_1 d34af4992679
 group_buys_guide.setup_1_body 4157d0241408

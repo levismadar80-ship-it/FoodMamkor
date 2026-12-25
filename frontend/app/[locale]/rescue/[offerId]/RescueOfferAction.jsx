@@ -19,6 +19,7 @@ import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import StruckPrice from "@/components/ui/StruckPrice";
 import { rangePair } from "@/lib/bidi";
 import { addressLine } from "@/lib/address-line";
+import revealOnMount from "@/lib/reveal-on-mount";
 import { useOptionalAuth } from "@/lib/auth-context"; // MEH-3691
 import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 
@@ -123,7 +124,7 @@ export default function RescueOfferAction({ offer, reservation }) {
         message={t("login_prompt_message")}
         nextPath={typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : "/rescue"}
       />
-      {cancelled && <Notice testId="rescue-cancelled-notice">{t("section.cancelled")}</Notice>}
+      {cancelled && <Notice testId="rescue-cancelled-notice" innerRef={revealOnMount}>{t("section.cancelled")}</Notice>}
       {businessCancelled && <Notice testId="rescue-business-cancelled">{t(businessCancelledDay === "tomorrow" ? "section.business_cancelled_tomorrow" : "section.business_cancelled")}</Notice>}
 
       <PriceRow offer={offer} price={price} t={t} />
@@ -157,9 +158,9 @@ export default function RescueOfferAction({ offer, reservation }) {
   );
 }
 
-function Notice({ testId, children }) {
+function Notice({ testId, children, innerRef = undefined }) {
   return (
-    <p role="status" data-testid={testId} className="font-body-sm text-sm text-text bg-surface-card border border-border rounded-md px-4 py-3">
+    <p ref={innerRef} role="status" data-testid={testId} className="font-body-sm text-sm text-text bg-surface-card border border-border rounded-md px-4 py-3">
       {children}
     </p>
   );

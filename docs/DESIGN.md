@@ -1790,6 +1790,15 @@ brand's own colours, and costs no JavaScript where CSS can do it.
   none under reduced motion) and shows a toast with an undo for 8 s, instead
   of asking first. The undo reads the saved cart again, so a change made in
   another tab stays. Emptying a whole cart still asks first. Guard: the same test.
+- **A business page's products as photos** (Sapir 23/12/2026). When every
+  product has a photo, the rows become photos: the leading product full width
+  at 4:3 (from `md` half the width, its text beside it), the rest square, two in
+  a row and three from `md`, with the name, price and short facts under each. A
+  44px round «+» sits on the photo's corner and becomes the quantity control; a
+  tap on the photo opens the product. One product without a photo and the whole
+  list stays rows, so no business shows an empty square. A long list shows six
+  on a phone and nine from `md`. `ProductPhotoGrid.jsx` in the business page's
+  components; guard: `__tests__/ProductPhotoGrid.test.jsx`.
 - **Theme switch fades.** A pick in the theme picker repaints inside a view
   transition (`applyThemeChoice` in `frontend/lib/theme-choice.js`), so the
   page and the logo fade across in 320 ms instead of jumping. None under
