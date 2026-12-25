@@ -80,7 +80,8 @@ concurrency:
   # cancel-in-progress off, GitHub keeps one running + one pending per bucket
   # and a newer pending run replaces the older pending one, which never started
   # and so posts nothing. Since 21/12 ready_for_review waits the same way;
-  # only a code event (opened, synchronize, reopened) cancels.
+  # only a code event (opened, synchronize, reopened) cancels. Since 25/12 a
+  # cancelled staging run's gates post `cancelled`, not a red verdict (ci-gate).
   cancel-in-progress: ${{ !(github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && !contains(fromJSON('["ready_for_review","labeled","unlabeled","edited"]'), github.event.action) }}
 
 # MEH-4440 (23/12/2026): Mergify rewrites the body of a batch PR whenever the
@@ -1710,7 +1711,15 @@ jobs:
 
   ci-gate:
     name: CI gate (required)${{ (github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && ' (batch body edit, not run)' || '' }}
-    if: ${{ always() && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
+    # MEH-4440 (25/12/2026): not plain always(). GitHub re-reads `if` when a run
+    # is cancelled, and always() kept this job of a replaced run waiting for a
+    # runner; the run stayed «queued» and held its PR's only lane, so the newer
+    # commit could not start. A cancelled staging run now ends at once and this
+    # check reads `cancelled`, which Mergify does not count as success. Same
+    # condition as deploy-gate (deploy.yml). A leg that timed out does not
+    # cancel the run, so the gate still runs there.
+    # docs.github.com «Workflow cancellation reference».
+    if: ${{ !(cancelled() && github.event_name == 'pull_request' && github.base_ref == 'staging') && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     # MEH-4782: `Full checks` must not trust a verdict this run only copied.
     outputs:
       stale: ${{ steps.stale.outputs.stale }}
@@ -2016,7 +2025,8 @@ jobs:
     name: Full checks${{ (github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && ' (batch body edit, not run)' || '' }}
     # Skips on a light run, and on a stale draft run whose CI gate only copied
     # another run's verdict (that run may have been light, MEH-4178).
-    if: ${{ always() && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.result == 'success' && needs.ci-gate.outputs.stale != 'true' && (needs.changes.outputs.full != 'false' || (needs.changes.outputs.frontend != 'true' && needs.changes.outputs.backend != 'true' && needs.changes.outputs.workflows != 'true')) }}
+    # A cancelled staging run posts no verdict (MEH-4440, see ci-gate).
+    if: ${{ !(cancelled() && github.event_name == 'pull_request' && github.base_ref == 'staging') && !(github.event.action == 'edited' && github.event.pull_request.user.login == 'mergify[bot]' && startsWith(github.head_ref, 'mergify/merge-queue/')) && needs.changes.result == 'success' && needs.ci-gate.outputs.stale != 'true' && (needs.changes.outputs.full != 'false' || (needs.changes.outputs.frontend != 'true' && needs.changes.outputs.backend != 'true' && needs.changes.outputs.workflows != 'true')) }}
     needs: [changes, ci-gate, build, ai-artifact-scan, pytest, seed-coverage, frontend-vitest]
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 2
