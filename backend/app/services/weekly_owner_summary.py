@@ -238,7 +238,11 @@ def _photos_missing(db: Session, producer_id: UUID) -> tuple[int, int]:
         total, with_photo = product_photo_counts(db, producer_id)
     except Exception:  # noqa: BLE001 — logged; the numbers still go out
         db.rollback()
-        logger.warning("[WEEKLY-SUMMARY] producer_id=%s photo count failed", producer_id, exc_info=True)
+        logger.warning(
+            "[WEEKLY-SUMMARY] producer_id=%s photo count failed",
+            producer_id,
+            exc_info=True,
+        )
         return 0, 0
     return total, total - with_photo
 
