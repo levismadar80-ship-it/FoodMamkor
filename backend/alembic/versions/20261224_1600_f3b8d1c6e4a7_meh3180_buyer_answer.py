@@ -1,7 +1,7 @@
 """product_orders keeps the customer's answer about an order (MEH-3180)
 
 Revision ID: f3b8d1c6e4a7
-Revises: a6d2f8b4c1e7
+Revises: d7a3e9c1f5b8
 Create Date: 2026-12-24 16:00:00.000000+00:00
 
 Two columns on product_orders: `buyer_answer`, what the customer said happened
@@ -31,7 +31,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "f3b8d1c6e4a7"
-down_revision: Union[str, None] = "a6d2f8b4c1e7"
+down_revision: Union[str, None] = "d7a3e9c1f5b8"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -55,6 +55,10 @@ KINDS = (
     "ready",
     "buyer_cant_come",
     "day_of",
+    "change_accepted",
+    "expired",
+    "change_unanswered",
+    "change_email",
     "no_show_email",
 )
 ADDED = ("no_show_email",)
