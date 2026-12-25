@@ -88,9 +88,9 @@ def _business_for_check(db: Session, arguments: dict[str, Any]) -> Producer:
 
 def _owner_section_url(producer: Producer) -> str:
     # The owner invite, the claim link and the publish-with-consent panel all
-    # sit under this anchor on the edit page (AccountLinkPanel, then
+    # sit in this tab of the edit page (AccountLinkPanel, then
     # PublishWithConsentPanel), so one link lands on each of them.
-    return site_url(f"he/admin/producers/{producer.id}/edit#edit-owner")
+    return site_url(f"he/admin/producers/{producer.id}/edit?tab=owner")
 
 
 def _business_check(

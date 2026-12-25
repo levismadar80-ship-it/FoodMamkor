@@ -135,7 +135,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
             <li
               key={p.id}
               data-testid="draft-product-row"
-              className="py-3 flex flex-wrap items-center gap-3"
+              className="py-3 flex flex-wrap items-center gap-x-2 gap-y-3"
             >
               {/* MEH-3456: with the photo button the row is three controls
                   wide; below sm the name takes its own line instead of being
@@ -153,13 +153,8 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                 name={p.name}
                 onRenamed={(name) => patchRow(p.id, { name })}
               />
-              {/* MEH-3926: a draft page is not public, so there is nothing to hide. */}
-              <AdminProductLiveControls
-                producerId={producerId}
-                product={p}
-                canHide={live}
-                onPatch={(patch) => patchRow(p.id, patch)}
-              />
+              {/* Beside the other product tools: after the price row it pushed
+                  «אפשרויות» onto a row of its own on a phone. */}
               {confirmId === p.id ? (
                 <span className="flex items-center gap-2" data-testid="draft-product-confirm">
                   <span className="text-sm">{tConfirm("title", { name: p.name })}</span>
@@ -192,6 +187,13 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                   <span className="sr-only"> {p.name}</span>
                 </Pressable>
               )}
+              {/* MEH-3926: a draft page is not public, so there is nothing to hide. */}
+              <AdminProductLiveControls
+                producerId={producerId}
+                product={p}
+                canHide={live}
+                onPatch={(patch) => patchRow(p.id, patch)}
+              />
               {/* Last in the row, so its editor opens under every button
                   without reordering with CSS (VisualOrderGuard, MEH-2747). */}
               <AdminProductSizesButton product={p} onSaved={(variants) => patchRow(p.id, { variants })} />

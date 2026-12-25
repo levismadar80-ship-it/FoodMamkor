@@ -288,6 +288,16 @@ describe("Header", () => {
       expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
     });
 
+    it("in the admin panel there is no shopper search or cart, and «/» opens nothing", () => {
+      pathnameRef.current = "/admin/producers";
+      render(<Header />);
+      expect(screen.queryByTestId("header-search-mobile")).toBeNull();
+      expect(screen.getByTestId("header-search")).toHaveClass("invisible");
+      expect(screen.queryByTestId("header-cart-link")).toBeNull();
+      fireEvent.keyDown(document, { key: "/" });
+      expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
+    });
+
     it("off /producers, desktop and mobile search open the search sheet", async () => {
       pathnameRef.current = "/about";
       render(<Header />);
@@ -420,7 +430,7 @@ describe("Header", () => {
         // Home draws its own bar (HomeHero); the owner's home has its
         // own field (lib/page-search.js); every other page has one, 44px high.
         const phoneSearches = screen.queryAllByTestId("header-search-mobile");
-        expect(phoneSearches.map((el) => el.classList.contains("min-h-11"))).toEqual(["/", "/producer/dashboard"].includes(path) ? [] : [true]);
+        expect(phoneSearches.map((el) => el.classList.contains("min-h-11"))).toEqual(["/", "/producer/dashboard", "/admin"].includes(path) ? [] : [true]);
       },
     );
 
