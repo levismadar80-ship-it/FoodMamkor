@@ -559,8 +559,7 @@ def _send_notification_email(  # noqa: PLR0913 — +db, +kind (MEH-3535)
     changes-requested, and the approval site before this ticket) byte-identical
     on the wire: `send_email` only adds `params["html"]` when the argument is
     truthy (`services/email.py`), so an omitted argument produces the exact
-    payload it produced before this parameter existed. Same shape, and same
-    reasoning, as `reply_to` two parameters down in `send_email` (MEH-2112).
+    payload it produced before this parameter existed.
     """
     # MEH-3535: queued, not sent here, and NOT committed here: the caller
     # calls this before the decision's own commit, so the decision and its
