@@ -579,7 +579,7 @@ producer_reviews (
 review_photos (                 -- MEH-3034, revision 7b2e4c9a1d58
   id uuid PK,
   review_id uuid FK → producer_reviews.id ON DELETE CASCADE (indexed),
-  url varchar(500) NOT NULL,    -- the author's upload in mehamakor/u/<owner_key>/reviews/ (POST /upload/review-photo: no EXIF/GPS, AI-checked)
+  url varchar(500) NOT NULL,    -- the author's upload in R2 people/reviews/<owner_key>/ (MEH-4837; POST /upload/review-photo: no EXIF/GPS, AI-checked)
   position int NOT NULL CHECK (position >= 0),  -- order on the review; a hidden photo keeps its row and does not count toward the 3 visible (max_length on photo_urls)
   is_hidden boolean NOT NULL DEFAULT false,  -- the admin's per-photo hide (PUT /admin/review-photos/{id}/hide|unhide); the review stays up
   created_at timestamp NOT NULL,
@@ -3961,7 +3961,7 @@ fails if phone, email, contact name, address or WhatsApp group reach the prompt.
 ### Upload (`app/routers/upload.py`)
 
 ```
-POST /upload/review-photo        auth — MEH-3034, 15/hour per IP: same size cap + magic bytes as /upload/image; re-encoded to JPEG with no EXIF/GPS (Pillow; HEIC → Cloudinary format=jpg); AI check before storing (REJECTED → 422 «אי אפשר לפרסם את התמונה הזו. אפשר לבחור תמונה אחרת.», nothing kept; no verdict → stored); folder mehamakor/u/<owner_key>/reviews → {url}
+POST /upload/review-photo        auth — MEH-3034, 15/hour per IP: same size cap + magic bytes as /upload/image; re-encoded to JPEG with no EXIF/GPS (Pillow; HEIC → 400 person_photo_format); AI check before storing (REJECTED → 422 «אי אפשר לפרסם את התמונה הזו. אפשר לבחור תמונה אחרת.», nothing kept; no verdict → stored); stored in our R2 under people/reviews/<owner_key>/ (MEH-4837) → {url}
 POST /upload/request-photo      public — MEH-4399, 10/hour per IP: a photo for a sample-page request (/recommend?mine=1), before the request is sent. Same size cap + magic bytes + EXIF/GPS strip as /upload/review-photo; no AI check (only the admin sees it); fresh UUID in mehamakor/requests → {url}. Not freed by the orphan sweep (its depth filter skips the folder) nor when the lead is deleted.
 POST /upload/image               auth — Cloudinary direct upload with magic-byte validation
                                  (no gallery cap here: the gallery cap is MAX_GALLERY_IMAGES = 20 on
@@ -4015,7 +4015,8 @@ POST /upload/product-image/{product_id}  admin — MEH-3456: the admin uploads o
 > a hot-link, and prod had no businesses before this); a photo from ANOTHER
 > Cloudinary account outside `mehamakor/` is still accepted, and removing it
 > asks our cloud to destroy that public_id (harmless: our assets all live
-> under `mehamakor/`); Google sign-in avatars (`mehamakor/avatars/<uuid>`) are
+> under `mehamakor/`); a photo of a person (`img.<domain>/people/…`, MEH-4837) follows
+> the same rule; Google sign-in avatars (`people/avatars/<random>`) are
 > not in the caller's own set, so they re-save in place but cannot move to
 > another field; photos a former owner uploaded stay
 > on a business that changed owner (invite flow), by design. Never add a blind
@@ -4139,7 +4140,9 @@ POST   /auth/resend-verify       any logged-in user. 3/hour per IP, plus 3/hour 
                                  when there is nothing to send.
 
 POST   /upload/avatar            any logged-in user, 10/hour. multipart `file`. Same size cap and
-                                 magic-byte check as /upload/image; 400 px square, `avatars/` folder.
+                                 magic-byte check as /upload/image; HEIC → 400 person_photo_format.
+                                 400 px square with no metadata, in our R2 under people/avatars/ (MEH-4837);
+                                 the photo it replaces is deleted.
                                  Saves `users.avatar_url` itself, so no PATCH /users/me is needed.
                                  200 {"url": ...}.
 

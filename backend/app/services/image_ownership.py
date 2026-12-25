@@ -10,7 +10,8 @@ Does NOT: destroy anything (cloudinary_utils.destroy_image, which also skips an
           were already on the row (grandfathered, so old rows still save).
 Related:  backend/app/routers/upload.py (folder_for), services/image_refs.py
           (the column registry), tests/test_meh3247_own_uploads_only.py.
-History:  MEH-4254 (is_own_upload, strict, for the package-stamp photo).
+History:  MEH-4837 (photos of people in our own R2 bucket).
+          MEH-4254 (is_own_upload, strict, for the package-stamp photo).
           MEH-3247 part 2 (grill B2 follow-up). Folder ownership instead of an
           upload ledger: no migration, and the URL path IS the asset, so a URL
           in your own folder can only point at your own upload.
