@@ -18,6 +18,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import Input from "@/components/ui/Input";
@@ -28,6 +29,12 @@ import { invalidateApi } from "@/lib/use-api";
 import { detailToMessage } from "@/lib/errors";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { validateEmail } from "@/lib/validators";
+
+// The fields sit inside the profile form, and a form inside a form does not
+// work: the browser stops the inner submit before React hears it, reloads the
+// page and sends nothing. So the <form> itself lives outside, in <body>, and
+// the fields and the button name it with the HTML `form` attribute.
+const FORM_ID = "email-change-form";
 
 export default function EmailChangeForm() {
   const t = useTranslations("settings.profile.email_change");
@@ -83,6 +90,8 @@ export default function EmailChangeForm() {
   /** @param {import("react").FormEvent} e */
   const submit = async (e) => {
     e.preventDefault();
+    // React bubbles through the portal, up to the profile form's own submit.
+    e.stopPropagation();
     if (missing.stop()) return;
     setSaving(true);
     setError(null);
@@ -129,10 +138,12 @@ export default function EmailChangeForm() {
   }
 
   return (
-    <form id="email-change" noValidate onSubmit={submit} className="mt-3 space-y-3" data-testid="email-change">
+    <div id="email-change" className="mt-3 space-y-3" data-testid="email-change">
+      {createPortal(<form id={FORM_ID} noValidate onSubmit={submit} />, document.body)}
       <Input
         ref={emailRef}
         id="email-change-new"
+        form={FORM_ID}
         type="email"
         autoComplete="email"
         inputMode="email"
@@ -145,6 +156,7 @@ export default function EmailChangeForm() {
       />
       <PasswordField
         id="email-change-password"
+        form={FORM_ID}
         autoComplete="current-password"
         label={tPw("current_label")}
         error={missing.of("email-change-password")}
@@ -155,9 +167,9 @@ export default function EmailChangeForm() {
         hideLabel={tPw("eye_hide_current")}
       />
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
-      <Button type="submit" size="sm" disabled={saving}>
+      <Button type="submit" form={FORM_ID} size="sm" disabled={saving}>
         {t("save")}
       </Button>
-    </form>
+    </div>
   );
 }
