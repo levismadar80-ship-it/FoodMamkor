@@ -109,6 +109,7 @@ class GroupBuyOut(BaseModel):
     pickup_note: str | None = None
     delivery_note: str | None = None
     status: str
+    missed_deadline: bool = False
     commits_count: int = 0  # joins on the site
     # MEH-4802: people the business wrote down who joined off the site. They
     # count toward min_participants and max_participants; the page says how

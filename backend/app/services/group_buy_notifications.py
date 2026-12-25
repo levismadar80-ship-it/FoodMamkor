@@ -439,6 +439,89 @@ def notify_producer_late_joiner(  # noqa: PLR0913 — plain data for a Backgroun
     )
 
 
+# --- What became of its group, to the business (MEH-4467) ---
+# Fable's wording, approved by Sapir 24/12. A COUNT, never a name or a contact
+# detail (PRIVACY CONTRACT above).
+
+BusinessNews = tuple[str, str, str]  # email-log kind, subject, body
+
+
+def _joins_phrase(count: int) -> str:
+    if count == 1:
+        return "הצטרפות אחת"
+    return "שתי הצטרפויות" if count == 2 else f"{count} הצטרפויות"
+
+
+def business_below_goal(title: str, joins: int, goal: int) -> BusinessNews:
+    """Every drop, not the first one only: «אם היא תחזור ליעד, נודיע לכם»."""
+    now = f"יש בה {_joins_phrase(joins)}" if joins else "אין בה הצטרפויות"
+    return (
+        "group_buy_below_goal_business",
+        f'מהמקור: קבוצת הרכישה "{title}" ירדה מתחת ליעד',
+        (
+            "שלום,\n\n"
+            f'קבוצת הרכישה "{title}" הגיעה ליעד, ואחר כך בוטלה בה הצטרפות. '
+            f"עכשיו {now}, והיעד הוא {goal}. כדאי לחכות עם ההכנות. "
+            "אם היא תחזור ליעד, נודיע לכם.\n\n"
+            "בברכה,\nצוות מהמקור"
+        ),
+    )
+
+
+def business_back_at_goal(title: str, joins: int, group_buy_id: str) -> BusinessNews:
+    return (
+        "group_buy_back_at_goal_business",
+        f'מהמקור: קבוצת הרכישה "{title}" חזרה ליעד',
+        (
+            "שלום,\n\n"
+            f'קבוצת הרכישה "{title}" חזרה ליעד: יש בה עכשיו {_joins_phrase(joins)}. '
+            "אפשר להמשיך בהכנות.\n\n"
+            f"כמה להכין וקודי האיסוף, בלוח הבקרה: {_owner_group_buy_url(group_buy_id)}\n\n"
+            "בברכה,\nצוות מהמקור"
+        ),
+    )
+
+
+def business_closed_below_goal(
+    title: str, joins: int, goal: int, outside: int = 0
+) -> BusinessNews:
+    """``joins`` is everyone; ``outside`` of them joined off the site
+    (MEH-4802), so no email of ours reached them."""
+    if joins:
+        were = "הייתה" if joins == 1 else "היו"
+        text = (
+            f"המועד האחרון להצטרפות עבר, ו{were} בקבוצה {_joins_phrase(joins)} "
+            f"מתוך {goal} הנדרשות. היא לא יוצאת לפועל, ואין מה להכין. "
+        )
+        if not outside:
+            text += "שלחנו על זה מייל למי שהצטרפו."
+        elif joins > outside:
+            text += "שלחנו על זה מייל רק למי שהצטרפו באתר."
+        else:
+            text += "מי שהצטרפו מחוץ לאתר לא קיבלו מאיתנו מייל."
+    else:
+        text = (
+            "המועד האחרון להצטרפות עבר, ולא היו הצטרפויות לקבוצה. היא לא יוצאת לפועל."
+        )
+    return (
+        "group_buy_closed_business",
+        f'מהמקור: קבוצת הרכישה "{title}" נסגרה בלי להגיע ליעד',
+        f"שלום,\n\n{text}\n\nבברכה,\nצוות מהמקור",
+    )
+
+
+def send_business_news(
+    emails: list[str], news: BusinessNews, test_cause: bool = False
+) -> None:
+    """Background task / after-commit sender. One failure never stops the rest."""
+    kind, subject, body = news
+    for to in emails:
+        try:
+            _send_email(to, subject, body, test_cause=test_cause, kind=kind)
+        except Exception:  # noqa: BLE001 — best-effort, like every send here
+            logger.exception("[group-buy] %s email failed", kind)
+
+
 def notify_waitlist_place(
     email: str, title: str, group_buy_id: str, test_cause: bool = False
 ) -> None:

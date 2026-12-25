@@ -299,7 +299,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/google_profile.py` | The owner's «הפרופיל שלכם בגוגל» tool: search Google for her own profile, decide whether a picked profile is hers (name or phone matches the business), and … |
 | `services/group_buy_capacity.py` | What a group buy may still take — people, units, an open/closed switch — and who is told when a place frees (MEH-3592). |
 | `services/group_buy_delist.py` | When an admin takes a business off the site, cancel its live group buys and tell their participants (MEH-2498). |
-| `services/group_buy_expiry.py` | Close every open group buy whose deadline passed below its minimum, and tell each participant it is not going ahead (MEH-3287). |
+| `services/group_buy_expiry.py` | Close every open group buy whose deadline passed below its minimum, and tell each participant (MEH-3287) and the business (MEH-4467) that it is not going ahead. |
 | `services/group_buy_goal_flap.py` | A funded group buy can drop below its minimum when someone leaves, and then cross it again. … |
 | `services/group_buy_no_show.py` | MEH-3735 — «לא הגיע» for group buys, the rescue mechanism's sibling. Each participant has a pickup code; … |
 | `services/group_buy_notifications.py` | Tell both sides that a group buy reached its goal — the business that it is funded and by how many participants, each participant that they should reach out … |
@@ -419,6 +419,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/product_order_menu.py` | The two reads that both the public order menu and the order route need: whether a business takes orders, and the slots it offers now. |
 | `services/product_order_menu_view.py` | The order menu of one business as a buyer reads it: the products on the menu, the daily stock, the offered slots and the pickup points. … |
 | `services/product_order_month.py` | How many product orders a business handed over in one Israel calendar month, and their value, for the dashboard's «החודש הגיעו דרך האתר» line (MEH-3980). |
+| `services/product_order_news.py` | Whether an order's message is news: which move of an order owes the business one (business_news), and whether a message that was owed earlier still says … |
 | `services/product_order_outbox.py` | The messages an order owes: written in the same transaction as the status move that causes them, and sent later by the dispatcher, with retries, so a message … |
 | `services/product_order_paid.py` | MEH-3962 — the business marks that the buyer paid it, or takes the mark back (a mis-tap on a phone), and the list's «לא שולם» filter. |
 | `services/product_order_phone.py` | Prove that a buyer holds the phone she orders with: issue a one-time code, count wrong tries, and consume the code when the order is written. |

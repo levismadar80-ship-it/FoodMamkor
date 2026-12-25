@@ -1,18 +1,20 @@
 """
 Module:   group_buy_expiry
 Purpose:  Close every open group buy whose deadline passed below its minimum,
-          and tell each participant it is not going ahead (MEH-3287).
+          and tell each participant (MEH-3287) and the business (MEH-4467)
+          that it is not going ahead.
 Touches:  group_buys (status), group_buy_commits + users (read, recipients),
-          Resend via group_buy_notifications.notify_participant_expired.
+          Resend via group_buy_notifications.
 Does NOT: touch funded groups (they reached the goal; the business closes them
           with fulfilled/cancelled, group_buys.update_group_buy_status), or
-          email the business, except the MEH-3897 refund note for a group that
-          had been funded (services/prepay_refunds.py).
+          email the business twice: a group that got the MEH-3897 refund note
+          (services/prepay_refunds.py) already heard there that it closed.
 Related:  startup._run_group_buy_expiry_job (the daily trigger, 06:00 UTC) ·
           group_buys._public_group_buys (MEH-2540 already hides these) ·
           group_buy_delist.cancel_live_group_buys (same lock + recipients shape).
 History:  MEH-3287 (creation) · MEH-3897 (refund note to the business) ·
-          MEH-4416 (freeze_tier_prices: a funded tiered group's final price).
+          MEH-4416 (freeze_tier_prices: a funded tiered group's final price) ·
+          MEH-4467 (the business hears that its group closed).
 """
 
 from __future__ import annotations
@@ -24,9 +26,14 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
+from app.services import group_buy_capacity as capacity
+from app.services.booking_cancellations import owner_emails
 from app.services.group_buy_notifications import (
+    BusinessNews,
+    business_closed_below_goal,
     notify_participant_expired,
     notify_participant_final_price,
+    send_business_news,
 )
 from app.services.group_buy_pricing import (
     committed_units,
@@ -40,7 +47,7 @@ logger = logging.getLogger(__name__)
 
 
 def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
-    """Cancel open groups past their deadline; mail participants; return count.
+    """Cancel open groups past their deadline; mail both sides; return count.
 
     Idempotent by construction: the status change is the stamp, so a second
     run selects nothing. Rows are locked (SKIP LOCKED) so a join or an owner's
@@ -57,9 +64,11 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
     )
     outbox: list[tuple[str, str, str, bool]] = []
     refunds: list[Mail] = []
+    closed: list[tuple[list[str], BusinessNews, bool]] = []
     for gb in due:
         # MEH-3897: a group that was funded and fell back may hold payments.
-        refunds += group_buy_cancel_mails(db, gb, "expired")
+        refund = group_buy_cancel_mails(db, gb, "expired")
+        refunds += refund
         producer = db.get(Producer, gb.producer_id)
         name = str(producer.name) if producer else ""
         test_cause = bool(producer and producer.is_test)  # MEH-2952
@@ -71,6 +80,14 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
         ):
             if email:
                 outbox.append((email, gb.title, name, test_cause))  # type: ignore[arg-type]
+        if producer and not refund:  # the refund note opens with the same news
+            news = business_closed_below_goal(
+                str(gb.title or ""),
+                capacity.all_people(gb, len(gb.commits)),  # MEH-4802
+                int(gb.min_participants),
+                outside=capacity.outside(gb)[0],
+            )
+            closed.append((owner_emails(db, producer), news, test_cause))
         gb.status = "cancelled"  # type: ignore[assignment]
     db.commit()
     for email, title, name, test_cause in outbox:
@@ -79,6 +96,8 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
         except Exception:  # noqa: BLE001 — one failure must not stop the rest
             logger.exception("[group-buy] expiry email to a participant failed")
     send_mails(refunds)
+    for emails, news, test_cause in closed:
+        send_business_news(emails, news, test_cause=test_cause)
     if due:
         logger.info("[group-buy] expired %d unfunded group buy(s)", len(due))
     return len(due)

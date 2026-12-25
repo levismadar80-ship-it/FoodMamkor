@@ -12,9 +12,11 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from fastapi import BackgroundTasks
 
 import app.routers.group_buys as group_buys_router
 import app.services.group_buy_capacity as capacity
+import app.services.group_buy_expiry as expiry
 import app.services.group_buy_goal_flap as goal_flap
 from app.models.models import GroupBuyCommit, GroupBuyWaitlist
 from app.services import group_buy_notifications as notifications
@@ -271,7 +273,7 @@ def test_a_leave_keeps_the_group_at_its_goal_when_off_site_people_cover_it(
 
 def test_a_deleted_account_keeps_the_group_at_its_goal_too(db):
     gb, _ = _group(db, min_participants=5, outside=(5, 0), status="funded")
-    withdraw_user_commits(db, _member(db, gb, "a@example.com"))
+    withdraw_user_commits(db, _member(db, gb, "a@example.com"), BackgroundTasks())
     assert gb.status == "funded"
 
 
@@ -381,3 +383,69 @@ def test_the_funded_email_to_the_business_carries_the_total(monkeypatch):
     send("o@example.com", [], "t", "p", "g", "x", joined=9)
     send("o@example.com", [], "t", "p", "g", "x")
     assert sent == [9, 0]
+
+
+def _news(monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        goal_flap, "send_business_news", lambda emails, news, **kw: sent.append(news)
+    )
+    return sent
+
+
+def test_the_drop_and_return_emails_to_the_business_count_everyone(
+    client, db, mail, monkeypatch
+):
+    sent = _news(monkeypatch)
+    gb, _ = _group(db, outside=(5, 0), min_participants=7, status="funded")
+    stays, leaves = (_member(db, gb, f"flap{i}-4802@example.com") for i in range(2))
+    gb.funded_notified_at = utc_now()
+    db.commit()
+    url = f"/group-buys/{gb.id}/commit"
+    assert client.delete(url, headers=auth_header(leaves)).status_code == 200
+    assert _join(client, gb, leaves).status_code == 201
+    assert [kind for kind, *_ in sent] == [
+        "group_buy_below_goal_business",
+        "group_buy_back_at_goal_business",
+    ]
+    assert "6 הצטרפויות" in sent[0][2] and "7 הצטרפויות" in sent[1][2]
+
+
+def test_a_drop_by_its_own_number_is_not_mailed_to_the_business(
+    client, db, mail, monkeypatch
+):
+    sent = _news(monkeypatch)
+    gb, owner = _group(db, outside=(5, 0), min_participants=6, status="funded")
+    member = _member(db, gb, "own4802@example.com")
+    gb.funded_notified_at = utc_now()
+    db.commit()
+    assert _settings(client, gb, owner, outside_participants=2).status_code == 200
+    assert sent == []  # its text says a join was cancelled, and none was
+    assert ("below", [member.email]) in mail
+
+
+@pytest.mark.parametrize(
+    ("joins", "outside", "end"),
+    [
+        (3, 0, "שלחנו על זה מייל למי שהצטרפו."),
+        (5, 2, "שלחנו על זה מייל רק למי שהצטרפו באתר."),
+        (2, 2, "מי שהצטרפו מחוץ לאתר לא קיבלו מאיתנו מייל."),
+    ],
+)
+def test_the_closed_email_says_who_was_told(joins, outside, end):
+    _, _, body = notifications.business_closed_below_goal("דבש", joins, 9, outside)
+    assert "מתוך 9 הנדרשות" in body and end in body
+
+
+def test_the_expiry_job_counts_off_site_people(db, monkeypatch):
+    seen = []
+    monkeypatch.setattr(expiry, "notify_participant_expired", lambda *a, **kw: None)
+    monkeypatch.setattr(
+        expiry, "send_business_news", lambda emails, news, **kw: seen.append(news[2])
+    )
+    gb, _ = _group(
+        db, outside=(4, 0), min_participants=9, deadline=utc_now() - timedelta(hours=1)
+    )
+    _member(db, gb, "late4802@example.com")
+    assert expiry.expire_unfunded_group_buys(db) == 1
+    assert "5 הצטרפויות" in seen[0] and "רק למי שהצטרפו באתר" in seen[0]

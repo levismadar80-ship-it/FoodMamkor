@@ -561,6 +561,7 @@
       }
     },
     "api": {
+      "workshop_count_per_date": "This experience has dates, so enter next to each date how many signed up outside the site.",
       "edit_conflict": "One of the details was updated from another window or device in the meantime, so your changes weren't saved. Refreshing the page clears what you typed, so copy it first, then refresh and enter it again.",
       "human_check_failed": "We could not confirm that you are not a robot, so nothing was done. Try again. If it happens again, try another browser, or turn off your ad blocker if you have one",
       "group_buy_already_joined": "You have already joined this group buy",
@@ -2105,7 +2106,9 @@
       "pay_line_prepay": "Nothing to pay now. Once the group reaches its goal, a link to pay the business directly will appear here.",
       "add_to_calendar": "Add to calendar",
       "calendar_title": "Pickup: {title}",
-      "pickup_code_line": "Your pickup code: {code}. Show it at the business when you collect."
+      "pickup_code_line": "Your pickup code: {code}. Show it at the business when you collect.",
+      "missed": "The group did not reach its goal by the deadline, so it was cancelled.",
+      "member_off": "Your join was cancelled."
     },
     "dashboard": {
       "status": {
@@ -4055,6 +4058,10 @@
         "order_business_reminder": "Order reminder for a business",
         "order_buyer_cancelled": "Customer cancelled an order",
         "order_buyer_cant_come": "Customer can't make the pickup",
+        "order_change_accepted": "Customer accepted the change or price",
+        "order_expired": "Order cancelled: no answer from the business in time",
+        "order_change_unanswered": "Order cancelled: no answer from the customer on the change",
+        "order_change": "Business proposed a change or price",
         "order_received": "Order received",
         "order_confirmed": "Order confirmed",
         "order_ready": "Order ready",
@@ -4081,7 +4088,10 @@
         "group_buy_joined": "New group buy member, to the business",
         "group_buy_join_confirmed": "Group buy joining confirmed",
         "group_buy_goal_reached": "Group buy reached its goal, to members",
-        "group_buy_below_goal": "Group buy dropped below its goal",
+        "group_buy_below_goal": "Group buy dropped below its goal, to members",
+        "group_buy_below_goal_business": "Group buy dropped below its goal, to the business",
+        "group_buy_back_at_goal_business": "Group buy back at its goal, to the business",
+        "group_buy_closed_business": "Group buy closed below its goal, to the business",
         "group_buy_cancelled": "Group buy cancelled",
         "group_buy_expired": "Group buy closed below its goal",
         "group_buy_final_price": "Final group buy price",
@@ -8753,11 +8763,19 @@
         "status_changes_requested": "Changes requested",
         "badge_past": "Ended",
         "signed_up_label": "Signed up so far",
-        "signed_up_hint": "Shown on the experience page when 3 spots or fewer are left",
-        "action_duplicate": "Duplicate",
-        "copied_from": "Details copied from \"{title}\". Just pick a date.",
+        "count_autosaves": "Saves automatically",
         "count_of": "of {cap}",
-        "count_full": "Full"
+        "count_on_site": "{count} on the site",
+        "count_full": "Full",
+        "date_gone": "This date is no longer on the list, so the number was not saved.",
+        "fewer_dates": "Show fewer dates",
+        "signed_up_hint": "When 3 spots or fewer are left, the experience page shows how many",
+        "old_count": "{count, plural, one {You entered one sign-up for the whole experience, with no date, so it isn't counted. Add it next to its date.} other {You entered {count} sign-ups for the whole experience, with no date, so they aren't counted. Enter next to each date how many signed up for it.}}",
+        "old_count_remove": "Remove the old number",
+        "old_count_removed": "The old number was removed",
+        "more_dates": "{count, plural, one {Show one more date} other {Show {count} more dates}}",
+        "action_duplicate": "Duplicate",
+        "copied_from": "Details copied from \"{title}\". Just pick a date."
       },
       "name_change": {
         "heading": "Change business name",
@@ -12186,7 +12204,7 @@
     "cta": "Open a group buy",
     "answer_cost_a": "During the launch every tool is free, group buys included.",
     "answer_no_goal_q": "What if we don't reach the goal?",
-    "answer_no_goal_a": "At the deadline the group closes by itself, the participants get an email, and nobody pays.",
+    "answer_no_goal_a": "At the deadline the group closes by itself, you and the participants get an email, and nobody pays.",
     "answer_too_many_q": "What if more people join than I can supply?",
     "answer_too_many_a": "Set a maximum of participants or a maximum quantity. When it runs out, people who want in join a waiting list.",
     "customer_1": "Sees the group in your shop and in the group buys list",
@@ -12195,7 +12213,7 @@
     "customer_3": "When the group reaches its goal, they get an email and contact you to arrange the order",
     "customer_3_body": "On the group's page they have a 4-digit pickup code.",
     "owner_email_title": "An email when the group reaches its goal",
-    "owner_email_body": "With the number of joins. Anyone who joins after that brings another email.",
+    "owner_email_body": "With the number of joins. Another email comes when someone joins after that, and also if the group drops below its goal.",
     "owner_codes_title": "Pickup codes and quantities in the dashboard",
     "owner_codes_body": "No names, to keep participants' privacy. Whoever collects says the code, and you mark «Handed over» or «Didn't come».",
     "setup_title": "Open a group in 5 steps",

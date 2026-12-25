@@ -43,6 +43,7 @@ const GROUP_BUYS_PREVIEW = 2;
 export { GroupBuyProgressMark, SEEDS_BESIDE_TEXT } from "@/components/ui/SeedProgressMark";
 import { GroupBuyProgressMark } from "@/components/ui/SeedProgressMark";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 const noT = () => "";
 
@@ -102,7 +103,7 @@ function GroupBuyRow({ gb }) {
             return (
               <p key={kind} className="mt-0.5 flex items-start gap-1.5 text-sm text-fg-muted min-w-0" data-testid={`group-buy-row-${kind}`}>
                 <Icon size={16} aria-hidden="true" className="shrink-0 mt-0.5" />
-                <span className="line-clamp-2">{note}</span>
+                <span className="line-clamp-2">{keepNumbersWhole(note)}</span>
               </p>
             );
           })}
