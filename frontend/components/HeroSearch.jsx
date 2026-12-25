@@ -629,7 +629,7 @@ export default function HeroSearch({
               <Link
                 href={resultsHref(trimmed)}
                 {...(onSearch ? { onNavigate: (event) => { event.preventDefault(); submitRaw(trimmed); } } : {})}
-                className="mt-2 inline-block text-xs font-medium text-primary hover:underline max-md:text-sm"
+                className="mt-2 inline-block text-xs font-medium text-primary hover:underline max-md:mt-0 max-md:inline-flex max-md:items-center max-md:min-h-touch max-md:text-sm"
               >
                 {t("no_results_cta")}
               </Link>
