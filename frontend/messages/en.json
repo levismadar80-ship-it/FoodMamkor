@@ -6272,7 +6272,7 @@
       },
       "revenue_model": {
         "q": "If the shop is free, how does Mehamakor make money?",
-        "a": "Right now it doesn't. Mehamakor is a young project, and we're building it because we believe local food deserves a home. Later, income will come from a subscription and a small commission on bookings, and only from a business Mehamakor already brings results to. That way we earn only if it works for you. Right now there is no paid promotion. If there ever is, we will write “Sponsored” next to whoever paid."
+        "a": "Right now it doesn't. We are building Mehamakor because local food deserves a home. Later, income will come from a commission on orders and paid sign-ups received through Mehamakor, and from a subscription for those who choose it. Right now there is no paid promotion. If there ever is, we will write “Sponsored” next to whoever paid."
       },
       "customer_ownership": {
         "q": "Who gets the customers, you or me?",
@@ -6291,8 +6291,8 @@
         "a": "Right now there is no paid promotion, and no business buys a place above you. The order of the list changes every day, so every business is sometimes near the top. What sets you apart on Mehamakor is your story, and there are guides, examples and a tool that helps you write it. Your shop is open to Google search, so you have an online presence even without another site."
       },
       "new_site": {
-        "q": "The site is still new. Will it really bring me customers?",
-        "a": "Your shop works from day one: your story, photos, products and prices in one place, and one link to send instead of answering the same questions. If you agree, we will introduce you on Mehamakor's Instagram and Facebook. Your shop is open to Google search and to chat assistants like ChatGPT. In your dashboard you see how many people visited your shop and how many contacted you."
+        "q": "Will it really bring me customers?",
+        "a": "No one can promise customers in advance. What you get from day one: your story, photos, products and prices in one place, and one link to send instead of answering the same questions. If you agree, we will introduce you on Mehamakor's Instagram and Facebook. Your shop is open to Google search and to chat assistants like ChatGPT. In your dashboard you see how many people visited your shop and how many contacted you."
       },
       "reviews": {
         "q": "What happens if someone writes a hurtful review about me anonymously?",
@@ -10651,7 +10651,7 @@
     "banner": "This is a preview of the shop we prepared for you on Mehamakor. It is not live yet, and only people with this link can see it.",
     "about": {
       "title": "What is Mehamakor?",
-      "body": "A new site that helps people find food from small local businesses. Every business has an online shop with its story, photos, products and prices, and can take orders in it. Your shop is free, and customers contact you directly.",
+      "body": "A site that helps people find food from local businesses. Every business has an online shop with its story, photos, products and prices, and can take orders in it. Your shop is free, and customers contact you directly.",
       "built": "We built the shop from what you have already published. You can correct it, or ask us to delete it, at any point.",
       "approve": "To make it live, reply to the message you received and tell us you approve.",
       "claim_text": "Want to edit the shop yourself? You can connect it to your account.",
