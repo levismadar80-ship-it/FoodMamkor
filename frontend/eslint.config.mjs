@@ -340,7 +340,7 @@ export default [
       "app/global-not-found.js",
     ],
     plugins: { "page-direction": pageDirection },
-    rules: { "page-direction/no-pinned-rtl": "warn" },
+    rules: { "page-direction/no-pinned-rtl": "warn", "page-direction/arrow-follows-page": "warn" },
   },
 
   // AST coverage supplements the legacy guards until coverage/exception parity is proven.
