@@ -202,9 +202,14 @@ test("a town typed another way becomes the town when the field is left", async (
 
 // English names are longer than the Hebrew ones: «Pardes Hanna-Karkur» did not
 // fit beside the category on a phone card, and both were cut with «…».
-test("on a phone, a business card on /en cuts neither the town nor a category that fits a line", async ({ page }) => {
+test("on a phone, a business card on /en cuts neither the town nor a category that fits a line", async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/en/producers");
+  // The list changes order every day, so the first screen may hold no long
+  // town: open the list of the longest-named town that has a business.
+  const towns = (await rows(request, "/api/producers?limit=50")).map((r) => r.city ?? "").filter((city) => Object.hasOwn(names, foldPlace(city)));
+  const longest = towns.sort((a, b) => names[foldPlace(b)].length - names[foldPlace(a)].length)[0];
+  expect(longest, "control: a business in a town on the list").toBeTruthy();
+  await page.goto(`/en/producers?city=${encodeURIComponent(longest)}`);
   const read = () =>
     page.getByTestId("card-context").evaluateAll((lines) =>
       lines.map((line) => {

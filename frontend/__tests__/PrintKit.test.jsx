@@ -185,7 +185,7 @@ describe("print kit — printing from the screen", () => {
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
     expect(print).toHaveBeenCalledTimes(1);
-    expect(button.closest(".print\\:hidden")).not.toBeNull();
+    expect(button.matches(".print\\:hidden *")).toBe(true);
     vi.unstubAllGlobals();
   });
 });
