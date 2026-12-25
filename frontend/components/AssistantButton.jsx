@@ -27,6 +27,7 @@ export default function AssistantButton({ askBusiness, className = "" }) {
   const label = askBusiness ? t("business.find_ask") : t("launcher_open_label");
   return (
     <Pressable type="button" aria-haspopup="dialog" aria-label={label} title={label}
+      data-replay-tap="" // a tap before React runs is kept (MEH-4467)
       // iOS does not focus a tapped button; the chat returns focus here on close.
       onClick={(event) => {
         event.currentTarget.focus();

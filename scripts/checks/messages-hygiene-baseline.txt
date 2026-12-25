@@ -465,7 +465,6 @@ duplicate	3	פרופיל
 duplicate	3	קוד אימות
 duplicate	3	קליקים בוואטסאפ
 duplicate	3	קרוב אליי
-duplicate	3	שאלו אותנו
 duplicate	3	שאלות נפוצות לבתי עסק
 duplicate	3	שגיאה בשליחה
 duplicate	3	שומרת…

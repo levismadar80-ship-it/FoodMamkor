@@ -23,7 +23,7 @@ type Toolbar = {
   mapHref?: string;
   searchLabel?: string;
   scopedSearch?: ScopedSearch;
-  askBusiness?: (from: "header" | "search") => void;
+  askBusiness?: (from: "header") => void;
   onSearch?: (query: string) => void;
   count?: number;
   panelId?: string;

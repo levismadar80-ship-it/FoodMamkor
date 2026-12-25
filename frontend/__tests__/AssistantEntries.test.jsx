@@ -23,7 +23,7 @@ import ChatWidget from "@/components/ChatWidget";
 import { openBusinessChat } from "@/lib/business-chat";
 
 const BUSINESS = { id: "11111111-2222-3333-4444-555555555555", name: "מאפיית הדגמה", topics: [] };
-const businessTitle = he.chat.business.panel_title.replace("{name}", BUSINESS.name);
+const businessTitle = he.chat.business.page_title.replace("{name}", BUSINESS.name);
 const intl = (ui) => <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>{ui}</NextIntlClientProvider>;
 
 beforeEach(() => {

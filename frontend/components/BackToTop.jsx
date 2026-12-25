@@ -45,6 +45,9 @@ const DIRECTION_SLOP_PX = 6;
 // MEH-2148: derived, mirroring ChatWidget's own calc term for term. The +60px
 // (the FAB's height plus a gap) is this component's own and stays literal --
 // it is a stacking offset above the FAB, not a copy of the nav geometry.
+// MEH-4821: a phone has no floating chat button any more, so that var is
+// always absent and the button takes the corner itself. What follows is why the
+// term exists; it goes away with the var.
 // MEH-2835: the +60px applies only while the chat launcher is on screen —
 // ChatWidget publishes --chat-fab-clearance (64px = its 48px + 16px gap) then.
 // When the launcher is away (desktop-only pages, an open panel, a form page),

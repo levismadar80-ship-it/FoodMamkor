@@ -649,6 +649,10 @@ export default function HeroSearch({
             </div>
           )}
 
+          {/* Right under «no results», before the long lists of suggestions:
+              this is where a question helps most (MEH-4821). */}
+          {foundNothing && onAskAssistant && <AssistantRow onClick={() => onAskAssistant("no_results")} />}
+
           {/* Only rows live in the listbox: a note or a link inside it is a
               child a listbox may not have (axe aria-required-children). */}
           <div id={listboxId} role="listbox" aria-label={srLabel || t("submit_aria")}>
@@ -781,7 +785,6 @@ export default function HeroSearch({
             </Section>
           )}
           </div>
-          {foundNothing && onAskAssistant && <AssistantRow onClick={() => onAskAssistant("no_results")} />}
         </div>
       )}
 

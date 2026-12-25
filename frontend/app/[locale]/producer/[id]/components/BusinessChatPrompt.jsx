@@ -165,6 +165,6 @@ export function useBusinessChatEntry(producer, signatureProduct) {
   });
   return {
     prompts,
-    open: (/** @type {string | undefined} */ ask = undefined, /** @type {"page" | "header" | "search"} */ from = "page") => openBusinessChat({ id: producer.id, name, prompts, ask, handoff }, from),
+    open: (/** @type {string | undefined} */ ask = undefined, /** @type {"page" | "header"} */ from = "page") => openBusinessChat({ id: producer.id, name, prompts, ask, handoff }, from),
   };
 }

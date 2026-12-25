@@ -20,6 +20,8 @@ const ChatWidget = dynamic(optionalChunk(() => import("@/components/ChatWidget")
   ssr: false,
 });
 
+// MEH-4821: from here down «FAB» is the corner button from 768px up; a phone
+// has none, and opens the panel from the button beside the search.
 // MEH-1168 P3: the global chat FAB is suppressed on the public producer detail
 // page (/producer/[id]) ONLY (MEH-3489: the widget is still mounted there, as
 // with no FAB) — that page already carries a primary contact CTA

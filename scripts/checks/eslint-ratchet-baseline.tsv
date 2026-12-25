@@ -249,10 +249,6 @@ frontend/__tests__/ChatFabClearance.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ChatFabClearance.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/ChatFabClearance.test.jsx	sonarjs/super-linear-regex	1
 frontend/__tests__/ChatFabClearance.test.jsx	testing-library/no-manual-cleanup	1
-frontend/__tests__/ChatFabHide.test.jsx	design-system/no-html-anchor	1
-frontend/__tests__/ChatFabHide.test.jsx	jsx-a11y/anchor-is-valid	1
-frontend/__tests__/ChatFabHide.test.jsx	testing-library/no-manual-cleanup	1
-frontend/__tests__/ChatFabHide.test.jsx	testing-library/no-unnecessary-act	1
 frontend/__tests__/ChatFeatureCoverageGuard.test.js	sonarjs/super-linear-regex	1
 frontend/__tests__/ChatSiteLinks.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ChatWidgetBusiness.test.jsx	design-system/no-html-anchor	1

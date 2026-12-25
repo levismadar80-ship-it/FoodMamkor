@@ -10482,8 +10482,8 @@
     "error_generic": "Something went wrong. Try again in a moment",
     "launcher_close_label": "Close the chat",
     "launcher_open_label": "Ask the assistant",
-    "ask_row_hint": "Answers questions about the site and its businesses",
-    "panel_title": "Mehamakor assistant",
+    "ask_row_hint": "AI answers about the site and its businesses",
+    "panel_title": "Mehamakor AI assistant",
     "panel_close_label": "Close the assistant window",
     "log_label": "Conversation with the assistant",
     "input_label": "Type a question",
@@ -10504,7 +10504,6 @@
       "page_other": "Write your own question…",
       "ask_business": "Ask {name} directly",
       "ask_business_aria": "Ask {name} directly (opens in a new tab)",
-      "panel_title": "Assistant, about {name}",
       "opening": "You can ask me about {name}: opening hours, delivery, products and allergens. I answer only from what is written on the business's page.",
       "prompts": {
         "hours": "When is the business open?",

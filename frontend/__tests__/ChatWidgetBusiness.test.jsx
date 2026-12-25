@@ -84,7 +84,7 @@ describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", 
     fireEvent.click(screen.getByTestId("business-chat-open"));
     const dialog = screen.getByRole("dialog");
     expect(screen.queryByTestId("chat-launcher")).not.toBeInTheDocument(); // the X lives in the panel
-    expect(dialog).toHaveTextContent(B.panel_title.replace("{name}", PRODUCER.name));
+    expect(dialog).toHaveTextContent(B.page_title.replace("{name}", PRODUCER.name));
     expect(dialog).toHaveTextContent(B.opening.replace("{name}", PRODUCER.name));
     for (const q of [B.prompts.diet_vegan, B.prompts.delivery, B.prompts.hours]) {
       expect(within(dialog).getByRole("button", { name: q })).toBeInTheDocument();
@@ -112,7 +112,7 @@ describe.each([["desktop", true], ["phone", false]])("business page chat (%s)", 
     const trigger = screen.getByTestId("business-chat-open");
     trigger.focus();
     fireEvent.click(trigger);
-    expect(screen.getByRole("dialog", { name: B.panel_title.replace("{name}", PRODUCER.name) })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: B.page_title.replace("{name}", PRODUCER.name) })).toBeInTheDocument();
     screen.getByLabelText(he.chat.input_label).focus(); // focus is inside the panel now
     expect(document.activeElement).not.toBe(trigger);
     fireEvent.click(screen.getByRole("button", { name: he.chat.panel_close_label }));

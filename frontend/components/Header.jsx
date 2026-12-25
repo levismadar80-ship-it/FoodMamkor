@@ -252,7 +252,6 @@ export default function Header() {
   // From md up only a business page has it; elsewhere the corner button is on.
   const askBusiness = mobileToolbar?.askBusiness;
   const showAssistant = askBusiness || (!inWorkArea && !fromHome);
-  const askFromSearch = (/** @type {"search" | "no_results"} */ from) => (askBusiness ? askBusiness("search") : openSiteChat(from));
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef(null);
   const headerRef = useRef(null);
@@ -680,7 +679,9 @@ export default function Header() {
         scopedSearch={mobileToolbar?.scopedSearch}
         scopeSearchLabel={offerSearchKey ? searchLabel : undefined}
         onSearch={mobileToolbar?.onSearch ? (query) => { mobileToolbar.onSearch?.(query); setSearchOpen(false); } : undefined}
-        onAskAssistant={inWorkArea ? undefined : askFromSearch}
+        // The row sits in the search of the whole site, so it opens the chat
+        // about the whole site, on a business page too.
+        onAskAssistant={inWorkArea ? undefined : openSiteChat}
         onClose={() => setSearchOpen(false)} />
     )}
     </>

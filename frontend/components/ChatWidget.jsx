@@ -354,14 +354,14 @@ export default function ChatWidget({ launcher = true } = {}) {
           role="dialog"
           aria-modal="false"
           data-yield-to-modal=""
-          aria-label={business ? tBusiness("panel_title", { name: business.name }) : t("panel_title")}
+          aria-label={business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
         >
           {/* Header */}
           <div className="bg-primary text-white px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2 min-w-0">
               <Sparkle size={20} aria-hidden="true" className="flex-shrink-0" />
               <span className="font-headline-md font-bold text-base truncate">
-                {business ? tBusiness("panel_title", { name: business.name }) : t("panel_title")}
+                {business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
               </span>
             </div>
             <Pressable
