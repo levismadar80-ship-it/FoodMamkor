@@ -169,7 +169,7 @@ def delete_user_and_data(
     #    constraint), then delete the producer — children cascade.
     # MEH-2503: a participant leaving the site leaves her live group buys the
     # way /group-buys/{id}/commit DELETE does (funded → open below minimum).
-    withdraw_user_commits(db, user)
+    withdraw_user_commits(db, user, background_tasks)
     # MEH-2871: her reserved surprise bags go back to stock before the rows
     # cascade away with her.
     _release_reserved_bags(db, user)
