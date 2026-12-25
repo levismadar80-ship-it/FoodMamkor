@@ -60,9 +60,9 @@ async def data_error(request: Request, exc: Exception) -> Response:
     state = _sqlstate(exc)
     if state in OUT_OF_RANGE:
         # MEH-4467 (fuzz run 25/12/2026): ?page=2**62, a participants cap above
-        # the column's integer, a time with the offset +16:00. A warning, not
-        # an error: no person types one.
-        log.warning("db_value_out_of_range path=%s", request.url.path)
+        # the column's integer, a time with the offset +16:00. An error in the
+        # log, as below: the value can also be one the server computed.
+        log.error("db_value_out_of_range path=%s", request.url.path)
         return _plain_422(
             request, "אחד הערכים מחוץ לטווח המותר. צריך לתקן אותו ולנסות שוב."
         )
@@ -103,6 +103,9 @@ async def nul_in_value(request: Request, exc: Exception) -> Response:
     sends the query, with a bare ValueError. No person types one; a robot does
     (MEH-4467, found by the fuzz run of 25/12/2026 on GET /cities/center).
     """
-    if NUL_MESSAGE not in str(exc):
+    # The exact type: a subclass (pydantic's ValidationError) can quote an input
+    # that holds the same words.
+    if type(exc) is not ValueError or NUL_MESSAGE not in str(exc):
         raise exc
+    log.warning("db_value_has_nul path=%s", request.url.path)
     return _plain_422(request, "יש בטקסט תו שאי אפשר לשמור. צריך להקליד אותו מחדש.")

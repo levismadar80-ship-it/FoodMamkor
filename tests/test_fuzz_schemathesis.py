@@ -43,6 +43,7 @@ pytestmark = pytest.mark.skipif(
     reason="MEH-780: opt-in property-based fuzz; run with RUN_FUZZ=1",
 )
 
+import httpx  # noqa: E402
 from hypothesis import HealthCheck, settings  # noqa: E402
 
 import app.routers.auth as auth_router  # noqa: E402
@@ -50,6 +51,8 @@ import app.routers.auth_register_producer as reg_router  # MEH-3293
 from app import startup  # noqa: E402
 from app.config import settings as app_settings  # noqa: E402
 from app.main import app  # noqa: E402
+from app.rate_limit import limiter  # noqa: E402
+from app.services import outside_fetch  # noqa: E402
 from tests.conftest import auth_header, make_user  # noqa: E402
 
 # Keep per-PR runtime controllable; override via FUZZ_MAX_EXAMPLES in CI.
@@ -81,6 +84,9 @@ unauth_schema = schema.exclude(method="DELETE", path_regex="^/admin")
 _fuzz_settings = settings(
     max_examples=FUZZ_MAX_EXAMPLES,
     deadline=None,
+    # Under CI Hypothesis repeats the same examples every run. The weekly run
+    # passes its own seed instead (api_fuzz.sh), so each week tries new ones.
+    derandomize=False,
     # Function-scoped DB/admin fixtures are intentionally reused across
     # generated examples (table setup, not per-example state); and the ASGI
     # round-trip can be slow under coverage instrumentation.
@@ -89,6 +95,12 @@ _fuzz_settings = settings(
         HealthCheck.too_slow,
     ],
 )
+
+
+def _no_network():
+    return httpx.Client(
+        transport=httpx.MockTransport(lambda _request: httpx.Response(404))
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -100,6 +112,12 @@ def seeded_before_the_requests(monkeypatch, _clean_tables):
     25/12/2026), which looks like a failure of a route."""
     startup._run_db_init_sync()
     monkeypatch.setattr(startup, "_run_db_init_sync", lambda: None)
+    # One test sends many requests: past the route's limit they would all get a
+    # 429, which is no crash, and the route's own code would never run.
+    monkeypatch.setattr(limiter, "enabled", False)
+    # This client ignores the closed proxy of api_fuzz.sh on purpose, and a
+    # generated address must not be fetched.
+    monkeypatch.setattr(outside_fetch, "_default_client", _no_network)
 
 
 @pytest.fixture

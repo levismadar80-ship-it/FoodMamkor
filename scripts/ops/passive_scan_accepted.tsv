@@ -1,8 +1,10 @@
 rule	name	why_accepted
 10015	Re-examine Cache-control Directives	public pages are meant to be cached
 10027	Suspicious Comments	ordinary comments in sw.js («user», «from»); no secret, read 25/12/2026
-10050	Retrieved from Cache	the Age header of the CDN
-10055	CSP	'unsafe-inline' is Sapir's decision of 04/12/2026 (docs/SECURITY.md, MEH-4280); report-uri is kept for browsers without report-to
+10050-2	Retrieved from Cache	the Age header of the CDN
+10055-3	CSP: Notices	report-uri is kept for browsers without report-to (docs/SECURITY.md)
+10055-5	CSP: script-src unsafe-inline	Sapir's decision of 04/12/2026 (docs/SECURITY.md, MEH-4280)
+10055-6	CSP: style-src unsafe-inline	Sapir's decision of 04/12/2026 (docs/SECURITY.md, MEH-4280)
 10096	Timestamp Disclosure	the render time of a cached page
 10098	Cross-Domain Misconfiguration	Access-Control-Allow-Origin: * on static files only (sw.js, the 404 page); nothing private there
 10109	Modern Web Application	a description, not a finding

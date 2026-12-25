@@ -76,6 +76,14 @@ jobs:
     parameters: {{type: url, fileName: /zap/wrk/urls.txt}}
   - type: passiveScan-wait
     parameters: {{maxDuration: 5}}
+    tests:
+      - type: stats
+        name: pages read
+        statistic: stats.code.200
+        site: "{site}"
+        operator: ">="
+        value: {least}
+        onFail: error
   - type: report
     parameters: {{template: traditional-json, reportDir: /zap/wrk, reportFile: report.json}}
 """
@@ -112,7 +120,7 @@ def scan(out: Path) -> str | None:
     if answers(urls) == 0:
         return "none of the first pages answered 200"
     (out / "urls.txt").write_text("\n".join(urls) + "\n")
-    (out / "plan.yaml").write_text(PLAN.format(site=SITE))
+    (out / "plan.yaml").write_text(PLAN.format(site=SITE, least=len(urls) * 9 // 10))
     command = ["docker", "run", "--rm", "--network", "host"]
     command += ["-u", str(os.getuid()), "-e", "HOME=/tmp", "-v", f"{out}:/zap/wrk"]
     command += [IMAGE, "zap.sh", "-cmd", "-silent", "-autorun", "/zap/wrk/plan.yaml"]
@@ -127,6 +135,10 @@ def scan(out: Path) -> str | None:
     (out / "zap.log").write_text(done.stdout + done.stderr)
     if not (out / "report.json").exists():
         return f"ZAP wrote no report (exit {done.returncode}); see {out}/zap.log"
+    if done.returncode != 0:
+        return (
+            f"ZAP did not read enough pages (exit {done.returncode}); see {out}/zap.log"
+        )
     return None
 
 
@@ -143,23 +155,31 @@ def judge(report: dict, known: dict[str, str]) -> tuple[int, list[str]]:
         return 2, [
             "the site's own headers are not in the report: the pages were not read"
         ]
-    new = [a for a in alerts if a["pluginid"] not in known]
+    new = [a for a in alerts if a["alertRef"] not in known]
     lines = [
-        f"{a['pluginid']} {a['riskdesc']} | {a['name']} | {a['instances'][0]['uri']}"
+        f"{a['alertRef']} {a['riskdesc']} | {a['name']} | {a['instances'][0]['uri']}"
         for a in new
     ]
     return (1 if new else 0), lines
 
 
 def self_test() -> int:
-    def alert(rule: str) -> dict:
+    def alert(ref: str) -> dict:
         page = [{"uri": SITE}]
-        return {"pluginid": rule, "riskdesc": "Low", "name": "n", "instances": page}
+        rule = ref.split("-")[0]
+        return {
+            "pluginid": rule,
+            "alertRef": ref,
+            "riskdesc": "Low",
+            "name": "n",
+            "instances": page,
+        }
 
-    known = {CANARY: "read"}
+    known = {CANARY + "-6": "read"}
     cases = [
-        ("only what was accepted", [alert(CANARY)], 0),
-        ("a new kind of finding", [alert(CANARY), alert("10011")], 1),
+        ("only what was accepted", [alert(CANARY + "-6")], 0),
+        ("a new kind of finding", [alert(CANARY + "-6"), alert("10011")], 1),
+        ("a weaker CSP is new, though CSP is known", [alert(CANARY + "-10")], 1),
         ("the pages were not read", [alert("10011")], 2),
         ("an empty report", [], 2),
     ]
@@ -169,7 +189,9 @@ def self_test() -> int:
     locs = f"<loc>{SITE}/map</loc><loc>{SITE}/en/map</loc><loc>{SITE}/map</loc>"
     if addresses(locs)[:2] != [SITE + "/map", SITE + "/login"]:
         wrong.append("the address list")
-    if any(not why.strip() for why in accepted().values()) or CANARY not in accepted():
+    if any(not why.strip() for why in accepted().values()) or not any(
+        rule.startswith(CANARY) for rule in accepted()
+    ):
         wrong.append(
             "passive_scan_accepted.tsv: a row without a reason, or no canary row"
         )
@@ -211,4 +233,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception as error:  # noqa: BLE001 - a crash is no verdict, not a finding
+        print(f"NO VERDICT: {type(error).__name__}: {error}")
+        sys.exit(2)

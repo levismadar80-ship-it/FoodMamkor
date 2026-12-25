@@ -35,6 +35,22 @@ def test_another_value_error_still_reaches_the_500_path(client, monkeypatch):
         client.get("/cities/center", params={"name": "חיפה"})
 
 
+def test_a_subclass_that_quotes_the_nul_words_is_not_the_input_s_fault(
+    client, monkeypatch
+):
+    from app.routers import cities
+
+    class ServerFault(ValueError):
+        pass
+
+    def boom(*_args):
+        raise ServerFault("the input said: cannot contain NUL (0x00)")
+
+    monkeypatch.setattr(cities, "city_centroid", boom)
+    with pytest.raises(ServerFault):
+        client.get("/cities/center", params={"name": "חיפה"})
+
+
 @pytest.mark.parametrize("email", [{"a": 1}, True, 7, ["x@example.com"]])
 def test_an_email_that_is_not_text_is_a_validation_error(email):
     from app.schemas.experiences import RegistrationCreate

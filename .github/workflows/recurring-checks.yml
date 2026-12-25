@@ -390,6 +390,7 @@ jobs:
         timeout-minutes: 50
         env:
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_test
+          FUZZ_BRIEF: "1"  # the repo is public: how many routes, never which
         run: |
           code=0
           PATH="$PWD/backend/.venv/bin:$PATH" bash scripts/ops/api_fuzz.sh > "$RUNNER_TEMP/fuzz.txt" 2>&1 || code=$?
@@ -409,7 +410,7 @@ jobs:
             const report = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : 'No report: a step before the run failed.';
             const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
             const title = process.env.CODE === '1' ? 'בקשה אקראית הפילה את השרת' : 'בדיקת הקלט האקראי: אין תשובה מההרצה';
-            const body = ['מה זה ואיך משחזרים: `scripts/ops/api_fuzz.sh`.', '', '```', report.slice(-20000), '```', '', `הריצה: ${run}`].join('\n');
+            const body = ['כאן רק הכמות, כי הריפו ציבורי. איזו כתובת נפלה רואים בהרצה מקומית עם אותו seed: `scripts/ops/api_fuzz.sh`.', '', '```', report.slice(-20000), '```', '', `הריצה: ${run}`].join('\n');
             const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
             const existing = open.find((i) => !i.pull_request && i.title === title);
             if (existing) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
