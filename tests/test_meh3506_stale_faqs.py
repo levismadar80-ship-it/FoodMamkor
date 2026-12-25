@@ -141,6 +141,6 @@ def test_send_puts_the_old_answer_in_the_mail(db, monkeypatch):
     monkeypatch.setattr(pf, "LAST_SEND_DAY", 31)
     monkeypatch.setattr(pf.prefs, "rest_day_today", lambda day=None: False)
     pf.send_freshness_emails(db)
-    assert len(bodies) == 1 and "שאלה 0?\nתשובה 0\n" in bodies[0]
+    assert len(bodies) == 1 and "השאלה: שאלה 0?\nהתשובה שלכם: תשובה 0\n" in bodies[0]
     url = next(line for line in bodies[0].splitlines() if "token=" in line)
     assert pf.decode_confirm_token(url.split("token=")[1]) == (producer.id, row.id)

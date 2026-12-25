@@ -48,7 +48,7 @@ def test_a_reservation_emails_the_owner_once(client, db, shop, rescue_on, monkey
     assert m["subject"] == "נשמרו שני סלי הפתעה במאפיית ההצלה"
     assert "נשמרו שני סלים עכשיו מסלי ההפתעה של היום." in m["body"]
     assert f"קוד האיסוף: {code}." in m["body"]
-    assert "משלמים 30 ₪" in m["body"]  # 2 × 15 ₪
+    assert "וישלמו 30 ₪" in m["body"]  # 2 × 15 ₪
     assert "/producer/dashboard/rescue" in m["body"]
     assert m["test_cause"] is False
 

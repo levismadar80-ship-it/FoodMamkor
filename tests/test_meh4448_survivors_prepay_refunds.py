@@ -273,6 +273,7 @@ def test_a_leave_in_time_keeps_the_usual_note(one_owner):
         'הצטרפות לקבוצה "קמח מלא כפרי" בוטלה עכשיו (קוד האיסוף C1).',
         [("C1", 2400, False)],
         PATH,
+        by_customer=True,
     )
 
 

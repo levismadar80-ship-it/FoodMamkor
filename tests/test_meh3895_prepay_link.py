@@ -133,7 +133,7 @@ def test_a_cancel_of_a_prepaid_bag_tells_the_owner_what_to_return(
     refunds = [m for m in sent if m["subject"].startswith("בוטל שריון")]
     assert [m["to"] for m in refunds] == ["owner@example.com"]
     body = refunds[0]["body"]
-    assert refunds[0]["subject"] == "בוטל שריון של סל הפתעה במאפיית ההצלה"
+    assert refunds[0]["subject"] == "בוטל שריון של שני סלי הפתעה במאפיית ההצלה"
     assert f"שריון של שני סלים בוטל עכשיו (קוד האיסוף {code}, 30 ₪)." in body  # 2 × 15 ₪
     # Her cancel: the business's own cancellation terms decide what goes back.
     assert "\nאם התשלום מראש כבר התקבל, ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.\n" in body
