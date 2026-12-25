@@ -25,11 +25,15 @@ import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
+import { PHOTO_ADD, PHOTO_CHIP } from "@/components/ui/overlay-icon-button";
 import { LOW_STOCK_AT } from "@/lib/daily-stock";
 import { flyToCart } from "@/lib/fly-to-cart";
 import { MAX_QTY_PER_ITEM } from "@/lib/order-cart-picks";
 
 const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-ring disabled:opacity-50";
+// On a photo the circles are px, not rem: at 200% text two 88px circles were
+// wider than the photo they lie on (review of the photo grid, 24/12).
+const ROUND_ON_PHOTO = "size-touch flex items-center justify-center rounded-full focus-ring disabled:opacity-50";
 // The filled pill on a product row; a line in /cart draws it outlined, so it
 // does not compete with the page's one green button (Sapir 22/12).
 const FILLED = "bg-action-primary text-white";
@@ -43,9 +47,11 @@ const PRESS_MS = 1000;
  *   qty: number,
  *   onChange: (id: string, qty: number) => void,
  *   outlined?: boolean,
- * }} props
+ *   onPhoto?: boolean,
+ * }} props `onPhoto`: the control lies on the product's photo, so «הוספה» is a
+ * round «+» and the words get a light ground of their own.
  */
-export default function OrderStepper({ product, qty, onChange, outlined = false }) {
+export default function OrderStepper({ product, qty, onChange, outlined = false, onPhoto = false }) {
   const t = useTranslations("producer.detail.order_cart");
   const root = useRef(/** @type {HTMLSpanElement | null} */ (null));
   // The qty a press asked for, when that press hides the pressed button.
@@ -93,9 +99,10 @@ export default function OrderStepper({ product, qty, onChange, outlined = false 
   };
   // Sold out with nothing picked: the words alone. With some already in the
   // cart (it sold out since), the stepper stays so «−» can take them out.
+  const words = onPhoto ? PHOTO_CHIP : "";
   if (!product.in_stock || (left === 0 && qty === 0)) {
     return (
-      <span className="text-sm text-fg-muted" data-testid="order-sold-out">
+      <span className={`text-sm text-fg-muted ${words}`} data-testid="order-sold-out">
         {left === 0 && product.in_stock ? t("sold_out_days") : t("sold_out")}
       </span>
     );
@@ -106,26 +113,37 @@ export default function OrderStepper({ product, qty, onChange, outlined = false 
   // a vague pop-up (Sapir 21/12; Shopify greys + at the max and names it).
   const atCap = qty >= MAX_QTY_PER_ITEM;
   const low = left !== null && (left <= LOW_STOCK_AT || qty >= left) ? (
-    <span className="text-xs text-fg-muted" data-testid="order-left">
+    <span className={`text-xs text-fg-muted ${words}`} data-testid="order-left">
       {left === 0 ? t("sold_out_days") : t("left", { count: left })}
     </span>
   ) : atCap ? (
-    <span className="text-xs text-fg-muted" data-testid="order-max-each">
+    <span className={`text-xs text-fg-muted ${words}`} data-testid="order-max-each">
       {t("max_each", { count: MAX_QTY_PER_ITEM })}
     </span>
   ) : null;
   if (qty === 0) {
     return (
       <span ref={root} className={low ? "flex flex-col items-center gap-0.5" : "contents"}>
-        <Button
-          variant="outlined"
-          size="sm"
-          data-testid="order-add"
-          onClick={() => set(1)}
-        >
-          {t("add")}
-          <span className="sr-only"> {product.name}</span>
-        </Button>
+        {onPhoto ? (
+          <IconButton
+            className={PHOTO_ADD}
+            label={`${t("add")} ${product.name}`}
+            data-testid="order-add"
+            onClick={() => set(1)}
+          >
+            <Plus size={20} weight="bold" aria-hidden="true" />
+          </IconButton>
+        ) : (
+          <Button
+            variant="outlined"
+            size="sm"
+            data-testid="order-add"
+            onClick={() => set(1)}
+          >
+            {t("add")}
+            <span className="sr-only"> {product.name}</span>
+          </Button>
+        )}
         {low}
       </span>
     );
@@ -144,7 +162,7 @@ export default function OrderStepper({ product, qty, onChange, outlined = false 
           removing the last one is a choice, not a slip (the pattern of large
           grocery apps; Sapir 21/12 industry check). */}
         <IconButton
-          className={ROUND}
+          className={onPhoto ? ROUND_ON_PHOTO : ROUND}
           label={qty === 1 ? t("remove_last", { name: product.name }) : t("remove_one", { name: product.name })}
           onClick={() => set(qty - 1)}
           data-testid="order-minus"
@@ -156,14 +174,14 @@ export default function OrderStepper({ product, qty, onChange, outlined = false 
           )}
         </IconButton>
         <span
-          className="min-w-[1.5rem] text-center font-medium"
+          className={`${onPhoto ? "min-w-[24px]" : "min-w-[1.5rem]"} text-center font-medium`}
           aria-live="polite"
           data-testid="order-qty"
         >
           {qty}
         </span>
         <IconButton
-          className={ROUND}
+          className={onPhoto ? ROUND_ON_PHOTO : ROUND}
           label={t("add_one", { name: product.name })}
           onClick={() => set(qty + 1)}
           disabled={plusOff(qty)}
