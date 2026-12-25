@@ -18,9 +18,9 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import SignupCountField from "@/components/dashboard/SignupCountField";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
-import Pressable from "@/components/ui/Pressable";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { groupBuyGoalReached } from "@/lib/group-buy-progress";
@@ -57,19 +57,14 @@ function GoalDialog({ kind, emails, onAnswer }) {
     >
       <p id="group-buy-outside-title" className="font-medium text-base text-text">{t(`outside.${kind}_title`)}</p>
       <p className="text-sm text-fg-muted">{t(`outside.${kind}_body`)}{emails && ` ${t("outside.email_note")}`}</p>
-      <div className="flex gap-3 justify-start pt-1">
+      <ActionRow className="pt-1">
         <Button size="sm" onClick={() => onAnswer(true)} data-testid="group-buy-outside-confirm">
           {t("outside.confirm")}
         </Button>
-        <Pressable
-          type="button"
-          data-autofocus
-          onClick={() => onAnswer(false)}
-          className="px-4 py-2 min-h-touch rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition"
-        >
+        <Button size="sm" variant="outlined" data-autofocus onClick={() => onAnswer(false)}>
           {t("actions.back")}
-        </Pressable>
-      </div>
+        </Button>
+      </ActionRow>
     </Dialog>
   );
 }

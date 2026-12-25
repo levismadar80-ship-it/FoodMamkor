@@ -34,17 +34,15 @@ const ROOT = path.resolve(__dirname, "..");
 const TOOLS = "small tools beside one row of a list";
 const FOOTER = "a sheet's stuck footer: one under the other would cover the form on a phone";
 const MIXED = "a wrapping row that also holds fields or links";
-const STACK = "always one under the other, both full width";
 const STEP = "back and next around a label";
 
 /** file → why its rows are not an ActionRow. `[why, n]` when it has n such rows; one more fails. */
 const OWN_LAYOUT = {
   "app/[locale]/admin/experiences/page.js": TOOLS,
-  "app/[locale]/admin/kashrut/page.js": TOOLS,
   "app/[locale]/admin/outreach/page.jsx": TOOLS,
   "app/[locale]/admin/recipes/page.js": TOOLS,
   "app/[locale]/dev/components/page.jsx": ["the component gallery", 2],
-  "app/[locale]/register/producer/steps/ConfirmUpgradedStep.jsx": STACK,
+  "app/[locale]/admin/settings/PasskeySettings.jsx": "a form's one button; the way back shows under a message, after the key was added",
   "components/admin/AdminBusinessEventsPanel.jsx": TOOLS,
   "components/admin/AdminBusinessExperiencesPanel.jsx": TOOLS,
   "components/admin/AdminVerifiedPanel.jsx": MIXED,
@@ -52,6 +50,7 @@ const OWN_LAYOUT = {
   "components/CookieBanner.jsx": "kept as low as it can be on a phone (Sapir 24/12)",
   "components/dashboard/AvailabilityStatusCard.jsx": MIXED,
   "components/dashboard/orders/OrderMonthCard.jsx": STEP,
+  "components/dashboard/PhotoCoachDialog.jsx": FOOTER,
   "components/dashboard/RescuePublishForm.jsx": "both take the form's full width",
   "components/dashboard/staff/StaffCard.jsx": TOOLS,
   "components/group-buy/GroupBuyPickupList.jsx": TOOLS,

@@ -34,6 +34,7 @@ import { formatAgorot } from "@/lib/money";
 import SHARED from "@/lib/server-constants.json";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -131,10 +132,10 @@ function ReportDialog({ row, summaryId, onClose, onSent, fallbackFocus }) {
           }}
         />
         {error && <InlineMessage className="mt-3">{error}</InlineMessage>}
-        <div className="mt-5 flex flex-wrap gap-3">
+        <ActionRow className="mt-5">
           <Button type="submit" loading={sending}>{t("report_send")}</Button>
-          <Button variant="ghost" onClick={() => { forgetReason(); close(); }} disabled={sending}>{tReport("cancel")}</Button>
-        </div>
+          <Button variant="outlined" onClick={() => { forgetReason(); close(); }} disabled={sending}>{tReport("cancel")}</Button>
+        </ActionRow>
       </form>
     </Dialog>
   );

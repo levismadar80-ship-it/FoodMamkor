@@ -22,6 +22,7 @@ import { useTranslations } from "next-intl";
 import { rankGallery } from "@/lib/photo-rank-browser";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { useStoredValue, notifyClientStore } from "@/lib/use-client-store";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 
@@ -118,14 +119,14 @@ export default function CoverSuggestion({ images, onMove, paused = false, rank =
         <p className="mt-1 text-sm text-fg-muted">
           {t(`reason.${result.flaw}`)} {t("ending")}
         </p>
-        <div className="mt-2 flex flex-wrap gap-2">
+        <ActionRow className="mt-2">
           <Button size="sm" onClick={() => onMove(result.suggest)}>
             {t("accept")}
           </Button>
-          <Button size="sm" variant="ghost" onClick={dismiss}>
+          <Button size="sm" variant="outlined" onClick={dismiss}>
             {t("keep")}
           </Button>
-        </div>
+        </ActionRow>
       </div>
     </section>
   );

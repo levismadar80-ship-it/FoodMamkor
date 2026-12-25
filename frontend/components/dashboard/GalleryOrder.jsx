@@ -18,6 +18,7 @@ import { useTranslations } from "next-intl";
 import { Reorder, useDragControls } from "framer-motion";
 import { ArrowDown, ArrowUp, DotsSixVertical } from "@phosphor-icons/react";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 
@@ -98,14 +99,14 @@ export default function GalleryOrder({ images, onChange, onDone, onCancel, busy 
       <p role="status" className="sr-only">
         {announced}
       </p>
-      <div className="mt-4 flex flex-wrap gap-2">
+      <ActionRow className="mt-4">
         <Button size="sm" disabled={busy} onClick={onDone}>
           {busy ? t("saving") : t("reorder.done_cta")}
         </Button>
-        <Button size="sm" variant="ghost" disabled={busy} onClick={onCancel}>
+        <Button size="sm" variant="outlined" busy={busy} onClick={onCancel}>
           {t("cover.undo")}
         </Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }
@@ -125,7 +126,7 @@ function GalleryOrderRow({ id, index, last, onMove, busy }) {
     >
       <IconButton
         label={t("reorder.drag_aria", { number })}
-        disabled={busy}
+        busy={busy}
         tabIndex={-1} // a pointer's handle; keys use the arrows
         onPointerDown={(e) => controls.start(e)}
         className={`${ICON_BTN} shrink-0 cursor-grab touch-none`}
@@ -146,7 +147,8 @@ function GalleryOrderRow({ id, index, last, onMove, busy }) {
         <IconButton
           data-arrow=""
           label={t("reorder.move_up_aria", { number })}
-          disabled={busy || index === 0}
+          busy={busy}
+          disabled={index === 0}
           onClick={() => onMove(index, -1)}
           className={ICON_BTN}
         >
@@ -155,7 +157,8 @@ function GalleryOrderRow({ id, index, last, onMove, busy }) {
         <IconButton
           data-arrow=""
           label={t("reorder.move_down_aria", { number })}
-          disabled={busy || index === last}
+          busy={busy}
+          disabled={index === last}
           onClick={() => onMove(index, 1)}
           className={ICON_BTN}
         >

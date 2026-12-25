@@ -28,7 +28,7 @@ const LEGAL_TEXT = new Set([
 
 // Real baskets, a study's basket of vegetables, and surprise bags in the
 // privacy policy: not the site's cart.
-const REAL_BASKET = new Set(["privacy.sections.retention.body", "about.img.story_alt", "about_why_local.money_body"]);
+const REAL_BASKET = new Set(["privacy.sections.retention.body", "about.img.story_alt", "about_why_local.money_body", "dashboard.producer.images.ideas.fresh.second"]);
 
 /** @returns {string[]} */
 function cartSaidAsBag(/** @type {any} */ messages) {

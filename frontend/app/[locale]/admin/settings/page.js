@@ -376,7 +376,7 @@ export default function AdminSettingsPage() {
                 <Button variant="primary" size="sm"
                   aria-label={`${t("settings.tests.test_btn")} ${label}`}
                   onClick={() => testService(key)}
-                  disabled={isBusy(key)}
+                  busy={isBusy(key)}
                 >
                   {t("settings.tests.test_btn")}
                 </Button>

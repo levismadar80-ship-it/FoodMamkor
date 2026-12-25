@@ -200,7 +200,7 @@ def send_business_refund_email(
     )
 
 
-def queue_business_refund_email(
+def queue_business_refund_email(  # noqa: PLR0913 — one mail, its parts
     background_tasks: BackgroundTasks,
     db: Session,
     offer: RescueOffer,

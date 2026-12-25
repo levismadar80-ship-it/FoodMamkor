@@ -32,6 +32,7 @@ import { useKeyedRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { BookingName } from "@/components/producer/BillingStatements";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -94,10 +95,10 @@ function WriteDialog({ title, body, textLabel, confirm, testId, maxLength, field
           onChange={(/** @type {import("react").ChangeEvent<HTMLTextAreaElement>} */ e) => setText(e.target.value)}
         />
         {error && <InlineMessage className="mt-3">{error}</InlineMessage>}
-        <div className="mt-5 flex flex-wrap gap-3">
+        <ActionRow className="mt-5">
           <Button type="submit" loading={sending}>{confirm}</Button>
-          <Button variant="ghost" onClick={onClose} disabled={sending}>{tCommon("cancel")}</Button>
-        </div>
+          <Button variant="outlined" onClick={onClose} disabled={sending}>{tCommon("cancel")}</Button>
+        </ActionRow>
       </form>
     </Dialog>
   );
@@ -123,10 +124,10 @@ function ReportCard({ report, onDone }) {
         })}
       </p>
       <p className="mt-2 break-words text-sm text-text">{t("report_reason", { reason: report.reason })}</p>
-      <div className="mt-3 flex flex-wrap gap-3">
+      <ActionRow className="mt-3">
         <Button variant="outlined" size="sm" onClick={() => setAccept(true)}>{t("accept.button")}</Button>
         <Button variant="outlined" size="sm" onClick={() => setAccept(false)}>{t("reject.button")}</Button>
-      </div>
+      </ActionRow>
       {accept !== null && (
         <WriteDialog
           title={t(`${key}.title`)}
