@@ -101,7 +101,7 @@ export default function StatusPage({
           // OAuth consent page it covered «לא לאשר» (staging run 13/12).
           // ActionRow: two buttons side by side are one width (button-row rule).
           <ActionRow
-            className={`mt-8 gap-3 ${
+            className={`mt-8 gap-3 sm:mx-auto ${
               stickyActions
                 ? "max-sm:sticky max-sm:bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+var(--cookie-banner-h,0px))] max-sm:bg-background max-sm:py-3"
                 : ""
