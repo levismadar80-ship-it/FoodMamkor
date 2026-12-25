@@ -566,7 +566,7 @@ export default function FavoritesClient() {
             chips={shownFilters.map((key) => ({
               key,
               label: (
-                <>
+                <span className="inline-flex items-baseline gap-1.5">
                   {t(`filter_${key}`)}
                   {/* A count the saved half could not load would read as a false
                       «0» — hide it until a retry succeeds. */}
@@ -575,7 +575,7 @@ export default function FavoritesClient() {
                       {counts[key]}
                     </span>
                   )}
-                </>
+                </span>
               ),
             }))}
             activeKey={filter}
