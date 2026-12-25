@@ -26,8 +26,9 @@
  *           says that the order was already sent.
  * Blind spot: the same order sent from two tabs at the same moment gets one key
  *           through Web Locks (Safari 15.4, Chrome 69, Firefox 96 and later);
- *           an older browser can still make two there. Details typed differently after a reload (another spelling of
- *           the name) are another order here.
+ *           an older browser can still make two there. Details typed
+ *           differently after a reload (another spelling of the name) are
+ *           another order here.
  * Related:  components/public/OrderSheet.jsx, components/public/CustomRequestSheet.jsx
  * History:  MEH-4467 (creation, 24/12/2026)
  */
