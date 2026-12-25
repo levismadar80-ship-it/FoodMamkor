@@ -1192,6 +1192,7 @@ export const SITE_CLAIMS = {
   "join.features.media_alt.found": { sha: "f4fa0a7a3261", noClaim: "names what a picture shows" },
   "about_business.showcase.shop_alt": { sha: "058e4e4c0f78", noClaim: "names what a picture shows" },
   "about_business.showcase.products_alt": { sha: "5a5d71fc42b5", noClaim: "names what a picture shows" },
+  "about_business.showcase.example_name": { sha: "3e0bf2d597d8", noClaim: "the example page's name" },
   "group_buys_guide.hero_alt": { sha: "83fa626d7b39", noClaim: "names what a picture shows" },
   "group_buys_guide.customer_1_alt": { sha: "effbc24e18c4", noClaim: "names what a picture shows" },
   "group_buys_guide.customer_2_alt": { sha: "7c17454d99ef", noClaim: "names what a picture shows" },
