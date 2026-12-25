@@ -301,6 +301,7 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
   );
 }
 
+/** @param {{ group: string, features: any[], t: any, tw: any, headingAs?: import("react").ElementType }} props */
 function Panel({ group, features, t, tw, headingAs: Tag = "h3" }) {
   const tg = useTranslations("join");
   const tiles = features.filter((f) => f.tile);

@@ -1246,7 +1246,7 @@ export default function ProducersClient({
         data-testid="producers-filter-bar"
       >
       <div
-        className="-mx-4 -mt-1 flex items-center gap-2 min-w-0 overflow-x-auto overscroll-x-none px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:-mx-1 lg:px-1 lg:overflow-visible lg:flex-wrap"
+        className="relative -mx-4 -mt-1 flex items-center gap-2 min-w-0 overflow-x-auto overscroll-x-none px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:-mx-1 lg:px-1 lg:overflow-visible lg:flex-wrap"
         data-testid="producers-filter-row"
         // MEH-3080: read as a discovery bar by e2e spec 76 (same slots as
         // components/DiscoveryBar.jsx), so its city and «סינון» are held to

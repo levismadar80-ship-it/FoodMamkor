@@ -129,6 +129,7 @@ function GuideTerm({ term, newWindow, whatsThis, alone = false }) {
   );
 }
 
+/** @param {any} block @param {number | string} i @param {import("react").ElementType} [PartHeading] */
 function renderBlock(block, i, PartHeading = "h3") {
   const key = `b-${i}`;
   switch (block.type) {
