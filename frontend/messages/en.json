@@ -1648,6 +1648,7 @@
         "payment_line": "You pay the business directly ({methods}), not on the site.",
         "cancel_line": "You can cancel or change until {cutoff}.",
         "menu_failed": "We couldn't load ordering.",
+        "cancel_passed_line": "Once the order is confirmed it can't be cancelled or changed on the site, only with the business.",
         "refund_line": "Once you have your order, fresh food can't be returned. If something arrives damaged or not as ordered, contact the business.",
         "seller_not_a_party": "Mehamakor is not the seller and not a party to the sale.",
         "seller_details_link": "Seller details",
@@ -1917,7 +1918,6 @@
       "meta_title_template": "{recipeTitle} | {producerName}"
     },
     "form": {
-      "heading_edit": "Edit recipe",
       "heading_create": "Publish new recipe",
       "title_label": "Recipe name",
       "description_label": "Short description",
@@ -2759,7 +2759,9 @@
           "tag_on_owner": "A draft is ready",
           "tag_on_draft": "The business signed up",
           "merge": "Move the draft to the owner",
-          "confirm": "Move the draft “{draft}” to the account of “{own}”? Their name, contact details, photos, products and pickup points replace the draft's, and their duplicate page is deleted. This can't be undone.",
+          "question": "Move the draft to the account of “{own}”?",
+          "question_named": "Move the draft “{draft}” to the account of “{own}”?",
+          "confirm": "The name, contact details, photos, products and pickup points from the page the business opened replace the draft's. The page the business opened is then deleted, and it can't be restored.",
           "confirm_yes": "Move",
           "done": "The draft was moved to the owner",
           "error": "The move failed",
@@ -5724,6 +5726,7 @@
       "submit_aria": "Search",
       "loading": "Loading results…",
       "no_results_for": "No results for",
+      "search_failed": "Search didn't work just now",
       "no_results_hint": "Try different words, or browse all businesses and filter there.",
       "no_results_cta": "Browse all businesses →",
       "no_results_businesses": "Businesses on Mehamakor",
@@ -6484,9 +6487,9 @@
         "intro": "We use external service providers to operate the platform. Each is subject to its own privacy policy:",
         "items": {
           "cloudinary": "<b>Cloudinary</b>: an image storage service. We use it to store and process images uploaded to the site.",
-          "cloudflare": "<b>Cloudflare</b>: an internet infrastructure company. It stores copies of images uploaded to the site and serves them on the site. When you do something like sending a form, uploading a photo, asking in the chat or typing a phone number in the business sign-up, it also checks that you are not a robot, and for that it receives technical details from your browser, such as its IP address and type.",
+          "cloudflare": "<b>Cloudflare</b>: an internet infrastructure company. It stores copies of images uploaded to the site and the background images of our maps, and serves them on the site. When a map loads, your browser contacts Cloudflare's servers and they see which area is shown. When you do something like sending a form, uploading a photo, asking in the chat or typing a phone number in the business sign-up, it also checks that you are not a robot, and for that it receives technical details from your browser, such as its IP address and type.",
           "google": "<b>Google</b>: Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its city and its contact details (phone, email, website and social accounts), the status of its page on the site and what it is still missing. When someone recommends a business on the site, what she wrote in the recommendation goes into the sheet too, but not the name and email she entered in the form. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
-          "osm": "<b>OpenStreetMap</b>: the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
+          "osm": "<b>OpenStreetMap</b>: address search when no other provider is available, and the site's maps when our own background does not load. In that case your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
           "anthropic": "<b>Anthropic</b>: artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat, to provide a response. When the answer isn't on a business's page, we count the topic of the question and show the business how many times it was asked, without the question itself or any details about who asked; (2) content you submit for publication (product, recipe, and experience listings, and reviews and the photos attached to them), for automated content moderation before publication; (3) business-registration details, for automated risk screening and to generate a business description (if you requested it); (4) a menu a business uploads during signup: to read its products and prices. The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
           "ai_visibility": "<b>Gemini (by Google) and Claude (by Anthropic)</b>: to learn whether they name a business when customers ask about it, we send them questions built only from details already shown on its public page: the business name, city, type of business and product names. No customer or user detail is sent, and the result is shown only to the business owners.",
           "meta": "<b>Meta (WhatsApp Cloud API)</b>: the company that runs WhatsApp. Operational WhatsApp messages go through it (signup confirmations, status updates, notifications, order messages).",
@@ -7487,7 +7490,7 @@
             "i1": "Paste text and get a draft of a recipe, an event or your order settings. Every field has a «?» with a short explanation.",
             "i2": "Surprise bags can now be listed for tomorrow too, and customers get a reminder on the morning of pickup day.",
             "i3": "When you set a vacation or a closed day that has orders you already accepted, a message shows them.",
-            "i4": "The card for asking customers for a review now also appears at the top of the «Reviews» page.",
+            "i4": "The card for asking customers for a review now also appears on the «Reviews» page.",
             "i5": "The link to your shop and your QR code are now in one place, «Share», in the «Tools» tab.",
             "i6": "New category: «Cooked to order», for platters, salads and Shabbat meals.",
             "i7": "A fixed schedule for surprise bags: choose the days and times once, and the bag goes up on the site by itself. On a day with no food left over, skip it with one tap."
@@ -9017,7 +9020,7 @@
           "propose_total": "New amount for the products in shekels, without delivery (optional)",
           "propose_note": "What changed, in your words",
           "propose_needs_change": "Choose another slot or a new amount",
-          "pickup_code": "The customer's pickup code (optional)",
+          "pickup_code": "The code on the customer's order page (optional)",
           "cancel_title": "Cancel an order you already confirmed?",
           "cancel_lead": "The customer will get a message about it.",
           "cancel_note": "Note to the customer (optional)",
@@ -10647,6 +10650,7 @@
       "approve": "To make it live, reply to the message you received and tell us you approve.",
       "claim_text": "Want to edit the shop yourself? You can connect it to your account.",
       "claim_cta": "Connect the shop to my account",
+      "more": "More details",
       "who": "Who we are"
     },
     "invalid": {
@@ -11890,7 +11894,8 @@
       "sign_out": "Not the right account? Sign out"
     },
     "invalid": {
-      "body": "This link is no longer valid. Write to us and we will send a new one.",
+      "title": "This invitation is no longer active",
+      "body": "Write to us and we will send a new one.",
       "contact": "Contact us"
     }
   },
@@ -12282,6 +12287,10 @@
     "ready": "Your order is ready for pickup",
     "code": "Tell the business this code at pickup",
     "code_delivery": "Tell this code to whoever brings the order",
+    "products_sum": "Products: ₪{total}",
+    "products_sum_estimate": "Products: up to ₪{total}",
+    "delivery_sum": "Delivery: ₪{total}",
+    "delivery_sum_city": "Delivery to {city}: ₪{total}",
     "to_pay": "To pay the business: ₪{total}",
     "to_pay_estimate": "To pay the business: up to ₪{total}. The final price is set when the business confirms.",
     "declined": "The business can't fill this order.",
