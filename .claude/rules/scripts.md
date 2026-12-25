@@ -29,6 +29,7 @@ work in one call and prints only what matters (a failure, a count, a link). See 
 | Move a mocked spec from the fake token to a real demo session | `node scripts/codemods/real-session.mjs [--dry] <spec>…` | changed / skipped per token line, role read from the spec's auth/me stub (MEH-4707) |
 | Draw the map background again (new look, or old roads and names) | `scripts/map-tiles/` (`render.mjs`, `seams.mjs`, `pack.mjs`; steps in its README) | progress per worker, pixels that differ where two drawings meet, the packs to upload and their size (MEH-953) |
 | See how much explaining text each screen shows before a tap | `node scripts/qa/text-sweep.mjs --role owner [--base URL]` | screens ranked by visible words of explanation, and the lines shown on many screens (COPY_STYLE.md §9) |
+| Check a business's photos before they go on a page (bars of a screen capture, small, blurry, dark, logo, repeats, a better first photo) | `python3 scripts/photos/check_photos.py <file or link>… --out DIR` or `--list photos.tsv` (`--fix` writes cut, lightened copies; uploads nothing) | per business: each photo's size and problems, and one sheet to look at (MEH-4816) |
 | Check a page sweep covered every route | `node scripts/qa/sweep-coverage.mjs <list>` | routes with no URL and no skip reason |
 | See which skills merged PRs ran, and which repo skills none named | `python scripts/skills/usage_report.py [--days N]` | each skill named on `Skills:` lines with its count, then the repo skills no PR named (MEH-4731) |
 
