@@ -21,7 +21,6 @@ const ABOUT_BAGS = /rescue|bag/i;
 // The text of a consent people already gave, and the privacy policy: both are
 // legal wording with a recorded version, so they change only with the owner.
 const LEGAL_TEXT = new Set([
-  "producer.detail.order_sheet.cart_reminder_hint",
   "settings.profile.cart_reminder.body",
   "privacy.sections.cookies.storage_outro",
 ]);
