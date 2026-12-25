@@ -101,6 +101,15 @@ function SectionFetchError({ message, retryLabel, onRetry, testid }) {
   );
 }
 
+/**
+ * A stopped page with nothing of its own left to add. The email has its own bar.
+ * @param {boolean} stopped @param {boolean} isComplete @param {any} profile
+ */
+function nothingLeftToFix(stopped, isComplete, profile) {
+  return stopped && isComplete
+    && submissionMissingItems(profile).every((item) => item === MISSING_EMAIL_VERIFIED);
+}
+
 // MEH-2759 (MEH-2757 chunk 2): the four availability radios (and their
 // MEH-2199 arrow-key layer) became ONE «בהפסקה» switch. Owners set hours plus a
 // pause, like Google / Etsy / Wolt / Uber Eats; «פתוח להזמנות» as a status
@@ -504,8 +513,7 @@ export default function ProducerDashboardPage() {
   const welcomeStage = { draft: "draft", pending: "pending", approved: "live" }[producer.status] ?? null;
   // A stopped page keeps its checklist while a detail or a submit-gate item (a
   // product, the WhatsApp code) is missing. The email has its own bar.
-  const nothingToFix = stopped && isComplete
-    && submissionMissingItems(profile).every((item) => item === MISSING_EMAIL_VERIFIED);
+  const nothingToFix = nothingLeftToFix(stopped, isComplete, profile);
   const slotMoment = (slotOpenedWithAnalytics ?? (slotOpen && Boolean(analytics))) ? firstMoment.moment : null;
 
   /** The setup checklist; `embedded` inside the welcome card (MEH-4467). */

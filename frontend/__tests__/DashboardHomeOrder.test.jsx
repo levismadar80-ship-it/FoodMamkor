@@ -13,7 +13,7 @@
  * tasks, open cards) every order case and every «closed» case is red.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -244,12 +244,14 @@ describe("a page that stopped: one card says what to do (MEH-4467)", () => {
     expect(order("availability-card", "owner-attention")).toEqual(["availability-card", "owner-attention"]);
   });
 
-  it("not live yet: the customer questions are one closed row; a draft has none", async () => {
+  it("not live yet: the customer questions are one closed row", async () => {
     Object.assign(st, { status: "pending", profile: NEW });
     await show();
     expect(screen.getByTestId("customer-questions-card").open).toBe(false);
-    cleanup();
-    st.status = "draft";
+  });
+
+  it("a draft has no customer questions yet", async () => {
+    Object.assign(st, { status: "draft", profile: NEW });
     await show();
     expect(screen.queryByTestId("customer-questions-card")).toBeNull();
   });
