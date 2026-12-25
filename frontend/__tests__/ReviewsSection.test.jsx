@@ -1346,6 +1346,14 @@ describe("ReviewsSection — the server says she may write (MEH-4242)", () => {
     expect(screen.queryByTestId("reviews-write-row")).toBeNull();
   });
 
+  it("the form says that a review and its photos are checked by an AI, above the photo button", async () => {
+    answer([], { can_write_first: true });
+    render(<ReviewsSection producerId="p-1" reviewCount={0} />);
+    fireEvent.click(await screen.findByTestId("reviews-star-4"));
+    const add = await screen.findByTestId("review-photo-add");
+    expect(screen.getByTestId("reviews-form-notice").compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("a star tapped before the answer arrives is kept: the form opens with it", async () => {
     let resolve;
     apiMock.get.mockReturnValue(new Promise((r) => { resolve = r; }));

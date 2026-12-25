@@ -186,6 +186,8 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
           disabled={photoReading}
           data-testid={`form-fill-${form}-text`}
         />
+        {/* Above the photo button: a picked photo is sent at once. */}
+        <AiNotice kind={photo ? "ai_fill_both" : "ai_fill_text"} testId={`form-fill-${form}-notice`} />
         {photo && (
           <div>
             <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="sr-only" tabIndex={-1}
@@ -198,7 +200,6 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
             </Button>
           </div>
         )}
-        <AiNotice kind={photo ? "ai_fill_both" : "ai_fill_text"} testId={`form-fill-${form}-notice`} />
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => read()} loading={reading} loadingText={t("reading")} disabled={photoReading} data-testid={`form-fill-${form}-read`}>

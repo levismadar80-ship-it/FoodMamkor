@@ -260,6 +260,8 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
   const strip = productCount <= STRIP_UNTIL;
   const entry = (
     <>
+      {/* Above the buttons: a picked file is sent at once. */}
+      <AiNotice kind="ai_fill_file" testId="menu-import-notice" className="basis-full" />
       <Button type="button" variant="outlined" size="sm" loading={phase === "reading"} loadingText={t("reading")}
         leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
         onClick={() => inputRef.current?.click()} disabled={phase === "reading"}>
@@ -268,7 +270,6 @@ export default function MenuImport({ productCount, onPublished, hidden = false, 
       <ScreenshotEntries busy={phase === "reading"} onFiles={onFiles} />
       <input ref={inputRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
         aria-hidden="true" data-testid="menu-file-input" onChange={(e) => onFiles(e.target.files)} />
-      <AiNotice kind="ai_fill_file" testId="menu-import-notice" className="basis-full" />
       {error && <InlineMessage size="sm" className="basis-full">{error}</InlineMessage>}
     </>
   );

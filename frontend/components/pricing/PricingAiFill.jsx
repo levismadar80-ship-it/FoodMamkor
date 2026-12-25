@@ -191,13 +191,14 @@ export default function PricingAiFill({ t, onDraft, now, packed = false, byWeigh
           disabled={photoReading}
           data-testid="pricing-ai-text"
         />
+        {/* Above the photo button: a picked photo is sent at once. */}
+        <AiNotice kind="pricing_fill" testId="pricing-ai-notice" />
         <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true"
           data-testid="pricing-ai-photo-input" onChange={(e) => onPhoto(e.target.files?.[0])} />
         <Button type="button" variant="secondary" size="sm" loading={photoReading} loadingText={t("ai_fill.photo_reading")} disabled={photoReading || reading}
           leadingIcon={<Camera size={16} aria-hidden="true" />} onClick={() => fileRef.current?.click()} data-testid="pricing-ai-photo">
           {t("ai_fill.photo")}
         </Button>
-        <AiNotice kind="pricing_fill" testId="pricing-ai-notice" />
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
         <Button onClick={() => read()} loading={reading} loadingText={t("ai_fill.reading")} disabled={photoReading} data-testid="pricing-ai-read">
           {t(`ai_fill.${mode}_send`)}

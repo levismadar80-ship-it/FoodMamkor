@@ -6385,7 +6385,7 @@
       "ai_fill_file": "What you attach here is sent to Anthropic's AI to fill in the details.",
       "ai_suggest": "What you write here is sent to Anthropic's AI to suggest wording.",
       "pricing_fill": "What you write or attach here is sent to Anthropic's AI to fill in the calculator. If you attach a customer's message, remove their name, phone and address first.",
-      "review": "Your review is published on the site after an automated check by AI (Anthropic).",
+      "review": "Your review and any photos you attach are published on the site after an automated check by AI (Anthropic).",
       "reply": "Your reply is published on the site after an automated check by AI (Anthropic).",
       "certificate": "The certificate photo is also read by Anthropic's AI, and a person on our team checks it.",
       "stamp": "The photo of the stamp is sent to Anthropic's AI to read it."

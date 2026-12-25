@@ -960,8 +960,9 @@ export default function ReviewsSection({
               />
               <p className="text-xs text-fg-muted mt-1">{body.length}/500</p>
             </div>
-            {ownReviewKnown && <ReviewPhotoPicker value={photos} onChange={setPhotos} onBusy={setPhotoBusy} />}
+            {/* Above the photos: a picked photo is checked at once. */}
             <AiNotice kind="review" testId="reviews-form-notice" />
+            {ownReviewKnown && <ReviewPhotoPicker value={photos} onChange={setPhotos} onBusy={setPhotoBusy} />}
             {error && (
               <InlineMessage>
                 {error}

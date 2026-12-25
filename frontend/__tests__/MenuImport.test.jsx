@@ -56,6 +56,12 @@ describe("MenuImport — where it shows (MEH-3430)", () => {
     expect(within(strip).getByRole("button", { name: M.button })).toBeInTheDocument();
   });
 
+  it("says where a file is sent above the buttons, since a picked file is sent at once", () => {
+    mount(0);
+    const notice = screen.getByTestId("menu-import-notice");
+    expect(notice.compareDocumentPosition(screen.getAllByRole("button")[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("2 products: still the strip", () => {
     mount(2);
     expect(screen.getByTestId("menu-strip")).toBeInTheDocument();
