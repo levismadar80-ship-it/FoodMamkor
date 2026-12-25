@@ -1663,7 +1663,7 @@ body:has([aria-modal="true"]:not(
    only, so it needs no RTL mirror. Hit areas of neighbours may overlap; the later one
    in the DOM wins, the same trade the house `before:-inset-[6px]` heart makes.
    Does not work inside an `overflow` scroller that would clip the pseudo
-   (the admin phone strip uses `min-h-touch` for that reason). */
+   (use `min-h-touch` there instead). */
 @layer utilities {
   /* MEH-3832: :where() keeps this at zero specificity, so a caller's own
      `absolute` / `fixed` / `sticky` always wins over it, whatever the order of
