@@ -12843,6 +12843,7 @@
     "switch_account": "Sign in with another account",
     "error_generic": "We couldn't approve the connection. Try again.",
     "passkey_elsewhere": "We could not verify with a passkey on this device. You can add one with a recovery code, then come back and approve.",
+    "passkey_unsupported": "This browser does not support passkeys. You can approve the connection from another device or browser.",
     "passkey_add_link": "Add a passkey on this device",
     "customer_title": "{app} wants to connect to your Mehamakor account",
     "customer_login_body": "To approve, sign in to your Mehamakor account.",

@@ -245,7 +245,7 @@ describe("OAuth consent page", () => {
     render(<OAuthAuthorizeClient />);
     await screen.findByTestId("oauth-consent");
     fireEvent.click(screen.getByTestId("oauth-approve"));
-    expect(await screen.findByText("unsupported")).toBeTruthy();
+    expect(await screen.findByText("passkey_unsupported")).toBeTruthy();
     expect(apiPost.mock.calls.every(([path]) => path === "/oauth/authorize/check")).toBe(true);
   });
 

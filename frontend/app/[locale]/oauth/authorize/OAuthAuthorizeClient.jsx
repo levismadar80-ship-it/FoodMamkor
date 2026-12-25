@@ -136,7 +136,6 @@ function passkeySettingsHref() {
 function useDecision(params, admin) {
   const t = useTranslations("oauth_authorize");
   const tErr = useTranslations("error");
-  const tPasskeys = useTranslations("admin.passkeys");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // MEH-4804: the way on when this device has no passkey of the account.
@@ -147,7 +146,7 @@ function useDecision(params, admin) {
     setNeedsPasskey(false);
     const approving = path === "/oauth/authorize/approve";
     if (admin && approving && !passkeysSupported()) {
-      setError(tPasskeys("unsupported"));
+      setError(t("passkey_unsupported"));
       setBusy(false);
       return;
     }
