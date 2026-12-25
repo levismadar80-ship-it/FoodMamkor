@@ -1,8 +1,8 @@
-"""MEH-1051 — producer_changes_requested_v1 WhatsApp hook on request-changes.
+"""MEH-1051 — producer_changes_requested_v2 WhatsApp hook on request-changes.
 
 The MEH-1011 admin request-changes endpoint notified the producer by
 email only; MEH-1051 mirrors notify_producer_approved with the
-Meta-approved ``producer_changes_requested_v1`` template (UTILITY, he,
+Meta-approved ``producer_changes_requested_v2`` template (UTILITY, he,
 2 body params: business name + what's missing, NO buttons).
 
 Fail-open contract: WhatsApp failure (missing phone, HTTP raise) must
@@ -75,7 +75,7 @@ def test_sends_exactly_two_body_params_in_order(client, db, monkeypatch):
     assert len(captured) == 1
     payload = captured[0]["json"]
     assert payload["type"] == "template"
-    assert payload["template"]["name"] == "producer_changes_requested_v1"
+    assert payload["template"]["name"] == "producer_changes_requested_v2"
     assert payload["template"]["language"]["code"] == "he"
     components = payload["template"]["components"]
     # Exactly one body block, no button component (un-approved button → Meta 400).
