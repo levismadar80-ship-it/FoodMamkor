@@ -75,6 +75,7 @@ import ShowMore from "@/components/ui/ShowMore";
 import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 import Pressable from "@/components/ui/Pressable";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
 
 // MEH-1901: the signature card's outer element. A <button> when the free-text
@@ -489,7 +490,7 @@ export default function ProducerSections({
                 <ProductWeekdaysLine product={signatureProduct} />{/* MEH-3618 */}
                 {/* MEH-1463: description fallback from the deduped grid product. */}
                 {signatureProduct?.description && (
-                  <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(signatureProduct.description)}><bdi>{signatureProduct.description}</bdi></p>
+                  <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(signatureProduct.description)}><bdi>{keepNumbersWhole(signatureProduct.description)}</bdi></p>
                 )}
                 {signatureProduct && <ProductStampLine product={signatureProduct} variant="row" />}{/* MEH-4254 */}
                 {signatureNumericPrice ? (
@@ -616,7 +617,7 @@ export default function ProducerSections({
                           way. (Worded without the old class name on purpose —
                           the ticket's verification greps the repo for it.) */}
                       {product.description && (
-                        <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(product.description)}><bdi>{product.description}</bdi></p>
+                        <p className="text-sm text-fg-muted mt-0.5 line-clamp-2" lang={hebrewLang(product.description)}><bdi>{keepNumbersWhole(product.description)}</bdi></p>
                       )}
                       {/* MEH-3617: the sizes or flavours, by name. */}
                       {variantsOf(product).length > 0 && (
