@@ -4707,7 +4707,6 @@
       "rejected_toast": "הבקשה נדחתה",
       "reject_title": "לדחות את השם «{name}»?",
       "reject_body": "השם «{name}» יישאר כמו שהוא. אי אפשר לבטל את הדחייה.",
-      "note_label": "הערה פנימית (לא חובה)",
       "reject_confirm": "לדחות"
     },
     "passkeys": {

@@ -4707,7 +4707,6 @@
       "rejected_toast": "Request rejected",
       "reject_title": "Reject the name “{name}”?",
       "reject_body": "The name stays “{name}”. A rejection can’t be undone.",
-      "note_label": "Internal note (optional)",
       "reject_confirm": "Reject"
     },
     "passkeys": {
