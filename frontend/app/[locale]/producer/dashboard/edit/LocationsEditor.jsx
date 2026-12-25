@@ -75,7 +75,8 @@ import Input from "@/components/ui/Input";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import Select from "@/components/ui/Select";
-import { addressLine, labelNamesCity } from "@/lib/address-line"; // MEH-3959
+import { addressLine } from "@/lib/address-line"; // MEH-3959
+import { labelNamesCity } from "@/lib/label-names-city";
 
 // Leaflet touches `window` at import time, so the confirmation map is loaded
 // client-side only. REUSES: RegisterProducerClient.jsx:24 — same dynamic import

@@ -79,7 +79,7 @@ describe("public price", () => {
 
   it("a range per kg keeps the range and adds «לק״ג»", () => {
     renderPrice({ price_min: 35, price_max: 60, price_unit: "kg" });
-    expect(screen.getByTestId("price").textContent).toContain("35\u00A0₪–60\u00A0₪");
+    expect(screen.getByTestId("price").textContent).toContain("\u206635–60\u2069\u00A0₪");
     expect(screen.getByTestId("product-price-unit").textContent.trim()).toBe(U.kg);
   });
 

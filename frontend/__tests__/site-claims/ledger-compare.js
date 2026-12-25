@@ -258,7 +258,7 @@ export const COMPARE_CLAIMS = {
   "join.compare_page.site.place": { sha: "39ef0f92531e", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.site.external_order": { sha: "c02dba4b043a", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.site.address": { sha: "7c3bc7f877c1", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
-  "join.compare_page.site.cart": { sha: "2ef27c2a2b89", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
+  "join.compare_page.site.cart": { sha: "a0c0c5bd5a39", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.site.checkout": { sha: "18bb99965723", noClaim: "words of the sample scene, marked «עסק לדוגמה»" },
   "join.compare_page.site.table_title": { sha: "fe5085405844", noClaim: "a heading; the text under it carries the claims" },
   "join.compare_page.site.rows.found.topic": { sha: "3188fce9c428", noClaim: "a table heading" },
