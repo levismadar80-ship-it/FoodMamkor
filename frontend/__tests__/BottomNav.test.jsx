@@ -59,7 +59,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Flower: (props) => <span data-testid="icon-flower" {...props} />,
   CalendarBlank: (props) => <span data-testid="icon-calendar" {...props} />,
   UsersThree: (props) => <span data-testid="icon-group-buy" {...props} />,
-  ShoppingBag: (props) => <span data-testid="icon-cart" {...props} />,
+  ShoppingBag: (props) => <span data-testid="icon-cart" {...props} />, ShoppingCartSimple: (props) => <span data-testid="icon-cart" {...props} />,
   ShoppingBagOpen: (props) => <span data-testid="icon-rescue-bag" {...props} />,
   Tag: (props) => <span data-testid="icon-opportunities" {...props} />,
   User: (props) => <span data-testid="icon-user" {...props} />,

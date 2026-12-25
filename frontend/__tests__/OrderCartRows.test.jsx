@@ -26,7 +26,7 @@ vi.mock("@/lib/cloudinary", async (importOriginal) => ({
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Trash: () => null, // MEH-4619: «−» at 1 in OrderStepper
-  Basket: () => null,
+  Basket: () => null, ShoppingBagOpen: () => null,
   CheckCircle: () => null, // kept for any icon a rendered child may import
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon

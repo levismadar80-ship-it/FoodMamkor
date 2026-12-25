@@ -336,18 +336,23 @@ describe("MEH-3080 — a highlighted city name stays one line", () => {
 // 13/12: the md+ hero photo row was taken out again (ADR-046 row 2); the
 // hero renders no business link at any width.
 describe("ADR-046 row 2 — the hero links to no business", () => {
-  it("keeps the flower without the wordmark on the mobile hero", () => {
+  it("keeps the flower in the sticky search row, so it stays when the photo leaves", () => {
     render(<HomeHero {...baseProps} />);
-    // The on-dark set, on its own shade: the light set vanished in the photo (MEH-4821).
-    expect(screen.getByTestId("home-hero-brand-mark").querySelector('[data-seed-mark="dark"]')).toBeInTheDocument();
-    expect(screen.getByTestId("home-hero").innerHTML, "no wordmark (it carries data-logo-locale)").not.toContain("data-logo-locale");
+    const mark = screen.getByTestId("home-hero-brand-mark");
+    expect(mark.closest("[data-home-search-entry]"), "the row that docks at the top").not.toBeNull();
+    expect(mark.querySelectorAll("[data-seed-mark]")).toHaveLength(2); // light and dark theme
+    expect(screen.getByTestId("home-hero").querySelector("[data-seed-mark]"), "none on the photo").toBeNull();
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    fireEvent.click(mark);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+    scrollTo.mockRestore();
   });
 
   it("renders no photo row and no business link", () => {
     render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-photo-row")).toBeNull();
-    // No link at all: the cart is in the phone's bottom bar (MEH-4821).
-    expect(screen.queryAllByRole("link")).toEqual([]);
+    // One link, the logo's: the cart is in the phone's bottom bar (MEH-4821).
+    expect(screen.queryAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/"]);
   });
 });
 

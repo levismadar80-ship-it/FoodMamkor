@@ -23,7 +23,7 @@
  *           to the bottom bar 25/12/2026 (MEH-4821)
  */
 
-import { ShoppingBag } from "@phosphor-icons/react";
+import { ShoppingCartSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
@@ -52,7 +52,7 @@ export default function HeaderCartLink({ className = "" }) {
         does not hold the badge's visible digit; the badge stays aria-hidden. */}
       <span className="sr-only">{t("nav.cart_aria", { count })}</span>
       <span className="relative inline-flex">
-        <ShoppingBag size={24} aria-hidden="true" />
+        <ShoppingCartSimple size={24} aria-hidden="true" />
         {count > 0 && (
           <span
             aria-hidden="true"

@@ -21,7 +21,7 @@
  */
 
 import { useEffect } from "react";
-import { ShoppingBag } from "@phosphor-icons/react";
+import { ShoppingCartSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import { Link } from "@/i18n/navigation";
@@ -60,7 +60,7 @@ export default function BottomNavCart({ current, labelClassName }) {
           current ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""
         }`}
       >
-        <ShoppingBag size={20} aria-hidden="true" />
+        <ShoppingCartSimple size={20} aria-hidden="true" />
         {count > 0 && (
           <span
             aria-hidden="true"

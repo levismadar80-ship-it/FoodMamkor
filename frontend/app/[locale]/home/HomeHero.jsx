@@ -8,6 +8,7 @@ import SeedMark from "@/components/brand/SeedMark";
 import PageTitle from "@/components/ui/PageTitle";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { useCityLabel } from "@/lib/place-names-context";
 import { HERO_IMAGE, HERO_PHONE_IMAGE } from "@/lib/home-hero-image";
 import { HOME_FILTER_ANCHOR_ID } from "@/lib/home-filter-anchor";
@@ -52,10 +53,8 @@ const EASE_QUART = [0.25, 1, 0.5, 1];
 const HEADLINE_SCRIM =
   "linear-gradient(to top, rgb(28 26 23 / 0.40) 0%, rgb(28 26 23 / 0.40) 70%, rgb(28 26 23 / 0) 100%)";
 
-// A soft shade behind the phone's mark only: its petals are the colours of the
-// produce it sits on, and it disappeared there (MEH-4821).
-const MARK_SCRIM =
-  "radial-gradient(closest-side, rgb(28 26 23 / 0.8) 0%, rgb(28 26 23 / 0.62) 45%, rgb(28 26 23 / 0) 100%)";
+// "/" on "/" is a no-op for Link, so the flower scrolls itself (MEH-900).
+const scrollHomeToTop = () => window.scrollTo({ top: 0, behavior: "auto" });
 
 /**
  * Render-blocking marker for the hero (flaky spec 64, 10/12/2026).
@@ -292,15 +291,8 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           ~20svh with pt-5, so the businesses list starts on the first screen
           of a 390×844 phone (e2e/flows/01-home-load.spec.ts measures it). */}
       <div className="relative flex flex-col min-h-[148px] md:min-h-[210px] justify-center pt-3 pb-9 md:py-8">
-        <div className="relative mb-1 flex justify-start px-4 md:hidden" data-testid="home-photo-logo" aria-hidden="true">
-          <span aria-hidden="true" data-testid="home-hero-brand-mark" className="relative block shrink-0">
-            <span className="absolute -inset-10" style={{ backgroundImage: MARK_SCRIM }} />
-            <SeedMark size={36} variant="dark" className="relative" />
-          </span>
-        </div>
-
         {/* Text — centered at every width (Sapir 11/12, MEH-3080). */}
-        <div className="relative px-4 md:px-12 text-white">
+        <div className="px-4 md:px-12 text-white">
           {/* Move the two lines together. A separate title translation crossed
               the subtitle on WebKit. Both stay visible before hydration. */}
           <FadeInSection
@@ -340,9 +332,17 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
       // it has docked (globals.css «home search band», scroll-driven).
       data-top-bar="always"
       className="sticky top-0 z-header -mt-7 mb-1 w-full border-b border-transparent px-4 py-2 md:hidden">
-      {/* The search has the row to itself: on a phone the cart is in the
-          bottom bar (MEH-4821; it closed this row from 22/12 to 25/12). */}
+      {/* The flower opens the row, as in the header of every other page. Until
+          MEH-4821 it sat on the photo and left with it, so a scrolled home
+          page had no logo. The cart that closed this row is in the bottom bar.
+          The round surface keeps the petals readable over the photo. */}
       <div className="mx-auto flex max-w-md items-center gap-2">
+        <Link prefetch={false} href="/" aria-label={t("nav.footer.brand_aria")} data-testid="home-hero-brand-mark"
+          onClick={scrollHomeToTop}
+          className="logo-glow focus-ring inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-surface shadow-sm ring-1 ring-border">
+          <SeedMark size={28} className="theme-light-only" />
+          <SeedMark size={28} variant="dark" className="theme-dark-only" />
+        </Link>
         <DiscoverySearchBar
           {...bar}
           locationTestId="home-entry-location"
