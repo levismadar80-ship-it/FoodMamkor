@@ -497,14 +497,14 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 422 | POST | `/admin/kashrut/{request_id}/reject` | `admin_kashrut.reject_kashrut_request` | admin | `tests/test_meh2518_kashrut_real_expiry.py:302` | `tests/test_expansion_admin_authz.py:34` (table row) | — | 9 |
 | 423 | POST | `/admin/kashrut/{request_id}/revoke` | `admin_kashrut.revoke_kashrut_badge` | admin | `tests/test_meh2518_kashrut_real_expiry.py:202` | `tests/test_expansion_admin_authz.py:35` (table row) | — | 7 |
 | 424 | POST | `/admin/kashrut/expiry-reminders` | `admin_kashrut.kashrut_expiry_reminders` | admin | `tests/_test_meh2952_send_layer__p01.py:419` | `tests/test_meh1673_kashrut_expiry_reminders.py:208` | — | 7 |
-| 425 | GET | `/admin/holiday-campaigns` | `admin_holiday_campaigns.list_campaigns` | admin | weak `tests/test_meh4210_holiday_campaigns.py:223` (path literal) | GAP | — | 7 |
-| 426 | GET | `/admin/holiday-campaigns/audience` | `admin_holiday_campaigns.audience` | admin | `tests/test_meh4210_holiday_campaigns.py:280` | GAP | — | 5 |
-| 427 | POST | `/admin/holiday-campaigns` | `admin_holiday_campaigns.create_campaign` | admin | `tests/test_meh4210_holiday_campaigns.py:230` | `tests/test_meh4210_holiday_campaigns.py:225` | — | 5 |
-| 428 | PUT | `/admin/holiday-campaigns/{campaign_id}` | `admin_holiday_campaigns.update_campaign` | admin | weak `tests/test_meh4210_holiday_campaigns.py:237` (only error-path calls) | GAP | — | 9 |
-| 429 | POST | `/admin/holiday-campaigns/{campaign_id}/approve` | `admin_holiday_campaigns.approve_campaign` | admin | `tests/test_meh4210_holiday_campaigns.py:234` | GAP | — | 9 |
-| 430 | POST | `/admin/holiday-campaigns/{campaign_id}/cancel` | `admin_holiday_campaigns.cancel_campaign` | admin | `tests/test_meh4210_holiday_campaigns.py:240` | GAP | — | 7 |
-| 431 | POST | `/newsletter/unsubscribe/one-click` | `newsletter_one_click.newsletter_one_click_unsubscribe` | anonymous (token in request) | `tests/test_meh4210_holiday_campaigns.py:322` | n/a | — | 4 |
-| 432 | GET | `/newsletter/unsubscribe/one-click` | `newsletter_one_click.newsletter_one_click_landing` | anonymous (token in request) | `tests/test_meh4210_holiday_campaigns.py:337` | n/a | — | 1 |
+| 425 | GET | `/admin/holiday-campaigns` | `admin_holiday_campaigns.list_campaigns` | admin | weak `tests/test_meh4210_holiday_campaigns.py:228` (path literal) | GAP | — | 7 |
+| 426 | GET | `/admin/holiday-campaigns/audience` | `admin_holiday_campaigns.audience` | admin | `tests/test_meh4210_holiday_campaigns.py:285` | GAP | — | 5 |
+| 427 | POST | `/admin/holiday-campaigns` | `admin_holiday_campaigns.create_campaign` | admin | `tests/test_meh4210_holiday_campaigns.py:235` | `tests/test_meh4210_holiday_campaigns.py:230` | — | 5 |
+| 428 | PUT | `/admin/holiday-campaigns/{campaign_id}` | `admin_holiday_campaigns.update_campaign` | admin | weak `tests/test_meh4210_holiday_campaigns.py:242` (only error-path calls) | GAP | — | 9 |
+| 429 | POST | `/admin/holiday-campaigns/{campaign_id}/approve` | `admin_holiday_campaigns.approve_campaign` | admin | `tests/test_meh4210_holiday_campaigns.py:239` | GAP | — | 9 |
+| 430 | POST | `/admin/holiday-campaigns/{campaign_id}/cancel` | `admin_holiday_campaigns.cancel_campaign` | admin | `tests/test_meh4210_holiday_campaigns.py:245` | GAP | — | 7 |
+| 431 | POST | `/newsletter/unsubscribe/one-click` | `newsletter_one_click.newsletter_one_click_unsubscribe` | anonymous (token in request) | `tests/test_meh4210_holiday_campaigns.py:327` | n/a | — | 4 |
+| 432 | GET | `/newsletter/unsubscribe/one-click` | `newsletter_one_click.newsletter_one_click_landing` | anonymous (token in request) | `tests/test_meh4210_holiday_campaigns.py:342` | n/a | — | 1 |
 | 433 | GET | `/admin/checklist-items` | `admin_checklist.list_checklist_items` | admin | `tests/test_admin_checklist.py:215` | `tests/test_admin_checklist.py:629` | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:218` | 3 |
 | 434 | PUT | `/admin/checklist-items` | `admin_checklist.save_checklist_items` | admin | `tests/test_admin_checklist.py:61` | `tests/test_admin_checklist.py:614` (table row) | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:218` | 5 |
 | 435 | GET | `/admin/producers/{producer_id}/review-checks` | `admin_checklist.get_review_checks` | admin | `tests/test_admin_checklist.py:265` | `tests/test_admin_checklist.py:615` (table row) | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:220` | 3 |
@@ -571,14 +571,14 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 506 | GET | `/producers/{producer_id}/restock-requests/mine` | `product_restock.get_my_restock_requests` | registered user | `tests/test_meh4000_restock_requests.py:99` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:134` | 4 |
 | 507 | PUT | `/products/{product_id}/restock-request` | `product_restock.put_restock_request` | registered user · verified email | `tests/test_meh4000_restock_requests.py:71` | `tests/test_meh4000_restock_requests.py:136` | — | 6 |
 | 508 | DELETE | `/products/{product_id}/restock-request` | `product_restock.delete_restock_request` | registered user | `tests/test_meh4000_restock_requests.py:235` | GAP | — | 9 |
-| 509 | PUT | `/users/me/saved-carts/{producer_id}` | `saved_carts.put_saved_cart` | registered user | `tests/test_meh4069_cart_reminder.py:301` | `tests/test_meh4069_cart_reminder.py:383` | — | 6 |
-| 510 | DELETE | `/users/me/saved-carts/{producer_id}` | `saved_carts.delete_saved_cart` | registered user | `tests/test_meh4069_cart_reminder.py:304` | GAP | — | 9 |
-| 511 | GET | `/users/me/cart-reminder` | `saved_carts.get_cart_reminder` | registered user | `tests/test_meh4069_cart_reminder.py:388` | GAP | — | 4 |
-| 512 | PUT | `/users/me/cart-reminder` | `saved_carts.put_cart_reminder` | registered user · verified email | `tests/test_meh4069_cart_reminder.py:389` | `tests/test_meh4069_cart_reminder.py:412` | — | 4 |
-| 513 | DELETE | `/users/me/cart-reminder` | `saved_carts.delete_cart_reminder` | registered user | `tests/test_meh4069_cart_reminder.py:391` | GAP | — | 7 |
-| 514 | POST | `/cart-reminders/unsubscribe` | `saved_carts.unsubscribe_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:419` | n/a | — | 4 |
-| 515 | POST | `/cart-reminders/unsubscribe/one-click` | `saved_carts.one_click_unsubscribe_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:427` | n/a | — | 4 |
-| 516 | GET | `/cart-reminders/unsubscribe/one-click` | `saved_carts.one_click_landing_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:435` | n/a | — | 1 |
+| 509 | PUT | `/users/me/saved-carts/{producer_id}` | `saved_carts.put_saved_cart` | registered user | `tests/test_meh4069_cart_reminder.py:353` | `tests/test_meh4069_cart_reminder.py:435` | — | 6 |
+| 510 | DELETE | `/users/me/saved-carts/{producer_id}` | `saved_carts.delete_saved_cart` | registered user | `tests/test_meh4069_cart_reminder.py:356` | GAP | — | 9 |
+| 511 | GET | `/users/me/cart-reminder` | `saved_carts.get_cart_reminder` | registered user | `tests/test_meh4069_cart_reminder.py:440` | GAP | — | 4 |
+| 512 | PUT | `/users/me/cart-reminder` | `saved_carts.put_cart_reminder` | registered user · verified email | `tests/test_meh4069_cart_reminder.py:441` | `tests/test_meh4069_cart_reminder.py:477` | — | 4 |
+| 513 | DELETE | `/users/me/cart-reminder` | `saved_carts.delete_cart_reminder` | registered user | `tests/test_meh4069_cart_reminder.py:443` | GAP | — | 7 |
+| 514 | POST | `/cart-reminders/unsubscribe` | `saved_carts.unsubscribe_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:484` | n/a | — | 4 |
+| 515 | POST | `/cart-reminders/unsubscribe/one-click` | `saved_carts.one_click_unsubscribe_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:492` | n/a | — | 4 |
+| 516 | GET | `/cart-reminders/unsubscribe/one-click` | `saved_carts.one_click_landing_cart_reminders` | anonymous (token in request) | `tests/test_meh4069_cart_reminder.py:500` | n/a | — | 1 |
 | 517 | GET | `/producers/{producer_id}/slot-alerts/mine` | `product_order_slot_alerts.get_my_slot_alerts` | registered user | `tests/test_slot_alerts.py:107` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:134` | 4 |
 | 518 | PUT | `/producers/{producer_id}/slot-alert` | `product_order_slot_alerts.put_slot_alert` | registered user · verified email | `tests/test_slot_alerts.py:75` | `tests/test_slot_alerts.py:145` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 6 |
 | 519 | DELETE | `/producers/{producer_id}/slot-alert` | `product_order_slot_alerts.delete_slot_alert` | registered user | `tests/test_slot_alerts.py:176` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 9 |
