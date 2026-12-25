@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from alembic.script import ScriptDirectory
 
 from app.models.product_orders import (
     PRODUCT_ORDER_NOTICE_CHANNELS,
@@ -40,16 +41,17 @@ REVISION = (
     / "backend/alembic/versions/20261115_0900_a8d2c6f4e1b7_meh3296_order_notifications.py"
 )
 # MEH-3624: a later revision may widen the kind CHECK. The model's KINDS must
-# equal the NEWEST revision that defines KINDS (dated file names sort in order).
-KINDS_REVISION = max(
-    (
-        path
-        for path in (
-            Path(__file__).resolve().parents[1] / "backend/alembic/versions"
-        ).glob("2*.py")
-        if re.search(r"^KINDS = \(", path.read_text(encoding="utf-8"), re.M)
-    ),
-    key=lambda path: path.name,
+# equal the LAST revision in the chain that defines KINDS. Not the latest file
+# name: a revision that was moved to follow a later one keeps its old date.
+KINDS_REVISION = next(
+    path
+    for path in (
+        Path(script.path)
+        for script in ScriptDirectory(
+            str(Path(__file__).resolve().parents[1] / "backend/alembic")
+        ).walk_revisions()  # from the head down
+    )
+    if re.search(r"^KINDS = \(", path.read_text(encoding="utf-8"), re.M)
 )
 
 # --- the calendar ------------------------------------------------------------
