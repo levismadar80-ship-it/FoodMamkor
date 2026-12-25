@@ -11,8 +11,8 @@ vi.mock("@/lib/product-orders", () => ({
   pendingCount,
 }));
 
-import { showWaitingOnIcon } from "@/lib/app-badge";
-import { runSignOutCleanups } from "@/lib/sign-out-cleanup";
+import { setPushOffHere, showWaitingOnIcon } from "@/lib/app-badge";
+import { forgetPersonalStorage } from "@/lib/browser-storage";
 import { useOrdersTab } from "@/lib/use-orders-tab";
 
 let setAppBadge;
@@ -22,6 +22,8 @@ beforeEach(() => {
   setAppBadge = vi.fn().mockResolvedValue(undefined);
   clearAppBadge = vi.fn().mockResolvedValue(undefined);
   Object.assign(navigator, { setAppBadge, clearAppBadge });
+  globalThis.Notification = /** @type {any} */ ({ permission: "granted" });
+  localStorage.clear();
   loadSettings.mockReset().mockResolvedValue({});
   pendingCount.mockReset().mockResolvedValue(2);
 });
@@ -29,6 +31,7 @@ beforeEach(() => {
 afterEach(() => {
   delete navigator.setAppBadge;
   delete navigator.clearAppBadge;
+  delete globalThis.Notification;
 });
 
 describe("the number on the app icon, from the open site", () => {
@@ -53,8 +56,17 @@ describe("the number on the app icon, from the open site", () => {
     expect(() => showWaitingOnIcon(0)).not.toThrow();
   });
 
-  it("comes off when she signs out: the next person on the phone is not her", () => {
-    runSignOutCleanups();
+  it("comes off when she signs out or deletes the account, on a page that never loaded the dashboard", () => {
+    // Both call forgetPersonalStorage (lib/auth-context.js).
+    forgetPersonalStorage();
+    expect(clearAppBadge).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not written on a device that never allowed notifications: no push would correct it", () => {
+    globalThis.Notification = /** @type {any} */ ({ permission: "default" });
+    showWaitingOnIcon(2);
+    expect(setAppBadge).not.toHaveBeenCalled();
+    showWaitingOnIcon(0);
     expect(clearAppBadge).toHaveBeenCalledTimes(1);
   });
 });
@@ -70,6 +82,19 @@ describe("the dashboard keeps the number true", () => {
     expect(clearAppBadge).not.toHaveBeenCalled();
     await act(async () => answer(2));
     expect(setAppBadge).toHaveBeenCalledWith(2);
+  });
+
+  it("does not bring the number back after she turned the notification off here, until she turns it on", async () => {
+    setPushOffHere(true);
+    const { rerender } = renderHook((props) => useOrdersTab(props), { initialProps: options });
+    await waitFor(() => expect(pendingCount).toHaveBeenCalledTimes(1));
+    rerender({ ...options, refreshKey: "/producer/dashboard/tools" });
+    await waitFor(() => expect(pendingCount).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(setAppBadge).not.toHaveBeenCalled();
+    setPushOffHere(false);
+    rerender({ ...options, refreshKey: "/producer/dashboard/orders" });
+    await waitFor(() => expect(setAppBadge).toHaveBeenCalledWith(2));
   });
 
   it("leaves the number alone when the read fails", async () => {

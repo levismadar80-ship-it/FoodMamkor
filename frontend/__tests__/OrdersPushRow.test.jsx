@@ -107,6 +107,10 @@ describe("OrdersPushRow", () => {
       expect(clearAppBadge).not.toHaveBeenCalled();
       fireEvent.click(theSwitch());
       await waitFor(() => expect(clearAppBadge).toHaveBeenCalledTimes(1));
+      expect(localStorage.getItem("mehamakor.orderPushOff")).toBe("1");
+      await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("false"));
+      fireEvent.click(theSwitch());
+      await waitFor(() => expect(localStorage.getItem("mehamakor.orderPushOff")).toBeNull());
     } finally {
       delete navigator.clearAppBadge;
     }
