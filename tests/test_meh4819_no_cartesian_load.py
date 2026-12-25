@@ -6,8 +6,8 @@ real business (3 × 16 × 191) came back as 9,168 rows. Each opening of the admi
 business list left the production process 50–200 MB bigger, and Railway bills
 memory by the second.
 
-The check is shape-free: no SELECT may return more rows than the largest
-single collection, on every route that loads all three.
+With one business in the table, a SELECT that reads the business's own columns
+must return one row. Any collection joined to it makes that two or more.
 """
 
 from contextlib import contextmanager
@@ -73,11 +73,7 @@ def test_no_select_multiplies_the_collections(client, db, role, status, path):
     assert len(row["categories"]) == CATEGORIES
     assert len(row["products"]) == PRODUCTS
     assert len(row["delivery_areas"]) == AREAS
-    # delivery_areas is read back by its own SELECT; a join would return 30.
-    joined = [
-        (n, sql[:120])
-        for n, sql in seen
-        if "delivery_areas" in sql and "products" in sql and n > AREAS
-    ]
-    assert seen, "no SELECT was captured, so the check proves nothing"
-    assert not joined, f"a SELECT multiplied the collections: {joined}"
+    business_reads = [(n, sql[:120]) for n, sql in seen if "contact_name" in sql]
+    assert business_reads, "no SELECT of the business was captured"
+    joined = [read for read in business_reads if read[0] > 1]
+    assert not joined, f"a SELECT multiplied the business: {joined}"

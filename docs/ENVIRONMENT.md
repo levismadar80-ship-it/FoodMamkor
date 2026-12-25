@@ -44,7 +44,7 @@
 | 3 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` מתים (Resend מחליף, Railway חוסם SMTP) | api production + staging, worker staging | להסיר (production באישור ספיר) |
 | 4 | `SITE_URL`, ‏`NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` מתים | Vercel | להסיר |
 | 5 | `NEXT_PUBLIC_SENTRY_DSN` מוגדר ב-Railway; ה-API קורא `BACKEND_SENTRY_DSN` | api production + staging, worker staging | להסיר מ-Railway |
-| 6 | `OUTBOX_EXTERNAL_WORKER=true` בשירות ה-API בשתי הסביבות | Railway (לוגי עלייה, 25/12) | שירות ה-API לא מריץ את התור. ה-outbox-worker הוא השולח היחיד של המיילים ושל התראות ההזמנות, ולכן לא מוחקים אותו |
+| 6 | `OUTBOX_EXTERNAL_WORKER=true` בשירות ה-API בשתי הסביבות | Railway (לוגים, 25/12) | שירות ה-API לא מריץ את התור. רק ה-outbox-worker שולח את תור המיילים ומריץ את בדיקת ההזמנות, ולכן לא מוחקים אותו. ב-production הוא רץ (`worker_tick` כל 30 שניות) |
 | 7 | תמונות ל-R2 (PR #5778): `R2_IMAGES_BUCKET`, ‏`R2_IMAGES_ACCESS_KEY_ID`, ‏`R2_IMAGES_SECRET_ACCESS_KEY`, כבר מוגדרים ב-api production + staging. `R2_BUCKET` הוחלף לפני שקוד קרא אותו | Railway api | `planned` עד המיזוג; ה-PR שממוזג שני מעביר ל-`active`. `R2_BUCKET` להסיר אחרי ש-#5778 ב-production |
 
 **כפילות שנשארת:** `scripts/check_env_drift.sh` (job ‏«Env drift») בודק שכל משתנה מופיע באחד משלושת קובצי `.env.example`. ה-`.env.example` הם החוזה לפיתוח מקומי ונשארים; MEH-4236 יפיק אותם מהמרשם במקום שיתוחזקו ביד.
