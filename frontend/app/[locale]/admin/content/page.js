@@ -335,7 +335,7 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
           <Pressable type="submit"
             onClick={() => onDelete(cat)}
             data-testid={`category-delete-${cat.id}`}
-            className="min-h-touch min-w-touch md:min-h-0 md:min-w-0 text-xs text-danger-600"
+            className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-xs text-danger-600"
           >
             {t("content.categories.delete")}
           </Pressable>

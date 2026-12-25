@@ -1156,7 +1156,8 @@ is NOT reused — it is about orders, not opening hours.
 **Retired with it:** `settings.locations.form.hours_placeholder`
 («למשל: ימים א׳–ה׳, 9:00–17:00») — it invited exactly the free-text format the
 picker replaces, and is unused once the text field is gone. The admin
-ProducerForm's own `opening_hours_placeholder` is untouched.
+ProducerForm's own `opening_hours_placeholder` went the same way (MEH-4467):
+that form uses this picker too.
 ## Section 16 — Home trust band: the sentence + a count line from 25; «כניסה חופשית» (MEH-2804)
 
 The three-column fact row (`home.trust.col_*`, #4143) was rejected 07/11 and its

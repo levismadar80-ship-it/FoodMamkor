@@ -3,16 +3,15 @@
 
 /**
  * Module:   LocationHoursField
- * Purpose:  The opening-hours picker of one location, in the owner's
- *           «שעות» card (HoursCard, MEH-3790) and the admin LocationsEditor:
+ * Purpose:  The opening-hours picker: one location in the owner's «שעות»
+ *           card (HoursCard, MEH-3790) and the admin LocationsEditor, and the
+ *           business's own hours in the admin ProducerForm (MEH-4467):
  *           seven day rows (א׳–ש׳), each with an open toggle and up to three
  *           time ranges. Writes the canonical string
  *           ("Sun-Thu 09:00-18:00, Fri 09:00-13:00") the public page reads.
- * Does NOT: save anything itself — HoursCard or the location form owns
- *           the request; this
- *           only reports a string and a validity flag upward. No special
- *           hours (SpecialHoursEditor), no "open 24h", no admin use (the admin
- *           ProducerForm keeps its text field).
+ * Does NOT: save anything itself — the card or form around it owns the
+ *           request; this only reports a string and a validity flag upward.
+ *           No special hours (SpecialHoursEditor), no "open 24h".
  * Related:  lib/hours-serialize.js (daysFromString / serializeHours /
  *           dayIssues / canAddRange / nextRange — the model, used as-is);
  *           lib/hours.js parseHours (reads the stored value, incl. Hebrew since
@@ -27,19 +26,22 @@
  * `onChange` fires only after she touches the picker. Until then the location
  * form keeps the string it loaded, so saving another field (phone, label)
  * sends the hours back byte-identical — including a value the parser cannot
- * read, which is shown verbatim above the rows instead.
+ * read in full, which is shown verbatim above the rows: a day it skipped looks
+ * «closed» below, and the first edit would save it so.
  */
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, Warning, X } from "@phosphor-icons/react";
 
-import { DAY_KEYS, parseHours } from "@/lib/hours";
+import { isolate } from "@/lib/bidi";
+import { DAY_KEYS } from "@/lib/hours";
 import InlineMessage from "@/components/ui/InlineMessage";
 import {
   canAddRange,
   dayIssues,
   daysFromString,
+  rowsHoldAll,
   nextRange,
   serializeHours,
 } from "@/lib/hours-serialize";
@@ -90,7 +92,7 @@ export default function LocationHoursField({
   const [stored] = useState(() => (typeof value === "string" ? value : ""));
   const [days, setDays] = useState(() => daysFromString(stored));
   const unreadable = useMemo(
-    () => stored.trim() !== "" && parseHours(stored) === null,
+    () => stored.trim() !== "" && !rowsHoldAll(stored),
     [stored],
   );
 
@@ -152,7 +154,7 @@ export default function LocationHoursField({
       {unreadable && (
         <p className="mb-2 flex items-start gap-1.5 text-xs text-text" role="status" data-testid="location-hours-unreadable">
           <Warning size={16} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
-          <span>{tForm("hours_unreadable", { value: stored })}</span>
+          <span>{tForm("hours_unreadable", { value: isolate(stored) })}</span>
         </p>
       )}
 
@@ -204,6 +206,13 @@ export default function LocationHoursField({
                       </div>
                     );
                   })}
+                  {/* Right under the hours it is about: below the day's links
+                      it read as the next day's. */}
+                  {issueReason && (
+                    <InlineMessage as="span" size="xs" data-testid={`location-hours-error-${i}`}>
+                      {t(issueReason)}
+                    </InlineMessage>
+                  )}
                   {canAddRange(day) && (
                     <Pressable
                       type="button"
@@ -230,11 +239,6 @@ export default function LocationHoursField({
                 <span className="flex min-h-touch items-center text-xs text-fg-muted">{tHours("closed_day")}</span>
               )}
 
-              {issueReason && (
-                <InlineMessage as="span" size="xs" className="w-full" data-testid={`location-hours-error-${i}`}>
-                  {t(issueReason)}
-                </InlineMessage>
-              )}
             </div>
           );
         })}
