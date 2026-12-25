@@ -250,4 +250,11 @@ describe("RecipeDetail business box", () => {
       "/ruach-hasadeh#section-products",
     );
   });
+  // MEH-4467: four links to one page, the last two 76px apart.
+  it("under the steps one link leads to the business, not two", () => {
+    renderRecipe();
+    const toBusiness = screen.getAllByRole("link").filter((a) => a.getAttribute("href") === "/ruach-hasadeh");
+    const last = toBusiness.filter((a) => a.compareDocumentPosition(screen.getByText("מגישים")) & Node.DOCUMENT_POSITION_PRECEDING);
+    expect(last).toHaveLength(1);
+  });
 });

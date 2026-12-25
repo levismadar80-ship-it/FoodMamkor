@@ -211,7 +211,7 @@ export default function EditAccordionCard({
             )}
             {/* MEH-1158: content peek under the summary — additive; a single
                 clipped row so the header truncates cleanly at 390px RTL. */}
-            {preview && (
+            {preview && !open && (
               <span className="block mt-2 overflow-hidden">{preview}</span>
             )}
           </span>

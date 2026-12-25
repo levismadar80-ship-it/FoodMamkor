@@ -50,7 +50,6 @@ import { hasNumericPrice } from "@/lib/product-price";
 import { priceLabelText } from "@/lib/utils";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import SectionHeading from "@/components/ui/SectionHeading";
-import BackLink from "@/components/ui/BackLink";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
 import IconButton from "@/components/ui/IconButton";
 import PageTitle from "@/components/ui/PageTitle";
@@ -308,7 +307,8 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
             </section>
           )}
 
-          <div className="min-w-0">
+          {/* lg:pt-5: level with the heading inside the padded ingredients card (MEH-4467). */}
+          <div className={`min-w-0 ${ingredients.length > 0 ? "lg:pt-5" : ""}`}>
             {steps.length > 0 && (
               <section>
                 <SectionHeading size="content" className="mb-4">
@@ -426,8 +426,6 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                 </Link>
               </div>
             </section>
-
-            <BackLink href={`/${producer.slug}`} label={t("back_to_producer")} className="mt-8" />
 
             {/* MEH-4182: last, small and grey. Signed-in only. */}
             <ReportButton kind="recipe" itemId={recipe.id} className="mt-6 block" />
