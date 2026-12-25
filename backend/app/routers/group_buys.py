@@ -104,6 +104,11 @@ def _enrich(gb: GroupBuy, current_user: User | None = None) -> dict[str, Any]:
         if _delivery_only(gb)
         else location_out(gb.pickup_location),
         "status": gb.status,
+        # Cancelled at or after the deadline = it ran out of time; an earlier
+        # cancel was somebody's decision (the page words the two differently).
+        "missed_deadline": bool(
+            gb.status == "cancelled" and gb.updated_at and gb.updated_at >= gb.deadline
+        ),
         "commits_count": commits_count,
         # MEH-3592: caps beyond people. units_left is a number, never a roster.
         "max_units": gb.max_units,
