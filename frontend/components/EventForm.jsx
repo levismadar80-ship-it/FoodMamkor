@@ -429,7 +429,6 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
                 <Pressable
                   type="button"
                   onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
-                  aria-label={t("image_remove_aria")}
                   className="inline-flex items-center gap-1 text-sm text-danger-600 hover:underline"
                 >
                   <X size={14} weight="bold" aria-hidden="true" />

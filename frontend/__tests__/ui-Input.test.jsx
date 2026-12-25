@@ -20,6 +20,16 @@ describe("ui/Input", () => {
     expect(screen.getByLabelText("a")).toHaveAttribute("type", "email");
   });
 
+  // MEH-4467: in a Hebrew field an address drew with its slashes on the wrong side.
+  it("a web address is typed left to right, unless the caller says otherwise", () => {
+    const { rerender } = render(<Input label="a" type="url" />);
+    expect(screen.getByLabelText("a")).toHaveAttribute("dir", "ltr");
+    rerender(<Input label="a" type="url" dir="rtl" />);
+    expect(screen.getByLabelText("a")).toHaveAttribute("dir", "rtl");
+    rerender(<Input label="a" />);
+    expect(screen.getByLabelText("a")).not.toHaveAttribute("dir");
+  });
+
   it("renders helper text linked via aria-describedby", () => {
     render(<Input label="שם" helperText="לא נשתף עם אף אחד" />);
     const input = screen.getByLabelText("שם");
