@@ -3,13 +3,13 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import {
   Camera,
   BookOpen,
-  CaretDown,
   Basket,
   Truck,
   ChatCircleText,
 } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
+import FaqRow, { FaqList } from "@/components/FaqRow";
 import FeatureTip from "@/components/join/FeatureTip";
 import { BUSINESS_FAQ_CATEGORIES } from "@/lib/business-faq";
 import { guidePath } from "@/lib/owner-guides";
@@ -174,62 +174,49 @@ export default async function FaqForBusinessesPage({ params }) {
               <h2 className="font-headline-md mb-4 text-primary text-xl font-bold">
                 {t(`categories.${cat.key}`)}
               </h2>
-              <ul className="flex flex-col gap-3">
+              <FaqList as="ul">
                 {cat.items.map((item) => (
                   <li key={item.key}>
-                    <details
-                      className="group rounded-lg border border-border bg-surface transition-colors"
-                    >
-                      <summary className="cursor-pointer list-none flex items-start justify-between gap-4 px-5 py-4 font-headline-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg text-text text-lg font-semibold">
-                        <span>{t(`faq.${item.key}.q`)}</span>
-                        <CaretDown
-                          aria-hidden="true"
-                          size={20}
-                          weight="bold"
-                          className="shrink-0 mt-1 transition-transform group-open:rotate-180 text-primary"
+                    <FaqRow question={t(`faq.${item.key}.q`)} asHeading>
+                      {/* MEH-3166: price numbers come from lib/pricing.js; the
+                          cost answer links to the full price list. */}
+                      {renderAnswer(
+                        t(`faq.${item.key}.a`, pricingValues),
+                        item.key === "visibility" ? (
+                          <FeatureTip label={tWhatsThis("trigger")} text={t("faq.google_how")}
+                          source={{ href: GOOGLE_TIMING_SOURCE, label: t("faq.google_how_source"), newWindow: tA11y("new_window") }}
                         />
-                      </summary>
-                      <div className="px-5 pb-5 pt-1 text-base leading-relaxed text-text/90">
-                        {/* MEH-3166: price numbers come from lib/pricing.js; the
-                            cost answer links to the full price list. */}
-                        {renderAnswer(
-                          t(`faq.${item.key}.a`, pricingValues),
-                          item.key === "visibility" ? (
-                            <FeatureTip label={tWhatsThis("trigger")} text={t("faq.google_how")}
-                            source={{ href: GOOGLE_TIMING_SOURCE, label: t("faq.google_how_source"), newWindow: tA11y("new_window") }}
-                          />
-                          ) : item.key === "new_site" ? (
-                            <FeatureTip label={tWhatsThis("trigger")} text={t("faq.chatgpt_how")} source={{ href: `${guidePath("self-check")}#what-we-do`, label: t("faq.chatgpt_how_link") }} />
-                          ) : null,
-                          item.key === "new_site" ? t("faq.chatgpt_tip_after") : "",
-                        )}
-                        {item.key === "new_site" && (
-                          <p className="mt-3">
-                            <Link
-                              href={JOIN_TOOLS_PATH}
-                              className="tap-area font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                              data-testid="for-businesses-tools-link"
-                            >
-                              {tPricing("page.tools_link")}
-                            </Link>
-                          </p>
-                        )}
-                        {item.key === "cost" && (
-                          <p className="mt-3">
-                            <Link
-                              href={PRICING_PATH}
-                              className="tap-area font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                              data-testid="for-businesses-pricing-link"
-                            >
-                              {tPricing("link_full")}
-                            </Link>
-                          </p>
-                        )}
-                      </div>
-                    </details>
+                        ) : item.key === "new_site" ? (
+                          <FeatureTip label={tWhatsThis("trigger")} text={t("faq.chatgpt_how")} source={{ href: `${guidePath("self-check")}#what-we-do`, label: t("faq.chatgpt_how_link") }} />
+                        ) : null,
+                        item.key === "new_site" ? t("faq.chatgpt_tip_after") : "",
+                      )}
+                      {item.key === "new_site" && (
+                        <p className="mt-3">
+                          <Link
+                            href={JOIN_TOOLS_PATH}
+                            className="tap-area font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            data-testid="for-businesses-tools-link"
+                          >
+                            {tPricing("page.tools_link")}
+                          </Link>
+                        </p>
+                      )}
+                      {item.key === "cost" && (
+                        <p className="mt-3">
+                          <Link
+                            href={PRICING_PATH}
+                            className="tap-area font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            data-testid="for-businesses-pricing-link"
+                          >
+                            {tPricing("link_full")}
+                          </Link>
+                        </p>
+                      )}
+                    </FaqRow>
                   </li>
                 ))}
-              </ul>
+              </FaqList>
             </section>
           ))}
         </div>

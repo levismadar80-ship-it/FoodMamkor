@@ -34,6 +34,11 @@ tester.run("no-html-button", rule("no-html-button"), {
   invalid: [bad("<button onClick={f}>שמירה</button>")],
 });
 
+tester.run("no-html-details", rule("no-html-details"), {
+  valid: ["<FaqRow question='איך מזמינים?'>כך</FaqRow>", "<DisclosureRow label='עוד'>כך</DisclosureRow>"],
+  invalid: [bad("<details><summary>איך מזמינים?</summary>כך</details>")],
+});
+
 tester.run("no-html-select / textarea", rule("no-html-select"), {
   valid: ["<Select label='עיר' />"],
   invalid: [bad("<select><option>א</option></select>")],
@@ -167,6 +172,7 @@ describe("wired through the repo's eslint.config.mjs", () => {
 
   it.each([
     ["components/ui/Button.jsx", "design-system/no-html-button"],
+    ["components/ui/DisclosureRow.jsx", "design-system/no-html-details"],
     ["components/ui/OfferCard.jsx", "design-system/no-html-heading"],
     ["components/ui/Select.jsx", "design-system/no-html-select"],
     ["components/ui/Textarea.jsx", "design-system/no-html-textarea"],
