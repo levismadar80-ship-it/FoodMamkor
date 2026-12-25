@@ -12,7 +12,7 @@ import en from "@/messages/en.json";
 import BottomNavCart from "@/components/BottomNavCart";
 import { hasBottomNav } from "@/lib/bottom-nav-routes";
 import { SAVED_CART_MAX_AGE_MS, saveCart } from "@/lib/order-cart-saved";
-import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
+import { runFlagsScript } from "./helpers/run-flags-script";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, prefetch: _prefetch, ...rest }) => <a href={href} {...rest}>{children}</a>,
@@ -75,21 +75,20 @@ describe("BottomNavCart", () => {
 });
 
 describe("the fill before the first paint (data-has-cart)", () => {
-  const run = () => new Function(PREHYDRATION_FLAGS_SCRIPT)();
   it.each([
     ["a cart saved now", { age: 0, picks: { x: 1 } }, true],
     ["a cart past its age", { age: SAVED_CART_MAX_AGE_MS + 1000, picks: { x: 1 } }, false],
     ["a cart with nothing in it", { age: 0, picks: {} }, false],
   ])("%s", (_name, { age, picks }, flagged) => {
     localStorage.setItem("meh_cart_a", JSON.stringify({ at: Date.now() - age, picks }));
-    run();
+    runFlagsScript();
     expect(html.hasAttribute("data-has-cart")).toBe(flagged);
   });
 
   it("a broken entry does not hide a good one", () => {
     localStorage.setItem("meh_cart_a", "{");
     localStorage.setItem("meh_cart_b", JSON.stringify({ at: Date.now(), picks: { x: 1 } }));
-    run();
+    runFlagsScript();
     expect(html.hasAttribute("data-has-cart")).toBe(true);
   });
 

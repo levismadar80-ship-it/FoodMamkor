@@ -123,6 +123,38 @@ const OVERLAY_CONTROL_CLS =
   "flex h-11 w-11 items-center justify-center rounded-full bg-surface/90 text-text " +
   "transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-primary/40";
 
+/** MEH-4821: the page's order bar, carried by the sheet that covers it: the
+ *  contact circle and «open my order». Under the stepper when it replaces the
+ *  contact link, above it when there is no contact to replace. */
+function SheetOrderRow({ order, producer, href, method, external, footerOrder }) {
+  const t = useTranslations();
+  const gap = href ? "mt-3 " : "mb-3 ";
+  const label =
+    method === "whatsapp"
+      ? t("producer.detail.sections.products.sheet_cta")
+      : getPrimaryContactLabel(producer, t);
+  return (
+    <div className={`${footerOrder ? gap : ""}flex gap-3`}>
+      {href && (
+        <ContactCircle
+          producer={producer}
+          testId="product-sheet-contact-circle"
+          contact={{ method, href, label, external }}
+        />
+      )}
+      <OpenOrderButton
+        count={order.count}
+        totalAgorot={order.totalAgorot}
+        onOpen={order.onOpenOrder}
+        testId="product-sheet-open-order"
+        // A dish keeps its own filled «הוספה להזמנה» right above.
+        variant={hasOptions(order.orderable) ? "outlined" : "primary"}
+        className="min-w-0 flex-1"
+      />
+    </div>
+  );
+}
+
 /** MEH-3622: this page's address with `?product=<id>` — the route, the slug
  *  and the locale prefix stay whatever the visitor is on. */
 export function productShareUrl(productId) {
@@ -384,7 +416,7 @@ export default function ProductSheet({
   // the visit. Website only — social / external_order hrefs and rel untouched.
   const isWebsite = primaryMethod === "website";
   const primaryFinalHref = isWebsite ? withReferralParams(primaryHref) : primaryHref;
-  const primaryExternal = !waIsPrimary && isPrimaryExternal(producer);
+  const opensAway = waIsPrimary || isPrimaryExternal(producer);
   // Quiet escape hatch: when the producer routes elsewhere but still has a
   // phone, WhatsApp stays reachable as a TEXT link — one loud CTA per sheet, so
   // the chosen channel is not visually contested (MEH-1901 layout invariant).
@@ -419,38 +451,19 @@ export default function ProductSheet({
   // (DishChoiceBlock). The stepper does not move under a second tap: this row
   // takes the place of the contact link (both 48px), and with no contact to
   // replace it goes above the stepper, since the sheet grows upwards.
-  const goToOrder = inCart && Boolean(order.onOpenOrder);
   const footerOrder =
     canOrder &&
     (order.orderable.in_stock || inCart) &&
     !addedInSheet(order.orderable);
-
-  const orderRow = goToOrder && (
-    <div className={`${footerOrder ? (primaryHref ? "mt-3 " : "mb-3 ") : ""}flex gap-3`}>
-      {primaryHref && (
-        <ContactCircle
-          producer={producer}
-          testId="product-sheet-contact-circle"
-          contact={{
-            method: primaryMethod,
-            href: primaryHref,
-            label: waIsPrimary
-              ? t("producer.detail.sections.products.sheet_cta")
-              : getPrimaryContactLabel(producer, t),
-            external: waIsPrimary || primaryExternal,
-          }}
-        />
-      )}
-      <OpenOrderButton
-        count={order.count}
-        totalAgorot={order.totalAgorot}
-        onOpen={order.onOpenOrder}
-        testId="product-sheet-open-order"
-        // A dish keeps its own filled «הוספה להזמנה» right above.
-        variant={hasOptions(order.orderable) ? "outlined" : "primary"}
-        className="min-w-0 flex-1"
-      />
-    </div>
+  const orderRow = inCart && order.onOpenOrder && (
+    <SheetOrderRow
+      order={order}
+      producer={producer}
+      footerOrder={footerOrder}
+      href={primaryHref}
+      method={primaryMethod}
+      external={opensAway}
+    />
   );
 
   // MEH-2045: the POSITIONS mirror themselves (logical start-/end-), the
@@ -742,7 +755,7 @@ export default function ProductSheet({
 
         {/* No footer at all only when BOTH the chosen channel's field and the
             phone are missing — the one state with genuinely nothing to offer. */}
-        {orderHere && (footerOrder || primaryHref || goToOrder) && (
+        {orderHere && (footerOrder || primaryHref || orderRow) && (
           <div className="border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
             {!primaryHref && orderRow}
             {footerOrder && (
@@ -757,10 +770,10 @@ export default function ProductSheet({
               </div>
             )}
             {primaryHref && orderRow}
-            {primaryHref && !goToOrder && (
+            {primaryHref && !orderRow && (
               <ExternalLink
                 href={primaryFinalHref}
-                {...(waIsPrimary || primaryExternal
+                {...(opensAway
                   ? { target: "_blank", rel: isWebsite ? "noopener" : "noopener noreferrer" }
                   : {})}
                 data-testid="product-sheet-contact-secondary"
@@ -784,7 +797,7 @@ export default function ProductSheet({
           <div className="border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
             <ExternalLink
               href={primaryFinalHref}
-              {...(waIsPrimary || primaryExternal
+              {...(opensAway
                 ? {
                     target: "_blank",
                     rel: isWebsite ? "noopener" : "noopener noreferrer",

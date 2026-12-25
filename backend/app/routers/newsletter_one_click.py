@@ -1,7 +1,7 @@
 """
 Module:   newsletter_one_click
-Purpose:  The RFC 8058 one-click target of the holiday campaign's
-          List-Unsubscribe header (MEH-4210): a mail client's own
+Purpose:  The RFC 8058 one-click target of the List-Unsubscribe header in the
+          holiday campaign and the newsletter welcome (MEH-4210): a mail client's own
           «unsubscribe» button removes the address with no page in between.
 Touches:  newsletter_subscribers (delete), the Resend audience via
           services/newsletter_sync.sync_unsubscribe.

@@ -91,6 +91,20 @@ function orderedForSurface(surface, state, order) {
   return order.map((id) => byId.get(id)).filter(Boolean);
 }
 
+const isWorkArea = (pathname) => isAdminRoute(pathname) || isOwnerDashboardRoute(pathname);
+
+/** On a phone the cart is here only where there is no bottom bar and the
+ *  screen is a shopper's (MEH-4821). */
+const cartLinkClass = (pathname) => (hasBottomNav(pathname) || isWorkArea(pathname) ? "max-md:hidden" : "");
+
+/** The phone's account button in the owner dashboard and the admin (MEH-4821). */
+function WorkAreaAccount({ user, authLoading, logout }) {
+  if (user) return <HeaderAccountButton user={user} logout={logout} />;
+  if (!authLoading) return null;
+  // Its place while /auth/me answers, so the search beside it does not shrink.
+  return <span aria-hidden="true" data-testid="header-account-slot" className="size-[44px] shrink-0 md:hidden" />;
+}
+
 /**
  * Header — MEH-643 (S3 chunk 4) floating-pill navbar. Global chrome,
  * mounted once in app/[locale]/layout.js. Replaces the MEH-29 full-width
@@ -241,7 +255,7 @@ export default function Header() {
   // A hub's city narrows its offers, not the separate global business search.
   const mobileSearchScope = fromHome || pathname === "/map" || pathname === "/producers" ? mobileToolbar?.scopeLabel : undefined;
   const intent = useIntentPrefetch(); // MEH-3628
-  const inWorkArea = isAdminRoute(pathname) || isOwnerDashboardRoute(pathname);
+  const inWorkArea = isWorkArea(pathname);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef(null);
   const headerRef = useRef(null);
@@ -626,10 +640,8 @@ export default function Header() {
                 owner dashboard and the admin have no bar either, but there the
                 phone shows the account, not a shopper's cart. On desktop the
                 cart is always here and the account follows it. */}
-            <HeaderCartLink className={hasBottomNav(pathname) || inWorkArea ? "max-md:hidden" : ""} />
-            {inWorkArea && user && <HeaderAccountButton user={user} logout={logout} />}
-            {/* Its place while /auth/me answers, so the search beside it does not shrink. */}
-            {inWorkArea && !user && authLoading && <span aria-hidden="true" data-testid="header-account-slot" className="size-[44px] shrink-0 md:hidden" />}
+            <HeaderCartLink className={cartLinkClass(pathname)} />
+            {inWorkArea && <WorkAreaAccount user={user} authLoading={authLoading} logout={logout} />}
             {user ? (
               <UserMenu
                 user={user}
