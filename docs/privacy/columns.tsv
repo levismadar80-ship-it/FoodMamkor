@@ -258,6 +258,7 @@ events.lat	business	an event a business publishes
 events.lng	business	an event a business publishes
 events.location	business	an event a business publishes
 events.max_participants	business	an event a business publishes
+events.participants_count	business	how many people signed up off the site, a number only
 events.price	business	an event a business publishes
 events.price_on_request	business	an event a business publishes
 events.producer_id	business	an event a business publishes
@@ -353,6 +354,8 @@ group_buys.joins_closed_at	business	a group buy a business publishes
 group_buys.max_participants	business	a group buy a business publishes
 group_buys.max_units	business	a group buy a business publishes
 group_buys.min_participants	business	a group buy a business publishes
+group_buys.outside_participants	business	a count the business types, no names
+group_buys.outside_units	business	a count the business types, no names
 group_buys.pickup_ends_at	business	a group buy a business publishes
 group_buys.pickup_location_id	business	a group buy a business publishes
 group_buys.pickup_note	business	a group buy a business publishes

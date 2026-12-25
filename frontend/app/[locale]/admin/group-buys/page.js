@@ -11,6 +11,7 @@ import { detailToMessage } from "@/lib/errors";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
 import { SkeletonList } from "@/components/Skeleton";
+import { groupBuyJoined } from "@/lib/group-buy-progress"; // MEH-4802
 import { ADMIN_NEXT_STATUSES } from "@/lib/group-buy-transitions";
 import BackLink from "@/components/ui/BackLink";
 import StruckPrice from "@/components/ui/StruckPrice";
@@ -148,7 +149,7 @@ export default function AdminGroupBuysPage() {
                         {/* Design sweep 21/12: «3 / 0 · 100%» had no words, and a
                             minimum of 0 made the percent meaningless; with no minimum the
                             «of N needed» part is left out. */}
-                        {t("group_buys.joined", { count: gb.commits_count, min: gb.min_participants || 0 })}
+                        {t("group_buys.joined", { count: groupBuyJoined(gb), min: gb.min_participants || 0 })}
                       </span>
                       <span className="text-fg-muted">|</span>
                       <span className="text-fg-muted text-xs">

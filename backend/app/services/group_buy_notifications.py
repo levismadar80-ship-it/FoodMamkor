@@ -151,8 +151,12 @@ def send_funded_notifications(  # noqa: PLR0913
     test_cause: bool = False,
     late_joiner: bool = False,
     pickup: str = "",
+    joined: int | None = None,
 ) -> None:
     """BackgroundTasks entry point — dispatches both sides, never raises.
+
+    MEH-4802: ``joined`` = everyone in the group, off the site too, for the
+    business's email; left out, it is the number of participants mailed.
 
     MEH-3289: ``late_joiner`` = one participant joined a group that was
     already funded; only she is mailed, the business was told at funding.
@@ -171,7 +175,7 @@ def send_funded_notifications(  # noqa: PLR0913
             notify_producer_funded(
                 producer_email,
                 title,
-                len(participant_emails),
+                len(participant_emails) if joined is None else joined,
                 group_buy_id,
                 test_cause=test_cause,
             )
@@ -478,14 +482,23 @@ def business_back_at_goal(title: str, joins: int, group_buy_id: str) -> Business
     )
 
 
-def business_closed_below_goal(title: str, joins: int, goal: int) -> BusinessNews:
+def business_closed_below_goal(
+    title: str, joins: int, goal: int, outside: int = 0
+) -> BusinessNews:
+    """``joins`` is everyone; ``outside`` of them joined off the site
+    (MEH-4802), so no email of ours reached them."""
     if joins:
         were = "הייתה" if joins == 1 else "היו"
         text = (
             f"המועד האחרון להצטרפות עבר, ו{were} בקבוצה {_joins_phrase(joins)} "
             f"מתוך {goal} הנדרשות. היא לא יוצאת לפועל, ואין מה להכין. "
-            "שלחנו על זה מייל למי שהצטרפו."
         )
+        if not outside:
+            text += "שלחנו על זה מייל למי שהצטרפו."
+        elif joins > outside:
+            text += "שלחנו על זה מייל רק למי שהצטרפו באתר."
+        else:
+            text += "מי שהצטרפו מחוץ לאתר לא קיבלו מאיתנו מייל."
     else:
         text = (
             "המועד האחרון להצטרפות עבר, ולא היו הצטרפויות לקבוצה. היא לא יוצאת לפועל."

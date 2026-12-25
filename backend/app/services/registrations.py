@@ -75,13 +75,14 @@ def registered_counts(
     return out
 
 
-def refuse_too_few_places(
+def refuse_too_few_places(  # noqa: PLR0913 — the item, its cap, its off-site count
     db: Session,
     changes: dict[str, Any],
     *,
     event_id: UUID | None = None,
     experience_id: UUID | None = None,
     stored_max: Any = None,
+    outside: int = 0,
 ) -> None:
     """MEH-2871 (Sapir 18/11): a host may not set fewer places than the
     sign-ups already taken — the extra sign-ups had no way out. Eventbrite and
@@ -102,7 +103,8 @@ def refuse_too_few_places(
         event_ids=[event_id] if event_id else (),
         experience_ids=[experience_id] if experience_id else (),
     )
-    taken = counts.get(item_id, 0) if item_id else 0
+    # MEH-4800: `outside` = an event's sign-ups made off the site.
+    taken = (counts.get(item_id, 0) if item_id else 0) + outside
     if int(new_max) < taken:
         raise HTTPException(
             status_code=422,

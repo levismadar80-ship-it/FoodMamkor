@@ -13,6 +13,7 @@
 
 **קבצים מרכזיים**
 * `backend/app/routers/events.py` · `backend/app/routers/registrations.py` · `backend/app/services/registration_waitlist.py` (רשימת המתנה לאירוע מלא, MEH-3314)
+* «נרשמו מחוץ לאתר» (MEH-4800): `events.participants_count`, כמה נרשמו בוואטסאפ או בטלפון. בעלי העסק מקלידים את המספר בשורת האירוע ב«האירועים שלי» (`frontend/components/dashboard/SignupCountField.jsx`, אותו שדה כמו בסדנאות), והוא יורד מהמקומות הפנויים בכל האתר. כשהמספר יורד, המקום שהתפנה מוצע לרשימת ההמתנה. השדה מופיע רק באירוע פעיל שעוד לא עבר, עם טופס הרשמה באתר ועם מספר מקומות. הטסטים: `tests/test_meh4800_event_outside_signups.py` · `frontend/__tests__/ManageEventsPage.test.jsx`.
 * `frontend/lib/owner-lists.js` · `frontend/components/dashboard/EndedSection.jsx` — הסדר ב«האירועים שלי»: הפעילים קודם, התאריך הקרוב למעלה; מה שעבר או בוטל בחלק סגור בסוף. טסט: `frontend/__tests__/OwnerListsActiveFirst.test.jsx`.
 * `frontend/components/RegistrationsList.jsx` · `frontend/lib/registrations-export.js` — רשימת הנרשמים בלוח הבקרה, ו«ייצוא CSV» שמוריד אותה לקובץ (MEH-3576). שומר: `frontend/__tests__/RegistrationsExport.test.jsx`.
 * `backend/app/services/registration_emails.py` — מיילי ההרשמה (אישור, בעלים, ביטול, תזכורת MEH-3312, רשימת המתנה והצעת מקום MEH-3314).

@@ -18,7 +18,7 @@ import Image from "next/image";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
-import { groupBuyProgressPct, groupBuyDiscountPct } from "@/lib/group-buy-progress"; // MEH-2540, MEH-2544
+import { groupBuyProgressPct, groupBuyDiscountPct, groupBuyJoined } from "@/lib/group-buy-progress"; // MEH-2540, MEH-2544
 import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
 import { useScopedSearch } from "@/lib/use-scoped-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
@@ -79,12 +79,13 @@ function GroupBuyCard({ gb }) {
   const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
   const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
   const funded = gb.status === "funded";
-  const pct = groupBuyProgressPct(gb.commits_count, gb.min_participants);
+  const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
+  const pct = groupBuyProgressPct(joined, gb.min_participants);
   // MEH-3219 B13: naive UTC, parsed as UTC.
   const deadline = parseNaiveUtc(gb.deadline) ?? new Date(NaN);
   const daysLeft = Math.max(0, Math.ceil((deadline.getTime() - now.getTime()) / 86400000));
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
-  const remaining = Math.max(0, gb.min_participants - gb.commits_count);
+  const remaining = Math.max(0, gb.min_participants - joined);
   const imgSrc = gb.producer_image_url
     ? optimizeCloudinary(gb.producer_image_url, { aspectRatio: IMAGE_RATIOS.banner, width: 750 })
     : null;
@@ -162,10 +163,10 @@ function GroupBuyCard({ gb }) {
           <p className="mt-1.5 text-sm font-medium text-text" data-testid="group-buy-progress-line">
             {/* MEH-3289 · MEH-3588: from the minimum on, the count alone —
                 «5 מתוך 5» read as «full» (see detail page). */}
-            {gb.commits_count >= gb.min_participants
-              ? t("progress_joined", { commits: gb.commits_count })
+            {joined >= gb.min_participants
+              ? t("progress_joined", { commits: joined })
               : funded || remaining === 0
-              ? t("progress_label", { commits: gb.commits_count, min: gb.min_participants })
+              ? t("progress_label", { commits: joined, min: gb.min_participants })
               : td("remaining_to_open", { n: remaining })}
           </p>
         </div>

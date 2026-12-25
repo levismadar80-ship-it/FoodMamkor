@@ -110,6 +110,7 @@ def _enrich(gb: GroupBuy, current_user: User | None = None) -> dict[str, Any]:
             gb.status == "cancelled" and gb.updated_at and gb.updated_at >= gb.deadline
         ),
         "commits_count": commits_count,
+        "outside_participants": gb.outside_participants or 0,  # MEH-4802
         # MEH-3592: caps beyond people. units_left is a number, never a roster.
         "max_units": gb.max_units,
         "joins_closed": gb.joins_closed_at is not None,
@@ -270,7 +271,11 @@ def list_my_group_buys(
     # MEH-3254 (D7): the business learns how many units to prepare — a sum,
     # never who asked for them (MEH-1651). Owner-only: this route, not _enrich.
     return [
-        {**_enrich(gb), "units_total": sum(c.quantity or 0 for c in gb.commits)}
+        {
+            **_enrich(gb),
+            "units_total": sum(c.quantity or 0 for c in gb.commits),
+            "outside_units": gb.outside_units or 0,  # MEH-4802
+        }
         for gb in items
     ]
 
@@ -335,6 +340,11 @@ def _maybe_notify_funded(
         .filter(GroupBuyCommit.group_buy_id == gb.id)
         .all()
     ]
+    if not participant_emails:
+        # MEH-4802: the business's own off-site number opened the price and
+        # nobody joined here yet. No one to tell, and the one-time email must
+        # wait for them (the number may also be a typo).
+        return
     # .first(), not .scalar(): no DB constraint stops two User rows from
     # sharing a producer_id, and .scalar() raises MultipleResultsFound on a
     # second match — which would 500 the commit itself, since this runs before
@@ -359,6 +369,7 @@ def _maybe_notify_funded(
         # MEH-2952: a test business's group buy mails nobody.
         test_cause=bool(gb.producer and gb.producer.is_test),
         pickup=_pickup_text(gb),  # MEH-3597
+        joined=capacity.all_people(gb, len(participant_emails)),  # MEH-4802
     )
 
 
@@ -521,16 +532,22 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
     # Auto-fund when min_participants reached
     new_count = current_count + 1
     if was_funded:
+        if gb.funded_notified_at is None:
+            # MEH-4802: opened by off-site people alone, so nobody was told
+            # then. She is told now, and a later drop below the goal must
+            # reach her (notify_below_goal reads this stamp).
+            gb.funded_notified_at = utc_now()
         _notify_late_joiner(gb, current_user, background_tasks)
         capacity.tell_owner_of_late_join(db, gb, background_tasks)  # MEH-3592
-    elif new_count >= gb.min_participants:
+    elif capacity.at_goal(gb, new_count):  # MEH-4802: off-site people count
         # MEH-4467: a flap back over the goal is the business's mail too (its
         # own wording, group_buy_goal_flap). Its late-join mail (MEH-3592) is
         # for a group that stayed funded.
         gb.status = "funded"  # type: ignore[assignment]
         _maybe_notify_funded(gb, db, background_tasks)
     else:
-        _confirm_join(gb, current_user, commit, new_count, background_tasks)
+        joined = capacity.all_people(gb, new_count)
+        _confirm_join(gb, current_user, commit, joined, background_tasks)
 
     db.commit()
     db.refresh(commit)
@@ -596,7 +613,7 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
     db.refresh(gb)
     # Revert to open if we drop below min_participants
     remaining = len(gb.commits) - 1
-    if gb.status == "funded" and remaining < gb.min_participants:
+    if gb.status == "funded" and not capacity.at_goal(gb, remaining):
         gb.status = "open"  # type: ignore[assignment]
         # DO NOT clear gb.funded_notified_at here (MEH-1651) — the status is
         #        allowed to flap, the notification is not. Clearing it re-arms

@@ -26,6 +26,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
+from app.services import group_buy_capacity as capacity
 from app.services.booking_cancellations import owner_emails
 from app.services.group_buy_notifications import (
     BusinessNews,
@@ -82,8 +83,9 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
         if producer and not refund:  # the refund note opens with the same news
             news = business_closed_below_goal(
                 str(gb.title or ""),
-                len(gb.commits),
+                capacity.all_people(gb, len(gb.commits)),  # MEH-4802
                 int(gb.min_participants),
+                outside=capacity.outside(gb)[0],
             )
             closed.append((owner_emails(db, producer), news, test_cause))
         gb.status = "cancelled"  # type: ignore[assignment]

@@ -237,7 +237,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const showMin = ex.min_participants != null && ex.min_participants > 1 && !isPast;
   // MEH-2768: the host's own tally plus the on-site sign-ups.
   const signedUp = (ex.participants_count ?? 0) + (ex.registered_count ?? 0);
-  const minReached = showMin && signedUp >= ex.min_participants;
+  // MEH-4799: with dates the minimum is per date, and this sum mixes them all:
+  // it would say «reached» for a date nobody booked.
+  const minReached = showMin && !(ex.sessions ?? []).length && signedUp >= ex.min_participants;
   const canCalendar = isApproved && !ex.is_recurring && !byArrangement && !isCourse && !isPast;
   const icsEvent = {
     id: `experience-${ex.id}`,

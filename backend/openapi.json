@@ -538,6 +538,19 @@
             ],
             "title": "Owner Consent"
           },
+          "participants_count": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participants Count"
+          },
           "price": {
             "anyOf": [
               {
@@ -7060,6 +7073,11 @@
             ],
             "title": "Owner Slug"
           },
+          "participants_count": {
+            "default": 0,
+            "title": "Participants Count",
+            "type": "integer"
+          },
           "price": {
             "title": "Price",
             "type": "integer"
@@ -7304,6 +7322,11 @@
             ],
             "title": "Owner Slug"
           },
+          "participants_count": {
+            "default": 0,
+            "title": "Participants Count",
+            "type": "integer"
+          },
           "price": {
             "title": "Price",
             "type": "integer"
@@ -7528,6 +7551,19 @@
               }
             ],
             "title": "Max Participants"
+          },
+          "participants_count": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participants Count"
           },
           "price": {
             "anyOf": [
@@ -10069,6 +10105,22 @@
               }
             ]
           },
+          "outside_participants": {
+            "default": 0,
+            "title": "Outside Participants",
+            "type": "integer"
+          },
+          "outside_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outside Units"
+          },
           "payment_open": {
             "default": false,
             "title": "Payment Open",
@@ -10418,6 +10470,22 @@
                 "type": "null"
               }
             ]
+          },
+          "outside_participants": {
+            "default": 0,
+            "title": "Outside Participants",
+            "type": "integer"
+          },
+          "outside_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outside Units"
           },
           "payment_open": {
             "default": false,
@@ -10829,6 +10897,32 @@
               }
             ],
             "title": "Max Units"
+          },
+          "outside_participants": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outside Participants"
+          },
+          "outside_units": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outside Units"
           },
           "pickup_ends_at": {
             "anyOf": [
@@ -35088,6 +35182,11 @@
               }
             ],
             "title": "Owner Slug"
+          },
+          "participants_count": {
+            "default": 0,
+            "title": "Participants Count",
+            "type": "integer"
           },
           "price": {
             "title": "Price",

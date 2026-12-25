@@ -14,6 +14,7 @@ from datetime import date, datetime, time
 import pytest
 
 import app.routers.registrations as reg_router
+import app.services.registration_waitlist as waitlist
 from app.models.models import Registration
 from app.utils.clock import ISRAEL_TZ
 from test_meh2763_registrations import _event, _experience, _owner, _signup
@@ -48,8 +49,8 @@ def at(monkeypatch):
 
     def _set(hh: int, mm: int = 0) -> None:
         now = datetime(TODAY.year, TODAY.month, TODAY.day, hh, mm, tzinfo=ISRAEL_TZ)
-        monkeypatch.setattr(reg_router, "israel_today", lambda: TODAY)
-        monkeypatch.setattr(reg_router, "israel_now", lambda: now)
+        monkeypatch.setattr(waitlist, "israel_today", lambda: TODAY)
+        monkeypatch.setattr(waitlist, "israel_now", lambda: now)
 
     return _set
 

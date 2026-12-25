@@ -64,6 +64,11 @@ class Event(UpdatedAt, Base):
         Boolean, nullable=False, server_default=text("false"), default=False
     )
     max_participants = Column(Integer, nullable=True)
+    # MEH-4800: the owner's own count of people who signed up off the site
+    # (WhatsApp, phone); they share max_participants with the site's sign-ups.
+    participants_count = Column(
+        Integer, nullable=False, server_default=text("0"), default=0
+    )
     registration_url = Column(String(500), nullable=True)  # external signup link
     # MEH-2763: how a visitor signs up — the owner picks it per event. One of
     # REGISTRATION_METHODS, or "none" (MEH-4080); CHECK in revisions
@@ -88,6 +93,7 @@ class Event(UpdatedAt, Base):
             "price >= 0 AND max_participants >= 0",
             name="ck_events_amounts",
         ),
+        CheckConstraint("participants_count >= 0", name="ck_events_participants_count"),
     )
 
 
@@ -103,8 +109,9 @@ class Experience(Base):
       - Experience = a guided activity people SIGN UP for. Priced per person,
                      capped, and repeatable — which is why this model carries
                      `is_recurring`, `recurring_schedule`, `price_per_person`,
-                     `participants_count`, `duration_minutes` and
-                     `requirements`, and Event carries none of them.
+                     `duration_minutes` and `requirements`, and Event
+                     carries none of them. (`participants_count`, the sign-ups
+                     made off the site, is on both since MEH-4800.)
 
     Industry precedent for the split: Airbnb Experiences (recurring, bookable,
     per-person) vs Eventbrite (dated events, multiple dates resolved *inside*
@@ -387,6 +394,15 @@ class GroupBuy(UpdatedAt, Base):
     # MEH-3592: a cap in units (kg, jars) beside the cap in people — one
     # participant may ask for many units. NULL = no cap. Alembic-only.
     max_units = Column(Integer, nullable=True)
+    # MEH-4802: the owner's own count of people who joined off the site
+    # (WhatsApp, phone) and of the units they asked for. People share
+    # max_participants and min_participants with the site's joins, units share
+    # max_units. DO NOT price by them: tiers, the ledger and refunds read
+    # commits only.
+    outside_participants = Column(
+        Integer, nullable=False, server_default=text("0"), default=0
+    )
+    outside_units = Column(Integer, nullable=False, server_default=text("0"), default=0)
     # MEH-3592: set when the business stops new joins before the deadline
     # (Eventbrite «stop sales»); NULL = joins open. Existing participants stay.
     joins_closed_at = Column(UtcDateTime, nullable=True)
@@ -472,6 +488,10 @@ class GroupBuy(UpdatedAt, Base):
             "price_per_unit_regular >= 0 AND price_per_unit_group >= 0 AND "
             "min_participants >= 0 AND max_participants >= 0 AND max_units >= 0",
             name="ck_group_buys_amounts",
+        ),
+        CheckConstraint(
+            "outside_participants >= 0 AND outside_units >= 0",
+            name="ck_group_buys_outside",
         ),
     )
 
