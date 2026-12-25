@@ -90,6 +90,9 @@ function orderedForSurface(surface, state, order) {
   return order.map((id) => byId.get(id)).filter(Boolean);
 }
 
+/** On a phone the cart is here only where there is no bottom bar (MEH-4821). */
+const cartLinkClass = (pathname) => (hasBottomNav(pathname) ? "max-md:hidden" : "");
+
 /**
  * Header — MEH-643 (S3 chunk 4) floating-pill navbar. Global chrome,
  * mounted once in app/[locale]/layout.js. Replaces the MEH-29 full-width
@@ -622,7 +625,7 @@ export default function Header() {
             {/* On a phone the bottom bar has the cart (MEH-4821); the header
                 keeps it where there is no bar, such as a business page. On
                 desktop it is always here and the account follows it. */}
-            <HeaderCartLink className={hasBottomNav(pathname) ? "max-md:hidden" : ""} />
+            <HeaderCartLink className={cartLinkClass(pathname)} />
             {user ? (
               <UserMenu
                 user={user}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within, act, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { renderToString as serializeServerMarkup } from "react-dom/server";
 import Header from "@/components/Header";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
@@ -791,9 +791,9 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
   });
 
   it("on a phone the header has the cart only where there is no bottom bar (MEH-4821)", () => {
-    render(<Header />);
+    const { unmount } = render(<Header />);
     expect(screen.getByTestId("header-cart-link")).toHaveClass("max-md:hidden");
-    cleanup();
+    unmount();
     pathnameRef.current = "/some-farm";
     render(<Header />);
     expect(screen.getByTestId("header-cart-link")).not.toHaveClass("max-md:hidden");

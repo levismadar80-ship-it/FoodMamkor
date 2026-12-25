@@ -120,6 +120,12 @@ const CHAT_FAB_CLEARANCE = "64px";
 
 const canObservePage = () => typeof window !== "undefined" && typeof window.IntersectionObserver !== "undefined";
 
+/** The round button's colours: green on desktop, quiet on a phone (MEH-4821). */
+const launcherLook = (isDesktop) =>
+  isDesktop
+    ? "bg-primary text-white ring-2 ring-background hover:bg-primary-dark"
+    : "bg-surface text-primary ring-1 ring-primary/40";
+
 /**
  * @param {{ hideOnMobile?: boolean, businessOnly?: boolean }} [props]
  * businessOnly (MEH-3489, the business page): no launcher at all; the panel
@@ -491,9 +497,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
           // MEH-4821: on a phone it sits right above the bottom bar's cart, which is
           // green when it holds something. Two green circles one over the other
           // read as a pair, so here the chat is the quiet one.
-          isDesktop
-            ? "bg-primary text-white ring-2 ring-background hover:bg-primary-dark"
-            : "bg-surface text-primary ring-1 ring-primary/40",
+          launcherLook(isDesktop),
           "w-12 h-12",
         ].join(" ")}
         aria-label={open ? t("launcher_close_label") : t("launcher_open_label")}

@@ -11,7 +11,7 @@ import path from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToString } from "react-dom/server";
 import { render, screen, cleanup } from "@testing-library/react";
-import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
+import { runFlagsScript } from "./helpers/run-flags-script";
 import { THEME_KEY, THEME_CHOICES, THEME_ATTRIBUTE_VALUES } from "@/lib/theme-choice";
 import { NEAR_ME_KEY, NEAR_ME_MAX_AGE_MS } from "@/lib/home-near-me";
 import CookieBanner from "@/components/CookieBanner";
@@ -42,7 +42,7 @@ vi.mock("@/components/ButtonSpinner", () => ({ default: () => null }));
 
 globalThis.ResizeObserver ??= class { observe() {} disconnect() {} };
 
-const runScript = () => new Function(PREHYDRATION_FLAGS_SCRIPT)();
+const runScript = runFlagsScript;
 const html = document.documentElement;
 
 beforeEach(() => {
