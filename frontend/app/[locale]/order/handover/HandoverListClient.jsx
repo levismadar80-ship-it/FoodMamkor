@@ -208,7 +208,7 @@ export default function HandoverListClient() {
       <div role="status">
         {state.dead && (
           <div data-testid="handover-dead">
-            <EmptyState icon={LinkBreak} circle title={t("dead_title")} description={t("dead_body")} />
+            <EmptyState headingLevel={2} icon={LinkBreak} circle title={t("dead_title")} description={t("dead_body")} />
           </div>
         )}
       </div>

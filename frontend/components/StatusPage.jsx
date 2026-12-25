@@ -80,10 +80,17 @@ export default function StatusPage({
         )}
         {eyebrow && <p className="text-primary font-medium text-sm tracking-widest mb-2">{eyebrow}</p>}
         {title && <PageTitle kind="page" className="mb-3">{title}</PageTitle>}
-        {body && (
+        {body && title && (
           <p className="text-fg-muted text-lg leading-relaxed" role={bodyRole}>
             {body}
           </p>
+        )}
+        {/* MEH-4467: with no title the one sentence is what the page is about,
+            so it is the page's heading, and it looks the same as before. */}
+        {body && !title && (
+          <div role={bodyRole}>
+            <p role="heading" aria-level={1} className="text-fg-muted text-lg leading-relaxed">{body}</p>
+          </div>
         )}
         {children}
         {(primary || secondary) && (

@@ -75,13 +75,6 @@ const KNOWN: readonly Known[] = [
     card: "MEH-4547",
   },
   {
-    page: /^\/map$/,
-    side: "desktop",
-    key: /^h1 /,
-    reason: "On the phone the map fills the screen and the heading is the sheet's own title.",
-    card: "MEH-4547",
-  },
-  {
     page: /^\/\[slug\]$/,
     side: "desktop",
     key: /^button (הגדילו תמונה \d+|כל התמונות \(\d+\))$/,

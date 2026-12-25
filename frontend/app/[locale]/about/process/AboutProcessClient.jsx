@@ -81,13 +81,14 @@ const CATS_B = [
 // section marker: hairline gold rule + eyebrow (MEH-2439 dropped the numeral).
 // Module scope (MEH-4467): a component declared inside the page is a new type
 // every render, so React remounts its subtree each time.
-function Marker({ children }) {
+/** @param {{ children: import("react").ReactNode, as?: "span" | "h2" }} props `as="h2"`: the section has no other heading. */
+function Marker({ children, as: Tag = "span" }) {
   return (
     <div className="flex items-center gap-3.5 mb-6">
       <span className="h-px w-10 bg-accent/70" aria-hidden />
-      <span className="font-body-md font-medium text-2xs text-fg-muted">
+      <Tag className="font-body-md font-medium text-2xs text-fg-muted">
         {children}
-      </span>
+      </Tag>
     </div>
   );
 }
@@ -148,7 +149,7 @@ export default function AboutProcessClient() {
       {/* ======== 02 — The 4-step personal process ======== */}
       <section className="bg-background py-12 md:py-20 scroll-mt-24">
         <div className="max-w-5xl mx-auto px-4 md:px-12">
-          <Marker>{t("steps.marker")}</Marker>
+          <Marker as="h2">{t("steps.marker")}</Marker>
           <p data-testid="process-steps-lead" className="font-english italic text-xl text-fg-muted mb-8 max-w-read">
             {t("steps.lead")}
           </p>

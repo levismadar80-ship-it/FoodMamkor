@@ -74,12 +74,13 @@ async function readPhoto(file, producerId) {
 /**
  * @param {{ form: string, title: string, intro: string, shortIntro?: string,
  *   onDraft: (draft: Record<string, unknown>) => void,
- *   producerId?: string | null, photo?: boolean }} props
+ *   producerId?: string | null, photo?: boolean, headingAs?: "h2" | "h3" }} props
  *   producerId: an admin writing for this business (the admin route)
  *   shortIntro: what the closed box says instead of `intro`
+ *   headingAs: h2 right under the page's title (every form); h3 inside a card
  *   photo: offer «או העלו צילום של המודעה» (the boxes about a post)
  */
-export default function FormFillBox({ form, title, intro, shortIntro = undefined, onDraft, producerId = null, photo = false }) {
+export default function FormFillBox({ form, title, intro, shortIntro = undefined, onDraft, producerId = null, photo = false, headingAs: Title = "h2" }) {
   const t = useTranslations("page_fill");
   const tMissing = useTranslations("forms.missing");
   const [open, setOpen] = useState(false);
@@ -158,7 +159,7 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
         <NotePencil size={24} aria-hidden="true" className="shrink-0 text-primary mt-0.5" />
         <div className="min-w-0 flex-1">
           {/* The title is the toggle: no new copy for an «open» button. */}
-          <h3 className="font-bold text-text">
+          <Title className="font-bold text-text">
             <Pressable
               type="button"
               aria-expanded={open}
@@ -170,7 +171,7 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
               {title}
               <CaretDown size={16} aria-hidden="true" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
             </Pressable>
-          </h3>
+          </Title>
           <p className="text-sm text-fg-muted">{open ? intro : (shortIntro ?? intro)}</p>
         </div>
       </div>

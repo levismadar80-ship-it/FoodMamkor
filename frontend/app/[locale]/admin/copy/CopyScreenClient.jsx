@@ -170,7 +170,7 @@ export default function CopyScreenClient({ messages, index }) {
         {!many && count}
       </p>
       {groups.length === 0 ? (
-        <EmptyState size="sm" title={t("empty")} />
+        <EmptyState headingLevel={2} size="sm" title={t("empty")} />
       ) : (
         <AdminPaged
           paging={paging}

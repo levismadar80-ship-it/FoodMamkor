@@ -433,7 +433,7 @@ export function HomeProducersGrid({
     // spacing desktop had below this grid before).
     <section id="producers-grid" data-home-discovery=""
       style={/** @type {import("react").CSSProperties} */ ({"--home-controls-height": controlsHeight + "px"})}
-      className="max-w-7xl mx-auto px-4 pb-8">
+      className="max-w-7xl mx-auto px-4 pb-8 scroll-mt-[var(--chrome-top,64px)]">
       {/* MEH-2394: the first-visit coach-mark tour (step 0 here, step 1 by the
           chips, steps 2–3 on the bottom nav) is gone. On a first visit it was
           the THIRD thing asking for attention above the content, after the

@@ -110,7 +110,7 @@ export default function ProducerRecipesPage() {
         // MEH-996: empty state and the open create form are mutually
         // exclusive — never mounted together (settings/page.jsx precedent).
         !showForm && (
-          <EmptyState
+          <EmptyState headingLevel={2}
             icon={Bread}
             title={t("empty_title")}
             description={t("empty_description")}

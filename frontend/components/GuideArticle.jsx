@@ -129,8 +129,10 @@ function GuideTerm({ term, newWindow, whatsThis, alone = false }) {
   );
 }
 
-/** @param {any} block @param {number | string} i @param {import("react").ElementType} [PartHeading] */
-function renderBlock(block, i, PartHeading = "h3") {
+// `Sub` is the tag of an "h3" block: h2 while no h2 block came before it, so a
+// guide without h2 parts does not jump from the title to a third level.
+/** @param {any} block @param {number | string} i @param {"h2" | "h3"} [Sub] */
+function renderBlock(block, i, Sub = "h3") {
   const key = `b-${i}`;
   switch (block.type) {
     case "dashboard":
@@ -155,13 +157,13 @@ function renderBlock(block, i, PartHeading = "h3") {
       );
     case "h3":
       return (
-        <PartHeading
+        <Sub
           key={key}
           className="relative font-headline-md mt-8 mb-2 text-primary-dark text-lg font-bold"
         >
           {block.text}
           {block.term ? <GuideTerm term={block.term} newWindow={block.newWindow} whatsThis={block.whatsThis} /> : null}
-        </PartHeading>
+        </Sub>
       );
     case "p":
       return (
@@ -267,15 +269,15 @@ export function GuideBlocks({ blocks }) {
   // (SectionAnchorNav watches its targets), not only the heading line.
   const out = [];
   let open = null;
-  // MEH-4467: the page title is the h1. With no h2 part, an h3 would skip a
-  // level for a screen reader that moves by headings; the look is the same.
-  const partHeading = blocks.some((b) => b.type === "h2") ? "h3" : "h2";
+  /** @type {"h2" | "h3"} */
+  let sub = "h2";
   blocks.forEach((block, i) => {
     if (block.type === "h3" && block.id) {
       open = { id: block.id, children: [] };
       out.push({ section: open });
     }
-    const node = renderBlock(block, i, partHeading);
+    if (block.type === "h2") sub = "h3";
+    const node = renderBlock(block, i, sub);
     if (open) open.children.push(node);
     else out.push({ node });
   });

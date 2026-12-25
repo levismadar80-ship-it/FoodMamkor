@@ -139,7 +139,7 @@ export default function MyOrdersClient() {
       ) : !merged ? (
         <Skeleton />
       ) : empty ? (
-        <EmptyState icon={Receipt} title={t("empty")} ctaLabel={t("empty_cta")} ctaHref="/producers" />
+        <EmptyState headingLevel={2} icon={Receipt} title={t("empty")} ctaLabel={t("empty_cta")} ctaHref="/producers" />
       ) : (
         <>
           {state.failed > 0 && (

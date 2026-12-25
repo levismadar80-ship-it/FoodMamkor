@@ -900,7 +900,7 @@ export default function ProducerGroupBuysPage() {
         // MEH-996: empty state and the open create form are mutually
         // exclusive — never mounted together (settings/page.jsx precedent).
         !showForm && (
-          <EmptyState
+          <EmptyState headingLevel={2}
             icon={ShoppingCart}
             title={t("empty_title")}
             // MEH-1709: while unapproved the description IS the why-locked
