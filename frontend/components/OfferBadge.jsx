@@ -27,6 +27,7 @@ import { Gift } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import useIsraelToday from "@/lib/use-israel-today";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 // The typed vocabulary, mirrored from schemas.py OFFER_TYPES / THRESHOLD_UNITS.
 // An unknown value renders nothing rather than a raw key — a backend that grows
@@ -152,7 +153,7 @@ export default function OfferBadge({ offer, variant = "badge", className = "" })
 
   let content;
   if (isCustom) {
-    content = customText;
+    content = keepNumbersWhole(customText);
   } else if (hasThreshold) {
     // The whole "number + unit" is ONE message, not a JS-side concatenation, so
     // the count can select a form: threshold_value is a positive integer, so 1
