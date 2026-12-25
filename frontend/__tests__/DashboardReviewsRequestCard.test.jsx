@@ -59,13 +59,14 @@ describe("request-a-review card on the dashboard reviews page (MEH-3786)", () =>
     expect(card.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("approved, many reviews: one card, above the summary", async () => {
+  it("approved, many reviews: one card, below the reviews", async () => {
     state.reviews = [review("a"), review("b")];
     renderPage();
     const summary = await screen.findByTestId("owner-reviews-summary");
     const cards = screen.getAllByTestId("request-review-stub");
     expect(cards).toHaveLength(1);
-    expect(cards[0].compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // She comes to answer reviews: they lead, the request follows.
+    expect(cards[0].compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
   it.each([["pending"], ["draft"], ["rejected"], ["inactive"], [undefined]])(

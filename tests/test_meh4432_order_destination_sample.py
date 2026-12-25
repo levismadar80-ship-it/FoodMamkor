@@ -229,3 +229,46 @@ def test_a_revoked_staff_members_address_gets_no_sample(client, db, wire, monkey
     db.commit()
     res = client.post(f"{URL}/{dest_id}/sample", headers=shop.headers)
     assert res.status_code == 409
+
+
+def test_the_daily_count_of_samples_is_for_the_whole_business(client, db, wire, monkeypatch):
+    """MEH-4467: it was counted per address, so every address had its own ten."""
+    monkeypatch.setattr(
+        lane.owner_lane.whatsapp,
+        "send_template_result",
+        lambda to, template, test_cause=False: _Result("sent"),
+    )
+    shop = Shop(db)
+    first = confirmed_whatsapp(client, db, shop)
+    second = confirmed_email(client, db, shop, wire)
+    monkeypatch.setattr(
+        lane.owner_lane.email_service, "send_email_result", lambda *a, **kw: "sent"
+    )
+    codes = []
+    for i in range(11):
+        # Only the ten-minute wait per address is cleared, not the daily count.
+        for key in [k for k in limiter._storage.storage if "destination-sample:" in k]:
+            limiter._storage.clear(key)
+        dest = second if i % 2 else first
+        codes.append(client.post(f"{URL}/{dest}/sample", headers=shop.headers).status_code)
+    assert codes == [200] * 10 + [429]
+
+
+def test_a_press_during_the_wait_does_not_use_up_the_day(client, db, wire, monkeypatch):
+    monkeypatch.setattr(
+        lane.owner_lane.whatsapp,
+        "send_template_result",
+        lambda to, template, test_cause=False: _Result("sent"),
+    )
+    shop = Shop(db)
+    first = confirmed_whatsapp(client, db, shop)
+    second = confirmed_email(client, db, shop, wire)
+    monkeypatch.setattr(
+        lane.owner_lane.email_service, "send_email_result", lambda *a, **kw: "sent"
+    )
+    codes = [
+        client.post(f"{URL}/{first}/sample", headers=shop.headers).status_code
+        for _ in range(12)
+    ]
+    assert codes == [200] + [429] * 11
+    assert client.post(f"{URL}/{second}/sample", headers=shop.headers).status_code == 200
