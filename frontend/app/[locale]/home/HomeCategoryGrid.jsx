@@ -16,6 +16,13 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
 
 const FEATURED_CATEGORY_LIMIT = 6;
 
+// MEH-4821: on a phone four and a half tiles fit, so the cut fifth says the row
+// goes on (at a fixed 76px exactly four fitted a 375px screen). The 2rem is
+// the four 8px gaps before the cut tile. The floor is in rem, so a name keeps
+// its room when the reader's text is larger. From 480px the tile is 76px again.
+// The English names are longer words, so an English tile keeps its wider size.
+const PHONE_TILE_WIDTH = "w-[max(4.375rem,calc((100%-2rem)/4.5))] min-[480px]:w-[max(76px,4.75rem)] max-md:ltr:w-[max(88px,5.5rem)] md:w-auto";
+
 /**
  * The home page's ONE category row (Sapir 11/12, «כמו wolt»: one row of photo
  * tiles instead of the photo row «גלו לפי קטגוריה» plus a chip row with
@@ -78,11 +85,11 @@ export const HomeCategoryGrid = forwardRef(
               4px, and Chrome counted a 254px jump when the HTML arrived in
               pieces (e2e/flows/64). -mx-1: the tiles keep the page's edge. */}
           <div role="group" aria-label={t("producers.filters.category_label")}
-            className="relative -mx-1 flex min-w-0 snap-x snap-proximity scroll-px-1 gap-3 overflow-x-auto p-1 md:mx-0 [scrollbar-width:thin] md:grid md:grid-cols-6 md:gap-4 lg:grid-cols-10"
+            className="relative -mx-1 flex min-w-0 snap-x snap-proximity scroll-px-1 gap-2 overflow-x-auto p-1 min-[480px]:gap-3 md:mx-0 [scrollbar-width:thin] md:grid md:grid-cols-6 md:gap-4 lg:grid-cols-10"
             data-testid="home-category-shelf">
             <CategoryTiles tiles={tiles.slice(0, FEATURED_CATEGORY_LIMIT)} activeKeys={activeKeys} hrefFor={hrefFor} onClear={onClear} />
             <Pressable type="button" data-replay-tap="" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}
-              className="group flex w-[max(76px,4.75rem)] max-md:ltr:w-[max(88px,5.5rem)] min-w-0 shrink-0 snap-start flex-col rounded-md text-center focus-ring md:w-auto"
+              className={`group flex ${PHONE_TILE_WIDTH} min-w-0 shrink-0 snap-start flex-col rounded-md text-center focus-ring`}
               data-testid="home-all-categories-tile">
               <span className="grid aspect-square place-items-center rounded-lg bg-surface text-primary" aria-hidden="true">
                 <SquaresFour size={32} />
@@ -120,7 +127,7 @@ function CategoryTiles({ tiles, activeKeys, hrefFor, onClear, directory = false,
           const shared = {
             className: [
               "group min-w-0 flex flex-col rounded-md focus-ring text-center",
-              directory ? "" : "w-[max(76px,4.75rem)] max-md:ltr:w-[max(88px,5.5rem)] shrink-0 snap-start md:w-auto",
+              directory ? "" : `${PHONE_TILE_WIDTH} shrink-0 snap-start`,
             ].join(" "),
             "data-testid": directory ? "home-category-directory-card" : "home-category-card",
             "data-key": tile.key,
@@ -136,7 +143,7 @@ function CategoryTiles({ tiles, activeKeys, hrefFor, onClear, directory = false,
                       src={tile.image}
                       alt=""
                       fill
-                      sizes={directory ? "(min-width: 600px) 145px, 29vw" : "(min-width: 1024px) 112px, (min-width: 768px) 16vw, 76px"}
+                      sizes={directory ? "(min-width: 600px) 145px, 29vw" : "(min-width: 1024px) 112px, (min-width: 768px) 16vw, (min-width: 480px) 76px, 19vw"}
                       className="object-cover transition-transform duration-base ease-quart motion-safe:group-hover:scale-105"
                       priority={!directory && idx < 2}
                     />
@@ -154,6 +161,9 @@ function CategoryTiles({ tiles, activeKeys, hrefFor, onClear, directory = false,
                   className={[
                     "pt-1.5 md:pt-2 font-headline-md font-bold leading-tight text-sm [overflow-wrap:anywhere] group-hover:underline decoration-accent decoration-1 underline-offset-4",
                     active ? "text-primary" : "text-text",
+                    // «ירקות ופירות» is 76px: it uses half the gap on each side
+                    // and stays on one line, so the row grows no taller.
+                    directory ? "" : "max-[479px]:-mx-1",
                   ].join(" ")}
                   data-testid="home-category-caption"
                   title={tile.label}
