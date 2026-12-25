@@ -192,7 +192,7 @@ def compose_date_opened(m: DateOpenedEmail) -> Mail:
     )
     e = html_escape
     rows = (
-        f'{e(line)}<br>\n<br>\n<span style="font-size:13px;color:#6b6b6b;">'
+        f'{e(line)}<br>\n<br>\n<span style="font-size:13px;color:#545048;">'
         f'{e(footer)} <a href="{e(m.remove_url)}" style="color:#2e6853;">הסרה</a></span>'
     )
     return Mail(subject, body, frame(e(subject), rows, _button(m.item_url, "להרשמה")))

@@ -196,7 +196,7 @@ def _route_outside_production(
         # (email-structure doc 13/12). Production never shows it.
         html = (
             '<p dir="rtl" style="margin:0;padding:6px 12px;font-size:12px;'
-            'color:#5C584F;background:#F5F0E8;font-family:Arial,sans-serif;">'
+            'color:#4B4840;background:#F5F0E8;font-family:Arial,sans-serif;">'
             f"{escape(note.strip())}</p>{html}"
         )
     return route.to, route.subject, route.reply_to, note + body, html

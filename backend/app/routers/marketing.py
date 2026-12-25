@@ -114,7 +114,8 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # MEH-4359: v2 = the welcome email without the emoji and the «!»; same words.
 # MEH-4779: v3 = the confirm and welcome emails describe the site in the approved words.
 # MEH-3652: v4 = the same words with commas and colons instead of long dashes.
-NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v4"
+# MEH-4467: v5 = the same words, the small grey text is darker.
+NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v5"
 CONFIRM_TTL = timedelta(hours=48)
 
 
@@ -279,7 +280,7 @@ def _send_newsletter_confirm(email: str) -> None:
         + note_row(
             """\
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">
-            <p style="color:#5C584F;font-size:12px;line-height:1.6;margin:0;">
+            <p style="color:#4B4840;font-size:12px;line-height:1.6;margin:0;">
             מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.
             </p>
             """
@@ -305,9 +306,9 @@ def _send_newsletter_welcome(email: str) -> None:
             נכתוב כשיש משהו ששווה לספר: בית עסק חדש, אירוע קרוב או מתכון של העונה. בלי ספאם, ואפשר לבטל בכל רגע.
             </p>
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">
-            <p style="color:#5C584F;font-size:12px;line-height:1.6;margin:0;">
+            <p style="color:#4B4840;font-size:12px;line-height:1.6;margin:0;">
             מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.<br>
-            <a href="{unsubscribe_url}" style="color:#5C584F;text-decoration:underline;">לבטל הרשמה</a>
+            <a href="{unsubscribe_url}" style="color:#4B4840;text-decoration:underline;">לבטל הרשמה</a>
             </p>
         """,
     )

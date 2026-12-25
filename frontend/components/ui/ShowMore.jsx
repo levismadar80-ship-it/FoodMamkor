@@ -33,13 +33,13 @@ const SHOW_MORE_BLOCK_CLASSES =
 
 // Shared with a link when the in-place expansion reaches its cap.
 export const SHOW_MORE_COMPACT_CLASSES =
-  "inline-flex max-w-full min-h-touch items-center justify-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-5 text-center text-sm font-semibold text-primary hover:bg-primary/10 active:bg-primary/15 disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+  "inline-flex max-w-full min-h-touch items-center justify-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-5 text-center text-sm font-semibold text-primary-dark hover:bg-primary/10 active:bg-primary/15 disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
 const SIZE_CLASSES = {
   compact: SHOW_MORE_COMPACT_CLASSES,
   block: SHOW_MORE_BLOCK_CLASSES,
   inline:
-    "inline-flex min-h-touch items-center gap-1 text-sm font-semibold text-primary hover:text-primary-dark disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+    "inline-flex min-h-touch items-center gap-1 text-sm font-semibold text-primary-dark hover:text-primary-dark disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
 };
 
 /**

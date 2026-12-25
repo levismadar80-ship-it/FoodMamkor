@@ -214,7 +214,7 @@ describe("EventEntryRow", () => {
     const paidEl = paid.container.querySelector('[data-testid="event-row-price"]');
     expect(paidEl.getAttribute("dir")).toBe("ltr");
     expect(paidEl.className.split(/\s+/).sort()).toEqual(freeCls);
-    for (const want of ["font-headline-display", "font-bold", "text-base", "md:text-lg", "ms-auto", "text-primary"]) {
+    for (const want of ["font-headline-display", "font-bold", "text-base", "md:text-lg", "ms-auto", "text-text"]) {
       expect(freeCls, want).toContain(want);
     }
     for (const banned of ["italic", "font-english", "text-sm"]) expect(freeCls, banned).not.toContain(banned);

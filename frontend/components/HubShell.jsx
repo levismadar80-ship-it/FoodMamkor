@@ -115,11 +115,11 @@ export default function HubShell({ active, eyebrow, title, subtitle, subtitleAct
               {title}
             </PageTitle>
             {subtitleAction ? (
-              <div className="mt-1 text-sm leading-snug text-background/85 md:mt-1.5 md:text-lg">
+              <div className="mt-1 text-sm leading-snug text-background md:mt-1.5 md:text-lg">
                 <span data-testid="hub-hero-subtitle">{subtitle}</span>{" "}{subtitleAction}
               </div>
             ) : (
-              <p className="mt-1 text-sm leading-snug text-background/85 md:mt-1.5 md:text-lg">{subtitle}</p>
+              <p className="mt-1 text-sm leading-snug text-background md:mt-1.5 md:text-lg">{subtitle}</p>
             )}
           </div>
         </div>

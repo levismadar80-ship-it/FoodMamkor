@@ -69,8 +69,10 @@ export function ReviewInitial({ seedKey, letter }) {
       aria-hidden="true"
       data-testid="review-initial"
       data-seed={seed.name}
-      className="w-10 h-10 shrink-0 rounded-full text-text flex items-center justify-center font-bold"
+      className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center font-bold"
       style={{
+        // The circle stays pale at night too, so its letter stays dark.
+        color: COLOR.text,
         background: seedTint(seed.fill, INITIAL_TINT),
         boxShadow: `inset 0 0 0 1.5px ${seedTint(seed.fill, INITIAL_RING)}`,
       }}
@@ -144,7 +146,7 @@ export function StarRow({ value, size = 16, ariaLabel }) {
                 className="absolute inset-y-0 start-0 overflow-hidden"
                 style={{ width: `${Math.round(fill * 100)}%` }}
               >
-                <Star size={size} weight="fill" color={COLOR.accent} />
+                <Star size={size} weight="fill" className="text-accent" />
               </span>
             )}
           </span>
@@ -198,7 +200,7 @@ function RatingDistribution({ counts, total, t }) {
             <span className="w-2 text-center tabular-nums" aria-hidden="true">{n}</span>
             <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-border" aria-hidden="true">
               <span
-                className="absolute inset-y-0 start-0 rounded-full bg-accent"
+                className="absolute inset-y-0 start-0 rounded-full bg-current text-accent"
                 data-testid={`rating-bar-fill-${n}`}
                 style={{ width: `${pct}%` }}
               />

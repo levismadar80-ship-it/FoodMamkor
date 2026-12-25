@@ -258,7 +258,7 @@ function ProducerFavoriteButton({
         aria-label={labelInName(t("inline_label"), label)}
         className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium min-h-[32px] border transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary ${
           favorited
-            ? "bg-primary/10 text-primary border-primary/30 hover:bg-primary/15"
+            ? "bg-primary/10 text-primary-dark border-primary/30 hover:bg-primary/15"
             : "bg-surface text-text border-border hover:bg-green-50"
         }`}
       >

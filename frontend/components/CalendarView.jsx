@@ -215,9 +215,9 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
             const isSelected = key === selectedKey;
 
             const tone = isSelected
-              ? "bg-green-100 text-primary font-bold ring-2 ring-primary"
+              ? "bg-green-100 text-primary-dark font-bold ring-2 ring-primary"
               : active
-                ? "bg-green-50 text-primary font-bold hover:bg-green-100"
+                ? "bg-green-50 text-primary-dark font-bold hover:bg-green-100"
                 : isPast
                   ? "text-fg-muted opacity-50"
                   : "text-fg-muted";

@@ -56,8 +56,9 @@ export const CATEGORY_ICON = {
 
 // MEH-2804 / ADR-039: the price token, shared by free and paid. PRICE_BASE is
 // the token itself and is imported by the event page (EventDetailClient), so
-// both read one string; the row adds ms-auto to push it to the row's end.
-export const PRICE_BASE = "font-headline-display font-bold text-base md:text-lg numeric";
+// both read one string, colour included (a price is always the dark text
+// colour, docs/DESIGN.md «Prices»); the row adds ms-auto to push it to the row's end.
+export const PRICE_BASE = "font-headline-display font-bold text-base md:text-lg numeric text-text";
 const PRICE_TOKEN = `ms-auto ${PRICE_BASE}`;
 
 // MEH-2547: toEventEntry lives in lib/event-entry.js (no "use client") so the
@@ -99,7 +100,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   const isExp = entry.accent === "gold";
   const Icon = CATEGORY_ICON[entry.category] ?? CalendarBlank;
   const accentText = isExp ? "text-accent" : "text-primary";
-  const tickBg = isExp ? "bg-accent" : "bg-primary";
+  const tickBg = isExp ? "bg-current text-accent" : "bg-current text-primary";
   // MEH-2069: bg-accent/10 on the page background (cream, #f5f0e8) computed
   // 4.07:1 — AA fail for text-xs (12px). Same usage-level fix already applied
   // twice (MEH-2025/#2825, MEH-2032/#2909): solid bg-surface-card gets
@@ -253,13 +254,13 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
                 reads as an offer and not as the weakest thing on the card.
                 The date-rail TIME above is upright Frank Ruhl too (MEH-4487). */}
             {entry.priceOnRequest ? (
-              <span className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">
+              <span className={PRICE_TOKEN} data-testid="event-row-price">
                 <PriceOnRequestLabel />
               </span>
             ) : isFree ? (
-              <span className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">{freeLabel}</span>
+              <span className={PRICE_TOKEN} data-testid="event-row-price">{freeLabel}</span>
             ) : (
-              <span dir="ltr" className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">
+              <span dir="ltr" className={PRICE_TOKEN} data-testid="event-row-price">
                 {formatPrice(entry.price)}
               </span>
             )}

@@ -354,7 +354,7 @@ export default function AdminReviewsPage() {
                         className="inline-flex items-center gap-1"
                         aria-label={t("reviews.stars_aria", { stars: r.stars })}
                       >
-                        <Star size={14} weight="fill" className="text-warning-500" />
+                        <Star size={14} weight="fill" className="text-accent" />
                         {r.stars}
                       </span>
                     </td>

@@ -63,7 +63,7 @@ export default function MapRescueRow({ producer }) {
           <span
             dir="ltr"
             aria-hidden={worth !== null ? "true" : undefined}
-            className="font-semibold text-primary numeric"
+            className="font-semibold text-text numeric"
             data-testid="map-rescue-row-price"
           >
             {t("row.price", { price })}

@@ -253,7 +253,7 @@ def _alert_body(when: str, business: str, link: str) -> str:
 def _alert_html(when: str, business: str, link: str) -> str:
     b, w = html_escape(business), escape_ranges(when)
     para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
-    small = 'style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;"'
+    small = 'style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;"'
     return frame(
         f"התפנה מקום אצל {b}",
         f"<p {para}>{_LEAD.format(b=b, w=w)}</p><p {para}>{_HOLD}</p>",

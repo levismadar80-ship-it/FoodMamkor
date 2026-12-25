@@ -313,7 +313,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
                       {isPrimary && (
                         <span
                           data-testid="primary-badge"
-                          className="ms-2 align-middle inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-medium text-primary"
+                          className="ms-2 align-middle inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-medium text-primary-dark"
                         >
                           {t("primary_badge")}
                         </span>

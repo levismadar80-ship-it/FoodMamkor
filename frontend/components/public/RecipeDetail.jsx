@@ -376,7 +376,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                       <div className="min-w-0">
                         <p className="font-medium text-text truncate">{p.name}</p>
                         {numericPrice ? (
-                          <p className="text-sm text-accent font-medium"><ProductPrice product={p} /></p>
+                          <p className="text-sm text-text font-medium"><ProductPrice product={p} /></p>
                         ) : p.price_range ? (
                           <p className="text-xs text-fg-muted">{priceLabelText(p.price_range)}</p>
                         ) : null}

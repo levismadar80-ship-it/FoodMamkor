@@ -475,7 +475,7 @@ function EditPageInner() {
             : !(profile.phone || "").trim()
               ? "contact"
               : null;
-  // ADR-019 / ADR-024: incomplete-affordance is gold (bg-accent = #896714),
+  // ADR-019 / ADR-024: incomplete-affordance is gold (bg-accent),
   // never red — a partial profile is progress. role=img + aria-label so the
   // marker is announced; RTL logical margin-start (ms-*) keeps it beside the
   // title on both directions.
@@ -483,7 +483,7 @@ function EditPageInner() {
     <span
       role="img"
       aria-label={tAcc("next_step_aria")}
-      className="inline-block w-2 h-2 rounded-full bg-accent align-middle ms-1.5 shrink-0"
+      className="inline-block w-2 h-2 rounded-full bg-current text-accent align-middle ms-1.5 shrink-0"
     />
   );
 
