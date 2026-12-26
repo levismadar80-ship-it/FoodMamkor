@@ -59,6 +59,7 @@ from app.models.product_orders import (
 )
 from app.services.business_owner import owner_account
 from app.services import product_order_outbox as owner_lane
+from app.services.email_quota_wait import hold_order_email
 from app.services import email_link_token, whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.outbound_guard import scheduled_send_blocked
@@ -365,6 +366,8 @@ def _handle_copy(
         return
     message = _compose_copy(db, row, destination, order, now)
     outcome = message if isinstance(message, str) else message.send()
+    if hold_order_email(row, outcome, now, destination.channel):
+        return
     owner_lane._finish(row, outcome, now)  # type: ignore[arg-type]
     _count_copy(db, row, destination, outcome, now)
 

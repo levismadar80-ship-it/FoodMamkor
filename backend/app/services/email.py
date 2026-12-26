@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 from html import escape
 from typing import Any, Literal
 
@@ -66,6 +67,21 @@ KIND_RE = re.compile(r"^[a-z0-9_-]{1,40}$")
 # offers it. Its test reads he.json, so the two cannot drift. Not an env var:
 # it is already hardcoded on the surfaces it mirrors (regression rule 8).
 SUPPORT_REPLY_TO = f"contact@{MARKET.site_domain}"
+
+
+# Resend's error names when the plan's emails for the day or month are used up
+# (resend.com/docs/api-reference/errors). Free plan: 100 a day.
+_QUOTA_ERRORS = frozenset({"daily_quota_exceeded", "monthly_quota_exceeded"})
+# Per thread: a queue asks about the send it has just made itself.
+_last_send = threading.local()
+
+
+def quota_was_reached() -> bool:
+    """Was this thread's last send refused because the plan's quota is used up?
+
+    A queue asks after a "failed": the quota comes back hours later, so
+    retries minutes apart would all be spent before it does."""
+    return bool(getattr(_last_send, "quota_reached", False))
 
 
 def _kind_tag(kind: str | None) -> list[dict[str, str]]:
@@ -321,6 +337,7 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
     kind: str | None = None,
     sender: str | None = None,
 ) -> str:
+    _last_send.quota_reached = False
     # MEH-4443: text a business or customer typed (a business name, a
     # customer's name, an event title) reaches ~20 subjects, and only some
     # callers flattened it. One place for all: a line break or tab in a
@@ -427,6 +444,7 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
         # Resend 5xx, network). Was logger.warning WITH THE FULL ADDRESS and no
         # Sentry event. Reported every time: it fires only on actual failures,
         # so there is no flood to latch against.
+        _last_send.quota_reached = getattr(e, "error_type", None) in _QUOTA_ERRORS
         _report(e, to=to, subject=subject, stage="send-failed")
         record_send(meant_for, tags[0]["value"], "failed", error=type(e).__name__)
         return "failed"

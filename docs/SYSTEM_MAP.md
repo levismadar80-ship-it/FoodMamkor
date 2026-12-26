@@ -194,7 +194,10 @@ inventory.
 
 1. **Resend's daily cap.** On the free plan, 100 emails a day. A launch-day
    burst of sign-ups plus the daily follow-ups crosses it, and then
-   verification and password-reset emails stop.
+   verification and password-reset emails stop. Emails in the two outboxes
+   (order messages, approvals, sign-ups to events) are held and tried again
+   every hour, not lost; an email sent directly is lost. Sentry gets the
+   refusal. Measured 19–26/12/2026: at most 17 emails a day.
 2. **Database connections.** The pool is 10 + 5 overflow per process. Slow
    requests that hold a connection (an external call inside a route) exhaust
    it; the DB bulkhead middleware sheds load with a 503 before the process

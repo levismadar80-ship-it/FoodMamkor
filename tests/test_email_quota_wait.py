@@ -1,0 +1,103 @@
+"""MEH-4467: when Resend's daily quota is used up, a queued email waits for it.
+
+Before, the retries were all spent within 30 to 75 minutes and the email was
+closed as failed, while the quota comes back only the next day.
+"""
+
+from datetime import timedelta
+
+import pytest
+from resend.exceptions import ApplicationError, RateLimitError
+
+from app.models.email_outbox import EmailOutbox
+from app.models.product_orders import ProductOrderNotification
+from app.services import business_push, email, email_outbox
+from app.services import product_order_outbox as orders
+from app.services.email_quota_wait import hold_order_email
+from app.utils.clock import utc_now
+from tests.test_meh3263_order_route import Shop
+from tests.test_meh3296_order_notifications import due_order, owe_now
+
+QUOTA = RateLimitError("quota reached", "daily_quota_exceeded", 429)
+
+
+@pytest.fixture()
+def resend(monkeypatch):
+    """The provider's answers, in order; the real email.py runs above them."""
+    state = {"answers": [], "sent": 0}
+
+    class Emails:
+        @staticmethod
+        def send(_params):
+            answer = state["answers"].pop(0) if state["answers"] else None
+            if answer is not None:
+                raise answer
+            state["sent"] += 1
+            return {"id": "x"}
+
+    fake = type("Resend", (), {"Emails": Emails})
+    monkeypatch.setattr(email, "configure_resend", lambda _key: fake)
+    monkeypatch.setattr(email.settings, "resend_api_key", "re_test")
+    monkeypatch.setattr(email, "_is_reserved_domain", lambda _to: False)
+    monkeypatch.setattr(
+        email, "_route_outside_production", lambda to, s, r, b, h: (to, s, r, b, h)
+    )
+    return state
+
+
+def test_a_queued_email_outlives_a_day_without_quota(db, resend):
+    email_outbox.enqueue_email(db, "probe", "her@gmail.com", "נושא", "גוף")
+    db.commit()
+    now = utc_now()
+    resend["answers"] = [QUOTA] * 20
+    for hour in range(20):
+        email_outbox.dispatch_due(db, now=now + timedelta(hours=hour))
+    row = db.query(EmailOutbox).one()
+    assert (row.outcome, row.attempts, row.last_error) == ("pending", 0, "quota")
+
+    email_outbox.dispatch_due(db, now=now + timedelta(hours=20))
+    db.refresh(row)
+    assert (row.outcome, resend["sent"]) == ("sent", 1)
+
+
+def test_another_provider_error_still_spends_an_attempt(db, resend):
+    """Also right after a quota refusal: the flag is about the last send only."""
+    email_outbox.enqueue_email(db, "probe", "her@gmail.com", "נושא", "גוף")
+    db.commit()
+    now = utc_now()
+    resend["answers"] = [QUOTA, ApplicationError("down", "application_error", 500)]
+    email_outbox.dispatch_due(db, now=now)
+    email_outbox.dispatch_due(db, now=now + timedelta(hours=1))
+    row = db.query(EmailOutbox).one()
+    assert (row.outcome, row.attempts, row.last_error) == ("pending", 1, "provider")
+
+
+def test_an_order_email_waits_and_the_phone_push_goes_once(db, resend, monkeypatch):
+    pushes = []
+    monkeypatch.setattr(
+        business_push, "push_new_order", lambda *_args: pushes.append(1)
+    )
+    row = owe_now(db, due_order(db, Shop(db)), "new_order", "email")
+    now = utc_now()
+    resend["answers"] = [QUOTA] * 3
+    for hour in range(3):
+        orders.dispatch_due(db, now=now + timedelta(hours=hour))
+    db.expire_all()
+    held = db.get(ProductOrderNotification, row.id)
+    assert (held.outcome, held.attempts, held.last_error) == ("pending", 0, "quota")
+
+    orders.dispatch_due(db, now=now + timedelta(hours=3))
+    db.expire_all()
+    assert db.get(ProductOrderNotification, row.id).outcome == "sent"
+    assert len(pushes) == 1
+
+
+def test_the_hold_is_for_email_only_and_ends_after_a_day(db, resend):
+    row = owe_now(db, due_order(db, Shop(db)), "new_order", "email")
+    now = utc_now()
+    resend["answers"] = [QUOTA]
+    assert email.send_email_result("her@gmail.com", "נושא", "גוף") == "failed"
+    assert hold_order_email(row, "failed", now, "whatsapp") is False
+    late = now + timedelta(days=1, minutes=1)
+    assert hold_order_email(row, "failed", late, "email") is False
+    assert hold_order_email(row, "failed", now, "email") is True
