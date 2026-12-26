@@ -383,9 +383,9 @@ describe("OrderSheet summary (MEH-4004)", () => {
 // pickup (none) · no threshold (none) · below (line + bar) · at or past it
 // (reached, also when the sheet opened past it).
 describe("OrderTotals free delivery (MEH-4857)", () => {
-  const draw = (quote, delivery) => render(
+  const draw = (quote, delivery, manual = false) => render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderTotals quote={quote} delivery={delivery} />
+      <OrderTotals quote={quote} delivery={delivery} manual={manual} />
     </NextIntlClientProvider>,
   );
   const FEE_QUOTE = { subtotal_agorot: 21000, delivery_fee_agorot: 3000, total_agorot: 24000, has_estimate: false, free_above_agorot: 25000 };
@@ -397,18 +397,21 @@ describe("OrderTotals free delivery (MEH-4857)", () => {
     expect(line.hasAttribute("data-reached")).toBe(false);
   });
 
-  it("says it was reached at or past the threshold, even on the first quote", () => {
-    draw({ ...FEE_QUOTE, subtotal_agorot: 26000, delivery_fee_agorot: 0, total_agorot: 26000 }, true);
+  it.each([["at", 25000], ["past", 26000]])("says it was reached %s the threshold, even on the first quote", (_where, sum) => {
+    draw({ ...FEE_QUOTE, subtotal_agorot: sum, delivery_fee_agorot: 0, total_agorot: sum }, true);
     const line = screen.getByTestId("order-sheet-free-delivery");
     expect(line.textContent).toContain(t.free_delivery_reached);
     expect(line.hasAttribute("data-reached")).toBe(true);
+    // One live region, the totals' own: a nested one is read twice or not at all.
+    expect(screen.getAllByRole("status")).toHaveLength(1);
   });
 
   it.each([
-    ["a pickup", FEE_QUOTE, false],
-    ["no threshold", { ...FEE_QUOTE, free_above_agorot: null }, true],
-  ])("draws nothing for %s", (_why, quote, delivery) => {
-    draw(quote, delivery);
+    ["a pickup", FEE_QUOTE, false, false],
+    ["no threshold", { ...FEE_QUOTE, free_above_agorot: null }, true, false],
+    ["an order the owner writes down", FEE_QUOTE, true, true],
+  ])("draws nothing for %s", (...[, quote, delivery, manual]) => {
+    draw(quote, delivery, manual);
     expect(screen.queryByTestId("order-sheet-free-delivery")).toBeNull();
   });
 });

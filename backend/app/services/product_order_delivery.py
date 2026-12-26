@@ -72,6 +72,11 @@ class DeliveryFacts:
     area_min_order: int | None = None
 
 
+def _fee(facts: DeliveryFacts) -> int | None:
+    """The city's own fee, else the business's."""
+    return facts.area_fee if facts.area_fee is not None else facts.fee
+
+
 def quote(facts: DeliveryFacts, city: str, subtotal_agorot: int) -> int:
     """The delivery fee in agorot for `city`, or DeliveryRefused.
 
@@ -82,7 +87,7 @@ def quote(facts: DeliveryFacts, city: str, subtotal_agorot: int) -> int:
     refuse_unserved(facts, city)
     # MEH-3970: the hard «no» before the soft «add more» — a buyer who adds
     # items to pass the minimum must not then learn there is no fee at all.
-    fee = facts.area_fee if facts.area_fee is not None else facts.fee
+    fee = _fee(facts)
     if fee is None:
         raise DeliveryRefused(FEE_NOT_PUBLISHED_DETAIL)
     if (
@@ -181,8 +186,7 @@ def unpriced_detail(producer: Producer) -> str:
 def free_above_agorot(facts: DeliveryFacts) -> int | None:
     """MEH-4857: the order total, in agorot, from which delivery is free —
     only when there is a fee to waive. The same fee order as `quote`."""
-    fee = facts.area_fee if facts.area_fee is not None else facts.fee
-    if not fee or facts.free_above is None:
+    if not _fee(facts) or facts.free_above is None:
         return None
     return facts.free_above * AGOROT_PER_SHEKEL
 

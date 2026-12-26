@@ -392,7 +392,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // Where the sum goes: the sum, or why there is none.
   const totals = quoteError && !cityRefused
     ? <QuoteError text={quoteError.text} onRetry={retryQuote} />
-    : <OrderTotals quote={quote} delivery={delivery || shipping} />;
+    : <OrderTotals quote={quote} delivery={delivery || shipping} manual={manual} />;
   return (
     <Dialog mobileSheet onClose={onClose} labelledBy="order-sheet-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="order-sheet">
       {/* MEH-4002: a close at the top, so she need not scroll the whole form to

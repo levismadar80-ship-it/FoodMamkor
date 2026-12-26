@@ -19,7 +19,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import MinOrderProgress from "@/components/public/MinOrderProgress"; // MEH-4857
 import { orderByDeadline } from "@/lib/order-sheet";
-import { dayLabel, hhmm, israelDay, orderSumText, shekelsText } from "@/lib/product-orders";
+import { dayLabel, hhmm, israelDay, shekelsText } from "@/lib/product-orders";
 import { useNow } from "@/lib/use-israel-today";
 
 /**
@@ -28,9 +28,10 @@ import { useNow } from "@/lib/use-israel-today";
  * summary, not only on the send button).
  * MEH-4857: under them, for a delivery or a parcel with a free-delivery
  * threshold, how much is left to it («עוד X למשלוח חינם») over a bar.
- * @param {{ quote: { subtotal_agorot: number, delivery_fee_agorot: number, total_agorot: number, has_estimate: boolean, free_above_agorot?: number | null } | null, delivery: boolean }} props
+ * @param {{ quote: { subtotal_agorot: number, delivery_fee_agorot: number, total_agorot: number, has_estimate: boolean, free_above_agorot?: number | null } | null, delivery: boolean, manual?: boolean }} props
+ * `manual`: an order the owner writes down (MEH-4200); the bar speaks to a buyer, so it is not drawn.
  */
-export function OrderTotals({ quote, delivery }) {
+export function OrderTotals({ quote, delivery, manual = false }) {
   const t = useTranslations("producer.detail.order_sheet");
   if (!quote) return null;
   const upTo = quote.has_estimate;
@@ -55,13 +56,13 @@ export function OrderTotals({ quote, delivery }) {
         <dd data-testid="order-sheet-total">{t(upTo ? "amount_estimate" : "amount", { amount: shekelsText(quote.total_agorot) })}</dd>
       </div>
     </dl>
-    {delivery && quote.free_above_agorot ? (
+    {delivery && !manual && quote.free_above_agorot ? (
       <MinOrderProgress
         className="mt-3"
         testId="order-sheet-free-delivery"
         total={quote.subtotal_agorot}
         minimum={quote.free_above_agorot}
-        shortText={t("free_delivery_short", { sum: orderSumText(quote.free_above_agorot - quote.subtotal_agorot) })}
+        shortText={t("free_delivery_short", { sum: t("amount", { amount: shekelsText(quote.free_above_agorot - quote.subtotal_agorot) }) })}
         reachedText={t("free_delivery_reached")}
         reachedAlways
       />
