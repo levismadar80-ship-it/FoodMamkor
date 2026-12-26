@@ -30,7 +30,7 @@ export default function OrderEditResult({ before, order, onClose }) {
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
   useEffect(() => box.current?.focus(), []);
   const [was, now] = [toPayAgorot(before), toPayAgorot(order)];
-  const message = t("message", {
+  const message = t(order.paid_at ? "message_paid" : "message", {
     name: replyName(order.customer_name),
     day: dayLabel(order.slot_start, locale),
     items: order.items.map(lineText).join("\n"),

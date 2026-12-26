@@ -25,7 +25,8 @@
  *           and quick replies / private note / history as one footer bar)
  */
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { CaretDown, Clock, PencilSimple, Phone, WhatsappLogo } from "@phosphor-icons/react";
 import Badge from "@/components/ui/Badge";
@@ -110,6 +111,9 @@ function OrderLines({ order, onChanged }) {
   );
 }
 
+/** The history is read once per open card, so an edit or a new status reads it again. @param {any} order */
+const historyKey = (order) => [order.status, order.final_total_agorot, ...order.items.map((/** @type {any} */ l) => `${l.id}:${l.qty}`)].join();
+
 /**
  * MEH-4518: the photo of the first line whose product has one (https only).
  * A free line or a product with no photo adds nothing: no empty box.
@@ -153,7 +157,7 @@ function ItemLines({ order, onEdit }) {
       </ul>
       {onEdit && (
         <Button variant="text" size="sm" className="-me-2 -mt-2 shrink-0 self-start !px-2" onClick={onEdit}
-          aria-label={tEdit("button_label", { name: order.customer_name })} leadingIcon={<PencilSimple size={16} aria-hidden="true" />} data-testid="order-edit-open">
+          aria-label={tEdit("button_label")} leadingIcon={<PencilSimple size={16} aria-hidden="true" />} data-testid="order-edit-open">
           {tEdit("button")}
         </Button>
       )}
@@ -409,7 +413,7 @@ function MorePanel({ order, onChanged, onNote, noteId, noteOpen }) {
       <Button variant="text" size="sm" aria-expanded={history} aria-controls={historyId} onClick={() => setHistory(!history)} data-testid="order-history">
         {tHistory("title")}
       </Button>
-      <div className="w-full px-3"><OrderHistory orderId={order.id} open={history} panelId={historyId} /></div>
+      <div className="w-full px-3"><OrderHistory key={historyKey(order)} orderId={order.id} open={history} panelId={historyId} /></div>
       <OrderRepeatControl order={order} onChanged={onChanged} />
       <OrderActions part="cancel" order={order} onChanged={onChanged} />
     </div>
@@ -426,6 +430,15 @@ function CardFooter({ order, onChanged, payLink }) {
   const base = useId();
   const [panel, setPanel] = useState(/** @type {"pay" | "messages" | "more" | null} */ (null));
   const [noteOpen, setNoteOpen] = useState(false);
+  // The note opens above the bar, away from the tap: the cursor goes to it,
+  // and back to the bar when it closes (its own button may be gone by then).
+  const noteBox = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const bar = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const toggleNote = (/** @type {boolean} */ next) => {
+    flushSync(() => setNoteOpen(next));
+    if (next) noteBox.current?.querySelector("textarea")?.focus();
+    else bar.current?.lastElementChild?.querySelector("button")?.focus();
+  };
   const ids = { pay: `${base}-pay`, messages: `${base}-messages`, more: `${base}-more`, note: `${base}-note` };
   const cell = (/** @type {"pay" | "messages" | "more"} */ key) => ({
     open: panel === key,
@@ -435,12 +448,12 @@ function CardFooter({ order, onChanged, payLink }) {
   return (
     <>
       {/* MEH-4038: a saved note stays in view, with its own «עריכה». */}
-      <div id={ids.note} className="empty:hidden">
+      <div ref={noteBox} id={ids.note} className="empty:hidden">
         <OwnerNoteField
           kind="order"
           note={order.owner_note ?? null}
           open={noteOpen}
-          onOpenChange={setNoteOpen}
+          onOpenChange={toggleNote}
           onSave={async (text) => {
             const updated = await saveOrderNote(order.id, text);
             onChanged(updated);
@@ -450,7 +463,7 @@ function CardFooter({ order, onChanged, payLink }) {
       </div>
       {/* !: the card's space-y sets this margin to 0 otherwise, and a gap shows under the bar. */}
       <div className="-mx-4 !-mb-4 border-t border-border">
-        <div className="flex flex-wrap [&>*+*]:border-s [&>*+*]:border-border" data-testid="order-card-footer">
+        <div className="flex flex-wrap [&>*+*]:border-s [&>*+*]:border-border" ref={bar} data-testid="order-card-footer">
           {hasPayment(order) && <FootCell {...cell("pay")} testId="order-pay-toggle">{t("foot_pay")}</FootCell>}
           {order.customer_phone && <FootCell {...cell("messages")} testId="order-quick-replies-toggle">{t("foot_messages")}</FootCell>}
           <FootCell {...cell("more")} testId="order-more-toggle">{t("foot_more")}</FootCell>
@@ -463,7 +476,7 @@ function CardFooter({ order, onChanged, payLink }) {
           {panel === "messages" && <p dir="ltr" className="text-end text-sm text-fg-muted">{localPhone(order.customer_phone)}</p>}
         </div>
         <div id={ids.more} hidden={panel !== "more"} className="px-1 py-2">
-          <MorePanel order={order} onChanged={onChanged} noteId={ids.note} noteOpen={noteOpen} onNote={() => setNoteOpen(true)} />
+          <MorePanel order={order} onChanged={onChanged} noteId={ids.note} noteOpen={noteOpen} onNote={() => toggleNote(!noteOpen)} />
         </div>
       </div>
     </>

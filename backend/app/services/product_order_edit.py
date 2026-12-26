@@ -28,6 +28,7 @@ History:  Created 26/12/2026 (Shopify ideas thread, Sapir's go 26/12 22:23 IL)
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any
@@ -56,6 +57,7 @@ from app.services.product_order_free_lines import free_lines
 from app.services.product_order_guards import order_settings
 from app.services.product_order_state import Actor
 from app.utils.clock import utc_now
+from app.utils.money import shekels_text
 
 # Taken on and not handed over. Not a waiting order: «להציע שינוי» changes it
 # and asks the buyer, and an edit would pass over that.
@@ -96,7 +98,11 @@ TOO_MANY_EDITS_DETAIL = api_error_detail(
 )
 ALCOHOL_DETAIL = api_error_detail(
     "order_edit_alcohol",
-    "אי אפשר להוסיף אלכוהול בלי הצהרת גיל של הלקוח. צריך הזמנה חדשה מהאתר",
+    "אי אפשר להוסיף אלכוהול בלי הצהרת גיל. הלקוח צריך להזמין אותו בעצמו באתר",
+)
+DAY_LIMIT_DETAIL = api_error_detail(
+    "order_edit_day_limit",
+    "הכמות עוברת את המגבלה היומית שקבעתם לאחד המוצרים. צריך להקטין אותה",
 )
 
 
@@ -147,6 +153,9 @@ def _added_lines(
 
 def _plan(db: Session, order: ProductOrder, body: OrderEditIn) -> _Plan:
     by_id = {str(line.id): line for line in order.items}
+    seen = {str(line.line_id): line.qty for line in body.seen}
+    if seen != {lid: int(line.qty) for lid, line in by_id.items()}:
+        raise _edit_refused(LINE_GONE_DETAIL)
     kept = {str(k.line_id): k.qty for k in body.keep}
     if any(line_id not in by_id for line_id in kept):
         raise _edit_refused(LINE_GONE_DETAIL)
@@ -198,6 +207,45 @@ def _edit_note(plan: _Plan, order: ProductOrder) -> str:
         if qty != by_id[lid].qty
     ]
     return "; ".join(parts)[:NOTE_MAX]
+
+
+def _price_note(body: OrderEditIn) -> str:
+    """The same products at another final price."""
+    return f"המחיר הסופי שונה: {shekels_text(body.final_total_agorot or 0)} ₪"
+
+
+def _units(order: ProductOrder) -> Counter[Any]:
+    """Units per product and per size: what the day's limits count."""
+    units: Counter[Any] = Counter()
+    for line in order.items:
+        for key in (line.product_id, line.variant_id):
+            if key is not None:
+                units[key] += int(line.qty)
+    return units
+
+
+def _refuse_over_the_day(
+    db: Session, order: ProductOrder, before: Counter[Any]
+) -> None:
+    """The day's limit, for the products this edit takes more of. One that
+    stays or goes down is let through even when the day is already full."""
+    now = _units(order)
+    more = {
+        line.product_id
+        for line in order.items
+        if now[line.product_id] > before[line.product_id]
+        or now[line.variant_id] > before[line.variant_id]
+    }
+    try:
+        product_daily_stock.refuse_over_limit(
+            db,
+            order.producer_id,
+            [line for line in order.items if line.product_id in more],
+            order.slot_start,  # type: ignore[arg-type]
+            exclude_order=order.id,
+        )
+    except HTTPException:  # its words offer the buyer another day
+        raise _edit_refused(DAY_LIMIT_DETAIL) from None
 
 
 def _changes_nothing(plan: _Plan, order: ProductOrder) -> bool:
@@ -267,20 +315,14 @@ def edit_order(
     if _changes_nothing(plan, order) and body.final_total_agorot is None:
         return order
     _refuse_past_the_cap(db, order)
-    note = _edit_note(plan, order)
+    note = _edit_note(plan, order) or _price_note(body)
     owed_before = payments.to_pay_agorot(order)
+    units_before = _units(order)
     _apply_plan(order, plan)
     subtotal = sum(_line_sum(line) for line in order.items)
     if subtotal > MAX_ORDER_TOTAL_AGOROT:
         raise _edit_refused(TOO_LARGE_DETAIL)
-    # The day's limit, counting this order's new lines once and not its old.
-    product_daily_stock.refuse_over_limit(
-        db,
-        order.producer_id,
-        list(order.items),
-        order.slot_start,  # type: ignore[arg-type]
-        exclude_order=order.id,
-    )
+    _refuse_over_the_day(db, order, units_before)
     _new_totals(order, plan, body)
     payments.settle_after_edit(db, order, owed_before)
     # A swap at the same price changes no column of the order itself, and an

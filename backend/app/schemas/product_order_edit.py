@@ -35,6 +35,10 @@ class KeptLineIn(BaseModel):
 class OrderEditIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    # The lines and quantities the form was opened on. A line added or changed
+    # since, by the staff or an AI app, refuses the edit: `keep` alone would
+    # quietly undo it.
+    seen: list[KeptLineIn] = Field(..., max_length=PRODUCT_ORDER_MAX_LINES)
     keep: list[KeptLineIn] = Field(
         default_factory=list, max_length=PRODUCT_ORDER_MAX_LINES
     )

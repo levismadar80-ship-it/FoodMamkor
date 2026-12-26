@@ -80,7 +80,7 @@ describe("the form", () => {
     fireEvent.click(within(form).getAllByTestId("order-minus")[1]);
     fireEvent.click(screen.getByTestId("order-edit-save"));
     await screen.findByTestId("order-edit-result");
-    expect(api.put).toHaveBeenCalledWith("/producers/me/product-orders/o-1/lines", { keep: [{ line_id: "a", qty: 2 }], items: [], free_items: [] });
+    expect(api.put).toHaveBeenCalledWith("/producers/me/product-orders/o-1/lines", { seen: [{ line_id: "a", qty: 2 }, { line_id: "b", qty: 1 }], keep: [{ line_id: "a", qty: 2 }], items: [], free_items: [] });
   });
 
   it("with everything taken off, it cannot be saved and says why", () => {
@@ -159,6 +159,15 @@ describe("the rules", () => {
     ];
     expect(addableLines(menu, order(), []).map((l) => [l.name, l.priceAgorot])).toEqual([["עוגה · קטנה", 900]]);
     expect(addableLines([product("x", "לחם")], order({ fulfilment: "shipping" }), [])).toEqual([]);
+  });
+
+  it("a weighed product stays an estimate in each of its sizes", () => {
+    const size = (id, over) => ({ id, name: id, in_stock: true, price_agorot: 9000, price_is_estimate: true, ...over });
+    const cheese = product("c", "גבינה", { price_is_estimate: true, variants: [size("big"), size("jar", { price_is_estimate: false })] });
+    const [big, jar] = addableLines([cheese], order(), []);
+    const priced = order({ final_total_agorot: 6000 });
+    expect(needsFinalPrice(priced, { ...startDraft(priced), added: [big] })).toBe(true);
+    expect(needsFinalPrice(priced, { ...startDraft(priced), added: [jar] })).toBe(false);
   });
 
   it("asks for a final price only when one was set and an estimate changed", () => {

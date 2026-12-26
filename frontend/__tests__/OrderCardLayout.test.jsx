@@ -120,8 +120,13 @@ describe("contact and the footer bar", () => {
     expect(screen.getByTestId("order-quick-replies").querySelector("ul").hidden).toBe(true);
     expect(screen.getByTestId("order-quick-replies-toggle").getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(screen.getByTestId("owner-note-add"));
-    expect(screen.getByTestId("owner-note-input")).toBeTruthy();
+    // The field is above the bar, away from the tap: the cursor follows.
+    expect(document.activeElement).toBe(screen.getByTestId("owner-note-input"));
+    fireEvent.click(screen.getByTestId("owner-note-add"));
+    expect(screen.queryByTestId("owner-note-input")).toBeNull();
+    fireEvent.click(screen.getByTestId("owner-note-add"));
     fireEvent.click(screen.getByTestId("owner-note-cancel"));
+    expect(document.activeElement).toBe(screen.getByTestId("order-more-toggle"));
     expect(screen.queryByTestId("owner-note-input")).toBeNull();
     expect(screen.getByTestId("owner-note-add").getAttribute("aria-expanded")).toBe("false");
   });
