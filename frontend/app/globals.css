@@ -902,6 +902,12 @@ html[data-saved-city] [data-saved-city-slot]::after {
   content: "?";
   flex-shrink: 0;
 }
+/* MEH-4821: the bottom bar's cart button is filled while a cart is saved. The
+   flag on <html> holds it until React knows (BottomNavCart.jsx). */
+html[data-has-cart] [data-testid="bottom-nav-cart"] [data-nav-cart-bag],
+[data-testid="bottom-nav-cart"][data-filled="true"] [data-nav-cart-bag] {
+  @apply border-primary bg-primary text-white;
+}
 /* Small delight 7: the home hero greeting, picked before the first paint
    (data-greeting, lib/prehydration-flags-inline.js). One word shows, or none. */
 [data-greeting-word] {
@@ -2040,6 +2046,26 @@ body:has([aria-modal="true"]:not(
   }
 }
 
+/* Home logo (Sapir 25/12, MEH-4821): on the photo at the top of the page; over
+   the last 48px before the search bar docks, the row's flower opens beside it.
+   Only the inside of the row moves, its height is fixed. `visibility` keeps
+   the closed flower out of reach of a tap and of the keyboard. */
+@keyframes home-row-logo {
+  from { width: 0; margin-inline-end: 0; opacity: 0; visibility: hidden; }
+  to { width: 44px; margin-inline-end: 8px; opacity: 1; visibility: visible; }
+}
+@media (max-width: 767px) {
+  @supports (animation-timeline: scroll()) {
+    [data-home-photo-logo] { display: flex; }
+    [data-home-row-logo] {
+      background-color: transparent;
+      animation: home-row-logo linear both;
+      animation-timeline: scroll(root block);
+      animation-range: calc(var(--home-dock, 120px) - 48px) var(--home-dock, 120px);
+    }
+  }
+}
+
 /* The directory's duplicate search is owned by the global Header at every
    breakpoint. Keep native GET search when Javascript never starts. */
 html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-discovery-search-fallback] {
@@ -2115,16 +2141,6 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
     [data-testid="card-name-plate"] { display: none; }
   }
 }
-
-/* The home hero's brand mark crops the flower from the original logo assets. */
-[data-logo-he-seed] { background: url('/logo.png') right center / auto 100% no-repeat; }
-[data-logo-he-seed][data-logo-on-photo], :root[data-theme="dark"] [data-logo-he-seed] {
-  background-image: url('/logo-dark.png');
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] [data-logo-he-seed] { background-image: url('/logo-dark.png'); }
-}
-
 
 /* A photo control under the sticky header must be present whole or absent,
    not left behind as the bottom few pixels of a focusable button. */

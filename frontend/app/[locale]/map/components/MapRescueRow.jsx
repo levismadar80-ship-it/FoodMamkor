@@ -15,7 +15,7 @@
  *           worth reading).
  */
 import { useTranslations } from "next-intl";
-import { Basket, CaretRight } from "@phosphor-icons/react";
+import { ShoppingBagOpen, CaretRight } from "@phosphor-icons/react";
 
 import { Link } from "@/i18n/navigation";
 import { israelTime, rescueToday, shekels, worthAgorot } from "@/lib/rescue";
@@ -41,7 +41,7 @@ export default function MapRescueRow({ producer }) {
       data-testid="map-rescue-row"
       className="mt-1.5 flex min-h-11 items-center gap-2 rounded-md bg-green-50 px-3 py-2 text-text hover:bg-green-100 focus-ring"
     >
-      <Basket size={18} weight="regular" aria-hidden="true" className="shrink-0 text-primary" />
+      <ShoppingBagOpen size={18} weight="regular" aria-hidden="true" className="shrink-0 text-primary" />
       <span className="flex min-w-0 flex-1 flex-col">
         {/* MEH-4421: a single item is named by itself, not «סל הפתעה». */}
         <span className="text-sm font-bold leading-5 truncate">{bag.item_name || t("section.title")}</span>

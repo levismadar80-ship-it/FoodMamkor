@@ -107,8 +107,16 @@ describe("ChatWidget publishes --chat-fab-clearance", () => {
     expect(root()).toBe("");
   });
 
-  it("the launcher wears a 2px cream ring, so it reads on green surfaces", () => {
+  it("on a phone the launcher is light: the green circle under it is the cart (MEH-4821)", () => {
     mockMatchMedia(false);
+    render(withIntl(<ChatWidget />));
+    const cls = screen.getByTestId("chat-launcher").className.split(/\s+/);
+    expect(cls).toEqual(expect.arrayContaining(["bg-surface", "text-primary"]));
+    expect(cls).not.toContain("bg-primary");
+  });
+
+  it("on desktop the launcher wears a 2px cream ring, so it reads on green surfaces", () => {
+    mockMatchMedia(true);
     render(withIntl(<ChatWidget />));
     const cls = screen.getByTestId("chat-launcher").className.split(/\s+/);
     expect(cls).toEqual(expect.arrayContaining(["ring-2", "ring-background"]));
