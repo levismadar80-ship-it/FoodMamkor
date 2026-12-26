@@ -30,6 +30,7 @@ from app.auth import (
     is_ended,
     read_refresh_cookie,
     session_id_of,
+    signed_in_at,
     set_refresh_cookie,
     verify_password,
 )
@@ -189,7 +190,10 @@ def issue_session(
 
     /auth/refresh passes the id of the session it continues and when it began
     (`auth_time`, MEH-4865); every sign-in leaves both out and gets new ones.
+    A session opened without a new proof passes `signed_in_at(request)`.
     """
+    if auth_time is None:
+        auth_time = int(utc_now().timestamp())
     fp = generate_fingerprint()
     sid = _set_refresh_cookie(response, user, session_id, auth_time)
     _set_fingerprint_cookie(response, fp)
@@ -198,6 +202,7 @@ def issue_session(
         user.token_version,  # type: ignore[arg-type]
         fingerprint_hash=hash_fingerprint(fp),
         session_id=sid,
+        auth_time=auth_time,
     )
 
 
@@ -712,7 +717,9 @@ def logout_all_devices(
     user.token_version = (user.token_version or 1) + 1  # type: ignore[assignment]
     db.commit()
     db.refresh(user)
-    return Token(access_token=issue_session(response, user))
+    return Token(
+        access_token=issue_session(response, user, auth_time=signed_in_at(request))
+    )
 
 
 @router.post(

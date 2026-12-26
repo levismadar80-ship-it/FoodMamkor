@@ -54,6 +54,7 @@ from sqlalchemy.orm import Session
 from app.auth import (
     _EMAIL_UNVERIFIED_DETAIL,
     require_verified_email,
+    signed_in_at,
 )
 from app.constants import SIGN_IN_OVER_DETAIL, TERMS_VERSION
 from app.database import get_db
@@ -295,4 +296,6 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
         )
 
     db.refresh(locked)
-    return Token(access_token=issue_session(response, locked))
+    return Token(
+        access_token=issue_session(response, locked, auth_time=signed_in_at(request))
+    )

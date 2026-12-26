@@ -91,3 +91,21 @@ def test_a_new_sign_in_starts_a_new_count(client, db):
     assert r.status_code == 200, r.text
     claims = auth.decode_refresh_token(r.cookies[auth.REFRESH_COOKIE])
     assert claims["auth_time"] == pytest.approx(time.time(), abs=60)
+
+
+def test_signing_out_everywhere_does_not_start_a_new_count(client, db):
+    """It asks for no password, so a lost phone could use it to stay signed in
+    for ever. The access token carries the date, so leaving the cookie out
+    changes nothing."""
+    user = make_user(db)
+    r, _ = _refresh(client, _token(user, days_ago=170))
+    bearer = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    client.cookies.clear()
+    fgp = f"__Secure-Fgp={r.cookies['__Secure-Fgp']}"
+    r = client.post("/auth/logout-all-devices", headers={**bearer, "Cookie": fgp})
+    assert r.status_code == 200, r.text
+    claims = auth.decode_refresh_token(r.cookies[auth.REFRESH_COOKIE])
+    assert claims["exp"] - time.time() == pytest.approx(10 * DAY, abs=60)
+    # And the next access token still knows the date.
+    r, claims = _refresh(client, r.cookies[auth.REFRESH_COOKIE])
+    assert time.time() - claims["auth_time"] == pytest.approx(170 * DAY, abs=60)
