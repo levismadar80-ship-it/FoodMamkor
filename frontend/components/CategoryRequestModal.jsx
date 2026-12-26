@@ -64,7 +64,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
   // `e.target === e.currentTarget` guard still separates backdrop from panel.
   // REUSES: LoginPromptModal.jsx:87 for the role="presentation" wrapper.
   return (
-    <Dialog labelledBy="cat-req-title" size="sm" onClose={onClose}>
+    <Dialog labelledBy="cat-req-title" size="sm" mobileSheet onClose={onClose}>
         <Heading level={2} size={3} id="cat-req-title" className="mb-4">
           {t("title")}
         </Heading>

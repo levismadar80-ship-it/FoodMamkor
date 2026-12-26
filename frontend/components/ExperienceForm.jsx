@@ -652,7 +652,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 type="button"
                 onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
                 data-testid="experience-image-remove"
-                className="inline-flex items-center gap-1 text-sm text-danger-600 hover:underline"
+                className="inline-flex min-h-touch items-center gap-1 text-sm text-danger-600 hover:underline md:min-h-8"
               >
                 <XCircle size={14} weight="bold" aria-hidden="true" />
                 {t("field_image_remove")}

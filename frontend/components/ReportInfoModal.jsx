@@ -79,7 +79,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
   // click inside the panel. role="presentation" marks the wrapper non-semantic,
   // matching LoginPromptModal.jsx:87.
   return (
-    <Dialog labelledBy="report-info-title" size="sm" onClose={onClose}>
+    <Dialog labelledBy="report-info-title" size="sm" mobileSheet onClose={onClose}>
         <Heading level={2} size={3}
           id="report-info-title"
           className="mb-4"

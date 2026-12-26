@@ -282,11 +282,14 @@ export function ProfileTab() {
         >
           {/* MEH-3069: the shared circle; email initial when there is no name. */}
           <Avatar src={user.avatar_url} name={user.name || user.email} size={64} />
-          {/* MEH-222: camera overlay — always visible on mobile (opacity-30) so the tap target is discoverable; desktop hides it until hover.
-              MEH-2418: the md+ hide is gated to hover-capable pointers — with hoverOnlyWhenSupported a touch tablet never fires group-hover, so a bare md:opacity-0 left the overlay invisible there. */}
-          <div className="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center opacity-30 md:[@media(hover:hover)_and_(pointer:fine)]:opacity-0 md:group-hover:opacity-100 transition-opacity">
-            <Camera size={24} weight="regular" className="text-white" aria-hidden="true" />
-          </div>
+          {/* MEH-222: says the picture can be changed. A badge on the corner: a
+              camera over the whole circle covered the initial (MEH-4467). */}
+          <span
+            data-testid="avatar-camera"
+            className="absolute -bottom-0.5 -end-0.5 grid h-6 w-6 place-items-center rounded-full bg-primary text-white ring-2 ring-background group-hover:bg-primary-dark"
+          >
+            <Camera size={14} weight="bold" aria-hidden="true" />
+          </span>
           {uploading && (
             <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center">
               <ButtonSpinner size={24} className="text-white" />

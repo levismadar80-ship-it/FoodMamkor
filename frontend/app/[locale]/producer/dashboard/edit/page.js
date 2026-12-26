@@ -48,13 +48,13 @@ import { useTranslations } from "next-intl";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { CHANNEL_ICONS } from "@/lib/channel-icons"; // MEH-1158: header previews
-// MEH-1408: CaretLeft — the "back to all sections" link's inline-start indicator
-// (base points inline-start in LTR; rtl:rotate-180 flips it to inline-start in RTL).
+// ArrowRight — the "back to all sections" arrow, as in ui/BackLink: it points
+// back in Hebrew, and ltr:rotate-180 turns it for English.
 // (X dropped — unused since MEH-1157 moved BioPanelCard to cards.jsx.
 //  MapPin dropped MEH-2058 — its only use was the deleted "location" header preview.)
 import {
   Warning,
-  CaretLeft,
+  ArrowRight,
 } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4467
@@ -672,7 +672,7 @@ function EditPageInner() {
       data-testid="hub-back"
       className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
     >
-      <CaretLeft size={16} aria-hidden="true" className="rtl:rotate-180" />
+      <ArrowRight size={16} aria-hidden="true" className="ltr:rotate-180" />
       {tAcc("hub_back")}
     </Pressable>
   );

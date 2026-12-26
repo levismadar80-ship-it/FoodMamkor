@@ -91,7 +91,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
 
   const titleId = `review-report-title-${reviewId}`;
   return (
-    <Dialog labelledBy={titleId} size="sm" onClose={onClose}>
+    <Dialog labelledBy={titleId} size="sm" mobileSheet onClose={onClose}>
       <Heading level={2} size={3} id={titleId} className="mb-2">
         {t("dialog_title")}
       </Heading>

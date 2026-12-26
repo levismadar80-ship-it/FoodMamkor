@@ -37,7 +37,7 @@ import { withSeen } from "@/lib/use-seen";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
-import Input from "@/components/ui/Input";
+import Textarea from "@/components/ui/Textarea";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
@@ -70,6 +70,10 @@ const LOADING_ROWS = 7;
 // label becomes a permanent audit record of an attestation to nothing.
 const LABEL_MIN_LETTERS = 3;
 const LABEL_LETTER_RE = /[א-תa-zA-Z]/g;
+
+/** The fields wrap so a long item is read whole; an item is still one line.
+ * @param {string} v */
+const oneLine = (v) => v.replace(/\s*\n\s*/g, " ");
 
 const labelLetterCount = (label) =>
   ((label || "").trim().match(LABEL_LETTER_RE) || []).length;
@@ -167,8 +171,8 @@ export default function ChecklistSettings({ preload } = {}) {
   // Rows read as text until she asks to edit one. A new row, or one whose
   // label would not save, is always open.
   const [editing, setEditing] = useState(() => new Set());
-  const fields = useRef(/** @type {Record<string, HTMLInputElement | null>} */ ({}));
-  const newField = useRef(/** @type {HTMLInputElement | null} */ (null));
+  const fields = useRef(/** @type {Record<string, HTMLTextAreaElement | null>} */ ({}));
+  const newField = useRef(/** @type {HTMLTextAreaElement | null} */ (null));
 
   const addItem = () => {
     dirty();
@@ -265,26 +269,28 @@ export default function ChecklistSettings({ preload } = {}) {
               </div>
             ) : (
               <div className="space-y-2">
-                <Input
+                <Textarea
+                  rows={2}
                   ref={(el) => {
                     if (item.id) fields.current[item.id] = el;
                     else if (el && index === items.length - 1) newField.current = el;
                   }}
                   label={t("item_label")}
                   value={item.label}
-                  onChange={(e) => update(index, { label: e.target.value })}
+                  onChange={(e) => update(index, { label: oneLine(e.target.value) })}
                   {...serverTextLimit(SHARED.field_max.AdminChecklistItemIn.label)}
                   // Inline, on the row that is wrong, rather than one message
                   // under the button: the admin edits a list of up to a dozen
                   // items and «לכל סעיף חייב להיות טקסט» told her nothing about
-                  // WHICH one. Input wires `error` through aria-invalid +
+                  // WHICH one. Textarea wires `error` through aria-invalid +
                   // aria-describedby, so this is announced, not merely red.
                   error={labelIsValid(item.label) ? undefined : t("label_too_short")}
                 />
-                <Input
+                <Textarea
+                  rows={2}
                   label={t("hint_label")}
                   value={item.hint}
-                  onChange={(e) => update(index, { hint: e.target.value })}
+                  onChange={(e) => update(index, { hint: oneLine(e.target.value) })}
                   {...serverTextLimit(SHARED.field_max.AdminChecklistItemIn.hint)}
                 />
               </div>

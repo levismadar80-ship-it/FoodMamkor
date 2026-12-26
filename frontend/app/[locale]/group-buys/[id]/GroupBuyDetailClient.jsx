@@ -593,17 +593,18 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
         )}
       </div>
       <div className="mt-5 pt-5 border-t border-border">
-        <Pressable
+        {/* The event page's «שיתוף» look; filled for a member, whose next step it is. */}
+        <Button
           type="button"
           onClick={handleShare}
           data-testid="group-buy-share"
-          className={gb.user_committed && open
-            ? `${buttonLook("secondary")} w-full`
-            : "flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background text-text min-h-touch text-sm font-medium hover:border-primary transition focus-ring"}
+          variant={gb.user_committed && open ? "secondary" : "outlined"}
+          size="sm"
+          className="w-full"
         >
           <ShareNetwork size={18} aria-hidden="true" />
           {tShare("trigger")}
-        </Pressable>
+        </Button>
       </div>
       {/* MEH-3398: the buyer commits to an order HERE, through the site's own
           tools, so this is where «not a party to the transaction» has to be

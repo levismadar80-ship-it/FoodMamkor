@@ -52,6 +52,7 @@ from app.models.utc_datetime import as_utc
 # shared with POST /producers/me/submit-for-review so the email and the gate
 # can never disagree. This module owns the COPY, not the decision.
 from app.services.submission_gate import (
+    MISSING_EMAIL_VERIFIED,
     MISSING_IMAGE,
     MISSING_LOCATION,
     MISSING_PHONE_VERIFIED,
@@ -274,6 +275,14 @@ _BODY_ORGANIZER = _BODY.replace(
 )
 assert _BODY_ORGANIZER != _BODY, "the organizer body twin must differ"
 
+# MEH-4467: the email confirmation blocks the submit too, and had no line: a
+# draft missing only that was stamped and mailed nothing. Opens with the
+# checklist's own label for the code, like the lines above.
+_MISSING_ITEM_EMAIL = (
+    "• אישור כתובת המייל: לוחצים על הקישור שבמייל האישור ששלחנו. "
+    "לא מוצאים אותו? בלוח הבקרה אפשר לבקש מייל חדש."
+)
+
 _ITEM_COPY: dict[str, str] = {
     MISSING_IMAGE: _MISSING_ITEM_PHOTO,
     MISSING_PRODUCT: _MISSING_ITEM_PRODUCT,
@@ -281,6 +290,7 @@ _ITEM_COPY: dict[str, str] = {
     ORGANIZER_MISSING_DESCRIPTION: _MISSING_ITEM_DESCRIPTION,
     ORGANIZER_MISSING_EVENT: _MISSING_ITEM_UPCOMING_EVENT,
     MISSING_PHONE_VERIFIED: _MISSING_ITEM_PHONE,
+    MISSING_EMAIL_VERIFIED: _MISSING_ITEM_EMAIL,
 }
 
 

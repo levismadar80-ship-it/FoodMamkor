@@ -25,6 +25,7 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 import { Link } from "@/i18n/navigation";
 import FeatureTip from "./FeatureTip";
 import MoreDetails from "./MoreDetails";
+import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { useMediaQuery } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
@@ -493,9 +494,11 @@ export default function JoinFeatures({ headingAs = "h2", after = null } = {}) {
   return (
     <section data-testid="join-features" className="bg-background-alt py-14 sm:py-20">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <SectionHeading as={headingAs} className="mb-5 max-w-[18em] text-balance">
-          {tj("heading")}
-        </SectionHeading>
+        {headingAs === "h1" ? (
+          <PageTitle kind="hero" tone="primary" className="mb-5 text-balance">{tj("heading")}</PageTitle>
+        ) : (
+          <SectionHeading as={headingAs} className="mb-5 max-w-[18em] text-balance">{tj("heading")}</SectionHeading>
+        )}
         <p data-testid="join-features-count" className="mb-6 text-text/85">
           {t("total_line", { count })}
         </p>

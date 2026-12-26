@@ -88,7 +88,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
       </Pressable>
 
       {showModal && (
-        <Dialog labelledBy="report-dialog-title" onClose={close}>
+        <Dialog labelledBy="report-dialog-title" mobileSheet onClose={close}>
             {submitted ? (
               <DoneMessage
                 heading="panel"

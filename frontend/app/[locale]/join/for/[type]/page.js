@@ -89,7 +89,7 @@ function TypeHero({ entry, t, tJoin, placement }) {
   return (
     <div className={`${WRAP} grid items-center gap-x-16 gap-y-12 pb-14 pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:pb-24 md:pt-16`}>
       <header data-testid="join-type-hero">
-        <PageTitle kind="hero" className="text-balance">{t("h1")}</PageTitle>
+        <PageTitle kind="hero" tone="primary" className="text-balance">{t("h1")}</PageTitle>
         <p className="mt-5 max-w-[31em] leading-relaxed text-text/85 md:text-lg">{t("intro")}</p>
         <p className="mt-7">
           <BusinessCtaLink href="/register/producer" trackPlacement={placement} data-testid="join-type-cta" className={`${JOIN_CTA} w-full md:w-auto`}>
