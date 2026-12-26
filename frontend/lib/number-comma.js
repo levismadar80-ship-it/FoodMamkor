@@ -15,7 +15,7 @@
  *           `execCommand` is the only call that types at the caret of a number
  *           field (it has no selectionStart); where it is missing the browser
  *           does what it did before.
- * Related:  components/ui/Input.jsx (the caller) · e2e/flows (a real browser)
+ * Related:  components/ui/Input.jsx and Button.jsx (the callers) · e2e/flows (a real browser)
  * History:  MEH-4467 (creation, 26/12/2026)
  */
 
@@ -33,6 +33,21 @@ export function readCommas(text) {
 
 /** @param {string} text */
 const typeText = (text) => document.execCommand?.("insertText", false, text) ?? false;
+
+/**
+ * The same hold for a card that saves with a plain button and no form. Looks
+ * in the nearest part of the page around the button that has a field.
+ * @param {Element} button
+ * @returns {boolean} true when the browser is showing its message instead
+ */
+export function heldByUnreadNumber(button) {
+  let part = button.parentElement;
+  while (part && !part.querySelector("input, select, textarea")) part = part.parentElement;
+  const fields = /** @type {NodeListOf<HTMLInputElement>} */ (part?.querySelectorAll('input[type="number"]') ?? []);
+  const unread = Array.from(fields).find((f) => f.validity.badInput);
+  unread?.reportValidity();
+  return Boolean(unread);
+}
 
 /**
  * @param {HTMLInputElement} field

@@ -7,9 +7,12 @@
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 
+import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { readCommas } from "@/lib/number-comma";
+import he from "@/messages/he.json";
 
 const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
 let selected = false;
@@ -77,6 +80,12 @@ describe("a pasted number", () => {
   );
 });
 
+const intl = {
+  wrapper: ({ children }) => (
+    <NextIntlClientProvider locale="he" messages={he}>{children}</NextIntlClientProvider>
+  ),
+};
+
 describe("a number the browser cannot read", () => {
   it.each([[true, 0], [false, 1]])("badInput %s: the form is sent %i times", (badInput, times) => {
     const onSubmit = vi.fn((e) => e.preventDefault());
@@ -92,5 +101,45 @@ describe("a number the browser cannot read", () => {
     fireEvent.click(screen.getByRole("button"));
     expect(onSubmit).toHaveBeenCalledTimes(times);
     expect(field.reportValidity).toHaveBeenCalledTimes(1 - times);
+  });
+
+  it.each([
+    ["primary", true, 0],
+    ["primary", false, 1],
+    ["outlined", true, 1], // «cancel» and «close» still work
+  ])("a card with no form, %s button, badInput %s: pressed %i times", (variant, badInput, times) => {
+    const onClick = vi.fn();
+    render(
+      <section>
+        <Input type="number" aria-label="price" />
+        <div>
+          <Button variant={variant} onClick={onClick}>save</Button>
+        </div>
+      </section>,
+      intl,
+    );
+    const field = screen.getByLabelText("price");
+    Object.defineProperty(field, "validity", { value: { badInput } });
+    field.reportValidity = vi.fn();
+    fireEvent.click(screen.getByRole("button"));
+    expect(onClick).toHaveBeenCalledTimes(times);
+    expect(field.reportValidity).toHaveBeenCalledTimes(1 - times);
+  });
+
+  it("a number in another card does not hold this one", () => {
+    const onClick = vi.fn();
+    render(
+      <div>
+        <section><Input type="number" aria-label="price" /></section>
+        <section>
+          <Input aria-label="name" />
+          <Button onClick={onClick}>save</Button>
+        </section>
+      </div>,
+      intl,
+    );
+    Object.defineProperty(screen.getByLabelText("price"), "validity", { value: { badInput: true } });
+    fireEvent.click(screen.getByRole("button"));
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 });
