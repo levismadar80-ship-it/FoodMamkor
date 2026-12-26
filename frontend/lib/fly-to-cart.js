@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Module:   fly-to-cart
- * Purpose:  The product's photo travels from its row to the bag in the header
+ * Purpose:  The product's photo travels from its row to the cart's bag
  *           when it is added, and the bag's number gives a small jump, so the
  *           shopper sees where the product went.
  * Does NOT: add anything or decide when an add happened
@@ -10,7 +10,8 @@
  * Opt-in:   a product row or card carries `data-cart-fly`; a stepper anywhere
  *           else (the cart page, the order sheet, the owner's «הוספת הזמנה»)
  *           has no such parent and stays still.
- * Related:  lib/motion-layer.js · components/HeaderCartLink.jsx (the bag).
+ * Related:  lib/motion-layer.js · components/HeaderCartLink.jsx and
+ *           components/BottomNavCart.jsx (the bag).
  * History:  Sapir 23/12/2026, thread «Improve site design by Emil's skill»
  *           (chose the cart and the sum first, from a clickable demo).
  */
@@ -35,12 +36,12 @@ const FALLBACK_MS = 2500;
 let flying = false;
 
 /**
- * The bag a shopper can see now. The home page has two (its own search row and
- * the header's), one of them hidden; an open sheet or window covers both, and
+ * The bag a shopper can see now. A page has two, the header's and the phone's
+ * bottom bar's, one of them hidden; an open sheet or window covers both, and
  * then there is nothing to fly to.
  */
 function visibleBag() {
-  for (const link of document.querySelectorAll('[data-testid="header-cart-link"]')) {
+  for (const link of document.querySelectorAll('[data-testid="header-cart-link"], [data-testid="bottom-nav-cart"]')) {
     const r = link.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
     const top = document.elementFromPoint?.(r.left + r.width / 2, r.top + r.height / 2);
@@ -52,7 +53,7 @@ function visibleBag() {
 /** @param {Element} bag */
 function popCount(bag) {
   bag
-    .querySelector('[data-testid="header-cart-count"]')
+    .querySelector('[data-testid="header-cart-count"], [data-testid="bottom-nav-cart-count"]')
     ?.animate([{ transform: "scale(1)" }, { transform: `scale(${POP.scale})` }, { transform: "scale(1)" }], {
       duration: POP.ms,
       easing: POP.easing,
