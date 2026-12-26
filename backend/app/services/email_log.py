@@ -222,6 +222,7 @@ _LOCK_TIMEOUT_MS = 500
 CUSTOMER_DETAIL_KINDS = frozenset(
     {
         "access_request",
+        "blocked_orders_business",
         "order_new_order",
         "order_buyer_cancelled",
         "order_change_accepted",
