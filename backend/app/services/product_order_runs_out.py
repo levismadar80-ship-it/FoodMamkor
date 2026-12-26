@@ -5,9 +5,9 @@ Purpose:  «אם משהו נגמר» (MEH-4875): what the buyer asked for in adv
           product of the order runs out. One choice for the whole order.
           NULL = take it off, the default, which is what «לסמן שנגמר»
           (product_order_sold_out) does; «replace» and «ask» leave the order
-          to the business, on its own card.
-Does NOT: let the business change a price without the buyer: a change still
-          goes through the ordinary proposal.
+          as it is and list it, until the business has spoken to the buyer.
+Does NOT: replace a product: the site keeps no replacement, the two agree
+          on it between them.
 Related:  app/services/product_order_sold_out.py, app/schemas/product_order_buy.py
 History:  MEH-4875 (creation)
 """
@@ -15,10 +15,10 @@ History:  MEH-4875 (creation)
 from typing import Any
 
 # What the business reads in the new-order email; the board has the same words
-# in frontend/messages (order_status.runs_out).
+# in frontend/messages (dashboard.producer.orders.card).
 _BUSINESS_TEXT = {
     "replace": "להחליף במשהו דומה",
-    "ask": "לדבר עם הלקוח קודם",
+    "ask": "לדבר קודם עם הלקוח",
 }
 
 

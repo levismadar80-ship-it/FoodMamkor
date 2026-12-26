@@ -215,6 +215,7 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
         # dashboard does not show it to the business either.
         "pickup_code_required": order.pickup_code is not None,
         "delivery_city": order.delivery_city,
+        "if_runs_out": order.runs_out,  # MEH-4875
         "gift_message": order.gift_message,  # MEH-4876
         "customer_note": order.note,
         "owner_note": order.owner_note,

@@ -38438,12 +38438,24 @@
       },
       "SoldOutIn": {
         "additionalProperties": false,
-        "description": "The product that ran out and the Israel day it ran out for.",
+        "description": "The product that ran out and the Israel day it ran out for. With\norder_id, only that order, also when its buyer asked for a word first:\nthey have spoken (MEH-4875).",
         "properties": {
           "day": {
             "format": "date",
             "title": "Day",
             "type": "string"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
           },
           "product_id": {
             "format": "uuid",
@@ -38459,8 +38471,16 @@
         "type": "object"
       },
       "SoldOutOut": {
-        "description": "changed: orders the product came off (they stay open, total lowered).\nclosed: orders that held only it (declined or cancelled, buyer told).\nskipped: orders left for her card (a proposal waiting, a weighed line\nalready priced). marked: the product is now «אזל כרגע» (owner only).",
+        "description": "changed: orders the product came off (they stay open, total lowered).\nclosed: orders that held only it (declined or cancelled, buyer told).\nskipped: orders left for her card (a proposal waiting, a weighed line\nalready priced). asked: orders whose buyer asked for a replacement or a\nword first, left as they were (MEH-4875). marked: the product is now «אזל כרגע» (owner only).",
         "properties": {
+          "asked": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BusinessOrderOut"
+            },
+            "title": "Asked",
+            "type": "array"
+          },
           "changed": {
             "items": {
               "$ref": "#/components/schemas/BusinessOrderOut"

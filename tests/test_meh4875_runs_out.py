@@ -12,6 +12,7 @@ import pytest
 from app.models.product_orders import ProductOrder
 from app.models.product_order_repeats import ProductOrderRepeat
 from app.schemas.product_order_buy import OrderCreateIn
+from app.services import mcp_owner_orders
 from app.services import product_order_outbox as outbox
 from app.services import product_order_repeat as rep
 from app.services.product_order_runs_out import runs_out_choice
@@ -74,7 +75,7 @@ def test_an_unknown_choice_is_refused(client, db, flag_on, sent):
     ("choice", "line"),
     [
         ("replace", "אם משהו נגמר: להחליף במשהו דומה"),
-        ("ask", "אם משהו נגמר: לדבר עם הלקוח קודם"),
+        ("ask", "אם משהו נגמר: לדבר קודם עם הלקוח"),
         (None, None),
     ],
 )
@@ -88,7 +89,7 @@ def test_the_new_order_email_says_it(db, choice, line):
 
 
 @pytest.mark.parametrize("choice", ["replace", "ask"])
-def test_sold_out_leaves_the_order_to_its_card(client, db, flag_on, choice):
+def test_sold_out_waits_for_a_word_with_the_buyer(client, db, flag_on, choice):
     shop = Shop(db)
     cake = sold._cake(db, shop)
     lines = lambda: [sold._line(shop.bread, 2800), sold._line(cake, 9000)]  # noqa: E731
@@ -97,10 +98,34 @@ def test_sold_out_leaves_the_order_to_its_card(client, db, flag_on, choice):
     res = sold._post(client, shop.headers, shop.bread, sold._day(asked))
     body = res.json()
     assert [o["id"] for o in body["changed"]] == [str(plain.id)]
-    assert (body["closed"], body["skipped"]) == ([], 1)
+    assert (body["closed"], body["skipped"]) == ([], 0)
+    assert [o["id"] for o in body["asked"]] == [str(asked.id)]
     left = sold._fresh(db, asked)
     assert len(left.items) == 2
     assert left.estimated_total_agorot == 11800
+
+    # They spoke, and it comes off this one order.
+    body = client.post(
+        "/producers/me/product-orders/sold-out",
+        json={
+            "product_id": str(shop.bread.id),
+            "day": str(sold._day(asked)),
+            "order_id": str(asked.id),
+        },
+        headers=shop.headers,
+    ).json()
+    assert ([o["id"] for o in body["changed"]], body["asked"]) == ([str(asked.id)], [])
+    left = sold._fresh(db, asked)
+    assert [ln.product_id for ln in left.items] == [cake.id]
+    assert left.estimated_total_agorot == 9000
+
+
+def test_the_owners_ai_tools_say_it(db):
+    shop = Shop(db)
+    order = sold._order(
+        db, shop, "pending", [sold._line(shop.bread, 2800)], runs_out="ask"
+    )
+    assert mcp_owner_orders._order_detail(order)["if_runs_out"] == "ask"
 
 
 def test_each_week_of_a_repeat_carries_the_choice(client, db, flag_on, sent):

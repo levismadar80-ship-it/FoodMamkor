@@ -56,7 +56,7 @@ describe("the request", () => {
 });
 
 describe("the business's side", () => {
-  it.each([["replace", "אם משהו נגמר: להחליף במשהו דומה"], ["ask", "אם משהו נגמר: לדבר עם הלקוח קודם"]])("%s is said", (runs_out, text) => {
+  it.each([["replace", "אם משהו נגמר: להחליף במשהו דומה"], ["ask", "אם משהו נגמר: לדבר קודם עם הלקוח"]])("%s is said", (runs_out, text) => {
     wrap(<RunsOutLine order={{ runs_out }} />);
     expect(screen.getByTestId("order-runs-out")).toHaveTextContent(text);
   });

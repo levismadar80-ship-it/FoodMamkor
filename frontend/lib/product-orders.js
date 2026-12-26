@@ -457,11 +457,12 @@ export async function actMany(action, orderIds) {
 
 /**
  * MEH-4296: «נגמר» — the product off every open order of `day` (YYYY-MM-DD).
- * Answers { changed, closed, skipped, marked } (schemas/product_order_sold_out.py).
- * @param {string} productId @param {string} day
+ * Answers { changed, closed, skipped, asked, marked } (schemas/product_order_sold_out.py).
+ * With `orderId`, only that order: she has spoken to its buyer (MEH-4875).
+ * @param {string} productId @param {string} day @param {string} [orderId]
  */
-export async function soldOutForDay(productId, day) {
-  const { data } = await api.post("/producers/me/product-orders/sold-out", { product_id: productId, day });
+export async function soldOutForDay(productId, day, orderId) {
+  const { data } = await api.post("/producers/me/product-orders/sold-out", { product_id: productId, day, ...(orderId ? { order_id: orderId } : {}) });
   return data;
 }
 
