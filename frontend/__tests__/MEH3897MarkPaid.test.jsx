@@ -68,7 +68,7 @@ describe("the business's order row", () => {
   it("offers «סמן כשולם» on a prepay reservation and posts paid:true", async () => {
     serve([order()]);
     render(<RescueTab />);
-    expect((await screen.findByTestId("rescue-order-not-paid")).textContent).toBe("לא שולם");
+    expect((await screen.findByTestId("rescue-order-not-paid")).textContent).toBe("לא סומן כשולם");
     openMenu();
     const btn = screen.getByTestId("rescue-order-mark-paid");
     expect(btn.textContent).toBe("סמן כשולם");
@@ -122,7 +122,7 @@ describe("a deposit on the business's order row (MEH-4467)", () => {
   it("the mark is about the deposit, not the whole bag", async () => {
     serve([order({ prepay_timing: "deposit" })]);
     render(<RescueTab />);
-    expect((await screen.findByTestId("rescue-order-not-paid")).textContent).toBe("המקדמה לא התקבלה");
+    expect((await screen.findByTestId("rescue-order-not-paid")).textContent).toBe("המקדמה לא סומנה");
     openMenu();
     expect(screen.getByTestId("rescue-order-mark-paid").textContent).toBe("סמנו שהמקדמה התקבלה");
   });
