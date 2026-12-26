@@ -42,7 +42,7 @@ def _email_source(sender) -> str:
 
     def words_only(found: re.Match) -> str:
         args = " ".join(found[1].split()).rstrip(",")
-        args = re.sub(r', headers=[a-z_]+\(token\)|, kind="[a-z_]+"', "", args)
+        args = re.sub(r', headers=[a-z_]+\((?:[A-Z_]+, )?token\)|, kind="[a-z_]+"', "", args)
         return f"send_email({args})"
 
     source = inspect.getsource(sender)

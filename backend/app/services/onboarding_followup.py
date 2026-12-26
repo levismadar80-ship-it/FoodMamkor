@@ -36,6 +36,7 @@ from app.services.business_owner import owner_account
 from app.services import onboarding_day30_numbers as day30
 from app.services.email import send_email
 from app.services import owner_email_prefs as prefs
+from app.services.email_layout import hi_line
 
 logger = logging.getLogger(__name__)
 
@@ -265,13 +266,6 @@ _EMAIL_5B_BODY = """\
 # ---------- helpers ----------
 
 
-def _greeting(first_name: str) -> str:
-    """Build the opening Hebrew greeting line ("Hi X,"). Falls back to the
-    bare greeting ("Hi,") when the user has no parseable first name
-    (User.name None/empty/whitespace-only)."""
-    return f"היי {first_name}," if first_name else "היי,"
-
-
 def _is_licensed(producer: Producer) -> bool:
     """MEH-539 Email-5 variant predicate (Phase 2A.5 approach + user override
     in Phase 2C prompt): producer is treated as "licensed" only when
@@ -297,7 +291,7 @@ def _build_email(
     """Pick (subject, body) for one step. Email 5 branches on _is_licensed;
     `numbers` is its day-30 block (MEH-3840), "" when every number is 0."""
     fmt = {
-        "greeting": _greeting(first_name),
+        "greeting": hi_line(first_name),
         "numbers": numbers,
         "frontend_url": settings.frontend_url,
         "site_domain": SITE_DOMAIN,

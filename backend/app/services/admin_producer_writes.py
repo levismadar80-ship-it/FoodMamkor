@@ -21,7 +21,7 @@ from uuid import UUID
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
 
-from app.services.producer_queries import business_not_found
+from app.services.producer_queries import get_producer_or_404
 from app.models import Producer, ProducerCategory
 from app.schemas import delivery_time  # MEH-3511
 from app.schemas.producer import PageDetailsMixin
@@ -372,9 +372,7 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     data: ProducerAdminUpdate,
     background_tasks: BackgroundTasks,
 ) -> Producer:
-    producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    if not producer:
-        raise business_not_found()
+    producer = get_producer_or_404(db, producer_id)
     data = merge_business_edit(db, producer, data, ProducerAdminOut)  # MEH-3625
 
     payload = data.model_dump(exclude_unset=True)

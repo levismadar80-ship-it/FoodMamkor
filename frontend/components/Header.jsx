@@ -48,6 +48,7 @@ import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
 import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk";
+import { useDismiss } from "@/lib/use-dismiss";
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
 // optionalChunk (MEH-3946): if the chunk fails to load, the header stays and
 // only the sheet is missing.
@@ -282,16 +283,7 @@ export default function Header() {
   }, []);
 
   // MEH-39: close the avatar dropdown when the user clicks outside it.
-  useEffect(() => {
-    if (!userMenuOpen) return;
-    const onDocMouseDown = (e) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
-        setUserMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onDocMouseDown);
-    return () => document.removeEventListener("mousedown", onDocMouseDown);
-  }, [userMenuOpen]);
+  useDismiss(userMenuOpen, [userMenuRef], () => setUserMenuOpen(false), { escape: false });
 
   // Close the avatar dropdown on route change so it doesn't look stuck
   // during the fade. (MEH-789 PR-B: the drawer's menuOpen reset left with it.)

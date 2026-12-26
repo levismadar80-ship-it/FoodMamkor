@@ -48,6 +48,7 @@ from app.services.group_buy_pickup_text import (
     note_lines,
     pickup_window_he,
 )
+from app.services.group_buy_no_show import group_or_404
 from app.utils.clock import utc_now
 from app.api_errors import api_error_detail
 
@@ -56,18 +57,6 @@ router = APIRouter(prefix="/group-buys", tags=["group-buys"])
 _NOT_FOUND = "קבוצת הרכישה לא נמצאה"
 _NOT_OPEN = "קבוצת הרכישה אינה פתוחה להצטרפות"
 _DEADLINE = "המועד האחרון חלף"
-
-
-def _locked(db: Session, group_buy_id: UUID) -> GroupBuy:
-    """The row under FOR UPDATE, like /commit (MEH-773)."""
-    gb = (
-        db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).with_for_update().first()
-    )
-    if not gb:
-        raise HTTPException(
-            status_code=404, detail=api_error_detail("group_buy_not_found", _NOT_FOUND)
-        )
-    return gb
 
 
 def _refuse_unless_owner(db: Session, group_buy_id: UUID, user: User) -> None:
@@ -155,7 +144,7 @@ def update_commit(  # noqa: PLR0913 — FastAPI-injected args
             status_code=404,
             detail=api_error_detail("group_buy_join_not_found", "לא נמצאה הצטרפות"),
         )
-    gb = _locked(db, group_buy_id)
+    gb = group_or_404(db, group_buy_id, lock=True)
     _refuse_unless_running(gb)
     commit = (
         db.query(GroupBuyCommit)
@@ -196,7 +185,7 @@ def join_waitlist(  # noqa: PLR0913 — FastAPI-injected args
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    gb = _locked(db, group_buy_id)
+    gb = group_or_404(db, group_buy_id, lock=True)
     if not is_group_buy_public(db, gb.id):  # type: ignore[arg-type]
         raise HTTPException(
             status_code=404, detail=api_error_detail("group_buy_not_found", _NOT_FOUND)
@@ -477,7 +466,7 @@ def update_group_buy_settings(  # noqa: PLR0913 — FastAPI-injected args
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     _refuse_unless_owner(db, group_buy_id, current_user)
-    gb = _locked(db, group_buy_id)
+    gb = group_or_404(db, group_buy_id, lock=True)
     sent = data.model_fields_set
     # MEH-3597: the pickup time can still change once joining has closed —
     # that is when a business most needs to move it. Everything else waits

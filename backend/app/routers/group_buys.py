@@ -72,6 +72,7 @@ from app.services.seller_details import (  # MEH-4467
     seller_details,
     seller_line,
 )
+from app.services.group_buy_no_show import group_or_404
 from app.utils.clock import utc_now
 from app.utils.money import format_price
 from app.api_errors import api_error_detail
@@ -253,12 +254,7 @@ def get_group_buy(
     db: Session = Depends(get_db),
     current_user: User | None = Depends(get_current_user_optional),
 ) -> GroupBuyDetail | dict[str, Any]:
-    gb = db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).first()
-    if not gb:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
-        )
+    gb = group_or_404(db, group_buy_id)
     # MEH-2484: a stranger gets the SAME 404 when the business is not public,
     # so the row's existence does not leak. Owner and admin still see it.
     is_owner = bool(
@@ -551,14 +547,7 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
     # MEH-2436: lock the row like /commit and the owner's status change do.
     # Unlocked, a leave that read "funded" could write "open" over an owner's
     # cancel or fulfil committed in between, reopening a closed group buy.
-    gb = (
-        db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).with_for_update().first()
-    )
-    if not gb:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
-        )
+    gb = group_or_404(db, group_buy_id, lock=True)
     # MEH-2436: the owner can now close a group buy before its deadline; after
     # that, the list of who took part is a record, not something to edit.
     if gb.status not in ("open", "funded"):
@@ -907,14 +896,7 @@ def update_group_buy_status(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
 
     # Lock the row: a participant joining in the same instant can flip
     # open → funded, and the transition check must see the status it writes over.
-    gb = (
-        db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).with_for_update().first()
-    )
-    if not gb:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
-        )
+    gb = group_or_404(db, group_buy_id, lock=True)
     # IDOR (security.md): the group buy must belong to the caller's business.
     # A producer user with no business owns nothing.
     if current_user.producer_id is None or gb.producer_id != current_user.producer_id:
@@ -982,14 +964,7 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
                 "params": {"allowed": sorted(allowed)},
             },
         )
-    gb = (
-        db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).with_for_update().first()
-    )
-    if not gb:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
-        )
+    gb = group_or_404(db, group_buy_id, lock=True)
     _refuse_unless_allowed(gb, status, expected_status, ADMIN_TRANSITIONS)
 
     participant_emails: list[str] = []

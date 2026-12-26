@@ -812,7 +812,6 @@
       "merge_other_was_live": "The other page already had reviews, favourites or orders, so it cannot be merged here",
       "merge_too_many_rows": "After the merge the page would have more events, group buys or recipes than allowed",
       "merge_too_many_products": "After the merge the page would have more than {max} products. Delete some first",
-      "merge_page_not_found": "The business was not found",
       "kashrut_cert_image_unreadable": "We could not open the certificate image",
       "kashrut_cert_reader_unavailable": "Automatic reading is not available right now, you can type the date",
       "kashrut_cert_business_missing": "We could not find the business",

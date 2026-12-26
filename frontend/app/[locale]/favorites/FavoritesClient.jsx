@@ -34,6 +34,7 @@ import useIsraelToday from "@/lib/use-israel-today";
 import { useBackClosesBelow } from "@/lib/use-back-closes";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import { useDismiss } from "@/lib/use-dismiss";
 
 // MEH-2560: the chips, in order. "all" mixes every type in sections headed by
 // the same labels; the others show one type.
@@ -48,26 +49,10 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
   // floating panel closes like every other overlay. Esc returns focus to the
   // bell; outside-click deliberately excludes the bell (its own onClick owns the
   // toggle) so a tap on the bell doesn't close-then-reopen.
-  useEffect(() => {
-    if (!open) return undefined;
-    const handleClick = (e) => {
-      if (!panelRef.current?.contains(e.target) && !bellRef.current?.contains(e.target)) {
-        onClose();
-      }
-    };
-    const handleKey = (e) => {
-      if (e.key === "Escape") {
-        onClose();
-        bellRef.current?.focus();
-      }
-    };
-    document.addEventListener("mousedown", handleClick);
-    window.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleClick);
-      window.removeEventListener("keydown", handleKey);
-    };
-  }, [open, onClose]);
+  useDismiss(open, [panelRef, bellRef], (why) => {
+    onClose();
+    if (why === "escape") bellRef.current?.focus();
+  });
   // MEH-4467: below sm the panel is a sheet over the page, so the phone's Back
   // closes it. From sm it is a menu under its bell.
   useBackClosesBelow(640, open, onClose);

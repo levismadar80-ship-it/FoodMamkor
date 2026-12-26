@@ -45,6 +45,7 @@ import { useNow } from "@/lib/use-israel-today";
 import { INFO_SECTION_ID, infoGroupLabel, infoRowSummary, infoRowTitle, infoRowsOf } from "../lib/info-rows";
 import { REVEAL_EVENT } from "../lib/reveal-section";
 import { ProducerHoursSection } from "./OrderWindowStrip";
+import { toggleInSet } from "@/lib/toggle-in-set";
 
 /** @typedef {import("../lib/info-rows").InfoRowKey} InfoRowKey */
 
@@ -95,12 +96,7 @@ function useOpenRows() {
     };
   }, []);
   /** @param {string} id */
-  const toggle = (id) =>
-    setOpen((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  const toggle = (id) => setOpen((prev) => toggleInSet(prev, id));
   return { open, toggle };
 }
 

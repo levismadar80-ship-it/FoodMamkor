@@ -3,7 +3,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
-import { tabStops } from "@/lib/tab-stops";
+import { keepTabInside } from "@/lib/tab-stops";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, Tooltip, useMap } from "react-leaflet";
 import RemountWhenShown from "@/components/RemountWhenShown";
@@ -547,22 +547,9 @@ export default function MiniMap({
         collapse();
         return;
       }
-      if (event.key !== "Tab") return;
       // Leaflet's own +/− links and the OSM attribution link are focusable and
       // live inside the overlay, so they are part of the loop by construction.
-      const focusables = tabStops(overlayRef.current);
-      if (!focusables.length) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      // MEH-3271: focus that has left the overlay is pulled back in.
-      const outside = !overlayRef.current?.contains(document.activeElement);
-      if (event.shiftKey && (document.activeElement === first || outside)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || outside)) {
-        event.preventDefault();
-        first.focus();
-      }
+      if (event.key === "Tab") keepTabInside(event, overlayRef.current);
     };
 
     window.addEventListener("keydown", handleKey);

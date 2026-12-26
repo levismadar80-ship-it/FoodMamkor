@@ -37,14 +37,12 @@ ends the row `skipped`.
 
 import logging
 from datetime import datetime
-from urllib.parse import urlencode
 from uuid import UUID
 
 from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.models.models import Producer
 from app.models.producer_staff import ProducerStaff
 from app.models.order_destinations import (
@@ -269,7 +267,8 @@ def _compose_copy(
         subject = BUSINESS_SUBJECT.format(business_name=producer.name, subject=subject)
         token = unsubscribe_token(destination.id)
         body += UNSUBSCRIBE_LINE.format(
-            business_name=producer.name, url=_unsubscribe_page_url(token)
+            business_name=producer.name,
+            url=email_link_token.token_page(UNSUBSCRIBE_PATH, token),
         )
         mail = owner_lane._mail(
             str(destination.address),
@@ -279,7 +278,7 @@ def _compose_copy(
             # MEH-3404: its own kind, so the admin cannot send it again to an
             # address the business has since removed or that unsubscribed.
             "order_copy",
-            headers=_unsubscribe_headers(token),
+            headers=email_link_token.one_click_headers(ONE_CLICK_PATH, token),
         )
         return owner_lane._Message(mail)
     if row.kind != "new_order":
@@ -436,21 +435,6 @@ def destination_from_token(token: str) -> UUID | None:
         return None
 
 
-def _unsubscribe_page_url(token: str) -> str:
-    base = settings.frontend_url.rstrip("/")
-    return f"{base}{UNSUBSCRIBE_PATH}?{urlencode({'token': token})}"
-
-
-def _unsubscribe_headers(token: str) -> dict[str, str]:
-    """RFC 8058 one-click, so the mail client offers its own button."""
-    base = settings.frontend_url.rstrip("/")
-    query = urlencode({"token": token})
-    return {
-        "List-Unsubscribe": f"<{base}/api{ONE_CLICK_PATH}?{query}>",
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-    }
-
-
 def opt_out_by_token(db: Session, token: str) -> bool:
     """Stop the destination the token names, for good. False = a bad token.
     Idempotent, and silent about a destination that is gone. An opt-out
@@ -515,7 +499,8 @@ def send_sample(
         token = unsubscribe_token(destination.id)
         body = SAMPLE_EMAIL_BODY.format(business_name=producer.name)
         body += UNSUBSCRIBE_LINE.format(
-            business_name=producer.name, url=_unsubscribe_page_url(token)
+            business_name=producer.name,
+            url=email_link_token.token_page(UNSUBSCRIBE_PATH, token),
         )
         subject = BUSINESS_SUBJECT.format(
             business_name=producer.name, subject=SAMPLE_SUBJECT
@@ -526,7 +511,7 @@ def send_sample(
             body,
             test,
             "order_sample",
-            headers=_unsubscribe_headers(token),
+            headers=email_link_token.one_click_headers(ONE_CLICK_PATH, token),
         )
     else:
         template = wt.ProductOrderNewV1(

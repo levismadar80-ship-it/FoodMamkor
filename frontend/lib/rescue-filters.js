@@ -16,6 +16,7 @@
  *           vegan_all, category_slug); lib/category-taxonomy.js (the slugs).
  * History:  rescue-filters (creation, 04/12/2026)
  */
+import { toggleInSet } from "@/lib/toggle-in-set";
 
 /** @typedef {"today" | "tomorrow"} BagDay */
 /** @typedef {{ key: string, group: string, match: (o: any, day: BagDay) => boolean }} FilterDef */
@@ -136,10 +137,7 @@ export function filterCounts(rows, active, dayOf) {
  */
 export function toggleFilter(active, key) {
   if (key === "all") return new Set();
-  const next = new Set(active);
-  if (next.has(key)) next.delete(key);
-  else next.add(key);
-  return next;
+  return toggleInSet(active, key);
 }
 
 /**

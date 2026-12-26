@@ -36,6 +36,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import IconButton from "@/components/ui/IconButton";
 import { useCityLabel } from "@/lib/place-names-context";
 import { SkeletonRows } from "@/components/Skeleton";
+import { useDismiss } from "@/lib/use-dismiss";
 
 /**
  * HeroSearch — hero autocomplete for the homepage (MEH-99).
@@ -271,13 +272,7 @@ export default function HeroSearch({
   };
 
   // Outside-click closes dropdown.
-  useEffect(() => {
-    const handler = (e) => {
-      if (!containerRef.current?.contains(e.target)) setIsOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+  useDismiss(isOpen, [containerRef], () => setIsOpen(false), { escape: false });
 
   // MEH-1685: the ONE capped view of the results — both the rendered rows and
   // the keyboard model read from it, so arrow keys can never land on a row

@@ -49,8 +49,6 @@ OWNER_ROUTE_DETAIL = api_error_detail(
 DUPLICATE_DETAIL = api_error_detail(
     "order_destination_duplicate", "הכתובת הזאת כבר נוספה"
 )
-# REUSES: the one «בית העסק לא נמצא» key in he.json (messages-hygiene).
-BUSINESS_NOT_FOUND_DETAIL = api_error_detail("merge_page_not_found", "בית העסק לא נמצא")
 POINT_NOT_FOUND_DETAIL = api_error_detail(
     "pickup_point_not_found", "נקודת האיסוף לא נמצאה"
 )

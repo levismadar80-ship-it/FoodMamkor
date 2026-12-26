@@ -813,7 +813,6 @@
       "merge_other_was_live": "לעמוד השני כבר היו ביקורות, מועדפים או הזמנות, אז אי אפשר לאחד אותו לכאן",
       "merge_too_many_rows": "אחרי האיחוד יהיו בעמוד יותר אירועים, רכישות קבוצתיות או מתכונים מהמותר",
       "merge_too_many_products": "אחרי האיחוד יהיו בעמוד יותר מ-{max} מוצרים. צריך למחוק כמה לפני",
-      "merge_page_not_found": "בית העסק לא נמצא",
       "kashrut_cert_image_unreadable": "לא הצלחנו לפתוח את התמונה של התעודה",
       "kashrut_cert_reader_unavailable": "הקריאה האוטומטית לא זמינה כרגע, אפשר להקליד את התאריך",
       "kashrut_cert_business_missing": "לא מצאנו את בית העסק",

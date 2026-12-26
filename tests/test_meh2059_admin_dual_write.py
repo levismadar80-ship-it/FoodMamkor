@@ -11,7 +11,7 @@ Does NOT: exercise the Excel importer (`producer_import.py`, deliberately out
           the registration path — `test_meh1939_register_dual_write.py` owns
           that half and this file mirrors its shape.
 Related:  backend/app/services/producer_queries.py
-          (`upsert_primary_branch_location`, `_demote_other_primaries`);
+          (`upsert_primary_branch_location`, `clear_other_primaries`);
           backend/app/services/admin_producer_writes.py (create + update call sites);
           tests/conftest.py (make_user, make_producer, make_category).
 History:  MEH-2059 (creation).
@@ -286,7 +286,7 @@ class TestAdminUpdate:
 
 
 class TestSinglePrimaryInvariant:
-    """There is NO database constraint behind this — see `_demote_other_primaries`.
+    """There is NO database constraint behind this — see `clear_other_primaries`.
 
     `producer_locations` has no partial unique index on `is_primary`, so the
     invariant is only as good as its writers. These pin that this writer

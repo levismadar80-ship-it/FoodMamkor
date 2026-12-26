@@ -56,6 +56,7 @@ import IconButton from "@/components/ui/IconButton";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { toggleInSet } from "@/lib/toggle-in-set";
 
 const LINK_FOCUS =
   "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
@@ -147,13 +148,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
   const shownIngredients = scaled
     ? ingredients.map((line) => scaleRecipeLine(line, servings / baseServings))
     : ingredients;
-  const toggleIngredient = (i) =>
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-      return next;
-    });
+  const toggleIngredient = (i) => setChecked((prev) => toggleInSet(prev, i));
 
   const facts = [
     recipe.prep_time_min && {

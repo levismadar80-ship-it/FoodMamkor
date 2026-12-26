@@ -36,6 +36,7 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import PillChoice from "@/components/ui/PillChoice";
 import { dropZeroChips } from "@/lib/chip-gate";
 import { RESCUE_FILTERS, setDay } from "@/lib/rescue-filters";
+import { toggleInSet } from "@/lib/toggle-in-set";
 
 const TYPE_ICONS = {
   meal: ForkKnife,
@@ -108,12 +109,7 @@ export default function RescueFilterSheet({
   // A panel with one lonely option says nothing: below two, no button at all.
   if (!mobile && days.length + diets.length + types.length < 2 && active.size === 0)
     return null;
-  const toggle = (/** @type {string} */ key) => {
-    const next = new Set(active);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    onChange(next);
-  };
+  const toggle = (/** @type {string} */ key) => onChange(toggleInSet(active, key));
   const day = DAY_KEYS.find((key) => active.has(key)) || "all";
   const close = mobile ? mobile.onClose : () => setOpen(false);
 

@@ -61,6 +61,7 @@ import Pressable from "@/components/ui/Pressable";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
+import { fieldSetter } from "@/lib/field-setter";
 
 const DEFAULTS = {
   title: "",
@@ -243,12 +244,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
       return next;
     });
   };
-  const update = (field) => (e) => {
-    const { value } = e.target;
-    setForm((f) => ({ ...f, [field]: value }));
-    // A field the owner is fixing stops shouting at them (GOV.UK).
-    setFieldErrors((errs) => (errs[field] ? { ...errs, [field]: undefined } : errs));
-  };
+  const update = fieldSetter(setForm, setFieldErrors);
 
   // MEH-988: click-to-upload replaces the raw Cloudinary-URL input.
   const handleImageUpload = (e) => pick(e, (image_url) => setForm((f) => ({ ...f, image_url })));

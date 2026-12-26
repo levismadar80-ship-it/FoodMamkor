@@ -59,6 +59,7 @@ import IconButton from "@/components/ui/IconButton";
 import ExternalLink from "@/components/ui/ExternalLink";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 import { loadSignupSeller } from "@/lib/seller-details"; // MEH-4467
+import { fieldSetter } from "@/lib/field-setter";
 
 const BTN =
   "flex items-center justify-center min-h-[48px] w-full bg-primary text-white px-6 rounded-full font-semibold hover:bg-primary-dark transition focus-ring disabled:opacity-50";
@@ -110,11 +111,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
     document.getElementById(hasSessions ? "signup-session" : "signup-name")?.focus();
   }, [hasSessions]);
 
-  const set = (field) => (e) => {
-    const { value } = e.target;
-    setForm((f) => ({ ...f, [field]: value }));
-    setErrors((errs) => (errs[field] ? { ...errs, [field]: undefined } : errs));
-  };
+  const set = fieldSetter(setForm, setErrors);
 
   const validate = () => {
     /** @type {Record<string, string>} */

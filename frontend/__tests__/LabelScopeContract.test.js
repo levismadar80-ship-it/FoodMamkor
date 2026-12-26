@@ -6,6 +6,8 @@ import { CHIPS_CONFIG, PRODUCERS_CHIPS_CONFIG } from "@/lib/producer-filters";
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { FILTER_AXES } from "@/lib/filter-taxonomy";
+// Loaded here, not inside its test: the load alone took 4.7s of the test's 5s.
+import ProducerCard from "@/components/ProducerCard";
 
 // MEH-1507 — Label Scope Contract guard.
 //
@@ -418,8 +420,7 @@ vi.mock("@/lib/favorites-cache", () => ({
 }));
 
 describe("MEH-1549 Indicators & counters — overflow counters are interactive", () => {
-  it("ProducerCard +N badge-overflow offers disclosure, not a dead glyph", async () => {
-    const { default: ProducerCard } = await import("@/components/ProducerCard");
+  it("ProducerCard +N badge-overflow offers disclosure, not a dead glyph", () => {
     // 5 earned badges (verified · grass_fed · gluten_free · kosher · delivery)
     // → 2 rendered, 3 collapsed into "+3".
     render(

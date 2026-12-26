@@ -98,7 +98,8 @@ def read_vacation_mode(db: Session) -> VacationModeState:
     return VacationModeState(active=active, return_date=return_date)
 
 
-def _write_setting(db: Session, key: str, value: str) -> None:
+def write_setting(db: Session, key: str, value: str) -> None:
+    """Store one value; the caller commits."""
     row = db.query(AdminSetting).filter(AdminSetting.key == key).first()
     if row:
         row.value = value  # type: ignore[assignment]
@@ -112,14 +113,14 @@ def write_vacation_mode(db: Session, body: VacationModeState) -> VacationModeSta
     # When deactivating, clear the date so the persisted state can't drift
     # back into "active with stale date" after a future flip.
     if body.active:
-        _write_setting(db, "vacation_mode_active", "true")
-        _write_setting(
+        write_setting(db, "vacation_mode_active", "true")
+        write_setting(
             db,
             "vacation_return_date",
             cast(date, body.return_date).isoformat(),  # validator: active ⇒ date set
         )
     else:
-        _write_setting(db, "vacation_mode_active", "false")
-        _write_setting(db, "vacation_return_date", "")
+        write_setting(db, "vacation_mode_active", "false")
+        write_setting(db, "vacation_return_date", "")
     db.commit()
     return read_vacation_mode(db)

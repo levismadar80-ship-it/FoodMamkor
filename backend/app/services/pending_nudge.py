@@ -62,6 +62,7 @@ from app.services.submission_gate import (
     is_host_page,
     submission_missing_items,
 )
+from app.services.email_layout import hi_line
 
 logger = logging.getLogger(__name__)
 
@@ -297,19 +298,6 @@ _ITEM_COPY: dict[str, str] = {
 # ---------- helpers ----------
 
 
-def _greeting(first_name: str) -> str:
-    """Build the opening Hebrew greeting line ("Hi X,"). Falls back to the
-    bare greeting ("Hi,") when the user has no parseable first name
-    (User.name None/empty/whitespace-only).
-
-    Mirrors onboarding_followup._greeting. Deliberately re-declared rather
-    than imported: that symbol is private to a module frozen under MEH-1587,
-    and reaching into another module's underscore API to save four lines
-    creates a coupling nobody would expect to be load-bearing.
-    """
-    return f"היי {first_name}," if first_name else "היי,"
-
-
 def _missing_items(producer: Producer) -> list[str]:
     """The email lines for what is blocking this producer, in gate order.
 
@@ -431,7 +419,7 @@ def _build_email(
     subjects = _SUBJECT_BY_MARK_ORGANIZER if organizer else _SUBJECT_BY_MARK
     body = _BODY_ORGANIZER if organizer else _BODY
     return _with_count(subjects[mark], len(items)), body.format(
-        greeting=_greeting(first_name),
+        greeting=hi_line(first_name),
         missing_items="\n".join(items),
         frontend_url=settings.frontend_url,
         site_domain=SITE_DOMAIN,
@@ -444,7 +432,7 @@ def _build_submit_email(
     """(subject, body) for a draft that has everything and was not submitted."""
     page, sent = ("העמוד", "נשלח") if host_page else ("החנות", "נשלחה")
     return _SUBMIT_SUBJECT.format(page=page), _SUBMIT_BODY.format(
-        greeting=_greeting(first_name),
+        greeting=hi_line(first_name),
         name=name,
         page=page,
         sent=sent,

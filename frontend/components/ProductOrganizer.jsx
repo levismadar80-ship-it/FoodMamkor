@@ -46,6 +46,7 @@ import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import SHARED from "@/lib/server-constants.json";
+import { toggleInSet } from "@/lib/toggle-in-set";
 
 /** @typedef {{ id: string, name: string, position?: number|null, group_id?: string|null, image_url?: string|null }} Product */
 /** @typedef {{ id: string, name: string, hours?: { start: string, end: string } | null }} Group */
@@ -294,13 +295,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
   // MEH-3477: the products the owner marked (ids).
   const [selected, setSelected] = useState(/** @type {Set<string>} */ (new Set()));
   /** @param {string} id */
-  const toggle = (id) =>
-    setSelected((cur) => {
-      const next = new Set(cur);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const toggle = (id) => setSelected((cur) => toggleInSet(cur, id));
 
   // Review: a marked product that was deleted meanwhile is not counted or sent.
   const marked = new Set(order.filter((p) => selected.has(p.id)).map((p) => p.id));

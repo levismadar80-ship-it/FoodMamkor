@@ -63,6 +63,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { useSeen, withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
+import { clearFieldError } from "@/lib/field-setter";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -107,10 +108,6 @@ function serverSentence(err) {
   const status = err?.response?.status;
   if (status !== 409 && status !== 422) return null;
   return detailToMessage(err.response.data?.detail);
-}
-
-function clearFieldError(setErrors, field) {
-  setErrors((errs) => (errs[field] ? { ...errs, [field]: undefined } : errs));
 }
 
 // MEH-1116: `embedded` drops the card chrome + heading (the edit-tab accordion

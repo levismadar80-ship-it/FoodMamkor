@@ -20,11 +20,10 @@ from fastapi import (
     Path,
     Query,
 )
-from sqlalchemy import func, tuple_
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.auth import require_admin
-from app.models.admin_ops import AdminAuditLog
 from app.database import get_db
 from app.models import (
     Category,
@@ -78,6 +77,7 @@ from app.services.admin_user_writes import (  # MEH-3537
     user_or_404,
 )
 from app.services.email_failure_digest import undeliverable_addresses
+from app.services import admin_audit
 from app.utils.clock import utc_now
 from app.utils.sql import LIKE_ESCAPE, escape_like
 from app.api_errors import api_error_detail
@@ -215,23 +215,7 @@ def list_audit_log(
     investigation, not for a list. `actor_email` is looked up in one query
     for the page, and is None when that account no longer exists (actor_id
     is not a FK, on purpose — models/admin_ops.py)."""
-    query = db.query(AdminAuditLog)
-    if before is not None and before_id is not None:
-        query = query.filter(
-            tuple_(AdminAuditLog.created_at, AdminAuditLog.id) < (before, before_id)
-        )
-    elif before is not None:
-        query = query.filter(AdminAuditLog.created_at < before)
-    rows = (
-        query.order_by(AdminAuditLog.created_at.desc(), AdminAuditLog.id.desc())
-        .limit(limit)
-        .all()
-    )
-    actor_ids = {r.actor_id for r in rows}
-    emails: dict[Any, str | None] = {}
-    if actor_ids:
-        rows_found = db.query(User.id, User.email).filter(User.id.in_(actor_ids)).all()
-        emails = {row_id: email for row_id, email in rows_found}
+    rows, emails = admin_audit.page(db, limit, before=before, before_id=before_id)
     # MEH-3816: a row on a business shows its name, not only its id. One
     # query for the page; None when the business is gone or the id is not one.
     names = _producer_names(

@@ -19,6 +19,7 @@ from html import escape as html_escape
 from app.config import settings
 from app.services.email import send_email, send_email_result
 from app.services.email_layout import (
+    hi_line,
     button,
     button_table,
     frame,
@@ -544,7 +545,7 @@ def send_owner_invite_email(
     the response and can send it by WhatsApp, which is the whole reason the
     response carries it.
     """
-    greeting = f"היי {first_name}," if (first_name or "").strip() else "היי,"
+    greeting = hi_line(first_name)
     privacy_url = f"{settings.frontend_url}{_PRIVACY_PATH}"
     subject = f"החנות של {business} במהמקור מוכנה, נשאר רק לאשר"
     body = (

@@ -1473,7 +1473,6 @@ from app.models.rescue import (  # noqa: E402
     RescueOrder as RescueOrder,
     RescueReview as RescueReview,
     RescueTypicalItems as RescueTypicalItems,
-    _check_in as _check_in,
 )
 
 

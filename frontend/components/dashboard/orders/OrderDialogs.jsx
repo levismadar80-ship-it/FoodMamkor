@@ -32,6 +32,7 @@ import { detailToMessage } from "@/lib/errors";
 import { act, agorotFromInput, dayLabel, estimateKind, handoverOf, hhmm, shekelsPlain, shekelsText, soldOutChoices } from "@/lib/product-orders";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import SHARED from "@/lib/server-constants.json";
+import { toggleInSet } from "@/lib/toggle-in-set";
 
 const REASONS = /** @type {const} */ (["reason_stock", "reason_full", "reason_other"]);
 
@@ -128,12 +129,7 @@ export function DeclineDialog({ order, onClose, onDone }) {
   const choices = soldOutChoices(order);
   const canMark = reason === "reason_stock" && order.can_mark_sold_out && choices.dishes.length + choices.addOns.length > 0;
   const [gone, setGone] = useState(/** @type {Set<string>} */ (new Set()));
-  const toggle = (/** @type {string} */ key) => {
-    const next = new Set(gone);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    setGone(next);
-  };
+  const toggle = (/** @type {string} */ key) => setGone(toggleInSet(gone, key));
   const submit = () => {
     const note = reason === "reason_other" ? other.trim() : t(reason);
     /** @type {Record<string, any>} */

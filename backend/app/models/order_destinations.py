@@ -36,9 +36,9 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import check_in, UtcDateTime
 from app.database import Base
-from app.models.product_orders import OutboxRowColumns, _check_in
+from app.models.product_orders import OutboxRowColumns
 from app.utils.clock import utc_now
 
 ORDER_DESTINATION_CHANNELS = ("whatsapp", "email")
@@ -73,7 +73,7 @@ class ProducerOrderDestination(Base):
     __tablename__ = "producer_order_destinations"
     __table_args__ = (
         CheckConstraint(
-            _check_in("channel", ORDER_DESTINATION_CHANNELS),
+            check_in("channel", ORDER_DESTINATION_CHANNELS),
             name="producer_order_destinations_channel_check",
         ),
         CheckConstraint(
@@ -84,7 +84,7 @@ class ProducerOrderDestination(Base):
             "failures >= 0", name="producer_order_destinations_failures_check"
         ),
         CheckConstraint(
-            _check_in("pause_reason", ORDER_DESTINATION_PAUSE_REASONS)
+            check_in("pause_reason", ORDER_DESTINATION_PAUSE_REASONS)
             + " OR pause_reason IS NULL",
             name="producer_order_destinations_pause_reason_check",
         ),
@@ -160,11 +160,11 @@ class ProductOrderDestinationDelivery(OutboxRowColumns, Base):
     __tablename__ = "product_order_destination_deliveries"
     __table_args__ = (
         CheckConstraint(
-            _check_in("kind", ORDER_DESTINATION_DELIVERY_KINDS),
+            check_in("kind", ORDER_DESTINATION_DELIVERY_KINDS),
             name="product_order_destination_deliveries_kind_check",
         ),
         CheckConstraint(
-            _check_in("outcome", ORDER_DESTINATION_DELIVERY_OUTCOMES),
+            check_in("outcome", ORDER_DESTINATION_DELIVERY_OUTCOMES),
             name="product_order_destination_deliveries_outcome_check",
         ),
         Index(
