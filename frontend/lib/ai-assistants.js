@@ -40,7 +40,7 @@ export function assistantsWithScreen() {
 
 /**
  * The names as one phrase in the reader's language:
- * he «Claude, ‏ChatGPT, ‏Gemini ו-Perplexity», en "Claude, ChatGPT, Gemini, and Perplexity".
+ * he «Claude, ‏ChatGPT, ‏Gemini, ‏Perplexity ו-Antigravity», en "Claude, ChatGPT, Gemini, Perplexity, and Antigravity".
  * @param {string} locale
  */
 export function formatAiAssistants(locale) {

@@ -408,8 +408,8 @@ asks. The public server above is untouched and stays anonymous.
 | URL | `https://mehamakor.co.il/api/mcp/owner` |
 | Auth | OAuth 2.1 bearer token; no token → `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/api/mcp/owner", scope="business:read business:write"` |
 | Discovery | `/.well-known/oauth-protected-resource[/api/mcp/owner]` (RFC 9728) · `/.well-known/oauth-authorization-server` (RFC 8414) |
-| Clients | CIMD (`client_id` = an https URL on claude.ai, claude.com, chatgpt.com, openai.com) or dynamic registration (`POST /api/oauth/register`, RFC 7591). Public clients only, PKCE S256 only |
-| Redirect URIs | the published callbacks of Claude (`claude.ai`, `claude.com`), ChatGPT (`chatgpt.com`), Perplexity (`www.perplexity.ai`, `enterprise.perplexity.ai`) and Gemini (Google's relay `oauth-redirect{,-sandbox,-test}.googleusercontent.com/{r,a}/…`, six in one registration); compared exactly. One client = one app |
+| Clients | CIMD (`client_id` = an https URL on claude.ai, claude.com, chatgpt.com, openai.com, or exactly `https://antigravity.google/oauth/client-metadata.json`) or dynamic registration (`POST /api/oauth/register`, RFC 7591). Public clients only, PKCE S256 only |
+| Redirect URIs | the published callbacks of Claude (`claude.ai`, `claude.com`), ChatGPT (`chatgpt.com`), Perplexity (`www.perplexity.ai`, `enterprise.perplexity.ai`), Gemini (Google's relay `oauth-redirect{,-sandbox,-test}.googleusercontent.com/{r,a}/…`, six in one registration) and Antigravity (`https://antigravity.google/oauth-callback` for its app, IDE and CLI, `https://antigravity.google.com/oauth/callback` for Remote Agents); compared exactly. One client = one app |
 | Consent | `https://mehamakor.co.il/oauth/authorize` — the owner signs in with her usual account and approves |
 | Tokens | access 1 h, refresh 30 days, rotated on every refresh; SHA-256 only in `oauth_grants` |
 | Audience | every grant is `owner` or `customer`; this server reads only `owner` grants, and a CHECK ties an owner grant to a business (`oauth_grants_audience_producer_check`) |
@@ -418,6 +418,11 @@ asks. The public server above is untouched and stays anonymous.
 - **Claude:** Settings → Connectors → Add custom connector →
   `https://mehamakor.co.il/api/mcp/owner`. Claude finds the sign-in itself.
 - **ChatGPT:** Settings → Connectors (developer mode) → the same URL.
+- **Antigravity:** app: Plugins → Installed → MCP Servers → Add MCP Server →
+  Custom → the same URL, then Authenticate. IDE: … → MCP Servers → Manage MCP
+  Servers → View raw config, with the URL in `serverUrl`. CLI: `agy mcp add`,
+  then `/mcp`. The URL must equal the metadata's `resource` exactly
+  ([docs](https://antigravity.google/docs/mcp/)).
 
 ## Owner tools
 
@@ -806,12 +811,13 @@ large servers (GitHub, Cloudflare) did:
 - **An allowlist of apps**, like Square's remote MCP server
   ([docs](https://developer.squareup.com/docs/mcp)). A consent screen for any
   app on the internet is a phishing surface (OWASP MCP cheat sheet). Another
-  app is one line in `REDIRECT_URIS` / `CIMD_HOSTS`
+  app is one line in `REDIRECT_URIS` / `CIMD_HOSTS` / `CIMD_URLS`
   (`backend/app/services/oauth_clients.py`). The allowlist is by exact
   callback URI, not by origin: an open redirect anywhere else on claude.ai or
   chatgpt.com must not be able to receive a code. Sapir 08/12/2026: «רק את
   הגדולים» — Claude, ChatGPT, Perplexity, Gemini; not Le Chat, and the
-  consumer Copilot cannot add a server.
+  consumer Copilot cannot add a server. Antigravity (Google) joined on
+  26/12/2026: its two published callbacks, and one exact CIMD document.
 - **The name she sees comes from the callback**, never from the client's own
   `client_name` (`app_name_for`): a client cannot call itself «מהמקור» while
   its codes go elsewhere. The consent screen's «תחזרו אל» names

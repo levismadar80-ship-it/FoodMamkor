@@ -3868,8 +3868,8 @@ GET  /.well-known/oauth-protected-resource/api/mcp/owner
 GET  /.well-known/oauth-authorization-server RFC 8414 metadata (S256 only, CIMD + DCR, public clients)
 POST /oauth/register                         RFC 7591 dynamic registration; stateless signed
                                              client_id; redirect URIs only the published
-                                             callbacks of Claude, ChatGPT, Perplexity
-                                             and Gemini (Google's relay, 6 at once);
+                                             callbacks of Claude, ChatGPT, Perplexity,
+                                             Antigravity and Gemini (Google's relay, 6 at once);
                                              the shown name comes from the callback.
                                              A refused app → one line in the 08:00
                                              admin digest (oauth_refusals). 300/hour per IP
@@ -3984,8 +3984,8 @@ GET  /.well-known/oauth-protected-resource/api/mcp/owner
 GET  /.well-known/oauth-authorization-server RFC 8414 metadata (S256 only, CIMD + DCR, public clients)
 POST /oauth/register                         RFC 7591 dynamic registration; stateless signed
                                              client_id; redirect URIs only the published
-                                             callbacks of Claude, ChatGPT, Perplexity
-                                             and Gemini (Google's relay, 6 at once);
+                                             callbacks of Claude, ChatGPT, Perplexity,
+                                             Antigravity and Gemini (Google's relay, 6 at once);
                                              the shown name comes from the callback.
                                              A refused app → one line in the 08:00
                                              admin digest (oauth_refusals). 300/hour per IP
