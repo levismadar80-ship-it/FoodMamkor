@@ -42,14 +42,16 @@ const SECTION_IDS = [
   "reviews",
   "ai_orders",
   "business",
+  "conduct",
   "contact",
 ];
 
-// MEH-4437: paragraph keys of the numbered sections 10–12 (12–14 before MEH-4815; Sapir approved 08/12/2026).
+// MEH-4437: paragraph keys of the numbered sections 10–12 and 14 (12–14 before MEH-4815; Sapir approved 08/12/2026).
 const PARAGRAPHS = {
   orders: ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9"],
   reviews: ["p1", "p2", "p3"],
   ai_orders: ["p1", "p2", "p3", "p4"],
+  conduct: ["p1", "p2", "p3", "p4", "p5"],
 };
 
 function renderBody(id, t) {
@@ -167,6 +169,7 @@ function renderBody(id, t) {
     case "orders":
     case "reviews":
     case "ai_orders":
+    case "conduct":
       return (
         <>
           {PARAGRAPHS[id].map((key, i) => (

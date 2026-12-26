@@ -179,8 +179,8 @@ DECLARATION_VERSION: str = "2026-12-v5"
 #   v12 ("2026-12v12") — MEH-4467: §3 names workshops and events and says who
 #      answers for what, without a release from bodily injury (void under the
 #      Standard Contracts Law s.5(b)); §5 the report button; §7 notice before a
-#      material change; §10.6 the four-month cancellation right; the business
-#      terms §1 workshops and events. No re-consent; stamped on the next
+#      material change; §10.6 the four-month cancellation right; §14 rules
+#      of conduct; the business terms §1 workshops and events. No re-consent; stamped on the next
 #      acceptance only.
 TERMS_VERSION: str = "2026-12v12"
 

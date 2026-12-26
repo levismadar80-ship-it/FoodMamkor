@@ -7291,8 +7291,16 @@
         "title": "13. Businesses",
         "body": "A business that joins the site also accepts the <link>terms for businesses</link>, which are part of these terms. They cover licensing, indemnity, keeping customer details safe, prices and payment."
       },
+      "conduct": {
+        "title": "14. Rules of conduct",
+        "p1": "14.1. Send an order or register only when you really intend to buy or to come, and with correct details. If plans change, cancel as early as you can, under section 10.",
+        "p2": "14.2. Write a review only about what you experienced yourself. Do not write a review in return for payment or a benefit, and do not use a review to put pressure on a business.",
+        "p3": "14.3. Treat businesses, other customers and the Mehamakor team with respect. Do not harass, threaten, insult or discriminate.",
+        "p4": "14.4. Do not impersonate another person, send advertising through the site, or try to harm the site or get around its security.",
+        "p5": "14.5. If these rules are broken, Mehamakor may remove content or block an account, according to how serious it is. Think it is a mistake? Write to us at the address in section 15 and we will look again."
+      },
       "contact": {
-        "title": "14. Contact",
+        "title": "15. Contact",
         "intro": "For any question or inquiry regarding the terms of use:"
       }
     }
