@@ -14,7 +14,7 @@ from starlette.requests import Request
 
 from app.routers import chat
 from app.schemas.schemas import ChatRequest
-from app.services import ai_budget, ai_text, menu_reader
+from app.services import ai_budget, ai_client, ai_text, menu_reader
 
 
 class _OptionsClient:
@@ -171,7 +171,7 @@ def _capture_anthropic(monkeypatch):
 def _build(monkeypatch, module):
     seen = _capture_anthropic(monkeypatch)
     monkeypatch.setattr(module, "_client", None)
-    monkeypatch.setattr(module.settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(ai_client.settings, "anthropic_api_key", "test-key")
     assert module._get_client() is not None
     return seen
 
@@ -194,4 +194,46 @@ def test_approved_edit_client_never_retries_under_the_lock(monkeypatch):
     from app.services import approved_edit_moderation
 
     seen = _build(monkeypatch, approved_edit_moderation)
+    assert seen["http"] == {"timeout": 10.0}
     assert seen["client"]["max_retries"] == 0
+
+
+def _review_text(monkeypatch):
+    from app.routers import reviews
+
+    monkeypatch.setattr(reviews, "_ai_client", None)
+    assert reviews._moderate_text("לחם מצוין", "review") == "APPROVED"
+
+
+def _recipe(monkeypatch):
+    from app.services import producer_recipe_moderation as recipes
+
+    monkeypatch.setattr(recipes, "_client", None)
+    assert recipes._get_client() is not None
+
+
+def _experience(monkeypatch):
+    from app.services import experience_moderation as experiences
+
+    monkeypatch.setattr(experiences, "_client", None)
+    assert experiences._get_client() is not None
+
+
+@pytest.mark.parametrize("check", [_review_text, _recipe, _experience])
+def test_a_check_a_person_waits_for_gets_the_fast_options(monkeypatch, check):
+    # MEH-4467: these three kept 60 s and the SDK's own two retries, so a stuck
+    # model held a customer's review for minutes.
+    from app.config import settings
+
+    client = _OptionsClient(text='{"status": "APPROVED", "reason": ""}')
+    seen: dict = {}
+
+    def _anthropic(**kwargs):
+        seen.update(kwargs)
+        return client
+
+    fake = SimpleNamespace(Anthropic=_anthropic, DefaultHttpxClient=lambda **k: k)
+    monkeypatch.setitem(__import__("sys").modules, "anthropic", fake)
+    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+    check(monkeypatch)
+    assert (seen["http_client"], seen["max_retries"]) == ({"timeout": 20.0}, 1)

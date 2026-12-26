@@ -73,6 +73,18 @@ describe("the empty products card the checklist opens", () => {
   });
 });
 
+describe.each(LOCALES)("the workshop tool, %s", (_locale, messages, _product, workshop) => {
+  const { quick_links: links, manage_experiences: list } = messages.dashboard.producer;
+
+  it("the tile, the page it opens and the form say «workshop», and the first two are one name", () => {
+    expect(list.heading).toBe(links.manage_experiences.title);
+    for (const text of [list.heading, list.create_cta, list.empty_title, messages.experiences.new.title]) {
+      expect(text).toMatch(/סדנ|workshop/i);
+    }
+    expect(list.empty_description).toMatch(workshop);
+  });
+});
+
 describe("sellsOnlyWorkshops", () => {
   it.each([
     ["neither", { products: [] }, false],

@@ -72,6 +72,14 @@ PY=.venv/bin/python
 "$PY" scripts/seed_order_journey_demo.py
 "$PY" scripts/seed_delivery_days_demo.py
 "$PY" scripts/seed_persona_demos.py
+# MEH-4467: every page that opens only from a personal link must have an
+# example; this makes each one and undoes it. Fails here when a seed change
+# leaves a page with nothing to open. A check, not a step of the seed chain
+# staging shares (tests/test_reset_staging.py reads the lines above).
+if ! "$PY" scripts/example_links.py --check; then
+  echo "::error::a page has no example to open; see docs/SEED_COVERAGE.md" >&2
+  exit 1
+fi
 
 LOG="${BACKEND_LOG:-/tmp/backend.log}"
 # MEH-4295: keep-alive longer than the client's. `next start` proxies /api/*

@@ -9,6 +9,7 @@ import BadgeRow from "@/components/BadgeRow";
 import FavoriteButton from "@/components/FavoriteButton";
 import { GoogleRatingChip, GoogleRatingChipSlot, useGoogleRatingState } from "@/components/GoogleRatingLine";
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
+import { SupervisedBy, SupervisionSentence } from "@/components/KashrutSupervision"; // MEH-4467
 import OfferBadge from "@/components/OfferBadge";
 import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
 import ShareButton from "@/components/ShareButton";
@@ -115,6 +116,7 @@ export default function ProducerHeader({
   const isPreview = usePreviewMode(); // MEH-2916
   const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations();
+  const supervision = producer.kashrut_supervision; // MEH-4467: null when nobody supervises
   const cityLabel = useCityLabel();
   const locale = useLocale();
   // MEH-3033: cached visitor location only — this page never asks for one.
@@ -517,6 +519,7 @@ export default function ProducerHeader({
               certs={producer.kashrut_certs}
               producerId={producer.id}
               kitchen={producer.kashrut_dairy} /* MEH-4379 */
+              supervision={supervision}
             />
           ) : isKashrutCurrent(producer, now) ? (
             /* MEH-2518: same expiry gate as the strip — this line used to check
@@ -528,10 +531,12 @@ export default function ProducerHeader({
               {["dairy", "meat", "parve"].includes(producer.kashrut_dairy) && (
                 <span data-testid="kashrut-kitchen-mark">· {t(`kashrut.kitchen.${producer.kashrut_dairy}`)}</span>
               )}
+              {supervision?.kosher_shown && <SupervisedBy supervision={supervision} />}
             </p>
           ) : null}
         </div>
       )}
+      {supervision && !supervision.kosher_shown && <SupervisionSentence supervision={supervision} />}
 
       {/* MEH-1508 ch2 Phase B — gluten production-facility line. A sentence,
           so it stays plain text under the tags, not a tag: no badge / icon /

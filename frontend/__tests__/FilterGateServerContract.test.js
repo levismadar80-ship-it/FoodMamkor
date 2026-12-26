@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { CUISINE_STYLE_CODES, cuisineAxisKey, FILTER_AXES } from "@/lib/filter-taxonomy";
+import { CUISINE_STYLE_CODES, cuisineAxisKey, FILTER_AXES, SUPERVISOR_CODES, supervisorAxisKey } from "@/lib/filter-taxonomy";
 import { GATED_AXIS_PREDICATES } from "@/lib/producer-filters";
 
 const { rows, matches } = JSON.parse(
@@ -29,6 +29,7 @@ const SERVER_FLAGS = {
   experience: "has_listed_experience",
 };
 const CUISINES = CUISINE_STYLE_CODES.map(cuisineAxisKey);
+const SUPERVISORS = SUPERVISOR_CODES.map(supervisorAxisKey);
 
 const gated = Object.keys(FILTER_AXES).filter((key) => FILTER_AXES[key].gate === "count");
 
@@ -45,7 +46,7 @@ const strict = (row) =>
 
 describe("the site counts what the server's filter returns", () => {
   it("covers every count-gated switch, once", () => {
-    const covered = [...Object.keys(matches), ...Object.keys(SERVER_FLAGS), ...CUISINES];
+    const covered = [...Object.keys(matches), ...Object.keys(SERVER_FLAGS), ...CUISINES, ...SUPERVISORS];
     expect(covered.sort()).toEqual([...gated].sort());
   });
 
@@ -63,5 +64,14 @@ describe("the site counts what the server's filter returns", () => {
     const counts = GATED_AXIS_PREDICATES[cuisineAxisKey(code)];
     expect(counts(strict({ cuisine_styles: [code] }))).toBe(true);
     expect(counts(strict({ cuisine_styles: [] }))).toBe(false);
+  });
+
+  // MEH-4467: the server lists only live, checked bodies, the rows its filter reads.
+  it.each(SUPERVISOR_CODES)("supervisor %s reads the bodies the server lists", (code) => {
+    const counts = GATED_AXIS_PREDICATES[supervisorAxisKey(code)];
+    const held = (c) => strict({ kashrut_supervision: { bodies: [{ code: c, name: c }], kosher_shown: false } });
+    expect(counts(held(code))).toBe(true);
+    expect(counts(held("sup-other"))).toBe(false);
+    expect(counts(strict({ kashrut_supervision: null }))).toBe(false);
   });
 });

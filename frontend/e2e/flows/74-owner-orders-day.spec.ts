@@ -106,7 +106,7 @@ async function monthFile(page: Page, name: string) {
   const month = page.getByTestId("orders-month");
   await expect(month.getByTestId("orders-month-received")).toBeVisible({ timeout: 15_000 });
   const download = page.waitForEvent("download");
-  await month.getByTestId("orders-month-csv").click();
+  await month.getByTestId("orders-files-payments").click();
   const file = await download;
   const text = await (await file.createReadStream()).toArray().then((parts) => Buffer.concat(parts).toString("utf8"));
   const row = text.split(/\r?\n/).find((line) => line.includes(name));

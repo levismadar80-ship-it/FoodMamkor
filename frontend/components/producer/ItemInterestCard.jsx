@@ -18,6 +18,7 @@ import { z } from "zod";
 import { useTranslations } from "next-intl";
 import { Eye } from "@phosphor-icons/react";
 import Heading from "@/components/ui/Heading";
+import Card from "@/components/ui/Card";
 import ProductThumb from "@/components/ui/ProductThumb";
 
 const Interest = z
@@ -36,7 +37,7 @@ export default function ItemInterestCard({ interest }) {
   if (products.length === 0 && photos.length === 0) return null;
 
   return (
-    <section className="bg-surface border border-border rounded-lg p-5" data-testid="insights-item-interest">
+    <Card as="section" padding="lg" data-testid="insights-item-interest">
       <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-1">
         <Eye size={18} aria-hidden="true" className="text-primary shrink-0" />
         {t("title")}
@@ -70,6 +71,6 @@ export default function ItemInterestCard({ interest }) {
           </ol>
         </div>
       )}
-    </section>
+    </Card>
   );
 }

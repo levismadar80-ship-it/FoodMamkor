@@ -11,7 +11,7 @@ import {
   visibleMapToggleChips,
 } from "@/lib/map-chips";
 import { DIET_CHIP_MIN } from "@/lib/producer-filters";
-import { CUISINE_STYLE_CODES, cuisineAxisKey } from "@/lib/filter-taxonomy";
+import { CUISINE_STYLE_CODES, cuisineAxisKey, SUPERVISOR_CODES, supervisorAxisKey } from "@/lib/filter-taxonomy";
 
 const keys = (chips) => chips.map((c) => c.key);
 // MEH-2767: open-now is gated on /map too now (by the order-window gate, not
@@ -57,6 +57,7 @@ describe("MEH-2170 — visibleMapToggleChips", () => {
       "kosher",
       // MEH-4368: each «סגנון מטבח» style, gated at 1 (one business declared it).
       ...CUISINE_STYLE_CODES.map(cuisineAxisKey),
+      ...SUPERVISOR_CODES.map(supervisorAxisKey), // MEH-4467: «מי משגיח»
       // MEH-2677: the 100% pair left the filter, so it is no longer gated.
     ].sort());
     // Every gated key is a real /map chip — a typo here would gate nothing.

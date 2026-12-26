@@ -20,6 +20,7 @@ import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import ActionRow from "@/components/ui/ActionRow";
+import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -113,7 +114,7 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
   const capped = Boolean(groups && groups.length >= MAX_GROUPS);
 
   return (
-    <div id="option-groups-body" className="mb-4 max-w-2xl border border-border rounded-md p-4 space-y-4 bg-surface-card" data-testid="option-groups-panel">
+    <Card id="option-groups-body" className="mb-4 max-w-2xl space-y-4" data-testid="option-groups-panel">
       <section aria-labelledby="option-groups-heading" ref={focusHeading} tabIndex={-1} className="space-y-1 focus:outline-none">
         <Heading level={3} size={4} variant="sans" id="option-groups-heading">{t("heading")}</Heading>
         <p className="text-xs text-fg-muted">{t("where")}</p>
@@ -155,7 +156,7 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
             setEditing(null);
           }} />
       )}
-    </div>
+    </Card>
   );
 }
 

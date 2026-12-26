@@ -37,8 +37,10 @@ from app.models import (
     RescueOffer,
     RescueOrder,
 )
+from app.data.cities import town_key
 from app.schemas.schemas import DeliveryAreaCreate
 from app.services.city_centroid import city_centroid, follow_town
+from app.services.same_town_label import reject_same_city_without_label
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 logger = structlog.get_logger(__name__)
@@ -427,11 +429,11 @@ RESCUE_SAVING_WINDOW_DAYS = 30
 
 
 def _rescue_pilot_on() -> bool:
-    # Imported at call time: the router imports this module, and the tests
-    # switch the pilot by patching `rescue.rescue_bags_enabled`.
-    from app.routers import rescue
+    # Imported at call time: rescue_reads imports producer_listing, which
+    # imports this module.
+    from app.services.rescue_reads import rescue_bags_enabled
 
-    return rescue.rescue_bags_enabled()
+    return rescue_bags_enabled()
 
 
 def attach_rescue_saving(producers: list[Any], db: Session) -> list[Any]:
@@ -778,6 +780,28 @@ def move_primary_branch_town(db: Session, producer: Producer) -> None:
     town_before, point_before = row.city, (row.lat, row.lng)
     row.city = producer.city
     follow_town(db, row, town_before, point_before)  # type: ignore[arg-type]
+
+
+def refuse_second_unnamed_place(db: Session, producer: Producer, town: Any) -> None:
+    """The locations editors' rule, for a town changed from the business form."""
+    before: Any = producer.city
+    if not town or town_key(town) == town_key(before):
+        return
+    row: Any = _primary_location(db, producer.id)
+    if row is not None and town_key(town) != town_key(row.city):
+        reject_same_city_without_label(db, row.producer_id, town, row.label, row.id)
+
+
+def pin_unpinned_primary(db: Session, producer: Producer) -> None:
+    """A town no list could locate left no point; the next town gives one."""
+    row: Any = _primary_location(db, producer.id)
+    if row is None or row.lat is not None:
+        return
+    there = city_centroid(db, row.city)
+    if there is not None:
+        row.lat, row.lng = there
+        producer.lat, producer.lng = row.lat, row.lng
+        row.location_precision = "approximate"
 
 
 def upsert_primary_branch_location(

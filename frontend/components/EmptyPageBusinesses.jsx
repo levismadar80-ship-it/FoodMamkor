@@ -49,12 +49,11 @@ const testIds = (name) => ({
  *   more?: boolean,
  *   exclude?: Array<string | number | null | undefined>,
  *   cols?: 3 | 4,
- *   button?: "primary" | "outlined",
  *   className?: string,
  * }} props `more`: the page has something on it, and these come after it.
  */
 export default function EmptyPageBusinesses({
-  kind, initial = null, more = false, exclude = [], cols = 4, button = "primary", className = "",
+  kind, initial = null, more = false, exclude = [], cols = 4, className = "",
 }) {
   const t = useTranslations("empty_pages");
   const tRoot = useTranslations();
@@ -78,7 +77,8 @@ export default function EmptyPageBusinesses({
   }[kind];
   // The cart's list is longer than the row → the button opens the rest of it.
   const rest = kind === "order" && found.length > cols;
-  // With no row, the empty state above already leaves its own room (py-12).
+  // With no row, the empty state above already leaves its own room, and the
+  // button starts where its text does: alone in the middle it belonged to nothing.
   const room = more || loading || found.length > 0;
 
   return (
@@ -93,11 +93,11 @@ export default function EmptyPageBusinesses({
         placeholderCount={loading ? cols : 0}
         testIds={testIds("empty-page")}
       />
-      <div className={`${room ? "mt-7 " : ""}flex justify-center`}>
+      <div className={room ? "mt-7 flex justify-center" : "flex"}>
         <Link
           href={rest ? "/producers?site_orders=true" : "/producers"}
           data-testid="empty-page-all"
-          className={buttonLook(button, "md")}
+          className={buttonLook("primary", "md")}
         >
           {rest ? t("all_order") : t("all")}
         </Link>

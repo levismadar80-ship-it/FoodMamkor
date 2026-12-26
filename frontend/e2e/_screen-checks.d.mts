@@ -34,6 +34,11 @@ export type LoneButtonResult = {
   metrics: { measured: boolean; controls: number };
 };
 export function loneButtonChecks(page: Page): Promise<LoneButtonResult>;
+export type ButtonGroupResult = {
+  out: { severity: string; checkName: string; detail: string }[];
+  metrics: { buttons: number };
+};
+export function buttonGroupChecks(page: Page): Promise<ButtonGroupResult>;
 export function screenChecks(
   page: Page,
   label?: string,
@@ -47,4 +52,5 @@ export function screenChecks(
   placement: PlacementResult;
   numberRows: NumberRowResult;
   loneButtons: LoneButtonResult;
+  buttonGroups: ButtonGroupResult;
 }>;

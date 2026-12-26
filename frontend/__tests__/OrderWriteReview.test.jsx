@@ -45,7 +45,7 @@ describe("order page «כתבו ביקורת» (MEH-3620)", () => {
     vi.stubGlobal("location", { ...window.location, assign });
     show({});
     const button = screen.getByTestId("order-write-review");
-    expect(button.textContent).toBe("כתבו ביקורת");
+    expect(button.textContent).toBe("לכתוב ביקורת");
     fireEvent.click(button);
     expect(assign).toHaveBeenCalledWith(URL_RT);
     vi.unstubAllGlobals();

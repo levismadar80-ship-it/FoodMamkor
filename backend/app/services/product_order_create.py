@@ -60,6 +60,7 @@ from app.schemas.product_order_buy import (
 )
 from app.schemas.product_order_owner_add import FreeLineIn  # MEH-4518
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
+from app.services.product_order_guards import order_settings
 from app.services import product_options  # MEH-4572
 from app.services import order_delivery_days  # MEH-4207
 from app.services import order_places  # MEH-4180
@@ -516,11 +517,7 @@ def _locked_business(
         .with_for_update(key_share=True)
         .first()
     )
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == producer_id)
-        .first()
-    )
+    row = order_settings(db, producer_id)
     if not takes_orders(producer, row, buyer):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL

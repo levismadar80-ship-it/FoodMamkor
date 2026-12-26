@@ -27,14 +27,11 @@ vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
 vi.mock("next-intl", () => {
   const flat = {
     "admin.content.title": "תוכן",
-    "admin.content.tabs.categories": "קטגוריות",
-    "admin.content.tabs.about": "אודות",
-    "admin.content.tabs.terms": "תקנון",
     "admin.content.categories.name_placeholder": "שם קטגוריה",
     "admin.content.categories.add": "+ הוסף",
     "admin.content.categories.empty": "אין נתונים להצגה",
     "admin.content.categories.save": "שמרו",
-    "admin.content.categories.delete": "מחקו",
+    "admin.users.actions.delete": "מחיקה",
     "admin.content.categories.confirm_delete": "מחיקת '{name}' — {count} בתי עסק משויכים",
     "admin.content.categories.producer_count": "{count} בתי עסק",
     "admin.content.categories.deleting": "מוחקים…",
@@ -64,8 +61,9 @@ describe("AdminContentPage — category delete dialog (MEH-1023 Chunk B)", () =>
   const openDialog = async () => {
     render(<AdminContentPage />);
     // Row renders after the categories load resolves.
-    await screen.findByDisplayValue("חלב וגבינות");
-    fireEvent.click(screen.getByText("מחקו")); // row delete button (only one pre-dialog)
+    await screen.findByText("חלב וגבינות");
+    fireEvent.click(screen.getByTestId(/^category-edit-/));
+    fireEvent.click(screen.getByTestId(/^category-delete-/)); // offered while the row is edited
     return screen.getByRole("dialog");
   };
 
@@ -93,7 +91,7 @@ describe("AdminContentPage — category delete dialog (MEH-1023 Chunk B)", () =>
   it("confirm fires DELETE with the id, closes, and reloads the list", async () => {
     const dialog = await openDialog();
     const getCallsBefore = apiMock.get.mock.calls.length;
-    fireEvent.click(within(dialog).getByText("מחקו")); // confirm button inside the dialog
+    fireEvent.click(within(dialog).getByText("מחיקה")); // confirm button inside the dialog
     await waitFor(() => expect(apiMock.delete).toHaveBeenCalledWith("/admin/categories/7"));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     // load() re-fetches after a successful delete
@@ -103,7 +101,7 @@ describe("AdminContentPage — category delete dialog (MEH-1023 Chunk B)", () =>
   it("on DELETE failure shows an error toast and keeps the dialog open", async () => {
     apiMock.delete.mockImplementationOnce(() => Promise.reject(new Error("500")));
     const dialog = await openDialog();
-    fireEvent.click(within(dialog).getByText("מחקו"));
+    fireEvent.click(within(dialog).getByText("מחיקה"));
     await waitFor(() => expect(toastMock.error).toHaveBeenCalledTimes(1));
     expect(screen.getByRole("dialog")).toBeInTheDocument(); // stays open on failure
   });

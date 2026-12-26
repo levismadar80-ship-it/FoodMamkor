@@ -62,7 +62,12 @@ function onFocusIn(event) {
   requestAnimationFrame(() => {
     if (document.activeElement !== field) return;
     const header = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0;
-    if (field.getBoundingClientRect().top < header) field.scrollIntoView({ block: "nearest", behavior: "instant" });
+    const { top, left, width } = field.getBoundingClientRect();
+    // A bar under the header (dashboard tabs, section links) covers the first
+    // lines of a tall text box the same way: there the browser follows the text
+    // cursor, which can already be in view below the bar.
+    const underABar = () => document.elementFromPoint(left + width / 2, top + 2)?.closest("[data-top-bar]");
+    if (top < header || underABar()) field.scrollIntoView({ block: "nearest", behavior: "instant" });
   });
 }
 

@@ -9,6 +9,8 @@ import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import Select from "@/components/ui/Select";
 import InlineMessage from "@/components/ui/InlineMessage";
 
@@ -146,12 +148,12 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
 /** @param {{ t: (k: string) => string, children: import("react").ReactNode }} props */
 function Shell({ t, children }) {
   return (
-    <section data-testid="verified-panel" className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl">
-      <h2 className="font-semibold text-lg mb-2 text-primary flex items-center gap-2">
+    <Card as="section" padding="wide" data-testid="verified-panel" className="mb-6 max-w-4xl">
+      <Heading level={2} size={3} className="mb-2 text-primary flex items-center gap-2">
         <SealCheck size={20} aria-hidden="true" /> {t("title")}
-      </h2>
+      </Heading>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>
       {children}
-    </section>
+    </Card>
   );
 }

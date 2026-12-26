@@ -138,7 +138,7 @@ describe("the join bar of a group buy", () => {
   it("beside the button: the quantity and the sum in the form, at the price reached so far", async () => {
     await show({ price_tiers: [{ min_units: 10, price: "70.00" }], current_unit_price: "70.00" });
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "3" } });
-    expect(bar().textContent).toMatch(/^3 מארז · \D*210\D*group_buys/);
+    expect(bar().textContent).toMatch(/^3 \u2068מארז\u2069 · \D*210\D*group_buys/);
   });
 });
 

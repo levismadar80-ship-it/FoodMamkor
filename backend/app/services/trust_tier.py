@@ -1,5 +1,7 @@
 """MEH-51: real-time trust tier computation — never stored, always computed."""
 
+from app.kashrut_supervisors import ALL_SUPERVISOR_CODES, SUPERVISOR_NAMES
+
 # MEH-4352: "artisan-dairy" removed (06/12/2026, Sapir): not a kashrut level and
 # no body certifies it; no business held it on prod.
 # MEH-4159: "organic-kosher" removed the same way. Organic is a certificate of
@@ -31,7 +33,10 @@ MEHADRIN_AND_ABOVE = frozenset({"mehadrin", "badatz"})
 CERT_BADGE_CODES = frozenset({"organic-certified", "olive-oil-lab", "olive-oil-board"})
 
 # Every code an owner may request or an admin may grant.
-REQUESTABLE_BADGE_CODES = VALID_BADGE_CODES | CERT_BADGE_CODES
+# MEH-4467: the bodies of «מי משגיח» (app/kashrut_supervisors.py) ride the same
+# table and review, and never enter producers.kashrut_badges either.
+STANDALONE_CODES = CERT_BADGE_CODES | ALL_SUPERVISOR_CODES
+REQUESTABLE_BADGE_CODES = VALID_BADGE_CODES | STANDALONE_CODES
 
 # MEH-4354: who issues the document behind each code. A badge that reads as a
 # certificate needs a body that certifies it; a code with no such body is not a
@@ -48,6 +53,11 @@ BADGE_ISSUERS: dict[str, str] = {
     "organic-certified": "an organic control body approved by the Ministry of Agriculture",
     "olive-oil-lab": "an accredited laboratory (olive oil analysis)",
     "olive-oil-board": "the Israel Olive Board (מועצת הזית)",
+    **{
+        code: f"the supervising body itself ({n})"
+        for code, n in SUPERVISOR_NAMES.items()
+    },
+    "sup-other": "the supervising body typed on the request",
 }
 
 

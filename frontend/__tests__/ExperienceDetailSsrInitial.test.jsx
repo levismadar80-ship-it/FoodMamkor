@@ -98,7 +98,7 @@ describe("MEH-3199 — workshop page SSR", () => {
     api.get.mockResolvedValue({ data: { ...EX, status: "approved" } });
     render(wrap(<ExperienceNotFound />));
     await waitFor(() => expect(document.body.textContent).toContain(T.just_published));
-    expect(T.just_published).toBe("החוויה פורסמה ומופיעה עכשיו באתר");
+    expect(T.just_published).toBe("הסדנה או החוויה פורסמה ומופיעה עכשיו באתר");
     expect(document.body.textContent).not.toContain(T.just_submitted);
   });
 

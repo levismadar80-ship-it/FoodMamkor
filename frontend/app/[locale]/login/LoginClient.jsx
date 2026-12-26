@@ -13,6 +13,7 @@ import { PasskeyStepRequired, useAuth } from "@/lib/auth-context";
 import PasskeyRecoveryPanel from "@/components/PasskeyRecoveryPanel"; // MEH-3305
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import AppleAuthButton from "@/components/AppleAuthButton";
+import PasskeyLoginButton from "@/components/PasskeyLoginButton"; // MEH-4467
 import { oauthTermsKey } from "@/lib/oauth-terms-key";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { validateEmail } from "@/lib/validators";
@@ -310,6 +311,12 @@ function LoginPageBody() {
 
         {/* MEH-3305: an admin whose passkey did not answer finishes here. */}
         {passkeyTicket && <PasskeyRecoveryPanel onSignedIn={(me) => router.push(landingFor(me))} />}
+
+        {/* Only where a business owner added this device; first, because it
+            is the quickest way in for her. */}
+        {!passkeyTicket && (
+          <PasskeyLoginButton onSuccess={(me) => router.push(landingFor(me))} onStart={() => oauthFailed("")} />
+        )}
 
         {/* Social-first auth (S9 locked order): Google → Apple, then "או". */}
         {!passkeyTicket && oauthAvailable && (

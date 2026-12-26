@@ -30,6 +30,7 @@ PINNED = {
     "2026-12-footer-v5": "ac59c40ea990d558ba26c36f445c26721c13de59d411120a99572935886c57d0",
     # MEH-4467: from v6 the hash also covers the line under the form.
     "2026-12-footer-v6": "948cae97a9cf555a4b5b5e228748e09232469b354f0ac9ced3e595423072f202",
+    "2026-12-footer-v7": "d207f101aa0b69ce8e8b6ef81232b671bdb2d066d80c1d31adc55a959730d35e",
 }
 
 

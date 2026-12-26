@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
+import revealOnMount from "@/lib/reveal-on-mount";
 import { DraftProductSchema } from "@/lib/api-responses";
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";  // MEH-3456
 import { AdminProductSummary, AdminProductLiveControls } from "@/components/admin/AdminProductRowParts"; // MEH-3926
@@ -13,6 +14,8 @@ import AdminProductRenameButton from "@/components/admin/AdminProductRenameButto
 import { focusFirstError, priceErrors, pricePayload } from "@/lib/admin-product-price"; // MEH-3943
 import AdminProductSizesButton from "@/components/admin/AdminProductSizesButton"; // MEH-4554
 import Input from "@/components/ui/Input";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -125,11 +128,11 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
   };
 
   return (
-    <section
+    <Card as="section" padding="wide"
       data-testid="draft-products-panel"
-      className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl"
+      className="mb-6 max-w-4xl"
     >
-      <h2 className="font-semibold text-lg mb-2 text-primary">{t(live ? "live_title" : "title")}</h2>
+      <Heading level={2} size={3} className="mb-2 text-primary">{t(live ? "live_title" : "title")}</Heading>
       <p className="text-sm text-muted mb-4">{t(live ? "live_intro" : "intro")}</p>
 
       {products.length === 0 ? (
@@ -142,7 +145,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
             <li
               key={p.id}
               data-testid="draft-product-row"
-              className="py-3 flex flex-wrap items-center gap-3"
+              className="py-3 flex flex-wrap items-center gap-x-2 gap-y-3"
             >
               {/* MEH-3456: with the photo button the row is three controls
                   wide; below sm the name takes its own line instead of being
@@ -160,13 +163,8 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                 name={p.name}
                 onRenamed={(name) => patchRow(p.id, { name })}
               />
-              {/* MEH-3926: a draft page is not public, so there is nothing to hide. */}
-              <AdminProductLiveControls
-                producerId={producerId}
-                product={p}
-                canHide={live}
-                onPatch={(patch) => patchRow(p.id, patch)}
-              />
+              {/* Beside the other product tools: after the price row it pushed
+                  «אפשרויות» onto a row of its own on a phone. */}
               {confirmId === p.id ? (
                 <div className="flex flex-wrap items-center gap-2" data-testid="draft-product-confirm">
                   <span className="text-sm">{tConfirm("title", { name: p.name })}</span>
@@ -201,6 +199,13 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                   <span className="sr-only"> {p.name}</span>
                 </Pressable>
               )}
+              {/* MEH-3926: a draft page is not public, so there is nothing to hide. */}
+              <AdminProductLiveControls
+                producerId={producerId}
+                product={p}
+                canHide={live}
+                onPatch={(patch) => patchRow(p.id, patch)}
+              />
               {/* Last in the row, so its editor opens under every button
                   without reordering with CSS (VisualOrderGuard, MEH-2747). */}
               <AdminProductSizesButton product={p} onSaved={(variants) => patchRow(p.id, { variants })} />
@@ -210,7 +215,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
       )}
 
       {error && (
-        <InlineMessage className="mb-4" data-testid="draft-products-error">
+        <InlineMessage ref={revealOnMount} className="mb-4" data-testid="draft-products-error">
           {error}
         </InlineMessage>
       )}
@@ -271,6 +276,6 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
           {saving ? tProducts("add_submitting") : tProducts("add_submit_cta")}
         </Button>
       </form>
-    </section>
+    </Card>
   );
 }

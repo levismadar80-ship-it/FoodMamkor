@@ -49,8 +49,13 @@ vi.mock("@/components/ChipScrollRow", async () => {
 // router. Stub it so next-intl's ESM createNavigation never loads under vitest.
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>,  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
-const { scrollState } = vi.hoisted(() => ({ scrollState: { past: false, end: false } }));
-vi.mock("@/lib/use-scrolled-past", () => ({ useScrolledPast: (_height, options) => [() => {}, "clearance" in options ? scrollState.end : scrollState.past] }));
+const { scrollState } = vi.hoisted(() => ({ scrollState: { past: false, end: false, call: 0, options: [] } }));
+// HomeProducersGrid asks twice per render, tiles first, then the end of the
+// results; both pass `clearance` since the rail takes over at the captions.
+vi.mock("@/lib/use-scrolled-past", () => ({ useScrolledPast: (_height, options) => {
+  scrollState.options[scrollState.call % 2] = options;
+  return [() => {}, scrollState.call++ % 2 ? scrollState.end : scrollState.past];
+} }));
 
 const baseProps = {
   producers: [{ id: 1 }],
@@ -134,6 +139,13 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     const originalBar = screen.getByTestId("home-category-row");
     const stickyHost = screen.getByTestId("home-category-sticky");
     expect(stickyHost).toHaveClass("max-lg:sticky", "h-0", "lg:hidden");
+    // The rail takes over while the photo captions still fill its height, in
+    // the same place: no scroll with no categories, no pop over the first card.
+    // The tiles' watcher and the end-of-results watcher clear the same rail.
+    expect(scrollState.options[0]).toHaveProperty("clearance");
+    expect(scrollState.options[0].clearance).toBe(scrollState.options[1].clearance);
+    expect(stickyHost.className).toContain("var(--home-rail-height");
+    expect(originalBar).toHaveClass("bottom-0");
     try {
       scrollState.past = true;
       rerender(<HomeProducersGrid {...view.props} />);
@@ -158,6 +170,23 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
       scrollState.past = false;
       scrollState.end = false;
     }
+  });
+
+  // Sapir 26/12: the compact row stands in for the photo shelf, so the two list
+  // the same categories in the same order, «כל הקטגוריות» last in both.
+  it.each([
+    ["no category", noCategory],
+    ["one category", withCategory],
+  ])("the compact chips keep the photo shelf's order (%s)", (_label, filters) => {
+    render(<HomeProducersGrid {...baseProps} filters={filters} />);
+    const names = (root) => within(root).getAllByRole("button", { hidden: true }).map((b) => b.textContent.replace(/^chip:/, "")); // the row is a stub here
+    const shelf = screen.getByTestId("home-category-shelf");
+    // eslint-disable-next-line testing-library/no-node-access -- tiles are links and buttons; only the DOM has the two in one order
+    const photos = [...shelf.children].map((tile) => tile.textContent);
+    const chips = names(screen.getByTestId("home-category-row"));
+    expect(photos.length).toBeGreaterThan(2);
+    expect(chips).toEqual(photos);
+    expect(chips.at(-1)).toBe("producers.filters.category_all");
   });
 
   it("keeps delivery out of the generic filter panel and opens a direct delivery panel", () => {

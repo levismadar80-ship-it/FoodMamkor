@@ -29,6 +29,7 @@ History:  MEH-3227 (creation); MEH-3310 (leaving site_form tells registrants);
 from __future__ import annotations
 
 from datetime import date, time
+from dataclasses import replace
 from functools import partial
 from typing import Any
 
@@ -66,11 +67,9 @@ from app.services.product_order_actions import (  # MEH-3768
 from app.services.rescue_emails import send_delisted_cancel_email
 from app.utils.clock import israel_now, israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
+from app.services.email_dates import day_he, day_time_he
+from app.services.producer_listing import is_business_row
 from app.services.social_post_queue import cancel_queued  # MEH-3327
-
-
-def _date_text(d: date | None) -> str:
-    return d.strftime("%d.%m.%Y") if d else ""  # routers/registrations.py
 
 
 def _time_text(t: time | None) -> str:
@@ -117,13 +116,27 @@ def _message(
         title=item.title or "",  # type: ignore[arg-type]
         # MEH-2871: a recurring experience's event_date is its FIRST occasion;
         # once that is past the email names no date rather than a past one.
-        date_text="" if past_first else _date_text(day),  # type: ignore[arg-type]
+        date_text="" if past_first else day_he(day),  # type: ignore[arg-type]
         time_text="" if past_first else _time_text(at),  # type: ignore[arg-type]
         place=place,
         host_name=host_name,
         cancel_url=f"{settings.frontend_url}/registration/{reg.cancel_token}",
         item_url=f"{settings.frontend_url}/{_kind_path(item)}/{item.id}",
+        host_url=_host_url(item),
     )
+
+
+def _host_url(item: Event | Experience) -> str:
+    """MEH-4467: the business's public page; "" for a host without one."""
+    if isinstance(item, Event):
+        host = item.producer
+    else:
+        host = item.host.producer if item.host else None
+    if host is not None and host.kind == "organizer":  # no page without a slug
+        return f"{settings.frontend_url}/organizers/{host.slug}" if host.slug else ""
+    if not is_business_row(host):  # off the site: a 404
+        return ""
+    return f"{settings.frontend_url}/producer/{host.id}"
 
 
 def _kind_path(item: Event | Experience) -> str:
@@ -656,17 +669,18 @@ def cancel_session_signups(
     )
 
 
-def notify_item_moved(
+def notify_item_moved(  # noqa: PLR0913 — one walk, two emails
     db: Session,
     item: Event | Experience,
     background_tasks: BackgroundTasks,
     test_cause: bool,
     sender: Any = None,
+    was: str = "",
 ) -> int:
     """The business moved ``item``'s date or time (already applied): each
     active registrant gets the new time and her cancel link. Sign-ups stay.
     MEH-3310: the same walk with ``send_registrant_method_changed`` when the
-    business stops taking sign-ups on the site."""
+    business stops taking sign-ups on the site. ``was`` = the old day and hour."""
     if not _is_upcoming(item):
         return 0
     sender = sender or send_registrant_moved  # resolved per call (tests patch it)
@@ -687,10 +701,30 @@ def notify_item_moved(
             background_tasks.add_task(
                 sender,
                 str(reg.email),
-                _message(reg, item, host_name),
+                replace(_message(reg, item, host_name), was=was),
                 test_cause=test_cause,
             )
     return len(regs)
+
+
+def _meeting_changes(
+    old: list[dict[str, Any]], new: list[dict[str, Any]]
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """MEH-4467: (the new list, the meetings that are off). As many meetings as
+    before → meeting 2 names what meeting 2 was; otherwise a new one is marked
+    «מפגש חדש» and the ones that went are listed."""
+
+    def line(m: dict[str, Any]) -> str:
+        return f"{day_he(date.fromisoformat(str(m['date'])))}, {m['time']}"
+
+    before, after = [line(m) for m in old], [line(m) for m in new]
+    if len(before) == len(after):
+        pairs = zip(before, after, strict=True)
+        return tuple(a if a == b else f"{a} (במקום {b})" for b, a in pairs), ()
+    return (
+        tuple(x if x in before else f"{x} (מפגש חדש)" for x in after),
+        tuple(x for x in before if x not in after),
+    )
 
 
 def notify_course_changed(
@@ -700,21 +734,19 @@ def notify_course_changed(
     background_tasks: BackgroundTasks,
     test_cause: bool,
 ) -> int:
-    """MEH-3898: a course's meetings changed but its first one did not (a
-    moved first meeting is mailed by ``after_item_edit``): each registrant
-    gets the new list. Call only when that call sent nothing."""
+    """MEH-3898: a course's meetings changed: each registrant gets the new
+    list. ``after_item_edit`` calls it when the first meeting moved; the route
+    calls it when that call sent nothing."""
     new: list[dict[str, Any]] = item.course_meetings or []  # type: ignore[assignment]
     if not (item.is_active and old_meetings and new) or new == old_meetings:
         return 0
-    lines = tuple(
-        f"{_date_text(date.fromisoformat(str(m['date'])))}, {m['time']}" for m in new
-    )
+    lines, dropped = _meeting_changes(old_meetings, new)
     return notify_item_moved(
         db,
         item,
         background_tasks,
         test_cause,
-        partial(send_registrant_course_changed, meetings=lines),
+        partial(send_registrant_course_changed, meetings=lines, dropped=dropped),
     )
 
 
@@ -742,12 +774,13 @@ def item_state(item: Event | Experience) -> tuple[Any, Any, Any, Any]:
     )
 
 
-def after_item_edit(
+def after_item_edit(  # noqa: PLR0913 — the state before the edit and the send context
     db: Session,
     item: Event | Experience,
     before: tuple[Any, Any, Any, Any],
     background_tasks: BackgroundTasks,
     test_cause: bool,
+    old_meetings: list[dict[str, Any]] | None = None,
 ) -> int:
     """Call after the edit is applied, before the commit (MEH-3227 D1b):
     active → cancelled cancels the sign-ups; a new date or time on a live
@@ -760,8 +793,24 @@ def after_item_edit(
     moved = (item.event_date, item.event_time) != (old_date, old_time)
     # A past item moved forward: its registrants were for the old, past date.
     was_upcoming = bool(old_date) and not has_started(old_date, old_time)
-    if item.is_active and moved and was_upcoming:
-        sent += notify_item_moved(db, item, background_tasks, test_cause)
+    if item.is_active and moved and was_upcoming and old_meetings:
+        # A meeting added before the first one replaces nothing (MEH-4467), so
+        # a course sends its list and not «{new} במקום {old}».
+        sent += notify_course_changed(
+            db,
+            item,  # type: ignore[arg-type]  # only an experience has meetings
+            old_meetings,
+            background_tasks,
+            test_cause,
+        )
+    if item.is_active and moved and was_upcoming and not sent:
+        sent += notify_item_moved(
+            db,
+            item,
+            background_tasks,
+            test_cause,
+            was=day_time_he(old_date, old_time),
+        )
     left_site_form = (
         old_method == "site_form" and item.registration_method != "site_form"
     )

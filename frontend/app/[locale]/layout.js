@@ -9,6 +9,7 @@ import { MotionConfig } from "framer-motion";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { AuthProvider } from "@/lib/auth-context";
 import ForgetOnSignOut from "@/components/ForgetOnSignOut";
+import SignInAgain from "@/components/auth/SignInAgain"; // MEH-4467
 import { R2_IMAGE_HOST } from "@/lib/cloudinary"; // MEH-4443
 import Header from "@/components/Header";
 import VerifyBanner from "@/components/VerifyBanner";
@@ -390,6 +391,7 @@ export default async function LocaleLayout({ children, params }) {
                 <FooterSlot year={israelYearOf(renderedAt)} />
                 <BottomNav />
                 <Toaster />
+                <SignInAgain />
                 <ApiErrorCopyBridge />
                 <CookieBanner />
                 <CustomCursor />

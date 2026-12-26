@@ -7,11 +7,12 @@ Touches:  DB tables `admin_checklist_items` and `producer_review_checks`. No
           email, no WhatsApp, no external calls — this router only reads and
           writes those two tables.
 Does NOT: gate approval. The soft confirm dialog stays entirely client-side
-          (use-review-checklist.js), and the HARD approve gates (photo 422 /
-          licence 422) live in routers/admin_decisions.py::approve_producer, untouched
+          (use-review-checklist.js), and the HARD approve gate (photo 422;
+          a licence is not required since MEH-3026) lives in routers/admin_decisions.py::approve_producer, untouched
           here. A tick is a record that a human looked, never a permission.
 Related:  migration d4a9c31e6f82 (seeds the 7 items the Phase 1 frontend
           constant shipped; that constant was deleted in MEH-2954),
+          c2e7a4d9f1b6 (today's rules, MEH-4467),
           backend/app/routers/admin.py (the approve flow these describe).
 History:  MEH-1399 (creation; Phase 2 of MEH-1396).
 """

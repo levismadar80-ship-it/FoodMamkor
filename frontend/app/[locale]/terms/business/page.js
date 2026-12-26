@@ -54,7 +54,8 @@ function renderBusinessSection(id, t, tTerms, pricingValues) {
       return (
         <>
           <p className="mb-3">{t.rich("sections.licensing.intro", { b })}</p>
-          <p>{t.rich("sections.licensing.outro", { b })}</p>
+          <p className="mb-3">{t.rich("sections.licensing.outro", { b })}</p>
+          <p>{t("sections.licensing.workshops")}</p>
         </>
       );
     case "indemnity":

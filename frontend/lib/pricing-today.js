@@ -8,7 +8,7 @@
  *           guard: a server page that calls pricingCopyValues() with no list
  *           does not build.
  * Does NOT: hold a number or choose the rule (lib/pricing.js does).
- * Related:  lib/home-clock-ssr.js (the same pattern).
+ * Related:  app/[locale]/page.js fetchFirstPaint (the same pattern).
  * History:  MEH-3180 (creation, 23/12/2026).
  */
 import { cacheLife } from "next/cache";

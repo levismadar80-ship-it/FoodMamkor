@@ -112,7 +112,7 @@ export default function Toaster() {
           {t.action?.href && (
             <Link
               href={t.action.href}
-              className="underline underline-offset-2 font-semibold whitespace-nowrap hover:opacity-90"
+              className="-my-3 -me-3 inline-flex min-h-touch items-center px-3 underline underline-offset-2 font-semibold whitespace-nowrap rounded-md hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
               data-testid="toast-action"
             >
               {t.action.label}

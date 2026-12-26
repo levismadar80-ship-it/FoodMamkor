@@ -188,7 +188,7 @@ describe("a date or a number that changed meanwhile", () => {
 describe("a number kept from before the dates", () => {
   it("is named, and one tap removes it when the undo toast is gone", async () => {
     await dash({ sessions: [day(1)], participants_count: 5 });
-    expect(screen.getByTestId("experience-old-count")).toHaveTextContent("5 נרשמים לכל החוויה");
+    expect(screen.getByTestId("experience-old-count")).toHaveTextContent("5 משתתפים בלי תאריך");
     api.put.mockResolvedValue({ data: { ...BASE, participants_count: 0, sessions: [day(1)] } });
     fireEvent.click(screen.getByRole("button", { name: M.old_count_remove }));
     expect(screen.queryByTestId("experience-old-count")).toBeNull();

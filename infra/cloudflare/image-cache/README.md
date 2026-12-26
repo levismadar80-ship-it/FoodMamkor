@@ -6,6 +6,8 @@ the R2 bucket `mehamakor-images` (MEH-4190). The site builds the URLs in
 
 - `GET /<crop>/w<width>/<path after /upload/>`: the copy from R2, cached by
   the browser for a year (the path carries the Cloudinary version).
+- No `w1920` copy (the source is 1200 wide or less): the `w1200` copy, kept an
+  hour.
 - No copy yet: `302` to the same shape on `res.cloudinary.com`, `no-store`.
   The Worker never fetches or caches Cloudinary itself: the Free plan's AUP
   §4.2 forbids a CDN or cache in front of Cloudinary.

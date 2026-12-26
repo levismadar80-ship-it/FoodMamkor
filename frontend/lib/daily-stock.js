@@ -14,7 +14,7 @@
  * History:  Daily stock (Fischgrund bakery, 27/11/2026; creation)
  */
 
-import { israelDay } from "@/lib/product-orders";
+import { israelDay } from "@/lib/order-basics";
 import { lineKey, splitKey } from "@/lib/product-variants";
 import { productSlots } from "@/lib/product-weekdays";
 

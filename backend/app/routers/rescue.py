@@ -66,8 +66,6 @@ from app.auth import (
     require_verified_email,
     require_verified_producer,
 )
-from app.config import settings
-from app.data.cities import canonical_city
 from app.database import get_db
 from app.models.models import (
     Producer,
@@ -76,7 +74,7 @@ from app.models.models import (
     RescueReview,
     User,
 )
-from app.rate_limit import limiter
+from app.rate_limit import limiter, public_read_key
 from app.routers.reviews import review_from_rescue_bag  # MEH-4242: one review writer
 from app.services import approved_edit_moderation  # MEH-4242
 from app.services import capabilities  # MEH-3179 · MEH-3180
@@ -137,7 +135,13 @@ from app.services.rescue_routine_writes import (  # MEH-3537
 from app.services.rescue_no_show import (  # MEH-3226
     NO_SHOW_BLOCK_AT,  # noqa: F401 — re-exported for tests/test_rescue.py
     NO_SHOW_WINDOW_DAYS,  # noqa: F401 — re-exported for tests/test_rescue.py
+    block_ends_on,
     queue_no_show_email,
+)
+from app.schemas.seller_details import SellerDetailsOut  # MEH-4467
+from app.services.seller_details import (  # MEH-4467
+    SellerDetails,
+    seller_details,
 )
 from app.utils.clock import israel_today, utc_now
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
@@ -163,17 +167,18 @@ from app.services.rescue_writes import (  # MEH-3554
 )
 from app.services.order_access import OrderAccess, require_hand_over_access  # MEH-4461
 from app.services.rescue_reads import (  # MEH-3541
-    ALL_TOWNS,
     RESERVE_CLOSES_BEFORE_END,  # noqa: F401 — re-exported for tests
     business_offer_history,  # MEH-4461
     business_offers_today,
     business_orders_today,
+    city_in_pilot,
     my_reservation_history,
     my_reservations,
     offer_detail,
     pilot_numbers,
     public_offers,
-    town_in_pilot,
+    require_rescue_enabled,
+    rescue_cities,
     typical_items,
 )
 
@@ -194,60 +199,6 @@ me_router = APIRouter(tags=["rescue"])
 # numbers; imported above and re-exported here for the tests.
 # BLOCKED_DETAIL and the pickup-code retry live in services/rescue_writes.py
 # since MEH-3554, with the write routes' state changes.
-
-
-def rescue_bags_enabled() -> bool:
-    """Whether the pilot is switched on.
-
-    `getattr` with a False default, NOT `settings.rescue_bags_enabled`, and
-    that is deliberate: `backend/app/config.py` is denied to Claude Code
-    (`permissions.deny`), so the `rescue_bags_enabled` field is added by Sapir
-    — the verified patch is in PR #3963's description. Until it lands this
-    returns False and every route below answers 404, which is the safe
-    direction: the feature stays dark rather than opening without a switch.
-
-    Once the field exists this reads it normally. A test pins the default so
-    the absence of the field can never read as "enabled".
-    """
-    return bool(getattr(settings, "rescue_bags_enabled", False))
-
-
-def rescue_cities() -> tuple[str, ...]:
-    """The towns the pilot is open in.
-
-    `RESCUE_BAGS_CITIES` is a comma-separated list and **empty means no town**,
-    not every town. Only the explicit value `*` means every town (MEH-4160,
-    `ALL_TOWNS`). That default is the safe direction: the switch that opens
-    the pilot and the switch that chooses where are separate, and a missing
-    value must not silently open it everywhere.
-
-    Read through `getattr` for the same reason as the flag — `config.py` is
-    denied to Claude Code, so Sapir adds the field (patch in the PR body).
-    """
-    raw = getattr(settings, "rescue_bags_cities", "") or ""
-    return tuple(
-        canonical_city(part.strip()) or part.strip()
-        for part in raw.split(",")
-        if part.strip()
-    )
-
-
-def city_in_pilot(city: str | None) -> bool:
-    pilot = rescue_cities()
-    if not city:
-        return ALL_TOWNS in pilot  # MEH-4160: "*" opens a point with no town too
-    return town_in_pilot(canonical_city(city) or city, pilot)
-
-
-def require_rescue_enabled() -> None:
-    """Flag gate. A disabled pilot is indistinguishable from a route that was
-    never deployed — 404, not 403, so the feature's existence is not
-    advertised before launch."""
-    if not rescue_bags_enabled():
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=api_error_detail("route_not_found", "לא נמצא"),
-        )
 
 
 def _offer_for_update(db: Session, offer_id: UUID) -> RescueOffer:
@@ -353,7 +304,7 @@ def create_offer_for(
     response_model=list[RescueOfferPublicOut],
     dependencies=[Depends(require_rescue_enabled)],
 )
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def list_offers(
     request: Request,
     city: str | None = Query(default=None),
@@ -398,6 +349,31 @@ def get_offer(
             detail=api_error_detail("rescue_bag_not_found", "הסל הזה לא נמצא"),
         )
     return row
+
+
+@router.get(
+    "/offers/{offer_id}/seller",
+    response_model=SellerDetailsOut,
+    dependencies=[Depends(require_rescue_enabled)],
+)
+@limiter.limit("20/minute")
+def rescue_offer_seller(
+    request: Request, offer_id: UUID, db: Session = Depends(get_db)
+) -> SellerDetails:
+    """Who sells (MEH-4467): asked for when «פרטי המוכר» is opened, and only
+    while the bag can be reserved. Never part of the bag itself."""
+    row = offer_detail(
+        db, offer_id=offer_id, today=israel_today(), pilot=rescue_cities()
+    )
+    offer = (
+        db.get(RescueOffer, offer_id) if row and row["state"] == "available" else None
+    )
+    if offer is None or capabilities.orders_stopped(db, offer.location.producer_id):
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("rescue_bag_not_found", "הסל הזה לא נמצא"),
+        )
+    return seller_details(db, offer.location.producer)
 
 
 @router.post(
@@ -475,8 +451,8 @@ def list_my_reservations(
     (MEH-2680, MEH-3702).
 
     Only the caller's rows, only today's and tomorrow's offers (Israel date), only
-    `reserved` / `handed` — a no-show or a buyer's own cancel has no code
-    left to say and nothing to review. Carries the same fields as the
+    `reserved` / `handed` / `no_show` (the page says the reservation is
+    closed); a buyer's own cancel has nothing left to say. Carries the same fields as the
     reservation response, so the confirmation renders from either without a
     second shape.
 
@@ -615,7 +591,12 @@ def mark_no_show(  # noqa: PLR0913 — FastAPI-injected; MEH-3226 added backgrou
     )
     try:  # MEH-3226: the mark is committed; a mail-side failure must not 500 it
         active = active_no_shows(db, order.user)
-        queue_no_show_email(background_tasks, order, active=active)
+        queue_no_show_email(
+            background_tasks,
+            order,
+            active=active,
+            open_again=block_ends_on(db, order.user),
+        )
     except Exception as exc:  # noqa: BLE001 — fail-open, like the MEH-2715 email
         capture_background_exception(exc, task="rescue_no_show_email")
     return order

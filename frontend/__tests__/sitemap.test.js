@@ -483,6 +483,6 @@ describe("MEH-4735 — a /join/for/<type> page that is noindex is not in the sit
   it("keeps every type when the read fails, as the page itself does", async () => {
     global.fetch = vi.fn(api(() => Promise.reject(new Error("down"))));
     const urls = (await sitemap()).map((e) => e.url);
-    expect(urls.filter((u) => u.startsWith(`${BASE}/join/for/`))).toHaveLength(6);
+    expect(urls.filter((u) => u.startsWith(`${BASE}/join/for/`))).toHaveLength(7);
   });
 });

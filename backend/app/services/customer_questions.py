@@ -81,7 +81,9 @@ def _answered_kosher(p: Any) -> bool:
     answered, and asking again while the team checks it would ask twice. Certificate badges for organic
     or olive oil ride the same table and do not count."""
     from app.services.kashrut_status import kashrut_current
+    from app.kashrut_supervisors import ALL_SUPERVISOR_CODES
     from app.services.trust_tier import CERT_BADGE_CODES
+    from app.utils.clock import israel_today
 
     verified_at = getattr(p, "kashrut_verified_at", None)
     if kashrut_current(verified_at, getattr(p, "kashrut_expires_at", None)):
@@ -93,9 +95,15 @@ def _answered_kosher(p: Any) -> bool:
     # would ask twice.
     if getattr(p, "kashrut_none_declared_at", None):
         return True
+    # MEH-4467: naming who supervises answers it too, until that document ends.
+    today = israel_today()
     return any(
         getattr(r, "status", None) in answering
         and getattr(r, "badge_code", None) not in CERT_BADGE_CODES
+        and not (
+            getattr(r, "badge_code", None) in ALL_SUPERVISOR_CODES
+            and (getattr(r, "expires_on", None) or today) < today
+        )
         for r in getattr(p, "kashrut_requests", None) or []
     )
 

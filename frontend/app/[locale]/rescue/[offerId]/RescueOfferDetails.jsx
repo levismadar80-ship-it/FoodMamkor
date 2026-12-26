@@ -7,6 +7,7 @@ import { Bread, Info, MapPin } from "@phosphor-icons/react";
 import SectionHeading from "@/components/ui/SectionHeading";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import AllergenSection from "@/components/offer-detail/AllergenSection"; // MEH-3610
+import HowSteps from "@/components/offer-detail/HowSteps";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import { addressNavLinks } from "@/lib/nav-links";
 import { israelTime } from "@/lib/rescue";
@@ -65,6 +66,7 @@ export default function RescueOfferDetails({ offer, showCancel }) {
   const items = (offer.typical_items || []).filter(Boolean);
   // MEH-4421: a single item is not a surprise; it has its own description.
   const isItem = Boolean(offer.item_name);
+  const off = offer.state === "cancelled";
 
   return (
     // One white card, sections split by hairlines (Airbnb / Wolt item page):
@@ -73,6 +75,8 @@ export default function RescueOfferDetails({ offer, showCancel }) {
       className="mt-6 bg-surface border border-border rounded-lg divide-y divide-border [&>section]:p-5"
       data-testid="rescue-offer-details"
     >
+      {/* A cancelled bag: the notice says not to come, so no address and no steps. */}
+      {!off && (
       <section aria-labelledby="rescue-where">
         <SectionHeading size="content" id="rescue-where" className="mb-3">{t("offer_page.address_title")}</SectionHeading>
         <ul className="grid gap-2 text-base text-text mb-3">
@@ -93,6 +97,7 @@ export default function RescueOfferDetails({ offer, showCancel }) {
         {hasCoords && <MiniMap lat={offer.lat} lng={offer.lng} name={p.name} />}
         {nav && <AddressNavLinks links={nav} testId="rescue-offer-nav" />}
       </section>
+      )}
 
       {isItem ? (
         (offer.item_description || offer.reason) && (
@@ -132,19 +137,13 @@ export default function RescueOfferDetails({ offer, showCancel }) {
           The block is shared with the group buy (MEH-3610). */}
       <AllergenSection allergens={offer.allergens} headingId="rescue-allergens" testId="rescue-offer-allergens" askAtPickup />
 
-      <section aria-labelledby="rescue-how">
-        <SectionHeading size="content" id="rescue-how" className="mb-3">{t("offer_page.how_title")}</SectionHeading>
-        <ol className="grid gap-3">
-          {rescueHowSteps(p, isItem).map((key, i) => (
-            <li key={key} className="flex items-start gap-3 text-base text-text">
-              <span aria-hidden="true" className="w-7 h-7 rounded-full bg-green-50 text-primary font-bold grid place-items-center shrink-0 numeric">
-                {i + 1}
-              </span>
-              <span className="pt-0.5">{t(`offer_page.${key}`)}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {!off && (
+        <HowSteps
+          headingId="rescue-how"
+          title={t("offer_page.how_title")}
+          steps={rescueHowSteps(p, isItem).map((key) => t(`offer_page.${key}`))}
+        />
+      )}
 
       {showCancel && (
         <section aria-labelledby="rescue-cancel" data-testid="rescue-offer-cancel">

@@ -32,6 +32,7 @@ import ReviewPhotoPicker from "@/components/ReviewPhotoPicker";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check"; // MEH-4467
+import { tooLongRefusal } from "@/lib/errors";
 import { trackEvent } from "@/lib/analytics";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import serverConstants from "@/lib/server-constants.json";
@@ -84,7 +85,7 @@ export default function OwnBusinessRequestClient() {
       sentRef.current = true;
       setStatus("success");
     } catch (err) {
-      setRefusal(robotRefusal(err));
+      setRefusal(robotRefusal(err) || tooLongRefusal(err));
       setStatus("error");
     }
   };

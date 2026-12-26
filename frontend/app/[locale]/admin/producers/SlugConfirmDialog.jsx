@@ -57,7 +57,7 @@ function SlugConfirmForm({ slugPrompt, busy, onConfirm, onCancel }) {
     onConfirm(slug);
   };
   return (
-    <Dialog
+    <Dialog mobileSheet
       labelledBy="slug-confirm-title"
       size="sm"
       dismissible={!busy}

@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import { fulfilmentsOffered } from "@/lib/order-sheet";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { consumePendingAction } from "@/lib/pending-action";
@@ -64,7 +65,7 @@ export default function CustomRequestRow({ producer, menu = null, hidden = false
   if (!offered.length && all.includes("shipping")) return null;
   const ways = offered.length ? offered : ["pickup"];
   return (
-    <div className="mt-6 rounded-lg border border-border bg-surface p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-testid="custom-request-row">
+    <Card className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-testid="custom-request-row">
       <div>
         <p className="font-semibold text-text">{t("row_title")}</p>
         <p className="text-sm text-fg-muted">{t("row_body")}</p>
@@ -73,6 +74,6 @@ export default function CustomRequestRow({ producer, menu = null, hidden = false
         {t("row_cta")}
       </Button>
       {open && <CustomRequestSheet producer={producer} leadDays={leadDays} ways={ways} onClose={() => setOpen(false)} />}
-    </div>
+    </Card>
   );
 }

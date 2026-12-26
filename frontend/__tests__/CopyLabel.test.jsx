@@ -60,11 +60,7 @@ describe("a real copy button uses it", () => {
   });
 
   it("a failed copy keeps the copy icon", async () => {
-    copyMock.mockImplementation(() => {
-      const refused = Promise.reject(new Error("blocked"));
-      refused.catch(() => {}); // the component's own catch is asserted below
-      return refused;
-    });
+    copyMock.mockResolvedValue(false); // copyText never throws: it answers false
     render(<VanityLinkCard slug="shaked" />);
     const button = screen.getByTestId("vanity-copy");
     fireEvent.click(button);

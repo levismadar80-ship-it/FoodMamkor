@@ -8,6 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
+from app.services.business_owner import owner_account
 from app.services.producer_queries import business_not_found
 from app.api_errors import api_error_detail
 from app.services.producer_queries import get_producer_or_404
@@ -44,9 +45,9 @@ from app.services.kashrut_grant import (
     remove_badge,
 )
 from app.services.trust_tier import (
-    CERT_BADGE_CODES,
     RABBINATE_CODE,
     REQUESTABLE_BADGE_CODES,
+    STANDALONE_CODES,
 )
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import KashrutExpiryReminderV2
@@ -199,7 +200,7 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
                 "התג הזה כבר לא קיים באתר. אפשר רק לדחות את הבקשה.",
             ),
         )
-    is_cert = str(req.badge_code) in CERT_BADGE_CODES
+    is_cert = str(req.badge_code) in STANDALONE_CODES
     if not req.cert_url:
         # Terms §4: the badge says a document was checked. MEH-4467: a kashrut
         # badge too, the page says «הציג תעודת כשרות».
@@ -225,7 +226,7 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
         return {"detail": "badge אושר"}
 
     # MEH-2602: the owner learns her badge is live (and until when).
-    owner = db.query(User).filter(User.producer_id == producer.id).first()
+    owner = owner_account(db, producer.id)
     if owner and owner.email:
         path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
         background_tasks.add_task(
@@ -280,12 +281,13 @@ def grant_kashrut_badge(
     # MEH-3247: the same ownership call every image-storing route makes (an
     # admin passes it; kept so the route walk needs no exemption).
     assert_own_new_images(user, body.cert_url)
-    is_cert = body.badge_code in CERT_BADGE_CODES
+    is_cert = body.badge_code in STANDALONE_CODES
     if not is_cert:  # MEH-4159: a certificate badge keeps its own expiry
         _turn_on(db, producer, body.badge_code, body.expires_on)
     req = KashrutBadgeRequest(
         producer_id=producer.id,
         badge_code=body.badge_code,
+        supervisor_name=body.supervisor_name,
         cert_url=body.cert_url,
         expires_on=body.expires_on,
         status="approved",
@@ -332,11 +334,11 @@ def reject_kashrut_request(
     db.commit()
 
     # MEH-2602: the owner learns why, instead of finding out in the dashboard.
-    owner = db.query(User).filter(User.producer_id == req.producer_id).first()
+    owner = owner_account(db, req.producer_id)
     producer = db.query(Producer).filter(Producer.id == req.producer_id).first()
     # MEH-4159: a certificate badge has no rejection mail of its own yet; the
     # kashrut one would tell the owner her kashrut certificate was refused.
-    is_cert = req.badge_code in CERT_BADGE_CODES
+    is_cert = req.badge_code in STANDALONE_CODES
     if owner and owner.email and producer and not is_cert:
         background_tasks.add_task(
             notify_kashrut_rejected,
@@ -414,6 +416,10 @@ def revoke_kashrut_badge(
         .filter(
             KashrutBadgeRequest.producer_id == req.producer_id,
             KashrutBadgeRequest.badge_code == req.badge_code,
+            # Another body that is not on the list stays (MEH-4467).
+            KashrutBadgeRequest.supervisor_name.is_not_distinct_from(
+                req.supervisor_name
+            ),
             KashrutBadgeRequest.status == "approved",
         )
         .all()
@@ -424,7 +430,7 @@ def revoke_kashrut_badge(
 
     # MEH-4159: a certificate badge never entered producers.kashrut_*, so its
     # revoke must not touch them (it would clear a business's «כשר»).
-    if req.badge_code not in CERT_BADGE_CODES:
+    if req.badge_code not in STANDALONE_CODES:
         remove_badge(
             producer,
             str(req.badge_code),

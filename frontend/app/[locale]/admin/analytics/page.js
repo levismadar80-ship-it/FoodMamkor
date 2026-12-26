@@ -13,6 +13,8 @@ import AdminLiquidity from "@/components/admin/AdminLiquidity";
 import AdminSiteOrders from "@/components/admin/AdminSiteOrders";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 
 export default function AdminAnalyticsPage() {
   const t = useTranslations("admin");
@@ -106,8 +108,8 @@ export default function AdminAnalyticsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Monthly chart */}
-        <div className="bg-surface border border-border rounded-md p-5">
-          <h2 className="font-semibold mb-3">{t("analytics.monthly_growth")}</h2>
+        <Card padding="lg">
+          <Heading level={2} size={4} className="mb-3">{t("analytics.monthly_growth")}</Heading>
           <div className="flex gap-4 text-xs mb-2">
             <span className="flex items-center gap-1"><span className="inline-block w-3 h-0.5 bg-primary"></span>{t("analytics.legend_producers")}</span>
             <span className="flex items-center gap-1"><span className="inline-block w-3 border-t-2 border-dashed border-accent"></span>{t("analytics.legend_users")}</span>
@@ -127,11 +129,11 @@ export default function AdminAnalyticsPage() {
               );
             })}
           </svg>
-        </div>
+        </Card>
 
         {/* Top categories */}
-        <div className="bg-surface border border-border rounded-md p-5">
-          <h2 className="font-semibold mb-3">{t("analytics.top_categories")}</h2>
+        <Card padding="lg">
+          <Heading level={2} size={4} className="mb-3">{t("analytics.top_categories")}</Heading>
           {cats.length === 0 ? (
             <p className="text-sm text-muted">{t("analytics.no_data")}</p>
           ) : (
@@ -152,11 +154,11 @@ export default function AdminAnalyticsPage() {
               ))}
             </ul>
           )}
-        </div>
+        </Card>
 
         {/* Top cities */}
-        <div className="bg-surface border border-border rounded-md p-5">
-          <h2 className="font-semibold mb-3">{t("analytics.top_cities")}</h2>
+        <Card padding="lg">
+          <Heading level={2} size={4} className="mb-3">{t("analytics.top_cities")}</Heading>
           {(data.by_city || []).length === 0 ? (
             <p className="text-sm text-muted">{t("analytics.no_data_display")}</p>
           ) : (
@@ -169,11 +171,11 @@ export default function AdminAnalyticsPage() {
               ))}
             </ol>
           )}
-        </div>
+        </Card>
 
         {/* Top producers */}
-        <div className="bg-surface border border-border rounded-md p-5">
-          <h2 className="font-semibold mb-3">{t("analytics.top_producers_favorites")}</h2>
+        <Card padding="lg">
+          <Heading level={2} size={4} className="mb-3">{t("analytics.top_producers_favorites")}</Heading>
           {topFavorited.length === 0 ? (
             <p className="text-sm text-muted">{t("analytics.no_data_display")}</p>
           ) : (
@@ -189,7 +191,7 @@ export default function AdminAnalyticsPage() {
               ))}
             </ul>
           )}
-        </div>
+        </Card>
       </div>
 
       {/* MEH-4098: searches with no result, so missing words and businesses show. */}

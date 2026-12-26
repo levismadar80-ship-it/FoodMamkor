@@ -595,8 +595,16 @@ describe("ReviewsSection — reviews look (MEH-2592)", () => {
     expect(summary).toContainElement(number);
     expect(summary).toContainElement(screen.getByRole("img"));
     expect(summary).toContainElement(screen.getByText("summary_count"));
+    expect(screen.queryByText("(3)")).not.toBeInTheDocument(); // once, not also in the heading
     expect(summary.className).toContain("flex");
     expect(summary.className).not.toContain("text-center");
+  });
+
+  it("with no summary the heading says the count (MEH-4467)", async () => {
+    apiMock.get.mockResolvedValue({ data: { reviews: [], total: 2, page: 1, pages: 1 } });
+    render(<ReviewsSection producerId="p-1" reviewCount={2} />);
+    expect(await screen.findByText("(2)")).toBeInTheDocument();
+    expect(screen.queryByText("summary_count")).not.toBeInTheDocument();
   });
 
   it("each review: initial circle, then name; its stars sit under the name", async () => {

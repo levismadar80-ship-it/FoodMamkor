@@ -27,6 +27,7 @@ import {
   localPhone,
   loadOrders,
   rangeEnds,
+  shekelsPlain,
   shekelsText,
   toPayAgorot,
 } from "@/lib/product-orders";
@@ -96,6 +97,13 @@ describe("money", () => {
   it("prints whole shekels without decimals and agorot with two", () => {
     expect(shekelsText(4000)).toBe("40");
     expect(shekelsText(4050)).toBe("40.50");
+    expect(shekelsText(184000)).toBe("1,840");
+  });
+
+  it("a money field and a file get the sum without a comma, so it reads back as a number", () => {
+    expect(shekelsPlain(184000)).toBe("1840");
+    expect(shekelsPlain(184050)).toBe("1840.50");
+    expect(shekelsPlain(undefined)).toBe("");
   });
   it("to pay = final total once set, else the estimate, plus delivery", () => {
     expect(toPayAgorot(order({ delivery_fee_agorot: 1500 }))).toBe(5500);

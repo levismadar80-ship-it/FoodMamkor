@@ -10,8 +10,8 @@ Does NOT: create or change an order (stage 2b of MEH-3216). Does NOT accept a
           price: products.price_min / price_max stay owned by the product
           routes in producer_me.py. Does NOT show a product that contains
           alcohol unless an admin marked the business as licensed.
-Related:  app/routers/product_orders.py (the flag gate and the settings
-          routes), app/services/product_order_slots.py (the slots),
+Related:  app/services/product_order_guards.py (the flag gate, the settings
+          row), app/services/product_order_slots.py (the slots),
           app/schemas/product_order_offer.py (the shapes)
 History:  MEH-3262 (creation; stage 2a of MEH-3216); MEH-3263 (the two
           shared reads moved to services/product_order_menu.py); MEH-3216
@@ -41,9 +41,10 @@ from app.models.product_orders import (
     ProducerOrderWindow,
 )
 from app.rate_limit import limiter
-from app.routers.product_orders import (
+from app.services.product_order_guards import (
     NO_BUSINESS_DETAIL,
-    _defaults,
+    default_order_settings,
+    order_settings,
     require_product_orders_enabled,
 )
 from app.schemas.product_order_offer import (
@@ -398,11 +399,7 @@ def get_order_menu(
     or switched off.
     """
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == producer_id)
-        .first()
-    )
+    row = order_settings(db, producer_id)
     if not takes_orders(producer, row, user):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
@@ -434,14 +431,10 @@ def get_my_order_menu_preview(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
         )
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == producer_id)
-        .first()
-    )
+    row = order_settings(db, producer_id)
     if row is None:
         # Transient, never added to the session: nothing is written.
-        row = ProducerOrderSettings(**_defaults(db, producer_id))
+        row = ProducerOrderSettings(**default_order_settings(db, producer_id))
     body = _menu_body(db, producer, row, utc_now())
     # The buyer's shape requires a business number; before she typed one the
     # preview shows the seller line without it, which is what is missing.

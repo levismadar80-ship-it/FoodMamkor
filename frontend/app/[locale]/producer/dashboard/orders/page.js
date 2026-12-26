@@ -78,14 +78,15 @@ import { ORDER_STYLES, defaultStyleId, styleOf } from "@/lib/order-style";
 import { prepayLink } from "@/lib/payment-info"; // MEH-4199
 import { loadProductsOrdering } from "@/lib/orderable-products";
 import { loadOwnerToolItems, loadStaffToolItems, toolLists } from "@/lib/owner-tool-items"; // MEH-4464, MEH-4461
+import { loadPrepList } from "@/lib/daily-stock-owner";
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
 /** MEH-3526: what order staff see — the orders, nothing the owner sets up.
  * MEH-4461: and today's bag and group-buy codes, to hand over («נמסר»). */
 async function loadStaff() {
-  const [orders, tools] = await Promise.all([loadOrders(), loadStaffToolItems()]);
-  return { staff: true, orders, tools };
+  const [orders, tools, prep] = await Promise.all([loadOrders(), loadStaffToolItems(), loadPrepList().catch(() => null)]);
+  return { staff: true, orders, tools, prep: prep && { orders, days: prep } };
 }
 
 /** Everything the page shows, in one round. `settings: null` = ordering off. */
@@ -96,13 +97,16 @@ async function loadAll() {
   // waits for their count, and when the products card fetched them itself
   // the checklist landed ~0.9 s later and pushed the tabs down (CLS 0.21,
   // mobile). A failed read leaves `products` null and the card retries it.
-  const [{ windows, deliveryPriced, pickupPoints, deliveryZones }, orders, me, products, tools] = await Promise.all([
+  const [{ windows, deliveryPriced, pickupPoints, deliveryZones }, orders, me, products, tools, prep] = await Promise.all([
     loadWindows(),
     loadOrders(),
     api.get("/producers/me").then((res) => res.data).catch(() => null),
     loadProductsOrdering().catch(() => null),
     // MEH-4464: her group buys and bags on «היום» / «הסתיימו»; a failed read = none.
     loadOwnerToolItems(),
+    // «מה להכין» sits above the lists: read later, it pushed them down 0.4 s
+    // after they were drawn (CLS 0.15, mobile). A failed read = the card reads it.
+    loadPrepList().catch(() => null),
   ]);
   const setUp = isSetUp(settings, windows);
   // MEH-3931: the name and page link for «מה יש השבוע».
@@ -111,7 +115,7 @@ async function loadAll() {
   const suggested = setUp || styleOf(settings, windows) ? null : { ...ORDER_STYLES[defaultStyleId(me?.categories)] };
   // MEH-4199: her prepay link, for the payment reminder on each order card.
   const payLink = prepayLink(me?.payment_info);
-  return { settings, windows, deliveryPriced, pickupPoints, deliveryZones, orders, products, orderWindow: me?.order_window ?? null, pageTerms: pageDelivery(me), setUp, business, suggested, payLink, tools };
+  return { settings, windows, deliveryPriced, pickupPoints, deliveryZones, orders, products, orderWindow: me?.order_window ?? null, pageTerms: pageDelivery(me), setUp, business, suggested, payLink, tools, prep: prep && { orders, days: prep } };
 }
 
 export default function OrdersPage() {
@@ -296,7 +300,7 @@ export default function OrdersPage() {
         <>
           <OrdersWaiting orders={data.orders} onChanged={replace}>
             {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
-            <OrderPrepList orders={data.orders} onChanged={replace} />
+            <OrderPrepList orders={data.orders} initial={data.prep} onChanged={replace} />
             <OrdersBoard orders={data.orders} onChanged={replace} tools={toolLists(data.tools)} handOver />
           </OrdersWaiting>
         </>
@@ -332,11 +336,12 @@ export default function OrdersPage() {
                 </div>
               )}
               {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
-              <OrderPrepList orders={data.orders} onChanged={replace} />
+              <OrderPrepList orders={data.orders} initial={data.prep} onChanged={replace} />
               {/* Refs MEH-3962: the lists, or the orders by day / week / month. */}
               <OrdersViewSwitch orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} bare={noOrders} />
-              {/* Refs MEH-3962: «סיכום החודש» — the owner's cost, never staff's. */}
-              {!staffOf && (setUp || !noOrders) && <OrderMonthCard />}
+              {/* Refs MEH-3962: «סיכום החודש» — the owner's cost, never staff's.
+                  Selling only group buys or bags: the orders file alone. */}
+              {!staffOf && <OrderMonthCard filesOnly={!setUp && noOrders} />}
             </OrdersWaiting>
           </SectionPanel>
           <SectionPanel value="products" current={tabs.section}>

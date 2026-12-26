@@ -449,7 +449,7 @@ const TYPE_LABEL_KEY = Object.freeze({
  * because the date tile takes the start-top one (MEH-2844: a seed never sits
  * under or against a control).
  */
-function CardPicture({ entry, children, show }) {
+function CardPicture({ entry, children, show, wide = false }) {
   // MEH-3894: a photo that fails to load shows the plate, not an empty box.
   const image = useImageLoads(
     show && entry.image ? optimizeCloudinary(entry.image, { aspectRatio: IMAGE_RATIOS.strip, width: 640 }) : null,
@@ -458,7 +458,7 @@ function CardPicture({ entry, children, show }) {
   // entries set `logo`). A logo that fails to load is simply absent.
   const logo = useImageLoads(show && entry.logo ? optimizeCloudinary(entry.logo, { width: 96 }) : null);
   return (
-    <div className="relative aspect-[16/10] overflow-hidden bg-background-alt" aria-hidden="true">
+    <div className={`relative aspect-[16/10] overflow-hidden bg-background-alt${wide ? " lg:w-1/2 lg:shrink-0" : ""}`} aria-hidden="true">
       {image ? (
         <div
           data-testid="whats-on-image"
@@ -527,7 +527,7 @@ function DateTile({ at, locale }) {
   );
 }
 
-function WhatsOnCard({ entry, labels }) {
+function WhatsOnCard({ entry, labels, wide = false }) {
   const cityLabel = useCityLabel();
   const dated = entry.type === "event" || entry.type === "experience";
   const label = dated ? labels.category(entry) : null;
@@ -544,14 +544,14 @@ function WhatsOnCard({ entry, labels }) {
     <li
       data-testid="whats-on-row"
       data-type={entry.type}
-      className="w-[74%] shrink-0 snap-start sm:w-80 lg:w-auto lg:[&:nth-child(n+4)]:hidden"
+      className={`${wide ? "w-full" : "w-[74%] sm:w-80"} shrink-0 snap-start lg:w-auto lg:[&:nth-child(n+4)]:hidden`}
     >
       <Link
         href={entry.href}
-        className={`group relative flex h-full flex-col ${CARD_SURFACE} ${CARD_SURFACE_HOVER}`}
+        className={`group relative flex h-full flex-col${wide ? " lg:flex-row" : ""} ${CARD_SURFACE} ${CARD_SURFACE_HOVER}`}
       >
-        <CardPicture entry={entry} show={labels.pictures}>{dated ? <DateTile at={entry.at} locale={labels.locale} /> : null}</CardPicture>
-        <div className="flex flex-1 flex-col p-3">
+        <CardPicture entry={entry} show={labels.pictures} wide={wide}>{dated ? <DateTile at={entry.at} locale={labels.locale} /> : null}</CardPicture>
+        <div className={`flex flex-1 flex-col p-3${wide ? " lg:p-6" : ""}`}>
           <span className="flex flex-1 flex-col pb-2">
             {label && (
               <span
@@ -573,7 +573,7 @@ function WhatsOnCard({ entry, labels }) {
             </span>
             {meta && <span className="mt-0.5 text-sm text-fg-muted line-clamp-1">{keepNumbersWhole(meta)}</span>}
           </span>
-          <span className="flex items-baseline justify-between gap-2 pt-1">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-2 pt-1">
             {/* The calendar tile is decoration to assistive tech (the picture
                 is aria-hidden), so the date itself is said here. sr-only is
                 position:absolute — the card link is `relative` so that a card
@@ -583,7 +583,7 @@ function WhatsOnCard({ entry, labels }) {
                 {labels.date(entry)}
               </span>
             ) : null}
-            <span data-testid="whats-on-when" className="text-sm font-medium text-primary">
+            <span data-testid="whats-on-when" className="min-w-0 flex-1 basis-12 text-sm font-medium text-primary">
               {labels.when(entry)}
             </span>
             {/* No price on record: the footer keeps the height a price gives
@@ -594,7 +594,7 @@ function WhatsOnCard({ entry, labels }) {
               </span>
             )}
             {price && (
-              <span data-testid="whats-on-price" className="flex items-baseline gap-1.5">
+              <span data-testid="whats-on-price" className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
                 {entry.priceWas && entry.priceWas > entry.price ? (
                   <StruckPrice decorative={false} className="text-xs numeric">{formatPrice(entry.priceWas)}</StruckPrice>
                 ) : null}
@@ -609,6 +609,9 @@ function WhatsOnCard({ entry, labels }) {
     </li>
   );
 }
+
+/** @type {Record<number, string>} */
+const ROW_COLS = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2" };
 
 /**
  * One row: title and destination link, a lead, then the cards.
@@ -633,13 +636,14 @@ function WhatsOnGroup({ group, first, labels }) {
       </div>
       <p className="text-sm text-fg-muted" data-testid="whats-on-group-lead">{group.lead}</p>
       {/* A phone scrolls the row sideways (the «קטגוריות» strip's own classes,
-          HomeCategoryGrid.jsx:77); from lg it is a 3-up grid whose cards keep a
-          third of the width — one card does not stretch across the page. */}
+          HomeCategoryGrid.jsx:77); from lg it is a 3-up grid. 24/12/2026: a card
+          that is alone fills the row, photo beside words, and two share it;
+          a third of the width left most of the row blank. */}
       {/* MEH-4547: a rail on the phone, its first three on desktop (the
           «see all» link is on both); 69-viewport-parity.spec.ts skips it. */}
-      <ul data-parity-trim className="relative mt-4 flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x snap-proximity -mx-4 px-4 scroll-px-4 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0">
+      <ul data-parity-trim className={`relative mt-4 flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x snap-proximity -mx-4 px-4 scroll-px-4 lg:mx-0 lg:grid ${ROW_COLS[group.entries.length] ?? "lg:grid-cols-3"} lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0`}>
         {group.entries.map((entry) => (
-          <WhatsOnCard key={entry.key} entry={entry} labels={labels} />
+          <WhatsOnCard key={entry.key} entry={entry} labels={labels} wide={group.entries.length === 1} />
         ))}
       </ul>
     </div>
@@ -780,7 +784,7 @@ export default function HomeWhatsOn({ initialSeed = null }) {
     when: (entry) => {
       if (entry.type === "groupBuy") return t("until", { date: ddmm(entry.at, locale) });
       if (entry.type === "rescue") {
-        const window = entry.time && entry.timeEnd ? `${entry.time}–${entry.timeEnd}` : entry.time;
+        const window = entry.time && entry.timeEnd ? `\u2066${entry.time}–${entry.timeEnd}\u2069` : entry.time;
         return withTime(
           dayWord(entry, () => ddmm(entry.at, locale)),
           window,

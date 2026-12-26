@@ -26,6 +26,7 @@ import { IdentityMatchesSchema, OwnedMergeSchema } from "@/lib/api-responses";
 import { showToast } from "@/lib/toast";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import AdminMatchLine from "@/components/admin/AdminMatchLine";
@@ -62,7 +63,7 @@ function MergeControl({ match, fills, busy, onMerge }) {
     <div role="group" aria-label={t("merge")} className="flex flex-col gap-2 rounded-md border border-border bg-surface p-2 text-xs">
       <p>{fills ? t("confirm_fill", values) : t("confirm_remove_only", values)}</p>
       <ActionRow>
-        <Button variant="danger" size="sm" loading={busy} disabled={busy} onClick={onMerge}>
+        <Button variant="dangerOutlined" size="sm" loading={busy} disabled={busy} onClick={onMerge}>
           {t("confirm_yes")}
         </Button>
         <Button variant="outlined" size="sm" disabled={busy} onClick={() => setConfirming(false)}>
@@ -116,7 +117,7 @@ export default function AdminIdentityMatchesPanel({ producerId, status, onMerged
   const { state, load, busyId, merge } = useMatches({ producerId });
   const fills = FILL_STATUSES.includes(status);
   return (
-    <section data-testid="identity-matches-panel" className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl">
+    <Card as="section" padding="wide" data-testid="identity-matches-panel" className="mb-6 max-w-4xl">
       <Heading level={2} size={3} variant="sans" className="mb-2 text-primary">{t("title")}</Heading>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>
       {state.phase === "idle" && (
@@ -142,6 +143,6 @@ export default function AdminIdentityMatchesPanel({ producerId, status, onMerged
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

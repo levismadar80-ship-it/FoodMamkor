@@ -69,7 +69,7 @@ export default function AdminLogoField({ url, onChange, candidate = null }) {
         <span className="text-xs text-fg-muted">{t("where")}</span>
       </div>
       <p className="text-xs text-fg-muted mb-2">{t("hint")}</p>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         {url && (
           /* raw img, as LogoCard: an uploaded preview that may be the local
              /placeholder-image.png fallback; admin chrome, 64px. */

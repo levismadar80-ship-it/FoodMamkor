@@ -6,6 +6,7 @@ Cloudinary download; asserts what lands in the bucket, not how it got there.
 """
 
 import io
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from PIL import Image, ImageChops
@@ -773,3 +774,80 @@ def test_the_sweep_copies_an_older_photo_again_only_when_it_has_a_face(
     )
     assert len(cloudinary_faces["asked"]) == 1
     assert s3.order[-1] == DONE
+
+
+# ---- the hourly copy of new images (26/12/2026) ---------------------------
+
+
+@pytest.fixture
+def hourly(monkeypatch):
+    """copy_new_images against a fake Cloudinary listing and a fake R2."""
+    import cloudinary.api
+
+    reports, asked = [], []
+    monkeypatch.setattr(image_mirror, "_report_sweep", reports.append)
+
+    def run(added, s3):
+        def resources(**kwargs):
+            asked.append(kwargs)
+            if isinstance(added, Exception):
+                raise added
+            return {"resources": [{"secure_url": u} for u in added]}
+
+        monkeypatch.setattr(cloudinary.api, "resources", resources)
+        monkeypatch.setattr(image_mirror, "_client", lambda: s3)
+        return image_mirror.copy_new_images()
+
+    run.reports, run.asked = reports, asked
+    return run
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_photo_put_in_by_hand_is_copied_within_the_hour(monkeypatch, hourly):
+    s3 = FakeS3(existing={DONE, "4x3/w640/v1/somebody/else.jpg"})
+    fetched = []
+    _serve(monkeypatch, _jpeg(500, 500), fetched)
+    before = datetime.now(UTC)
+
+    assert hourly([URL, URL2], s3) == (1, 0)
+
+    assert fetched == [URL2]  # URL has its copy
+    assert s3.deleted == []  # a short listing is never a reason to delete
+    (call,) = hourly.asked
+    assert call["direction"] == "asc"  # "desc" lists what is older than start_at
+    since = datetime.strptime(call["start_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+    assert timedelta(hours=2) < before - since < timedelta(hours=4)
+
+
+@pytest.mark.usefixtures("r2")
+def test_nothing_new_copies_nothing_and_says_nothing(hourly):
+    assert hourly([], FakeS3()) == (0, 0)
+    assert hourly.reports == []
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_failed_hourly_listing_is_reported_and_does_not_raise(hourly):
+    assert hourly(RuntimeError("limit"), FakeS3()) == (0, 0)
+    assert hourly.reports == ["hourly copy failed: RuntimeError"]
+
+
+@pytest.mark.usefixtures("r2")
+def test_the_nightly_sweep_still_lists_everything(monkeypatch, hourly):
+    hourly([], FakeS3())
+    hourly.asked.clear()
+    image_mirror._stored_image_urls()
+    assert "start_at" not in hourly.asked[0]
+
+
+@pytest.mark.parametrize("production", [True, False])
+def test_both_copy_jobs_run_in_production_only(monkeypatch, production):
+    from unittest.mock import MagicMock
+
+    monkeypatch.setattr(
+        "app.services.outbound_guard.is_production", lambda: production
+    )
+    scheduler = MagicMock()
+    assert image_mirror.register_image_mirror_sweep(scheduler) is production
+    ids = {c.kwargs["id"] for c in scheduler.add_job.call_args_list}
+    expected = {image_mirror.SWEEP_JOB_ID, image_mirror.NEW_IMAGES_JOB_ID}
+    assert ids == (expected if production else set())

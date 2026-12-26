@@ -49,6 +49,7 @@ import ToolGroupCard, { ToolRow } from "@/components/producer/ToolGroupCard";
 import StaffCard from "@/components/dashboard/staff/StaffCard";
 import OwnerGuidesCard from "@/components/producer/OwnerGuidesCard";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
 
 // MEH-3669: one look for every group heading and grid on the tab; the
@@ -116,16 +117,16 @@ export default function ProducerDashboardToolsPage() {
   if (loadError) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-16">
-        <div
+        <Card padding="xl"
           data-testid="tools-load-error"
-          className="bg-surface border border-border rounded-lg p-6 text-center"
+          className="text-center"
           role="alert"
         >
           <p className="text-fg-muted mb-4">{t("section_errors.tools")}</p>
           <Button size="sm" onClick={() => setAttempt((n) => n + 1)}>
             {t("section_errors.retry_cta")}
           </Button>
-        </div>
+        </Card>
       </div>
     );
   }

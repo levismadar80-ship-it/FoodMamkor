@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CalendarPlus, Copy } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
+import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -109,7 +110,7 @@ export default function OrderCalendarFeedCard() {
   // The card appears once its state is known; a retry keeps it on screen.
   if (active === null && !failed && attempt === 0) return null;
   return (
-    <section className="rounded-lg border border-border bg-surface p-4 space-y-3" aria-labelledby="orders-feed-title" data-testid="orders-feed">
+    <Card as="section" className="space-y-3" aria-labelledby="orders-feed-title" data-testid="orders-feed">
       <Heading level={2} size={4} id="orders-feed-title">{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
       {failed ? (
@@ -125,6 +126,6 @@ export default function OrderCalendarFeedCard() {
       )}
       <p className="text-xs text-fg-muted">{t("sync_note")}</p>
       {question}
-    </section>
+    </Card>
   );
 }

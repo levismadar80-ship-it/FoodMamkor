@@ -36,7 +36,7 @@ import {
   pickedIn,
   tapOption,
 } from "@/lib/dish-choice";
-import { shekelsText } from "@/lib/product-orders";
+import { orderSumText, shekelsText } from "@/lib/product-orders";
 import { lineKey, pickedOf, variantsOf } from "@/lib/product-variants";
 import { MARKET } from "@/lib/site-region";
 import { scrollBehavior } from "@/lib/reduced-motion";
@@ -310,7 +310,7 @@ function ChoiceRow({ soldOut, price, priceId, priceIsTotal = false, children }) 
   // The «+» stays on its number (isolated, left-to-right); the currency sign
   // follows the page's direction, as in every price (24/12).
   const priceText = priceIsTotal ? (
-    `${shekelsText(price)}\u00A0${MARKET.currencySymbol}`
+    orderSumText(price)
   ) : price > 0 ? (
     <>
       <bdi dir="ltr">+{shekelsText(price)}</bdi>

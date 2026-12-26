@@ -9,9 +9,9 @@
 // pending / changes_requested / needs_revision / inactive → warning;
 // rejected → error; open → info; cancelled / unknown → neutral.
 //
-// Each entry carries bg + text + border COLOUR. The border colour is inert
-// until a consumer also adds `border` (group-buys pills, recipes notice boxes);
-// the events / experiences pills are borderless and render exactly as before.
+// The pill itself is ui/StatePill (Refs MEH-4467), on these pages and in the
+// admin; it has no border. Each entry also carries a border COLOUR, inert until
+// a consumer adds `border` (the recipes notice boxes).
 // Every utility here is a pre-existing token — `green-50` is the brand #eaf3de
 // (tailwind.tokens.json), the rest are the Tailwind scale values the spokes
 // already used. ADR-019 forbids raw hex, so none appears here.

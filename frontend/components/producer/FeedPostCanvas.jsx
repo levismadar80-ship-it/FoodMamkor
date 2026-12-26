@@ -23,7 +23,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { DownloadSimple, ShareNetwork } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { copyText } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import { getUpcomingHoliday } from "@/lib/holidays";
 import { orderProducts } from "@/lib/product-display-order";
@@ -35,6 +35,7 @@ import { showToast } from "@/lib/toast";
 import { notThisWeek } from "@/lib/weekly-menu-share";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import Select from "@/components/ui/Select";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { Link } from "@/i18n/navigation";
@@ -244,7 +245,7 @@ export default function FeedPostCanvas({ producer }) {
   const moment = moments.some((m) => m.id === picked) ? picked : moments[0].id;
   const [pickedId, setPickedId] = useState("");
   const [rendered, setRendered] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { copy: copyIt, copied } = useCopied({ ms: COPIED_MS });
   const canvasRef = useRef(/** @type {HTMLCanvasElement|null} */ (null));
   const { download, share } = usePostActions({ producer });
 
@@ -267,10 +268,8 @@ export default function FeedPostCanvas({ producer }) {
 
   const link = trackedLink(producer.slug || "", "copy");
   const copy = () =>
-    copyText(`${content?.caption || ""}\n${link}\n${tag}`).then((ok) => {
-      if (!ok) return showToast.error(tError("generic"));
-      setCopied(true);
-      setTimeout(() => setCopied(false), COPIED_MS);
+    copyIt(`${content?.caption || ""}\n${link}\n${tag}`).then((ok) => {
+      if (!ok) showToast.error(tError("generic"));
     });
 
   // Everything is marked sold out: no post to offer, and the business marked it
@@ -279,7 +278,7 @@ export default function FeedPostCanvas({ producer }) {
 
   return (
     <div data-testid="feed-post" className="mt-4 pb-5 border-b border-border">
-      <h3 className="font-bold text-text">{t("title")}</h3>
+      <Heading level={3} size={4}>{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("subtitle")}</p>
       {products === null && !failed ? (
         <p className="mt-3 text-sm text-fg-muted">{t("generating")}...</p>

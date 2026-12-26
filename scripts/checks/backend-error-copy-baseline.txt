@@ -1,9 +1,9 @@
 # Raw Hebrew HTTPException details per file (MEH-1943). Only goes down.
 # count<SPACE>path — regenerate with backend_error_copy.py --write-baseline.
-8 backend/app/auth.py
+3 backend/app/auth.py
 2 backend/app/routers/alerts.py
-21 backend/app/routers/auth.py
-16 backend/app/routers/auth_register_producer.py
+18 backend/app/routers/auth.py
+12 backend/app/routers/auth_register_producer.py
 2 backend/app/routers/billing.py
 1 backend/app/routers/category_requests.py
 1 backend/app/routers/chat.py
@@ -13,7 +13,7 @@
 1 backend/app/routers/favorites.py
 2 backend/app/routers/form_fill.py
 3 backend/app/routers/marketing.py
-7 backend/app/routers/menu_import.py
+6 backend/app/routers/menu_import.py
 1 backend/app/routers/organizers.py
 2 backend/app/routers/page_fill.py
 1 backend/app/routers/page_freshness.py
@@ -26,7 +26,7 @@
 7 backend/app/routers/producer_name_requests.py
 7 backend/app/routers/producer_owner_detach.py
 18 backend/app/routers/producer_owner_invite.py
-4 backend/app/routers/producer_owner_invite_existing.py
+3 backend/app/routers/producer_owner_invite_existing.py
 11 backend/app/routers/producer_recipes.py
 12 backend/app/routers/producer_staff.py
 1 backend/app/routers/producers.py
@@ -34,11 +34,10 @@
 1 backend/app/routers/product_order_buyer.py
 1 backend/app/routers/product_order_notes.py
 4 backend/app/routers/product_order_offer.py
-4 backend/app/routers/product_orders.py
 1 backend/app/routers/product_organize.py
 3 backend/app/routers/product_restock.py
 1 backend/app/routers/product_variants.py
-10 backend/app/routers/registrations.py
+9 backend/app/routers/registrations.py
 1 backend/app/routers/report_info.py
 4 backend/app/routers/reports.py
 5 backend/app/routers/resend_webhook.py
@@ -69,7 +68,7 @@
 1 backend/app/services/product_import.py
 7 backend/app/services/product_order_actions.py
 3 backend/app/services/product_order_create.py
-1 backend/app/services/product_order_guards.py
+2 backend/app/services/product_order_guards.py
 4 backend/app/services/product_order_phone.py
 5 backend/app/services/product_order_repeat.py
 7 backend/app/services/product_organize.py

@@ -147,10 +147,11 @@ function withCities(zones, i, picked) {
 
 /**
  * @param {{ zones: ZoneForm[], cities: string[], nationwide?: boolean,
- *   onChange: (zones: ZoneForm[]) => void, hourDays?: Record<string, string[]>, hoursHref?: string }} props
+ *   onChange: (zones: ZoneForm[]) => void, hourDays?: Record<string, string[]>, hoursHref?: string, headingAs?: "h3" | "h4" }} props
  *   hourDays: the days of each zone that has order hours of its own.
+ *   headingAs: one level under the heading of the card it sits in.
  */
-export default function DeliveryZonesEditor({ zones, cities, nationwide = false, onChange, hourDays = {}, hoursHref }) {
+export default function DeliveryZonesEditor({ zones, cities, nationwide = false, onChange, hourDays = {}, hoursHref, headingAs = "h4" }) {
   const t = useTranslations("dashboard.producer.delivery");
   /** @param {string[]} picked */
   const suggest = (picked) =>
@@ -180,7 +181,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
   return (
     <section aria-labelledby="delivery-zones-title" className="mt-4 rounded-sm border border-border py-3 px-[min(0.75rem,4vw)]" data-testid="delivery-zones">
       <FieldHelpLabel
-        as="h4"
+        as={headingAs}
         labelId="delivery-zones-title"
         label={t(nationwide ? "zones_label_nationwide" : "zones_label")}
         help={t(nationwide ? "zones_hint_nationwide" : "zones_hint")}

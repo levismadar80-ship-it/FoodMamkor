@@ -35,6 +35,7 @@ vi.mock("@/components/join/JoinLiveDemo", () => ({ default: () => <section data-
 vi.mock("@/components/join/JoinTypeLinks", () => ({ default: () => <nav data-testid="join-type-links" /> }));
 
 import JoinPage from "@/app/[locale]/join/page";
+import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
 describe("MEH-2564 · /join step numerals", () => {
   it("renders 1–4 as small brand-green badges in the body font", async () => {
@@ -175,7 +176,7 @@ describe("MEH-2799 · /join v2 structure", () => {
       expect(video.hasAttribute("controls")).toBe(true);
       expect(video.getAttribute("preload")).toBe("none");
       expect(video.hasAttribute("autoplay")).toBe(false);
-      expect(video.getAttribute("src")).toBe("/images/join/video-shop.mp4");
+      expect(video.getAttribute("src")).toBe(PRODUCT_SHOTS["clip-video-shop"].src);
     }
     expect(screen.getAllByTestId("join-sample-label")).toHaveLength(1);
     // MEH-4467: the label stands above the picture, not on it.

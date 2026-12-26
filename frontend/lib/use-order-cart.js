@@ -148,7 +148,8 @@ export function useOrderCart(producer) {
     if (!producerId || !takesOrders) return undefined;
     let live = true;
     let broke = false;
-    (preview ? loadOwnerMenuPreview() : loadOrderMenu(producerId, () => { broke = true; })).then((read) => {
+    const onFail = () => { broke = true; };
+    (preview ? loadOwnerMenuPreview(onFail) : loadOrderMenu(producerId, onFail)).then((read) => {
       if (!live) return;
       setFailed(broke);
       // The owner route answers for HER business; a page of another business

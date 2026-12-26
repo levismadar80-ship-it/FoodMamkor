@@ -67,6 +67,7 @@ const NO_VISUAL = new Set([
   // MEH-4159: the demo business holds no certificate, and an invented one
   // would be a fabricated document.
   "certificate_badges",
+  "kashrut_supervisor", // MEH-4467, for the same reason
   "draft_claim",
   "ai_writer",
   "guides",

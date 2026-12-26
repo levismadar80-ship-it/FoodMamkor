@@ -38,6 +38,7 @@ import useIsraelToday from "@/lib/use-israel-today";
 import ExperienceForm from "@/components/ExperienceForm";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Badge from "@/components/ui/Badge";
 import { SkeletonRows } from "@/components/Skeleton";
@@ -106,7 +107,7 @@ export default function AdminBusinessExperiencesPanel({ producerId, hasOwner = n
   };
 
   return (
-    <section className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-business-experiences">
+    <Card as="section" padding="wide" className="my-6" data-testid="admin-business-experiences">
       {/* Panel heading at 18px, like the events panel above it (design sweep 21/12). */}
       <Heading level={2} size={3} variant="sans" className="mb-2 text-primary">{t("title")}</Heading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
@@ -125,7 +126,7 @@ export default function AdminBusinessExperiencesPanel({ producerId, hasOwner = n
         </ul>
       )}
       <PanelAction producerId={producerId} hasOwner={hasOwner} open={open} setOpen={setOpen} onSaved={onSaved} />
-    </section>
+    </Card>
   );
 }
 

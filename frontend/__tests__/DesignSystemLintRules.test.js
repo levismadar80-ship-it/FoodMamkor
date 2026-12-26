@@ -29,6 +29,29 @@ const tester = {
 const rule = (name) => plugin.rules[name];
 const bad = (code, messageId = "raw") => ({ code, errors: [{ messageId }] });
 
+// 24/12: six screens glued the currency sign to a number by hand.
+tester.run("no-hand-price", rule("no-hand-price"), {
+  valid: ["<Input startAdornment={MARKET.currencySymbol} />", "const a = formatAgorot(1200);", "const a = `${MARKET.currencySymbol}`;"],
+  invalid: [
+    bad("const a = `${shekelsText(n)}\\u00A0${MARKET.currencySymbol}`;", "glue"),
+    bad("const a = shekels(n) + MARKET.currencySymbol;", "glue"),
+  ],
+});
+
+// 24/12: the white box, in the shapes the sweep replaced.
+tester.run("no-html-card", rule("no-html-card"), {
+  valid: [
+    "<Card padding='lg'>א</Card>",
+    "<li className='rounded-md border border-border bg-surface p-3'>שורה</li>",
+    "<div className='absolute rounded-lg border border-border bg-surface p-4'>תפריט</div>",
+    "<div className='rounded-lg bg-surface p-4'>בלי מסגרת</div>",
+  ],
+  invalid: [
+    bad("<section className='bg-surface border border-border rounded-md p-5'>א</section>", "hand"),
+    bad("<div className={`rounded-lg border border-border bg-surface-card p-4 ${wide}`}>א</div>", "hand"),
+  ],
+});
+
 tester.run("no-html-button", rule("no-html-button"), {
   valid: ["<Button>שמירה</Button>", "<ButtonSpinner />"],
   invalid: [bad("<button onClick={f}>שמירה</button>")],
@@ -57,6 +80,25 @@ tester.run("no-html-radio", rule("no-html-radio"), {
   invalid: [bad("<input type='radio' name='a' />")],
 });
 
+// The shapes the ten screens used before ui/StatePill.
+tester.run("no-html-status-pill", rule("no-html-status-pill"), {
+  valid: [
+    "<StatePill tone='success'>אושר</StatePill>",
+    "<span className='rounded-full px-2 text-xs bg-surface text-text'>פירות</span>",
+    "<span className='h-2 w-2 rounded-full bg-warning-500' />",
+    "<div className='rounded-md bg-danger-50 p-3 text-sm'>שגיאה</div>",
+  ],
+  invalid: [
+    bad("<span className='text-xs px-2 py-0.5 rounded-full bg-danger-100 text-danger-700'>נכשל</span>", "hand"),
+    bad("<span className={`text-xs px-2 rounded-full ${STATUS_COLORS[row.status]}`}>{x}</span>", "hand"),
+    bad("<span className='text-2xs px-2 rounded-md bg-green-50 text-primary'>פעיל</span>", "hand"),
+    bad("<span className='text-compact px-2 rounded-full bg-green-50 text-primary'>פעיל</span>", "hand"),
+    bad("<span className={`px-2 rounded-full ${STATUS_STYLE[row.status]}`}>{x}</span>", "hand"),
+    bad("<span className={`text-xs border px-2 rounded-full ${cls}`}>{x}</span>", "hand"),
+    bad("<span className={`text-xs px-2 rounded-full ${cls || 'bg-background-alt'}`}>{x}</span>", "hand"),
+  ],
+});
+
 tester.run("no-html-heading", rule("no-html-heading"), {
   valid: ["<Heading level={2}>א</Heading>", "<h4>א</h4>"],
   invalid: [bad("<h1>א</h1>"), bad("<h2>א</h2>"), bad("<h3>א</h3>")],
@@ -77,6 +119,22 @@ tester.run("no-html-time", rule("no-html-time"), {
 tester.run("no-html-date", rule("no-html-date"), {
   valid: ["<DateField value='2026-12-17' onChange={f} />", "<input type='time' />", "<Input type='datetime-local' />"],
   invalid: [bad("<input type='date' />"), bad("<Input type=\"date\" />"), bad("<Input type={'date'} />"), bad("<input type='DATE' />")],
+});
+
+// The six circles it replaced were written in these shapes.
+tester.run("no-html-step-number", rule("no-html-step-number"), {
+  valid: [
+    "<StepNumber n={i + 1} />",
+    "<span className='rounded-full'>{count}</span>",
+    "<span className='rounded-full'>{i + 1} מתוך 3</span>",
+    "<span className='font-bold'>{i + 1}</span>",
+    "<span className='rounded-full'><Check /></span>",
+    "<span className='rounded-full'>3</span>", // a sample marker in the map legend
+  ],
+  invalid: [
+    bad("<span className='h-7 w-7 rounded-full bg-green-50'>{i + 1}</span>", "hand"),
+    bad("<span className={`rounded-full ${tone}`}>\n  {n}\n</span>", "hand"),
+  ],
 });
 
 tester.run("no-html-anchor", rule("no-html-anchor"), {
@@ -175,7 +233,9 @@ describe("wired through the repo's eslint.config.mjs", () => {
     ["components/ui/DisclosureRow.jsx", "design-system/no-html-details"],
     ["components/ui/OfferCard.jsx", "design-system/no-html-heading"],
     ["components/ui/Select.jsx", "design-system/no-html-select"],
+    ["components/ui/StepNumber.jsx", "design-system/no-html-step-number"],
     ["components/ui/Textarea.jsx", "design-system/no-html-textarea"],
+    ["components/ui/StatePill.jsx", "design-system/no-html-status-pill"],
     ["components/ui/DataTable.jsx", "design-system/no-html-table"],
   ])("the owner %s is exempt from %s", async (file, ruleId) => {
     expect(await rulesIn(file)).not.toContain(ruleId);
@@ -184,9 +244,8 @@ describe("wired through the repo's eslint.config.mjs", () => {
   // A page path is counted, not exempt. Since MEH-4467 (PR #6566) no page
   // holds a raw <button> any more (the no-html-button ratchet is 0), so the
   // button case lints a snippet under a real page's path: the config's
-  // file globs decide, exactly as for the file itself. Headings still have a
-  // real anchor: admin/settings/ChecklistSettings.jsx keeps raw headings
-  // (the ratchet baseline lists them); when they move, point it elsewhere.
+  // file globs decide, exactly as for the file itself. Headings moved to
+  // ui/Heading the same way (24/12), so they use a snippet too.
   const rulesInText = async (code, rel) => {
     const [res] = await eslint.lintText(code, { filePath: path.resolve(__dirname, "..", rel) });
     return res.messages.map((m) => m.ruleId).filter((r) => r?.startsWith("design-system/"));
@@ -198,8 +257,11 @@ describe("wired through the repo's eslint.config.mjs", () => {
     );
     expect(found).toContain("design-system/no-html-button");
   });
-  it("a page component with raw headings is counted (admin/ChecklistSettings)", async () => {
-    const found = await rulesIn("app/[locale]/admin/settings/ChecklistSettings.jsx");
-    expect(found).toContain("design-system/no-html-heading");
+  it("a raw heading and a hand-written white box in a page component are counted (snippet)", async () => {
+    const found = await rulesInText(
+      'export default function X() { return <section className="bg-surface border border-border rounded-lg p-4"><h2>שעות</h2></section>; }\n',
+      "app/[locale]/admin/settings/ChecklistSettings.jsx",
+    );
+    expect(found).toEqual(expect.arrayContaining(["design-system/no-html-heading", "design-system/no-html-card"]));
   });
 }, 60_000);

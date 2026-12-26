@@ -70,6 +70,7 @@ PUBLIC_TABLES = frozenset(
         "producer_order_windows",
         "rescue_offers",
         "retired_slugs",
+        "kashrut_badge_requests",  # MEH-4467: certificates and «מי משגיח»
     }
 )
 TAGS = ("producers",)

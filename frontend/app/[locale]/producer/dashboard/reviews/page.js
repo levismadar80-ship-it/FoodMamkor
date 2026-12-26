@@ -28,6 +28,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useUserApi } from "@/lib/use-api";
 import { formatEventDate } from "@/lib/format-date";
 import EmptyState from "@/components/ui/EmptyState";
+import Card from "@/components/ui/Card";
 import { SkeletonList } from "@/components/Skeleton";
 import {
   ReviewReply,
@@ -65,10 +66,11 @@ function OwnerReviewRow({ review, onSaved }) {
   const name = formatName(review.user_name, t("anonymous_fallback"));
   const date = formatEventDate(review.created_at, locale, /** @type {any} */ (REVIEW_DATE_OPTIONS));
   return (
-    <li
+    <Card
+      as="li"
       data-testid="owner-review"
       data-answered={review.reply ? "true" : "false"}
-      className={`bg-surface border rounded-lg p-4 ${review.reply ? "border-border" : "border-primary"}`}
+      tone={review.reply ? "default" : "highlight"}
     >
       <div className="flex flex-wrap items-start gap-3 mb-2">
         <ReviewInitial seedKey={review.id} letter={avatarInitial(name, "")} />
@@ -94,7 +96,7 @@ function OwnerReviewRow({ review, onSaved }) {
       {/* MEH-3034: the photos the customer added, as on the business page. */}
       <ReviewPhotoRow photos={review.photos} authorName={name} />
       <ReviewReply review={review} isOwner onSaved={onSaved} />
-    </li>
+    </Card>
   );
 }
 
@@ -180,12 +182,12 @@ export default function ProducerDashboardReviewsPage() {
         <Skeleton key="me" count={3} label={t("loading_data")} className="py-4" />
       ) : failed ? (
         <>
-        <div data-testid="owner-reviews-error" className="bg-surface border border-border rounded-lg p-4 flex items-center justify-between gap-3">
+        <Card data-testid="owner-reviews-error" className="flex items-center justify-between gap-3">
           <p className="text-sm text-fg-muted">{t("section_errors.tools")}</p>
           <Pressable type="button" onClick={load} className="tap-area text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0">
             {t("section_errors.retry_cta")}
           </Pressable>
-        </div>
+        </Card>
           {request}
         </>
       ) : reviews === null ? (

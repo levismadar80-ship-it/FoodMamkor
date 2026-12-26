@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { favoriteRow } from "./helpers/contract-row";
 import { GetFavoritesUsersMeFavoritesGetResponseItem as FAV } from "@/lib/generated/api.zod";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -121,13 +121,7 @@ vi.mock("@/lib/api", () => ({
 import api from "@/lib/api";
 import FavoritesClient from "@/app/[locale]/favorites/FavoritesClient";
 
-// The empty state is the only `.text-center.py-20` block that survives to render
-// once loading resolves with an empty list.
-const emptyStateOf = (container) => {
-  const el = container.querySelector("div.text-center.py-20");
-  if (!el) throw new Error("empty state did not render");
-  return el;
-};
+const emptyStateOf = () => screen.getByTestId("favorites-empty-all");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -136,35 +130,22 @@ beforeEach(() => {
 });
 
 describe("MEH-1628 · favorites empty state", () => {
-  it("renders HeartStraight — and ZERO Leaf — as the empty-state glyph", async () => {
-    const { container } = render(<FavoritesClient />);
+  // 24/12/2026: two lines at the start of the page, then real businesses. The
+  // icon in a circle is gone, so nothing in the block may bring one back.
+  it("is a heading and a line, with no icon and nothing centred", async () => {
+    render(<FavoritesClient />);
     await screen.findByText("favorites.empty_all_title");
-    const empty = emptyStateOf(container);
+    const words = within(emptyStateOf()).getByTestId("empty-state-quiet");
 
-    expect(empty.querySelectorAll('[data-icon="HeartStraight"]')).toHaveLength(1);
-    // The negative half. MEH-990's class of bug lives here: a suite that only
-    // asserted the heart exists would stay green with the leaf still rendering.
-    expect(empty.querySelectorAll('[data-icon="Leaf"]')).toHaveLength(0);
-    expect(
-      empty.querySelector('[data-icon="HeartStraight"]').getAttribute("data-weight"),
-    ).toBe("regular");
-  });
-
-  it("keeps the green-50 circle around the glyph untouched", async () => {
-    const { container } = render(<FavoritesClient />);
-    await screen.findByText("favorites.empty_all_title");
-    const circle = emptyStateOf(container).querySelector("div.rounded-full");
-
-    expect(circle).toBeTruthy();
-    for (const cls of ["w-24", "h-24", "rounded-full", "bg-green-50"]) {
-      expect(circle.classList.contains(cls)).toBe(true);
-    }
+    expect(words.querySelectorAll("[data-icon]")).toHaveLength(0);
+    expect(words.className).not.toMatch(/text-center/);
+    expect(within(words).getByRole("heading", { level: 2 })).toHaveTextContent("favorites.empty_all_title");
   });
 
   it("shows EXACTLY ONE helper paragraph — the duplicate first-visit tip is gone", async () => {
-    const { container } = render(<FavoritesClient />);
+    render(<FavoritesClient />);
     await screen.findByText("favorites.empty_all_title");
-    const empty = emptyStateOf(container);
+    const empty = emptyStateOf();
 
     // useFirstVisit returned true on a clean sessionStorage, so the pre-fix
     // component rendered BOTH helper lines here. Equality, not `>= 1`.

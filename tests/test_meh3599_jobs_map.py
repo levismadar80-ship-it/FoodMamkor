@@ -417,7 +417,7 @@ def test_scanners_are_anchored_on_the_real_tree() -> None:
     assert followups.schedule.startswith("cron `") and followups.schedule.endswith("(UTC)")
     assert followups.heartbeat == "onboarding-followups-daily"
     assert jobs["meh_3296_product_orders"].condition == (
-        "`product_orders_enabled()` (app.routers.product_orders.product_orders_enabled)"
+        "`product_orders_enabled()` (app.services.product_order_guards.product_orders_enabled)"
     )
     assert "`" not in jobs["meh_3332_job_staleness_check"].schedule  # imported constant resolved
     crons = workflow_crons(REPO / ".github" / "workflows")

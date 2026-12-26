@@ -22,6 +22,8 @@ import { z } from "zod";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import Switch from "@/components/ui/Switch";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 
 const URL = "/producers/me/weekly-summary";
 // Rule 19: parse before use. A payload of any other shape hides the card.
@@ -65,14 +67,14 @@ export default function WeeklySummaryToggle() {
   };
 
   return (
-    <section
+    <Card as="section" padding="xl"
       data-testid="weekly-summary-card"
       aria-labelledby="weekly-summary-heading"
-      className="bg-surface border border-border rounded-lg p-6 mt-8"
+      className="mt-8"
     >
-      <h2 id="weekly-summary-heading" className="font-headline-md text-lg font-bold text-text mb-1">
+      <Heading level={2} size={3} id="weekly-summary-heading" className="mb-1">
         {t("heading")}
-      </h2>
+      </Heading>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p id="weekly-summary-helper" className="text-sm text-fg-muted">
@@ -91,6 +93,6 @@ export default function WeeklySummaryToggle() {
           data-testid="weekly-summary-switch"
         />
       </div>
-    </section>
+    </Card>
   );
 }

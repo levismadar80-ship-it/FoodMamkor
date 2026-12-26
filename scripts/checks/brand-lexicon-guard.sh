@@ -428,14 +428,6 @@ write_baseline() {
 #     is used to deny it. BRAND.md §7 bans the word outright and carves out no
 #     exception for the negated use. Rewording is new copy; Sapir's call.
 #
-#   marketplace · marketplace   (backend/app/services/producer_risk.py)
-#     Not copy at all: it is the English SYSTEM PROMPT sent to Anthropic — "You
-#     are a marketplace fraud detector for an Israeli local food directory".
-#     §7 governs what a person reads on the site and in marketing; a model
-#     instruction is neither, and the word is load-bearing there (it tells the
-#     model what KIND of fraud to look for). Rewording it would change a
-#     moderation prompt to satisfy a copy rule, which is the wrong trade.
-#
 # ADDED BY MEH-3655 (21/11/2026) — lines the guard could not see before.
 # The reader-copy lines it surfaced (onboarding emails, he.json slash forms,
 # account_deleted «אלייך», the chat FAQ «/ת») were reworded in MEH-3664 from
@@ -446,9 +438,8 @@ write_baseline() {
 #     business owner. ADR-037 keeps admin copy and named women feminine.
 #
 #   yatzran · יצרנית           (backend/app/services/producer_recipe_moderation.py)
-#   licensed-term · מורשים     (backend/app/services/experience_moderation.py)
-#     The Hebrew SYSTEM PROMPTS of the moderation models, same reason as the
-#     producer_risk.py line above: a model instruction, not copy anyone reads.
+#     A Hebrew SYSTEM PROMPT of a moderation model: an instruction, not copy
+#     anyone reads.
 #
 # ADDED BY MEH-3808 (24/11/2026) — the singular-address rule.
 #
@@ -462,7 +453,7 @@ write_baseline() {
 #     Admin copy and the outreach scripts to a named owner (he.json admin.*)
 #     may stay as they are: ADR-037 keeps admin copy and named people as is.
 #     backend/app/routers/chat.py SYSTEM_PROMPT lines («המשימה שלך: …») speak
-#     to the model, not the reader — same as the producer_risk.py note above;
+#     to the model, not the reader;
 #     a reword batch leaves them alone.
 #
 # ADDED BY MEH-4459 (08/12/2026) — the whatsapp-only-channel rule.

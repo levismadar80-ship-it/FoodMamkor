@@ -125,7 +125,9 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 //   built with NEXT_PUBLIC_X=value  as if the site was built with that public
 //                                   setting. For a part drawn only when it is set
 //                                   (#7612, 24/12: the Apple button), which no
-//                                   answer of the server brings up.
+//                                   answer of the server brings up. Needs a `show` of
+//                                   that part: a setting that was read proves nothing
+//                                   about what is on the screen.
 //   crash frame                     the frame of the site (its header) fails, so
 //                                   app/global-error.js takes the page: no address,
 //                                   click or answer leads there (#7612).
@@ -337,7 +339,10 @@ const CHANGES_COOKIE_BANNER = /cookie-?(banner|consent|settings)/i.test(process.
 async function openPage(browser, contextOptions, account) {
   // Reduced motion: a still of a card halfway through its fade, or an arrow
   // halfway through its turn, reads as a broken screen (22/12, train 22).
-  const context = await browser.newContext({ locale: "he-IL", reducedMotion: "reduce", ...contextOptions });
+  // No service worker: in WebKit a page it controls sends its /api calls past
+  // context.route below, so they left without the session cookies and
+  // /producer/dashboard ended on /login (26/12, #7945, twice).
+  const context = await browser.newContext({ locale: "he-IL", reducedMotion: "reduce", serviceWorkers: "block", ...contextOptions });
   // The consent banner covered cards and prices on every public shot (22/12).
   // It has its own specs; here it hides the change under review, unless the
   // banner IS the change.
@@ -519,9 +524,12 @@ async function crashFrame(page) {
     };
   });
 }
+// Only app/global-error.js styles <body> itself, and it offers both a retry button and
+// the way home: another error page can have a heading and no main content too.
 async function frameCrashed(page) {
   return page
-    .waitForFunction(() => window.__frameCrashed && !document.getElementById("main-content") && document.querySelector("h1"), undefined, { timeout: 10000 })
+    .waitForFunction(() => window.__frameCrashed && document.body?.style.minHeight === "100svh" &&
+      ["body h1", "body button", 'body a[href="/"]'].every((part) => document.querySelector(part)?.checkVisibility()), undefined, { timeout: 10000 })
     .then(() => true, () => false);
 }
 
@@ -633,6 +641,7 @@ async function shootState(shared, name, used, st, i) {
     status = response ? response.status() : null;
     if (st.as?.error) throw new Error(st.as.error);
     if (unread) throw new Error(`cannot read this part of the Screenshot state line: ${unread.unread}`);
+    if (settings.length && !st.steps.some((s) => s.show)) throw new Error("`built with` needs a `show <selector>` of the part that setting brings up");
     if (held && !(await held.asked())) throw new Error(`no request to ${st.hold} was made`);
     // A held page never goes quiet: give its placeholder time to show instead.
     if (held) await page.waitForTimeout(1000);

@@ -12,8 +12,8 @@ Touches:  DB read only — events, experiences, group_buys (through the same
 Does NOT: decide which business (chat_business_context.find), call the model
           or phrase answers (routers/chat.py).
 Related:  services/next_handover.py (the one rule for the next date);
-          routers/experiences.py _public_listing_query;
-          routers/group_buys.py _status_tab_query.
+          services/offer_supply.py listed_experiences_query;
+          services/offer_supply.py group_buy_tab_query.
 History:  MEH-3510 (creation; reviews the page shows, no names); MEH-3584
           (contact_channel: the page button's channel)
 """
@@ -32,6 +32,10 @@ from app.services.group_buy_pricing import (
     committed_units,
     group_buy_unit_price,
 )  # MEH-4416
+from app.services.offer_supply import (
+    group_buy_tab_query,
+    listed_experiences_query,
+)
 from app.services.next_handover import row_cutoff, upcoming_dates, window_cutoff
 from app.services.own_page_link import is_mehamakor_link  # MEH-4147
 from app.services.product_order_slots import ClosedDays, israel_weekday
@@ -122,8 +126,6 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
     # Imported here: routers import this module's caller, not the reverse.
     from app.models import Event, Experience, Producer
     from app.models.events import GroupBuy
-    from app.routers.experiences import _public_listing_query
-    from app.routers.group_buys import _status_tab_query
 
     today = israel_today()
     events = (
@@ -138,7 +140,7 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
         .all()
     )
     experiences = (
-        _public_listing_query(db)
+        listed_experiences_query(db)
         .filter(Producer.id == producer.id)
         .order_by(Experience.event_date.asc())
         .limit(MAX_ACTIVITIES)
@@ -146,7 +148,7 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
     )
     buys = (
         # The «פתוחות» tab's own query: public, open and not past its deadline.
-        _status_tab_query(db, "open", None)
+        group_buy_tab_query(db, "open", None)
         .filter(GroupBuy.producer_id == producer.id)
         .order_by(GroupBuy.deadline.asc())
         .limit(MAX_ACTIVITIES)

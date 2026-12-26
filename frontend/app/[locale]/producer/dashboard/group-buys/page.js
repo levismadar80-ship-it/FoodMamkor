@@ -3,14 +3,17 @@
 
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import PageTitle from "@/components/ui/PageTitle";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
 import { distinctFrom } from "@/lib/distinct-text";
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
-import { UsersThree } from "@phosphor-icons/react";
+import { Plus, UsersThree } from "@phosphor-icons/react";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
@@ -31,7 +34,6 @@ import ToolGuideLink from "@/components/join/ToolGuideLink";
 import BackLink from "@/components/ui/BackLink";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 // MEH-1640: shared status colours across the four tools spokes.
-import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 // MEH-2491: focus trap + return for the confirm dialog (shared with ProductsSection).
 import Dialog from "@/components/ui/Dialog";
 import { GroupBuyStatusResultSchema, OwnerGroupBuySchema } from "@/lib/api-responses";
@@ -60,13 +62,14 @@ import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4467: the ⋮
 import FormFillBox from "@/components/FormFillBox";
 import { applyGroupBuyDraft } from "@/lib/group-buy-draft";
 import Pressable from "@/components/ui/Pressable";
+import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-constants.json";
 
-const STATUS_CLS = {
-  open: STATUS_CLASSES.info,
-  funded: STATUS_CLASSES.success,
-  cancelled: STATUS_CLASSES.neutral,
-  fulfilled: STATUS_CLASSES.success,
+const STATUS_TONE = {
+  open: "info",
+  funded: "success",
+  cancelled: "neutral",
+  fulfilled: "success",
 };
 
 // MEH-2453: the server's floor for the fulfillment note (GroupBuyCreate,
@@ -208,8 +211,8 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 bg-surface rounded-lg border border-border p-6">
-      <h2 className="font-headline-lg text-lg font-bold text-text">{t("heading")}</h2>
+    <Card as="form" padding="xl" onSubmit={handleSubmit} className="space-y-4">
+      <Heading level={2} size={3}>{t("heading")}</Heading>
       {/* MEH-992: one-line concept intro — what a group-buy is */}
       <p className="text-sm text-fg-muted">{t("concept_intro")}</p>
       {emailUnverified && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
@@ -241,6 +244,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
             className="w-full border border-control rounded-sm px-3 py-2 text-start resize-none focus-ring"
             dir="rtl"
           />
+          <OrganicHint texts={[form.title, form.product_name, form.description]} className="mt-1" />
         </div>
 
         {/* MEH-3438: fill name + regular price from a product she already has. */}
@@ -298,6 +302,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
             error={priceInvalid ? t("price_helper") : undefined}
           />
         </div>
+        <PriceVatHint className="col-span-full" />
 
         <Input
           label={<>{t("min_label")} <InfoTooltip content={t("min_tooltip")} /></>}
@@ -436,7 +441,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
       >
         {submitting ? t("submitting") : t("submit")}
       </Button>
-    </form>
+    </Card>
   );
 }
 
@@ -670,7 +675,7 @@ export default function ProducerGroupBuysPage() {
   const notApproved = producerStatus !== null && producerStatus !== "approved";
 
   const statusLabel = (status) => {
-    const key = STATUS_CLS[status] ? `status.${status}` : null;
+    const key = STATUS_TONE[status] ? `status.${status}` : null;
     return key ? t(key) : status;
   };
 
@@ -690,9 +695,6 @@ export default function ProducerGroupBuysPage() {
     // MEH-3219 B13: the server serialises it naive (no Z), so parse as UTC.
     const deadlinePassed = groupBuyDeadlinePassed(gb, now);
     const actions = ownerActions(gb, deadlinePassed);
-    const cls = deadlinePassed
-      ? STATUS_CLASSES.neutral
-      : STATUS_CLS[gb.status] || STATUS_CLASSES.neutral;
     const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
     const pct = Math.min(100, Math.round((joined / gb.min_participants) * 100));
     const viewLink = (
@@ -720,16 +722,16 @@ export default function ProducerGroupBuysPage() {
       >
         <div className={`flex flex-wrap items-start justify-between gap-x-3 gap-y-1 ${ended ? "mb-1" : "mb-3"}`}>
           <div className="flex-1 min-w-24">
-            <h2 className="font-semibold text-text">{gb.title}</h2>
+            <Heading level={2} size={4}>{gb.title}</Heading>
             {/* MEH-4451: hidden when it only repeats the title. */}
             {distinctFrom(gb.product_name, gb.title) && (
               <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
             )}
           </div>
           <div className="flex shrink-0 max-w-[60%] items-start gap-1">
-            <span className={`text-center text-compact border px-2 py-0.5 rounded-full ${cls}`}>
+            <StatePill tone={deadlinePassed ? "neutral" : STATUS_TONE[gb.status]}>
               {deadlinePassed ? t("status_deadline_passed") : statusLabel(gb.status)}
-            </span>
+            </StatePill>
             {actions.includes("deliver") && actions.length > 1 && (
               <span className="-mt-3 -me-3">
               <AdminRowMenu
@@ -760,14 +762,13 @@ export default function ProducerGroupBuysPage() {
         {!ended && (
           <>
             <div className="flex items-center gap-4 text-sm mb-3">
-              <span className="font-bold text-text">{formatPrice(Number(gb.price_per_unit_group).toFixed(0))}</span>
-              <StruckPrice decorative={false}>{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>
+              <span className="font-bold text-text">{formatPrice(gb.price_per_unit_group)}</span>
+              <StruckPrice decorative={false}>{formatPrice(gb.price_per_unit_regular)}</StruckPrice>
             </div>
             <div className="mb-2">
-              <div className="flex justify-between text-xs text-fg-muted mb-1">
-                <span>{t("progress_label", { commits: joined, min: gb.min_participants })}</span>
-                <span>{pct}%</span>
-              </div>
+              <p className="text-xs text-fg-muted mb-1">
+                {t("progress_label", { commits: joined, min: gb.min_participants })}
+              </p>
               <div className="w-full bg-border rounded-full h-2 overflow-hidden">
                 <div
                   className={`h-2 rounded-full ${gb.status === "funded" || gb.status === "fulfilled" ? "bg-primary" : "bg-primary/40"}`}
@@ -873,8 +874,9 @@ export default function ProducerGroupBuysPage() {
           <Button
             onClick={() => setShowForm((v) => !v)}
             variant="primary" size="sm" className="w-full sm:w-auto"
+            leadingIcon={showForm ? undefined : <Plus size={18} weight="bold" aria-hidden="true" />}
           >
-            {showForm ? t("btn_close_form") : t("btn_open_form")}
+            {showForm ? t("btn_close_form") : t("form.heading")}
           </Button>
         )}
         {/* MEH-4316: how group buys work, in plain words (/join/group-buys).

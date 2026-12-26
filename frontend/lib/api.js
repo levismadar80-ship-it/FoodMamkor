@@ -27,6 +27,7 @@ const UPLOAD_TIMEOUT_MS = 120000;
 // measured on staging 18/11) before the backend's Hebrew 413 (#4725) can be
 // sent. So the cap is enforced here, below Vercel's: a file above 4MB never
 // leaves the browser, and any 413 that does come back carries one Hebrew line.
+import { pagePaused } from "./page-in-use";
 import { isSessionVerdict } from "./session-verdict";
 import { MAX_UPLOAD_BYTES, uploadTooLargeDetail } from "./upload-limits";
 import { prepareFormData } from "./prepare-upload";
@@ -73,6 +74,15 @@ api.interceptors.request.use((config) => {
     delete config.headers.Authorization;
     return config;
   }
+  // MEH-4467: «who is this token?», asked before the token is stored; the stored one may be another person's.
+  if (/** @type {typeof config & { _ownToken?: boolean }} */ (config)._ownToken) return config;
+  if (pagePaused() && (config.method ?? "get").toLowerCase() !== "get" && !config.url?.startsWith("/auth/")) {
+    // MEH-4467: the page behind «sign in again» sends nothing by itself.
+    return Promise.reject(Object.assign(new Error("signed out"), {
+      config: { ...config, skipAuthRefresh: true },
+      response: { status: 401, data: { detail: {} } },
+    }));
+  }
   if (typeof window !== "undefined") {
     // eslint-disable-next-line no-restricted-syntax -- the session token, read to send a request or pick a code path; it is never painted
     const token = localStorage.getItem("token");
@@ -108,6 +118,7 @@ const SKIP_REFRESH = [
   "/auth/apple",
   // MEH-3305: the second sign-in step has no session yet to refresh.
   "/auth/passkey/login",
+  "/auth/owner-passkey/login",
   "/auth/logout",
 ];
 
@@ -128,6 +139,26 @@ const SKIP_REFRESH = [
 // must stay skipped.
 const REFRESH_ALLOWED_EXACT = new Set(["/auth/register/producer"]);
 
+/**
+ * MEH-4467: the form stays on the screen while she signs in again, so what it
+ * says must be its own sentence, never auth.py's «אסימון לא תקין», written for a
+ * program. An empty object and not nothing: it stays a verdict (session-verdict.js).
+ * @param {any} error
+ */
+function _keepOwnWords(error) {
+  if (typeof error.response.data?.detail === "string") error.response.data.detail = {};
+}
+
+/** Whose token this is, or null. @param {unknown} token «Bearer …» or the bare token */
+function _holder(token) {
+  try {
+    const part = String(token).split(".")[1].replaceAll("-", "+").replaceAll("_", "/");
+    return JSON.parse(atob(part)).sub ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function _expireSession() {
   // MEH-3173: announce the expiry only if there WAS a session to end. Several
   // requests in flight together (the home page fires 5+ GETs at once) all
@@ -145,10 +176,33 @@ function _expireSession() {
   }
 }
 
+// MEH-4467: a read whose connection dropped is asked for once more, after a
+// second, before the screen shows its error. Reads only: a write may have
+// arrived though its answer was lost. Not after a timeout: she already waited 15 s.
+const READ_AGAIN_MS = 1000;
+
+/** @param {any} error */
+function lostRead(error) {
+  return (
+    error.code === "ERR_NETWORK" &&
+    (error.config?.method ?? "get").toLowerCase() === "get" &&
+    !error.config?._readAgain &&
+    typeof window !== "undefined" &&
+    navigator.onLine !== false
+  );
+}
+
+/** @param {(error: any) => Promise<any>} settle what happens to an error that is not asked for again */
+const orReadAgain = (settle) => async (/** @type {any} */ error) => {
+  if (!lostRead(error)) return settle(error);
+  await new Promise((resolve) => setTimeout(resolve, READ_AGAIN_MS));
+  return api({ ...error.config, _readAgain: true });
+};
+
 // Handle errors: silent refresh on 401, report 5xx to Sentry
 api.interceptors.response.use(
   (response) => response,
-  async (error) => {
+  orReadAgain(async (error) => {
     const status = error.response?.status;
     const url = error.config?.url ?? "";
 
@@ -188,6 +242,7 @@ api.interceptors.response.use(
         if (!error.config._noAuth && isSessionVerdict(error)) {
           _expireSession();
         }
+        if (error.config._noAuth || isSessionVerdict(error)) _keepOwnWords(error);
         return Promise.reject(error);
       }
       try {
@@ -196,6 +251,12 @@ api.interceptors.response.use(
         }
         const res = await refreshPromise;
         localStorage.setItem("token", res.data.access_token);
+        // MEH-4467: somebody else signed in while this request was on its way.
+        // It was the first person's, so it is not sent again in the second's name.
+        const sender = _holder(error.config.headers?.Authorization);
+        if (sender && sender !== (_holder(res.data.access_token) ?? sender)) {
+          return Promise.reject(error); // «throw» would land in the catch and end the new session
+        }
         // Retry the original request — config already has the old Bearer
         // header; the request interceptor will overwrite it with the new
         // token on the retry because it reads localStorage fresh each time.
@@ -235,6 +296,7 @@ api.interceptors.response.use(
           delete anonConfig.headers.Authorization;
           return api(anonConfig);
         }
+        _keepOwnWords(error);
         return Promise.reject(error);
       } finally {
         refreshPromise = null;
@@ -260,7 +322,7 @@ api.interceptors.response.use(
       });
     }
     return Promise.reject(error);
-  }
+  })
 );
 
 export default api;

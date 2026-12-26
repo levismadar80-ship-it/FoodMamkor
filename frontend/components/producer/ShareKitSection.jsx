@@ -4,6 +4,7 @@
 import { useTranslations } from "next-intl";
 import FeedPostCanvas from "@/components/producer/FeedPostCanvas";
 import StoryCardCanvas from "@/components/StoryCardCanvas";
+import Card from "@/components/ui/Card";
 
 /**
  * Module:   ShareKitSection
@@ -29,15 +30,14 @@ export default function ShareKitSection({ profile }) {
   const t = useTranslations("story.canvas.owner");
 
   return (
-    <section
+    <Card as="section" padding="lg"
       data-testid="share-kit-section"
       aria-label={t("section_title")}
-      className="bg-surface border border-border rounded-lg p-5"
     >
       <p className="text-sm text-fg-muted">{t("section_subtitle")}</p>
       {/* MEH-3330: the 4:5 feed post first — the format a feed shows largest. */}
       <FeedPostCanvas producer={profile} />
       <StoryCardCanvas producer={profile} mode="owner" />
-    </section>
+    </Card>
   );
 }

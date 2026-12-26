@@ -56,3 +56,14 @@ describe("Admin ProducerForm — one place box, «מתי» only when ticked (MEH
     expect(within(when()).getByRole("radio", { name: F.when_onsite })).toHaveAttribute("aria-checked", "true");
   });
 });
+
+it("each diet question keeps its own explanation, in one grid cell (MEH-4467)", async () => {
+  renderForm();
+  await placeBox();
+  const D = he.dashboard.producer.dietaryScope;
+  for (const axis of ["vegan", "vegetarian", "gluten"]) {
+    const cell = screen.getByTestId(`diet-definition-${axis}`).parentElement;
+    expect(within(cell).getAllByRole("combobox")).toHaveLength(1);
+    expect(within(cell).getByRole("combobox", { name: D[`q_${axis}`] })).toBeInTheDocument();
+  }
+});

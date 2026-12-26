@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy.exc import IntegrityError
 
+from app.config import settings
 from app.models.catalog import ProducerLocation
 from app.models.models import DeliveryArea, Product, User
 from app.models.product_orders import (
@@ -26,7 +27,6 @@ from app.models.product_orders import (
 from app.rate_limit import limiter
 from app.routers import product_order_business as business_module
 from app.routers import product_order_buyer as buyer_module
-from app.routers import product_orders as orders_module
 from app.services import product_order_actions as actions
 from app.services import product_order_create as create_module
 from app.services import product_order_delivery as delivery
@@ -54,7 +54,7 @@ THIRD_PHONE = "0541112233"
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
 
 
 @pytest.fixture

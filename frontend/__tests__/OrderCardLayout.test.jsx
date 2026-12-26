@@ -72,16 +72,17 @@ describe("status pill and the meta line", () => {
     expect(screen.queryByTestId("order-meta")).toBeNull();
   });
 
-  it("one fact: «לא שולם» alone, no separator", () => {
+  it("«לא שולם» is its own tag beside the status, not a word in the grey line (MEH-4467)", () => {
     renderCard({ status: "confirmed", owed: true });
     expect(screen.getByTestId("order-status").className).toContain("bg-green-50");
-    expect(screen.getByTestId("order-meta").textContent).toBe(O.paid.unpaid);
+    expect(screen.getByText(O.paid.unpaid)).toBeVisible();
+    expect(screen.queryByTestId("order-meta")).toBeNull();
   });
 
   it("many facts: joined by « · », in a fixed order", () => {
     renderCard({ status: "confirmed", owed: true, source: "owner", repeat: "active" });
     expect(screen.getByTestId("order-meta").textContent).toBe(
-      [O.paid.unpaid, he.order_repeat.badge, O.manual_badge].join(" · "),
+      [he.order_repeat.badge, O.manual_badge].join(" · "),
     );
   });
 
@@ -173,5 +174,30 @@ describe("the status buttons", () => {
     expect(cancel.className).not.toContain("border-action-primary");
     expect(screen.getByTestId("order-action-handed").className).toContain("border-action-primary");
     expect(screen.getByTestId("order-action-ready").className).toContain("bg-action-primary");
+  });
+});
+
+describe("what the business offered instead (MEH-4467)", () => {
+  const START = "2026-11-20T07:00:00Z";
+  const END = "2026-11-20T08:00:00Z";
+  const offered = (over) => {
+    renderCard({ status: "change_proposed", proposal: { slot_start: START, slot_end: END, total_agorot: null, note: null }, ...over });
+    return screen.getByTestId("order-proposed").textContent.replace(/[\u200e\u200f\u2066-\u2069]/g, "").replace(/\u00a0/g, " ");
+  };
+
+  it("a delivery's sum carries its fee, as the buyer reads it", () => {
+    expect(offered({ fulfilment: "delivery", delivery_fee_agorot: 2000, proposal: { slot_start: null, slot_end: null, total_agorot: 10000, note: null } })).toContain("120 ₪");
+  });
+
+  it("a day order names the hour it carries, not the whole window", () => {
+    const text = offered({ time_coordinated: true, handover_start: "2026-11-20T10:00:00Z", handover_end: "2026-11-20T10:30:00Z" });
+    expect(text).toContain("12:00–12:30");
+    expect(text).not.toContain("09:00");
+  });
+
+  it("a parcel names the day it leaves and no hour", () => {
+    const text = offered({ fulfilment: "shipping" });
+    expect(text).toContain("20.11");
+    expect(text).not.toMatch(/\d:\d/);
   });
 });

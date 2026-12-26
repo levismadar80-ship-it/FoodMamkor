@@ -41,7 +41,7 @@ def test_tomorrows_event_reminds_each_registrant_once(db, sent):
     assert mod.send_registration_reminders(db, today=TODAY) == 2
     assert sorted(to for to, _, _ in sent) == ["a@example.com", "b@example.com"]
     m = sent[0][1]
-    assert m.date_text == "17.11.2026" and m.time_text == "10:00"
+    assert m.date_text == "יום שלישי, 17.11.2026" and m.time_text == "10:00"
     assert m.cancel_url.endswith("/registration/tok-" + sent[0][0])
     # a second run the same evening sends nothing
     assert mod.send_registration_reminders(db, today=TODAY) == 0
@@ -147,8 +147,8 @@ def test_reminder_copy(monkeypatch):
         ),
     )
     _to, subject, body = out[0][:3]
-    assert subject == 'תזכורת: "יום פתוח" מחר'
-    assert 'מחכים לכם מחר ב"יום פתוח".' in body
+    assert subject == "תזכורת: «יום פתוח» מחר"
+    assert "מחכים לכם מחר ב«יום פתוח»." in body
     assert "מתי: 17.11.2026, 10:00" in body
     assert "לבטל" not in body  # MEH-4337: no invitation, only the link
     assert "ביטול ההרשמה: https://mehamakor.co.il/registration/t" in body

@@ -33,6 +33,7 @@ import useIsraelToday from "@/lib/use-israel-today";
 import EventForm from "@/components/EventForm";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Badge from "@/components/ui/Badge";
 import { SkeletonRows } from "@/components/Skeleton";
@@ -62,7 +63,7 @@ export default function AdminBusinessEventsPanel({ producerId, consentAtPublish 
   };
 
   return (
-    <section className="bg-surface rounded-md border border-border py-4 px-[min(1rem,5vw)] md:p-6 my-6" data-testid="admin-business-events">
+    <Card as="section" padding="wide" className="my-6" data-testid="admin-business-events">
       {/* Design sweep 21/12: the front-page heading size (32px) sat beside
           the 18px headings of every other panel on this admin screen. */}
       <Heading level={2} size={3} variant="sans" className="mb-2 text-primary">{t("title")}</Heading>
@@ -129,6 +130,6 @@ export default function AdminBusinessEventsPanel({ producerId, consentAtPublish 
           onCancel={() => setOpen(null)}
         />
       )}
-    </section>
+    </Card>
   );
 }

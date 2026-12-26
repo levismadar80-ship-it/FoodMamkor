@@ -1,6 +1,6 @@
 // MEH-3763 — the owner's order preview names the step the form still lacks.
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -119,7 +119,8 @@ describe("OrderSheet seller line", () => {
 
   it("no business number yet → says it was not entered, never an empty «מס׳ עוסק:»", () => {
     sheet(menu());
-    expect(document.body.textContent).toContain("מס׳ עוסק / ת״ז: עוד לא הוזן · חיפה");
+    const lines = within(screen.getByTestId("order-sheet-seller-details")).getAllByRole("listitem", { hidden: true });
+    expect(lines.map((li) => li.textContent)).toEqual(["המוכר: מאפייה", he.directory.seller.no_number_yet, "חיפה"]);
   });
 
   it("with a number → the number (control)", () => {

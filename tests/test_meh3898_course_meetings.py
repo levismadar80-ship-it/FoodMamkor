@@ -12,6 +12,7 @@ import pytest
 
 import app.routers.registrations as reg_router
 import app.services.date_rules as date_rules
+from app.services.email_dates import day_he  # noqa: E402
 from app.models.models import Experience, Registration
 from app.utils.clock import israel_today
 
@@ -246,8 +247,8 @@ class TestRunningCourse:
 
 
 class TestRegistrantsTold:
-    """A later meeting changing is news to everyone signed up for the course;
-    the first meeting moving is mailed by the existing «moved» email."""
+    """A changed meeting is news to everyone signed up for the course: one
+    email with the whole new list, whichever meeting changed (MEH-4467)."""
 
     def _signed_up_course(self, client, db, mail, monkeypatch):
         import app.services.booking_cancellations as bc
@@ -256,9 +257,9 @@ class TestRegistrantsTold:
         monkeypatch.setattr(
             bc,
             "send_registrant_course_changed",
-            lambda to, m, test_cause=False, meetings=(): sent["course"].append(
-                (to, meetings)
-            ),
+            lambda to, m, test_cause=False, meetings=(), dropped=(): sent[
+                "course"
+            ].append((to, meetings)),
         )
         monkeypatch.setattr(
             bc,
@@ -285,7 +286,10 @@ class TestRegistrantsTold:
         assert sent["course"] == [
             (
                 "dana@example.com",
-                (f"{D1:%d.%m.%Y}, 18:00", f"{D3:%d.%m.%Y}, 19:30"),
+                (
+                    f"{day_he(D1)}, 18:00",
+                    f"{day_he(D3)}, 19:30 (במקום {day_he(D2)}, 18:00)",
+                ),
             )
         ]
         assert sent["moved"] == []
@@ -300,8 +304,35 @@ class TestRegistrantsTold:
             headers=auth_header(host),
         )
         assert res.status_code == 200, res.text
-        assert sent["moved"] == ["dana@example.com"]
-        assert sent["course"] == []
+        assert sent["moved"] == []
+        assert sent["course"] == [
+            (
+                "dana@example.com",
+                (
+                    f"{day_he(D2)}, 18:00 (במקום {day_he(D1)}, 18:00)",
+                    f"{day_he(D3)}, 18:00 (במקום {day_he(D2)}, 18:00)",
+                ),
+            )
+        ]
+
+    def test_a_meeting_added_before_the_first_replaces_nothing(
+        self, client, db, mail, monkeypatch
+    ):
+        """Review of MEH-4467: it read «D0 במקום D1» while D1 was still on."""
+        host, ex, sent = self._signed_up_course(client, db, mail, monkeypatch)
+        early = D1 - timedelta(days=2)
+        res = client.put(
+            f"/experiences/{ex.id}",
+            json={"course_meetings": [_m(early), _m(D1), _m(D2)]},
+            headers=auth_header(host),
+        )
+        assert res.status_code == 200, res.text
+        assert sent["moved"] == []
+        assert sent["course"][0][1] == (
+            f"{day_he(early)}, 18:00 (מפגש חדש)",
+            f"{day_he(D1)}, 18:00",
+            f"{day_he(D2)}, 18:00",
+        )
 
     def test_an_edit_that_keeps_the_meetings_mails_nobody(
         self, client, db, mail, monkeypatch
@@ -444,6 +475,6 @@ def test_the_course_email_lists_every_meeting_and_the_cancel_link(monkeypatch):
     re_mod.send_registrant_course_changed(
         "dana@example.com", m, meetings=("06.12.2026, 18:00", "13.12.2026, 19:30")
     )
-    assert got["subject"] == 'המפגשים של "קורס גבנות" השתנו'
+    assert got["subject"] == "המפגשים של «קורס גבנות» השתנו"
     assert "מפגש 1: 06.12.2026, 18:00\nמפגש 2: 13.12.2026, 19:30" in got["body"]
     assert "https://example.com/registration/abc" in got["html"]

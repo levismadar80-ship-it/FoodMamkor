@@ -29,8 +29,10 @@ describe("intl-cache", () => {
     for (const o of cases) {
       // MEH-4124 follow-up (20/12): an instant is printed in Israel time, so
       // the oracle names the zone too.
+      // MEH-4467: English digits are day first; a month in words keeps en-US.
+      const tag = "month" in o ? "en-US" : "en-GB";
       // eslint-disable-next-line no-restricted-syntax -- the old call, as the oracle
-      expect(formatEventDate(iso, "en", o)).toBe(new Date(iso).toLocaleDateString("en-US", { ...o, timeZone: "Asia/Jerusalem" }));
+      expect(formatEventDate(iso, "en", o)).toBe(new Date(iso).toLocaleDateString(tag, { ...o, timeZone: "Asia/Jerusalem" }));
     }
   });
 
@@ -75,7 +77,7 @@ describe("intl-cache: numbers", () => {
   it("formatPrice and a Hebrew sort give the same answers as before", async () => {
     const { formatPrice } = await import("@/lib/utils");
     const { collator } = await import("@/lib/intl-cache");
-    expect(formatPrice(1234.5)).toBe((1234.5).toLocaleString("he-IL", { maximumFractionDigits: 2 }) + "\u00A0₪");
+    expect(formatPrice(1234.5)).toBe((1234.5).toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "\u00A0₪");
     const cities = ["תל אביב-יפו", "אשדוד", "באר שבע", "חיפה", "ירושלים"];
     expect([...cities].sort(collator("he").compare)).toEqual([...cities].sort((a, b) => a.localeCompare(b, "he")));
   });

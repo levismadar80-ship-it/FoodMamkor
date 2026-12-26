@@ -30,6 +30,7 @@ import {
   regionPagePath,
 } from "@/lib/region-pages";
 import BackLink from "@/components/ui/BackLink";
+import Heading from "@/components/ui/Heading";
 import { cardImagePriority } from "@/lib/card-image-priority";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
@@ -189,9 +190,9 @@ export default async function RegionLandingPage({ params }) {
           className="mt-10"
           data-testid="region-chips-same-category"
         >
-          <h2 className="text-sm font-semibold text-fg-muted">
+          <Heading level={2} size={5} className="text-fg-muted">
             {t("chips_same_category", { category: categoryName })}
-          </h2>
+          </Heading>
           <ul className="mt-3 flex flex-wrap gap-2">
             {siblings.sameCategory.map((key) => (
               <li key={key}>
@@ -216,9 +217,9 @@ export default async function RegionLandingPage({ params }) {
           className="mt-8"
           data-testid="region-chips-same-region"
         >
-          <h2 className="text-sm font-semibold text-fg-muted">
+          <Heading level={2} size={5} className="text-fg-muted">
             {t("chips_same_region", { region_in: regionIn })}
-          </h2>
+          </Heading>
           <ul className="mt-3 flex flex-wrap gap-2">
             {siblings.sameRegion.map((cat) => (
               <li key={cat.id}>

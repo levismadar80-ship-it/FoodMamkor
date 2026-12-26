@@ -44,7 +44,7 @@ from app.models.models import Producer, User
 from app.models.producer_staff import ProducerStaff
 from app.rate_limit import limiter
 from app.routers.producer_owner_invite import _hash_token
-from app.routers.product_orders import NO_BUSINESS_DETAIL
+from app.services.product_order_guards import NO_BUSINESS_DETAIL
 from app.schemas.producer_staff import (
     StaffAcceptIn,
     StaffInviteIn,

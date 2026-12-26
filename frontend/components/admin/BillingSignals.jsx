@@ -27,6 +27,8 @@ import { useKeyedRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Link from "@/components/ui/Link";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import ListLoadError from "@/components/ui/ListLoadError";
 import SectionHeading from "@/components/ui/SectionHeading";
 
@@ -49,10 +51,10 @@ const COUNTS = /** @type {const} */ ([
 function BusinessSignals({ row }) {
   const t = useTranslations("admin.billing.signals");
   return (
-    <li className="rounded-lg border border-border bg-surface p-4" data-testid="admin-billing-signal">
-      <h3 className="break-words font-semibold text-text">
+    <Card as="li" data-testid="admin-billing-signal">
+      <Heading level={3} size={4} className="break-words">
         <Link href={`/admin/producers/${row.producer_id}/edit`} className="tap-area underline">{row.name}</Link>
-      </h3>
+      </Heading>
       {row.accepted_orders > 0 && (
         <p className="mt-1 text-sm text-fg-muted">{t("accepted_orders", { count: row.accepted_orders })}</p>
       )}
@@ -67,7 +69,7 @@ function BusinessSignals({ row }) {
           <li className="break-words">{t("line.shares_contact", { names: row.shares_contact_with.join(", ") })}</li>
         )}
       </ul>
-    </li>
+    </Card>
   );
 }
 

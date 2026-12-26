@@ -92,4 +92,6 @@ def test_the_sign_up_confirmation_has_no_cancel_button():
         )
     )
     assert f"ביטול ההרשמה: {URL}" in mail.body
-    assert BUTTON not in mail.html and URL in mail.html
+    # MEH-4467: one button, to the item's page; the cancel link is a plain line.
+    assert mail.html.count(BUTTON) == 1
+    assert f'<a href="{URL}" style="color:' in mail.html

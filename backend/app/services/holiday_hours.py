@@ -36,11 +36,11 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import HolidayHoursReminder, Producer
 from app.schemas.schemas import _special_hours_validator
+from app.services.business_owner import verified_owner
 from app.services import owner_email_prefs as prefs
 from app.services.email import send_email
 
 # REUSES: services/page_freshness.py _owner — the earliest verified owner.
-from app.services.page_freshness import _owner as first_verified_owner
 from app.services.producer_link_token import make_producer_token, read_producer_token
 from app.services.hebrew_calendar import (
     NISAN,
@@ -484,7 +484,7 @@ def send_holiday_hours_emails(
             if not days:
                 counters["nothing_missing"] += 1
                 continue
-            owner = first_verified_owner(db, pid)
+            owner = verified_owner(db, pid)
             if owner is None:
                 counters["no_owner"] += 1
                 continue

@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+from app.config import settings
 from app.models.models import Producer, Product
 from app.models.product_orders import (
     WINDOW_FULFILMENTS,
@@ -27,7 +28,6 @@ from app.models.product_orders import (
     ProductOrder,
 )
 from app.routers import product_order_offer as offer_module
-from app.routers import product_orders as orders_module
 from app.services.product_order_slots import ClosedDays, SlotRules, compute_slots
 from tests.conftest import add_main_address, auth_header, make_producer, make_user
 
@@ -54,7 +54,7 @@ def rules(slot=60, lead=0, shabbat=False) -> SlotRules:
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
 
 
 def _owner(db, **producer_fields):

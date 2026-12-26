@@ -153,3 +153,14 @@ describe("MEH-3818 — a card given the page's read", () => {
     expect(api.get).not.toHaveBeenCalled();
   });
 });
+
+it("the save button sits right after the cards it saves, before the vacation card (MEH-4467)", async () => {
+  render(<AdminSettingsPage />);
+  await flush();
+  await act(async () => releaseChecklist());
+  const S = he.admin.settings;
+  const save = await screen.findByRole("button", { name: S.save.submit });
+  const after = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(after(screen.getByText(S.sections.friday_mode), save)).toBe(true);
+  expect(after(save, screen.getByText(S.sections.vacation))).toBe(true);
+});

@@ -18,6 +18,7 @@ import { BookOpenText } from "@phosphor-icons/react";
 import { Forward } from "@/components/producer/ToolGroupCard";
 import { Link } from "@/i18n/navigation";
 import DisclosureRow from "@/components/ui/DisclosureRow";
+import Card from "@/components/ui/Card";
 import { dashboardGuideGroups } from "@/lib/owner-guides";
 
 /** @param {{ isOrganizer?: boolean }} props */
@@ -25,7 +26,7 @@ export default function OwnerGuidesCard({ isOrganizer = false }) {
   const t = useTranslations("dashboard.producer.guides");
   const groups = dashboardGuideGroups({ isOrganizer });
   return (
-    <div data-testid="owner-guides-card" className="bg-surface border border-border rounded-lg p-5">
+    <Card padding="lg" data-testid="owner-guides-card">
       <BookOpenText size={24} className="text-primary mb-2" aria-hidden="true" />
       {/* The card's own title, as the other tool cards carry theirs (a raw
           <h2> is gated by design-system/no-html-heading). */}
@@ -60,6 +61,6 @@ export default function OwnerGuidesCard({ isOrganizer = false }) {
           </ul>
         </DisclosureRow>
       ))}
-    </div>
+    </Card>
   );
 }

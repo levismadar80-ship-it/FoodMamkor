@@ -2,17 +2,17 @@
 "use client";
 
 import Dialog from "@/components/ui/Dialog";
-import { useEffect, useState } from "react";
+import Card from "@/components/ui/Card";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
-import { useSeen } from "@/lib/use-seen";
-import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
 import { SkeletonList } from "@/components/Skeleton";
 // MEH-1176 F4: this was the last audited admin page NOT riding the MEH-228
-// double-submit hook — create/update/delete/page-save all lacked an
-// in-flight lock (and create/update/page-save swallowed errors silently).
+// double-submit hook — create/update/delete all lacked an in-flight lock
+// (and create/update swallowed errors silently).
 import { useAdminAction } from "@/lib/use-admin-action";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import ActionRow from "@/components/ui/ActionRow";
@@ -21,37 +21,19 @@ import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
-import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 
+// MEH-4467: the «vision page» and «terms» tabs are gone. They edited the
+// static_pages table, which no public page reads: /about and /terms come from
+// messages/*.json, so a saved edit never reached the site.
 export default function AdminContentPage() {
   const t = useTranslations("admin");
-  const [section, setSection] = useState("categories");
 
   return (
     <div className="space-y-5">
       <PageTitle kind="tool">{t("content.title")}</PageTitle>
 
-      <div className="flex gap-2 flex-wrap">
-        {[
-          { id: "categories", label: t("content.tabs.categories") },
-          { id: "about", label: t("content.tabs.about") },
-          { id: "terms", label: t("content.tabs.terms") },
-        ].map((s) => (
-          <Pressable type="submit"
-            key={s.id}
-            onClick={() => setSection(s.id)}
-            className={`min-h-touch md:min-h-0 px-3 py-1.5 rounded-md text-sm transition ${
-              section === s.id ? "bg-primary text-white" : "bg-surface border border-border hover:bg-accent"
-            }`}
-          >
-            {s.label}
-          </Pressable>
-        ))}
-      </div>
-
-      {section === "categories" && <CategoriesEditor />}
-      {(section === "about" || section === "terms") && <PageEditor key={section} slug={section} />}
+      <CategoriesEditor />
     </div>
   );
 }
@@ -155,13 +137,12 @@ function CategoriesEditor() {
     );
 
   return (
-    <div className="bg-surface border border-border rounded-md p-5 space-y-4">
+    <Card padding="lg" className="space-y-4">
       <form onSubmit={create} className="space-y-2">
         {/* Phone: the English address sits under the name in its own column,
             so its placeholder is never cut (390 px, MEH-3911 screenshots).
             DOM order = visual order, no CSS reorder (VisualOrderGuard). */}
-        <div className="flex flex-col sm:flex-row sm:items-start gap-2">
-          <div className="flex flex-col sm:flex-row gap-2 flex-1 min-w-0">
+        <div className="flex flex-col sm:flex-row gap-2">
           <Input inline size="md"
             aria-label={t("content.categories.name_placeholder")}
             placeholder={t("content.categories.name_placeholder")}
@@ -183,15 +164,6 @@ function CategoriesEditor() {
             }}
             className="flex-1 min-w-0"
           />
-          </div>
-          <Button
-            type="submit"
-            busy={isBusy("category-create")}
-            variant="primary" size="sm"
-            className="self-start"
-          >
-            {t("content.categories.add")}
-          </Button>
         </div>
         {nameMissing && (
           <InlineMessage size="xs">{t("content.categories.name_missing")}</InlineMessage>
@@ -224,11 +196,25 @@ function CategoriesEditor() {
             </InlineMessage>
           )}
         </fieldset>
+        {/* Last: the licence question above belongs to the same form (MEH-4467). */}
+        <Button
+          type="submit"
+          busy={isBusy("category-create")}
+          variant="primary" size="sm"
+          className="self-start"
+        >
+          {t("content.categories.add")}
+        </Button>
       </form>
 
       {loadError && <AdminLoadError onRetry={load} testId="admin-categories-load-error" />}
       {items === null && !loadError && <SkeletonList count={4} label={t("common.loading")} />}
-      <ul className="space-y-2">
+      {items?.some((c) => c.is_system === true) && (
+        <p className="text-sm text-muted" data-testid="category-system-hint">
+          {t("content.categories.system_hint")}
+        </p>
+      )}
+      <ul className="divide-y divide-border">
         {items === null ? null : items.length === 0 ? !loadError && (
           <li className="text-sm text-muted text-center py-4">{t("content.categories.empty")}</li>
         ) : (
@@ -265,7 +251,7 @@ function CategoriesEditor() {
                 onClick={confirmRemove}
                 variant="danger" size="sm"
               >
-                {deleting ? t("content.categories.deleting") : t("content.categories.delete")}
+                {deleting ? t("content.categories.deleting") : t("users.actions.delete")}
               </Button>
               <Button type="submit" data-autofocus
                 disabled={deleting}
@@ -277,7 +263,7 @@ function CategoriesEditor() {
             </ActionRow>
         </Dialog>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -285,9 +271,23 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
   const t = useTranslations("admin");
   const [name, setName] = useState(cat.name);
   const dirty = name !== cat.name;
-  // No `aria-readonly` on the input below: native `readOnly` already reaches
-  // assistive tech, and ARIA's first rule is not to duplicate native semantics.
-  //
+  const [editing, setEditing] = useState(false);
+  const field = useRef(/** @type {HTMLInputElement | null} */ (null));
+  const editButton = useRef(/** @type {HTMLButtonElement | null} */ (null));
+  // Closing the field (cancel, or a save that landed) takes the focused button
+  // away: the focus goes back to «עריכה», not to the top of the page. Someone
+  // who already moved on keeps their place.
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (wasEditing.current && !editing && document.activeElement === document.body) editButton.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
+  // The new name came back from the server: the row reads as text again.
+  const [savedName, setSavedName] = useState(cat.name);
+  if (savedName !== cat.name) {
+    setSavedName(cat.name);
+    setEditing(false);
+  }
   // MEH-1456 chunk 2b: `categories.is_system` marks the rows seed_data owns.
   // The backend refuses their rename and delete (admin_extra.update_category /
   // delete_category); this is the reader half — the admin sees WHY before she
@@ -296,140 +296,93 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
   // lock every row.
   const locked = cat.is_system === true;
 
-  return (
-    // MEH-2426: flex-wrap + a floor on the input — at 375 the input's
-    // intrinsic width pushed the count and the save/delete buttons past the
-    // card's edge; now they drop to a second line instead.
-    <li className="flex flex-wrap gap-2 items-center border border-border rounded-md p-2">
-      {/* eslint-disable-next-line design-system/no-readonly-or-disabled-inputs -- a system category: read-only stays focusable and its title says why it is locked */}
-      <Input
-        inline
-        size="md"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        readOnly={locked}
-        // Design sweep 21/12: each row's name field had no accessible name.
-        aria-label={t("content.categories.name_placeholder")}
-        title={locked ? t("content.categories.system_hint") : undefined}
-        data-testid={`category-name-${cat.id}`}
-        className={`flex-1 min-w-[min(10rem,100%)] ${locked ? "!bg-background !text-fg-muted cursor-not-allowed" : ""}`.trim()}
-      />
-      {cat.requires_license === true && (
-        <span
-          data-testid={`category-license-badge-${cat.id}`}
-          className="text-xs text-muted whitespace-nowrap border border-border rounded-lg px-2 py-1"
-        >
-          {t("content.categories.license_badge")}
-        </span>
-      )}
-      {/* MEH-1034: per-row producer count (the editor is a list, not a table). */}
-      <span className="text-xs text-muted whitespace-nowrap">
-        {t("content.categories.producer_count", { count: cat.producer_count ?? 0 })}
-      </span>
-      {locked ? (
-        // Replaces both action buttons rather than disabling them: a greyed
-        // save + a greyed delete say "broken", a label says "not yours". The
-        // `title` carries the where-it-belongs half for a reader who wants it
-        // (a title is a desktop affordance; the badge text alone carries the
-        // "not yours" half on a phone).
-        <span
-          data-testid={`category-system-badge-${cat.id}`}
-          title={t("content.categories.system_hint")}
-          className="text-xs text-muted whitespace-nowrap border border-border rounded-lg px-2 py-1"
-        >
-          {t("content.categories.system_badge")}
-        </span>
-      ) : (
-        <>
-          <Button variant="outlined" size="sm"
-            onClick={() => onSave(cat.id, name)}
-            busy={saving} disabled={!dirty}
-            data-testid={`category-save-${cat.id}`}
-          >
-            {t("content.categories.save")}
-          </Button>
-          <Pressable type="submit"
+  if (editing) {
+    return (
+      <li className="py-3 space-y-3">
+        <Input
+          ref={field}
+          inline
+          size="md"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          // Design sweep 21/12: each row's name field had no accessible name.
+          aria-label={t("content.categories.name_placeholder")}
+          data-testid={`category-name-${cat.id}`}
+          className="w-full"
+        />
+        {/* The delete stays away from the two daily actions. */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <ActionRow>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => onSave(cat.id, name)}
+              busy={saving}
+              disabled={!dirty}
+              data-testid={`category-save-${cat.id}`}
+            >
+              {t("content.categories.save")}
+            </Button>
+            <Button
+              variant="outlined"
+              size="sm"
+              onClick={() => {
+                setName(cat.name);
+                setEditing(false);
+              }}
+            >
+              {t("common.cancel")}
+            </Button>
+          </ActionRow>
+          <Pressable
+            type="button"
             onClick={() => onDelete(cat)}
             data-testid={`category-delete-${cat.id}`}
-            className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-xs text-danger-600"
+            className="mt-2 min-h-touch px-3 text-sm text-danger-600 sm:mt-0"
           >
-            {t("content.categories.delete")}
+            {t("users.actions.delete")}
           </Pressable>
-        </>
+        </div>
+      </li>
+    );
+  }
+
+  return (
+    <li className="flex items-center justify-between gap-4 py-3">
+      <div className="min-w-0">
+        <p className="font-medium text-text break-words" data-testid={`category-name-${cat.id}`}>
+          {cat.name}
+        </p>
+        <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted">
+          {/* MEH-1034: per-row producer count (the editor is a list, not a table). */}
+          <span>{t("content.categories.producer_count", { count: cat.producer_count ?? 0 })}</span>
+          {cat.requires_license === true && (
+            <span data-testid={`category-license-badge-${cat.id}`}>
+              {t("content.categories.license_badge")}
+            </span>
+          )}
+          {/* A label, not a greyed button: what it means is said once, above the list. */}
+          {locked && (
+            <span data-testid={`category-system-badge-${cat.id}`}>{t("content.categories.system_badge")}</span>
+          )}
+        </p>
+      </div>
+      {!locked && (
+        <Pressable
+          ref={editButton}
+          type="button"
+          onClick={() => {
+            // «עריכה» gives its place to the field: put the cursor in it.
+            flushSync(() => setEditing(true));
+            field.current?.focus();
+          }}
+          aria-label={t("settings.checklist.edit_item", { label: cat.name })}
+          data-testid={`category-edit-${cat.id}`}
+          className="shrink-0 min-h-touch min-w-touch text-sm text-primary underline"
+        >
+          {t("common.edit")}
+        </Pressable>
       )}
     </li>
-  );
-}
-
-// MEH-4467: the page is one cached read; the form below is keyed by the slug
-// and by whether the read has answered, so it starts from the loaded text
-// (an edit typed before the answer is replaced by it, as before) and a new
-// slug starts clean, with no effect copying the answer into state. Save
-// waits for the answer, so a save never remounts the form under its own
-// «saved» line. A read still in flight when the save lands is discarded by
-// SWR (a mutation wins over a request that started before it). The parent
-// keys the editor by section: a save that lands after the tab changed must
-// write its own page, not the one now open.
-function PageEditor({ slug }) {
-  const read = useUserApi(`/admin/pages/${slug}`, { dedupingInterval: 0 });
-  const answered = read.data !== undefined;
-  // Save sends the title and the body, so a blank editor after a failed read
-  // would erase the page's text.
-  if (read.error && !answered && !read.isValidating) {
-    return <AdminLoadError onRetry={() => read.mutate()} testId="admin-page-load-error" />;
-  }
-  return (
-    <PageEditorForm
-      key={`${slug}:${answered ? "answered" : "waiting"}`}
-      slug={slug}
-      initial={read.data}
-      ready={answered}
-      onSaved={(next) => read.mutate(next, { revalidate: false })}
-    />
-  );
-}
-
-function PageEditorForm({ slug, initial, ready, onSaved }) {
-  const t = useTranslations("admin");
-  const { run, isBusy } = useAdminAction();
-  const seen = useSeen(initial); // MEH-3625
-  const [page, setPage] = useState({ title: initial?.title ?? "", body: initial?.body ?? "" });
-  const [saved, setSaved] = useState(false);
-  // MEH-1176 F4: hook-keyed busy state — the old try/finally had no catch,
-  // so a failed save was silent; run() now surfaces the central error toast.
-  const saving = isBusy(`page-save-${slug}`);
-
-  const save = () =>
-    run(`page-save-${slug}`, async () => {
-      const payload = { title: page.title, body: page.body };
-      seen.saved(payload, await api.put(`/admin/pages/${slug}`, seen.add(payload)));
-      onSaved({ ...initial, title: page.title, body: page.body });
-      setSaved(true);
-    });
-
-  return (
-    <div className="bg-surface border border-border rounded-md p-5 space-y-3">
-      <Input inline size="md"
-        value={page.title}
-        onChange={(e) => { setPage({ ...page, title: e.target.value }); setSaved(false); }}
-        placeholder={t("content.page_editor.title_placeholder")}
-        aria-label={t("content.page_editor.title_placeholder")}
-        className="w-full font-semibold"
-      />
-      <Textarea inline size="sm"
-        value={page.body}
-        onChange={(e) => { setPage({ ...page, body: e.target.value }); setSaved(false); }}
-        placeholder={t("content.page_editor.body_placeholder")}
-        aria-label={t("content.page_editor.body_placeholder")}
-        rows={16}
-        className="w-full font-mono"
-      />
-      <div className="flex items-center gap-3">
-        <Button onClick={save} disabled={saving || !ready} variant="primary" size="sm">
-          {saving ? t("content.page_editor.saving") : t("content.page_editor.save")}
-        </Button>
-        {saved && <InlineMessage as="span" tone="success">{t("content.page_editor.saved")}</InlineMessage>}
-      </div>
-    </div>
   );
 }

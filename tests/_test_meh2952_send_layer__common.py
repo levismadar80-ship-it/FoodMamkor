@@ -260,11 +260,10 @@ def _notifier_calls():
 
 @pytest.fixture
 def digest_gates(monkeypatch):
-    from app.routers import rescue as rescue_module
     from app.services import rescue_digest as digest_module
 
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
     monkeypatch.setattr(digest_module, "digest_enabled", lambda: True)
 
 
@@ -661,6 +660,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "a row caused by a test row is never queued (enqueue_email, MEH-2952)",
     ),
+    ("services/email_quota_wait.py", "keep_for_later", "enqueue_email"): (
+        1,
+        NONE,
+        "send_email drops a test row's email before the quota can refuse it",
+    ),
     # --- MEH-3933: weekly repeat orders, a skipped or stopped week ---
     # Each mails the business and the buyer; both read producer.is_test.
     ("services/product_order_repeat.py", "_mail_skipped", "enqueue_email"): (
@@ -672,6 +676,17 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         4,
         BUS,
         "_is_test(db, producer)",
+    ),
+    # MEH-4467: the block of the buyer's account, in the business and the buyer.
+    ("services/product_order_repeat.py", "_mail_stopped_by_block", "enqueue_email"): (
+        2,
+        BUS,
+        "_is_test(db, producer)",
+    ),
+    ("services/blocked_customer_orders.py", "_mail_cancelled", "enqueue_email"): (
+        2,
+        BUS,
+        "user.is_test (the customer) / producer.is_test or user.is_test (the business)",
     ),
     # --- MEH-4000 follow-up: «לעדכן אותי», one email per waiting buyer ---
     ("services/product_restock.py", "take_due", "enqueue_email"): (
@@ -809,6 +824,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         AUTH,
         "wrapper param ← user.is_test (users_me.change_password, auth.reset_password)",
+    ),
+    # MEH-4467: a passkey was added to or removed from a business account.
+    ("services/auth_emails.py", "send_passkey_notice", "send_email"): (
+        1,
+        AUTH,
+        "wrapper param ← user.is_test (owner_passkey.owner_register_verify, delete_owner_passkey)",
     ),
     # MEH-2109 admin MCP: «עוזרת AI חוברה לחשבון המנהלת» after an approval.
     ("services/auth_emails.py", "send_admin_connection_notice", "send_email_result"): (
@@ -1011,6 +1032,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     ),
     # MEH-4189: Cloudinary quota alert to the admin; about the system, no business or user row.
     ("services/cloudinary_usage_alert.py", "_send_alert", "send_email"): (
+        1,
+        NONE,
+        "ops alert to the admin; no business or user row behind it",
+    ),
+    ("services/cloudinary_usage_alert.py", "_send_jump_alert", "send_email"): (
         1,
         NONE,
         "ops alert to the admin; no business or user row behind it",

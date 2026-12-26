@@ -27,6 +27,7 @@ import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
 import { SkeletonList } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
+import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import { youtubeEmbedSrc } from "@/components/VideoChip";
@@ -101,7 +102,7 @@ function VideoRow({ row, onDone }) {
   };
 
   return (
-    <div className="bg-surface border border-border rounded-md p-5 space-y-4" data-testid="video-queue-row">
+    <Card padding="lg" className="space-y-4" data-testid="video-queue-row">
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
         <p className="font-bold">{row.producer_name}</p>
         {row.pending_at && <span className="text-xs text-fg-muted">{formatEventDate(row.pending_at, locale)}</span>}
@@ -154,7 +155,7 @@ function VideoRow({ row, onDone }) {
           {t("reject")}
         </Button>
       </ActionRow>
-    </div>
+    </Card>
   );
 }
 

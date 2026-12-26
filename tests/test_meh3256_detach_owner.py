@@ -12,6 +12,7 @@ from datetime import timedelta
 from unittest import mock
 
 from conftest import auth_header, make_user
+from app.models.admin_passkeys import AdminPasskey
 from app.models import User
 from app.models.order_handover_links import OrderHandoverLink
 from app.routers import producer_owner_detach as pod
@@ -48,6 +49,8 @@ def _detach(client, producer, owner, admin, **over):
 def test_detach_demotes_the_owner_and_keeps_the_business(client, db):
     producer, owner, admin = _setup(db)
     tv_before = owner.token_version
+    db.add(AdminPasskey(user_id=owner.id, credential_id=b"x", public_key=b"k"))
+    db.commit()
     r, sent = _detach(client, producer, owner, admin)
     assert r.status_code == 200, r.text
     db.expire_all()
@@ -56,6 +59,7 @@ def test_detach_demotes_the_owner_and_keeps_the_business(client, db):
     assert u.producer_id is None
     assert u.role == "consumer"
     assert not u.is_producer
+    assert db.query(AdminPasskey).count() == 0, "a consumer cannot remove one"
     assert u.token_version == tv_before + 1, "every older session is retired"
     p = _row(db, producer)
     assert p.status == "approved", "the business stays live"

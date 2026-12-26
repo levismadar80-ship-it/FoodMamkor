@@ -7,13 +7,17 @@
  *           the only owner of a live business hides it and cancels its open
  *           bookings, each mailed (MEH-2871); this shows the business and the
  *           count BEFORE the click, instead of after it.
+ *           MEH-4467: it also shows what the account itself still has open as
+ *           a customer. Its weekly repeats stop with the block; its orders are
+ *           cancelled only when the admin ticks it, because a block can be
+ *           lifted and a cancel cannot be undone.
  * Touches:  GET /admin/users/{id}/block-impact (read only). The block itself
- *           is the caller's onConfirm.
+ *           is the caller's onConfirm({ cancelOrders }).
  * Does NOT: unblock — that stays one click on /admin/users. Does not restore a
  *           hidden business: an admin uses «הפעל» on /admin/producers.
  * Related:  backend/app/routers/admin_extra.py block_impact ·
  *           app/[locale]/admin/users/page.js (the role/delete Dialog it mirrors).
- * History:  MEH-3375 (creation).
+ * History:  MEH-3375 (creation) · MEH-4467 (the account's own orders).
  */
 
 import { useEffect, useState } from "react";
@@ -21,6 +25,7 @@ import { useTranslations } from "next-intl";
 import Dialog from "@/components/ui/Dialog";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import Checkbox from "@/components/ui/Checkbox";
 import api from "@/lib/api";
 import { BlockImpactAdminUsersUserIdBlockImpactGetResponse as BlockImpactOut } from "@/lib/generated/api.zod";
 
@@ -31,14 +36,48 @@ function BookingsLine({ count, t }) {
   return <>{t("users.confirm.block_many", { count })}</>;
 }
 
+/** @param {{ impact: any, cancelOrders: boolean, onChange: (v: boolean) => void, busy: boolean }} props */
+function OwnOrders({ impact, cancelOrders, onChange, busy }) {
+  const t = useTranslations("admin");
+  const { own_orders: orders, own_repeats: repeats } = impact;
+  return (
+    <>
+      {repeats > 0 && (
+        <p className="text-sm" data-testid="block-confirm-repeats">
+          {t("users.confirm.block_own_repeats", { count: repeats })}
+        </p>
+      )}
+      {orders > 0 && (
+        <div data-testid="block-confirm-own-orders">
+          <p className="text-sm">{t("users.confirm.block_own_orders", { count: orders })}</p>
+          <Checkbox
+            className="text-sm"
+            checked={cancelOrders}
+            disabled={busy}
+            onChange={(/** @type {import("react").ChangeEvent<HTMLInputElement>} */ e) => onChange(e.target.checked)}
+            aria-describedby="block-cancel-hint"
+            data-testid="block-cancel-orders"
+          >
+            {t("users.confirm.block_own_orders_cancel", { count: orders })}
+          </Checkbox>
+          <p id="block-cancel-hint" className="text-sm text-muted">
+            {t("users.confirm.block_own_orders_hint")}
+          </p>
+        </div>
+      )}
+    </>
+  );
+}
+
 /**
  * @param {{ user: { id: string, name?: string }, busy: boolean,
- *   onConfirm: () => void, onClose: () => void }} props
+ *   onConfirm: (choice: { cancelOrders: boolean }) => void, onClose: () => void }} props
  */
 export default function BlockUserConfirm({ user, busy, onConfirm, onClose }) {
   const t = useTranslations("admin");
   // null = loading; { error: true } = the read failed; else the impact.
   const [impact, setImpact] = useState(/** @type {any} */ (null));
+  const [cancelOrders, setCancelOrders] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -91,6 +130,14 @@ export default function BlockUserConfirm({ user, busy, onConfirm, onClose }) {
             {t("users.confirm.block", { name })}
           </p>
         )}
+        {ready && (
+          <OwnOrders
+            impact={impact}
+            cancelOrders={cancelOrders}
+            onChange={setCancelOrders}
+            busy={busy}
+          />
+        )}
       </div>
       <ActionRow>
         <Button
@@ -98,7 +145,7 @@ export default function BlockUserConfirm({ user, busy, onConfirm, onClose }) {
           data-testid="block-confirm-submit"
           disabled={!ready}
           loading={busy}
-          onClick={onConfirm}
+          onClick={() => onConfirm({ cancelOrders })}
         >
           {t("users.confirm.block_submit")}
         </Button>

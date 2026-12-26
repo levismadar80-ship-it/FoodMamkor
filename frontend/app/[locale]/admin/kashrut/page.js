@@ -12,9 +12,10 @@ import { showToast } from "@/lib/toast";
 import { KASHRUT_BUSINESS_PORTAL_URL } from "@/lib/official-registries";
 import InfoTooltip from "@/components/InfoTooltip";
 import AdminPackagingStamps from "@/components/admin/AdminPackagingStamps"; // MEH-4254
-import { useBadgeCodeLabel } from "@/lib/use-badge-code-label"; // MEH-4159: kashrut and certificate codes
+import { isSupervisorCode, useBadgeCodeLabel } from "@/lib/use-badge-code-label"; // MEH-4159: kashrut and certificate codes
 import { SkeletonTable } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
+import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import DateField from "@/components/ui/DateField";
@@ -202,7 +203,7 @@ export default function AdminKashrutPage() {
                       <td className="px-4 py-3 font-medium">{row.producer_name || "—"}</td>
                       <td className="px-4 py-3" data-label={t("kashrut.columns.badge")}>
                         <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/5 text-primary px-2 py-0.5 text-compact font-medium">
-                          {labelOf(row.badge_code)}
+                          {labelOf(row.badge_code, row.supervisor_name)}
                         </span>
                         {/* MEH-4159: a certificate badge has its own expiry. */}
                         {row.status === "approved" && row.expires_on && (
@@ -267,12 +268,12 @@ export default function AdminKashrutPage() {
 
       {/* MEH-2518: approve modal — the expiry printed on the certificate. */}
       {approveModal && (
-        <Dialog closeOnBackdrop={false}
+        <Dialog mobileSheet closeOnBackdrop={false}
           labelledBy="kashrut-approve-title"
           dismissible={!busy}
           onClose={() => setApproveModal(null)}
         >
-            <h2 id="kashrut-approve-title" className="font-semibold text-lg mb-3">{t("kashrut.approve_modal.title")}</h2>
+            <Heading level={2} size={3} id="kashrut-approve-title" className="mb-3">{t("kashrut.approve_modal.title")}</Heading>
             {/* MEH-4238: the AI reads the certificate and fills the date she would type. */}
             {approveRow && (
               <KashrutCertReading
@@ -303,6 +304,9 @@ export default function AdminKashrutPage() {
               <p className="text-xs text-error mt-2" data-testid="kashrut-no-date">{t("kashrut.approve_modal.no_date")}</p>
             )}
             <p className="text-xs text-fg-muted mt-2">{t("kashrut.approve_modal.hint")}</p>
+            {approveRow && isSupervisorCode(approveRow.badge_code) && (
+              <p className="text-xs text-fg-muted mt-2" data-testid="supervisor-hint">{t("kashrut.approve_modal.supervisor_hint")}</p>
+            )}
             {/* MEH-4159: a lab analysis usually carries no printed expiry. */}
             {approveRow?.badge_code === "olive-oil-lab" && (
               <p className="text-xs text-fg-muted mt-2" data-testid="lab-expiry-hint">{t("kashrut.approve_modal.lab_hint")}</p>
@@ -327,12 +331,12 @@ export default function AdminKashrutPage() {
 
       {/* MEH-2518: revoke modal — takes an approved badge down. */}
       {revokeModal && (
-        <Dialog closeOnBackdrop={false}
+        <Dialog mobileSheet closeOnBackdrop={false}
           labelledBy="kashrut-revoke-title"
           dismissible={!busy}
           onClose={() => setRevokeModal(null)}
         >
-            <h2 id="kashrut-revoke-title" className="font-semibold text-lg mb-3">{t("kashrut.revoke_modal.title")}</h2>
+            <Heading level={2} size={3} id="kashrut-revoke-title" className="mb-3">{t("kashrut.revoke_modal.title")}</Heading>
             <p className="text-sm text-fg-muted mb-3">{t("kashrut.revoke_modal.body")}</p>
             <Textarea inline size="sm" rows={2}
               value={revokeNotes}
@@ -360,12 +364,12 @@ export default function AdminKashrutPage() {
 
       {/* Reject modal */}
       {rejectModal && (
-        <Dialog closeOnBackdrop={false}
+        <Dialog mobileSheet closeOnBackdrop={false}
           labelledBy="kashrut-reject-title"
           dismissible={!busy}
           onClose={() => setRejectModal(null)}
         >
-            <h2 id="kashrut-reject-title" className="font-semibold text-lg mb-3">{t("kashrut.reject_modal.title")}</h2>
+            <Heading level={2} size={3} id="kashrut-reject-title" className="mb-3">{t("kashrut.reject_modal.title")}</Heading>
             <Textarea inline size="sm" rows={2}
               value={rejectNotes}
               onChange={(e) => setRejectNotes(e.target.value)}
@@ -398,7 +402,7 @@ export default function AdminKashrutPage() {
       <div className="mb-6 rounded-md border border-border p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-semibold text-text">{t("kashrut.reminders.title")}</h2>
+            <Heading level={2} size={4}>{t("kashrut.reminders.title")}</Heading>
             <p className="text-xs text-fg-muted mt-0.5">{t("kashrut.reminders.subtitle")}</p>
           </div>
           <Pressable

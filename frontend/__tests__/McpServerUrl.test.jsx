@@ -16,7 +16,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import ServerUrl, { urlParts } from "@/components/mcp/ServerUrl";
-import { COPIED_MS } from "@/components/ui/CopyButton";
+import { COPIED_MS } from "@/lib/use-copied";
 import { buildMcpMd } from "@/lib/agent-twins";
 
 const OWNER = "https://mehamakor.co.il/api/mcp/owner";

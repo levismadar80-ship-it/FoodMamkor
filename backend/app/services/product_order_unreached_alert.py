@@ -50,10 +50,12 @@ from app.services.email_failure_digest import (
 from app.services.email_outbox import enqueue_email
 from app.services.ops_alert import report_ops_alert
 from app.services.outbound_guard import scheduled_send_blocked
+from app.services.product_order_copy import (
+    _no_links,  # noqa: PLC2701 — a name cannot become a button in the email
+)
 from app.services.product_order_outbox import (
     _day,  # noqa: PLC2701 — an order's day and hour, written one way
     _hhmm,  # noqa: PLC2701
-    _no_links,  # noqa: PLC2701 — a name cannot become a button in the email
     order_people,
 )
 from app.utils.clock import utc_now

@@ -2,14 +2,11 @@
 
 from datetime import datetime
 from typing import Any, cast
-from decimal import Decimal
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
-from sqlalchemy.orm import Query as OrmQuery
 from sqlalchemy.orm import selectinload, Session
 
-from app.market import MARKET  # MEH-4443
 from app.limits import enforce_cap
 from app.auth import (
     get_current_user,
@@ -20,7 +17,7 @@ from app.auth import (
 )
 from app.database import get_db
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
-from app.rate_limit import limiter
+from app.rate_limit import limiter, public_read_key
 from app.services import approved_edit_moderation  # MEH-4184
 from app.services import billing_ledger  # MEH-3179
 from app.services import capabilities  # MEH-3180
@@ -34,6 +31,7 @@ from app.schemas.schemas import (
 )
 from app.schemas.group_buy_counts import GroupBuyStatusCountsOut
 from app.schemas.payment_link import reservation_timing  # MEH-3897
+from app.services.business_owner import owner_email
 from app.services import group_buy_pricing as pricing  # MEH-4416
 from app.services.prepay_refunds import (  # MEH-3897
     Mail,
@@ -53,19 +51,29 @@ from app.services import indexnow  # MEH-2852
 from app.services.order_access import OrderAccess, require_hand_over_access  # MEH-4461
 from app.services import group_buy_capacity as capacity  # MEH-3592
 from app.services import group_buy_no_show as no_show  # MEH-3735
-from app.services.listing_delivery_filters import _city_matches  # MEH-2602
-from app.services.producer_listing import is_business
+from app.services.offer_supply import (
+    group_buy_tab_query,
+    is_group_buy_public,
+    public_group_buys_query,
+)
 from app.services.group_buy_pickup_text import (
     is_delivery_only,
-    pickup_lines,
 )  # MEH-3597
 from app.services.group_buy_pickup_place import (  # MEH-3610
     location_out,
     own_location,
-    place_line,
+    pickup_text,
 )
 from app.services.producer_images import first_image  # MEH-3894
+from app.schemas.seller_details import SellerDetailsOut  # MEH-4467
+from app.services.seller_details import (  # MEH-4467
+    SellerDetails,
+    group_buy_on_sale,
+    seller_details,
+    seller_line,
+)
 from app.utils.clock import utc_now
+from app.utils.money import format_price
 from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/group-buys", tags=["group-buys"])
@@ -107,11 +115,6 @@ def _enrich(gb: GroupBuy, current_user: User | None = None) -> dict[str, Any]:
         if _delivery_only(gb)
         else location_out(gb.pickup_location),
         "status": gb.status,
-        # Cancelled at or after the deadline = it ran out of time; an earlier
-        # cancel was somebody's decision (the page words the two differently).
-        "missed_deadline": bool(
-            gb.status == "cancelled" and gb.updated_at and gb.updated_at >= gb.deadline
-        ),
         "commits_count": commits_count,
         "outside_participants": gb.outside_participants or 0,  # MEH-4802
         # MEH-3592: caps beyond people. units_left is a number, never a roster.
@@ -147,40 +150,12 @@ def _enrich(gb: GroupBuy, current_user: User | None = None) -> dict[str, Any]:
     return base
 
 
-def _public_group_buys(db: Session) -> OrmQuery[GroupBuy]:
-    """The ONE definition of "this group buy is public" (MEH-2484).
-
-    LOCK (בתי עסק מאושרים בלבד): a group buy reaches the public only while its
-    business is a live business — ``producer_listing.is_business()``, i.e.
-    approved and ``kind='producer'``. Creation already required a verified
-    business, but a business rejected or suspended AFTER opening a group buy
-    left it in the public list, on its page, and (since MEH-2478) in the
-    sitemap with a ``seller.url`` that 404s.
-
-    Three callers: the public list, the detail route's stranger branch and the
-    join. DO NOT re-express the predicate inline in a route — same reasoning as
-    ``experiences._publicly_visible_query`` (MEH-1749 / MEH-1740): a second
-    copy drifts and the surface leaks.
-    """
-    return (
-        db.query(GroupBuy)
-        .join(Producer, GroupBuy.producer_id == Producer.id)
-        .filter(is_business())
-    )
-
-
-def _is_public(db: Session, group_buy_id: UUID) -> bool:
-    return (
-        _public_group_buys(db).filter(GroupBuy.id == group_buy_id).first() is not None
-    )
-
-
 # MEH-3128: the three tabs /group-buys shows (GroupBuysClient.jsx chips).
 PUBLIC_STATUS_TABS = ("open", "funded", "fulfilled")
 
 
 @router.get("", response_model=list[GroupBuyOut])
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def list_group_buys(
     request: Request,
     city: str | None = Query(None),
@@ -189,19 +164,19 @@ def list_group_buys(
     producer_id: UUID | None = Query(None),
     db: Session = Depends(get_db),
 ) -> list[GroupBuyOut] | list[dict[str, Any]]:
-    q = _status_tab_query(db, status, city)
+    q = group_buy_tab_query(db, status, city)
     if producer_id:
         q = q.filter(GroupBuy.producer_id == producer_id)
     # MEH-0000: _enrich reads len(gb.commits) and gb.producer.{name,images} for
     # EVERY row (:50, :54, :58), and both are lazy="select". Without these two
     # options the list cost 1 + N queries. The .join(Producer) in
-    # _public_group_buys does NOT populate gb.producer — it filters; only
+    # public_group_buys_query does NOT populate gb.producer — it filters; only
     # contains_eager or selectinload populates.
     #
     # The owner route (:185) has carried exactly these two options since it was
     # written. The public list never did. That asymmetry is the whole bug.
     #
-    # Deliberately here and NOT inside _status_tab_query: the /counts route
+    # Deliberately here and NOT inside group_buy_tab_query: the /counts route
     # shares that query and only counts rows, so loading commits there would be
     # waste in the other direction.
     items = (
@@ -216,27 +191,11 @@ def list_group_buys(
     return [_enrich(gb) for gb in items]
 
 
-def _status_tab_query(db: Session, status: str, city: str | None) -> OrmQuery[GroupBuy]:
-    """The rows one public status tab lists — shared by the list and the
-    counts, so a tab's count and its list can never disagree (MEH-3128)."""
-    q = _public_group_buys(db).filter(GroupBuy.status == status)  # MEH-2484
-    if status == "open":
-        # MEH-2540: an open group buy past its deadline stays open until the
-        # daily expiry job closes it (MEH-3287, services/group_buy_expiry.py),
-        # so between the deadline and that run the «פתוחות» tab would list it
-        # next to a join button the commit route refuses. The list only — its
-        # page still resolves for a shared link and says the deadline passed.
-        q = q.filter(GroupBuy.deadline >= utc_now())
-    if city:
-        q = q.filter(_city_matches(GroupBuy.city, city))
-    return q
-
-
 # DO NOT move this below `/{group_buy_id}` — FastAPI matches in declaration
 # order, and "counts" would then fail UUID parsing (same trap as
 # experiences.py /count).
 @router.get("/counts", response_model=GroupBuyStatusCountsOut)
-@limiter.limit("60/minute")
+@limiter.limit("60/minute", key_func=public_read_key)
 def count_group_buys_by_status(
     request: Request,
     city: str | None = Query(None, max_length=100),
@@ -245,7 +204,7 @@ def count_group_buys_by_status(
     """MEH-3128: how many group buys each status tab would list, so the page
     hides a tab that would open on an empty state. Numbers only."""
     return GroupBuyStatusCountsOut(
-        **{s: _status_tab_query(db, s, city).count() for s in PUBLIC_STATUS_TABS}
+        **{s: group_buy_tab_query(db, s, city).count() for s in PUBLIC_STATUS_TABS}
     )
 
 
@@ -287,7 +246,7 @@ def list_my_group_buys(
 
 
 @router.get("/{group_buy_id}", response_model=GroupBuyDetail)
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def get_group_buy(
     request: Request,
     group_buy_id: UUID,
@@ -308,12 +267,33 @@ def get_group_buy(
         and current_user.producer_id == gb.producer_id
     )
     is_admin = bool(current_user and current_user.role == "admin")
-    if not (is_owner or is_admin) and not _is_public(db, gb.id):  # type: ignore[arg-type]
+    if not (is_owner or is_admin) and not is_group_buy_public(db, gb.id):  # type: ignore[arg-type]
         raise HTTPException(
             status_code=404,
             detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
         )
     return _enrich(gb, current_user)
+
+
+@router.get("/{group_buy_id}/seller", response_model=SellerDetailsOut)
+@limiter.limit("20/minute")
+def group_buy_seller(
+    request: Request, group_buy_id: UUID, db: Session = Depends(get_db)
+) -> SellerDetails:
+    """Who sells (MEH-4467): asked for when «פרטי המוכר» is opened, and only
+    while the group is public and on sale. Never part of the group itself."""
+    gb = public_group_buys_query(db).filter(GroupBuy.id == group_buy_id).first()
+    if (
+        gb is None
+        or gb.producer is None
+        or not group_buy_on_sale(gb)
+        or capabilities.orders_stopped(db, gb.producer_id)
+    ):
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
+        )
+    return seller_details(db, gb.producer)
 
 
 def _maybe_notify_funded(
@@ -351,14 +331,7 @@ def _maybe_notify_funded(
         # nobody joined here yet. No one to tell, and the one-time email must
         # wait for them (the number may also be a typo).
         return
-    # .first(), not .scalar(): no DB constraint stops two User rows from
-    # sharing a producer_id, and .scalar() raises MultipleResultsFound on a
-    # second match — which would 500 the commit itself, since this runs before
-    # db.commit(), not inside the background task's try/except. Matches the
-    # defensive convention already used for this exact query shape elsewhere
-    # (admin.py:522,566,632).
-    owner_row = db.query(User.email).filter(User.producer_id == gb.producer_id).first()
-    owner_email = owner_row[0] if owner_row else None
+    owner_address = owner_email(db, gb.producer_id)
 
     # MEH-1454: naive datetime. sa.DateTime() is naive and this module uses
     # utc_now() throughout — an aware value here breaks comparisons.
@@ -366,7 +339,7 @@ def _maybe_notify_funded(
 
     background_tasks.add_task(
         send_funded_notifications,
-        owner_email,
+        owner_address,
         participant_emails,
         gb.title,
         gb.producer.name if gb.producer else "",
@@ -374,8 +347,9 @@ def _maybe_notify_funded(
         str(gb.producer_id),
         # MEH-2952: a test business's group buy mails nobody.
         test_cause=bool(gb.producer and gb.producer.is_test),
-        pickup=_pickup_text(gb),  # MEH-3597
+        pickup=pickup_text(gb),  # MEH-3597
         joined=capacity.all_people(gb, len(participant_emails)),  # MEH-4802
+        seller=_group_seller_line(db, gb),
     )
 
 
@@ -383,20 +357,13 @@ def _delivery_only(gb: GroupBuy) -> bool:
     return is_delivery_only(gb.pickup_note, gb.delivery_note, gb.fulfillment_note)  # type: ignore[arg-type]
 
 
-def _pickup_text(gb: GroupBuy) -> str:
-    # MEH-3610: the branch first, then the time and the notes. A
-    # delivery-only group names no branch (same rule as the page).
-    place = "" if _delivery_only(gb) else place_line(gb.pickup_location)
-    return place + pickup_lines(
-        gb.pickup_starts_at,  # type: ignore[arg-type]
-        gb.pickup_ends_at,  # type: ignore[arg-type]
-        gb.pickup_note,  # type: ignore[arg-type]
-        gb.delivery_note,  # type: ignore[arg-type]
-    )
+def _group_seller_line(db: Session, gb: GroupBuy) -> str:
+    # MEH-4467: read while the Session is open, handed on as text.
+    return seller_line(db, gb.producer) if gb.producer else ""
 
 
 def _notify_late_joiner(
-    gb: GroupBuy, user: User, background_tasks: BackgroundTasks
+    db: Session, gb: GroupBuy, user: User, background_tasks: BackgroundTasks
 ) -> None:
     """MEH-3289: a join to an already-funded group gets the existing funded
     email, to her alone. The group-wide send is latched (funded_notified_at,
@@ -413,12 +380,14 @@ def _notify_late_joiner(
         str(gb.id),
         str(gb.producer_id),
         test_cause=bool(gb.producer and gb.producer.is_test),  # MEH-2952
-        pickup=_pickup_text(gb),  # MEH-3597
+        pickup=pickup_text(gb),  # MEH-3597
         late_joiner=True,
+        seller=_group_seller_line(db, gb),
     )
 
 
-def _confirm_join(
+def _confirm_join(  # noqa: PLR0913 — +db, for the seller's line
+    db: Session,
     gb: GroupBuy,
     user: User,
     commit: GroupBuyCommit,
@@ -448,6 +417,7 @@ def _confirm_join(
         # MEH-2952: a test joiner sends nothing. A test business's group is
         # not public (404 above), so no real join reaches here for one.
         test_cause=bool(user.is_test),
+        seller=_group_seller_line(db, gb),
     )
 
 
@@ -468,7 +438,7 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
         db.query(GroupBuy).filter(GroupBuy.id == group_buy_id).with_for_update().first()
     )
     # MEH-2484: a group buy whose page is 404 cannot be joined via a held link.
-    if not gb or not _is_public(db, gb.id):  # type: ignore[arg-type]
+    if not gb or not is_group_buy_public(db, gb.id):  # type: ignore[arg-type]
         raise HTTPException(
             status_code=404,
             detail=api_error_detail("group_buy_not_found", "קבוצת הרכישה לא נמצאה"),
@@ -552,7 +522,7 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
             # then. She is told now, and a later drop below the goal must
             # reach her (notify_below_goal reads this stamp).
             gb.funded_notified_at = utc_now()
-        _notify_late_joiner(gb, current_user, background_tasks)
+        _notify_late_joiner(db, gb, current_user, background_tasks)
         capacity.tell_owner_of_late_join(db, gb, background_tasks)  # MEH-3592
     elif capacity.at_goal(gb, new_count):  # MEH-4802: off-site people count
         # MEH-4467: a flap back over the goal is the business's mail too (its
@@ -562,7 +532,7 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
         _maybe_notify_funded(gb, db, background_tasks)
     else:
         joined = capacity.all_people(gb, new_count)
-        _confirm_join(gb, current_user, commit, joined, background_tasks)
+        _confirm_join(db, gb, current_user, commit, joined, background_tasks)
 
     db.commit()
     db.refresh(commit)
@@ -800,14 +770,6 @@ def create_group_buy(
     return {"id": str(gb.id), "detail": "קבוצת הרכישה נוצרה בהצלחה"}
 
 
-def format_price(amount: Decimal | float | int) -> str:
-    """A price as the site writes it (frontend/lib/utils.js formatPrice):
-    thousands separators, at most 2 decimals with trailing zeros dropped, and
-    the shekel sign right after the number — «45₪», «1,250₪», «12.5₪»."""
-    text = f"{Decimal(str(amount)).quantize(Decimal('0.01')):,.2f}"
-    return f"{text.rstrip('0').rstrip('.')}{MARKET.currency_symbol}"
-
-
 # MEH-2436: what the business may do to its own group buy. Anything not listed
 # is a 409 — cancelled and fulfilled are final. Since MEH-2866 they are final
 # for an admin too: PATCH /admin/group-buys/{id}/status uses this same table.
@@ -922,6 +884,7 @@ def change_group_buy_status(
             str(gb.id),
             test_cause=producer_is_test,
             payers=payers,
+            producer_id=str(gb.producer_id),
         )
 
 
@@ -1059,5 +1022,6 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
             str(group_buy_id),
             test_cause=producer_is_test,
             payers=payers,
+            producer_id=str(gb.producer_id),
         )
     return {"detail": "סטטוס עודכן", "status": gb.status}

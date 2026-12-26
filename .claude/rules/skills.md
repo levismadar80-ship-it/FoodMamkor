@@ -12,129 +12,35 @@ paths:
 
 # Skills supply chain rules (MEH-397)
 
-How Mehamakor sandboxes the third-party skills under `.agents/skills/`
-and `.claude/skills/` — **75 allowlist entries covering 72 canonical skills plus
-3 unmirrored directories** (re-measured 2026-08-03, MEH-1861; this read "83"). Defense-in-depth: 5 layers, fail-closed by default.
-Hash enforcement (Layer 4) closed by MEH-420 after MEH-402 adversarial
-review found `computedHash` was decorative metadata that no script read.
-Subprocess-bypass class (Class A bash shell-out + Class B Python
-network) closed by MEH-422 — combines what was originally tracked as
-MEH-406 + MEH-421.
-
-Threat model basis: Snyk ToxicSkills (Feb 2026) — 13.4% of 3,984 ClawHub
-skills with critical security issues; 76 confirmed malicious payloads.
-Aguara: 31K+ skills, 485 critical findings. Liu et al.: 26.1% with
-vulnerable patterns.
+How Mehamakor sandboxes the third-party skills under `.agents/skills/` and
+`.claude/skills/`: five layers, fail-closed. Threat model:
+[docs/SECURITY.md](../../docs/SECURITY.md) «Skills supply chain (MEH-397)».
+Measurements, past states and why each layer exists:
+[history](../../docs/rules-history/2026-12-24/skills.md).
 
 ---
 
 ## Two-path skill mechanism
 
-Mehamakor stores skill content **once** under `.agents/skills/` and exposes
-it to the harness via symlinks under `.claude/skills/`.
+Skill content lives **once**, under `.agents/skills/<name>/` (real files). The
+harness reads it through a symlink `.claude/skills/<name>` →
+`../../.agents/skills/<name>`. A real directory under `.claude/skills/`, or a
+symlink that points anywhere else, fails Repo guards (`[NOT-CANONICAL]`), and so
+does a skill with no entry in `skills-lock.json` (`[UNLOCKED]`; `blocked` and a
+live `approved_local_unlocked` have their own rows below):
+`scripts/checks/skills-layout-guard.sh`. Counts are measured, not written here:
+`ls .agents/skills | wc -l`.
 
-**A symlink only works where git writes real symlinks (11/12/2026).** On
-Windows without Developer Mode, `core.symlinks` is false and git writes each
-link as a text file holding its target, with no error; Claude Code then loads
-none of these skills, also with no error. That was the state of Sapir's PC
-from March to 11/12: local sessions had only `.claude/commands/`, cloud
-sessions (Linux) had everything. `node scripts/check-skill-links.mjs` names
-every broken link and prints the fix; `frontend/scripts/postinstall.mjs` runs
-it on each local npm install / dev / build, `.claude/hooks/session-start.sh`
-puts its warning at the top of every local session, and
-`scripts/checks/skill-links-guard.sh` proves it goes red on a
-`core.symlinks=false` clone. CI cannot see the failure itself (Linux).
+**A symlink only works where git writes real symlinks (11/12/2026).** On Windows
+without Developer Mode (`core.symlinks` false) each link becomes a text file and
+Claude Code loads none of these skills, with no error; CI (Linux) cannot see it.
+`node scripts/check-skill-links.mjs` names every broken link and prints the fix;
+`postinstall.mjs` and the session-start hook run it locally, and
+`scripts/checks/skill-links-guard.sh` tests it.
 
-**Five `mehamakor-*` skills also live in Sapir's claude.ai account (four on 11/12/2026, `mehamakor-business-photos` on 25/12).**
-A cloud session loads both copies, and on 11/12 they differed in real rules
-(each had changes the other lacked). The repo copy is the source: change it
-here first, then propose the same text to the account copy.
-`bash scripts/check-account-skill-drift.sh` (cloud sessions only) names any
-shared skill whose two copies differ.
-
-| Path | Role | Git mode | Count |
-|---|---|---|---|
-| `.agents/skills/<name>/SKILL.md` | Canonical content (source of truth) | `100644` (real file) | **87** |
-| `.claude/skills/<name>` | Harness mount point | `120000` (symlink → `../../.agents/skills/<name>`) | **87** |
-| `.claude/skills/<name>` | Real directory, or a symlink anywhere but `../../.agents/skills/<name>` — **fails Repo guards** (`[NOT-CANONICAL]`, MEH-1055) | — | **0** |
-
-_Counts re-measured 2026-12-25 (MEH-4822, `mehamakor-business-photos` added):
-87 / 87 / 0, and `skills-lock.json` locks **87**._
-
-_Counts re-measured 2026-12-23 (MEH-4467, `emil-design-eng` added from
-emilkowalski/skills): 85 / 85 / 0, and `skills-lock.json` locks **85**._
-
-_Counts re-measured 2026-12-19 (MEH-4731): 84 / 84 / 0, and `skills-lock.json`
-locks **84**. Removed, after no merged PR named them in 30 days and no other
-skill points to them: `grill-me` (duplicate of `grilling`), `ui-ux-pro-max`,
-`israeli-ui-design-system`, `hebrew-tailwind-preset` (the design system and
-Tailwind are set up; the impeccable set covers the rest) and
-`israeli-cyber-regulations` (for banks and INCD-regulated bodies). The sections
-below that name them are history._
-
-_Counts re-measured 2026-12-15 (MEH-4467, `web-design-guidelines` and
-`vercel-react-best-practices` added from vercel-labs/agent-skills): 87 / 87 / 0,
-and `skills-lock.json` locks **87**. They read 85 / 85 / 0 on 2026-12-08
-(MEH-4423, `business-type-check` added), and 84 / 84 / 0 on
-2026-11-24 (MEH-3816, `screenshot-review` added): 84 / 84
-/ 0, and `skills-lock.json` locks **84**, exactly the `.agents/skills/` set.
-They read 83 / 83 / 0 earlier on 2026-11-24 (MEH-3747, the six outreach /
-social skills), 77 / 77 / 0 on 2026-11-23 (MEH-3730), and
-76 / 76 / 0 on 2026-11-09 (MEH-1055), and 72 / 72 / 3 on
-2026-08-03 (MEH-1861), when four skills were real, unlocked directories; the
-correction below records that state._
-
-The `ui-ux-pro-max` migration did happen: it is a symlink today
-(`.claude/skills/ui-ux-pro-max -> ../../.agents/skills/ui-ux-pro-max`,
-verified 2026-08-03) and is locked.
-
-> ### ✅ RESOLVED 2026-11-09 (MEH-1055) — the correction below is history
->
-> All four skills it names (it was four, not three: `backlog-groom` joined on
-> 2026-08-09) were re-audited, moved to `.agents/skills/` + symlink, and locked
-> through `backfill-skill-hashes.sh`. Their hashes equal the anchors computed
-> independently on 12/08. The state now fails a **required** check:
-> `scripts/checks/skills-layout-guard.sh` (Repo guards → CI gate) runs Pass 2b
-> of `audit-skills.sh` on every PR — `[UNLOCKED]` (any verdict but `blocked`
-> or a live `approved_local_unlocked`, with no lock entry), `[UNLOCKED-EXPIRED]`
-> / `[UNLOCKED-NO-DATE]` / `[UNLOCKED-FUTURE]` (the 30-day clock, with a strict
-> `YYYY-MM-DD` date), and `[NOT-CANONICAL]` (a real dir, or a symlink not
-> pointing at `../../.agents/skills/<name>`). Its self-test runs the same
-> function on 11 fixture trees first. Evidence:
-> `docs/audits/2026-08-skills-hash-anchor-prelock.md` § 09/11.
->
-> ### ⚠️ CORRECTED 2026-08-03 (MEH-1861) — the uniformity claim is false
->
-> This paragraph asserted *"After MEH-423, all skills follow the symlink pattern
-> uniformly."* **Three skills do not**, and have not for some time:
->
-> | Skill | `.claude/skills/` form | In `.agents/skills/`? | In `skills-lock.json`? | Allowlist verdict |
-> |---|---|---|---|---|
-> | `mehamakor-dod` | real directory | no | **no** | `approved` |
-> | `grill-me` | real directory | no | **no** | `approved` |
-> | `grilling` | real directory | no | **no** | `approved` |
->
-> **Why this matters, and it is not cosmetic.** Layer 4 hash enforcement (Pass 4
-> + the backfill drift verify) iterates **`skills-lock.json`**. A skill absent
-> from the lock has **no hash trust anchor**: its content can change with no
-> `[HASH-DRIFT]`, which is the exact guarantee MEH-420 exists to provide. All
-> three are `approved` — the verdict the table below reserves for a locked,
-> audited skill.
->
-> By this file's own verdict semantics they should be **`approved_local_unlocked`**
-> ("manually audited but missing from `skills-lock.json`"), which starts a 30-day
-> clock from `last_audit_date`. All three carry `last_audit_date: 2026-07-09`, so
-> that clock would have expired **2026-08-08**.
->
-> **Consequently the sentence under the verdict table — "After MEH-423, no skill
-> currently holds this verdict" — is true only literally.** No entry carries the
-> string; three entries are in the state it describes and are labelled
-> `approved` instead. That is worse than holding the verdict, because the
-> transitional clock never starts.
->
-> **Not fixed here.** MEH-1861 is docs-only: changing a verdict or adding a lock
-> entry is a security-config change and needs its own ticket and its own audit.
-> Reported to Sapir as the sweep's main yield.
+**No repo skill has a copy in the claude.ai account (Sapir, 24/12/2026).** A
+cloud session loads both copies, and they drifted apart. See «Mehamakor's own
+skills» below.
 
 **Editing implication:** symlinks in `.claude/skills/` resolve to the same
 inode as the corresponding file in `.agents/skills/`, so editing either
@@ -149,7 +55,7 @@ allowlist.
 `.claude/settings.json`:
 
 - `permissions.deny[]` — Read on `.env`, `frontend/.env*`, `backend/.env*`
-- `permissions.allow[]` — `WebFetch(domain:<host>)` for the 8 hosts below
+- `permissions.allow[]` — `WebFetch(domain:<host>)` for the hosts below
 - PreToolUse hooks (authoritative, fail-closed):
   - `.claude/hooks/check-env-read.sh` — blocks Read on env files
   - `.claude/hooks/check-webfetch-allowlist.sh` — blocks WebFetch outside allowlist
@@ -158,7 +64,7 @@ WebFetch allowlist (parent domains; subdomain wildcards permitted):
 
 ```
 github.com  anthropic.com  npmjs.com  pypi.org
-mehamakor.online  vercel.com  railway.app
+mehamakor.co.il  vercel.com  railway.app
 ```
 
 Any non-allowlisted host → hook exits 2 → tool call blocked regardless
@@ -198,12 +104,6 @@ entry. Schema:
 - Reputation can still inform `audit_verdict` (lower scrutiny baseline)
   but does not change `author_verified`.
 
-_Source: MEH-402 adversarial review (2026-05-01) — pbakaus/impeccable
-audit initially set 21 entries to `true` based on Paul Bakaus being a
-Google Developer Advocate; review caught the conflation of reputation
-with identity verification and flipped them back to `false` to match
-MEH-401 precedent._
-
 ### Audit verdict semantics
 
 | Verdict | Meaning | CI behavior |
@@ -214,19 +114,11 @@ MEH-401 precedent._
 | `blocked` | Audit failed; do not load | **fail** |
 | missing entry | Drift — unlisted skill on disk | **fail** |
 
-`approved_local_unlocked` is a deliberate escape hatch for skills that
-have been manually audited but whose source repo / SHA256 aren't yet
-declared in `skills-lock.json`. **No allowlist entry carries it today**
-(2026-11-24: all 84 read `approved`, and all 84 are locked). Until MEH-1055
-four entries sat in this state while labelled `approved`, so the clock never
-started; Pass 2b of `audit-skills.sh` — run by `skills-layout-guard.sh` in the
-required Repo guards — now fails on that (`[UNLOCKED]`), and on this verdict
-once its 30 days run out (`[UNLOCKED-EXPIRED]`).
-The slot is reserved for any future skill
-that needs the same transitional treatment. The 30-day clock starts on
-`last_audit_date`. After 30 days expire, the entry must be promoted to
-`approved` (full lock) or
-demoted to `blocked` (CI failure) — there is no third path.
+`approved_local_unlocked` is for a manually audited skill whose source or hash is
+not in `skills-lock.json` yet. Its 30-day clock starts on `last_audit_date`;
+after that it is promoted to `approved` (locked) or demoted to `blocked`. There
+is no third path. Changing a verdict or adding a lock entry is a
+security-config change: its own ticket and its own audit.
 
 ---
 
@@ -245,21 +137,21 @@ of the workflow.
 
 ### Pattern set deviation from MEH-397 spec
 
-The spec listed prompt-injection patterns aimed at agent-rule overrides.
-We chose a more focused set targeting LLM canaries: `ignore previous`,
+The prompt-injection patterns target LLM canaries: `ignore previous`,
 `system prompt`, `disregard`, `override.*instruction`, `forget.*above`.
-Pattern set chosen for prompt-injection canaries vs spec's agent-rule
-patterns.
 
 ### Pass 6 — description bloat detection (MEH-714)
 
 Every description is in every session's skill listing, which cuts a long one
-at about 500 characters. What is lost is its end, where "for X, see Y" sat
-(measured 24/12/2026: 41 of 86 were cut). So write what it does and when to use
-it first, then the nearest similar skill by name; a `mehamakor-*` skill wins
-over a generic one, and the generic one says so. Descriptions of vendored skills
-are ours: keep them when upstream updates. After changing one, run
+at about 500 characters, from the end. So write what it does and when to use it
+first, then the nearest similar skill by name; a `mehamakor-*` skill wins over a
+generic one, and the generic one says so. Descriptions of vendored skills are
+ours: keep them when upstream updates. After changing one, run
 `python3 scripts/skills/pick_check.py` (does the right skill get picked?).
+
+`audit-skills.sh` also measures each frontmatter `description:` (single-line,
+quoted or block-scalar) against Anthropic's 1024-character maximum; every
+character is loaded at every startup.
 
 | Finding | Threshold | Effect |
 |---|---|---|
@@ -290,34 +182,26 @@ compute-hash / backfill scripts, or `skills-lock.json`. Three-stage gate:
    but this step gives a single-purpose error message pointing at the
    fix command).
 
-Failure of any stage blocks merge to staging or main.
+No required check reads this workflow, so read its result yourself: do not merge
+on a red. The layout and lock part also runs in Repo guards, which blocks.
 
 ### Hash enforcement (MEH-420)
 
-The lock file is now the trust anchor for skill content, not just metadata.
+The lock file is the trust anchor for skill content.
 
 **Algorithm** — `.claude/scripts/compute-skill-hash.sh`:
 
 1. `find` all regular files under the skill dir, excluding `.git/`,
-   `__pycache__/`, `.pytest_cache/`, `.DS_Store`, `*.pyc`. Symlinks fail-loud,
-   and so does any file in those cache paths that is not the cache of a `.py`
-   beside it (`<dir>/__pycache__/<name>.cpython-NNN[.opt-N].pyc` with
-   `<dir>/<name>.py`, or `<name>.pyc` next to `<name>.py`), since the hash
-   would never see it (MEH-4694). `.agents/skills/**` is `-text` in
-   `.gitattributes`, so a Windows checkout with `core.autocrlf` gets the bytes
-   as committed and the same hash as CI (before it, 89 of 89 differed); skill
-   `.sh` files stay `text eol=lf`.
+   `__pycache__/`, `.pytest_cache/`, `.DS_Store`, `*.pyc`. Symlinks fail loud,
+   and so does a file in those cache paths that is not the cache of a `.py`
+   beside it (MEH-4694). `.agents/skills/**` is `-text` in `.gitattributes`, so
+   Windows hashes the same bytes as CI; skill `.sh` files stay `text eol=lf`.
 2. Sort byte-order: `LC_ALL=C sort -z` (NUL-delimited, locale-independent).
 3. Per-file digest = `sha256( <relpath>\0 + content + \0 )`.
 4. Final hash = `sha256` of the concatenated per-file digests.
 
-**What's hashed:** every regular file (`SKILL.md`, `SKILL_HE.md`,
-`reference/*`, `references/*`, `scripts/*`, `data/*`, top-level JSON,
-anything else). All-files-by-default — an attacker adding an unknown
-file type can't hide it.
-
-**What's not hashed:** file modes (rwx), mtimes, directory entries
-themselves, symlinks (which are blocked outright by the symlink check).
+**Hashed:** every regular file, of any type. **Not hashed:** file modes, mtimes,
+directory entries, symlinks (blocked outright).
 
 **Backfill** — `.claude/scripts/backfill-skill-hashes.sh`:
 
@@ -403,10 +287,6 @@ commit adding `tools/clis/` would activate them silently.
   a11y scan with user-supplied URL
 - `check_shabbat.py` (shabbat-aware-scheduler) — HebCal API for Shabbat
   zmanim
-
-Plus 1 documentation case: `hebrew-nlp-toolkit` describes
-`transformers.from_pretrained()` (HuggingFace CDN) — no active script,
-but the pattern is documented for users.
 
 ### Defense layers (MEH-422)
 
@@ -494,51 +374,21 @@ must trust the URL they pass.
 
 ## ui-ux-pro-max sanitize patterns (MEH-398 + MEH-404)
 
-the `_sanitize.py` script of ui-ux-pro-max (the skill was removed 19/12/2026, MEH-4731; this section is history) `_sanitize_slug()` is the canonical filesystem-safe
-slug helper for ui-ux-pro-max. It runs on every CLI argument that becomes a
-directory name (e.g. `--project-name`, `--page` in `design_system.py`).
+The skill was removed on 19/12/2026 (MEH-4731). Its slug rules and the two
+accepted risks are in the history file. The slug fixes, by their old numbers:
 
-**Pipeline order** (after MEH-404):
-1. Lowercase + replace spaces with hyphens
-2. Strip every char not in `[a-z0-9-]` (regex)
-3. **F-3:** Collapse runs of hyphens (`foo--bar` → `foo-bar`)
-4. **F-7:** Cap at 64 chars (prevents `OSError` on `mkdir(parents=True)`)
-5. **F-4:** Strip leading/trailing hyphens (after cap, so a cap landing
-   mid-hyphen-run can't leave a trailing dash)
-6. Fallback to `'default'` if the result is empty
-
-**Pre-existing patterns NOT closed by code (documented from MEH-398):**
-
-- **F-13: collision via `mkdir(exist_ok=True)`.** Two project names that
-  sanitize to the same slug share a directory (e.g. `foo!` and `foo?` both
-  → `foo`). By design — `persist_design_system()` writes are idempotent
-  and the user controls invocation. No code mitigation; relies on
-  user-controlled CWD + intent.
-- **F-14: symlink-follow on persist.** Same threat model as MEH-397
-  local-only sandboxing — if the user has a malicious symlink in CWD, the
-  skill follows it. No code mitigation; relies on user-controlled CWD.
-
-Both are inherited from MEH-398's adversarial review and explicitly out of
-scope for code-level fixes. They become active risks only if a third party
-controls the CWD where ui-ux-pro-max runs — outside the threat model the
-MEH-397 skills supply chain protects against.
+3. **F-3:** collapse hyphen runs.
+4. **F-7:** cap at 64 characters.
+5. **F-4:** strip edge hyphens.
 
 ---
 
 ## Known limitations
 
-**Empty-input bypass on Layer 1 hooks.** Both `check-env-read.sh` and
-`check-webfetch-allowlist.sh` exit 0 (allow) when given empty stdin —
-`jq` returns 0 with no output, so the empty-string guard short-circuits
-before any allowlist check runs. **Non-exploitable today** because hook
-input mirrors tool input: empty input means the tool itself is invoked
-without a URL or file path, so there is nothing to exfiltrate to or
-read from. Surfaced by MEH-397 adversarial review probes #42/#43.
-**If a future Claude Code change decouples hook input from tool input
-(e.g., separate "intent" vs "args" payloads)**, this becomes
-exploitable and the hooks must fail-closed on empty input. Tracked as
-a nice-to-have hardening item — no follow-up ticket; revisit only if
-the upstream contract changes.
+**Empty-input bypass on Layer 1 hooks.** `check-env-read.sh` and
+`check-webfetch-allowlist.sh` allow an empty stdin. Not exploitable while hook
+input mirrors tool input. If a Claude Code change separates the two, the hooks
+must fail closed on empty input.
 
 ---
 
@@ -559,21 +409,19 @@ skills (`source: local`). Sapir asked for the skills to be organised after
 `mehamakor-daily-outreach` reached 49 KB and could no longer take a change from
 a `propose_skills` card (48 KB cap).
 
-- **One home: the repo.** `.agents/skills/<name>/` holds the skill. When the
-  same skill also lives in Sapir's claude.ai account (today:
-  `mehamakor-daily-outreach`, `mehamakor-instagram-posts`,
-  `mehamakor-voice-reel`), the account `SKILL.md` is byte-identical to the
-  repo one. A change is a repo PR plus, in the same turn, a `propose_skills`
-  card carrying the same text. `bash scripts/skills/account-copy-check.sh`
-  compares the two in a session that has the account copy (03/12: all three
-  differed, and a message went out from the stale outreach copy).
+- **One home: the repo, and no copy in the claude.ai account** (Sapir deleted the
+  six copies on 24/12/2026). `.agents/skills/<name>/` holds the skill. A change
+  is a repo PR only, never a `propose_skills` card. The copies went stale twice:
+  on 03/12 a message went out from the old outreach copy, and on 24/12 all six
+  differed. `bash scripts/skills/account-copy-check.sh` fails when a repo skill
+  is also in the account. The cost: these skills load only where the repo is
+  attached, not in a regular Claude chat.
 - **Short core, details in `references/`** (Anthropic's skill authoring
   guidance: SKILL.md body under 500 lines, references one level deep, each
   named in SKILL.md with when to read it). Here: SKILL.md ≤ 20 KB, holding the
   workflow and the rules that apply to every run; wordings, answer banks,
-  field maps and rarely used flows go to `references/*.md`. An account card can
-  carry only SKILL.md, so the core names the repo path of every reference file
-  and a `gh api` fallback.
+  field maps and rarely used flows go to `references/*.md`. The core
+  names the repo path of every reference file and a `gh api` fallback.
 - **A fact lives in one skill.** Sheet rules: `mehamakor-daily-outreach/
   references/sheet.md`; approved wordings: `.../references/messages.md`;
   anything about the page itself: `mehamakor-business-page`. Others point.
@@ -583,5 +431,4 @@ a `propose_skills` card (48 KB cap).
   (claude.com/blog/lessons-from-building-claude-code-how-we-use-skills): one
   line per mistake that actually happened, with its date or ticket, never a
   guess. The next PR that fixes a failure in one of these skills adds the line
-  there, in the repo copy and on the same turn's `propose_skills` card. No
-  section is written ahead of a real failure.
+  there. No section is written ahead of a real failure.

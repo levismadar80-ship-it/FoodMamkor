@@ -20,11 +20,12 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "@phosphor-icons/react";
 
-import Badge from "@/components/ui/Badge";
+import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import StatePill from "@/components/ui/StatePill";
 import { Link } from "@/i18n/navigation";
 import { destinationStatus, loadDestinations, removeDestination, resendDestination, sendSampleOrder } from "@/lib/order-destinations";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
@@ -36,6 +37,9 @@ import OrderDestinationForm, { NextStep, destinationError } from "./OrderDestina
 
 /** @typedef {import("@/lib/order-destinations").OrderDestination} Dest */
 /** @typedef {import("@/lib/order-destinations").DestinationStarted} Started */
+
+/** @type {Record<string, import("@/components/ui/StatePill").StatusTone>} */
+const STATUS_TONE = { live: "success", waiting: "warning", failing: "error" };
 
 /**
  * One address: who, its state, what the owner can do, and (after an add or a
@@ -54,6 +58,7 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
   const status = destinationStatus(dest);
   const shown = dest.channel === "whatsapp" ? localPhone(dest.address) : dest.address;
   const who = dest.label || shown;
+  const resendLabel = dest.channel === "whatsapp" ? "resend_whatsapp" : "resend_email";
 
   /** @param {() => Promise<unknown>} action */
   const run = (action) => {
@@ -74,18 +79,18 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium text-text" dir="ltr">{shown}</span>
         {dest.label && <span className="text-sm text-fg-muted">{dest.label}</span>}
-        <Badge variant={status === "live" ? "primary" : status === "failing" ? "danger" : "muted"} size="sm">{t(`status.${status}`)}</Badge>
+        <StatePill tone={STATUS_TONE[status]}>{t(`status.${status}`)}</StatePill>
       </div>
       {status === "failing" && <p className="text-xs text-fg-muted">{t("failing_hint")}</p>}
       {status === "opted_out" && <p className="text-xs text-fg-muted">{t("opted_out_hint")}</p>}
       <ActionRow>
         {status === "waiting" && (
-          <Button variant="outlined" size="sm" busy={busy} aria-label={t("resend_aria", { who })} onClick={() => run(() => resendDestination(dest.id).then(onStarted))} data-testid="destinations-resend">
-            {t(dest.channel === "whatsapp" ? "resend_whatsapp" : "resend_email")}
+          <Button variant="outlined" size="sm" busy={busy} aria-label={`${t(resendLabel)}: ${who}`} onClick={() => run(() => resendDestination(dest.id).then(onStarted))} data-testid="destinations-resend">
+            {t(resendLabel)}
           </Button>
         )}
         {status === "live" && (
-          <Button variant="outlined" size="sm" busy={busy} aria-label={t("sample_aria", { who })} onClick={() => run(() => sendSampleOrder(dest.id).then(
+          <Button variant="outlined" size="sm" busy={busy} aria-label={`${t("sample")}: ${who}`} onClick={() => run(() => sendSampleOrder(dest.id).then(
             (sent) => { setSample(sent ? "sent" : "failed"); if (!sent) onChanged(); },
             // One sample per address per 10 minutes: that 429 (Retry-After up to
             // 600 s) is «in a few minutes», not the daily «tomorrow» line run()
@@ -160,7 +165,7 @@ export default function OrderDestinationsCard({ active }) {
   };
 
   return (
-    <section className="space-y-3 rounded-lg border border-border bg-surface p-4" aria-labelledby="destinations-title" data-testid="destinations">
+    <Card as="section" className="space-y-3" aria-labelledby="destinations-title" data-testid="destinations">
       <Heading level={2} size={4} variant="sans" id="destinations-title">{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
       <Link href={`${ORDERS_GUIDE_PATH}#more`} data-testid="destinations-guide" className="flex min-h-touch w-fit items-center md:min-h-8 text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring">
@@ -188,6 +193,6 @@ export default function OrderDestinationsCard({ active }) {
           {t("open")}
         </Button>
       )}
-    </section>
+    </Card>
   );
 }

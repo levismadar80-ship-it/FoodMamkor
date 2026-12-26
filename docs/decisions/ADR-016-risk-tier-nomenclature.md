@@ -28,6 +28,8 @@ The audit (Y2) flagged this as an active contradiction (🔴 launch-blocker). Th
 
 **RED — high risk.** Auth, schema, security, central components (CLAUDE.md, `tailwind.config.js`, `main.py`, `frontend/messages/he.json`), production deploys, brand-level decisions. Chunk-by-chunk execution with explicit WAIT gates per chunk. Sapir approves each chunk and final merge.
 
+> **Amendment 24/12/2026 (Sapir, MEH-4467):** a migration that only adds (a table, a nullable column, an index) waits for its two CI checks and not for her. One that deletes or changes existing data still waits for her ([db.md](../../.claude/rules/db.md)).
+
 ### Default when uncertain
 
 Claude Code defaults to asking Sapir for tier assignment before granting itself authority. Never silently upgrade GREEN → YELLOW or YELLOW → RED mid-task.

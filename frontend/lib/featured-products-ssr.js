@@ -4,7 +4,7 @@
  * Purpose:  Reads the home «היכרות» business's products on the server, so the
  *           page knows before it is painted whether the band has a products row.
  * Touches:  GET /producers/{id} through lib/server-first-json.js (one attempt,
- *           2.5 s, kept a minute with the page).
+ *           2.5 s, kept as long as the page: HOME_CACHE, MEH-4825).
  * Does NOT: choose the products (lib/featured-products.js does, for both sides).
  * History:  MEH-3080 follow-up, 23/12/2026 (creation). The row used to be read
  *           in the browser only. Its reserved place closed when the business
@@ -13,6 +13,7 @@
  */
 import { FeaturedBusinessSchema } from "@/lib/api-responses";
 import { pickFeaturedProducts } from "@/lib/featured-products";
+import { HOME_CACHE } from "@/lib/producer-cache";
 import { serverFirstJson } from "@/lib/server-first-json";
 
 /** What a tile reads (ProductPrice and the variants' price included). */
@@ -33,7 +34,7 @@ const tileOf = (product) => Object.fromEntries(TILE_FIELDS.map((field) => [field
  */
 export async function withFeaturedProducts(featured) {
   if (!featured?.id) return featured;
-  const business = await serverFirstJson(`/producers/${featured.id}`, isBusiness);
+  const business = await serverFirstJson(`/producers/${featured.id}`, isBusiness, HOME_CACHE);
   if (!business) return featured;
   return { ...featured, products: pickFeaturedProducts(business).map(tileOf) };
 }

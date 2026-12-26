@@ -38,6 +38,7 @@ from app.services.listing_delivery_filters import (
 )
 from app.utils.clock import utc_now
 from app.api_errors import api_error_detail
+from app.services.signup_race import canonical_email
 
 router = APIRouter(prefix="/admin/outreach", tags=["admin"])
 
@@ -350,7 +351,7 @@ def thank_suggester(
     owner_verified = (
         db.query(User.id)
         .filter(
-            func.lower(User.email) == lead.suggested_by_email.strip().lower(),
+            func.lower(User.email) == canonical_email(str(lead.suggested_by_email)),
             User.email_verified.is_(True),
         )
         .first()

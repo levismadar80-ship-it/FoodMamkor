@@ -15,25 +15,43 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { useTranslations, useLocale } from "next-intl";
-import { formatEventDate } from "@/lib/format-date";
+import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { SkeletonList } from "@/components/Skeleton";
 import WhatsappBlockedSection from "@/components/admin/WhatsappBlockedSection";
+import AdminStamp from "@/components/admin/AdminStamp";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { whatsappKindName } from "@/lib/whatsapp-kind";
 import DataTable from "@/components/ui/DataTable";
+import StatePill from "@/components/ui/StatePill";
 
-const STATUS_COLORS = {
-  failed: "bg-danger-100 text-danger-800",
-  window_expired: "bg-warning-100 text-warning-800",
+// The codes whose meaning is documented (WhatsApp Cloud API error codes); any
+// other shows Meta's own words alone.
+const KNOWN_REASONS = new Set([131026, 131042, 131047, 131048, 131049, 131050]);
+
+/** Why it did not arrive: our words first, Meta's own line and code small under them.
+ * @param {{ code?: number | null, message?: string | null }} props */
+function FailureReason({ code, message }) {
+  const t = useTranslations("admin.whatsapp_failures");
+  const original = [code, message].filter(Boolean).join(" · ");
+  if (!original) return <>—</>;
+  return (
+    <>
+      {code && KNOWN_REASONS.has(Number(code)) && <span className="block text-text">{t(`reasons.${code}`)}</span>}
+      <bdi dir="ltr" className="block text-2xs text-fg-muted">{original}</bdi>
+    </>
+  );
+}
+
+const STATUS_TONE = {
+  failed: "error",
+  window_expired: "error",
 };
 
 export default function AdminWhatsappFailuresPage() {
   const t = useTranslations("admin");
-  const locale = useLocale();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -95,8 +113,7 @@ export default function AdminWhatsappFailuresPage() {
                 t("whatsapp_failures.columns.phone"),
                 t("whatsapp_failures.columns.kind"),
                 t("whatsapp_failures.columns.status"),
-                t("whatsapp_failures.columns.error_code"),
-                t("whatsapp_failures.columns.error_message"),
+                t("whatsapp_failures.columns.reason"),
                 t("whatsapp_failures.columns.sent_at"),
                 t("whatsapp_failures.columns.updated_at"),
               ]}
@@ -107,41 +124,16 @@ export default function AdminWhatsappFailuresPage() {
                       <td className="px-5 py-3 font-mono text-xs"><span dir="ltr">{row.to_phone}</span></td>
                       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.kind")}>{whatsappKindName(t, row.kind)}</td>
                       <td className="px-5 py-3" data-label={t("whatsapp_failures.columns.status")}>
-                        <span
-                          className={`inline-block whitespace-nowrap text-compact font-medium px-2 py-0.5 rounded-full ${
-                            STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
-                          }`}
-                        >
-                          {t(`whatsapp_failures.status.${row.status}`)}
-                        </span>
+                        <StatePill tone={STATUS_TONE[row.status]}>{t(`whatsapp_failures.status.${row.status}`)}</StatePill>
                       </td>
-                      <td className="px-5 py-3 text-xs text-fg-muted font-mono" data-label={t("whatsapp_failures.columns.error_code")}>
-                        {row.error_code ?? "—"}
-                      </td>
-                      <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.error_message")}>
-                        <span dir="auto">{row.error_message || "—"}</span>
+                      <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.reason")}>
+                        <div className="min-w-0"><FailureReason code={row.error_code} message={row.error_message} /></div>
                       </td>
                       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.sent_at")}>
-                        {row.created_at
-                          ? formatEventDate(row.created_at, locale, {
-                              day: "numeric",
-                              month: "numeric",
-                              year: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })
-                          : "—"}
+                        <AdminStamp value={row.created_at} />
                       </td>
                       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.updated_at")}>
-                        {row.updated_at
-                          ? formatEventDate(row.updated_at, locale, {
-                              day: "numeric",
-                              month: "numeric",
-                              year: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })
-                          : "—"}
+                        <AdminStamp value={row.updated_at} />
                       </td>
                     </tr>
                   ))}

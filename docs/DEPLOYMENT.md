@@ -2032,6 +2032,12 @@ not break the other).
 4. Prefix filter: leave blank (apply to all objects in the bucket).
 5. Save.
 
+`/privacy` promises that deleted details leave the backups within 30 days
+(MEH-4841). Any other copy of the production database (a manual Railway
+backup, a dump on a computer) is deleted within 30 days too. Checked
+25/12/2026: Railway holds one manual backup, expiring 30 days after it was
+taken; this R2 rule was not read live.
+
 Cloudflare runs the rule within ~24h of the trigger time; expired objects
 disappear without manual intervention.
 

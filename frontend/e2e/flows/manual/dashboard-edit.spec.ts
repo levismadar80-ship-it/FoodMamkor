@@ -397,7 +397,7 @@ test.describe("edit tab — header previews", () => {
     await expect(header).not.toContainText("שורה שנייה שאסור שתופיע בכותרת");
   });
 
-  // MT:MEH-1158:5 — the contact preview is the PRIMARY channel's icon + label.
+  // MT:MEH-1158:5 — the closed contact card names the PRIMARY channel (its summary line, MEH-4467).
   test("contact: the primary channel's own label", async ({ page }) => {
     await stubEdit(page);
     await openAt(page, "contact-channels");
@@ -405,21 +405,18 @@ test.describe("edit tab — header previews", () => {
 
     const header = card(page, "contact-channels");
     await expect(header).toContainText("וואטסאפ");
-    await expect(header.locator("svg")).not.toHaveCount(0);
   });
 
-  // MT:MEH-1158:6 — the empty state is a placeholder, with no marketing copy.
-  test("an empty card gets the dashed placeholder and no sales pitch", async ({ page }) => {
+  // MT:MEH-1158:6 — an empty card says so in its summary line and shows nothing under it.
+  test("an empty card says it is empty once, with no placeholder and no sales pitch", async ({ page }) => {
     await stubEdit(page, { profile: EMPTY });
     await openAt(page, "images");
     await fold(page, "images");
 
     const header = card(page, "images");
-    await expect(header.getByTestId("preview-empty")).toBeAttached();
+    await expect(header).toContainText("עוד אין תמונות");
     await expect(header.getByTestId("preview-thumbs")).toHaveCount(0);
-    // The placeholder is decorative by design — copy here would be the thing
-    // the row forbids, and aria-hidden is how the component says so.
-    await expect(header.getByTestId("preview-empty")).toHaveAttribute("aria-hidden", "true");
+    await expect(header.locator(".border-dashed")).toHaveCount(0);
   });
 
   // Drift D1 — the row this section still carries for a preview that is gone.

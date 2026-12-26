@@ -10,12 +10,13 @@
  * History:  MEH-4467 (creation, 24/12/2026).
  */
 import Image from "next/image";
+import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
 /** The top of a demo shop's own page, and one shop's product list. */
 export const SHOP_SCREENS = {
-  bakery: { src: "/join/shop/bakery-front.webp", width: 800, height: 1027 },
-  spices: { src: "/join/shop/spices-front.webp", width: 800, height: 1027 },
-  spicesProducts: { src: "/join/shop/spices-products.webp", width: 800, height: 1335 },
+  bakery: PRODUCT_SHOTS["shop-bakery-front"],
+  spices: PRODUCT_SHOTS["shop-spices-front"],
+  spicesProducts: PRODUCT_SHOTS["shop-spices-products"],
 };
 
 /** «עסק לדוגמה», on the 20px the figure keeps free above its frame, so it hides nothing inside. @param {{ text: string }} props */

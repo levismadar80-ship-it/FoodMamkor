@@ -76,12 +76,13 @@ describe("unified attribute labels (MEH-1082)", () => {
   });
 
   it("the unified attribute labels carry no emoji/glyph (MEH-657)", () => {
-    // Text-only invariant: no chars outside the Hebrew block + spaces.
+    // Text-only invariant: no chars outside the Hebrew block, spaces and the
+    // brackets of «יורה דעה (הרב מחפוד)».
     // MEH-1507: entries are objects now — assert on the `label` field.
     // MEH-2677: the "100% " prefix exemption (MEH-1508) went with the
     // prefix — «צמחוני» / «טבעוני» are plain Hebrew, so no exemption remains.
     for (const entry of Object.values(ATTRIBUTE_LABELS)) {
-      expect(entry.label).toMatch(/^[֐-׿ ]+$/);
+      expect(entry.label).toMatch(/^[֐-׿ ()]+$/);
     }
   });
 });

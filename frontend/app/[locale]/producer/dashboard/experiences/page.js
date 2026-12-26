@@ -26,13 +26,15 @@ import { detailToMessage } from "@/lib/errors";
 // MEH-999: the empty list was a bare <p> — now the shared EmptyState, same as
 // the recipes manage list (recipes/page.js:25).
 import EmptyState from "@/components/ui/EmptyState";
+import Heading from "@/components/ui/Heading";
 import ListLoadError from "@/components/ui/ListLoadError";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import DashboardPage from "@/components/ui/DashboardPage";
 // MEH-1640: shared status colours across the four tools spokes.
-import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
+import StatePill from "@/components/ui/StatePill";
+import TeamNote from "@/components/dashboard/TeamNote";
 import SignupCountField from "@/components/dashboard/SignupCountField";
 import WorkshopDateCounts, { countsPerDate } from "@/components/dashboard/WorkshopDateCounts";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
@@ -42,11 +44,11 @@ import useRevealRow from "@/lib/reveal-row";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { useUndoRows } from "@/lib/use-undo-rows";
 
-const STATUS_STYLE = {
-  approved: STATUS_CLASSES.success,
-  pending: STATUS_CLASSES.warning,
-  changes_requested: STATUS_CLASSES.warning,
-  rejected: STATUS_CLASSES.error,
+const STATUS_TONE = {
+  approved: "success",
+  pending: "warning",
+  changes_requested: "warning",
+  rejected: "error",
 };
 // Experience.status enum (models.py) — labels have he/en twins under
 // manage_experiences.status_*. Any unknown value falls back to the raw string.
@@ -59,7 +61,7 @@ const KNOWN_STATUSES = ["pending", "approved", "rejected", "changes_requested"];
 // MEH-2766: with «טופס הרשמה באתר» the site counts its own sign-ups, so this
 // field becomes the OTHER ones only («נרשמו מחוץ לאתר») and its ceiling is
 // what the site sign-ups leave.
-// MEH-4451: the rule behind the field («כשנשארים 3 מקומות או פחות, דף החוויה מציג
+// MEH-4451: the rule behind the field («כשנשארים 3 מקומות או פחות, באתר כתוב
 // כמה נשארו») is the same for every row, so it is rendered ONCE above the list
 // (SIGNUP_HINT_ID) and every field points at it with aria-describedby.
 // MEH-4799: a workshop with dates has places per date, so it has a number per
@@ -181,27 +183,21 @@ export default function ManageExperiencesPage() {
       key={ex.id}
       data-owner-row={ex.id}
       tabIndex={-1}
-      className={ended ? ENDED_ROW : `bg-surface border rounded-md p-4 focus-ring scroll-mt-40 ${cancelled ? "border-warning-300 bg-warning-50/40" : "border-border"}`}
+      className={ended ? ENDED_ROW : "bg-surface border border-border rounded-md p-4 focus-ring scroll-mt-40"}
     >
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="font-semibold text-text truncate">{ex.title}</h2>
+            <Heading level={2} size={4} className="truncate">{ex.title}</Heading>
             {past ? (
-              <span className={`text-compact px-2 py-0.5 rounded-full ${STATUS_CLASSES.neutral}`}>
-                {t("badge_past")}
-              </span>
+              <StatePill tone="neutral">{t("badge_past")}</StatePill>
             ) : cancelled ? null : (
               // MEH-4467: cancelled shows one badge, «מבוטלת», below —
               // «מאושרת» beside it read as two answers to one question.
-              <span className={`text-compact px-2 py-0.5 rounded-full ${STATUS_STYLE[ex.status] || STATUS_CLASSES.neutral}`}>
-                {statusLabel(ex.status)}
-              </span>
+              <StatePill tone={STATUS_TONE[ex.status]}>{statusLabel(ex.status)}</StatePill>
             )}
             {cancelled && (
-              <span className={`text-compact px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
-                {t("badge_inactive")}
-              </span>
+              <StatePill tone="neutral">{t("badge_inactive")}</StatePill>
             )}
           </div>
           <p className="text-xs text-fg-muted mt-1">
@@ -212,6 +208,14 @@ export default function ManageExperiencesPage() {
             {ex.city ? ` · ${ex.city}` : ""}
           </p>
         </div>
+        {/* What the team wrote back, above the buttons as in «מתכונים»: the
+            badge alone said «נדרשים תיקונים» and not which. */}
+        {ex.status === "changes_requested" && ex.admin_feedback && (
+          <TeamNote kind="changes" text={ex.admin_feedback} className="basis-full" />
+        )}
+        {ex.status === "rejected" && ex.rejection_reason && (
+          <TeamNote kind="rejected" text={ex.rejection_reason} className="basis-full" />
+        )}
         <ManageRowActions
           t={t}
           title={ex.title}
@@ -282,7 +286,7 @@ export default function ManageExperiencesPage() {
           icon={Ticket}
           title={t("empty_title")}
           description={t("empty_description")}
-          ctaLabel={t("empty_cta")}
+          ctaLabel={t("create_cta")}
           ctaHref="/producer/dashboard/experiences/new"
         />
       ) : (

@@ -20,4 +20,4 @@
 * `tests/test_meh4467_campaign_sender.py` — הקמפיין יוצא מהכתובת הנפרדת, ושאר המיילים לא.
 * `tests/test_meh4406_holiday_campaign_auto.py` — התאריכים מול הלוח, החלון, הסף של 3 ו«ביטול = לא השנה».
 * `tests/test_meh4210_consent_wording_pinned.py` — נוסח ההסכמה לא משתנה בלי גרסה חדשה.
-* `tests/test_meh3300_newsletter_double_optin.py` — `TestConsentProof`.
+* `tests/test_meh3300_newsletter_double_optin.py` — `TestConsentProof`. `tests/test_newsletter_unsubscribe.py` — ההוכחה נשמרת אחרי ההסרה.

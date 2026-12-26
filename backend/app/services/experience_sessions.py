@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.models.models import Experience, Registration
 from app.services.date_rules import has_started
+from app.services.email_dates import day_time_he
 
 # MEH-3022: nothing grows without bound. Twelve upcoming dates covers three
 # months of a weekly workshop (Airbnb lets a host schedule further, but a
@@ -245,5 +246,5 @@ def removed(
 
 
 def text(d: date, t: time | None) -> str:
-    """«04.12.2026, 10:00» — the date line the emails carry."""
-    return d.strftime("%d.%m.%Y") + (f", {t.strftime('%H:%M')}" if t else "")
+    """«יום שישי, 04.12.2026, 10:00» — the date line the emails carry."""
+    return day_time_he(d, t)

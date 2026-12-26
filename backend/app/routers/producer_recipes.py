@@ -24,7 +24,7 @@ from app.auth import require_producer, require_verified_producer
 from app.database import get_db
 from app.services.producer_listing import is_business  # MEH-2459
 from app.models import Producer, ProducerRecipe, Product, User
-from app.rate_limit import limiter
+from app.rate_limit import limiter, public_read_key
 from app.schemas.schemas import (
     ProducerRecipeCreate,
     ProducerRecipeOut,
@@ -555,7 +555,8 @@ SEASONAL_RECIPES_LIMIT = 6
 
 
 @router.get("/recipes/in-season", response_model=list[SeasonalRecipeOut])
-@limiter.limit("120/minute")  # same as the other public recipe reads
+# Same limit as the other public recipe reads.
+@limiter.limit("120/minute", key_func=public_read_key)
 def list_in_season_recipes(
     request: Request,
     db: Session = Depends(get_db),
@@ -590,7 +591,7 @@ def list_in_season_recipes(
     "/producers/{slug}/recipes",
     response_model=list[ProducerRecipeOut],
 )
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def list_public_recipes(
     request: Request,
     slug: str,
@@ -619,7 +620,7 @@ def list_public_recipes(
     "/producers/{slug}/recipes/{recipe_id}",
     response_model=ProducerRecipeOut,
 )
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def get_public_recipe(
     request: Request,
     slug: str,

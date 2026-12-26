@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
+import { AXIS_FIELD } from "@/app/[locale]/register/producer/registerProducerShared";
 import api from "@/lib/api";
 import SHARED from "@/lib/server-constants.json";
 import he from "../messages/he.json";
@@ -154,7 +155,7 @@ beforeEach(() => {
 });
 
 async function toDetails() {
-  render(<RegisterProducerClient />);
+  const view = render(<RegisterProducerClient />);
   await screen.findByTestId("register-hero-heading");
   fireEvent.change(ph("name"), { target: { value: "טסט" } });
   fireEvent.change(ph("email"), { target: { value: "t@example.com" } });
@@ -164,6 +165,7 @@ async function toDetails() {
   fireEvent.change(ph("producer_name"), { target: { value: "גבינות השוק" } });
   fireEvent.change(ph("phone"), { target: { value: "0501234567" } });
   fireEvent.change(screen.getByTestId("city"), { target: { value: "חיפה" } });
+  return view;
 }
 
 function fillStand(i, { label, city, hours }) {
@@ -303,5 +305,77 @@ describe("MEH-4423 — «דוכן בשוק» on step 2", () => {
     expect(he.settings.locations.errors.last_market_stand).toContain(`«${he.dashboard.producer.delivery.heading}»`);
     expect(he.market_stands.field_hint).toContain(`«${he.settings.locations.section_heading}»`);
     expect(he.market_stands.field_hint).toContain(`«${he.settings.locations.kind.market_stand}»`);
+  });
+});
+
+describe("MEH-4467 — «נמכר דרך חנויות אחרות» on step 2", () => {
+  const box = () => screen.getByTestId("register-partner-stores-toggle");
+  const names = () => screen.getByTestId("register-partner-stores-names");
+
+  it("closed: unticked, no names field; ticked and empty: the advance is blocked at the field", async () => {
+    await toDetails();
+    expect(box()).not.toBeChecked();
+    expect(screen.queryByTestId("register-partner-stores-names")).toBeNull();
+    fireEvent.click(box());
+    fireEvent.click(nextBtn());
+    expect(screen.queryByTestId("register-frame-category")).toBeNull();
+    expect(screen.getByText("partner_stores.names_missing")).toBeInTheDocument();
+    expect(names()).toHaveAttribute("aria-invalid", "true");
+    expect(registerPosts(api.post)).toHaveLength(0);
+  });
+
+  it.each([
+    ["names_too_many", Array.from({ length: SHARED.max_partner_stores + 1 }, (_, i) => `חנות ${i}`).join(",")],
+    ["name_too_long", "א".repeat(SHARED.max_partner_store_name + 1)],
+    ["name_letters", "פארמרים, 7"],
+  ])("%s: said on this step, not by the server two steps later", async (key, value) => {
+    await toDetails();
+    fireEvent.click(box());
+    fireEvent.change(names(), { target: { value } });
+    fireEvent.click(nextBtn());
+    expect(screen.queryByTestId("register-frame-category")).toBeNull();
+    expect(screen.getByText(`partner_stores.${key}`)).toBeInTheDocument();
+  });
+
+  it("many names, nothing else: posts no place, no delivery, and the names", async () => {
+    await toDetails();
+    fireEvent.click(box());
+    fireEvent.change(names(), { target: { value: "פארמרים, עלה הביתה" } });
+    const body = await advanceAndSubmit();
+    expect(body).toMatchObject({
+      has_physical_location: false,
+      offers_delivery: false,
+      sells_at_markets: false,
+      partner_stores: ["פארמרים", "עלה הביתה"],
+    });
+  });
+
+  it("beside a place, then unticked: the place stays and no names are sent", async () => {
+    await toDetails();
+    fireEvent.click(screen.getByTestId("register-fulfilment-onsite"));
+    fireEvent.click(box());
+    fireEvent.change(names(), { target: { value: "פארמרים" } });
+    fireEvent.click(box());
+    const body = await advanceAndSubmit();
+    expect(body.has_physical_location).toBe(true);
+    expect(body).not.toHaveProperty("partner_stores");
+  });
+
+  it("the form asks about every way the server accepts, and no other", () => {
+    expect([...new Set(Object.values(AXIS_FIELD))].sort()).toEqual([...SHARED.location_ways].sort());
+  });
+
+  it("a saved draft brings back the tick and the names", async () => {
+    const { unmount } = await toDetails();
+    fireEvent.click(box());
+    fireEvent.change(names(), { target: { value: "פארמרים, " } });
+    expect(names()).toHaveValue("פארמרים, ");
+    unmount();
+    render(<RegisterProducerClient />);
+    fireEvent.click(await screen.findByTestId("register-draft-continue"));
+    fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } });
+    fireEvent.click(nextBtn());
+    await waitFor(() => expect(box()).toBeChecked());
+    expect(names()).toHaveValue("פארמרים");
   });
 });

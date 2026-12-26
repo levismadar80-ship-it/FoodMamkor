@@ -32,6 +32,7 @@ from app.models import Producer, User
 from app.models.events import Experience
 from app.rate_limit import limiter
 from app.schemas.owner_detach import OwnerDetachIn
+from app.services import admin_passkey
 from app.services.account_guards import is_super_admin
 from app.services.date_rules import is_over
 from app.services.order_handover import forget_links  # MEH-4232
@@ -132,6 +133,9 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     producer.kashrut_none_declared_at = None  # type: ignore[assignment]
     owner.role = "consumer"  # type: ignore[assignment]
     owner.is_producer = False  # type: ignore[assignment]
+    # Only a business owner signs in with a passkey alone (owner_passkey), and
+    # a consumer has no screen to remove one from.
+    admin_passkey.forget_all(db, owner)
     # Retires every access AND refresh token she holds (auth._check_token_version).
     owner.token_version = (owner.token_version or 0) + 1  # type: ignore[assignment]
     # The invite's "already handed over" stamp; cleared so the row is

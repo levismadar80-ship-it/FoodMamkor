@@ -1,43 +1,35 @@
 // MEH-2992: the shared entity masthead. Cells: photo / no photo × actions /
-// no actions, plus the tone classes (literal, so Tailwind
-// keeps them).
+// no actions. 24/12/2026: no photo is no masthead, not a coloured block.
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import EntityCover from "@/components/EntityCover";
 
-const Icon = () => <svg data-testid="cat-icon" />;
+const PHOTO = "https://res.cloudinary.com/x/image/upload/a.jpg";
 
 describe("EntityCover", () => {
-  it("photo: renders the cover with the title as its name, no band", () => {
-    render(<EntityCover imageUrl="https://res.cloudinary.com/x/image/upload/a.jpg" alt="שוק" Icon={Icon} testIdPrefix="event" />);
+  it("photo: renders the cover with the title as its name", () => {
+    render(<EntityCover imageUrl={PHOTO} alt="שוק" testIdPrefix="event" />);
     const cover = screen.getByTestId("event-cover");
     expect(cover.getAttribute("aria-label")).toBe("שוק");
     expect(cover.style.backgroundImage).toContain("a.jpg");
-    expect(screen.queryByTestId("event-cover-band")).toBeNull();
   });
 
-  it("no photo: the band carries the category icon in the tone colour", () => {
-    render(<EntityCover alt="סדנה" tone="accent" Icon={Icon} testIdPrefix="experience" />);
-    const band = screen.getByTestId("experience-cover-band");
-    expect(band.className).toMatch(/\bbg-accent\b/);
-    expect(screen.getByTestId("cat-icon")).toBeTruthy();
+  it("no photo and no actions: nothing at all", () => {
+    const { container } = render(<EntityCover alt="סדנה" testIdPrefix="experience" />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("no photo: the save button stays, in a corner that takes no height", () => {
+    render(<EntityCover alt="סדנה" actions={<button type="button">save</button>} testIdPrefix="experience" />);
     expect(screen.queryByTestId("experience-cover")).toBeNull();
+    expect(screen.getByTestId("experience-no-cover").className).toMatch(/\bh-0\b/);
+    expect(screen.getByTestId("experience-cover-actions")).toContainElement(screen.getByRole("button", { name: "save" }));
   });
 
   it("actions sit in the inline-END corner; absent → no empty corner", () => {
-    const { rerender } = render(
-      <EntityCover alt="x" Icon={Icon} actions={<button>save</button>} testIdPrefix="event" />,
-    );
-    expect(screen.getByTestId("event-cover-actions").className).toMatch(/\bend-3\b/);
-    rerender(<EntityCover alt="x" Icon={Icon} testIdPrefix="event" />);
+    const { rerender } = render(<EntityCover imageUrl={PHOTO} alt="x" actions={<button type="button">save</button>} testIdPrefix="event" />);
+    expect(screen.getByTestId("event-cover-actions").className).toMatch(/\bend-/);
+    rerender(<EntityCover imageUrl={PHOTO} alt="x" testIdPrefix="event" />);
     expect(screen.queryByTestId("event-cover-actions")).toBeNull();
-  });
-
-  it("each tone colours its band (a swapped TONES row reds here)", () => {
-    for (const [tone, cls] of [["primary", /\bbg-primary\b/], ["accent", /\bbg-accent\b/]]) {
-      const { unmount } = render(<EntityCover alt="x" tone={tone} Icon={Icon} testIdPrefix={tone} />);
-      expect(screen.getByTestId(`${tone}-cover-band`).className).toMatch(cls);
-      unmount();
-    }
   });
 });

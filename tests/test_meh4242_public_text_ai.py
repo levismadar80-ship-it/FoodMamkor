@@ -22,9 +22,9 @@ from uuid import uuid4
 import pytest
 from conftest import auth_header, make_producer, make_user
 
+from app.config import settings
 from app.models.catalog import Product, ProductVariant
 from app.models.models import ProducerLocation, RescueTypicalItems
-from app.routers import rescue as rescue_module
 from app.services import approved_edit_moderation as aem
 
 MODERATE = "app.services.approved_edit_moderation.moderate"
@@ -174,8 +174,8 @@ class TestLocations:
 
 @pytest.fixture
 def rescue_on(monkeypatch):
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
 
 
 def test_rejected_typical_item_saves_nothing(client, db, rescue_on):

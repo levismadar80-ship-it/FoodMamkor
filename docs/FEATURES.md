@@ -143,7 +143,7 @@ left in v1" vs "what's planned for v2".
 | `/producer/dashboard/rescue` | Manage surprise bags: offers, reservations, pickups |
 | `/producer/dashboard/rescue/counter-card` | A5 card for the till: check the code, hand over the bag |
 | `/producer/dashboard/rescue/schedule` | Weekly surprise-bag routine per pickup point, and the days to skip |
-| `/join/for/[type]` | One /join page per food type: cakes, bakery, farm, dairy and eggs, pantry, cooked to order (MEH-4619) |
+| `/join/for/[type]` | One /join page per type: cakes, bakery, farm, dairy and eggs, pantry, cooked to order, food workshops (MEH-4619) |
 | `/order/handover` | One day's list for a pickup host or a driver, opened by the link the owner sends from the day sheet; no account, noindex, ends 24 hours after the last handover (MEH-4232) |
 | `/join/compare` | What a business gains from a shop here (found in search, one link, a menu read from a photo), then selling without a site or with one compared with a shop, the full table behind a tap, and what it costs; linked from the compare block on /join and /join/tools (MEH-4574) |
 
@@ -177,6 +177,7 @@ left in v1" vs "what's planned for v2".
 | `/mcp` | How to connect an AI assistant (Claude, ChatGPT, any MCP client) to the public MCP server, plus sections for the customer and business-owner servers (linked from the footer); the documentation URL the connector directories link to (MEH-2109) |
 | `/help` | Help: questions of customers and of businesses in one place, with a search that also covers the owner guides |
 | `/terms/business` | Terms for businesses (part of /terms): licensing, indemnity, customer details, pricing |
+| `/help/cancel` | How to cancel an order, a sign-up, a group buy or a surprise bag; linked from the footer of every page |
 
 ### Admin (`/admin`, admin role only)
 
@@ -204,7 +205,7 @@ left in v1" vs "what's planned for v2".
 | `/admin/outreach` | Lead pipeline (incl. community suggestions) |
 | `/admin/whatsapp-failures` | Undelivered outbound WhatsApp messages; outside production also the messages the guard blocked, with their content (MEH-3402) |
 | `/admin/users` | Users |
-| `/admin/content` | Static content pages |
+| `/admin/content` | Category editor |
 | `/admin/analytics` | Site analytics |
 | `/admin/social-posts` | Posts queued for Mehamakor's Instagram and Facebook, one per newly approved business that agreed; mark published / failed / skipped (MEH-3327) |
 | `/admin/settings` | Settings |
@@ -308,8 +309,8 @@ left in v1" vs "what's planned for v2".
 | ✅ | v1 | Dashboard with 4 stat cards | `frontend/app/[locale]/admin/page.js` |
 | ✅ | v1 | Producers management — search, approve, edit (ambassador toggle removed MEH-2509) | `frontend/app/[locale]/admin/producers/` |
 | ✅ | v1 | Users management | `frontend/app/[locale]/admin/users/` |
-| ✅ | v1 | Reports — 3 tabs (user reports / FLAGGED home-products / hidden) | `frontend/app/[locale]/admin/reports/` |
-| ✅ | v1 | Content / static pages | `frontend/app/[locale]/admin/content/` |
+| ✅ | v1 | Reports — user reports, most urgent first | `frontend/app/[locale]/admin/reports/` |
+| ✅ | v1 | Category editor | `frontend/app/[locale]/admin/content/` |
 | ✅ | v1 | Analytics | `frontend/app/[locale]/admin/analytics/` |
 | ✅ | v1 | Settings | `frontend/app/[locale]/admin/settings/` |
 | ✅ | v1.5 | MEH-3182: Billing, read-only (`/admin/billing`): businesses over the results threshold, what each would pay, billing off in launch; MEH-3189: income this year against the exempt-dealer ceiling, warning at 70% and 90%; monthly CSV export (`frontend/lib/admin-billing-export.js`, `frontend/components/admin/BillingCsvButton.jsx`) | `frontend/app/[locale]/admin/billing/page.js`, `backend/app/services/billing_summary.py` |
@@ -384,7 +385,7 @@ column and use staging's `SECTIONS`-array layout with `font-headline` + `site-te
 |---|---|---|---|
 | ✅ | v1 | Newsletter signup (footer) — POST /newsletter, rate-limited 5/hour per IP + 3/hour per email; double opt-in via POST /newsletter/confirm from /newsletter/confirm (MEH-3300) | `backend/app/routers/marketing.py` |
 | ✅ | v1 | Contact form — standalone `/contact` page (migrated out of `/about`), POST /contact persists to `contact_messages` + sends SMTP email to CONTACT_EMAIL, fail-open if SMTP unconfigured, rate-limited 5/hour per IP, 12 pytest cases | `frontend/app/[locale]/contact/page.js`, `backend/app/routers/marketing.py::submit_contact`, `tests/test_api.py::TestContact` |
-| ✅ | v1 | WhatsApp share button on every producer page (viral loop) | `frontend/components/WhatsAppShareButton.jsx` |
+| ✅ | v1 | Share button on every producer page (viral loop) | `frontend/components/ShareButton.jsx` |
 | ✅ | v1 | Social proof line on the homepage: the `/stats` counts as a quiet strip, shown only at 5+ (`showStatsCounter`); it replaced the animated `AnimatedCounter` bar | `frontend/app/[locale]/home/HomeClient.jsx` |
 | ✅ | v1 | Sitemap.xml (auto-generated, includes producer slugs) | `frontend/app/sitemap.js` |
 | ✅ | v1 | robots.txt | `frontend/public/robots.txt` |
@@ -410,7 +411,7 @@ column and use staging's `SECTIONS`-array layout with `font-headline` + `site-te
 | 📋 | v1 | Sentry DSN hooked up in production | Scaffolding ready, just needs the env var |
 | 📋 | v1 | `whatsapp_clicks_week` real tracking on producer dashboard | Hardcoded to `0` — needs `producer_whatsapp_clicks` table |
 | 📋 | v1 | Smart cross-field search (name + category + city + product) | Currently the hero search routes the query as `delivery_city`, hack-tier |
-| ✅ | v1 | Producer page extras: opening hours, mini-map, share button | Shipped (verified in code 14/11: `opening_hours`, `MiniMap.jsx`, `WhatsAppShareButton.jsx`). The «→ חזרה» back link was removed on 15/12/2026 (Sapir, MEH-3080); «חזרה למפה» stays. The same day the trail «בית › קטגוריה» came back on a computer only (`Breadcrumb.jsx`, the business name for screen readers only). "Similar businesses" not built |
+| ✅ | v1 | Producer page extras: opening hours, mini-map, share button | Shipped (verified in code 14/11: `opening_hours`, `MiniMap.jsx`, `ShareButton.jsx`). The «→ חזרה» back link was removed on 15/12/2026 (Sapir, MEH-3080); «חזרה למפה» stays. The same day the trail «בית › קטגוריה» came back on a computer only (`Breadcrumb.jsx`, the business name for screen readers only). "Similar businesses" not built |
 | 📋 | v1 | Calendar view for `/events` (currently grid only) | — |
 
 ---

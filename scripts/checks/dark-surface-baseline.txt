@@ -1,12 +1,12 @@
 frontend/app/[locale]/admin/videos/page.js:bg-black
 frontend/app/[locale]/home/HomeStaticBlocks.jsx:bg-primary-dark
-frontend/components/AccountDeleteCard.jsx:bg-black
 frontend/components/AppleAuthButton.jsx:bg-black
 frontend/components/ContactCtaVariants.jsx:bg-primary-dark
 frontend/components/DashboardFooter.jsx:bg-primary-dark
 frontend/components/DiscoveryMapLink.jsx:bg-text
 frontend/components/Footer.jsx:bg-primary-dark
 frontend/components/Footer.jsx:bg-primary-dark
+frontend/components/IdentityReauth.jsx:bg-black
 frontend/components/InfoTooltip.jsx:bg-text
 frontend/components/Lightbox.jsx:bg-black/95
 frontend/components/Lightbox.jsx:bg-black/95

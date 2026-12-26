@@ -11,8 +11,8 @@ import copy
 from datetime import timedelta
 
 import pytest
+from app.config import settings
 from app.models.models import Product
-from app.routers import rescue as rescue_module
 from app.schemas.producer import ProducerUpdate
 from app.services.edit_conflict import merge_with_newer
 from app.utils.clock import israel_today
@@ -247,7 +247,7 @@ def test_product_groups(client, shop):
 
 
 def test_bag_list(client, shop, monkeypatch):
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
     _, owner, _ = shop
     url = "/producers/me/rescue/typical-items"
     opened = _ok(client.get(url, headers=owner))

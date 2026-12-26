@@ -75,7 +75,7 @@ describe("MEH-1843 — popover body follows verification_doc_type", () => {
 
   it("null doc_type → defensive generic sentence, no licence claim", () => {
     renderHero({ verification_doc_type: null, verified_at: "2026-06-05" });
-    expect(body()).toContain("בדקנו את העסק ב-");
+    expect(body()).toContain("בית העסק הציג לנו מסמך. בדקנו אותו ב-");
     expect(body()).not.toContain("רישיון");
     expect(body()).toContain("5.6.2026");
   });

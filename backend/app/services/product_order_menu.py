@@ -28,7 +28,6 @@ from typing import Any
 from sqlalchemy import ColumnElement, and_, func, or_, select, true
 from sqlalchemy.orm import Session, object_session
 
-from app.config import settings
 from app.models.catalog import Product, ProducerLocation
 from app.models.models import Producer, User
 from app.models.product_orders import (
@@ -44,6 +43,10 @@ from app.services.producer_listing import is_business_row
 from app.services import product_order_delivery as delivery
 from app.services import product_order_shipping as shipping  # MEH-4293
 from app.services.delivery_zones import zone_names  # MEH-4197
+from app.services.product_order_guards import (
+    order_settings,
+    product_orders_enabled,
+)
 from app.services.product_order_slots import (
     TIME_MODE_DAY,
     ClosedDays,
@@ -406,13 +409,9 @@ def takes_site_orders(db: Session, producer: Any, buyer: User | None = None) -> 
     site_orders_condition. The menu route itself keeps takes_orders alone.
     False with no query while the site flag is off (its default).
     """
-    if not getattr(settings, "product_orders_enabled", False):
+    if not product_orders_enabled():
         return False
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == producer.id)
-        .first()
-    )
+    row = order_settings(db, producer.id)
     if row is None or not takes_orders(producer, row, buyer):
         return False
     return row.producer_id in _with_menu_products(
@@ -425,7 +424,7 @@ def attach_takes_site_orders(
 ) -> None:
     """Set `takes_site_orders` on a business page payload (takes_site_orders).
     Left at its default while the site flag is off."""
-    if not getattr(settings, "product_orders_enabled", False):
+    if not product_orders_enabled():
         return
     result.takes_site_orders = takes_site_orders(db, producer, viewer)
 
@@ -440,7 +439,7 @@ def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any
     """
     for p in producers:
         p.takes_site_orders = False
-    if not producers or not getattr(settings, "product_orders_enabled", False):
+    if not producers or not product_orders_enabled():
         return producers
     ids = [p.id for p in producers]
     rows = (

@@ -57,8 +57,8 @@ beforeEach(() => {
 });
 
 describe("join types config", () => {
-  it("has six types, each with a static page", () => {
-    expect(JOIN_TYPES).toHaveLength(6);
+  it("has seven types, each with a static page", () => {
+    expect(JOIN_TYPES).toHaveLength(7);
     expect(generateStaticParams().map((p) => p.type)).toEqual(JOIN_TYPES.map((t) => t.slug));
   });
 
@@ -85,6 +85,8 @@ describe("join types config", () => {
   it("builds one category parameter per known category, and null when none is known", () => {
     const farm = JOIN_TYPES.find((t) => t.slug === "farm");
     expect(joinTypeQuery(farm, SITE_CATEGORIES)).toBe("category=13&category=14");
+    // No site category means «workshop»: its businesses are those with a live one.
+    expect(joinTypeQuery(JOIN_TYPES.find((t) => t.slug === "workshops"), SITE_CATEGORIES)).toBe("experience=true");
     expect(joinTypeQuery({ categories: ["nothing"] }, SITE_CATEGORIES)).toBeNull();
   });
 });
@@ -98,8 +100,22 @@ describe("/join/for/<type> page", () => {
     expect(screen.getAllByTestId("join-type-faq-item")).toHaveLength(2);
     expect(screen.getByTestId("join-type-back").getAttribute("data-href")).toBe("/join");
     const links = screen.getAllByTestId("join-type-link");
-    expect(links).toHaveLength(6);
+    expect(links).toHaveLength(7);
     expect(links.filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.getAttribute("data-href"))).toEqual(["/join/for/cakes"]);
+  });
+
+  it("shows a workshop host two marked samples, the cost question and «page» wording", async () => {
+    fetchMock.mockResolvedValue(ok([]));
+    await renderType("workshops");
+    expect(screen.getByTestId("join-type-picture").textContent).toBe("join.features.sample_label");
+    expect(screen.getAllByText("join.features.sample_label")).toHaveLength(2);
+    expect(screen.getByText("join_types.workshops.screen_note")).toBeTruthy();
+    expect(screen.getAllByTestId("join-type-faq-item")).toHaveLength(3);
+    expect(screen.getByText(/pricing\.workshop_cost/)).toBeTruthy();
+    expect(screen.getByTestId("join-type-hero").textContent).toContain("join_types.workshops.trust_hint");
+    expect(screen.getByTestId("join-type-hero").textContent).toContain("join_types.workshops.cta");
+    expect(screen.queryByText("join.cta")).toBeNull();
+    for (const k of ["hero_alt", "screen_note", "cta"]) for (const m of [he, en]) expect(m.join_types.workshops[k]).toBeTruthy();
   });
 
   it("lists its real businesses when there are three, reading the type's categories", async () => {

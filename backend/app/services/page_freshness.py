@@ -40,7 +40,8 @@ from sqlalchemy.orm import Session
 from app.auth import _jwt_key
 from app.config import settings
 from app.market import MARKET
-from app.models import Producer, User
+from app.models import Producer
+from app.services.business_owner import verified_owner
 from app.services.send_stamp import send_stamp
 from app.services.email import send_email
 from app.services import owner_email_prefs as prefs
@@ -240,22 +241,6 @@ def _is_business() -> Any:
     return importlib.import_module("app.services.producer_listing").is_business()
 
 
-def _owner(db: Session, producer_id: Any) -> Any:
-    """The business's earliest account with a verified email, or None."""
-    owner: Any = (
-        db.query(User)
-        .filter(
-            User.producer_id == producer_id,
-            User.email.isnot(None),
-            User.email_verified.is_(True),
-            User.is_blocked.isnot(True),
-        )
-        .order_by(User.created_at.asc())
-        .first()
-    )
-    return owner
-
-
 def _not_after_day30(now: datetime) -> Any:
     """SQL: no «חודש איתנו» sent within AFTER_ONBOARDING_DAY30 (MEH-3840).
     Not stamped when skipped: the business is asked on a later send day."""
@@ -443,7 +428,7 @@ def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str,
         counters["scanned"] += 1
         claimed = False
         try:
-            owner = _owner(db, pid)
+            owner = verified_owner(db, pid)
             if owner is None:
                 counters["no_owner"] += 1
                 continue

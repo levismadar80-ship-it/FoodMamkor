@@ -18,7 +18,6 @@ const ROOT = path.resolve(__dirname, "..");
 const ALLOWED = {
   // The customer's own cart.
   ShoppingCartSimple: [
-    "app/[locale]/cart/CartClient.jsx",
     "components/BottomNavCart.jsx",
     "components/HeaderCartLink.jsx",
     "components/join/JoinCompareScene.jsx",
@@ -37,7 +36,6 @@ const ALLOWED = {
     "components/ListingHubTabs.jsx",
     "components/SearchOffers.jsx",
     "components/rescue/BagRow.jsx",
-    "components/rescue/RescueList.jsx",
     "lib/chip-icons.js",
   ],
 };

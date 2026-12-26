@@ -39,6 +39,7 @@ import OwnerRow from "@/components/OwnerRow";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
 import { ContactCircle, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4692
 import { buttonLook } from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import SaveButton from "@/components/SaveButton"; // MEH-2558
 import ShareButton from "@/components/ShareButton";
 import Seed from "@/components/brand/Seed"; // MEH-2844
@@ -265,7 +266,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
 
         <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[340px_1fr] lg:items-start">
           {ingredients.length > 0 && (
-            <section className="lg:sticky lg:top-24 bg-surface-card border border-border rounded-lg p-5">
+            <Card as="section" padding="lg" className="lg:sticky lg:top-24">
               <SectionHeading size="content" className="mb-3">
                 {t("ingredients_heading")}
               </SectionHeading>
@@ -304,7 +305,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                   {t("servings_note", { n: servings })}
                 </p>
               )}
-            </section>
+            </Card>
           )}
 
           {/* lg:pt-5: level with the heading inside the padded ingredients card (MEH-4467). */}
@@ -403,7 +404,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                     contact steps into the round icon beside it, as on the
                     business page (MEH-4001). */}
                 {takesSiteOrdersFirst(producer) ? (
-                  <div className="flex items-center gap-3 w-full" data-testid="recipe-site-order-row">
+                  <div className="flex flex-wrap items-center gap-3 w-full" data-testid="recipe-site-order-row">
                     <ContactCircle producer={producer} testId="recipe-site-order-contact" />
                     <Link
                       href={`/${producer.slug}#section-products`}

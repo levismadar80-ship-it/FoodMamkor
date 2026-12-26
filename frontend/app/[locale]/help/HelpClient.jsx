@@ -5,9 +5,10 @@
  * Module:   HelpClient
  * Purpose:  The body of /help: the search field and the two lists of closed
  *           questions.
- * States:   no search → everything, closed; a search → only the rows that
+ * States:   no search → the first topic of each part, the other topics and the
+ *           guides as closed rows; a search → only the rows that
  *           match: 0 (EmptyState with the way to write to us), 1 question
- *           (it opens), many (closed, under their headings).
+ *           (it opens), many (closed, each topic they are in open).
  * Does NOT: ask the server; the whole list is on the page already.
  * Related:  lib/offer-search.js offersMatching (Hebrew word forms, the same
  *           rules as the site's other searches) · components/FaqRow.jsx.
@@ -18,6 +19,7 @@ import { useTranslations } from "next-intl";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Link as RouterLink } from "@/i18n/navigation";
 import FaqRow, { FaqList } from "@/components/FaqRow";
+import DisclosureRow from "@/components/ui/DisclosureRow";
 import EmptyState from "@/components/ui/EmptyState";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
@@ -89,25 +91,20 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
         ) : (
           <>
             {shownCustomers.length > 0 && (
-              <Part id="customers" title={t("customers")} groups={shownCustomers} open={openOnly} />
+              <Part id="customers" title={t("customers")} groups={shownCustomers} open={openOnly} searching={searching} />
             )}
             {shownBusiness.length + shownGuides.length > 0 && (
-              <Part id="business" title={businessTitle} groups={shownBusiness} open={openOnly}>
-                {shownGuides.length > 0 && (
-                  <div className="mt-8" data-testid="help-guides">
-                    <Heading level={3} className="mb-3">{guidesTitle}</Heading>
-                    <ul className="rounded-lg border border-border bg-surface divide-y divide-border">
-                      {shownGuides.map((g) => (
-                        <li key={g.id}>
-                          <RouterLink href={g.href} className="block min-h-touch px-4 py-3 rounded-lg hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-                            <span className="block font-semibold text-primary">{g.title}</span>
-                            <span className="block max-w-read text-sm text-fg-muted">{g.preview}</span>
-                          </RouterLink>
-                        </li>
-                      ))}
-                    </ul>
+              <Part id="business" title={businessTitle} groups={shownBusiness} open={openOnly} searching={searching}>
+                {shownGuides.length > 0 && (searching ? (
+                  <div data-testid="help-guides">
+                    <Heading level={3} className="mb-1">{guidesTitle}</Heading>
+                    <GuideLinks guides={shownGuides} withPreview />
                   </div>
-                )}
+                ) : (
+                  <DisclosureRow label={<TopicTitle>{guidesTitle}</TopicTitle>} testId="help-guides">
+                    <div className="pb-4"><GuideLinks guides={shownGuides} /></div>
+                  </DisclosureRow>
+                ))}
               </Part>
             )}
             <p className="mt-10 rounded-lg bg-background-alt p-5 text-base">
@@ -120,30 +117,65 @@ export default function HelpClient({ customers, business, guides, guidesTitle })
   );
 }
 
+/** A heading inside the row, so a screen reader can jump between topics.
+ * @param {{ children: import("react").ReactNode }} props */
+function TopicTitle({ children }) {
+  return <Heading level={3} size={4} variant="sans">{children}</Heading>;
+}
+
+/** A search also matches a guide's first line, so its results show that line.
+ * @param {{ guides: Guide[], withPreview?: boolean }} props */
+function GuideLinks({ guides, withPreview = false }) {
+  return (
+    <ul className="grid sm:grid-cols-2 sm:gap-x-10">
+      {guides.map((g) => (
+        <li key={g.id}>
+          <RouterLink href={g.href} className="flex min-h-touch items-center py-2 font-semibold text-primary hover:underline underline-offset-4 focus-ring rounded-sm">
+            {g.title}
+          </RouterLink>
+          {withPreview && <p className="pb-2 text-sm text-fg-muted">{g.preview}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 const JUMP = "inline-flex min-h-touch items-center font-semibold";
 
-/** @param {{ id: string, title: string, groups: Group[], open: boolean, children?: import("react").ReactNode }} props */
-function Part({ id, title, groups, open, children = null }) {
+/** @param {{ topics: Topic[], open: boolean }} props */
+function Questions({ topics, open }) {
+  return (
+    <div className="space-y-2">
+      {topics.map((r) => (
+        // The key carries `open`, so a row a search opened is closed
+        // again when the search changes.
+        <FaqRow key={`${r.id}-${open}`} question={r.question} open={open} extra={r.link ? <Link href={r.link.href} className="inline-flex min-h-touch items-center">{r.link.label}</Link> : null}>
+          {r.answer}
+        </FaqRow>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Every topic of a part is the same row; the first one is open and the others
+ * closed, so the page opens as a short list. A search opens every match.
+ * @param {{ id: string, title: string, groups: Group[], open: boolean, searching: boolean, children?: import("react").ReactNode }} props
+ */
+function Part({ id, title, groups, open, searching, children = null }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="mt-10 scroll-mt-24">
       <SectionHeading size="content" id={`${id}-title`} className="mb-5">{title}</SectionHeading>
-      <div className="space-y-8">
-        {groups.map((g) => (
-          <div key={g.key}>
-            <Heading level={3} className="mb-3">{g.title}</Heading>
-            <FaqList>
-              {g.topics.map((r) => (
-                // The key carries `open`, so a row a search opened is closed
-                // again when the search changes.
-                <FaqRow key={`${r.id}-${open}`} question={r.question} open={open} extra={r.link ? <Link href={r.link.href} className="inline-flex min-h-touch items-center">{r.link.label}</Link> : null}>
-                  {r.answer}
-                </FaqRow>
-              ))}
-            </FaqList>
-          </div>
+      <div className="border-b border-border" data-testid={`help-topics-${id}`}>
+        {groups.map((g, i) => (
+          // The key carries `searching`: a search opens every topic it found,
+          // and clearing it brings the short list back.
+          <DisclosureRow key={`${g.key}-${searching}`} label={<TopicTitle>{g.title}</TopicTitle>} defaultOpen={searching || i === 0} testId={`help-topic-${g.key}`}>
+            <div className="pb-5"><Questions topics={g.topics} open={open} /></div>
+          </DisclosureRow>
         ))}
+        {children}
       </div>
-      {children}
     </section>
   );
 }

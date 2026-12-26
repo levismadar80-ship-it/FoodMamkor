@@ -36,7 +36,7 @@ import SHARED from "@/lib/server-constants.json";
 // people sign up for is an Experience. The workshop + tour entries were removed
 // from THIS set only (6 -> 4); EXPERIENCE_CATEGORIES below still carries both,
 // deliberately — those words describe experiences, which is the whole point.
-// Wire values and label keys are the server's (routers/events.py
+// Wire values and label keys are the server's (app/constants.py
 // EVENT_CATEGORIES), read from the generated server-constants.json.
 export const EVENT_CATEGORIES = Object.freeze(
   SHARED.event_categories.map(([key, labelKey]) => ({ key, labelKey })),

@@ -384,7 +384,9 @@ export default function Popover({
           ? // MEH-2622: select-none + no touch-callout — on iOS a long press
             // on the sheet selected it and the page behind it, painting the
             // whole screen in the blue selection tint (Sapir's screenshots).
-            `vv-pin enter-sheet fixed inset-x-0 bottom-0 z-popover-sheet block select-none [-webkit-touch-callout:none] rounded-t-xl border-t border-border bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-xl text-sm text-text leading-relaxed text-start ${sheetContentClassName}`
+            // MEH-4467: a long list, or enlarged text, scrolls inside: the
+            // sheet used to grow past the top of the screen with its ✕.
+            `vv-pin enter-sheet fixed inset-x-0 bottom-0 z-popover-sheet block max-h-[85dvh] overflow-y-auto overscroll-contain select-none [-webkit-touch-callout:none] rounded-t-xl border-t border-border bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-xl text-sm text-text leading-relaxed text-start ${sheetContentClassName}`
           : overlayActive
             ? // Same visual as the anchored panel; `fixed` + measured offsets
               // replace `absolute` + the placement classes. z unchanged at 800

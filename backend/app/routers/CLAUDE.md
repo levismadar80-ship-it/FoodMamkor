@@ -59,7 +59,8 @@ new router:
   answer goes in `scripts/checks/hebrew-detail-allowlist.tsv` with its reason.
 
 ## Gotchas
-- `anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S)` must be passed to
+- An Anthropic client comes only from `services/ai_client.build_client` (MEH-4467).
+  `anthropic.DefaultHttpxClient(timeout=…)` must be passed to
   the Anthropic SDK explicitly, with a timeout (MEH-4443) — since SDK 1.0 a plain `httpx.Client` raises TypeError
   (httpx2), and fail-open hides it (`.claude/rules/backend.md`).
 - Resend, never SMTP — Railway blocks ports 25/465/587

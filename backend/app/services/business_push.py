@@ -4,7 +4,7 @@ Purpose:  MEH-4650 — tell a business about a new order by Web Push, on every
           browser its owner or order staff turned the notification on, even
           when the site is closed.
 Touches:  DB table business_push_subscriptions (read; delete a browser the push
-          service calls gone); producer_staff, users (read). Sends through
+          service calls gone); producer_staff, users, product_orders (read). Sends through
           services/push.send_push_notification (fail-open, production only).
 Does NOT: decide when a new order is owed (product_order_outbox._owe_born).
           Does NOT retry: the push services keep the message for an offline
@@ -14,7 +14,8 @@ Does NOT: decide when a new order is owed (product_order_outbox._owe_born).
 Related:  app/services/product_order_outbox.py (_handle calls push_new_order
           once, on the first attempt of the new order's email row),
           app/routers/business_push.py (the switch), app/models/business_push.py
-History:  MEH-4650 (creation, 17/12/2026)
+History:  MEH-4650 (creation, 17/12/2026; 25/12: the push carries how many
+          orders wait, for the number on the installed app's icon)
 """
 
 from __future__ import annotations
@@ -92,6 +93,19 @@ def new_order_body(order: ProductOrder) -> str:
     return f"{first} · {items}" if first else items
 
 
+def waiting_orders(db: Session, producer_id: Any) -> int:
+    """How many of the business's orders wait for an answer: the same count as
+    the «הזמנות» tab's (GET /producers/me/product-orders?status=pending)."""
+    return (
+        db.query(ProductOrder)
+        .filter(
+            ProductOrder.producer_id == producer_id,
+            ProductOrder.status == "pending",
+        )
+        .count()
+    )
+
+
 def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
     """Push «הזמנה חדשה» to every live browser of the order's business.
     Returns how many pushes were attempted (all, unless PUSH_BUDGET_SECONDS ran
@@ -113,6 +127,7 @@ def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
     if not ids:
         return 0
     body = new_order_body(order)
+    waiting = waiting_orders(db, producer_id)
     started = time.monotonic()
     attempted = 0
     for device_id in ids:
@@ -143,6 +158,7 @@ def push_new_order(db: Session, order: ProductOrder, producer: Producer) -> int:
                 url=ORDERS_URL,
                 ttl=NEW_ORDER_TTL_SECONDS,
                 timeout=PUSH_TIMEOUT_SECONDS,
+                app_badge=waiting,
             )
         except Exception:  # noqa: BLE001 — a push never costs the email
             log.warning("[push] new-order push raised (non-fatal)")

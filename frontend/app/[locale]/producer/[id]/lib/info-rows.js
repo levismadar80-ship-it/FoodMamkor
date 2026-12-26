@@ -164,6 +164,21 @@ const todaysRangesText = (ranges) =>
   ranges.map((r) => `${humanTime(r.open)}–${humanTime(r.close)}`).join(", ");
 
 /**
+ * Today's visiting hours, out of the store's own hours text.
+ * @param {any} producer @param {{ storeText: string, today: number, special: boolean }} now @param {Translate} t
+ */
+function visitToday(producer, { storeText, today, special }, t) {
+  if (producer.by_arrangement && producer.has_physical_location !== false) return t("group_buys.delivery.arranged_group");
+  const parsed = /** @type {Record<number, any> | null} */ (parseHours(storeText));
+  if (!parsed || special) return null;
+  // A day whose ranges cannot be read (an overnight one) is not «closed».
+  if (parsed[today]?.length > 0 && normalizeDayEntries(parsed[today]).length !== parsed[today].length) return null;
+  const ranges = normalizeDayEntries(parsed[today]);
+  if (ranges.length > 0) return t("producer.detail.info.visit_today", { hours: todaysRangesText(ranges) });
+  return readsWholeWeek(storeText) ? t("producer.detail.info.visit_closed_today") : null;
+}
+
+/**
  * Today's hours, never an open / closed verdict (the header owns that). null
  * when the answer is not certain: a vacation, a business that has not opened
  * yet, a text not read in full, or a special
@@ -176,14 +191,7 @@ function hoursSummary(producer, t, now) {
   const special = producer.special_hours?.[israelToday(now)];
   const storeText = resolveStoreHours(producer);
   if (storeText) {
-    if (producer.by_arrangement && producer.has_physical_location !== false) return t("group_buys.delivery.arranged_group");
-    const parsed = /** @type {Record<number, any> | null} */ (parseHours(storeText));
-    if (!parsed || special) return null;
-    // A day whose ranges cannot be read (an overnight one) is not «closed».
-    if (parsed[today]?.length > 0 && normalizeDayEntries(parsed[today]).length !== parsed[today].length) return null;
-    const ranges = normalizeDayEntries(parsed[today]);
-    if (ranges.length > 0) return t("producer.detail.info.visit_today", { hours: todaysRangesText(ranges) });
-    return readsWholeWeek(storeText) ? t("producer.detail.info.visit_closed_today") : null;
+    return visitToday(producer, { storeText, today, special: Boolean(special) }, t);
   }
   if (getOrderWindowRanges(producer.order_window).length > 0 || special) {
     const ranges = normalizeDayEntries(special ? special.ranges : producer.order_window?.[ORDER_DAY_KEYS[today]]);

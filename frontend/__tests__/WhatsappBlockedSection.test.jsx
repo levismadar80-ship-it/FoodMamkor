@@ -53,6 +53,11 @@ describe("admin — WhatsApp blocked outside production", () => {
     expect(screen.getByText("product_order_new_v1: משק הגליל | 2")).toBeInTheDocument();
   });
 
+  it("a nationwide parcel's own text takes the name of the usual one", async () => {
+    await renderWith([row({ kind: "template[product_order_confirmed_parcel_v1]" })]);
+    expect(await screen.findByText("ההזמנה אושרה, ללקוח")).toBeInTheDocument();
+  });
+
   it("many rows: one row each", async () => {
     await renderWith([row({ id: "1" }), row({ id: "2", error_message: "שלום" }), row({ id: "3" })]);
     const section = await screen.findByTestId("whatsapp-blocked");

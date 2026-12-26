@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Faders } from "@phosphor-icons/react";
 
-import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
+import DiscoveryAppliedFilters, { AppliedFiltersNote } from "@/components/DiscoveryAppliedFilters";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { resolveCategoryGlyph } from "@/lib/category-registry";
 import FilterSheet from "@/components/FilterSheet";
@@ -184,6 +184,7 @@ function FilterChipsBarLayout({
         >
           {t("producers.filters.clear_all")}
         </Pressable>}
+        <AppliedFiltersNote applied={activeTags} />
       </div>
     );
 

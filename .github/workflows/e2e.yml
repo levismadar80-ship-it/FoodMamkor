@@ -1132,6 +1132,231 @@ jobs:
           if-no-files-found: warn
 
   # ─────────────────────────────────────────────────────────────────
+  # MEH-4467 — EVERY FORM (nightly): each form of frontend/e2e/form-list.ts is
+  # sent empty, with mistakes, while the server or the network fails, after the
+  # sign-in ended, and right. It saves real
+  # rows, so it runs on a database of its own and never on staging.
+  # Sapir 25/12/2026: on, once every form passes (card in the project thread).
+  # NOT a leg of e2e-gate: it blocks no release. A red night is reported by
+  # scheduled-failure-alert.yml, like the rest of the nightly run.
+  # ─────────────────────────────────────────────────────────────────
+  every-form:
+    name: Every form (nightly)
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    needs: filter
+    if: |
+      (github.event.schedule == '30 1 * * *' || github.event_name == 'workflow_dispatch') &&
+      needs.filter.outputs.nightly_unchanged != 'true'
+    env:
+      E2E_API_URL: http://localhost:8080
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mehamakor_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mehamakor_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Make a signing key for this run
+        id: key
+        run: |
+          key="e2e-$(openssl rand -hex 24)"
+          echo "::add-mask::$key"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Install backend dependencies
+        run: uv sync --frozen
+        working-directory: backend
+
+      - name: Start local backend (background)
+        run: nohup scripts/e2e/start-local-backend.sh > /tmp/backend-setup.log 2>&1 &
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_e2e
+          # The links step below signs with the same key, and each form comes
+          # from an address of its own (the limits per minute are per address).
+          JWT_SECRET_KEY: ${{ steps.key.outputs.key }}
+          TRUSTED_PROXY: "1"
+          BACKEND_LOG: /tmp/backend.log
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('frontend/package-lock.json') }}
+
+      - name: Install frontend dependencies
+        run: npm ci --ignore-scripts && npm run postinstall
+        working-directory: frontend
+
+      - name: Install Playwright (Chromium only)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Wait for local backend
+        run: |
+          for i in $(seq 1 120); do
+            if curl -sf -o /dev/null http://127.0.0.1:8080/health; then
+              echo "local backend ready (${i}s)"
+              exit 0
+            fi
+            if [ -s /tmp/backend-setup.status ] && [ "$(cat /tmp/backend-setup.status)" != "0" ]; then
+              echo "::error::local backend setup failed (exit $(cat /tmp/backend-setup.status))"
+              break
+            fi
+            sleep 1
+          done
+          echo "::error::local backend not ready — setup log:"
+          cat /tmp/backend-setup.log
+          tail -50 /tmp/backend.log || true
+          exit 1
+
+      # The pages that open only from a personal link (a claim, an invitation, an
+      # order) and the requests that wait for the team. The spec reads the
+      # addresses from this file.
+      - name: Make the personal links and the waiting requests
+        working-directory: backend
+        run: |
+          mkdir -p ../frontend/e2e/.auth
+          .venv/bin/python scripts/example_links.py > "$RUNNER_TEMP/links.tsv"
+          .venv/bin/python scripts/example_admin_queue.py >> "$RUNNER_TEMP/links.tsv"
+          grep "^/" "$RUNNER_TEMP/links.tsv" > ../frontend/e2e/.auth/example-links.tsv
+        env:
+          ENV: development
+          PYTHONPATH: .
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_e2e
+          JWT_SECRET_KEY: ${{ steps.key.outputs.key }}
+          RESCUE_BAGS_ENABLED: "true"
+          PRODUCT_ORDERS_ENABLED: "true"
+
+      # MEH-4764: Next.js build cache, same key as pr-checks.yml «Frontend build».
+      # Hashed once, here: a `key:` with hashFiles is evaluated again when the job
+      # ends, over a frontend/ the running server still writes to, and a file that
+      # vanished mid-scan failed two green WebKit runs («Fail to hash files», 22/12).
+      - name: Next.js build cache key
+        id: nextjs-key
+        env:
+          LOCK: ${{ hashFiles('frontend/package-lock.json') }}
+          SOURCES: ${{ hashFiles('frontend/**/*.js', 'frontend/**/*.jsx', 'frontend/**/*.ts', 'frontend/**/*.tsx', '!frontend/node_modules/**') }}
+        run: |
+          echo "lock=nextjs-$LOCK-" >> "$GITHUB_OUTPUT"
+          echo "key=nextjs-$LOCK-$SOURCES" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Next.js build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.next/cache
+          key: ${{ steps.nextjs-key.outputs.key }}
+          restore-keys: |
+            ${{ steps.nextjs-key.outputs.lock }}
+
+      # The cache is for compiled code. fetch-cache holds the API's answers from
+      # the run that saved it, and each run seeds its own ids: the link crawl
+      # met six links to events of another run's database (23/12).
+      - name: Drop another run's API answers
+        run: rm -rf frontend/.next/cache/fetch-cache
+
+      - name: Build frontend
+        run: npm run build
+        working-directory: frontend
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: 591935721343-jjrco2vpmok72to1fm8rq1ss0i2s0cj7.apps.googleusercontent.com
+          BACKEND_URL: http://localhost:8080
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          NEXT_PUBLIC_RESCUE_BAGS_ENABLED: "true"
+
+      - name: Start Next.js server (background)
+        run: nohup npm run start > /tmp/next-start.log 2>&1 &
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_API_URL: ${{ env.E2E_API_URL }}
+          BACKEND_URL: http://localhost:8080
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          NEXT_PUBLIC_RESCUE_BAGS_ENABLED: "true"
+
+      - name: Wait for localhost readiness
+        run: |
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/ || echo 000)
+            if [ "$code" = "200" ]; then echo "server ready after ${i} attempt(s)"; exit 0; fi
+            sleep 3
+          done
+          echo "::error::next start did not serve 200 within ~90s."
+          tail -50 /tmp/next-start.log
+          exit 1
+
+      - name: Send every form and photo
+        id: forms
+        working-directory: frontend
+        run: npx playwright test e2e/flows/97-every-form.spec.ts --project=mobile --workers=4 --retries=1
+        env:
+          EVERY_FORM: "1"
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          CI: "true"
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          DEMO_CONSUMER_PASSWORD: ${{ secrets.DEMO_CONSUMER_PASSWORD }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+
+      # Without EVERY_FORM the spec holds only its self-tests and would read as a
+      # pass. With it there are more tests than listed forms (the self-tests).
+      - name: Every form was sent
+        if: always() && steps.forms.outcome != 'skipped' && steps.forms.outcome != 'cancelled'
+        working-directory: frontend
+        run: |
+          read -r ran flaky < <(node -e 'const s=require("./playwright-report/results.json").stats; console.log(s.expected + s.unexpected + s.flaky, s.flaky)')
+          listed=$(grep -c '^  { file:' e2e/form-list.ts)
+          echo "ran $ran tests, $listed forms listed, $flaky passed only on the second try"
+          if [ "$flaky" -gt 0 ]; then echo "::warning::$flaky forms passed only on the second try"; fi
+          if [ "$listed" -eq 0 ] || [ "$ran" -le "$listed" ]; then
+            echo "::error::only $ran tests ran for $listed listed forms."
+            exit 1
+          fi
+
+      - name: Upload the report
+        if: always() && steps.forms.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: every-form-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
+          if-no-files-found: warn
+
+  # ─────────────────────────────────────────────────────────────────
   # MEH-2895 — E2E REPORT: one verdict for the two shards.
   # Merges the shards' blob reports, re-derives the counts the old single job
   # computed (executed / unexpected / flaky / skipped), fails if either shard

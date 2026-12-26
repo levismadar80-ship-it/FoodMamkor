@@ -1,5 +1,6 @@
 workflow	event	job	max_age_days	what_it_checks
 e2e.yml	schedule	Playwright E2E (Vercel preview)	2	כל טסטי הדפדפן, כולל סריקת הנגישות של העמודים
+e2e.yml	schedule	Every form (nightly)	2	כל טופס נשלח ריק, עם טעויות, כשהשרת נופל, בלי אינטרנט, אחרי שההתחברות פגה וכשהוא תקין; כל שדה תמונה מקבל קובץ לא מתאים, שרת נופל ותמונה תקינה
 golden-path.yml	schedule		8	מסלול מלא של כל סוג משתמש ב-staging
 backup-restore-verify.yml	schedule		8	הגיבוי באמת נפתח
 ios-safari-check.yml	pull_request		14	ספארי של אייפון בסימולטור, לפני כל גרסה

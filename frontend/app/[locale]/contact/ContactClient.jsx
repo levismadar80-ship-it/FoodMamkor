@@ -163,7 +163,7 @@ export default function ContactClient() {
             {t.rich("help_line", { link: (chunks) => <Link href="/help">{chunks}</Link> })}
           </p>
 
-          <div className="bg-green-50/60 border border-border rounded-md p-4 mb-6 text-sm">
+          <div className="mb-8 text-sm" data-testid="contact-ways">
             {/* MEH-3720: WhatsApp first, as in the dashboard sheet — one contact pattern.
                 Same copy as dashboard.producer.status.support; the dashboard
                 namespace is route-scoped (lib/client-messages.js), so /contact

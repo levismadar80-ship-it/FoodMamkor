@@ -32,8 +32,8 @@ from app.schemas.schemas import (
 
 # --- Experiences (community-submitted workshops) ---
 # MEH-2602: the wire values the forms send (frontend/lib/event-categories.js
-# EXPERIENCE_CATEGORIES, generated from the table below) — the same Hebrew-enum shape as events.py
-# VALID_CATEGORIES. Unchecked, the API stored «workshop» verbatim and the
+# EXPERIENCE_CATEGORIES, generated from the table below) — the same Hebrew-enum shape as app/constants.py
+# EVENT_CATEGORY_KEYS. Unchecked, the API stored «workshop» verbatim and the
 # experience page printed that raw word (staging sweep 29/10).
 #
 # The English filter keys (messages events.experience_categories) a client

@@ -282,7 +282,7 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
 
       <form
         onSubmit={(e) => { e.preventDefault(); send(input); }}
-        className="border-t border-border bg-surface px-3 py-2 flex items-center gap-2"
+        className="border-t border-border bg-surface px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:pb-2 flex items-center gap-2"
       >
         <input ref={photoRef} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1}
           aria-hidden="true" data-testid="owner-assistant-photo-input" onChange={(e) => attach(e.target.files)} />

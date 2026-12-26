@@ -12,6 +12,6 @@ page	/producers/season	look	2	found	2026-12-24	948f267	project-files:audits/skil
 page	/recommend	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 state	מפה: אין תוצאות	look	2	unchecked					
 state	מפה: סירוב למיקום	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/screen-states/group3-findings.md		התיקון ב-PR 7603
-state	מפה: תצוגת רשימה	look	2	unchecked					
+state	מפה: תצוגת רשימה	look	2	unchecked					נראה במחשב בלבד 26/12, חסר טלפון, project-files:audits/unseen-states/README.md
 state	מפה: מסלול עם 2 עד 4 עצירות	look	2	unchecked					
 state	המלצה על עסק: נשלחה	look	2	unchecked					נראה בטלפון בלבד (project-files:audits/screen-states/group3-findings.md), חסר מחשב

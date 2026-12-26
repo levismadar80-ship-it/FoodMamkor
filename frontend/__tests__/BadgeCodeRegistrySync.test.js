@@ -17,11 +17,15 @@ import { describe, expect, it } from "vitest";
 import { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
 import { CERT_CODE_TO_KEY } from "@/lib/use-badge-code-label";
 import { BADGE_CONFIG } from "@/lib/badges";
+import { SUPERVISOR_REQUEST_CODES } from "@/lib/use-badge-code-label";
+import en from "../messages/en.json";
 import he from "../messages/he.json";
 
 const ROOT = resolve(__dirname, "../..");
 const TRUST_TIER = readFileSync(resolve(ROOT, "backend/app/services/trust_tier.py"), "utf8");
 const BADGES = readFileSync(resolve(ROOT, "frontend/lib/badges.js"), "utf8");
+
+const SUPERVISORS = readFileSync(resolve(ROOT, "backend/app/kashrut_supervisors.py"), "utf8");
 
 /** Codes inside `NAME = frozenset({ ... })`, comments stripped. */
 function pyFrozenset(src, name) {
@@ -65,5 +69,16 @@ describe("badge codes: server and site agree (MEH-4354)", () => {
       expect(BADGE_CONFIG[key]?.key).toBe(key);
       expect(he.badges[key].label).toBeTruthy();
     }
+  });
+
+  // MEH-4467: the server's own Hebrew names (the AI answers read them) are the
+  // words the site shows, and English has one for each.
+  it("«מי משגיח»: every body has the server's name in he.json and a name in en.json", () => {
+    const names = Object.fromEntries([...SUPERVISORS.matchAll(/^\s+"(sup-[a-z-]+)": "([^"]+)",$/gm)].map((m) => [m[1], m[2]]));
+    expect(Object.keys(names).length).toBeGreaterThan(5);
+    expect(sorted([...Object.keys(names), "sup-other"])).toEqual(sorted(SUPERVISOR_REQUEST_CODES));
+    for (const [code, name] of Object.entries(names)) expect(he.kashrut.supervisors[code], code).toBe(name);
+    expect(sorted(Object.keys(en.kashrut.supervisors))).toEqual(sorted(SUPERVISOR_REQUEST_CODES));
+    expect(JSON.stringify(en.kashrut.supervisors)).not.toMatch(/[\u0590-\u05FF]/);
   });
 });

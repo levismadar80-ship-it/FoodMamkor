@@ -89,7 +89,13 @@ export default function useDragToClose({ panelRef, onClose }) {
     leaving.current = setTimeout(() => {
       leaving.current = null;
       // Closed another way meanwhile (Escape, Back): nothing left to close.
-      if (panelRef.current && panelRef.current === panel) onClose();
+      if (!panelRef.current || panelRef.current !== panel) return;
+      onClose();
+      // MEH-4467: a close that only steps back (the admin's confirm step) keeps
+      // the panel: bring it back, or it stays below the screen's edge.
+      requestAnimationFrame(() => {
+        if (panel.isConnected) move("", SETTLE);
+      });
     }, LEAVE_MS);
   };
 

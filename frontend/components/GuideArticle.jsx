@@ -23,6 +23,7 @@ import { getTranslations } from "next-intl/server";
 import { BRAND_NAME } from "@/lib/constants";
 import SeedMark from "@/components/brand/SeedMark";
 import Link from "@/components/ui/Link";
+import Card from "@/components/ui/Card";
 import FeatureTip from "@/components/join/FeatureTip";
 import GuideDetails from "@/components/GuideDetails";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -218,9 +219,9 @@ function renderBlock(block, i, Sub = "h3") {
     // (MEH-4467). The bar below stays for words someone really said.
     case "message":
       return (
-        <div key={key} className="my-5 rounded-lg border border-border bg-surface p-4 text-base leading-[1.8] text-text">
+        <Card key={key} className="my-5 text-base leading-[1.8] text-text">
           <InlineBold text={block.text} idBase={key} refs={block.refs} />
-        </div>
+        </Card>
       );
     case "blockquote":
       return (

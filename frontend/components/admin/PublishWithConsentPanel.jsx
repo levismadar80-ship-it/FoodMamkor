@@ -8,6 +8,8 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import useImageUpload from "@/lib/image-upload";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Checkbox from "@/components/ui/Checkbox";
@@ -91,11 +93,11 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
   };
 
   return (
-    <section
+    <Card as="section" padding="wide"
       data-testid="consent-publish-panel"
-      className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl"
+      className="mb-6 max-w-4xl"
     >
-      <h2 className="font-semibold text-lg mb-2 text-primary">{t("title")}</h2>
+      <Heading level={2} size={3} className="mb-2 text-primary">{t("title")}</Heading>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>
 
       <form onSubmit={publish} className="flex flex-col gap-4">
@@ -184,6 +186,6 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
           </Button>
         </div>
       </form>
-    </section>
+    </Card>
   );
 }

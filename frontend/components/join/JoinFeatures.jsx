@@ -25,9 +25,11 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 import { Link } from "@/i18n/navigation";
 import FeatureTip from "./FeatureTip";
 import MoreDetails from "./MoreDetails";
+import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { useMediaQuery } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
+import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
 /**
  * Module:   JoinFeatures
@@ -63,7 +65,8 @@ import Pressable from "@/components/ui/Pressable";
 
 const DESKTOP_QUERY = "(min-width: 700px)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-const MEDIA_DIR = "/images/join";
+/** The clip and poster of one group, taken by scripts/product-shots. @param {string} group */
+const mediaOf = (group) => /** @type {Record<string, { src: string, poster?: string }>} */ (PRODUCT_SHOTS)[`clip-${group}`];
 const CLIP_WIDTH = 600;
 const CLIP_HEIGHT = 480;
 const IN_VIEW_RATIO = 0.5;
@@ -154,8 +157,8 @@ function GroupClip({ group, alt, labels, paused, setPaused }) {
         className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-150 ease-out motion-reduce:transition-none ${
           playing ? "opacity-100" : "opacity-0"
         }`}
-        src={`${MEDIA_DIR}/clip-${group}.mp4`}
-        poster={`${MEDIA_DIR}/clip-${group}-poster.webp`}
+        src={mediaOf(group).src}
+        poster={mediaOf(group).poster}
         aria-label={alt}
         muted
         loop
@@ -186,7 +189,7 @@ function GroupMedia({ group, live, alt, labels, paused, setPaused }) {
   // Eager, because a lazy image inside a horizontal scroller is not fetched
   // until it is swiped in — the mid-swipe pop-in measured before (MEH-2799).
   // Six posters, 11–32 KB each.
-  const poster = `${MEDIA_DIR}/clip-${group}-poster.webp`;
+  const { poster } = mediaOf(group);
   return (
     <div data-testid="join-media" className="relative aspect-[5/4] w-full overflow-hidden bg-border">
       <NextImage
@@ -493,9 +496,11 @@ export default function JoinFeatures({ headingAs = "h2", after = null } = {}) {
   return (
     <section data-testid="join-features" className="bg-background-alt py-14 sm:py-20">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <SectionHeading as={headingAs} className="mb-5 max-w-[18em] text-balance">
-          {tj("heading")}
-        </SectionHeading>
+        {headingAs === "h1" ? (
+          <PageTitle kind="hero" tone="primary" className="mb-5 text-balance">{tj("heading")}</PageTitle>
+        ) : (
+          <SectionHeading as={headingAs} className="mb-5 max-w-[18em] text-balance">{tj("heading")}</SectionHeading>
+        )}
         <p data-testid="join-features-count" className="mb-6 text-text/85">
           {t("total_line", { count })}
         </p>

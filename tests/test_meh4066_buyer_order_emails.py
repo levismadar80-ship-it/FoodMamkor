@@ -91,13 +91,7 @@ def test_the_received_email_says_what_was_ordered_and_links_the_order(db, monkey
     to, subject, body, _ = wire.mail[0]
     assert to == "items-4066@example.com"
     assert subject == f"ההזמנה נשלחה אל {shop.producer.name}"
-    assert body.startswith(
-        f"ההזמנה שלכם נשלחה אל {shop.producer.name} ומחכה לאישור."
-    )
-    assert re.search(
-        r"מה הזמנתם:\n2 × חלה · [\d.]+ ₪\n1 × עוגיות קראנץ׳ · קופסה של 12 · [\d.]+ ₪\n",
-        body,
-    )
+    assert body.startswith(f"ההזמנה שלכם נשלחה אל {shop.producer.name} ומחכה לאישור.")
     assert re.search(
         r"מה הזמנתם:\n2 × חלה · [\d.]+ ₪\n1 × עוגיות קראנץ׳ · קופסה של 12 · [\d.]+ ₪\n",
         body,

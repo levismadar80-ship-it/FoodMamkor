@@ -8,7 +8,7 @@
  * bags. Rendered with the real he.json.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -50,6 +50,18 @@ describe("«מה להכין» with group buys and bags", () => {
   it("explains in plain words what the list sums up (Sapir 8/12)", async () => {
     await showPrep({ group_buys: [gb()] });
     expect(screen.getByTestId("whats-this-prep-list")).toBeTruthy();
+  });
+
+  // Read after the lists, the card pushed them down (CLS 0.15 on a phone).
+  it("the list the page read with its orders is drawn at once, and read again only when the orders change", async () => {
+    const orders = [];
+    const days = [{ day: FRI, lines: [], group_buys: [gb()], bags: [] }];
+    api.get.mockResolvedValue({ data: { days } });
+    const { rerender } = render(wrap(<OrderPrepList orders={orders} initial={{ orders, days }} />));
+    expect(screen.getByTestId("orders-prep")).toBeTruthy();
+    expect(api.get).not.toHaveBeenCalled();
+    rerender(wrap(<OrderPrepList orders={[...orders]} initial={{ orders, days }} />));
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
   });
 
   it("0 of each: a day without them shows no tool line", async () => {

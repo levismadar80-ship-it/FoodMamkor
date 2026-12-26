@@ -17,6 +17,8 @@ import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { errorMessage } from "@/lib/errors";
 import { validateIsraeliPhone } from "@/lib/validators";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import Switch from "@/components/ui/Switch";
 import { SkeletonRows } from "@/components/Skeleton";
 import { rescueBagsEnabled } from "@/lib/rescue";
@@ -221,7 +223,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
   );
 
   return (
-    <div
+    <Card
       // MEH-2199: a labelled GROUP, which is what this is. The panel is inline
       // and always visible — no modal semantics, no focus trap, no way out,
       // because it needs none. It used to claim the dialog role, which tells a
@@ -232,22 +234,22 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
       // behaviour their role promised; this one sheds a role it never meant.
       role="group"
       aria-labelledby={headingId}
-      className="rounded-md border border-border bg-surface p-4 space-y-3 shadow-sm max-h-[70vh] overflow-y-auto"
+      className="space-y-3 shadow-sm max-h-[70vh] overflow-y-auto"
     >
       <div className="flex items-center justify-between gap-2">
         {/* MEH-1359: the fixed "הודיעו לי כש…" label (+ bell) stays shrink-0 so it
             never truncates; only the business name ellipsizes, with a title
             attribute exposing the full name on hover. */}
-        <h3
+        <Heading level={3} size={5}
           id={headingId}
-          className="font-semibold text-text text-sm flex items-center gap-1.5 min-w-0"
+          className="flex items-center gap-1.5 min-w-0"
         >
           <Bell size={16} weight="fill" className="text-primary shrink-0" aria-hidden="true" />
           <span className="shrink-0">{t("heading")}</span>
           <span className="font-normal text-fg-muted truncate min-w-0" title={producerName}>
             ({producerName})
           </span>
-        </h3>
+        </Heading>
         {/* MEH-1359: exactly one dismissal affordance at a time — while the phone
             sub-field is open its own × is the active one, so hide the header ×. */}
         {onClose && !showPhoneField && (
@@ -387,6 +389,6 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
         {saving ? t("saving") : t("save_cta")}
       </Button>
       </>)}
-    </div>
+    </Card>
   );
 }

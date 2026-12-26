@@ -14,6 +14,10 @@ from pydantic import BaseModel, ConfigDict
 class BlockImpactOut(BaseModel):
     business_name: str | None
     open_bookings: int
+    # MEH-4467: what the account itself ordered and is still ahead; the block
+    # stops the weekly repeats, and cancels the orders only when asked to.
+    own_orders: int
+    own_repeats: int
 
 
 class TestBusinessFlag(BaseModel):

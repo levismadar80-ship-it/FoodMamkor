@@ -318,6 +318,11 @@ export const ProducerListSchema = z.object({
   kashrut_expires_at: z.string().nullable().optional(),      // → kosher (expiry)
   kashrut_dairy: z.string().nullable().optional(),           // MEH-4372: חלבי · בשרי · פרווה
   cuisine_styles: z.array(z.string()).nullable().optional(), // MEH-4368: סגנון מטבח (codes)
+  // MEH-4467: «מי משגיח» (services/kashrut_supervision.py).
+  kashrut_supervision: z
+    .object({ bodies: z.array(z.object({ code: z.string(), name: z.string() })), kosher_shown: z.boolean() })
+    .nullable()
+    .optional(),
   has_delivery: z.boolean().nullable().optional(),           // → delivery (legacy; no longer read by earnsBadge)
   delivery_count: z.number().nullable().optional(),          // → delivery (legacy; no longer read by earnsBadge)
   // MEH-2046: the eighth recurrence of the note at :182 — server-computed

@@ -2,6 +2,8 @@
 "use client";
 
 import Dialog from "@/components/ui/Dialog";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
@@ -17,6 +19,7 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import { SkeletonList } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
+import StatePill from "@/components/ui/StatePill";
 
 // MEH-4182: report target kind → the existing he.json key that names it.
 const KIND_LABEL_KEYS = {
@@ -101,33 +104,31 @@ export default function AdminReportsPage() {
 
       {/* Producer reports */}
       <section>
-        <h2 className="font-semibold text-lg mb-3">{t("reports.section_open")}</h2>
+        <Heading level={2} size={3} className="mb-3">{t("reports.section_open")}</Heading>
         {loadError ? (
           <AdminLoadError onRetry={loadReports} testId="admin-reports-load-error" />
         ) : list.loading ? (
           <SkeletonList count={3} label={t("common.loading")} />
         ) : reports.length === 0 ? (
-          <p className="text-sm text-fg-muted bg-surface border border-border rounded-md p-5">
+          <Card as="p" padding="lg" className="text-sm text-fg-muted">
             {t("reports.no_reports")}
-          </p>
+          </Card>
         ) : (
           <AdminPagedList rows={reports.slice().sort((a, b) => b.report_count - a.report_count)} className="space-y-3">
             {(shown) =>
               shown.map((r) => (
                 <div
                   key={r.producer_id}
-                  className={`bg-surface rounded-md p-5 border ${
+                  className={`bg-surface rounded-lg p-5 border ${
                     r.auto_flagged ? "border-danger-200" : "border-border"
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-24 flex-1">
                       <div className="flex items-center gap-2">
-                        <h3 className="font-semibold">{r.producer_name}</h3>
+                        <Heading level={3} size={4}>{r.producer_name}</Heading>
                         {r.auto_flagged && (
-                          <span className="bg-danger-100 text-danger-700 px-2 py-0.5 rounded-full text-compact font-medium">
-                            {t("reports.auto_flag_badge")}
-                          </span>
+                          <StatePill tone="error">{t("reports.auto_flag_badge")}</StatePill>
                         )}
                       </div>
                       <p className={`text-sm font-medium ${r.auto_flagged ? "text-danger-600" : "text-fg-muted"}`}>
@@ -168,7 +169,7 @@ export default function AdminReportsPage() {
                           <p className="font-medium mb-1" data-testid="report-item">
                             {tRoot(KIND_LABEL_KEYS[rep.target_kind])}:{" "}
                             {rep.target_path ? (
-                              <Link href={rep.target_path}>{rep.target_title}</Link>
+                              <Link href={rep.target_path} className="tap-area">{rep.target_title}</Link>
                             ) : (
                               <>
                                 {rep.target_title} <span className="text-fg-muted">({t("reports.item_deleted")})</span>

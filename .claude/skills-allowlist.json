@@ -97,13 +97,6 @@
       "audit_verdict": "approved",
       "notes": "Audited MEH-402. Body scanned for injection canaries — clean. Chains to frontend-design → teach-impeccable on first invocation. Author: Paul Bakaus."
     },
-    "cold-email": {
-      "source": "coreyhaines31/marketingskills",
-      "author_verified": false,
-      "last_audit_date": "2026-05-01",
-      "audit_verdict": "approved",
-      "notes": "Audited MEH-403. Full body + 5 references reviewed (largest skill in batch, 7 files). Pure cold-email copy-writing guidance. Chains to product-marketing-context. Round-1 NETWORK regex hit was false-positive — `requests\\.` matched English word in prose at line 51 (\"beat meeting requests.\"). No actual code reference. Author: Corey Haines."
-    },
     "colorize": {
       "source": "pbakaus/impeccable",
       "author_verified": false,
@@ -269,17 +262,6 @@
       "audit_verdict": "approved",
       "notes": "Audited MEH-400. Pure legal-research docs + interactive Hebrew terminology dict (40+ terms across courts, legislation, procedure, professionals, contract, employment, property law). Standard-library only (argparse, sys). No network/exec/credentials."
     },
-    "hebrew-nlp-toolkit": {
-      "source": "skills-il/localization",
-      "author_verified": false,
-      "last_audit_date": "2026-04-30",
-      "audit_verdict": "approved",
-      "notes": "MEH-401 audit. Single-class NETWORK: https://huggingface.co docs URLs. Script preprocess_hebrew.py is stdlib-only and clean. WARNING: Runtime invokes transformers.from_pretrained() to download models from HuggingFace CDN via Python requests library — BYPASSES MEH-397 WebFetch hooks (hooks only intercept the WebFetch tool, not Python requests). User-supplied model name has no allowlist; could load arbitrary HuggingFace model. Untrusted model = arbitrary code execution risk (transformers loads pickle-serialized weights). Skill is APPROVED for documentation/text-processing use only; DO NOT invoke from_pretrained with untrusted model names. Hardening tracked in MEH-405 (HuggingFace model allowlist + sandboxing). MEH-422: SKILL.md documents transformers.from_pretrained() pattern (HuggingFace CDN). Network host declared at huggingface.co. No active script in skill (preprocess_hebrew.py is stdlib-only). Defense is audit-time + user-side credential management.",
-      "allowed_network_hosts": [
-        "huggingface.co"
-      ],
-      "allowed_shell_invocations": null
-    },
     "hebrew-rtl-best-practices": {
       "source": "skills-il/localization",
       "author_verified": false,
@@ -392,13 +374,6 @@
       "last_audit_date": "2026-05-01",
       "audit_verdict": "approved",
       "notes": "Audited MEH-402. Full body reviewed — pure performance guidance (Core Web Vitals, lazy load, GPU-accel). Author: Paul Bakaus."
-    },
-    "overdrive": {
-      "source": "pbakaus/impeccable",
-      "author_verified": false,
-      "last_audit_date": "2026-05-01",
-      "audit_verdict": "approved",
-      "notes": "Audited MEH-402. Body scanned for injection canaries — clean. Chains to frontend-design → teach-impeccable on first invocation. Author: Paul Bakaus."
     },
     "page-cro": {
       "source": "coreyhaines31/marketingskills",
@@ -675,6 +650,15 @@
       "last_audit_date": "2026-12-23",
       "audit_verdict": "approved",
       "notes": "MEH-4467, asked by Sapir 23/12. Pinned emilkowalski/skills @82d613b20ae1ef6e8c1951232d8f8edabf784f95, MIT, one Markdown file read in full: no scripts, no network, no data access. It points to ../choreograph/SKILL.md, which is not installed; ignore the pointer. docs/DESIGN.md wins where the two differ.",
+      "allowed_shell_invocations": [],
+      "allowed_network_hosts": []
+    },
+    "israeli-billing-receipts": {
+      "source": "local",
+      "author_verified": false,
+      "last_audit_date": "2026-12-24",
+      "audit_verdict": "review_needed",
+      "notes": "Authored internally (MEH-3180). Prose only: a checklist for changes that touch money (receipts, fees, refunds). No scripts, no shell, no network, no env reads.",
       "allowed_shell_invocations": [],
       "allowed_network_hosts": []
     }

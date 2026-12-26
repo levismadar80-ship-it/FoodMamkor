@@ -1,11 +1,11 @@
 kind	item	check	prio	result	date	commit	evidence	value	note
 state	כל המסכים: טעינה	look	2	passed	2026-12-25	19546e00	project-files:audits/hard-conditions/2026-12-24.md		כל הדפים, בטלפון, כל קריאה נכשלת ואז מתעכבת (טסט 95). בלי חלונות ושורות סגורות. התיקונים ב-PR 7690
 state	כל המסכים: הטעינה נכשלה, עם כפתור ניסיון חוזר	look	2	passed	2026-12-25	19546e00	project-files:audits/hard-conditions/2026-12-24.md		כל הדפים, בטלפון, כל קריאה נכשלת ואז מתעכבת (טסט 95). בלי חלונות ושורות סגורות. התיקונים ב-PR 7690
-state	כל המסכים: בלי אינטרנט	look	2	unchecked					
-state	כל המסכים: שם ארוך מאוד	look	2	unchecked					
+state	כל המסכים: בלי אינטרנט	look	2	unchecked					נראו 26/12: לוח הבקרה, רשימת בתי העסק וההזמנות שלי, project-files:audits/unseen-states/README.md
+state	כל המסכים: שם ארוך מאוד	look	2	unchecked					נראו 26/12: הרשימה, המפה, המועדפים, ההזמנות שלי ולוח הבקרה, project-files:audits/unseen-states/README.md
 state	כל המסכים: טקסט ב-200%	look	2	passed	2026-12-25	19546e00	project-files:audits/hard-conditions/2026-12-24.md		נמדד בטלפון ב-132 דפים, כל טופסי העריכה של עסק עם משלוחים, ועסק בלי תמונה. במחשב רק מדגם. בלי חלונות ושורות סגורות. התיקונים ב-PR 7670 וב-PR 7690
-state	כל המסכים: ערכה כהה	look	2	unchecked					
-state	כל המסכים: אנגלית	look	2	unchecked					
+state	כל המסכים: ערכה כהה	look	2	unchecked					נראו 26/12 ותקינים: 13 מסכים של לקוח ושל בית עסק, project-files:audits/unseen-states/README.md
+state	כל המסכים: אנגלית	look	2	unchecked					נראו 26/12: 10 מסכים של לקוח ולוח הבקרה, project-files:audits/unseen-states/README.md
 site	קורא מסך אמיתי (VoiceOver, NVDA, TalkBack)	access	1	unchecked					לא נמצא תיעוד שנעשתה פעם
 site	יועץ נגישות מורשה	access	2	unchecked					לא נמצא תיעוד שנעשתה פעם
 site	בדיקת חדירה של איש מקצוע	security	1	unchecked					
@@ -52,6 +52,7 @@ site	טפסים של בית עסק: שמירה אמיתית	walk	2	passed	2026-1
 site	טפסים של ניהול: שמירה אמיתית	walk	2	found	2026-12-25	e2baa726be	project-files:form-checks/recipes/admin.md		עותק מקומי, טלפון ומחשב, נקרא שוב אחרי טעינה מחדש. תוקן, עוד לא באתר. לא נבדקו: מפתחות כניסה, תאריך על תג תעודה, יצירת עמוד טיוטה, העלאת תמונה, שליחת מייל אמיתי, ספארי וטלפון אמיתי
 site	טפסים של לקוח: שמירה אמיתית	walk	2	unchecked					
 site	כל הדפים: מקלדת ומה שקורא מסך מקבל	access	2	found	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		כותרות בניהול. תוקן, עוד לא באתר
+site	עמודים אחרי כניסה: קישורים וכפתורים שנשמעים אותו דבר	access	2	found	2026-12-25	584809d4d	project-files:audits/signed-in-names-2026-12-25/README.md		58 עמודים, טלפון. תוקן, עוד לא באתר; מה שנשאר ומה שלא נבדק כתוב שם
 site	טבלאות: כותרת מעל כל עמודה	look	2	found	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		חוויות בניהול. תוקן, עוד לא באתר
 site	העלאת צילום עד הסוף	walk	2	passed	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		באתר הבדיקות
 site	מייל אמיתי מטופס צור קשר	walk	2	passed	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		אתר הבדיקות, הגיע לתיבה

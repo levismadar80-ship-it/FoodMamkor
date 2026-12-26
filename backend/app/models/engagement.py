@@ -418,6 +418,38 @@ class NewsletterSubscriber(UpdatedAt, Base):
     earlier_consent_version = Column(String(40), nullable=True)
 
 
+class NewsletterPastConsent(Base):
+    """What someone who left the mailing list had agreed to (MEH-4467).
+
+    Written by services/newsletter_consents.py when the subscriber row is
+    deleted; one row per consent that is proven. Kept 7 years
+    (retention_purge.py).
+    DO NOT read it to pick recipients: everyone here asked to stop."""
+
+    __tablename__ = "newsletter_past_consents"
+    __table_args__ = (
+        Index("ix_newsletter_past_consents_email", "email"),
+        Index("ix_newsletter_past_consents_ended_at", "ended_at"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    email = Column(String(200), nullable=False)
+    consent_version = Column(String(40), nullable=False)
+    given_at = Column(UtcDateTime, nullable=False)
+    # When she left, or when a newer wording took this one's place.
+    ended_at = Column(UtcDateTime, nullable=False)
+    created_at = Column(
+        UtcDateTime, nullable=False, default=utc_now, server_default=func.now()
+    )
+    updated_at = Column(
+        UtcDateTime,
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+        server_default=func.now(),
+    )
+
+
 class ContactMessage(UpdatedAt, Base):
     __tablename__ = "contact_messages"
     # MEH-4443: 5000 typed + the stored «נושא: …» prefix (revision 87f92b7a76b5).

@@ -13,20 +13,16 @@
  */
 
 import { useTranslations } from "next-intl";
+import StatePill from "@/components/ui/StatePill";
 
-const LOOK = {
-  pending: "bg-background-alt text-fg-muted",
-  needs_revision: "bg-warning-100 text-warning-800",
-  approved: "bg-green-50 text-primary",
-  rejected: "bg-danger-50 text-danger-700",
-};
+const TONE = { pending: "warning", needs_revision: "warning", approved: "success", rejected: "error" };
 
 /** A workshop calls the same decision by another code. */
-const SAME_AS = /** @type {Record<string, keyof typeof LOOK>} */ ({ changes_requested: "needs_revision" });
+const SAME_AS = /** @type {Record<string, keyof typeof TONE>} */ ({ changes_requested: "needs_revision" });
 
 /** @param {{ status?: string | null }} props */
 export default function ModerationStatusChip({ status }) {
   const t = useTranslations("admin.recipes.status_labels");
-  const known = SAME_AS[status ?? ""] ?? (Object.hasOwn(LOOK, status ?? "") ? /** @type {keyof typeof LOOK} */ (status) : "pending");
-  return <span className={`text-compact px-2 py-1 rounded-full ${LOOK[known]}`}>{t(known)}</span>;
+  const known = SAME_AS[status ?? ""] ?? (Object.hasOwn(TONE, status ?? "") ? /** @type {keyof typeof TONE} */ (status) : "pending");
+  return <StatePill tone={TONE[known]}>{t(known)}</StatePill>;
 }

@@ -260,7 +260,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<{ items: () =
   await page.route("**/admin/producers/*/toggle-status*", async (r) => { rec(r, writes); await sleep(postDelayMs); return json(r, { ok: true }); });
   await page.route((u) => /\/api\/admin\/users\/?$/.test(u.pathname), (r) => json(r, users));
   // MEH-3375: «חסום» opens a confirm that first reads the block's impact.
-  await page.route("**/admin/users/*/block-impact", (r) => json(r, { business_name: null, open_bookings: 0 }));
+  await page.route("**/admin/users/*/block-impact", (r) => json(r, { business_name: null, open_bookings: 0, own_orders: 0, own_repeats: 0 }));
   await page.route("**/admin/users/*/block", async (r) => { rec(r, writes); await sleep(postDelayMs); return json(r, { ok: true }); });
 
   return { items: () => items };
@@ -441,8 +441,8 @@ test.describe("checklist editor — /admin/settings", () => {
     await expect(block(page).getByText("לא בשימוש", { exact: true })).toHaveCount(0);
   });
 
-  // MT:MEH-1399:9 — deactivating keeps the item visible (dimmed) here and drops it from the review flow.
-  test("a deactivated item stays here dimmed as «לא בשימוש» and leaves the review flow", async ({ page }) => {
+  // MT:MEH-1399:9 — deactivating keeps the item visible here, marked «לא בשימוש», and drops it from the review flow.
+  test("a deactivated item stays here marked «לא בשימוש» and leaves the review flow", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes });
     await openSettings(page);
@@ -460,7 +460,8 @@ test.describe("checklist editor — /admin/settings", () => {
     await openSettings(page);
     await expect(labelInputs(page)).toHaveCount(7);
     await expect(labelInputs(page).nth(1)).toHaveValue(gone);
-    await expect(block(page).getByRole("listitem").nth(1)).toHaveClass(/opacity-60/);
+    await expect(block(page).getByRole("listitem").nth(1).getByRole("checkbox")).not.toBeChecked();
+    await expect(block(page).getByRole("listitem").nth(1).getByText("לא בשימוש", { exact: true })).toBeVisible();
     await expect(block(page).getByText("לא בשימוש", { exact: true })).toHaveCount(1);
     await openQueueChecklist(page);
     await expect(page.getByRole("checkbox")).toHaveCount(6);
@@ -620,7 +621,7 @@ test.describe("double-submit protection — reports and users", () => {
     await expect(page.getByRole("heading", { name: "משתמשים" }), "control: the users page never rendered").toBeVisible({ timeout: 15_000 });
     const row = page.locator("tbody tr").filter({ has: page.getByText("דנה לוי", { exact: true }) });
     await expect(row).toHaveCount(1);
-    await row.getByRole("button", { name: "חסימה", exact: true }).click();
+    await row.getByRole("button", { name: /^חסימה: / }).click();
     // MEH-3375: the first click only opens the confirm; the double click moves to it.
     const confirm = page.getByTestId("block-confirm-submit");
     await expect(confirm).toBeEnabled();

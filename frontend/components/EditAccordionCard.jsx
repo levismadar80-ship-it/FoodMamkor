@@ -17,7 +17,7 @@
  *           anchor ids); components/ProductsSection.jsx (embedded mode).
  * History:  MEH-1116 (creation — producer-dashboard disclosure epic MEH-1089);
  *           MEH-1132 (`marker` prop); MEH-1158 (`preview` prop + the
- *           PreviewThumbs / PreviewChips / PreviewEmpty header primitives —
+ *           PreviewThumbs / PreviewChips header primitives —
  *           Airbnb Listings-tab content peek, built from the page's existing
  *           payload only).
  */
@@ -28,6 +28,7 @@ import { useTranslations } from "next-intl";
 import { createContext, useContext } from "react";
 import { chipKeyFor } from "@/lib/edit-accordion-chips";
 import Pressable from "@/components/ui/Pressable";
+import Heading from "@/components/ui/Heading";
 
 // MEH-2460: whose gate the chips read — "producer" (default) or "organizer".
 // A context, not a prop, so the edit page sets it ONCE and none of its card
@@ -66,7 +67,7 @@ export function PreviewThumbs({ urls = [], max = 3 }) {
   const shown = urls.slice(0, max);
   const extra = urls.length - shown.length;
   return (
-    <span className="flex items-center gap-1.5" data-testid="preview-thumbs">
+    <span className="flex flex-wrap items-center gap-1.5" data-testid="preview-thumbs">
       {shown.map((url, i) => (
         // raw img: same class as the dashboard grid — optimizeCloudinary
         // passes a non-Cloudinary URL through unchanged (cloudinary.js:24) and
@@ -103,18 +104,6 @@ export function PreviewChips({ items = [], max = 3 }) {
       ))}
       {extra > 0 && <PreviewOverflowChip count={extra} />}
     </span>
-  );
-}
-
-// Dashed muted placeholder for an empty card — purely visual (no copy: the
-// existing summary line already says "עוד אין…"; no marketing claims).
-export function PreviewEmpty() {
-  return (
-    <span
-      aria-hidden="true"
-      data-testid="preview-empty"
-      className="inline-block h-6 w-24 max-w-full rounded-full border border-dashed border-border"
-    />
   );
 }
 
@@ -167,7 +156,7 @@ export default function EditAccordionCard({
       aria-labelledby={headerId}
       className="bg-surface border border-border rounded-lg scroll-mt-24"
     >
-      <h2 id={headerId} className="font-headline-md text-base font-bold">
+      <Heading level={2} size={4} id={headerId}>
         <Pressable
           type="button"
           aria-expanded={open}
@@ -221,7 +210,7 @@ export default function EditAccordionCard({
             className={`shrink-0 text-fg-muted transition-transform ${open ? "rotate-180" : ""}`}
           />
         </Pressable>
-      </h2>
+      </Heading>
       {/* hidden-toggle (NOT unmount): keeps unsaved card state + MEH-1100
           guard wiring alive while collapsed, and aria-controls always valid. */}
       <div id={bodyId} role="region" aria-labelledby={headerId} hidden={!open} className="px-5 pb-5">

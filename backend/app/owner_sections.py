@@ -58,7 +58,7 @@ SECTIONS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "tools",
         f"{_D}/tools",
         "כלים",
-        "כל הכלים במקום אחד: אירועים, חוויות, קבוצות רכישה, מתכונים, ביקורות, "
+        "כל הכלים במקום אחד: אירועים, סדנאות וחוויות, קבוצות רכישה, מתכונים, ביקורות, "
         "הטבה, שיתוף החנות שלכם וקוד QR.",
     ),
     (
@@ -72,7 +72,7 @@ SECTIONS: Final[tuple[tuple[str, str, str, str], ...]] = (
     (
         "experiences",
         f"{_D}/experiences",
-        "חוויות",
+        "הסדנאות והחוויות שלי",
         "סדנאות, סיורים וטעימות עם תאריך, מחיר ומספר מקומות.",
     ),
     (
@@ -121,7 +121,7 @@ NOT_A_SECTION: Final[dict[str, str]] = {
     f"{_D}/billing": "opens only while a written billing notice runs, and none is "
     "sent yet (MEH-3180); when notices open it becomes a section",
     f"{_D}/events/new": "a form inside «אירועים»",
-    f"{_D}/experiences/new": "a form inside «חוויות»",
+    f"{_D}/experiences/new": "a form inside «הסדנאות והחוויות שלי»",
     f"{_D}/orders/preview": "a preview inside «הזמנות»",
     f"{_D}/orders/day": "a print view inside «הזמנות» (MEH-4201, one order day)",
     f"{_D}/orders/new": "a form inside «הזמנות» (MEH-4200, the owner adds an order)",

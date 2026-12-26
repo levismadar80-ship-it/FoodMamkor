@@ -289,7 +289,7 @@ def test_a_buyer_who_deletes_the_account_takes_the_bag_back(db, shop, run):
     order = bag(db, shop)
     run()
     run(COUNT_DAY)
-    user_deletion._release_reserved_bags(db, order.user, BackgroundTasks())
+    user_deletion.release_reserved_bags(db, order.user, BackgroundTasks())
     db.commit()
     assert counted(db) == set()
 

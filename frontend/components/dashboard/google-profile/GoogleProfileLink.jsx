@@ -17,6 +17,8 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage, errorMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
@@ -75,8 +77,8 @@ export default function GoogleProfileLink({ linked, onChange }) {
   };
 
   return (
-    <section data-testid="google-profile-link" className="bg-surface border border-border rounded-lg p-5">
-      <h2 className="font-headline-md text-lg font-bold text-text mb-3">{t("link_title")}</h2>
+    <Card as="section" padding="lg" data-testid="google-profile-link">
+      <Heading level={2} size={3} className="mb-3">{t("link_title")}</Heading>
       {linked ? (
         <div className="flex flex-wrap items-center gap-3">
           <InlineMessage tone="success" size="sm" data-testid="google-profile-linked">{t("linked")}</InlineMessage>
@@ -94,7 +96,7 @@ export default function GoogleProfileLink({ linked, onChange }) {
               search();
             }}
           >
-            <div className="flex-1 min-w-[12rem]">
+            <div className="flex-1 min-w-[min(12rem,100%)]">
               <Input
                 label={t("search_label")}
                 aria-describedby="google-profile-query-hint"
@@ -133,6 +135,6 @@ export default function GoogleProfileLink({ linked, onChange }) {
       {error && (
         <InlineMessage tone="error" size="sm" className="mt-3" data-testid="google-profile-error">{error}</InlineMessage>
       )}
-    </section>
+    </Card>
   );
 }

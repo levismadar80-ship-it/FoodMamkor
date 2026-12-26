@@ -1,0 +1,126 @@
+name: Product pictures
+
+# The pictures and clips of our own screens (/join and its pages) are taken by the
+# computer from fixed recipes, so nobody has to remember to retake them.
+# scripts/product-shots builds the site with demo data at one fixed moment,
+# takes every picture again and compares it with the file the site shows.
+# How it works, and how to fix a broken recipe: docs/features/product-shots.md.
+#
+#   - Every night, on staging: opens (or refreshes) one PR to staging with only
+#     the pictures that changed. A broken recipe makes the run red, and
+#     scheduled-failure-alert.yml opens an issue for it.
+#   - By hand: the same.
+# It does not run on a PR, so it never holds one back, a release included.
+# The guides and /join/orders are taken by recurring-checks.yml (site_pictures).
+#
+# No secret and no real data: the database, its passwords and its businesses are
+# made for the run. The bot token is minted after the site's code has run, and
+# only the push sees it.
+"on":
+  schedule:
+    - cron: "23 0 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: product-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  take:
+    name: Take the product pictures
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      HAS_BOT: ${{ secrets.VRT_BOT_APP_ID != '' && secrets.VRT_BOT_PRIVATE_KEY != '' }}
+      SHOTS_DIR: /tmp/product-shots
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: staging
+          persist-credentials: false
+
+      - name: Install faketime and ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq faketime ffmpeg
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+          enable-cache: false
+
+      - name: Install backend dependencies
+        run: uv sync --frozen
+        working-directory: backend
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      - name: Install frontend dependencies
+        run: npm ci --ignore-scripts && npm run postinstall
+        working-directory: frontend
+
+      - name: Install Playwright (Chromium only)
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Build the site at the fixed moment
+        run: bash scripts/product-shots/stack.sh up
+
+      - name: Take every picture and compare
+        id: run
+        # A broken recipe keeps its old picture and must not hold back the
+        # others: the last step turns the run red after the PR is open.
+        run: |
+          code=0
+          node scripts/product-shots/run.mjs || code=$?
+          cat "$SHOTS_DIR/report.md" >> "$GITHUB_STEP_SUMMARY" || true
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Stop the site
+        if: always()
+        run: bash scripts/product-shots/stack.sh down
+
+      - name: Keep the before and after pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: product-pictures
+          path: |
+            /tmp/product-shots/report.md
+            /tmp/product-shots/out/
+            /tmp/product-shots/*.log
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Mint push token (GitHub App)
+        id: app-token
+        if: ${{ env.HAS_BOT == 'true' }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.VRT_BOT_APP_ID }}
+          private-key: ${{ secrets.VRT_BOT_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Open or refresh the PR with the changed pictures
+        env:
+          PUSH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash scripts/product-shots/open-pr.sh
+
+      - name: Fail when a recipe is broken
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+        run: |
+          [ "$CODE" = 0 ] && exit 0
+          echo "::error::A product picture could not be taken. The site keeps the old one. Which and why: the run's summary; how to fix: docs/features/product-shots.md"
+          exit 1

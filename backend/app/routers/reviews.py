@@ -32,10 +32,12 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased, joinedload, selectinload
 
+from app.services.business_owner import owner_account
 from app.services.producer_queries import business_not_found
-from app.config import AI_FAST_MODEL, AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs
+from app.config import AI_FAST_MODEL, ai_fast_request_kwargs
 from app.services.experience_moderation import _parse_response_text
-from app.services.moderation_prompt import wrap_submission
+from app.services.ai_client import FAST_MAX_RETRIES, FAST_TIMEOUT_S, build_client
+from app.services.moderation_prompt import SITE_ROLE, wrap_submission
 from app.services.moderation_fail_open import classify_failure, report_fail_open
 from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
 from app.services.review_ordered_here import ordered_here_user_ids, received_an_order
@@ -60,7 +62,7 @@ from app.models import (
     ProducerWhatsAppClick,
     User,
 )
-from app.rate_limit import limiter
+from app.rate_limit import limiter, public_read_key
 from app.schemas.reviews import AdminReviewPhotoOut  # MEH-3034
 from app.schemas.schemas import (
     AdminReviewOut,
@@ -95,23 +97,12 @@ _ai_client: Any = None
 
 def _get_ai_client() -> Any:
     global _ai_client
-    if _ai_client is not None:
-        return _ai_client
-    try:
-        from app.config import settings
-
-        if not settings.anthropic_api_key:
-            return None
-        import anthropic
-
-        _ai_client = anthropic.Anthropic(
-            api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
+    if _ai_client is None:
+        # MEH-4467: the customer waits for this check while she sends a review.
+        _ai_client = build_client(
+            "[reviews]", timeout_s=FAST_TIMEOUT_S, max_retries=FAST_MAX_RETRIES
         )
-        return _ai_client
-    except Exception as exc:
-        log.warning("[reviews] anthropic client init failed: %s", exc)
-        return None
+    return _ai_client
 
 
 def _checked_ai_status(body: str | None) -> str | None:
@@ -190,14 +181,14 @@ def _moderate_reply_text(text: str | None) -> str | None:
 # "come try the new batch" are a normal answer, not advertising.
 _MODERATION_SUBJECTS: dict[str, tuple[str, str, str]] = {
     "review": (
-        "אתה מודרטור ביקורות לאתר מהמקור — פלטפורמה לאוכל בריא ומקומי בישראל.",
+        f"אתה מודרטור ביקורות לאתר מהמקור — {SITE_ROLE}.",
         "בדוק את טקסט הביקורת המוגשת ותחזיר JSON בלבד.",
         """APPROVED אם: ביקורת לגיטימית על מוצר/שירות של בית עסק
 FLAGGED אם: לשון פוגענית קלה, תוכן לא ברור, ספאם קל
 REJECTED אם: לשון גסה/מבזה, פרסומת, מידע אישי, גזענות, תרמית""",
     ),
     "review_reply": (
-        "אתה מודרטור לאתר מהמקור — פלטפורמה לאוכל בריא ומקומי בישראל.",
+        f"אתה מודרטור לאתר מהמקור — {SITE_ROLE}.",
         "בדוק את התגובה הפומבית שבעלת בית עסק כתבה לביקורת של לקוחה, ותחזיר JSON בלבד.",
         """APPROVED אם: תשובה עניינית או מנומסת ללקוחה, גם כשהיא חולקת על הביקורת. מותר לבית העסק לציין את פרטי הקשר שלו עצמו (טלפון, אתר) ולהזמין את הלקוחה לחזור או לנסות מוצר
 FLAGGED אם: טון עוקצני או מתגונן, תוכן לא ברור, פרסום שאינו קשור לביקורת
@@ -337,7 +328,7 @@ def _ordered_here(
 
 
 @router.get("/producers/{producer_id}/reviews", response_model=ReviewsPage)
-@limiter.limit("60/minute")
+@limiter.limit("60/minute", key_func=public_read_key)
 def list_reviews_nested(
     request: Request,
     producer_id: UUID,
@@ -906,7 +897,7 @@ def _queue_new_review_mail(  # noqa: PLR0913 — +reviewer, the MEH-2952 cause
         producer, owner_email_prefs.CUSTOMER_ACTIVITY
     ):
         return
-    owner = db.query(User).filter(User.producer_id == producer_id).first()
+    owner = owner_account(db, producer_id)
     if producer and owner and owner.email:
         background_tasks.add_task(
             notify_owner_new_review,

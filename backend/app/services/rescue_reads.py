@@ -3,16 +3,19 @@ Module:   rescue_reads
 Purpose:  What the surprise-bag (rescue) screens read: today's public list,
           the buyer's own reservations, the business's orders and bags of the
           day, the business's «בדרך כלל» row, and the admin pilot numbers.
+          Also the pilot itself: is it on, and in which towns
+          (`rescue_bags_enabled`, `rescue_cities`, `city_in_pilot`), and the
+          404 every rescue route carries (`require_rescue_enabled`).
 Touches:  rescue_offers, rescue_orders, rescue_typical_items,
           producer_locations, producers (SELECT only).
-Does NOT: decide whether the pilot is on, which towns are in it, or what day
-          it is — the router reads those (`rescue_bags_enabled`,
-          `rescue_cities`, `israel_today`, all patched by the tests on the
-          router module) and passes them in. Does NOT write: reserve, cancel,
+Does NOT: decide what day it is — the router reads `israel_today` (patched by
+          the tests on the router module) and passes it in, with the open
+          towns. Does NOT write: reserve, cancel,
           hand over and no-show stay in routers/rescue.py.
 Related:  backend/app/routers/rescue.py (the handlers that call this)
 History:  MEH-3541 (moved here unchanged from routers/rescue.py);
-          MEH-3698 (`my_reservation_history` for the one «ההזמנות שלי» list)
+          MEH-3698 (`my_reservation_history` for the one «ההזמנות שלי» list);
+          MEH-4467 (the pilot's switch and towns, from routers/rescue.py)
 """
 
 import math
@@ -20,10 +23,13 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
+from fastapi import HTTPException, status
 from sqlalchemy import and_, or_, true
 from sqlalchemy.orm import Query as OrmQuery, Session, selectinload
 
 from app import pricing
+from app.api_errors import api_error_detail
+from app.config import settings
 from app.schemas.payment_link import prepay_link, shown_timing
 from app.services.prepay_refunds import bag_may_have_paid
 from app.data.cities import canonical_city
@@ -99,6 +105,60 @@ def town_in_pilot(city: str | None, pilot: tuple[str, ...]) -> bool:
 def pilot_town_clause(column: Any, pilot: tuple[str, ...]) -> Any:
     """The SQL filter for "this pickup town is open" (MEH-4160)."""
     return true() if ALL_TOWNS in pilot else column.in_(pilot)
+
+
+def rescue_bags_enabled() -> bool:
+    """Whether the pilot is switched on.
+
+    `getattr` with a False default, NOT `settings.rescue_bags_enabled`, and
+    that is deliberate: `backend/app/config.py` is denied to Claude Code
+    (`permissions.deny`), so the `rescue_bags_enabled` field is added by Sapir
+    — the verified patch is in PR #3963's description. Until it lands this
+    returns False and every route below answers 404, which is the safe
+    direction: the feature stays dark rather than opening without a switch.
+
+    Once the field exists this reads it normally. A test pins the default so
+    the absence of the field can never read as "enabled".
+    """
+    return bool(getattr(settings, "rescue_bags_enabled", False))
+
+
+def rescue_cities() -> tuple[str, ...]:
+    """The towns the pilot is open in.
+
+    `RESCUE_BAGS_CITIES` is a comma-separated list and **empty means no town**,
+    not every town. Only the explicit value `*` means every town (MEH-4160,
+    `ALL_TOWNS`). That default is the safe direction: the switch that opens
+    the pilot and the switch that chooses where are separate, and a missing
+    value must not silently open it everywhere.
+
+    Read through `getattr` for the same reason as the flag — `config.py` is
+    denied to Claude Code, so Sapir adds the field (patch in the PR body).
+    """
+    raw = getattr(settings, "rescue_bags_cities", "") or ""
+    return tuple(
+        canonical_city(part.strip()) or part.strip()
+        for part in raw.split(",")
+        if part.strip()
+    )
+
+
+def city_in_pilot(city: str | None) -> bool:
+    pilot = rescue_cities()
+    if not city:
+        return ALL_TOWNS in pilot  # MEH-4160: "*" opens a point with no town too
+    return town_in_pilot(canonical_city(city) or city, pilot)
+
+
+def require_rescue_enabled() -> None:
+    """Flag gate. A disabled pilot is indistinguishable from a route that was
+    never deployed — 404, not 403, so the feature's existence is not
+    advertised before launch."""
+    if not rescue_bags_enabled():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=api_error_detail("route_not_found", "לא נמצא"),
+        )
 
 
 def public_offers_query(
@@ -399,8 +459,8 @@ def my_reservations(db: Session, *, user_id: Any, today: date) -> list[dict[str,
 
     Only the caller's rows, only today's and tomorrow's offers (Israel date,
     MEH-3702), only
-    `reserved` / `handed` — a no-show or a buyer's own cancel has no code
-    left to say and nothing to review. Carries the same fields as the
+    `reserved` / `handed` / `no_show` (the page says the reservation is
+    closed); a buyer's own cancel has nothing left to say. Carries the same fields as the
     reservation response, so the confirmation renders from either without a
     second shape.
 
@@ -421,7 +481,7 @@ def my_reservations(db: Session, *, user_id: Any, today: date) -> list[dict[str,
         .filter(
             RescueOrder.user_id == user_id,
             RescueOffer.date.between(*reserve_days(today)),
-            (RescueOrder.status.in_(("reserved", "handed")))
+            (RescueOrder.status.in_(("reserved", "handed", "no_show")))
             | (
                 (RescueOrder.status == "cancelled")
                 & (RescueOffer.status == "cancelled")

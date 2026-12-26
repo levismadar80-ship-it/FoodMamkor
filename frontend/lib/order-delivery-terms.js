@@ -16,7 +16,7 @@
  * History:  Refs MEH-4467 (creation; then one place instead of a comparison).
  */
 import { DELIVERY_DAYS } from "./delivery-days";
-import { agorotFromInput, shekelsText } from "./product-orders";
+import { agorotFromInput, shekelsPlain } from "./product-orders";
 
 const AGOROT = 100;
 // The server's 1..14 (SHIPPING_TRANSIT_DAYS_MAX).
@@ -52,7 +52,7 @@ export function pageTerms(form) {
 /** Settings → the form's shipping fields (shekel strings, as the minimum).
  * @param {any} settings */
 export function shippingForm(settings) {
-  const shekels = (/** @type {number | null | undefined} */ agorot) => ((agorot ?? null) === null ? "" : shekelsText(agorot));
+  const shekels = (/** @type {number | null | undefined} */ agorot) => ((agorot ?? null) === null ? "" : shekelsPlain(agorot));
   return {
     shipping_enabled: Boolean(settings.shipping_enabled),
     shippingFee: shekels(settings.shipping_fee_agorot),

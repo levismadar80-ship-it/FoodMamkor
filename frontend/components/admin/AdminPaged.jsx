@@ -40,7 +40,7 @@ export default function AdminPaged({ paging, showRange = true, className = "", c
   return (
     <div
       ref={top}
-      className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--admin-strip-h,0px)_+_8px)]"
+      className="scroll-mt-[calc(var(--chrome-top,82px)_+_8px)]"
     >
       {many && showRange && (
         <p className="mb-2 text-sm text-fg-muted" aria-live="polite" data-testid="paged-range">

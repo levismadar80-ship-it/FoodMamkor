@@ -16,6 +16,7 @@
  */
 
 import { serverTextLimit } from "@/lib/server-text-limit";
+import { OrganicHint } from "@/components/dashboard/ListingHints";
 import { useTranslations } from "next-intl";
 import useMyProducts from "@/hooks/useMyProducts";
 import useImageUpload from "@/lib/image-upload";
@@ -126,6 +127,7 @@ export default function RescueItemFields({ value, onChange }) {
             onChange={(e) => set({ description: e.target.value })}
             data-testid="rescue-publish-item-description"
           />
+          <OrganicHint texts={[value.name, value.description]} />
           <p className="text-xs text-fg-muted" data-testid="rescue-publish-personal-text-note">
             {t("personal_text_note")}
           </p>

@@ -33,7 +33,7 @@ from app.services.content_notifications import (
     notify_name_approved,
     notify_name_rejected,
 )
-from app.services.content_publish import owner_email
+from app.services.business_owner import owner_email
 from app.services.submission_gate import is_host_page
 from app.utils.clock import utc_now
 
@@ -162,7 +162,7 @@ def _queue_decision_mail(
     reason: str | None,
 ) -> None:
     producer = db.get(Producer, row.producer_id)
-    email = owner_email(db, row.producer_id)  # type: ignore[arg-type]
+    email = owner_email(db, row.producer_id)
     if producer is None or not email:
         return
     name = str(row.requested_name)

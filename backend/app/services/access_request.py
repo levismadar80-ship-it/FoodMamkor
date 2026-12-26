@@ -36,6 +36,7 @@ from app.models import AdminSetting, User
 from app.services.auth_notifications import _sanitize_wa_param
 from app.services.business_identity import IdentityMatch, email_key
 from app.services.email import send_email_result
+from app.services.signup_race import canonical_email
 from app.utils.clock import israel_today
 
 logger = logging.getLogger(__name__)
@@ -118,7 +119,7 @@ def build_access_request_email(business: str, name: str, email: str) -> tuple[st
 def _owner_is_test(db: Session, owner_email: str) -> bool:
     flag = (
         db.query(User.is_test)
-        .filter(func.lower(User.email) == owner_email.strip().lower())
+        .filter(func.lower(User.email) == canonical_email(owner_email))
         .limit(1)
         .scalar()
     )

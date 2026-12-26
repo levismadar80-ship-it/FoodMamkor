@@ -1,6 +1,7 @@
 /**
  * MEH-4793: a page opened with no network shows our page, not the browser's
- * error, and «נסו שוב» loads the address she asked for once the network is back.
+ * error, and the address she asked for loads by itself once the network is back
+ * (MEH-4467), with nobody pressing «נסו שוב».
  */
 import { test, expect } from "@playwright/test";
 
@@ -22,8 +23,9 @@ for (const [locale, start, target, title, retry] of [
     await page.goto(target);
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
 
+    await expect(page.getByRole("link", { name: retry })).toBeVisible();
+
     await context.setOffline(false);
-    await page.getByRole("link", { name: retry }).click();
     await expect(page.getByRole("heading", { name: title })).toHaveCount(0);
     // The part after # stays: a guest's order link keeps its key there.
     await expect(page).toHaveURL(new RegExp(`${target}$`));

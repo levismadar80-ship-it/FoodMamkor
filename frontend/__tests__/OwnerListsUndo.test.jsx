@@ -44,10 +44,9 @@ async function open(name) {
   );
   await tick(50);
 }
-function remove(name) {
-  if (name !== "recipes") fireEvent.click(screen.getByRole("button", { name: `אפשרויות עבור: שני` }));
-  const label = name === "recipes" ? he.recipes.dashboard.delete : OWNER[`manage_${name}`].action_delete;
-  fireEvent.click(name === "recipes" ? screen.getAllByRole("button", { name: label })[1] : screen.getByRole("menuitem", { name: label }));
+function remove() {
+  fireEvent.click(screen.getByRole("button", { name: `אפשרויות עבור: שני` }));
+  fireEvent.click(screen.getByRole("menuitem", { name: OWNER.manage_experiences.action_delete }));
 }
 
 beforeEach(() => {
@@ -68,10 +67,16 @@ afterEach(async () => {
 describe.each(Object.keys(SCREENS))("undo a delete: %s", (name) => {
   const { url, toast, failed } = SCREENS[name];
 
+  it("a screen reader hears which item «עריכה» opens: no two rows sound the same", async () => {
+    await open(name);
+    const names = screen.getAllByRole("link", { name: /^עריכה/ }).map((link) => link.getAttribute("aria-label"));
+    expect(names).toEqual(["עריכה: ראשון", "עריכה: שני", "עריכה: שלישי"]);
+  });
+
   it("the row goes with no question, and «ביטול המחיקה» brings it back with nothing sent", async () => {
     await open(name);
     expect(shown()).toEqual(["ראשון", "שני", "שלישי"]);
-    remove(name);
+    remove();
     await tick();
     expect(screen.queryByTestId("ask-first")).toBeNull();
     expect(shown()).toEqual(["ראשון", "שלישי"]);
@@ -86,7 +91,7 @@ describe.each(Object.keys(SCREENS))("undo a delete: %s", (name) => {
 
   it("without «ביטול המחיקה» the DELETE leaves once, when the toast closes", async () => {
     await open(name);
-    remove(name);
+    remove();
     await tick(UNDO_MS - 1);
     expect(api.delete).not.toHaveBeenCalled();
     await tick(1);
@@ -98,7 +103,7 @@ describe.each(Object.keys(SCREENS))("undo a delete: %s", (name) => {
   it("a refused delete puts the row back and gives the server's reason", async () => {
     api.delete.mockRejectedValue({ response: { status: 409, data: { detail: "יש כאן סיבה" } } });
     await open(name);
-    remove(name);
+    remove();
     await tick(UNDO_MS);
     expect(shown()).toEqual(["ראשון", "שני", "שלישי"]);
     expect(screen.getByText("יש כאן סיבה")).toBeTruthy();
@@ -107,7 +112,7 @@ describe.each(Object.keys(SCREENS))("undo a delete: %s", (name) => {
   it("no answer from the server: the row is back with the screen's own words", async () => {
     api.delete.mockRejectedValue(new Error("Network Error"));
     await open(name);
-    remove(name);
+    remove();
     await tick(UNDO_MS);
     expect(shown()).toEqual(["ראשון", "שני", "שלישי"]);
     expect(screen.getByText(failed)).toBeTruthy();
@@ -116,7 +121,7 @@ describe.each(Object.keys(SCREENS))("undo a delete: %s", (name) => {
   it("already deleted elsewhere (404) is done, not an error", async () => {
     api.delete.mockImplementation(async () => { rows = rows.filter((item) => item.id !== "r2"); throw Object.assign(new Error(), { response: { status: 404 } }); });
     await open(name);
-    remove(name);
+    remove();
     await tick(UNDO_MS + 50);
     expect(shown()).toEqual(["ראשון", "שלישי"]);
     expect(screen.queryByText(failed)).toBeNull();
@@ -126,7 +131,7 @@ describe.each(Object.keys(SCREENS))("undo a delete: %s", (name) => {
     let answer;
     api.delete.mockImplementation(() => new Promise((res) => { answer = () => { rows = rows.filter((item) => item.id !== "r2"); res({ status: 204 }); }; }));
     await open(name);
-    remove(name);
+    remove();
     view.unmount();
     expect(api.delete).toHaveBeenCalledTimes(1);
     await open(name);
@@ -146,7 +151,7 @@ it("a new recipe waits for the deleted one to leave, so the cap of 50 does not c
   fireEvent.change(field(he.recipes.form.title_label), { target: { value: "מרק עדשים" } });
   fireEvent.change(field(he.recipes.form.ingredients_label), { target: { value: "עדשים" } });
   fireEvent.change(field(he.recipes.form.instructions_label), { target: { value: "מבשלים שעה" } });
-  remove("recipes");
+  remove();
   fireEvent.click(screen.getByRole("button", { name: he.recipes.form.submit }));
   await tick();
   expect(api.delete).toHaveBeenCalledTimes(1);
@@ -164,7 +169,7 @@ describe.each(["events", "experiences"])("people signed up: %s", (name) => {
   ])("a coming one %s asks first, and cancelling the question keeps it", async (_, over) => {
     rows = three(over);
     await open(name);
-    remove(name);
+    remove();
     expect(screen.getByTestId("ask-first")).toHaveTextContent("שני");
     expect(shown()).toEqual(["ראשון", "שני", "שלישי"]);
     fireEvent.click(screen.getByTestId("ask-first-cancel"));
@@ -176,7 +181,7 @@ describe.each(["events", "experiences"])("people signed up: %s", (name) => {
   it("one that is over mails nobody, so it does not ask", async () => {
     rows = three({ registered_count: 2, event_date: "2026-01-01" });
     await open(name);
-    remove(name);
+    remove();
     expect(screen.queryByTestId("ask-first")).toBeNull();
     expect(screen.getByText(SCREENS[name].toast)).toBeTruthy();
   });

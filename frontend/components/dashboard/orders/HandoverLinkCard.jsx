@@ -19,6 +19,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Copy, WhatsappLogo } from "@phosphor-icons/react";
 import ActionRow from "@/components/ui/ActionRow";
+import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import { copyText } from "@/lib/clipboard";
@@ -100,7 +101,7 @@ export default function HandoverLinkCard({ list }) {
 
   if (!known) return null;
   return (
-    <section ref={card} tabIndex={-1} className="focus-ring rounded-lg border border-border bg-surface p-4 space-y-3 print:hidden" aria-labelledby="handover-link-title" data-testid="handover-link">
+    <Card as="section" ref={card} tabIndex={-1} className="focus-ring space-y-3 print:hidden" aria-labelledby="handover-link-title" data-testid="handover-link">
       <Heading level={2} size={4} id="handover-link-title">{t(fulfilment === "pickup" ? "title_pickup" : "title_delivery")}</Heading>
       <p className="text-sm text-fg-muted">{t(fulfilment === "pickup" ? "body_pickup" : "body_delivery")}</p>
       {url && <NewHandoverLink url={url} list={list} />}
@@ -117,6 +118,6 @@ export default function HandoverLinkCard({ list }) {
         <Button size="sm" onClick={make} busy={busy} data-testid="handover-link-make">{t("make")}</Button>
       )}
       {question}
-    </section>
+    </Card>
   );
 }

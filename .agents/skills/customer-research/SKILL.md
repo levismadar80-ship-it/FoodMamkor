@@ -266,5 +266,5 @@ Don't ask all five at once — lead with #1 and #2, then follow up as needed.
 | Building a competitor comparison page | `competitor-alternatives` |
 | Creating a churn prevention strategy from churn research | `churn-prevention` |
 | Planning paid ads informed by research | `paid-ads` |
-| Writing cold email using research on pain/trigger | `cold-email` |
+| Writing to businesses for Mehamakor | `mehamakor-daily-outreach` |
 | Planning content based on discovered topics | `content-strategy` |

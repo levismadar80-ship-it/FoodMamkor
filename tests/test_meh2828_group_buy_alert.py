@@ -20,7 +20,7 @@ from uuid import uuid4
 
 from app.models import Favorite, FavoriteAlert
 from app.models.models import GroupBuy
-from app.routers.group_buys import format_price
+from app.utils.money import format_price
 from app.utils.clock import utc_now
 from conftest import auth_header, make_producer, make_user
 from sqlalchemy import update
@@ -143,7 +143,7 @@ class TestTrigger:
         assert call["producer_id"] == producer.id
         # rows A and B of the approved table, prices as the site writes them
         assert call["content"].title == "קבוצת רכישה חדשה: שק קמח כוסמין"
-        assert call["content"].body == "מאפיית הכפר: 980.5₪ במקום 1,250₪"
+        assert call["content"].body == "מאפיית הכפר: 980.50₪ במקום 1,250₪"
         assert call["content"].url == f"/group-buys/{gb_id}"
 
     def test_a_refused_create_fires_nothing(self, client, db, monkeypatch):
@@ -281,6 +281,6 @@ class TestFormatPrice:
     def test_matches_the_site_format(self):
         assert format_price(Decimal("45.00")) == "45₪"
         assert format_price(Decimal("1250.00")) == "1,250₪"
-        assert format_price(Decimal("12.50")) == "12.5₪"
+        assert format_price(Decimal("12.50")) == "12.50₪"
         assert format_price(Decimal("12.05")) == "12.05₪"
         assert format_price(Decimal("100.00")) == "100₪"

@@ -19,6 +19,7 @@ vi.mock("@/lib/api", () => ({ default: apiMock }));
 vi.mock("@/lib/push", () => pushMock);
 
 import OrdersPushRow from "@/components/dashboard/orders/OrdersPushRow";
+import { showWaitingOnIcon } from "@/lib/app-badge";
 
 const MSG = he.dashboard.producer.orders;
 const URL = "/producers/me/push-subscription";
@@ -94,6 +95,35 @@ describe("OrdersPushRow", () => {
     await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("false"));
     expect(apiMock.delete).toHaveBeenCalledWith(URL, { data: { endpoint: SUB.endpoint } });
     expect(unsubscribe).not.toHaveBeenCalled();
+  });
+
+  it("turning it off takes the number off the app icon: no push will update it", async () => {
+    browser({ subscribed: SUB.endpoint });
+    apiMock.get.mockResolvedValue({ data: { subscribed: true } });
+    const clearAppBadge = vi.fn().mockResolvedValue(null);
+    const setAppBadge = vi.fn().mockResolvedValue(null);
+    Object.assign(navigator, { clearAppBadge, setAppBadge });
+    vi.stubGlobal("Notification", { permission: "granted" });
+    try {
+      render(intl(<OrdersPushRow />));
+      await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("true"));
+      expect(clearAppBadge).not.toHaveBeenCalled();
+      fireEvent.click(theSwitch());
+      await waitFor(() => expect(clearAppBadge).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("false"));
+      // The open dashboard reads the count again: the number stays off…
+      showWaitingOnIcon(2);
+      expect(setAppBadge).not.toHaveBeenCalled();
+      fireEvent.click(theSwitch());
+      await waitFor(() => expect(theSwitch().getAttribute("aria-checked")).toBe("true"));
+      // …until she turns the notification on again.
+      showWaitingOnIcon(2);
+      expect(setAppBadge).toHaveBeenCalledWith(2);
+    } finally {
+      vi.unstubAllGlobals();
+      delete navigator.clearAppBadge;
+      delete navigator.setAppBadge;
+    }
   });
 
   it("does not fall back to putting the endpoint in a query if hashing fails", async () => {

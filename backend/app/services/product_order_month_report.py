@@ -29,12 +29,14 @@ from sqlalchemy.orm import Session, selectinload
 
 from app import pricing
 from app.api_errors import api_error_detail
+from app.models.models import GroupBuy, GroupBuyCommit, ProducerLocation
 from app.models.product_order_payments import ProductOrderPayment
 from app.models.product_orders import (
     PRODUCT_ORDER_CHANNELS,
     ProductOrder,
     ProductOrderEvent,
 )
+from app.models.rescue import RescueOffer, RescueOrder
 from app.services.billing_summary import Month
 from app.services.product_order_margin import order_margin
 
@@ -165,14 +167,34 @@ def _cancellations(db: Session, producer_id: UUID, month: Month) -> tuple[int, i
     return accepted, cancelled
 
 
-def _payments(db: Session, producer_id: UUID, month: Month) -> list[PaymentRow]:
+def _has_reservations(db: Session, producer_id: UUID) -> bool:
+    """Did anyone ever join a group buy of the business or reserve its bag? A
+    business that sells only those has its orders file too."""
+    joined = (
+        db.query(GroupBuyCommit.id)
+        .join(GroupBuy, GroupBuyCommit.group_buy_id == GroupBuy.id)
+        .filter(GroupBuy.producer_id == producer_id)
+    )
+    reserved = (
+        db.query(RescueOrder.id)
+        .join(RescueOffer, RescueOrder.offer_id == RescueOffer.id)
+        .join(ProducerLocation, RescueOffer.producer_location_id == ProducerLocation.id)
+        .filter(ProducerLocation.producer_id == producer_id)
+    )
+    return joined.first() is not None or reserved.first() is not None
+
+
+def _payments(
+    db: Session, producer_id: UUID, month: Month, last: Month | None = None
+) -> list[PaymentRow]:
+    """The payments of `month`, or of every month from it to `last`."""
     rows = (
         db.query(ProductOrderPayment, ProductOrder)
         .join(ProductOrder, ProductOrder.id == ProductOrderPayment.order_id)
         .filter(
             ProductOrder.producer_id == producer_id,
             ProductOrderPayment.paid_on >= month.start().date(),
-            ProductOrderPayment.paid_on < month.next().start().date(),
+            ProductOrderPayment.paid_on < (last or month).next().start().date(),
         )
         .order_by(ProductOrderPayment.paid_on, ProductOrderPayment.created_at)
         .limit(MAX_PAYMENTS + 1)
@@ -224,4 +246,5 @@ def month_report(db: Session, producer_id: UUID, month: Month) -> dict[str, Any]
         "channels": _channels(orders),
         "accepted_orders": accepted,
         "cancelled_by_business": cancelled,
+        "has_reservations": _has_reservations(db, producer_id),
     }

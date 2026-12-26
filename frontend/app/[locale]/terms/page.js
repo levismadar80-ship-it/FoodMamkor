@@ -9,6 +9,7 @@ import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 import { pageUpdated } from "@/lib/page-dates";
 import MailLink from "@/components/legal/TermsMailLink";
 import TermsOperatorBlock from "@/components/legal/TermsOperatorBlock";
+import Heading from "@/components/ui/Heading";
 
 // MEH-475 PR-C4b/chunk-3: terms of use i18n. SECTIONS-array shape
 // matches accessibility + privacy. Operator section (MEH-630) preserved
@@ -41,14 +42,16 @@ const SECTION_IDS = [
   "reviews",
   "ai_orders",
   "business",
+  "conduct",
   "contact",
 ];
 
-// MEH-4437: paragraph keys of the numbered sections 10–12 (12–14 before MEH-4815; Sapir approved 08/12/2026).
+// MEH-4437: paragraph keys of the numbered sections 10–12 and 14 (12–14 before MEH-4815; Sapir approved 08/12/2026).
 const PARAGRAPHS = {
   orders: ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9"],
   reviews: ["p1", "p2", "p3"],
   ai_orders: ["p1", "p2", "p3", "p4"],
+  conduct: ["p1", "p2", "p3", "p4", "p5"],
 };
 
 function renderBody(id, t) {
@@ -64,27 +67,34 @@ function renderBody(id, t) {
         b: (chunks) => <strong>{chunks}</strong>,
       });
     case "responsibility":
-      return t("sections.responsibility.body");
+      return (
+        <>
+          <p className="mb-3">{t("sections.responsibility.business")}</p>
+          <p className="mb-3">{t("sections.responsibility.site")}</p>
+          <p className="mb-3">{t("sections.responsibility.tell")}</p>
+          <p>{t("sections.responsibility.law")}</p>
+        </>
+      );
     case "verified":
       // MEH-760: ADR-022 gate 3 — two-tier verification (§5.1–5.5).
       return (
         <>
           <p className="mb-3">{t("sections.verified.intro")}</p>
-          <h3 className="font-semibold text-text mt-4 mb-2">
+          <Heading level={3} size={4} className="mt-4 mb-2">
             {t("sections.verified.verified_badge_title")}
-          </h3>
+          </Heading>
           <p className="mb-3">{t("sections.verified.verified_badge_body")}</p>
-          <h3 className="font-semibold text-text mt-4 mb-2">
+          <Heading level={3} size={4} className="mt-4 mb-2">
             {t("sections.verified.certificates_title")}
-          </h3>
+          </Heading>
           <p className="mb-3">{t("sections.verified.certificates_body")}</p>
-          <h3 className="font-semibold text-text mt-4 mb-2">
+          <Heading level={3} size={4} className="mt-4 mb-2">
             {t("sections.verified.kashrut_title")}
-          </h3>
+          </Heading>
           <p className="mb-3">{t("sections.verified.kashrut_body")}</p>
-          <h3 className="font-semibold text-text mt-4 mb-2">
+          <Heading level={3} size={4} className="mt-4 mb-2">
             {t("sections.verified.declared_title")}
-          </h3>
+          </Heading>
           <p className="mb-3">{t("sections.verified.declared_body")}</p>
           <p>{t("sections.verified.no_supervision")}</p>
         </>
@@ -159,6 +169,7 @@ function renderBody(id, t) {
     case "orders":
     case "reviews":
     case "ai_orders":
+    case "conduct":
       return (
         <>
           {PARAGRAPHS[id].map((key, i) => (

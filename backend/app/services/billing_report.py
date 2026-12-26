@@ -34,6 +34,7 @@ from app.models.events import (
 )
 from app.models.models import Producer
 from app.models.utc_datetime import as_utc
+from app.services.business_owner import verified_owner
 from app.services import admin_digest, billing_ledger, billing_month, billing_statement
 from app.services.auth_notifications import (
     _sanitize_wa_param,  # noqa: PLC2701 — an owner-typed name kept to one line
@@ -43,9 +44,6 @@ from app.services.billing_notice import (
 )
 from app.services.billing_unmarked_orders import order_names
 from app.services.email_outbox import enqueue_email
-from app.services.weekly_owner_summary import (
-    _owner,  # noqa: PLC2701 — the verified, unblocked owner, one definition
-)
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 KIND_ANSWER = "billing_report_answer"
@@ -381,7 +379,7 @@ def answer_report(db: Session, report_id: UUID, *, accept: bool, answer: str) ->
     report.status = "accepted" if accept else "rejected"
     report.answer = answer
     report.answered_at = utc_now()
-    owner = _owner(db, producer.id)
+    owner = verified_owner(db, producer.id)
     if owner is not None:
         subject, body = build_answer_email(
             str(producer.name), statement, accepted=accept, answer=answer

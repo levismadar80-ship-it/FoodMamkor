@@ -28,6 +28,8 @@ const EXEMPT = new Set([
   // (a dialog is xl); the fixed overlay sits on the parent element, so the
   // line-level OVERLAY check cannot see it.
   "components/ui/Dialog.jsx",
+  // MEH-4467: the order page's row buttons (xl, as the main contact button), not a panel.
+  "components/quiet-row-button.js",
 ]);
 
 const OFF_SCALE = /(?:^|\s)(?:[a-z0-9-]+:)*rounded(?:-[tbse]{1,2})?-(?:2xl|3xl)(?=\s|$)/;

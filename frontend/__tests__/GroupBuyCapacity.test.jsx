@@ -76,17 +76,19 @@ const text = (id) => screen.queryByTestId(id)?.textContent ?? null;
 describe("join form: units left and line total", () => {
   it("no units cap: line total only, no «left» line", async () => {
     await show({});
+    expect(screen.getByTestId("group-buy-how")).toBeTruthy();
+    // The unit is Hebrew on the English page too: isolated, so the price after it keeps its place.
     expect(text("group-buy-units-left")).toBeNull();
-    expect(text("group-buy-line-total")).toBe('line_total 1 ק"ג 13\u00A0₪ 13\u00A0₪');
+    expect(text("group-buy-line-total")).toBe('line_total 1 \u2068ק"ג\u2069 13\u00A0₪ 13\u00A0₪');
   });
 
   it("units cap: «left» line, total follows the quantity, input max = left", async () => {
     await show({ max_units: 10, units_left: 4 });
-    expect(text("group-buy-units-left")).toBe('units_left 4 ק"ג');
+    expect(text("group-buy-units-left")).toBe('units_left 4 \u2068ק"ג\u2069');
     const input = screen.getByRole("spinbutton");
     expect(input.getAttribute("max")).toBe("4");
     fireEvent.change(input, { target: { value: "3" } });
-    expect(text("group-buy-line-total")).toBe('line_total 3 ק"ג 13\u00A0₪ 39\u00A0₪');
+    expect(text("group-buy-line-total")).toBe('line_total 3 \u2068ק"ג\u2069 13\u00A0₪ 39\u00A0₪');
   });
 
   it("units run out: no form, the waitlist instead", async () => {
@@ -117,6 +119,8 @@ describe("waitlist (full group)", () => {
 describe("business stopped joins", () => {
   it("visitor: the stop message, no form, no waitlist", async () => {
     await show({ joins_closed: true });
+    // Nothing to sign up for: no «how it works», which starts with signing up.
+    expect(screen.queryByTestId("group-buy-how")).toBeNull();
     expect(text("group-buy-joins-closed")).toBe("joins_closed");
     expect(screen.queryByRole("spinbutton")).toBeNull();
     expect(screen.queryByTestId("group-buy-waitlist")).toBeNull();

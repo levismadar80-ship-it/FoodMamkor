@@ -177,7 +177,7 @@ def send_welcome_email(
         f"{subject}\n\n"
         f"העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה,\n"
         f"וכשהיא מוכנה שולחים אותה לבדיקה.\n\n"
-        f"צוות מהמקור בודק כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים.\n"
+        f"צוות מהמקור עובר על כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים.\n"
         f"כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.\n\n"
         f"ללוח הבקרה: {settings.frontend_url}/producer/dashboard\n\n"
         f"בברכה,\nצוות מהמקור"
@@ -214,7 +214,7 @@ def send_welcome_email(
         greeting_html(greeting)
         + f"""\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 16px;">העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה, וכשהיא מוכנה שולחים אותה לבדיקה.</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור בודק כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.</p>
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור עובר על כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.</p>
             <div style="text-align:center;margin:0 0 28px;">
             {dashboard_button}
             </div>
@@ -342,7 +342,7 @@ def send_deletion_email(email: str, name: str, test_cause: bool = False) -> None
     body = (
         f"{_account_greeting(name)}\n\n"
         f"החשבון במהמקור נמחק.\n"
-        f"החשבון, המועדפים, המוצרים והדירוגים נמחקו לצמיתות. הרשמה לאירוע או לסדנה נשמרת עד 30 יום אחרי המועד. רישומי חיוב נשמרים כמו שהחוק מחייב, בלי פרטים אישיים.\n\n"
+        f"החשבון, המועדפים, המוצרים והדירוגים נמחקו לצמיתות. הרשמה לאירוע או לסדנה נשמרת עד 30 יום אחרי המועד. הזמנות שהזמנתם נשארות אצל בית העסק, בלי השם, הטלפון והכתובת שלכם. רישומי חיוב נשמרים כמו שהחוק מחייב, בלי פרטים אישיים.\n\n"
         # Neutral plural (Sapir, 04/11/2026): every reader-facing imperative in
         # this module is plural or infinitive, never feminine or masculine
         # singular. Was "צור" (MEH-1965), then "צרי".
@@ -405,19 +405,32 @@ def send_email_changed_notice(
     )
 
 
-def send_password_changed_notice(email: str, test_cause: bool = False) -> None:
+def send_password_changed_notice(
+    email: str, test_cause: bool = False, *, passkeys: int = 0
+) -> None:
     """MEH-3591: tell the account's address that its password changed.
 
     Sent after a change from the profile and after a reset link was used.
     Google / GitHub / OWASP all send it: if the change was not hers, this is
     the only sign of it, and it says where to turn. No password, no token and
     no name in it (the same reasoning as send_email_changed_notice above).
+
+    `passkeys`: how many passkeys still sign in without the password. A new
+    password does not remove them, so the mail says so.
     """
     base = settings.frontend_url
+    still_in = (
+        "עדיין אפשר להיכנס לחשבון בלי סיסמה ממכשירים שהוספתם. "
+        f"מספר המכשירים ברשימה: {passkeys}.\n"
+        f"לרשימת המכשירים ולהסרה: {base}/settings\n\n"
+        if passkeys
+        else ""
+    )
     body = (
         "שלום,\n\n"
         "הסיסמה בחשבון במהמקור שונתה עכשיו, "
         "וכל המכשירים האחרים שהיו מחוברים לחשבון נותקו.\n\n"
+        f"{still_in}"
         "אם אתם שיניתם אותה, אין צורך לעשות דבר.\n"
         "אם לא, כדאי לבחור סיסמה חדשה מיד ולספר לנו.\n\n"
         f"לבחירת סיסמה חדשה: {base}/forgot-password\n"
@@ -430,6 +443,37 @@ def send_password_changed_notice(email: str, test_cause: bool = False) -> None:
         body,
         test_cause=test_cause,
         kind="password_changed",
+    )
+
+
+def send_passkey_notice(email: str, *, added: bool, test_cause: bool = False) -> None:
+    """Tell the account's address that a passkey was added or removed. If it was
+    not the owner, this mail is the only sign, and it says where to undo it."""
+    base = settings.frontend_url
+    what = (
+        "נוסף עכשיו מכשיר שאפשר להיכנס ממנו לחשבון במהמקור בלי סיסמה."
+        if added
+        else "הוסר עכשיו מכשיר שאפשר היה להיכנס ממנו לחשבון במהמקור בלי סיסמה, "
+        "וכל שאר המכשירים נותקו, חוץ מזה שממנו בוצע השינוי."
+    )
+    body = (
+        "שלום,\n\n"
+        f"{what}\n\n"
+        "אם אתם ביצעתם את השינוי, אין צורך לעשות דבר.\n"
+        "אם לא, כדאי לבחור סיסמה חדשה, להסיר מכשירים לא מוכרים ולספר לנו.\n\n"
+        f"לבחירת סיסמה חדשה: {base}/forgot-password\n"
+        f"לרשימת המכשירים: {base}/settings\n"
+        f"ליצירת קשר: {base}/contact\n\n"
+        "בברכה,\nצוות מהמקור"
+    )
+    send_email(
+        email,
+        "מהמקור - "
+        + ("נוסף לחשבון" if added else "הוסר מהחשבון")
+        + " מכשיר לכניסה בלי סיסמה",
+        body,
+        test_cause=test_cause,
+        kind="passkey_changed",
     )
 
 
@@ -511,7 +555,7 @@ def send_owner_invite_email(
         f"[בדיקה ואישור החנות]\n"
         f"{link}\n\n"
         f"הקישור תקף ל-7 ימים ונועד לשימוש אישי.\n\n"
-        f"המייל הגיע בטעות, או שהחנות כבר לא רלוונטית? אפשר להשיב למייל הזה והחנות תוסר.\n\n"
+        f"המייל הגיע בטעות, או שהחנות כבר לא רלוונטית? אפשר להשיב למייל הזה, והיא לא תעלה לאוויר.\n\n"
         f"איך אנחנו שומרים על המידע: {privacy_url}\n\n"
         f"צוות מהמקור"
     )
@@ -533,7 +577,7 @@ def send_owner_invite_email(
         + note_row(
             f"""\
             <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;">הקישור תקף ל-7 ימים ונועד לשימוש אישי.</p>
-            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">המייל הגיע בטעות, או שהחנות כבר לא רלוונטית? אפשר להשיב למייל הזה והחנות תוסר.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">המייל הגיע בטעות, או שהחנות כבר לא רלוונטית? אפשר להשיב למייל הזה, והיא לא תעלה לאוויר.</p>
             <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">איך אנחנו שומרים על המידע: <a href="{privacy_url}" style="color:#2e6853;">{privacy_url}</a></p>
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
             <p style="color:#545048;font-size:11px;word-break:break-all;margin:0 0 16px;">

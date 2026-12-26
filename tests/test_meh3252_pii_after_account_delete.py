@@ -7,11 +7,14 @@ leads kept her email / phone forever, because none of them points at
 users.id with a cascade.
 """
 
+from datetime import datetime, timezone
+
 from conftest import auth_header, make_producer, make_user
 from app.models.models import (
     ContactMessage,
     DeliveryWaitlistEntry,
     InboundMessage,
+    NewsletterPastConsent,
     NewsletterSubscriber,
     OutboundMessage,
     OutreachLead,
@@ -20,6 +23,13 @@ from app.models.models import (
 
 def _trail(db, *, email, phone_stored, producer, user_id=None):
     db.add(NewsletterSubscriber(email=email))
+    # MEH-4467: what she had agreed to before she once left the list.
+    agreed = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    db.add(
+        NewsletterPastConsent(
+            email=email, consent_version="ads", given_at=agreed, ended_at=agreed
+        )
+    )
     db.add(ContactMessage(name="דנה", email=email, message="שאלה על האתר"))
     db.add(
         DeliveryWaitlistEntry(
@@ -76,6 +86,8 @@ def test_delete_account_erases_contact_trail(client, db):
     assert (
         db.query(NewsletterSubscriber).filter_by(email="dana@example.com").count() == 0
     )
+    left = [p.email for p in db.query(NewsletterPastConsent)]
+    assert left == ["keep@example.com"]
     assert db.query(ContactMessage).filter_by(email="dana@example.com").count() == 0
     assert (
         db.query(DeliveryWaitlistEntry).filter_by(email="dana@example.com").count() == 0

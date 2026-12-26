@@ -67,10 +67,10 @@ pair	terms.sections.orders.p4
 pair	terms.sections.orders.p6
 pair	terms.sections.orders.p8
 pair	terms.sections.orders.p9
-pair	terms.sections.responsibility.body
 pair	terms.sections.service.body
 pair	terms.sections.verified.declared_body
 pair	terms.sections.verified.intro
+pair	terms.sections.verified.kashrut_body
 pair	terms.sections.verified.verified_badge_body
 pair	terms_business.intro
 pair	terms_business.sections.customers.body
@@ -127,7 +127,6 @@ sibling	admin.producers.kashrut_grant.expires_label	admin.producers.kashrut_gran
 sibling	admin.producers.orders_on_behalf.title	admin.producers.orders_on_behalf.intro
 sibling	admin.producers.review_link.title	admin.producers.review_link.intro
 sibling	admin.recipes.title	admin.recipes.subtitle
-sibling	admin.reports.flagged.heading	admin.reports.flagged.subtitle
 sibling	admin.settings.sections.friday_tooltip_label	admin.settings.sections.friday_hint
 sibling	auth.register.producer.fields.license_optional_label	auth.register.producer.fields.license_required_hint
 sibling	auth.register.producer.fields.license_required_label	auth.register.producer.fields.license_required_hint

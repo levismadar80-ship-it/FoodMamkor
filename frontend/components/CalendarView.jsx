@@ -10,6 +10,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import { useNow } from "@/lib/use-israel-today";
 import Pressable from "@/components/ui/Pressable";
+import Heading from "@/components/ui/Heading";
 
 // A busy day shows at most this many dots; the count is in the aria-label.
 const MAX_DOTS = 3;
@@ -172,9 +173,9 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
               <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </Pressable>
-          <h3 className="font-headline-md text-lg font-bold text-text">
+          <Heading level={3} size={3}>
             {monthLabel}
-          </h3>
+          </Heading>
           <Pressable
             type="button"
             onClick={nextMonth}
@@ -256,9 +257,9 @@ export default function CalendarView({ items, renderItem, kind = "events" }) {
       </div>
 
       <div ref={listRef} className="mt-6 md:mt-0 min-w-0" data-testid="calendar-month-list">
-        <h4 className="font-headline-md text-lg font-bold text-text mb-2">
+        <Heading level={4} size={3} className="mb-2">
           {t(kind === "experiences" ? "list_heading_experiences" : "list_heading", { month: monthName })}
-        </h4>
+        </Heading>
         {monthItems.length === 0 ? (
           <p className="text-sm text-fg-muted py-4" data-testid="calendar-month-empty">
             {t(kind === "experiences" ? "empty_month_experiences" : "empty_month")}

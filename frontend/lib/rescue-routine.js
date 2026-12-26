@@ -11,9 +11,9 @@
  * History:  MEH-3703 (the helpers, taken out of RescueScheduleForm.jsx) ·
  *           MEH-4480 (groups, one form for several points).
  */
-import { israelToday } from "@/lib/israel-date";
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
-import { DAY_MS, RESCUE_MAX_QTY, RESCUE_SKIP_DAYS_AHEAD } from "@/lib/rescue";
+import { addDays } from "@/lib/order-date";
+import { RESCUE_MAX_QTY, RESCUE_SKIP_DAYS_AHEAD } from "@/lib/rescue";
 
 /**
  * The form's state. Quantity and price hold the input's text while it is
@@ -41,8 +41,6 @@ export const pointId = (row) => String(row.producer_location_id);
 export const placeOf = (row) => row.label || row.address || row.city || "";
 /** dd/mm of an ISO day. @param {string} d */
 export const dayMonth = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-/** @param {string} today @param {number} n */
-export const dayPlus = (today, n) => israelToday(new Date(Date.parse(`${today}T12:00:00Z`) + n * DAY_MS));
 /** 0 (Sunday) to 6. @param {string} day */
 const weekdayOf = (day) => new Date(`${day}T12:00:00Z`).getUTCDay();
 
@@ -189,7 +187,7 @@ export function savePlan({ rows, origin, ticked, draft, paused }) {
 export function upcomingDays(mask, today) {
   const out = [];
   for (let n = FIRST_LISTED; n <= RESCUE_SKIP_DAYS_AHEAD; n += 1) {
-    const day = dayPlus(today, n);
+    const day = addDays(today, n);
     const weekday = weekdayOf(day);
     if (mask & (1 << weekday)) out.push({ day, weekday });
   }
@@ -221,7 +219,7 @@ export function upcomingSkips(rows, today) {
  * @returns {{ start: string, end: string }[]}
  */
 export function skippedRuns(rows, today) {
-  const first = dayPlus(today, HOLIDAY_FIRST_DAY);
+  const first = addDays(today, HOLIDAY_FIRST_DAY);
   const days = [...new Set(rows.flatMap((r) => r.schedule?.skip_dates || []))].filter((d) => d >= first).sort();
   const worked = rows.reduce((mask, r) => mask | (r.schedule?.weekdays || 0), 0);
   /** @param {string} d */
@@ -229,8 +227,8 @@ export function skippedRuns(rows, today) {
   const runs = [];
   for (const d of days) {
     const last = runs[runs.length - 1];
-    let next = last ? dayPlus(last.end, 1) : null;
-    while (next && next < d && !isWorked(next)) next = dayPlus(next, 1);
+    let next = last ? addDays(last.end, 1) : null;
+    while (next && next < d && !isWorked(next)) next = addDays(next, 1);
     if (last && next === d) last.end = d;
     else runs.push({ start: d, end: d });
   }

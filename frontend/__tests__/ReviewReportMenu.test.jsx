@@ -117,6 +117,8 @@ describe("MEH-3260 review report menu", () => {
     renderMenu();
     const d = await openDialog();
     expect(within(d).getByRole("heading", { name: "דיווח על ביקורת" })).toBeTruthy();
+    // A phone sheet, like the other forms a visitor opens (MEH-4467).
+    expect(screen.getByTestId("dialog-sheet-handle")).toBeTruthy();
     expect(within(d).getByText("מה הבעיה בביקורת? נבדוק ונחליט אם להסיר אותה.")).toBeTruthy();
     expect(within(d).getAllByRole("radio")).toHaveLength(5);
     fireEvent.click(submit(d));

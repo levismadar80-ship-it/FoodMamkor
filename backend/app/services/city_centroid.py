@@ -40,7 +40,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.data.cities import city_key
+from app.data.cities import city_key, town_key
 from app.models.models import City
 
 Centroid = tuple[float, float]
@@ -90,9 +90,9 @@ def _load_bundled() -> tuple[dict[str, Centroid], dict[str, Centroid]]:
         if not (_usable(lat) and _usable(lng)):
             continue
         exact[name] = (lat, lng)
-        key = city_key(name)
-        if key:
-            by_key.setdefault(key, (lat, lng))
+        for key in (city_key(name), town_key(name)):
+            if key:
+                by_key.setdefault(key, (lat, lng))
     return exact, by_key
 
 
@@ -113,7 +113,7 @@ def _bundled() -> tuple[dict[str, Centroid], dict[str, Centroid]]:
 def _bundled_centroid(clean: str) -> Centroid | None:
     exact, by_key = _bundled()
     found = exact.get(clean)
-    return found if found is not None else by_key.get(city_key(clean))
+    return found or by_key.get(city_key(clean)) or by_key.get(town_key(clean))
 
 
 def city_centroid(db: Session, name: str | None) -> Centroid | None:
@@ -158,8 +158,8 @@ def follow_town(
     """Move a point that stood at the old town's centre to the new town's.
 
     `place` is a Producer or a ProducerLocation after its fields were written.
-    An address (any other point) and a point given with this very save stay, and
-    so does the point when the new town is unknown to the table.
+    An address (any other point) and a point given with this very save stay. A
+    town no list can locate leaves no point: none is better than the old town's.
     """
     if (
         place.city == town_before or (place.lat, place.lng) != point_before
@@ -167,6 +167,6 @@ def follow_town(
         return
     if point_before != city_centroid(db, town_before):
         return
-    there = city_centroid(db, place.city)
-    if there is not None:
-        place.lat, place.lng = there
+    if not (place.city or "").strip() or town_key(place.city) == town_key(town_before):
+        return
+    place.lat, place.lng = city_centroid(db, place.city) or (None, None)

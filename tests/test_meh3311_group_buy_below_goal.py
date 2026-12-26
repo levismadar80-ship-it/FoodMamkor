@@ -197,8 +197,8 @@ def test_below_goal_copy(monkeypatch):
     flap.send_below_goal_emails(["b@example.com"], "קמח מלא", "טחנת הגליל", "gb-1")
     to, subject, body = out[0]
     assert to == "b@example.com"
-    assert subject == 'מהמקור: הקבוצה "קמח מלא" ירדה מתחת ליעד'
-    assert 'מישהו עזב את הקבוצה "קמח מלא" של טחנת הגליל' in body
+    assert subject == "מהמקור: הקבוצה «קמח מלא» ירדה מתחת ליעד"
+    assert "מישהו עזב את הקבוצה «קמח מלא» של טחנת הגליל" in body
     assert "ההצטרפות שלכם נשארת בתוקף" in body
     assert body.rstrip().endswith("/group-buys/gb-1\n\nבברכה,\nצוות מהמקור".rstrip())
     assert "@" not in body  # MEH-1651: no contact details in a body

@@ -19,6 +19,7 @@ import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
 import ActionRow from "@/components/ui/ActionRow";
 import Button, { buttonLook } from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import InlineMessage from "@/components/ui/InlineMessage";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-3662: one consent box on every handover page, one component for it.
@@ -482,7 +483,7 @@ const PHONE_CODE_REFUSALS = new Set(["claim_phone_code_wrong", "claim_phone_code
 function Shell({ children, testid }) {
   return (
     <div className="max-w-xl mx-auto px-4 py-10" data-testid={testid}>
-      <div className="bg-surface rounded-md border border-border p-6">{children}</div>
+      <Card padding="xl">{children}</Card>
     </div>
   );
 }

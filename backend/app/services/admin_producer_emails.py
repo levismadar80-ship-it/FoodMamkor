@@ -52,12 +52,14 @@ _APPROVED_COMMUNITY_BLOCK = (
 )
 
 # MEH-2151: LOCKED copy, approved by Sapir 21/08/2026, shipped verbatim.
+# MEH-4467 (24/12/2026): the two dashboard labels no longer name products (a
+# workshop host has none); Sapir left the wording to the project thread.
 # Labels only — the URL is appended on its own line beneath each, mirroring
 # the community block's `label:\n{url}` shape so all three read alike.
 _APPROVED_VIEW_PAGE_LABEL = "ככה החנות שלכם נראית ללקוחות:"
-_APPROVED_DASHBOARD_LABEL = "לעדכון פרטים, תמונות ומוצרים בלוח הבקרה:"
+_APPROVED_DASHBOARD_LABEL = "לעדכון החנות שלכם בלוח הבקרה:"
 _APPROVED_HTML_BUTTON_LABEL = "לצפייה בחנות שלכם"
-_APPROVED_HTML_DASHBOARD_LABEL = "לעדכון פרטים ומוצרים"
+_APPROVED_HTML_DASHBOARD_LABEL = "לעדכון החנות שלכם"
 
 
 def _approval_links(slug: str | None) -> tuple[str, str]:

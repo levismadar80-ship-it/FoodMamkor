@@ -15,7 +15,6 @@
  */
 
 import { useEffect } from "react";
-import { ShoppingCartSimple } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import EmptyPageBusinesses, { RecentlyViewedStrip } from "@/components/EmptyPageBusinesses";
@@ -41,9 +40,9 @@ export default function CartClient({ initialBusinesses = null }) {
     body = (
       // Sapir 23/12/2026: businesses to go on with, not only a message.
       <div data-testid="cart-empty">
-        <EmptyState icon={ShoppingCartSimple} circle headingLevel={2} title={t("empty_title")} description={t("empty_body")} />
+        <EmptyState quiet headingLevel={2} title={t("empty_title")} description={t("empty_body")} />
         <RecentlyViewedStrip className="mb-9" />
-        <EmptyPageBusinesses kind="order" initial={initialBusinesses} cols={3} button="outlined" />
+        <EmptyPageBusinesses kind="order" initial={initialBusinesses} cols={3} />
       </div>
     );
   } else {

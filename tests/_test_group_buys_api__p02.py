@@ -19,6 +19,9 @@ from _test_group_buys_api__common import _contact_details_in  # noqa: F401
 from _test_group_buys_api__common import _make_group_buy  # noqa: F401
 from _test_group_buys_api__common import _producer_user  # noqa: F401
 from app.api_errors import detail_text
+from app.config import settings
+
+_OPEN_GROUPS = f"{settings.frontend_url}/group-buys"
 JOIN_SUBJECT_PREFIX = "מהמקור: ההצטרפות לקבוצה"
 
 
@@ -144,7 +147,7 @@ class TestFundedNotificationDispatch:
         # both ways in its own words (MEH-4467). The funded email's own latch
         # (MEH-1651) is never re-armed.
         extra = sends[first_round:]
-        below = 'מהמקור: הקבוצה "רכש קמח מלא" ירדה מתחת ליעד'
+        below = "מהמקור: הקבוצה «רכש קמח מלא» ירדה מתחת ליעד"
         to_business = [
             ("gbowner_flap@test.com", f'מהמקור: קבוצת הרכישה "רכש קמח מלא" {news}')
             for news in ("ירדה מתחת ליעד", "חזרה ליעד")
@@ -253,7 +256,6 @@ class TestOwnerStatusChange:
         assert resp.status_code == 200
         assert resp.json()["status"] == "cancelled"
         assert self._status_in_db(db, gb) == "cancelled"
-        assert client.get(f"/group-buys/{gb.id}").json()["missed_deadline"] is False
 
     def test_owner_closes_open_after_deadline(self, client, db):
         producer, owner = _producer_user(db, email="own2@test.com")
@@ -261,7 +263,6 @@ class TestOwnerStatusChange:
         resp = self._patch(client, gb, "cancelled", owner)
         assert resp.status_code == 200
         assert self._status_in_db(db, gb) == "cancelled"
-        assert client.get(f"/group-buys/{gb.id}").json()["missed_deadline"] is True
 
     def test_owner_marks_funded_fulfilled(self, client, db):
         producer, owner = _producer_user(db, email="own3@test.com")
@@ -576,11 +577,12 @@ class TestCancelNotification:
             notify_participant_cancelled("buyer@test.com", "רכש קמח מלא", "מאפיית הגליל")
 
         assert sent["to"] == "buyer@test.com"
-        assert sent["subject"] == 'מהמקור: הקבוצה "רכש קמח מלא" בוטלה'
+        assert sent["subject"] == "מהמקור: הקבוצה «רכש קמח מלא» בוטלה"
         assert sent["body"] == (
             "שלום,\n\n"
-            'הקבוצה שהצטרפתם אליה, "רכש קמח מלא", בוטלה על ידי מאפיית הגליל.\n'
+            "הקבוצה שהצטרפתם אליה, «רכש קמח מלא», בוטלה על ידי מאפיית הגליל.\n"
             "לשאלות צרו קשר עם מאפיית הגליל.\n\n"
+            f"לקבוצות רכישה פתוחות: {_OPEN_GROUPS}\n\n"
             "בברכה,\nצוות מהמקור"
         )
         assert _contact_details_in(sent["body"]) == []

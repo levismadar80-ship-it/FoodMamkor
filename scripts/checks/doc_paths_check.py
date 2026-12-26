@@ -67,7 +67,6 @@ GENERATED = ("frontend/node_modules", "frontend/.next", "backend/.venv")
 # does one whose file now exists.
 ESCAPE = "doc-path-ok:"
 ALLOWED_MISSING = {
-    "frontend/AGENTS.md": "written by `next dev`, gitignored (the rule says so)",
     "docs/MANUAL_TESTING.md": "the old name of the archived file, linked next to it",
     ".claude/emergency-log.json": "created by the first emergency-override entry",
     ".claude/hooks/check-autonomy-level.sh": "a hook the protocol proposes, never built",

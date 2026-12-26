@@ -1,11 +1,12 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3180 PR)
 """
 Module:   billing_statements (router)
-Purpose:  The monthly billing summary (business terms §4 «dispute»): a business reads
-          its summaries and reports a booking that did not take place; the
-          admin answers and may lower a charge.
+Purpose:  The monthly billing summary (business terms §4 «dispute»): a business
+          reads its summaries and receipts and reports a booking that did not
+          take place; the admin answers and may lower a charge.
 Touches:  billing_statements, billing_adjustments, billable_events (via
-          services/billing_report.py).
+          services/billing_report.py); reads billing_receipts (via
+          services/billing_receipts.py).
 Does NOT: charge anyone, or write a summary (services/billing_month.py). Does
           NOT return personal data: a booking is its item and date.
 Related:  app/schemas/billing.py · app/routers/billing.py (the notice, the track)
@@ -36,11 +37,12 @@ from app.schemas.billing import (
     AdminBillingAnswerIn,
     AdminBillingLowerIn,
     AdminBillingStatementsOut,
+    BillingReceiptOut,
     BillingReportIn,
     BillingStatementDetailOut,
     BillingStatementOut,
 )
-from app.services import billing_report
+from app.services import billing_receipts, billing_report
 from app.services.billing_report import ReportRefused
 
 router = APIRouter(tags=["billing"])
@@ -128,6 +130,17 @@ def my_billing_statement(
 ) -> dict[str, Any]:
     statement = _own_statement(db, _own_producer(user, db), statement_id)
     return billing_report.statement_detail(db, statement)
+
+
+@router.get("/producers/me/billing/receipts", response_model=list[BillingReceiptOut])
+@limiter.limit("60/minute")
+def my_billing_receipts(
+    request: Request,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """The receipts Mehamakor issued to this business, newest first."""
+    return billing_receipts.list_receipts(db, _own_producer(user, db).id)
 
 
 @router.post(

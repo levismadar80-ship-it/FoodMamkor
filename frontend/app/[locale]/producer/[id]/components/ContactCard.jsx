@@ -12,6 +12,7 @@ import {
 
 import PrimaryContactButton, { waGreeting } from "@/components/PrimaryContactButton";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Pressable from "@/components/ui/Pressable";
 import { ContactCircle, scrollToProducts, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4001
 import { CHANNEL_ICONS } from "@/lib/channel-icons";
@@ -387,7 +388,7 @@ export default function ContactCard({ producer, isVacation }) {
   };
 
   return (
-    <div className="bg-surface rounded-lg p-6 border border-border [container-type:inline-size]" data-testid="contact-card">
+    <Card padding="xl" className="[container-type:inline-size]" data-testid="contact-card">
       {/* MEH-4467: a business with a return date that takes site orders works, so it must not look dead. */}
       <div className={isVacation && !(takesSiteOrdersFirst(producer) && producer.vacation_until) ? "opacity-50 pointer-events-auto" : ""}>
         {/* MEH-1334: the "פתוח להזמנות" status line moved to the header meta
@@ -408,6 +409,7 @@ export default function ContactCard({ producer, isVacation }) {
               className="flex-1 min-w-[min(10rem,100%)]"
               onClick={scrollToProducts}
               data-testid="site-order-cta"
+              data-inline-cta=""
             >
               {t("producer.detail.order_cart.cta")}
             </Button>
@@ -511,7 +513,7 @@ export default function ContactCard({ producer, isVacation }) {
               // the second number, so no CTA ever reads it.
               href={contactHref("phone", { phone: producer.secondary_phone })}
               dir="ltr"
-              className="numeric text-primary-dark hover:underline focus-visible:ring-2 focus-visible:ring-primary rounded"
+              className="numeric text-primary-dark underline focus-visible:ring-2 focus-visible:ring-primary rounded"
             >
               {producer.secondary_phone.trim()}
             </ExternalLink>
@@ -526,6 +528,6 @@ export default function ContactCard({ producer, isVacation }) {
             below ReportButton) — the conversion card no longer mixes a
             site-directed action with the business-directed CTA. */}
       </div>
-    </div>
+    </Card>
   );
 }

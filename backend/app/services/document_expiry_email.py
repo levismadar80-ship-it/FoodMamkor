@@ -51,6 +51,7 @@ from app.models.email_outbox import EmailOutbox
 from app.models.models import Producer
 from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
+from app.services.business_owner import verified_owner
 from app.services.email_outbox import enqueue_email
 from app.services.hebrew_calendar import is_rest_day
 from app.services.job_heartbeat import (
@@ -62,9 +63,6 @@ from app.services.job_heartbeat import (
 from app.services.producer_listing import is_business
 from app.services.rescue_reminders import (
     _already_ran,  # noqa: PLC2701 — one run per kind per Israel day
-)
-from app.services.weekly_owner_summary import (
-    _owner,  # noqa: PLC2701 — the verified, unblocked owner, one definition
 )
 from app.utils.clock import ISRAEL_TZ, utc_now
 
@@ -194,7 +192,7 @@ def _queue_for(db: Session, producer: Any, today: date, since: date) -> int:
     documents = due_documents(producer, today, since)
     if not documents:
         return 0
-    owner = _owner(db, producer.id)
+    owner = verified_owner(db, producer.id)
     if owner is None:
         return 0
     for kind, expires in documents:

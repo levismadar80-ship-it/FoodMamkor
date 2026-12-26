@@ -36,7 +36,7 @@ from app.services import indexnow
 from app.services.email_layout import frame
 from app.services.email_outbox import enqueue_email
 from app.services.experience_notifications import host_test_cause
-from app.services.registration_emails import Mail, _button
+from app.services.registration_emails import GREETING, Mail, _button, customer_shell
 from app.utils.clock import utc_now
 
 INTEREST_LIST_LABEL = "לרשימת המתעניינים"
@@ -182,23 +182,24 @@ class DateOpenedEmail:
 
 def compose_date_opened(m: DateOpenedEmail) -> Mail:
     """Copy approved 29/11 (MEH-4018 table): subject «נפתח מועד ל{שם החוויה}»,
-    body «{שם העסק} פתחו מועד ל{שם החוויה}: {תאריך}.», button «להרשמה»,
-    footer «לא רוצים עוד עדכונים על החוויה הזו? הסרה». No text a visitor
+    body «בית העסק {שם העסק} פתח מועד ל{שם החוויה}: {תאריך}.», button «להרשמה»,
+    footer «לא רוצים עוד עדכונים על החוויה הזו? להסרה מהעדכונים». No text a visitor
     typed goes in it (registrations.py, MEH-3373)."""
     title = " ".join((m.title or "").split())
-    subject = f"נפתח מועד ל{title}"
-    line = f"בית העסק {m.host_name} פתח מועד ל{title}: {m.date_text}."
+    subject = f"נפתח מועד ל«{title}»"
+    line = f"בית העסק {m.host_name} פתח מועד ל«{title}»: {m.date_text}."
     footer = "לא רוצים עוד עדכונים על החוויה הזו?"
     body = (
-        f"{line}\n\nלהרשמה: {m.item_url}\n\n"
-        f"{footer} הסרה: {m.remove_url}\n\nצוות מהמקור"
+        f"{GREETING}\n\n{line}\n\nלהרשמה: {m.item_url}\n\n"
+        f"{footer}\nלהסרה מהעדכונים: {m.remove_url}\n\nצוות מהמקור"
     )
     e = html_escape
-    rows = (
-        f'{e(line)}<br>\n<br>\n<span style="font-size:13px;color:#545048;">'
-        f'{e(footer)} <a href="{e(m.remove_url)}" style="color:#2e6853;">הסרה</a></span>'
+    quiet = (
+        '<tr><td style="padding:0 22px 24px;text-align:right;font-size:13px;color:#4B4840;">'
+        f'{e(footer)} <a href="{e(m.remove_url)}" style="color:#4B4840;">להסרה מהעדכונים</a></td></tr>'
     )
-    return Mail(subject, body, frame(e(subject), rows, _button(m.item_url, "להרשמה")))
+    button = _button(m.item_url, "להרשמה", primary=True)
+    return Mail(subject, body, customer_shell(e(subject), e(line), button + quiet))
 
 
 def _keys(sessions: list[dict[str, Any]] | None) -> set[tuple[date, time]]:

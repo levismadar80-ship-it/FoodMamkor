@@ -14,11 +14,11 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from app.limits import enforce_cap
 from app.auth import require_producer
-from app.data.cities import town_key
 from app.database import get_db
 from app.services import pickup_schedule  # MEH-3512
 from app.services import approved_edit_moderation  # MEH-4242
 from app.services.city_centroid import city_centroid, follow_town  # MEH-2480
+from app.services.same_town_label import reject_same_city_without_label
 from app.services.edit_conflict import LOCATION_LINKED, merge_row_edit  # MEH-3625
 from app.rate_limit import limiter
 from app.utils.clock import utc_now
@@ -163,47 +163,6 @@ def _reject_point_with_reserved_bags(db: Session, loc: ProducerLocation) -> None
         raise HTTPException(status_code=409, detail=RESERVED_BAGS_DETAIL)
 
 
-SAME_CITY_NEEDS_LABEL_CODE = "location_same_city_needs_label"
-
-# Transition-safety string ONLY. Any client that still reads a bare-string
-# `detail` falls back to this; the rendered copy comes from messages/he.json
-# keyed on the code above. Deliberately generic — it carries no label examples,
-# because inventing one ("הדוכן בשוק") hands the owner a KIND name for a form
-# that already has a kind selector, and duplicates the label field's own
-# placeholder two centimetres away.
-SAME_CITY_NEEDS_LABEL_MESSAGE = "כשיש שני מיקומים באותו יישוב יש להוסיף שם מזהה"
-
-
-def _same_city_label_error_detail(
-    city: str | None,
-    existing_kind: str | None = None,
-    existing_label: str | None = None,
-    existing_count: int = 1,
-) -> dict[str, object]:
-    # MEH-1940: `{code, message, params}` rather than a Hebrew sentence.
-    # REUSES: backend/app/auth.py:374-382 (_EMAIL_UNVERIFIED_DETAIL, MEH-1164) —
-    # same shape, same reason: the client matches on a stable, locale-independent
-    # `code` and renders its own copy, and `message` stays for transition safety.
-    #
-    # `params` describes the location she ALREADY has, so the frontend can name
-    # it instead of inventing an example. NO Hebrew kind name is produced here:
-    # `existing_kind` is the raw enum ("branch" / "pickup" / "market_stand") and
-    # the translation lives in settings.locations.kind.* in he.json + en.json.
-    return {
-        "code": SAME_CITY_NEEDS_LABEL_CODE,
-        "message": SAME_CITY_NEEDS_LABEL_MESSAGE,
-        "params": {
-            # The city the OWNER typed, not the stored row's: the compare is
-            # case-insensitive, so the stored value can differ in case/spacing
-            # from what she is looking at in the form.
-            "city": city.strip() if city and city.strip() else None,
-            "existing_kind": existing_kind,
-            "existing_label": existing_label,
-            "existing_count": existing_count,
-        },
-    }
-
-
 def _fill_centroid_when_unpinned(db: Session, loc: ProducerLocation) -> None:
     """MEH-2480: a location saved with a town but no coordinates gets the
     town's seeded centre, stamped `approximate`.
@@ -223,58 +182,6 @@ def _fill_centroid_when_unpinned(db: Session, loc: ProducerLocation) -> None:
         return
     loc.lat, loc.lng = centroid
     loc.location_precision = "approximate"
-
-
-def _reject_same_city_without_label(
-    db: Session,
-    producer_id: UUID,
-    city: str | None,
-    label: str | None,
-    exclude_id: UUID | None = None,
-) -> None:
-    # MEH-1421: a 2nd location in a city the producer already uses MUST carry a
-    # label so the map tooltip + dashboard can tell the points apart. Python-side
-    # compare (a producer has few locations) keeps it DB-agnostic (sqlite tests
-    # + Postgres prod).
-    if not city or not city.strip():
-        return
-    if label and label.strip():
-        return
-    target = town_key(city)
-    rows = (
-        db.query(
-            ProducerLocation.id,
-            ProducerLocation.city,
-            ProducerLocation.kind,
-            ProducerLocation.label,
-        )
-        .filter(ProducerLocation.producer_id == producer_id)
-        .all()
-    )
-    # MEH-1940: collect ALL colliding rows rather than raising on the first.
-    # The message describes what she already has, and "2 מיקומים" versus naming
-    # a single one is a different sentence — which needs the count, so the loop
-    # can no longer short-circuit. The invariant is unchanged: a non-empty list
-    # blocks, exactly as the first match did.
-    clashes = [
-        row
-        for row in rows
-        if (exclude_id is None or row.id != exclude_id)
-        and row.city
-        and town_key(row.city) == target
-    ]
-    if not clashes:
-        return
-    first = clashes[0]
-    raise HTTPException(
-        status_code=422,
-        detail=_same_city_label_error_detail(
-            city,
-            existing_kind=first.kind,
-            existing_label=first.label,
-            existing_count=len(clashes),
-        ),
-    )
 
 
 def _clear_other_primaries(db: Session, producer_id: UUID, keep_id: UUID) -> None:
@@ -372,6 +279,10 @@ def _sync_producer_city_from_primary(db: Session, producer_id: UUID) -> None:
     town_before, point_before = producer.city, (producer.lat, producer.lng)
     producer.city = primary.city.strip()
     follow_town(db, producer, town_before, point_before)  # type: ignore[arg-type]
+    if (
+        producer.city != town_before and producer.lat is None
+    ):  # guard-ok: asks if the saved text changed
+        producer.lat, producer.lng = primary.lat, primary.lng
 
 
 def _has_primary_location(db: Session, producer_id: UUID) -> bool:
@@ -500,7 +411,7 @@ def create_my_location(
     # admin hears about when the business is already approved.
     signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
     _check_location_text(db, user, None, data.model_dump(), background_tasks)
-    _reject_same_city_without_label(db, user.producer_id, data.city, data.label)  # type: ignore[arg-type]
+    reject_same_city_without_label(db, user.producer_id, data.city, data.label)  # type: ignore[arg-type]
     existing_count = (
         db.query(ProducerLocation)
         .filter(ProducerLocation.producer_id == user.producer_id)
@@ -577,7 +488,7 @@ def update_owner_location(
     if "city" in patch or "label" in patch:
         new_city = patch.get("city", loc.city)
         new_label = patch.get("label", loc.label)
-        _reject_same_city_without_label(
+        reject_same_city_without_label(
             db,
             user.producer_id,  # type: ignore[arg-type]
             new_city,

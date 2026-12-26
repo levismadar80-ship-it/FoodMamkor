@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import ShowMore from "@/components/ui/ShowMore";
+import { sumDigits } from "@/lib/utils";
 import HoursChoice from "./HoursChoice";
 import { capAskedHere } from "./OrderApprovalChoice";
 import { Helped, PageDeliveryLink, SlotCapField, SwitchRow } from "./OrderSettingsFields";
@@ -75,7 +76,7 @@ export default function OrderSettingsAdvanced({ form, set, hours, open, onToggle
           <Input id={`${uid}min`} inputMode="decimal" dir="ltr" value={form.minimum} onChange={(e) => set("minimum", e.target.value)} data-testid="orders-min-order" />
           {form.minimum !== "" && minimums.length > 0 ? (
             <p className="mt-1 text-sm text-text" data-testid="orders-min-both">
-              {minimums.length === 1 ? t("min_order_both", { page: minimums[0] }) : t("min_order_both_areas")} <PageDeliveryLink />
+              {minimums.length === 1 ? t("min_order_both", { page: sumDigits(minimums[0]) }) : t("min_order_both_areas")} <PageDeliveryLink />
             </p>
           ) : null}
         </Helped>

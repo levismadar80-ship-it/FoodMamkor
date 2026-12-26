@@ -18,8 +18,8 @@ import Pressable from "@/components/ui/Pressable";
 
 const FOLD_OVER = 3;
 
-/** @param {{ count: number, products: number, fold: boolean, children: import("react").ReactNode }} props `count`: lines, `products`: different products (four sizes are one). `fold`: off for the owner's manual order. */
-export default function OrderSheetFold({ count, products, fold, children }) {
+/** @param {{ count: number, names: string[], fold: boolean, children: import("react").ReactNode }} props `count`: lines, `names`: the different products (four sizes are one). `fold`: off for the owner's manual order. */
+export default function OrderSheetFold({ count, names, fold, children }) {
   const t = useTranslations("producer.detail.order_sheet");
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -35,8 +35,8 @@ export default function OrderSheetFold({ count, products, fold, children }) {
           data-testid="order-sheet-fold"
           className="flex w-full min-h-touch items-center justify-between gap-3 rounded-lg border border-border px-3 text-sm font-medium text-text focus-ring"
         >
-          <span>{t("lines_fold", { count: products })}</span>
-          <CaretDown size={16} aria-hidden="true" className={open ? "rotate-180" : ""} />
+          <span className="min-w-0 truncate">{t(open ? "lines_fold_open" : "lines_fold", { count: names.length, names: names.join(", ") })}</span>
+          <CaretDown size={16} aria-hidden="true" className={`shrink-0 ${open ? "rotate-180" : ""}`} />
         </Pressable>
       )}
       <div id={id} hidden={folds && !open}>{children}</div>

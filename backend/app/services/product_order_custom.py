@@ -49,7 +49,10 @@ from app.services.product_order_create import (
     _replayed,
     status_token_for,
 )
-from app.config import settings
+from app.services.product_order_guards import (
+    order_settings,
+    product_orders_enabled,
+)
 from app.services.product_order_menu import closed_days, takes_orders
 from app.services.product_order_slots import DAY_SPAN_ENDS, DAY_SPAN_STARTS
 from app.services.product_order_state import record_created
@@ -163,13 +166,9 @@ def custom_request_lead_days(
     """The business page's answer (MEH-4390): the days ahead a custom request
     needs, or None when the business takes none. The same gate as the route
     (takes_orders and the switch), so the row never opens a form that 404s."""
-    if not getattr(settings, "product_orders_enabled", False):
+    if not product_orders_enabled():
         return None
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == producer.id)
-        .first()
-    )
+    row = order_settings(db, producer.id)
     if row is None or not row.custom_requests:
         return None
     if not takes_orders(producer, row, viewer):

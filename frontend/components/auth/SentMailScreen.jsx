@@ -15,7 +15,7 @@
  *           app/[locale]/register/RegisterClient.jsx
  */
 import { useTranslations } from "next-intl";
-import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
+import AuthFormLayout from "@/components/auth/AuthFormLayout";
 import SentAddress from "@/components/auth/SentAddress";
 import DoneMessage from "@/components/ui/DoneMessage";
 
@@ -23,7 +23,7 @@ import DoneMessage from "@/components/ui/DoneMessage";
 export default function SentMailScreen({ testId, message, messageTestId, email, onEdit, help, next, heroSrc }) {
   const t = useTranslations("auth");
   return (
-    <AuthSplitLayout testId={testId} heroSrc={heroSrc}>
+    <AuthFormLayout testId={testId} heroSrc={heroSrc}>
       <DoneMessage
         heading="page"
         title={t("register.consumer.email_sent.title")}
@@ -36,6 +36,6 @@ export default function SentMailScreen({ testId, message, messageTestId, email, 
           <p className="text-sm text-fg-muted">{help}</p>
         </div>
       </DoneMessage>
-    </AuthSplitLayout>
+    </AuthFormLayout>
   );
 }

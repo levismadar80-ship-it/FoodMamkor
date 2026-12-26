@@ -23,6 +23,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Card from "@/components/ui/Card";
 import ShowMore from "@/components/ui/ShowMore";
 import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
@@ -68,7 +69,7 @@ export default function ProducerPosts({ posts }) {
       <SectionHeading size="content" className="mb-3">
         {t("heading")}
       </SectionHeading>
-      <div className="bg-surface border border-border rounded-lg p-4">
+      <Card>
         <PostItem post={latest} locale={locale} testId="producer-post-latest" />
         {older.length > 0 && (
           <>
@@ -94,7 +95,7 @@ export default function ProducerPosts({ posts }) {
             </div>
           </>
         )}
-      </div>
+      </Card>
     </section>
   );
 }

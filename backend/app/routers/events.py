@@ -15,7 +15,6 @@ from typing import Annotated, Any, cast
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
-from sqlalchemy.orm import Query as OrmQuery
 from sqlalchemy.orm import Session, joinedload, object_session
 
 from app.limits import (
@@ -30,9 +29,10 @@ from app.auth import (
     require_producer,
     require_verified_producer,
 )
+from app.constants import EVENT_CATEGORY_KEYS
 from app.database import get_db
 from app.models import Event, Producer, User
-from app.rate_limit import limiter
+from app.rate_limit import limiter, public_read_key
 from app.services import billing_ledger  # MEH-3179
 from app.services import capabilities  # MEH-3180
 from app.services import price_on_request  # MEH-4423
@@ -56,6 +56,7 @@ from app.services.edit_conflict import EVENT_LINKED, merge_row_edit  # MEH-3625
 from app.services.date_rules import refuse_past_date  # MEH-3224
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
 from app.services.listing_delivery_filters import _city_matches  # MEH-2602
+from app.services.offer_supply import public_event_feed_query
 from app.services.producer_images import event_fallback_image  # MEH-4486
 from app.services.producer_listing import (  # MEH-2952
     is_live_owner_row,
@@ -71,26 +72,6 @@ from app.services.registrations import (
 from app.utils.clock import israel_today, utc_now
 
 router = APIRouter(tags=["events"])
-
-
-# MEH-1657: locked axis — an Event is a ONE-TIME thing on a date; a guided
-# activity people sign up for is an Experience. The "workshop" and "tour"
-# categories were removed here (6 -> 4) because they name exactly the Experience
-# side of that axis, and offering them as Event categories is what made owners
-# guess which surface to publish on. The Experience category set is separate
-# (frontend/lib/event-categories.js EXPERIENCE_CATEGORIES) and still carries
-# both words — deliberately. Hebrew wire values are intentionally absent from
-# this comment so the absence assertion in the card greps clean.
-# (wire value, label key under events.categories in messages). Order = the
-# order of the form's options and the filter chips; the frontend reads this
-# tuple from frontend/lib/server-constants.json (03/12/2026).
-EVENT_CATEGORIES: tuple[tuple[str, str], ...] = (
-    ("שוק", "market"),
-    ("קטיף", "harvest"),
-    ("טעימות", "tasting"),
-    ("אחר", "other"),
-)
-VALID_CATEGORIES = {key for key, _ in EVENT_CATEGORIES}
 
 
 def _serialize(event: Event, registered: int | None = None) -> EventOut:
@@ -175,30 +156,8 @@ def _producer_phone(db: Session, producer_id: UUID) -> str | None:
 # ============================================================
 
 
-def public_event_feed_query(db: Session) -> OrmQuery[Event]:
-    """The rows GET /events lists for a stranger with no filter: active, an
-    approved non-test business, today (Israel) onward (MEH-3824).
-
-    `/events/upcoming` and the map's «אירועים» switch
-    (services/offer_supply.py) build on this one. `list_events` keeps its
-    own, because an admin or an owner viewing their own page bypasses the
-    business gate there; tests/test_meh3824_offer_filters.py pins that the
-    two agree.
-    """
-    return (
-        db.query(Event)
-        .join(Producer, Event.producer_id == Producer.id)
-        .filter(
-            Event.is_active.is_(True),
-            Producer.status == "approved",
-            not_test_producer(),
-            Event.event_date >= israel_today(),
-        )
-    )
-
-
 @router.get("/events", response_model=list[EventOut])
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def list_events(
     request: Request,
     # MEH-2847: Query(), not Depends() — see EventFilters for why.
@@ -232,12 +191,12 @@ def list_events(
         q = q.filter(_city_matches(Event.city, filters.city))
     # MEH-2847: several categories → OR (IN). Blank values are dropped, so a
     # bare ?category= still means "no filter", exactly as before. Each value
-    # is checked against VALID_CATEGORIES and kept once, which also caps the
+    # is checked against EVENT_CATEGORY_KEYS and kept once, which also caps the
     # IN list at that set's size. An unknown value is not refused — it
     # matches nothing, as the single value did (an empty IN matches no row).
     given = [c for c in filters.category or [] if c]
     if given:
-        known = [c for c in dict.fromkeys(given) if c in VALID_CATEGORIES]
+        known = [c for c in dict.fromkeys(given) if c in EVENT_CATEGORY_KEYS]
         q = q.filter(Event.category.in_(known))
     if filters.from_date:
         q = q.filter(Event.event_date >= filters.from_date)
@@ -256,7 +215,7 @@ def list_events(
 
 
 @router.get("/events/upcoming", response_model=list[EventOut])
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def upcoming_events(
     request: Request,
     limit: int = Query(3, ge=1, le=20),
@@ -294,7 +253,7 @@ def list_my_events(
 
 
 @router.get("/events/{event_id}", response_model=EventOut)
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def get_event(
     request: Request,
     event_id: UUID,
@@ -492,14 +451,14 @@ def create_event_for(
     (routers/admin_business_content.py) both land here, so every rule below
     holds for both. `actor` is who pressed save (image-ownership check);
     the caller has already decided that `actor` may write for `producer_id`."""
-    if data.category not in VALID_CATEGORIES:
+    if data.category not in EVENT_CATEGORY_KEYS:
         raise HTTPException(
             status_code=400,
             # MEH-1943 chunk 2: the allowed set moves to params, never the message.
             detail={
                 "code": "invalid_event_category",
                 "message": "קטגוריה לא תקינה",
-                "params": {"allowed": sorted(VALID_CATEGORIES)},
+                "params": {"allowed": sorted(EVENT_CATEGORY_KEYS)},
             },
         )
     # MEH-3224 (D6): a past date would publish a dead event and fire the
@@ -712,7 +671,7 @@ def update_event_row(
     before = item_state(event)
     outside_before = int(event.participants_count or 0)
     for field, value in changes.items():
-        if field == "category" and value not in VALID_CATEGORIES:
+        if field == "category" and value not in EVENT_CATEGORY_KEYS:
             raise HTTPException(status_code=400, detail="קטגוריה לא תקינה")
         setattr(event, field, value)
     _drop_signup_fields(event)  # MEH-4080

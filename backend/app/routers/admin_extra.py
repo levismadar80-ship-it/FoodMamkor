@@ -162,11 +162,14 @@ def update_user_role(
 def block_user(
     user_id: UUID,
     background_tasks: BackgroundTasks,
+    cancel_orders: bool = False,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     # MEH-3537: the rules live in services/admin_user_writes.py.
-    return toggle_user_block(db, user, user_id, background_tasks)
+    return toggle_user_block(
+        db, user, user_id, background_tasks, cancel_orders=cancel_orders
+    )
 
 
 @router.get("/users/{user_id}/block-impact", response_model=BlockImpactOut)

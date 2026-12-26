@@ -11,7 +11,7 @@ Does NOT: Hold the invariants. Same-city label, branch-only primary, single
           and are imported from there, so the owner and the admin can never
           disagree about what a valid location is. Does not fire the
           "sensitive edit" admin ping — the actor IS the admin.
-Related:  routers/producer_me_locations.py:136 (_reject_same_city_without_label),
+Related:  services/same_town_label.py,
           :186 (_clear_other_primaries), :193 (_sync_producer_city_from_primary),
           :110 (_fill_centroid_when_unpinned), _reject_last_market_stand.
 History:  MEH-3333 (creation); MEH-4423 (the last market stand guard).
@@ -29,6 +29,7 @@ from app.models import Producer, ProducerLocation, User
 from app.rate_limit import limiter
 from app.services import pickup_schedule  # MEH-3512
 from app.services.city_centroid import follow_town
+from app.services.same_town_label import reject_same_city_without_label
 from app.services.edit_conflict import LOCATION_LINKED, merge_row_edit  # MEH-3625
 from app.routers.producer_me import (
     ONE_PRIMARY_REQUIRED_DETAIL,
@@ -42,7 +43,6 @@ from app.routers.producer_me_locations import (
     _fill_centroid_when_unpinned,
     _reject_last_market_stand,  # MEH-4423
     _reject_point_with_reserved_bags,  # MEH-4467
-    _reject_same_city_without_label,
     _sync_producer_city_from_primary,
 )
 from app.schemas.schemas import (
@@ -121,7 +121,7 @@ def admin_create_location(
     # REUSES: producer_me_locations.py create_my_location — same order of
     # checks, same 422 details, same first-branch-is-primary rule.
     _get_producer(db, producer_id)
-    _reject_same_city_without_label(db, producer_id, data.city, data.label)
+    reject_same_city_without_label(db, producer_id, data.city, data.label)
     existing_count = (
         db.query(ProducerLocation)
         .filter(ProducerLocation.producer_id == producer_id)
@@ -166,7 +166,7 @@ def admin_update_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected 
     )
     patch = data.model_dump(exclude_unset=True)
     if "city" in patch or "label" in patch:
-        _reject_same_city_without_label(
+        reject_same_city_without_label(
             db,
             producer_id,
             patch.get("city", loc.city),

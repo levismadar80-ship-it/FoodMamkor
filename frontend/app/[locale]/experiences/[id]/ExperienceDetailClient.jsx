@@ -45,6 +45,7 @@ import { splitBringList } from "@/lib/bring-list";
 import { findExperienceCategory, OTHER_CATEGORY } from "@/lib/event-categories";
 import RegistrationCta from "@/components/RegistrationCta";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Card from "@/components/ui/Card";
 import Avatar from "@/components/ui/Avatar";
 import PageTitle from "@/components/ui/PageTitle";
 
@@ -53,6 +54,7 @@ import PageTitle from "@/components/ui/PageTitle";
 // MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
+import OffNotice from "@/components/ui/OffNotice";
 import Pressable from "@/components/ui/Pressable";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
@@ -284,8 +286,6 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
       <EntityCover
         imageUrl={ex.image_url || ex.owner_image_url /* MEH-3894, as events */}
         alt={ex.title}
-        tone="accent"
-        Icon={CatIcon}
         actions={<SaveButton itemType="experience" itemId={ex.id} itemName={ex.title} />}
         testIdPrefix="experience"
       />
@@ -377,12 +377,13 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           )}
           {/* The page stays up after a cancel or the date, so it says which. */}
           {(isCancelled || ended) && (
-            <p
-              className="mt-5 rounded-md bg-surface-card px-4 py-3 text-sm text-text"
+            <OffNotice
               data-testid={isCancelled ? "experience-cancelled-notice" : "experience-past-notice"}
+              href={hostHref}
+              linkLabel={hostName ? tEv("owner_page", { name: hostName }) : ""}
             >
               {t(isCancelled ? "cancelled_notice" : "past_notice")}
-            </p>
+            </OffNotice>
           )}
         </div>
 
@@ -472,17 +473,16 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                 <div>
                   {/* spots_left counts the host's own tally and the on-site
                       sign-ups (MEH-2763). The page names the spots only when few are left
-                      (Airbnb / Eventbrite do the same) and otherwise the cap. */}
+                      (Airbnb / Eventbrite do the same) and otherwise the cap.
+                      That it is full is said once, above the sign-up button. */}
                   {ex.max_participants != null && (
                     <p
-                      className={`text-text ${isFull || fewLeft ? "font-semibold" : ""}`}
+                      className={`text-text ${fewLeft ? "font-semibold" : ""}`}
                       data-testid="experience-capacity"
                     >
-                      {isFull
-                        ? t("sold_out")
-                        : fewLeft
-                          ? t("spots_left_few", { n: ex.spots_left })
-                          : tEv("participants_limit", { n: ex.max_participants })}
+                      {fewLeft
+                        ? t("spots_left_few", { n: ex.spots_left })
+                        : tEv("participants_limit", { n: ex.max_participants })}
                     </p>
                   )}
                   {/* Stage B: the host's minimum to run it, read against the
@@ -563,7 +563,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
               (or per comma when she wrote one line). White like the
               description — the old green box read as a warning. */}
           {bringItems.length > 0 && (
-            <div className="bg-surface border border-border rounded-lg p-6" data-testid="experience-bring">
+            <Card padding="xl" data-testid="experience-bring">
               <SectionHeading size="content" className="mb-3">
                 {t("requirements_title")}
               </SectionHeading>
@@ -575,12 +575,12 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                   </li>
                 ))}
               </ul>
-            </div>
+            </Card>
           )}
 
           {ex.description && (
-            <div className="w-fit bg-surface border border-border rounded-lg p-6 leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(ex.description)}>
-              <div className="max-w-read">{ex.description}</div>
+            <div className="max-w-read text-lg leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(ex.description)}>
+              {ex.description}
             </div>
           )}
 

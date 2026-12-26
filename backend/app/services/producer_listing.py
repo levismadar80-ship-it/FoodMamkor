@@ -38,7 +38,6 @@ from app.models import (
     Product,
     SearchQuery,
 )
-from app.config import settings
 from app.pricing import billing_is_on
 from app.models.product_orders import ProducerOrderSettings
 from app.services.availability_validation import ON_VACATION
@@ -52,6 +51,7 @@ from app.services.producer_queries import (
     attach_rescue_today,
     haversine_min_km,
 )
+from app.services.product_order_guards import product_orders_enabled
 from app.services.store_condition import on_site_condition as _on_site_condition
 from app.services.cuisine_filter import apply_declared_filters  # MEH-4372, MEH-4368
 from app.services.listing_delivery_filters import (  # MEH-4467
@@ -514,7 +514,7 @@ def site_orders_condition() -> ColumnElement[bool]:
 
     Python twin: attach_takes_site_orders_list (test_meh4000_site_orders_filter).
     """
-    if not getattr(settings, "product_orders_enabled", False):
+    if not product_orders_enabled():
         return false()
     # Imported here: product_order_menu → indexnow → this module at import time.
     from app.services import capabilities  # noqa: PLC0415

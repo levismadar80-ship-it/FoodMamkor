@@ -24,6 +24,7 @@ from app.services.email_layout import button, frame, note_row
 from app.services.email import send_email
 from app.services.holiday_campaigns import campaign_unsubscribe_headers
 from app.services.human_check import require_human  # MEH-4467
+from app.services.newsletter_consents import end_subscription
 from app.services.newsletter_sync import sync_subscribe, sync_unsubscribe
 from app.services.weekly_owner_summary import (
     decode_unsubscribe_token as decode_weekly_unsubscribe_token,
@@ -39,7 +40,7 @@ from app.models import (
     NewsletterSubscriber,
     Producer,
 )
-from app.rate_limit import email_from_body, limiter
+from app.rate_limit import email_from_body, limiter, public_read_key
 from app.sentry import capture_background_exception
 
 # MEH-460 Pkg 5 (FINAL): schemas relocated to app.schemas.schemas per ADR-006 R1.
@@ -52,6 +53,7 @@ from app.schemas.schemas import (
     WeeklySummaryUnsubscribeIn,
     StatsOut,
 )
+from app.services.signup_race import canonical_email
 
 logger = logging.getLogger(__name__)
 
@@ -121,7 +123,9 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # includes advertising. The
 # versions that said so are in services/advertising_mail.py: a new key whose
 # wording still does joins them, or its subscribers get no holiday email.
-NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v6"
+# MEH-4467: v7 = the same consent; the field is named «עדכונים במייל» and the
+# privacy link has a text of its own.
+NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v7"
 # What a confirm link without `cv` agreed to: links mailed before `cv` existed.
 _LINK_BEFORE_CV = "2026-12-footer-v4"
 CONFIRM_TTL = timedelta(hours=48)
@@ -175,7 +179,7 @@ def _read_confirm_token(token: str) -> tuple[str, str] | None:
 
 
 @router.get("/stats", response_model=StatsOut)
-@limiter.limit("60/minute")
+@limiter.limit("60/minute", key_func=public_read_key)
 def get_stats(request: Request, db: Session = Depends(get_db)) -> StatsOut:
     # MEH-1986: same default-hide rule as the catalog. This is the count the
     # home page publishes as "how many businesses are on the site"
@@ -223,7 +227,7 @@ def subscribe_newsletter(
     subscribed.
     """
     require_human(request, "newsletter")  # MEH-4467
-    email = data.email.lower().strip()
+    email = canonical_email(data.email)
     existing = (
         db.query(NewsletterSubscriber)
         .filter(NewsletterSubscriber.email == email)
@@ -257,7 +261,7 @@ def confirm_newsletter(
     read = _read_confirm_token(data.token)
     if read is None:
         raise HTTPException(status_code=400, detail="הקישור אינו תקין או שפג תוקפו.")
-    email, version = read[0].lower().strip(), read[1]
+    email, version = canonical_email(read[0]), read[1]
     exists: Any = (
         db.query(NewsletterSubscriber)
         .filter(NewsletterSubscriber.email == email)
@@ -390,13 +394,9 @@ def unsubscribe_newsletter(
     email = decode_unsubscribe_token(data.token)
     if not email:
         raise HTTPException(status_code=400, detail="הקישור אינו תקין או שפג תוקפו.")
-    (
-        db.query(NewsletterSubscriber)
-        .filter(NewsletterSubscriber.email == email.lower().strip())
-        .delete(synchronize_session=False)
-    )
+    end_subscription(db, canonical_email(email))
     db.commit()
-    background_tasks.add_task(sync_unsubscribe, email.lower().strip())
+    background_tasks.add_task(sync_unsubscribe, canonical_email(email))
     return {"detail": "הוסרת מרשימת התפוצה."}
 
 
@@ -451,7 +451,7 @@ def submit_contact(
     stored_message = f"נושא: {label}\n\n{data.message.strip()}"
     msg = ContactMessage(
         name=data.name.strip(),
-        email=data.email.lower().strip(),
+        email=canonical_email(data.email),
         message=stored_message,
     )
     db.add(msg)

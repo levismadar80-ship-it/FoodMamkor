@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
+import { resolveCategoryGlyph } from "@/lib/category-registry";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import Image from "next/image";
@@ -261,6 +262,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
   const firstCategory = producer.categories?.[0];
   const category = firstCategory?.name ? categoryLabel(t, firstCategory) : undefined;
+  const { glyph: CategoryGlyph, isFallback: noGlyph } = resolveCategoryGlyph(firstCategory);
 
   const userLoc = useUserLocation();
   // MEH-1301: distance unit follows the active locale through
@@ -482,53 +484,19 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 onLoad={() => setLoadedImgSrc(imgSrc)}
               />
             ) : (
-              // MEH-2440 (Sapir, 27/10): canonical no-photo state is a typographic
-              // name plate — the business's own name set large on the warm
-              // background-alt, like a label — replacing the MEH-643 leaf glyph +
-              // brand wordmark on green-50 (the same tile on 17/29 cards read as
-              // a template). Bottom-aligned. (pb clears the one-line badge
-              // row on the photo — back there since MEH-3508; pinned by
-              // ScanSmallFixes.test.jsx.) keep-all: no mid-word
-              // Hebrew break at 22px; overflow-wrap:anywhere is the fallback for
-              // a single token wider than the tile, which keep-all can't break.
-              <div
-                // Keep the decorative name below the corner controls. When
-                // the available space cannot fit a complete line, omit the
-                // repeated name here; the real title remains below the media.
-                // MEH-3894: with the logo in the corner (56px at top-3) the
-                // name clears it — pt-20 (80px) / sm:pt-20.
-                data-card-name-container=""
-                className={`absolute inset-0 flex flex-col justify-end bg-background-alt p-4 sm:p-5 ${earnedBadges > 0 ? "pb-12 sm:pb-14" : ""} ${logoSrc && !startCornerControl ? "pt-20 sm:pt-20" : "pt-12 sm:pt-16"}`}
-              >
+              // No photo: what the business sells, as its category's own icon,
+              // or its logo when it has one. Not the business's name (25/12,
+              // was MEH-2440's name plate): the name stands right below in the
+              // card's title, so it was read twice, and a long one was cut
+              // here («משק הבקר של…»). An unknown category gets no icon, never
+              // a stand-in leaf (MEH-1441, MEH-2440).
+              <div className="absolute inset-0 grid place-items-center bg-background-alt" data-testid="card-no-photo">
                 {/* MEH-2833 (seed layer, board 7): one seed in the business's own
-                    colour (seedColorFor(producer.id) — fixed per business),
-                    ≈70×105, rotated −36°, cropped in a top corner by the image
-                    box. MEH-2844 (Sapir 08/11): it sits in the START-top corner,
-                    opposite the heart (CardHeart, top-2 end-2), so it never
-                    sits under it; same size. Mirrored in RTL here (the end-
-                    corner placement mirrored in LTR) so the round end always
-                    sits in the corner. Below sm it is cropped 14px higher
-                    (−60px): the start corner is where every line of a
-                    3-line name begins, and at −46px the first line touched it
-                    (measured 0px at 375/390; 13px at −60px).
-                    MEH-2844 (Sapir 08/11): the controls win — when the caller
-                    also has a control in the start corner (startCornerControl,
-                    /favorites' bell), both corners are taken and no seed is
-                    drawn. */}
-                {/* MEH-3894 (Sapir 26/11): a business with no photo but a logo
-                    shows the logo in that corner instead of the seed — its own
-                    mark, never a stock image. Same corner rule as the seed. */}
-                {!startCornerControl && logoSrc && (
-                  <Avatar
-                    src={logoSrc}
-                    size={56}
-                    fit="contain"
-                    tone="none"
-                    decorative
-                    data-testid="card-logo"
-                    className="absolute top-3 start-3 bg-surface shadow-sm"
-                  />
-                )}
+                    colour (seedColorFor(producer.id), fixed per business),
+                    cropped in the START-top corner, opposite the heart
+                    (MEH-2844, Sapir 08/11). A caller's own control in that
+                    corner (startCornerControl, /favorites' bell) wins, and a
+                    logo stands instead of it (MEH-3894, Sapir 26/11). */}
                 {!startCornerControl && !logoSrc && (
                   <Seed
                     color={seedColorFor(producer.id).fill}
@@ -538,13 +506,19 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                     className="absolute -top-[60px] sm:-top-[46px] -start-[30px] opacity-35 pointer-events-none rtl:-scale-x-100"
                   />
                 )}
-                <span
-                  className="relative shrink-0 font-headline-lg font-bold text-base sm:text-xl leading-tight text-text line-clamp-1 [word-break:keep-all] [overflow-wrap:anywhere]"
-                  data-testid="card-name-plate"
-                  aria-hidden="true"
-                >
-                  {producer.name}
-                </span>
+                {logoSrc ? (
+                  <Avatar
+                    src={logoSrc}
+                    size={80}
+                    fit="contain"
+                    tone="none"
+                    decorative
+                    data-testid="card-logo"
+                    className="bg-surface shadow-sm"
+                  />
+                ) : (
+                  !noGlyph && <CategoryGlyph aria-hidden="true" data-testid="card-category-glyph" className="size-14 sm:size-20 text-primary/45" />
+                )}
               </div>
             )}
           </BusinessCardPhoto>
@@ -757,7 +731,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               (MEH-1243). Copy is the business page header's count. */}
           {reviewCountOnly > 0 && (
             <span
-              className="shrink-0 justify-self-start sm:justify-self-auto whitespace-nowrap text-sm text-fg-muted"
+              className="shrink-0 justify-self-start sm:justify-self-auto text-sm text-fg-muted"
               data-testid="card-review-count"
             >
               {t("producer.detail.header.review_count", { count: reviewCountOnly })}
@@ -841,7 +815,6 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           tMap={tMap}
           fee={cardFee}
           freeAbove={freeAbove}
-          showExternalOrderChannel={referrer === "home"}
         />
 
         {vacationLabel && (

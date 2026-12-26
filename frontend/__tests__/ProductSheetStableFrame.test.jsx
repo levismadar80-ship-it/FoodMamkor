@@ -59,11 +59,13 @@ describe("ProductSheet — stable frame while paging", () => {
     expect(screen.queryByTestId("sheet-image")).toBeNull();
   });
 
-  it("a list with no photo at all keeps the MEH-1901 short band, and the sheet fits its content", () => {
+  it("a list with no photo at all has a short bar, and a fixed height lower than the photo one", () => {
     render(sheet(noPhoto, { listHasPhoto: false }));
-    expect(frameCls()).toContain("h-28");
+    expect(frameCls()).toContain("h-[4.25rem]");
     // With no photo anywhere a fixed 85vh was mostly empty space (MEH-4467).
     expect(screen.getByTestId("product-sheet").className).not.toMatch(FIXED_H);
+    // …but while paging it is one height, so the arrows stay under the finger.
+    expect(screen.getByTestId("product-sheet").className).toContain("h-[min(85vh,30rem)]");
   });
 
   it("a photo that fails to load keeps the 4:3 frame and shows the initial", () => {

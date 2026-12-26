@@ -37,6 +37,10 @@ from app.slug_utils import (
 logger = logging.getLogger(__name__)
 
 
+# Both refusals of a typed address say it; without it the form said «try again».
+SLUG_LETTERS = "כתובת החנות יכולה להכיל רק אותיות באנגלית, ספרות ומקפים, עד 40 תווים"
+
+
 def _guard_supplied_slug(raw: str) -> None:
     """Validate a slug an admin typed, before it is normalised into one.
 
@@ -47,8 +51,9 @@ def _guard_supplied_slug(raw: str) -> None:
     it reserved — the same word, refused for the wrong reason and with an error
     message that sends the admin to fix the wrong thing.
 
-    The charset rejection is a 422 carrying a code plus the offending characters,
-    not a hard-coded Hebrew sentence (MEH-1943). The reserved rejection keeps its
+    The charset rejection is a 422 carrying a code, the offending characters and
+    the sentence the form shows (a code alone read as «try again», MEH-4467).
+    The reserved rejection keeps its
     existing 400 and its existing Hebrew string: changing a live contract that
     nothing in this ticket asked about is scope this change does not own.
     """
@@ -60,7 +65,11 @@ def _guard_supplied_slug(raw: str) -> None:
     if bad:
         raise HTTPException(
             status_code=422,
-            detail={"code": "slug_charset_not_allowed", "characters": bad},
+            detail={
+                "code": "slug_charset_not_allowed",
+                "message": SLUG_LETTERS,
+                "characters": bad,
+            },
         )
     # MEH-3336: a typed slug must be Latin. Asked of the normalised form the
     # write path stores (lower-case, spaces → hyphens), so "Sandra Perot" is
@@ -72,7 +81,7 @@ def _guard_supplied_slug(raw: str) -> None:
             status_code=422,
             detail={
                 "code": "slug_not_latin",
-                "message": "כתובת החנות יכולה להכיל רק אותיות באנגלית, ספרות ומקפים, עד 40 תווים",
+                "message": SLUG_LETTERS,
                 "characters": non_latin,
             },
         )

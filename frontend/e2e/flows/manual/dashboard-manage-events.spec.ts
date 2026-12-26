@@ -326,7 +326,7 @@ test.describe("my experiences", () => {
   test("the experiences list shows the four status tags with edit + delete on every row — and a cancel toggle only on the approved one", async ({ page }) => {
     await stubManage(page, [], four());
     await page.goto("/producer/dashboard/experiences");
-    await expect(page.getByRole("heading", { level: 1, name: "החוויות שלי" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "הסדנאות והחוויות שלי" })).toBeVisible();
     for (const [title, tag] of [["סדנת מחמצת ביתית", "מאושרת"], ["סיור שוק בשישי", "בבדיקה"], ["ערב יין וגבינות", "נדחתה"], ["קטיף זיתים משפחתי", "נדרשים תיקונים"]] as const) {
       const r = row(page, title);
       await expect(r.getByText(tag, { exact: true })).toBeVisible();
@@ -345,18 +345,18 @@ test.describe("my experiences", () => {
     await page.goto("/producer/dashboard/experiences");
     await row(page, "סדנת מחמצת ביתית").getByRole("link", { name: "עריכה" }).click();
     await expect(page).toHaveURL(new RegExp(`/producer/dashboard/experiences/${EX.approved}/edit$`));
-    await expect(page.getByRole("heading", { level: 1, name: "עריכת חוויה" })).toBeVisible();
-    await expect(page.getByLabel(/^כותרת החוויה/)).toHaveValue("סדנת מחמצת ביתית");
+    await expect(page.getByRole("heading", { level: 1, name: "עריכת סדנה או חוויה" })).toBeVisible();
+    await expect(page.getByLabel(/^שם הסדנה או החוויה/)).toHaveValue("סדנת מחמצת ביתית");
     await expect(page.getByLabel(/^כתובת/)).toHaveValue("רחוב הגפן 3");
     await expect(page.getByLabel(/^עיר/)).toHaveValue("חיפה");
     // The debounced check (1.5 s) re-validates the prefilled content.
     await expect.poll(() => writes.filter((w) => w.url === "/experiences/validate").length, { timeout: 8_000, message: "the live moderation check never fired" }).toBeGreaterThan(0);
 
-    await page.getByLabel(/^כותרת החוויה/).fill("סדנת מחמצת ביתית — סבב חורף");
+    await page.getByLabel(/^שם הסדנה או החוויה/).fill("סדנת מחמצת ביתית — סבב חורף");
     await page.getByRole("button", { name: "שמירה" }).click();
     // MEH-4150: the stub answers the PUT with the row still `approved`, as the
     // server does when the AI really approves an edit — so the «פורסמה» toast.
-    await expect(page.getByText("החוויה פורסמה ומופיעה באתר")).toBeVisible();
+    await expect(page.getByText("הסדנה או החוויה פורסמה ומופיעה באתר")).toBeVisible();
     await expect(page).toHaveURL(/\/producer\/dashboard\/experiences$/);
     await expect(row(page, "סדנת מחמצת ביתית — סבב חורף")).toBeVisible();
     const put = writes.find((w) => w.method === "PUT");

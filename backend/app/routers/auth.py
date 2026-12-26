@@ -56,6 +56,7 @@ from app.services.user_deletion import delete_user_and_data  # MEH-2585
 from app.services import resend_verify_cap  # MEH-2906
 from app.services import one_time_secret  # stored tokens are hashes
 from app.services import admin_passkey as admin_passkey_service  # MEH-3305
+from app.services import owner_passkey as owner_passkey_service
 from app.schemas.admin_passkey import PasskeyRequired  # MEH-3305
 from app.schemas.producer_staff import StaffOfOut  # MEH-3526
 from app.services.order_access import staff_of  # MEH-3526
@@ -79,7 +80,7 @@ from app.services.oauth_verifiers import (
     verify_apple_token as _verify_apple_token,
     verify_google_token as _verify_google_token,
 )
-from app.constants import TERMS_VERSION
+from app.constants import SIGN_IN_OVER_DETAIL, TERMS_VERSION
 from app.services.human_check import require_human  # MEH-4467
 from app.services.password_policy import validate_password
 from app.database import get_db
@@ -221,12 +222,12 @@ def refresh_token(
     claims = decode_refresh_token(cookie)
     if claims is None:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="אסימון לא תקין"
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=SIGN_IN_OVER_DETAIL
         )
     user_id = claims.get("sub")
     if user_id is None:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="אסימון לא תקין"
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=SIGN_IN_OVER_DETAIL
         )
     user = db.query(User).filter(User.id == user_id).first()
     if user is None:
@@ -239,7 +240,7 @@ def refresh_token(
     # MEH-4467: is_ended: this session was signed out.
     if tv is None or tv != user.token_version or is_ended(db, claims):
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="אסימון לא תקין"
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=SIGN_IN_OVER_DETAIL
         )
     # MEH-305 launch-safe migration: iat is missing from refresh tokens
     # issued before this deploy. Fail-open for up to 14d
@@ -874,6 +875,10 @@ async def reset_password(
     result = await validate_password(data.new_password, current_hash=user.password_hash)  # type: ignore[arg-type]
     if not result.ok:
         raise HTTPException(status_code=422, detail={"failures": result.failures})
+    # Read before the commit: a failure here then leaves nothing half done.
+    passkeys = await run_db_worker_for_session(
+        db, owner_passkey_service.count, db, user
+    )
     # MEH-306: bcrypt blocks; offload (see register handler comment).
     user.password_hash = await asyncio.to_thread(hash_password, data.new_password)  # type: ignore[arg-type]
     # MEH-306: stamp the column. MEH-305 invalidates every access + refresh
@@ -892,6 +897,7 @@ async def reset_password(
         send_password_changed_notice,
         user.email,  # type: ignore[arg-type]
         test_cause=bool(user.is_test),
+        passkeys=passkeys,
     )
     return {"detail": "הסיסמה עודכנה בהצלחה"}
 

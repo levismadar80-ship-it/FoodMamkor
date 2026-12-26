@@ -31,7 +31,7 @@ vi.mock("@/app/[locale]/producer/[id]/lib/section-nav", () => ({ getSectionNavIt
 vi.mock("@/app/[locale]/producer/[id]/components/StickyContactBar", () => ({
   default: () => <div data-testid="sticky-contact" />,
 }));
-vi.mock("@/components/public/OrderBar", () => ({ default: ({ minimumAgorot, onOpen }) => <button type="button" data-testid="order-bar" data-minimum={minimumAgorot} onClick={onOpen} /> }));
+vi.mock("@/components/public/OrderBar", () => ({ takesSiteOrdersFirst: () => false, default: ({ minimumAgorot, onOpen }) => <button type="button" data-testid="order-bar" data-minimum={minimumAgorot} onClick={onOpen} /> }));
 vi.mock("@/lib/use-order-cart", () => ({
   useOrderCart: () => ({ menu: { products: [], min_order_agorot: 10000 }, byId: new Map(), picks: { a: 2 }, count: 2, totalAgorot: 5000 }),
 }));

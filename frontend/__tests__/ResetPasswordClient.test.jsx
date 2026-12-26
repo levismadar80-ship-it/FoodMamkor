@@ -54,6 +54,7 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("next/image", () => ({ default: () => null }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  LinkBreak: () => null,
   Eye: () => null,
   EyeSlash: () => null,
   Leaf: () => null,

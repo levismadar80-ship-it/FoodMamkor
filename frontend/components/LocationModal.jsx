@@ -200,7 +200,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-modal flex items-end sm:items-center justify-center bg-black/40 enter-scrim sm:px-4"
+      className="fixed inset-0 z-modal !m-0 flex items-end sm:items-center justify-center bg-black/40 enter-scrim sm:px-4"
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
       role="presentation"
     >
@@ -304,12 +304,6 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           className="mb-4"
         />
 
-        {(geoError || denied) && (
-          <InlineMessage className="-mt-2 mb-4">
-            {geoError || t("geo_denied")}
-          </InlineMessage>
-        )}
-
         <PopularCityChips onPick={handleCityPick} />
 
         {savedCity && (
@@ -321,6 +315,12 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
 
         <LocationNearMe onClick={handleGeo} pending={geoLoading} pendingLabel={t("geo_loading")}
           label={t("geo_button")} className="mb-3" testId="location-modal-near-me" />
+        {/* Beside the button it answers, not up under the city field (24/12). */}
+        {(geoError || denied) && (
+          <InlineMessage className="-mt-1 mb-3 text-center">
+            {geoError || t("geo_denied")}
+          </InlineMessage>
+        )}
 
         <Pressable
           type="button"

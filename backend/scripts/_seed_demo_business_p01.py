@@ -112,7 +112,7 @@ DEMO_PRODUCER = {
     "extra_hours": [{"kind": "self_service", "always_open": True, "hours": None}],
     # MEH-1706 §2 item 4 — the badge array. The verified/expiry timestamps are
     # relative and therefore set on the Producer(...) call, not here.
-    "kashrut_badges": ["badatz"],
+    "kashrut_badges": ["rabanut", "badatz"],
     "opening_hours": "א'-ה' 07:00-14:00, ו' 06:30-13:00",
     "kosher": "כשר",
     "producer_license_number": "10-000001",  # fictional — admin-only surface

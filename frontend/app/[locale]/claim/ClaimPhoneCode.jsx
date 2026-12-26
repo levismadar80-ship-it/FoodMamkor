@@ -28,7 +28,7 @@ import { errorMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { OTP_LENGTH, RESEND_COOLDOWN_SECONDS } from "@/components/PhoneVerifyCard";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Input from "@/components/ui/Input";
+import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import UiLink from "@/components/ui/Link";
 
 // REUSES: components/PhoneVerifyCard.jsx — its timing constants and its
@@ -113,18 +113,14 @@ export default function ClaimPhoneCode({ token, hint, code, codeRefused = false,
           <label htmlFor="claim-phone-code" className="block text-xs font-medium text-text mb-1">
             {tPhone("code_label")}
           </label>
-          <Input
+          <OneTimeCodeInput
             inline
             size="sm"
             id="claim-phone-code"
             data-testid="claim-phone-code"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            dir="ltr"
             value={code}
             invalid={codeRefused}
-            onChange={(e) => onCode(e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH))}
+            onChange={onCode}
             placeholder={tPhone("code_placeholder")}
             className="w-40 text-center tracking-[0.3em] placeholder:tracking-normal"
           />

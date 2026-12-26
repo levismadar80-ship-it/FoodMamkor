@@ -15,13 +15,13 @@
 import api from "@/lib/api";
 import { GetOrdersMonthProducersMeProductOrdersMonthGetResponse } from "@/lib/generated/api.zod";
 import { csvCell } from "@/lib/order-customers";
-import { shekelsText } from "@/lib/product-orders";
+import { shekelsPlain } from "@/lib/product-orders";
 
 const MONTHS_IN_YEAR = 12;
 
 /** @typedef {{ paid_on: string, customer_name: string, order_day: string, method: string, amount_agorot: number }} MonthPayment */
 /** @typedef {{ name: string, variant_name: string | null, qty: number, total_agorot: number }} TopProduct */
-/** @typedef {{ month: string, orders: number, total_agorot: number, received_agorot: number, cost_agorot: number | null, left_agorot: number | null, without_cost: number, payments: MonthPayment[], top_products: TopProduct[], channels?: Record<string, number>, accepted_orders?: number | null, cancelled_by_business?: number | null }} OrdersMonth */
+/** @typedef {{ month: string, orders: number, total_agorot: number, received_agorot: number, cost_agorot: number | null, left_agorot: number | null, without_cost: number, payments: MonthPayment[], top_products: TopProduct[], channels?: Record<string, number>, accepted_orders?: number | null, cancelled_by_business?: number | null, has_reservations?: boolean }} OrdersMonth */
 
 /** @param {string} month YYYY-MM @returns {Promise<OrdersMonth>} */
 export async function loadMonth(month) {
@@ -54,7 +54,7 @@ export function paymentsCsv(payments, format) {
     p.customer_name,
     format.date(p.order_day),
     format.method(p.method),
-    shekelsText(p.amount_agorot),
+    shekelsPlain(p.amount_agorot),
   ]);
   // The BOM makes Excel read the Hebrew as UTF-8.
   return "﻿" + [format.headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");

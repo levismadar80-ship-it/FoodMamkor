@@ -8,7 +8,7 @@
  *           (the pickup day), each payment with a delete, and «הוספת תשלום».
  * Touches:  POST / DELETE /producers/me/product-orders/{id}/payments via
  *           lib/order-payments.js.
- * Does NOT: hold the «סמנו כשולם» mark (OrderPaidControl.jsx, which renders
+ * Does NOT: hold the «לסמן כשולם» mark (OrderPaidControl.jsx, which renders
  *           this): paying in full sets it on the server.
  * Related:  OrderPaymentForm.jsx, lib/order-payments.js
  * History:  MEH-3962 (creation, 09/12/2026)

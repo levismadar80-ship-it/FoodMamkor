@@ -19,6 +19,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { DownloadSimple } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import ShowMore from "@/components/ui/ShowMore";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
@@ -64,13 +66,13 @@ export default function OrderCustomersCard() {
     );
 
   return (
-    <section
-      className="rounded-lg border border-border bg-surface p-4 space-y-3"
+    <Card as="section"
+      className="space-y-3"
       aria-labelledby="orders-customers-title"
       data-testid="orders-customers"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="orders-customers-title" className="font-bold text-text">{t("title")}</h2>
+        <Heading level={2} size={4} id="orders-customers-title">{t("title")}</Heading>
         {customers.length > 0 && (
           <Button
             variant="outlined"
@@ -121,6 +123,6 @@ export default function OrderCustomersCard() {
         </>
       )}
       <p className="text-xs text-fg-muted">{t("note")}</p>
-    </section>
+    </Card>
   );
 }

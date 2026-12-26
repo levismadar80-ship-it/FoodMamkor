@@ -13,8 +13,8 @@ import csv
 from pathlib import Path
 
 TABLE = "docs/checks/skills.tsv"
-# The skills every screen needs: the four of .claude/required-skills.json for a
-# page or a component, and arrange (order, grouping, which button leads).
+# The skills every screen needs: the five of .claude/required-skills.json for a
+# page or a component, arrange among them (order, grouping, which button leads).
 WANTED = [
     "arrange",
     "critique",

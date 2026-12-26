@@ -68,7 +68,8 @@ After every PR, send the Vercel preview URL when one exists
   for a commit whose message contains `[preview]` (MEH-2845); every other push
   is `CANCELED` by the `ignoreCommand`. `main` always builds; `staging` builds
   only when something that ships changed (`scripts/vercel-ignore-build.sh`,
-  MEH-3094).
+  MEH-3094). A merge-queue batch (`mergify/*`) is not built: no check reads its
+  preview (MEH-4825).
 - **Every feature push spends one of Hobby's 100 deployments a day**, built or
   cancelled (MEH-2062), and a spent quota blocks `staging` and `main` too. Keep
   feature pushes few. `dependabot/*` and `vrt-regen/*` are off in

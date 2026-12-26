@@ -18,17 +18,19 @@ import { useTranslations } from "next-intl";
 import { Warning, CheckCircle } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
-import { useBadgeCodeLabel } from "@/lib/use-badge-code-label";
+import { MAX_SUPERVISOR_NAME, OTHER_SUPERVISOR, useBadgeCodeLabel } from "@/lib/use-badge-code-label";
 import { detailToMessage } from "@/lib/errors";
 import AiNotice from "@/components/AiNotice";
 import useImageUpload from "@/lib/image-upload";
 import Button, { buttonLook } from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
+import StatePill from "@/components/ui/StatePill";
 
 /**
  * @typedef {{ id: string, badge_code: string, cert_url?: string | null,
- *   status: string, notes?: string | null, expires_on?: string | null,
+ *   supervisor_name?: string | null, status: string, notes?: string | null, expires_on?: string | null,
  *   created_at: string }} BadgeRequest
  */
 
@@ -54,44 +56,48 @@ export function useBadgeRequests(codes) {
 }
 
 /**
+ * MEH-4467: two bodies off the list share one code, so their typed names tell
+ * them apart. Every other badge has no name.
+ * @param {BadgeRequest} a
+ * @param {BadgeRequest} b
+ */
+export const isSameBadge = (a, b) =>
+  a.badge_code === b.badge_code && (a.supervisor_name ?? "") === (b.supervisor_name ?? "");
+
+/**
  * A request is history once a newer one for the same badge exists.
  * @param {BadgeRequest[]} requests
  * @param {BadgeRequest} r
  */
 export function hasNewerRequest(requests, r) {
   return requests.some(
-    (o) => o.id !== r.id && o.badge_code === r.badge_code && o.created_at > r.created_at,
+    (o) => o.id !== r.id && isSameBadge(o, r) && o.created_at > r.created_at,
   );
 }
 
-const TONES = {
-  bad: "bg-error/10 text-error",
-  good: "bg-primary/10 text-primary-dark",
-};
-
 /**
  * One request: badge name, status chip, and the reason when there is one.
- * @param {{ label: string, status: string, tone?: "good" | "bad", note?: string | null }} props
+ * @param {{ label: string, status: string, tone: import("@/components/ui/StatePill").StatusTone, note?: string | null }} props
  */
-export function BadgeRequestRow({ label, status, tone = "good", note }) {
+export function BadgeRequestRow({ label, status, tone, note }) {
   return (
     <li className="flex flex-wrap items-center gap-2 text-sm">
       <span className="font-medium">{label}</span>
-      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-compact font-medium ${TONES[tone]}`}>
-        {status}
-      </span>
+      <StatePill tone={tone}>{status}</StatePill>
       {note && <span className="text-xs text-fg-muted">{note}</span>}
     </li>
   );
 }
 
 /**
- * @param {{ needsPhoto: boolean, onSent: () => void, idPrefix: string, text: { placeholder: string, photoHint?: string } }} options
+ * @param {{ needsPhoto: boolean, onSent: () => void, idPrefix: string, text: { placeholder: string, photoHint?: string, nameHint?: string } }} options
  * @param {(k: string) => string} t
  */
 function useRequestForm({ needsPhoto, onSent, idPrefix, text }, t) {
   const [badgeCode, setBadgeCode] = useState("");
   const [certUrl, setCertUrl] = useState("");
+  const [bodyName, setBodyName] = useState(""); // MEH-4467: a body off the list
+  const needsName = badgeCode === OTHER_SUPERVISOR;
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
@@ -110,6 +116,7 @@ function useRequestForm({ needsPhoto, onSent, idPrefix, text }, t) {
     // Not while a photo uploads: the request would leave without it.
     if (uploading) return;
     if (!badgeCode) return stopAt(`${idPrefix}-badge-select`, text.placeholder);
+    if (needsName && !bodyName.trim()) return stopAt(`${idPrefix}-body-name`, text.nameHint || text.placeholder);
     if (needsPhoto && !certUrl) return stopAt(`${idPrefix}-cert-input`, text.photoHint || t("upload_label"));
     setSubmitting(true);
     setError("");
@@ -117,10 +124,12 @@ function useRequestForm({ needsPhoto, onSent, idPrefix, text }, t) {
       await api.post("/producers/me/kashrut-request", {
         badge_code: badgeCode,
         cert_url: certUrl || null,
+        ...(needsName ? { supervisor_name: bodyName.trim() } : {}),
       });
       setSubmitted(true);
       setBadgeCode("");
       setCertUrl("");
+      setBodyName("");
       onSent();
     } catch (err) {
       // 409 duplicate-pending surfaces the backend Hebrew detail inline.
@@ -131,9 +140,10 @@ function useRequestForm({ needsPhoto, onSent, idPrefix, text }, t) {
   };
 
   return {
-    badgeCode, certUrl, uploading, submitting, submitted, error, upload, submit,
+    badgeCode, certUrl, bodyName, needsName, uploading, submitting, submitted, error, upload, submit,
     pick: (/** @type {string} */ code) => { setBadgeCode(code); setSubmitted(false); setError(""); },
-    dirty: Boolean(badgeCode || certUrl),
+    typeName: (/** @type {string} */ name) => { setBodyName(name); setSubmitted(false); setError(""); },
+    dirty: Boolean(badgeCode || certUrl || bodyName),
   };
 }
 
@@ -184,7 +194,7 @@ function PhotoField({ form, t, idPrefix, required }) {
  * @param {{
  *   idPrefix: string,
  *   codes: string[],
- *   text: { select: string, placeholder: string, success: string, photoHint?: string },
+ *   text: { select: string, placeholder: string, success: string, photoHint?: string, nameLabel?: string, nameHint?: string },
  *   needsPhoto?: boolean,
  *   reportDirty: (key: string, dirty: boolean) => void,
  *   onSent: () => void,
@@ -217,6 +227,17 @@ export default function BadgeRequestForm({ idPrefix, codes, text, needsPhoto = f
           <option key={code} value={code}>{labelOf(code)}</option>
         ))}
       </Select>
+      {form.needsName && (
+        <Input
+          label={text.nameLabel}
+          required
+          id={`${idPrefix}-body-name`}
+          value={form.bodyName}
+          maxLength={MAX_SUPERVISOR_NAME}
+          onChange={(e) => form.typeName(e.target.value)}
+          data-testid={`${idPrefix}-body-name`}
+        />
+      )}
       <PhotoField form={form} t={t} idPrefix={idPrefix} required={needsPhoto} />
       <AiNotice kind="certificate" testId={`${idPrefix}-notice`} />
       {text.photoHint && form.badgeCode && !form.certUrl && !form.error && (

@@ -14,7 +14,7 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import "@/lib/leaflet-zoom-teardown";
 import { styleForProducer } from "@/lib/category-registry";
-import { PIN_SHADOW } from "@/lib/basemap";
+import { discHtml, pinIcon } from "@/lib/map-pin";
 import { categoryGlyphSvg } from "@/lib/marker-glyph";
 import { useFocusReturn } from "@/lib/use-focus-return";
 import { useVisualViewportBox } from "@/lib/use-visual-viewport-box";
@@ -114,13 +114,11 @@ const SECONDARY_TOOLTIP_OFFSET_Y = -(SECONDARY_PIN_PX / 2 + TOOLTIP_GAP_PX);
 
 // REUSES: frontend/components/MapComponent.jsx:94-306 — same visual language
 // (category colour + glyph from styleForProducer, filled circle for the
-// business, hollow ring for a satellite point) built from the same shared
-// primitives. Deliberately NOT imported from there: MapComponent pulls in
+// business, hollow ring for a satellite point), drawn by the same lib/map-pin.js.
+// Nothing is imported from MapComponent itself: MapComponent pulls in
 // leaflet.markercluster + its CSS, and a business page must not ship the whole
 // clustering engine to draw ten static pins. The selection/hover/visited states
 // are dropped too — nothing on this map is selectable.
-// Inline hex is the documented Leaflet divIcon exception (raw HTML string, no
-// Tailwind): #fff = surface.
 function pinSize(location) {
   return isSecondaryKind(location?.kind) ? SECONDARY_PIN_PX : PRIMARY_PIN_PX;
 }
@@ -134,22 +132,17 @@ function locationIcon(location, producer, move) {
   const inner = secondary
     ? categoryGlyphSvg(GlyphIcon, { color, weight: "regular", size: 13 })
     : categoryGlyphSvg(GlyphIcon);
-  const html = `
-    <div style="
-      width:${size}px;height:${size}px;border-radius:50%;
-      background:${secondary ? "#fff" : color};
-      border:2px solid ${secondary ? color : "#fff"};
-      box-shadow:${PIN_SHADOW};
-      display:flex;align-items:center;justify-content:center;
-    ">${inner}</div>`;
-  return L.divIcon({
-    html,
+  return pinIcon(discHtml({ size, color, glyph: inner, hollow: secondary }), {
+    size,
     className: `mehamakor-minimap-pin${secondary ? " mehamakor-minimap-pin-secondary" : ""}`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2 - move.dx, size / 2 - move.dy],
-    tooltipAnchor: [move.dx, move.dy],
+    move,
   });
 }
+
+// The pin of a map with one point and no list of branches (an event, a
+// workshop, a bag, a business with a bare address): the site's own circle, not
+// the library's stock blue marker (24/12/2026).
+const onePointIcon = (/** @type {any} */ producer) => locationIcon(undefined, producer, { dx: 0, dy: 0 });
 
 // MEH-4452: isUsableCoord / toUsablePoints / isApproximateTarget live in
 // lib/mini-map-points.js, shared with the SSR placeholder (MiniMapLazy) so
@@ -399,7 +392,7 @@ function singlePointHandlers({ draggableMarker, onMarkerDragEnd, onExpand }) {
 /** @param {{ box?: { top: number, left: number, width: number, height: number } | null, interactive?: boolean, onExpand?: () => void, mapKey?: string, center: { lat: number | string, lng: number | string }, points?: object[], lat?: number | string, lng?: number | string, name?: string, fallbackLabel?: string, producer?: import("@/types/entities").ProducerSummary, zoom?: number, draggableMarker?: boolean, onMarkerDragEnd?: (pos: { lat: number, lng: number }) => void }} props */
 function MapSurface({ box = null, interactive, onExpand, mapKey, center, points, lat, lng, name, fallbackLabel, producer, zoom, draggableMarker, onMarkerDragEnd }) {
   // Memoised: a new icon object makes react-leaflet swap the pin's element.
-  const pinIcon = useMemo(() => (draggableMarker ? grabbablePin() : undefined), [draggableMarker]);
+  const pinIcon = useMemo(() => (draggableMarker ? grabbablePin() : onePointIcon(producer)), [draggableMarker, producer]);
   return (
     // MEH-3987: a fresh map each time the page it sits on is shown again.
     <RemountWhenShown>
@@ -428,9 +421,8 @@ function MapSurface({ box = null, interactive, onExpand, mapKey, center, points,
       <BasemapTiles />
       {/* MEH-1611: one pin per point of THIS business — branch → filled
           category pin, pickup / market_stand → hollow outline. When the
-          business has no locations[] rows we keep the original single
-          default-icon marker, so /events and /experiences (which pass no
-          locations at all) render exactly as before. */}
+          business has no locations[] rows there is one pin, in the
+          same style (/events, /experiences and /rescue pass no locations). */}
       {/* MEH-2182: `draggableMarker` applies to the SINGLE-point path below and
           nowhere else. A business with locations[] rows has many pins and no
           single "the" point to move, so a consumer passing both would get a
@@ -462,7 +454,7 @@ function MapSurface({ box = null, interactive, onExpand, mapKey, center, points,
           // that follows a real drag, but a slightly-imprecise tap is exactly
           // what this seller is doing, so we do not rely on that.
           draggable={draggableMarker || undefined}
-          {...(pinIcon ? { icon: pinIcon } : {})}
+          icon={pinIcon}
           // MEH-2944: a drag that reaches the frame's edge moves the map along,
           // so a point outside the first view is reachable in one drag even on
           // the inline map, whose own panning is off. Half of Leaflet's default

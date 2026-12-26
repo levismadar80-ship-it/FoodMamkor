@@ -18,6 +18,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import ActionRow from "@/components/ui/ActionRow";
+import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Dialog from "@/components/ui/Dialog";
@@ -28,7 +29,7 @@ import Textarea from "@/components/ui/Textarea";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
-import { act, agorotFromInput, dayLabel, estimateKind, handoverOf, hhmm, shekelsText, soldOutChoices } from "@/lib/product-orders";
+import { act, agorotFromInput, dayLabel, estimateKind, handoverOf, hhmm, shekelsPlain, shekelsText, soldOutChoices } from "@/lib/product-orders";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import SHARED from "@/lib/server-constants.json";
 
@@ -68,9 +69,9 @@ function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submi
     onSubmit(e);
   };
   return (
-    <Dialog labelledBy={id} size="sm" as="form" onSubmit={submit} onClose={onClose} testId={id}>
+    <Dialog mobileSheet labelledBy={id} size="sm" as="form" onSubmit={submit} onClose={onClose} testId={id}>
       <div className="space-y-4">
-        <h2 id={id} className="font-bold text-lg text-text">{title}</h2>
+        <Heading level={2} size={3} id={id}>{title}</Heading>
         {children}
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
@@ -86,7 +87,7 @@ function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submi
 export function ConfirmWeighedDialog({ order, onClose, onDone }) {
   const t = useTranslations("dashboard.producer.orders.actions");
   const [busy, error, run] = useAction({ order, onDone });
-  const [price, setPrice] = useState(shekelsText(order.estimated_total_agorot));
+  const [price, setPrice] = useState(shekelsPlain(order.estimated_total_agorot));
   const [handover, setHandover] = useState("");
   // MEH-4012: a day order («השעה בתיאום») is confirmed with the hour agreed.
   const needsHour = handoverOf(order).open;

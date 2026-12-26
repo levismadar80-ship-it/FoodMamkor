@@ -109,6 +109,22 @@ def with_logged_payment(db: Session, orders: Iterable[ProductOrder]) -> set[Any]
     return {order_id for (order_id,) in rows}
 
 
+# MEH-4467: an admin blocked the buyer and chose to cancel her open orders. The
+# business reads it on the order, so it says who cancelled and not why.
+CUSTOMER_BLOCKED_NOTE = "ההזמנה בוטלה על ידי צוות מהמקור"
+
+
+def cancelled_by_us(order: ProductOrder) -> bool:
+    """MEH-4467: cancelled with the block of the buyer's account. Only the
+    system's own note counts: a business may type the same words."""
+    return any(
+        event.to_status == "cancelled"
+        and event.actor == "system"
+        and event.note == CUSTOMER_BLOCKED_NOTE
+        for event in order.events
+    )
+
+
 def cancelled_after_paying(order: ProductOrder, info: Any, logged: bool) -> bool:
     """A cancelled order whose buyer may already have paid: the business had
     taken it on, and it marked or logged a payment, or it asked for the money

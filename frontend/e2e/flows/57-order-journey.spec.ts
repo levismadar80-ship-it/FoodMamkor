@@ -112,6 +112,26 @@ test.describe("order journey (MEH-4084)", () => {
     }
   });
 
+  // MEH-4467: at 200% text the amount control stood outside the window, so a
+  // customer could not change how many she orders.
+  test("at 200% text the amount control stays inside the order window", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+    await page.goto(`/${SLUG}`);
+    await page.getByTestId("order-add").first().click();
+    await expect(page.getByTestId("order-bar-open")).toBeInViewport();
+    await page.getByTestId("order-bar-open").click();
+    const sheet = page.getByTestId("order-sheet");
+    const stepper = sheet.getByTestId("order-stepper").first();
+    await expect(stepper).toBeVisible();
+    await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+    await expect(sheet.getByTestId("order-plus").first(), "control: the text really doubled").toHaveCSS("height", "88px");
+    const [box, frame] = [await stepper.boundingBox(), await sheet.boundingBox()];
+    expect(box!.x).toBeGreaterThanOrEqual(frame!.x);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(frame!.x + frame!.width);
+    await sheet.getByTestId("order-plus").first().click();
+    await expect(sheet.getByTestId("order-qty").first()).toHaveText("2");
+  });
+
   test("on a phone turned sideways the send row does not cover the form", async ({ page }) => {
     // 844 × 390: an iPhone 13 held sideways (Sapir's second screenshot, 09/12).
     await page.setViewportSize({ width: 844, height: 390 });

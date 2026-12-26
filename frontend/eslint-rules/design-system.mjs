@@ -93,6 +93,60 @@ function insideLabel(node) {
   return false;
 }
 
+// The unify sweep (24/12): 130 screens wrote the white box by hand, with two
+// corner sizes. Not seen: a className kept in a constant, or a box whose border
+// colour changes with a status and is built outside the className.
+const isWhiteBox = (classes) =>
+  classes.some((c) => /^bg-surface(-card)?$/.test(c)) &&
+  classes.includes("border") &&
+  classes.some((c) => /^rounded-(md|lg)$/.test(c)) &&
+  classes.some((c) => /^p-[456]$/.test(c)) &&
+  !classes.some((c) => /^(absolute|fixed)$/.test(c));
+const noHtmlCard = {
+  meta: {
+    type: "suggestion",
+    docs: { description: "A white box (ground, border, corners, padding) written by hand" },
+    schema: [],
+    messages: { hand: "A hand-written white box. Use ui/Card (as, padding, tone); `node scripts/codemods/card.mjs <file>` moves it." },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        const value = /^[a-z]/.test(tagName(node) ?? "") && attr(node, "className")?.value;
+        if (!value) return;
+        const e = value.type === "JSXExpressionContainer" ? value.expression : value;
+        const text = e.type === "Literal" ? String(e.value) : e.type === "TemplateLiteral" ? e.quasis.map((q) => q.value.cooked).join(" ") : "";
+        if (isWhiteBox(text.split(/\s+/))) context.report({ node, messageId: "hand" });
+      },
+    };
+  },
+};
+
+// The unify sweep (24/12): six screens glued the sign to a number by hand, so a
+// change of the price form in lib/utils.js missed them. lib/ owns the form.
+const noHandPrice = {
+  meta: {
+    type: "suggestion",
+    docs: { description: "A price put together by hand from a number and the currency sign" },
+    schema: [],
+    messages: {
+      glue: "A price is written by its owner: formatPrice / formatAgorot (lib/money.js), or orderSumText (lib/product-orders.js) for an order's sum. Do not glue MARKET.currencySymbol to a number.",
+    },
+  },
+  create(context) {
+    if (/(?:^|\/)(?:lib|__tests__|e2e)\//.test((context.filename ?? context.getFilename()).replace(/\\/g, "/"))) return {};
+    const isSign = (n) => n.type === "MemberExpression" && !n.computed && n.property.name === "currencySymbol";
+    return {
+      TemplateLiteral(node) {
+        if (node.expressions.length > 1 && node.expressions.some(isSign)) context.report({ node, messageId: "glue" });
+      },
+      BinaryExpression(node) {
+        if (node.operator === "+" && (isSign(node.left) || isSign(node.right))) context.report({ node, messageId: "glue" });
+      },
+    };
+  },
+};
+
 const noPlaceholderAsLabel = {
   meta: {
     type: "problem",
@@ -234,6 +288,37 @@ const noRawColorStyle = {
   },
 };
 
+// A step number drawn by hand: a round element whose only content is a counter
+// (`{i + 1}`, `{n}`). Not seen: a circle that prints its `children`, or a typed
+// digit (the map legend shows sample markers that way).
+const COUNTERS = new Set(["n", "step", "stepNumber", "numeral"]);
+/** @returns {boolean} the node prints 1, 2, 3 and nothing else */
+function isCounter(node) {
+  if (node.type !== "JSXExpressionContainer") return false;
+  const e = node.expression;
+  if (e.type === "Identifier") return COUNTERS.has(e.name);
+  return e.type === "BinaryExpression" && e.operator === "+" && e.right.type === "Literal" && e.right.value === 1;
+}
+const noHtmlStepNumber = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      hand: "A step number in a hand-made circle. Use ui/StepNumber (plain sentences in a numbered list: offer-detail/HowSteps).",
+    },
+  },
+  create(context) {
+    return {
+      JSXElement(node) {
+        const cls = attr(node.openingElement, "className");
+        if (!cls || !/\brounded-full\b/.test(context.sourceCode.getText(cls))) return;
+        const inside = node.children.filter((c) => !(c.type === "JSXText" && !c.value.trim()));
+        if (inside.length === 1 && isCounter(inside[0])) context.report({ node, messageId: "hand" });
+      },
+    };
+  },
+};
+
 // MEH-4480: a dashboard page builds its shell from ui/DashboardPage (one of
 // five templates), not from PageHeader plus a hand-picked width. Codemod:
 // scripts/codemods/dashboard-page.mjs. Checked: page files and the page-sized
@@ -261,9 +346,42 @@ const dashboardPageTemplate = {
   },
 };
 
+// A state in a coloured pill, drawn by hand: a <span> that is a small round (or
+// md) label with a status colour, or with a colour picked from a list by status.
+// The colour list is recognised by name (STATUS_…, TONE_…, or a cls / colour /
+// tone variable). Not seen: a list under another name, or a small-text class that
+// sits on the parent of a pill with a fixed colour.
+const PILL_SHAPE = /\brounded-(?:full|md)\b/;
+const PILL_COLOR = /\bbg-(?:warning|danger|success)-\d+\b|\bbg-green-(?:50|100) text-/;
+const PILL_COLOR_LIST = /\b(?:STATUS|TONE)_[A-Z_]+\b|\$\{\s*(?:\w*(?:[cC]ls|[cC]olou?r|[tT]one)\w*)\b/;
+const noHtmlStatusPill = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      hand: "A state in a hand-made coloured pill. Use ui/StatePill with a tone (success, warning, error, info, neutral).",
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        const cls = tagName(node) === "span" && attr(node, "className");
+        if (!cls) return;
+        const text = context.sourceCode.getText(cls);
+        if (!PILL_SHAPE.test(text) || !/\bpx-/.test(text)) return;
+        if (PILL_COLOR_LIST.test(text) || (/\btext-(?:2?xs|compact)\b/.test(text) && PILL_COLOR.test(text))) {
+          context.report({ node, messageId: "hand" });
+        }
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: { name: "design-system" },
   rules: {
+    "no-hand-price": noHandPrice,
+    "no-html-card": noHtmlCard,
     "no-html-button": elementRule("A hand-written <button>", "ui/Button (IconButton for an icon-only control)", (n) => tagName(n) === "button"),
     "no-html-details": elementRule("A hand-written <details>", "FaqRow for a question and its answer, ui/DisclosureRow for any other row that opens", (n) => tagName(n) === "details"),
     "no-html-select": elementRule("A hand-written <select>", "ui/Select", (n) => tagName(n) === "select"),
@@ -278,7 +396,9 @@ const plugin = {
     "no-placeholder-as-label": noPlaceholderAsLabel,
     "no-readonly-or-disabled-inputs": noReadonlyOrDisabledInputs,
     "no-raw-color-style": noRawColorStyle,
+    "no-html-step-number": noHtmlStepNumber,
     "dashboard-page-template": dashboardPageTemplate,
+    "no-html-status-pill": noHtmlStatusPill,
   },
 };
 

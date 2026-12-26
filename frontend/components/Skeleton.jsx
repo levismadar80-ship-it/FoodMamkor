@@ -2,6 +2,7 @@
 "use client";
 
 import { CARD_SURFACE } from "@/components/ui/cardSurface";
+import Card from "@/components/ui/Card";
 import { useTranslations } from "next-intl";
 
 /**
@@ -337,10 +338,10 @@ export function SkeletonTiles({ count = 4, label, className = "", testId }) {
       testId={testId}
     >
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="bg-surface-card border border-border rounded-lg p-4 space-y-3" aria-hidden="true">
+        <Card key={i} className="space-y-3" aria-hidden="true">
           <div className="skeleton-box rounded-lg h-[10px] w-[55%]" />
           <div className="skeleton-box rounded-lg h-[28px] w-[40%]" />
-        </div>
+        </Card>
       ))}
     </SkeletonStatus>
   );

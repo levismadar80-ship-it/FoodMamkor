@@ -130,15 +130,17 @@ def test_the_paid_review_runs_only_on_a_queued_pr_or_by_hand(tmp_path, event, ac
 
 
 @pytest.mark.parametrize(
-    ("ui", "shots", "review", "outcome", "state"),
+    ("ui", "states", "shots", "review", "outcome", "state"),
     [
-        ("true", "success", "false", "skipped", "pending"),
-        ("true", "success", "true", "skipped", "failure"),
-        ("true", "failure", "false", "skipped", "failure"),
-        ("false", "skipped", "false", "skipped", "success"),
+        ("true", "", "success", "false", "skipped", "pending"),
+        ("true", "", "success", "true", "skipped", "failure"),
+        ("true", "", "failure", "false", "skipped", "failure"),
+        ("false", "", "skipped", "false", "skipped", "success"),
+        # No UI file, but a screen whose states are drawn: not green before the read.
+        ("false", "business-status", "skipped", "false", "skipped", "pending"),
     ],
 )
-def test_an_unread_ui_pr_is_pending_never_green(tmp_path, ui, shots, review, outcome, state):
+def test_an_unread_ui_pr_is_pending_never_green(tmp_path, ui, states, shots, review, outcome, state):
     _, posts = _run_step(
         tmp_path,
         "Post the visual review status and comment",
@@ -146,8 +148,10 @@ def test_an_unread_ui_pr_is_pending_never_green(tmp_path, ui, shots, review, out
             "PR_NUMBER": "7",
             "HEAD_SHA": SHA,
             "UI": ui,
+            "STATES": states,
             "SHOTS_OUTCOME": shots,
             "REVIEW": review,
+            "NOTHING": "",
             "REVIEW_OUTCOME": outcome,
         },
     )

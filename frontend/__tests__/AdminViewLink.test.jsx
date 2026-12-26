@@ -45,6 +45,20 @@ describe("admin view link", () => {
     open.mockRestore();
   });
 
+  it("a double press opens one tab and mints one link", async () => {
+    const tab = { location: { href: "" }, close: vi.fn() };
+    const open = vi.spyOn(globalThis, "open").mockReturnValue(tab);
+    apiMock.post.mockResolvedValue({ data: { url: "https://mehamakor.co.il/v/abc123def456", expires_at: "2026-12-31T00:00:00Z" } });
+    show({ status: "draft", has_owner: false });
+    const button = screen.getByRole("button", { name: he.admin.common.view });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(tab.location.href).toContain("/v/abc123def456"));
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(apiMock.post).toHaveBeenCalledTimes(1);
+    open.mockRestore();
+  });
+
   it("keeps the list row of a pending business free of a dead view link", () => {
     render(
       <NextIntlClientProvider locale="he" messages={he}>

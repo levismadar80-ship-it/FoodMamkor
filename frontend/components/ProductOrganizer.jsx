@@ -34,6 +34,7 @@ import { orderProducts } from "@/lib/product-display-order";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import Input from "@/components/ui/Input";
 import ActionRow from "@/components/ui/ActionRow";
+import HoursText from "@/components/HoursText";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
@@ -388,7 +389,13 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
     }
   };
 
+  const [undoing, setUndoing] = useState(false);
   const undoSuggestion = async () => {
+    setUndoing(true);
+    await putSuggestionBack();
+    setUndoing(false);
+  };
+  const putSuggestionBack = async () => {
     if (!undo) return;
     const live = new Set(productsRef.current.map((p) => p.id));
     const ids = undo.ids.filter((id) => live.has(id));
@@ -479,7 +486,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
       {undo && (
         <div className="flex items-center gap-3" data-testid="group-suggestion-saved">
           <InlineMessage tone="success">{t("suggest_saved")}</InlineMessage>
-          <Button type="button" size="sm" variant="text" onClick={undoSuggestion}>
+          <Button type="button" size="sm" variant="text" loading={undoing} onClick={undoSuggestion}>
             {t("suggest_undo")}
           </Button>
         </div>
@@ -865,7 +872,7 @@ function GroupHours({ group, onSave, t }) {
         className="min-h-touch text-xs text-fg-muted hover:text-primary"
         data-testid="product-group-hours-open"
       >
-        {group.hours ? groupHoursText(t, group.hours) : t("group_hours_none")}
+          {group.hours ? <HoursText text={groupHoursText(t, group.hours)} /> : t("group_hours_none")}
       </Pressable>
       {open && (
         <div id={panelId} className="flex flex-col gap-2 pt-1" data-testid="product-group-hours">

@@ -115,3 +115,46 @@ def test_a_removed_location_is_not_brought_back(client, db, town_only):
     r = client.put(f"/admin/producers/{pid}", json={"city": NEW}, headers=admin)
     assert r.status_code == 200, r.text
     assert db.query(ProducerLocation).filter_by(producer_id=pid).count() == 0
+
+
+NOWHERE = "יישוב שאינו בשום רשימה"
+
+
+@pytest.mark.parametrize("form", ["business", "locations"])
+def test_an_unknown_town_leaves_no_point_and_the_next_one_gives_it(
+    client, db, town_only, form
+):
+    """It stayed in the old town, and the next change left it there for good."""
+    admin, pid, row = town_only
+    url = f"/admin/producers/{pid}"
+    if form == "locations":
+        url += f"/locations/{row.id}"
+    assert client.put(url, json={"city": NOWHERE}, headers=admin).status_code == 200
+    assert _point(db, pid) == (NOWHERE, NOWHERE, (None, None), (None, None))
+    assert client.put(url, json={"city": NEW}, headers=admin).status_code == 200
+    there = city_centroid(db, NEW)
+    assert _point(db, pid) == (NEW, NEW, there, there)
+
+
+def test_another_spelling_of_the_town_moves_nothing(client, db, town_only):
+    admin, pid, _ = town_only
+    client.put(f"/admin/producers/{pid}", json={"city": "חדרה "}, headers=admin)
+    there = city_centroid(db, OLD)
+    assert _point(db, pid)[2:] == (there, there)
+
+
+def test_the_admin_form_does_not_make_two_unnamed_places_in_one_town(
+    client, db, town_only
+):
+    admin, pid, row = town_only
+    db.add(ProducerLocation(producer_id=pid, kind="pickup", city=NEW, lat=32.8, lng=35))
+    db.commit()
+    r = client.put(f"/admin/producers/{pid}", json={"city": NEW}, headers=admin)
+    assert r.status_code == 422, r.text
+    assert r.json()["detail"]["code"] == "location_same_city_needs_label"
+    db.expire_all()
+    assert db.get(Producer, pid).city == OLD
+    row.label = "המאפייה"
+    db.commit()
+    r = client.put(f"/admin/producers/{pid}", json={"city": NEW}, headers=admin)
+    assert r.status_code == 200, r.text

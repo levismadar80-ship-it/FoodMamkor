@@ -12,7 +12,7 @@ Does NOT: decide WHEN a business leaves the site — the admin routes that
           these cancellations together.
 Also:     withdraw_user_commits — a participant deleting her account leaves her
           live group buys the way DELETE /group-buys/{id}/commit does (MEH-2503).
-Related:  group_buys._public_group_buys (MEH-2484 — why a hidden group buy
+Related:  public_group_buys_query (MEH-2484 — why a hidden group buy
           strands its participants) · group_buy_notifications
           .send_cancelled_notifications(delisted=True).
 History:  MEH-2498 (creation) · MEH-2503 (delete paths + withdraw_user_commits) ·

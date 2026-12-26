@@ -12,6 +12,7 @@
  */
 import { useTranslations } from "next-intl";
 import { PHOTO_IDEAS_UNTIL, photoIdeasGroup } from "@/lib/photo-ideas";
+import Heading from "@/components/ui/Heading";
 
 const IDEAS = ["first", "second", "third"];
 // MEH-1099: photography tips — wording from Brand Hub 05-photography-style
@@ -34,9 +35,9 @@ export default function PhotoIdeas({ profile, count }) {
   return (
     <div className="mt-3" data-testid={thin ? "photo-ideas" : "photo-tips"}>
       {thin && (
-        <h3 id="photo-ideas-title" className="mb-1 text-sm font-semibold text-fg">
+        <Heading level={3} size={5} id="photo-ideas-title" className="mb-1 text-fg">
           {t("ideas.title")}
-        </h3>
+        </Heading>
       )}
       <ul aria-labelledby={thin ? "photo-ideas-title" : undefined} className="space-y-1 text-xs text-fg-muted">
         {lines.map((line) => (

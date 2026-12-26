@@ -25,13 +25,13 @@ import { Link as LocaleLink } from "@/i18n/navigation";
 
 import api from "@/lib/api";
 import { israelToday } from "@/lib/israel-date";
+import { addDays } from "@/lib/order-date";
 import { israelWallClockToIso } from "@/lib/dates";
 import {
   ListMySchedulesProducersMeRescueSchedulesGetResponse as SchedulesOut,
   MyPilotLocationsProducersMeRescuePilotLocationsGetResponse as PilotLocationsOut,
 } from "@/lib/generated/api.zod";
 import { detailToMessage, errorMessage, isUnverifiedEmailError } from "@/lib/errors";
-import { DAY_MS } from "@/lib/rescue";
 import { rescueDay } from "@/lib/rescue-day";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
@@ -348,7 +348,7 @@ export default function RescueTab({ scheduleLabel = "", guideLabel = "" }) {
     // MEH-3702: the day and the hours on the Israel clock, not the device's —
     // a device on another zone sent the hours off by its own offset.
     // eslint-disable-next-line no-restricted-syntax -- MEH-3861: inside publish(), a click handler after hydration
-    const date = israelToday(new Date(Date.parse(`${israelToday()}T12:00:00Z`) + dayOffset * DAY_MS));
+    const date = addDays(israelToday(), dayOffset);
     const iso = (/** @type {string} */ hhmm) => israelWallClockToIso(`${date}T${hhmm}`);
     // MEH-2722: the business picks how long before pickup free cancellation
     // ends (Sapir 6/11); half an hour is the default and the old fixed value.

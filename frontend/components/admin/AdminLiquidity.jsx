@@ -23,6 +23,7 @@ import { CaretDown } from "@phosphor-icons/react";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { collator } from "@/lib/intl-cache";
 import Heading from "@/components/ui/Heading";
+import Card from "@/components/ui/Card";
 import DataTable from "@/components/ui/DataTable";
 import ListLoadError from "@/components/ui/ListLoadError";
 
@@ -98,7 +99,7 @@ function QuietBusinesses({ rows }) {
   const [open, setOpen] = useState(false);
   return (
     <details
-      className="group mt-6 rounded-md border border-border px-3"
+      className="group mt-6 border-t border-border"
       data-testid="liquidity-quiet"
       onToggle={(e) => setOpen(/** @type {HTMLDetailsElement} */ (e.currentTarget).open)}
     >
@@ -113,7 +114,7 @@ function QuietBusinesses({ rows }) {
               {shown.map((r) => (
                 <li key={r.id} className="flex flex-wrap justify-between gap-x-3 py-2.5 md:justify-start" data-testid="liquidity-quiet-row">
                   <bdi className="min-w-0 grow basis-24 break-words md:grow-0 md:basis-64">{r.name}</bdi>
-                  <span className="shrink-0 text-fg-muted">{r.city}</span>
+                  <span className="min-w-0 break-words text-fg-muted">{r.city}</span>
                 </li>
               ))}
             </ul>
@@ -157,10 +158,10 @@ function LiquidityBody({ data, onRetry }) {
 export default function AdminLiquidity({ data, onRetry }) {
   const t = useTranslations("admin");
   return (
-    <section className="bg-surface border border-border rounded-md p-5" data-testid="admin-liquidity">
+    <Card as="section" padding="lg" data-testid="admin-liquidity">
       <Heading level={2} size={4} variant="sans">{t("analytics.liquidity_title")}</Heading>
       <p className="text-xs text-muted mt-1 mb-3">{t("analytics.liquidity_hint")}</p>
       <LiquidityBody data={data} onRetry={onRetry} />
-    </section>
+    </Card>
   );
 }

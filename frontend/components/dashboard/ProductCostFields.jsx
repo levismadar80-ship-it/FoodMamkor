@@ -18,7 +18,7 @@
 
 import { useTranslations } from "next-intl";
 import { Link as LocaleLink } from "@/i18n/navigation";
-import { agorotFromInput, shekelsText } from "@/lib/product-orders"; // REUSES: the dashboard's one money-field reader
+import { agorotFromInput, shekelsPlain } from "@/lib/product-orders"; // REUSES: the dashboard's one money-field reader
 import Input from "@/components/ui/Input";
 
 const MAX_SHEKELS = 10_000; // = backend le=1_000_000 agorot, the same cap as a product's price
@@ -32,8 +32,8 @@ export const costFieldAgorot = (raw) => agorotFromInput(raw, MAX_SHEKELS);
  * @param {{ cost_materials_agorot?: number | null, cost_labour_agorot?: number | null }} product */
 export function costFormFields(product) {
   return {
-    cost_materials: shekelsText(product.cost_materials_agorot),
-    cost_labour: shekelsText(product.cost_labour_agorot),
+    cost_materials: shekelsPlain(product.cost_materials_agorot),
+    cost_labour: shekelsPlain(product.cost_labour_agorot),
   };
 }
 

@@ -12,10 +12,10 @@ from datetime import datetime, time
 
 import pytest
 
+from app.config import settings
 from app.models.catalog import ProductVariant
 from app.models.models import Product
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
-from app.routers import product_orders as orders_module
 from app.services import mcp_orders
 from app.services.mcp_business_out import price_span
 from app.services.mcp_directory import site_url
@@ -28,7 +28,7 @@ NOW = datetime(2026, 11, 15, 8, 0)
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
     monkeypatch.setattr(mcp_orders, "utc_now", lambda: NOW)
 
 
@@ -126,7 +126,7 @@ def test_menu_says_only_no_when_the_order_sheet_says_no(
 
 
 def test_menu_says_no_while_the_feature_is_off(client, db, monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: False)
+    monkeypatch.setattr(settings, "product_orders_enabled", False, raising=False)
     producer, _ = _shop(db)
     assert (
         _ok(client, "get_order_menu", {"slug": producer.slug})["takes_orders"] is False

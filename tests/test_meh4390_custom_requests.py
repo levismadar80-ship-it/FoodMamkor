@@ -26,6 +26,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from sqlalchemy.exc import IntegrityError
 
+from app.config import settings
 from app.models.models import DeliveryArea
 from app.models.product_orders import (
     ProducerOrderSettings,
@@ -297,7 +298,7 @@ def test_the_owner_switches_custom_requests_on_and_an_older_form_keeps_it(
 def test_the_business_page_carries_the_lead_days_only_while_the_switch_is_on(
     client, db, flag_on, monkeypatch
 ):
-    monkeypatch.setattr(custom.settings, "product_orders_enabled", True, raising=False)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
     shop = _shop(db, custom_lead_days=5)
     page = client.get(f"/producers/{shop.id}").json()
     assert page["custom_request_lead_days"] == 5

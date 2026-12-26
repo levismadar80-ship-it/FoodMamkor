@@ -29,6 +29,7 @@
 import { useEffect, useRef } from "react";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Dialog from "@/components/ui/Dialog";
+import Heading from "@/components/ui/Heading";
 import { useTranslations } from "next-intl";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -268,16 +269,16 @@ export default function ProducerDecisionModal({
   const handlePrimary = () => (groupOf(value) === REJECT ? onRequestConfirm() : onSubmit());
 
   return (
-    <Dialog closeOnBackdrop={false}
+    <Dialog mobileSheet closeOnBackdrop={false}
       labelledBy="producer-decision-title"
       size="lg"
       dismissible={!submitting}
       onClose={confirming ? onCancelConfirm : onClose}
       testId="decision-modal"
     >
-        <h2 id="producer-decision-title" className="font-headline-md text-xl font-bold text-text mb-4">
+        <Heading level={2} size={3} id="producer-decision-title" className="mb-4">
           {t("producers.decision.modal_title", { name: producer.name })}
-        </h2>
+        </Heading>
 
         {confirming ? (
           <ConfirmStep onCancelConfirm={onCancelConfirm} onSubmit={onSubmit} submitting={submitting} />

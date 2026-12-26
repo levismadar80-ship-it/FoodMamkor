@@ -120,6 +120,19 @@ describe("every property posthog builds from location.href", () => {
   });
 });
 
+describe("search words (MEH-4467)", () => {
+  it("leave every address posthog attaches, and the rest of it stays", () => {
+    const out = scrubEvent(
+      captureResult("/producers?city=x&q=%D7%9C%D7%97%D7%9D", {
+        $session_entry_url: "https://mehamakor.co.il/producers?q=%D7%9C%D7%97%D7%9D",
+        $referrer: "https://mehamakor.co.il/?q=%D7%9C%D7%97%D7%9D",
+      }),
+    );
+    expect(JSON.stringify(out)).not.toContain("%D7%9C%D7%97%D7%9D");
+    expect(out.properties.$current_url).toBe("https://mehamakor.co.il/producers?city=x&q=[search]");
+  });
+});
+
 describe("the BeforeSendFn contract", () => {
   it("null survives — the hook redacts, it never drops an event", () => {
     // Returning anything falsy for a null input is the same as returning null,

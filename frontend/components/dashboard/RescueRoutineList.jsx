@@ -14,8 +14,7 @@ import { RESCUE_CARD } from "@/components/dashboard/RescueTodayCard";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
-import { MARKET } from "@/lib/site-region";
-import { shekels } from "@/lib/rescue";
+import { formatAgorot } from "@/lib/money";
 import { EVERY_DAY, placeOf, pointId } from "@/lib/rescue-routine";
 
 /** «שני, רביעי» of a mask, or «כל יום». @returns {(mask: number) => string} */
@@ -49,7 +48,7 @@ function RoutineCard({ group, busy, onEdit }) {
   const t = useTranslations("rescue.schedule");
   const daysText = useDaysText();
   const { rows, schedule } = group;
-  const price = `${shekels(schedule.price_agorot)}\u00A0${MARKET.currencySymbol}`;
+  const price = formatAgorot(schedule.price_agorot);
   return (
     <section className={`${RESCUE_CARD} space-y-3`} data-testid="rescue-schedule-group">
       <div className="flex items-center justify-between gap-3">

@@ -17,6 +17,7 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import Dialog from "@/components/ui/Dialog";
 import DialogFooter from "@/components/ui/DialogFooter";
 
@@ -140,9 +141,9 @@ export default function PhotoCoachDialog({ photos, onUpload, onClose }) {
 
   return (
     <Dialog onClose={onClose} labelledBy={titleId} mobileSheet closeOnBackdrop={false} testId="photo-coach">
-      <h2 id={titleId} className="text-lg font-semibold">
+      <Heading level={2} size={3} id={titleId}>
         {t("title", { count })}
-      </h2>
+      </Heading>
       {photos.some((p, i) => p.improved && !dropped.has(i)) && <p className="mt-1 text-sm text-fg-muted">{t("subtitle")}</p>}
       <ul className="mt-4">
         {photos.map((photo, i) =>
@@ -160,7 +161,7 @@ export default function PhotoCoachDialog({ photos, onUpload, onClose }) {
       </ul>
       {others > 0 && <p className="border-t border-border-subtle py-4 text-sm text-fg-muted">{t("others", { count: others })}</p>}
       <DialogFooter>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           {/* Focus starts here, not on the first radio: a focus ring round the
               original read as «this one is picked». */}
           <Button onClick={upload} variant="primary" size="md" className="flex-1" data-autofocus>

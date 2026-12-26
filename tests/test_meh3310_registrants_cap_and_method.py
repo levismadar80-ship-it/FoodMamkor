@@ -205,7 +205,7 @@ def test_the_method_changed_copy(monkeypatch):
         ),
     )
     to, subject, body = out[0][:3]
-    assert subject == 'עדכון על ההרשמה ל"יום פתוח"'
-    assert 'ההרשמות ל"יום פתוח" אצל מאפיית הגליל כבר לא נעשות דרך מהמקור.' in body
+    assert subject == "ההרשמה שלכם ל«יום פתוח» בתוקף"
+    assert "ההרשמות ל«יום פתוח» אצל מאפיית הגליל כבר לא נעשות דרך מהמקור." in body
     assert "ההרשמה שלכם נשארת בתוקף" in body
     assert "https://mehamakor.co.il/registration/t" in body

@@ -23,11 +23,12 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
+from app.models.models import GroupBuy, Producer
 from app.sentry import capture_background_exception
+from app.services.group_buy_expiry import member_emails
 from app.services.group_buy_notifications import notify_pickup_reminder
-from app.services.group_buy_pickup_place import place_line
-from app.services.group_buy_pickup_text import is_delivery_only, pickup_lines
+from app.services.group_buy_pickup_place import pickup_text
+from app.services.group_buy_pickup_text import is_delivery_only
 from app.services.hebrew_calendar import is_evening_run
 from app.services.job_heartbeat import (
     EVENING_REMINDER_HOUR,
@@ -84,29 +85,18 @@ def send_pickup_reminders(db: Session, now: datetime | None = None) -> int:
             continue  # nobody comes to pick up; stamped so it is not re-read
         reminded += 1
         producer = gb.producer
-        pickup = place_line(gb.pickup_location) + pickup_lines(
-            gb.pickup_starts_at,  # type: ignore[arg-type]
-            gb.pickup_ends_at,  # type: ignore[arg-type]
-            gb.pickup_note,  # type: ignore[arg-type]
-            gb.delivery_note,  # type: ignore[arg-type]
-        )
-        for (email,) in (
-            db.query(User.email)
-            .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
-            .filter(GroupBuyCommit.group_buy_id == gb.id)
-            .all()
-        ):
-            if email:
-                outbox.append(
-                    (
-                        email,
-                        str(gb.title),
-                        str(producer.name if producer else ""),
-                        str(gb.id),
-                        pickup,
-                        bool(producer and producer.is_test),  # MEH-2952
-                    )
+        pickup = pickup_text(gb)
+        for email in member_emails(db, gb):
+            outbox.append(
+                (
+                    email,
+                    str(gb.title),
+                    str(producer.name if producer else ""),
+                    str(gb.id),
+                    pickup,
+                    bool(producer and producer.is_test),  # MEH-2952
                 )
+            )
     db.commit()
     for email, title, name, gb_id, pickup, test_cause in outbox:
         try:

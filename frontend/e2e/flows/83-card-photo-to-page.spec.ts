@@ -58,7 +58,7 @@ async function open(page: Page, path: string, reducedMotion: "no-preference" | "
 
 const runs = (page: Page) => page.evaluate(() => (window as unknown as Probe).__runs);
 
-/** Cards whose photo is a photo, not the name plate. */
+/** Cards whose photo is a photo, not the category icon that stands in for one. */
 const photoCards = (page: Page) => page.getByTestId("producer-card").filter({ has: page.locator("[data-card-photo]") });
 
 const PAIR = ["::view-transition-group", "::view-transition-new", "::view-transition-old"];

@@ -70,9 +70,9 @@ async function renderWith(extra = {}) {
 beforeEach(() => vi.clearAllMocks());
 
 describe("MEH-2549 — cover", () => {
-  it("no photo → a gold band, never an empty frame", async () => {
+  it("no photo → the page starts at its title, no band and no empty frame", async () => {
     await renderWith();
-    expect(screen.getByTestId("experience-cover-band")).toBeTruthy();
+    expect(screen.getByTestId("experience-no-cover").className).toMatch(/\bh-0\b/);
     expect(screen.queryByTestId("experience-cover")).toBeNull();
   });
 
@@ -117,8 +117,8 @@ describe("MEH-2549 — share + calendar", () => {
     expect(screen.getByTestId("experience-cover-actions").contains(heart)).toBe(true);
     expect(heart.getAttribute("data-id")).toBe("x-1");
     // MEH-2671: the inline-END corner (top-left in RTL).
-    expect(screen.getByTestId("experience-cover-actions").className).toMatch(/\bend-3\b/);
-    expect(screen.getByTestId("experience-cover-actions").className).not.toMatch(/\bstart-3\b/);
+    expect(screen.getByTestId("experience-cover-actions").className).toMatch(/\b(float-end|end-\d)\b/);
+    expect(screen.getByTestId("experience-cover-actions").className).not.toMatch(/\b(float-start|start-\d)\b/);
   });
 
   it("a one-off approved experience: «הוספה ליומן» downloads a .ics with start and end", async () => {
@@ -255,7 +255,9 @@ describe("a workshop that is over says so", () => {
     [{ event_date: "2026-10-01" }, "experience-past-notice", "past_notice"],
   ])("%o → %s", async (extra, testId, key) => {
     await renderWith(extra);
-    expect(screen.getByTestId(testId).textContent).toBe(he.experiences.detail[key]);
+    expect(screen.getByTestId(testId).querySelector("p").textContent).toBe(he.experiences.detail[key]);
+    // An old link still leads somewhere: the business's own page.
+    expect(screen.getByTestId("off-notice-link").getAttribute("href")).toBe("/ruach");
   });
 
   it("an open one, and a course still running, say nothing", async () => {

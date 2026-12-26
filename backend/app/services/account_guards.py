@@ -160,6 +160,15 @@ def _fresh_match(claims: Any, linked_id: str) -> bool:
     )
 
 
+def has_fresh_provider_sign_in(user: User, id_token: str | None) -> bool:
+    """Whether ``id_token`` is a sign-in of the last 5 minutes with a Google or
+    Apple identity linked to ``user``."""
+    return bool(id_token) and any(
+        _fresh_match(verify(str(id_token)), linked_id)
+        for linked_id, verify in _linked_providers(user)
+    )
+
+
 def _reauth_error(user: User) -> HTTPException:
     provider = "Google" if user.google_id else "Apple"
     return HTTPException(
@@ -177,9 +186,6 @@ def verify_deletion_credentials(user: User, body: AccountDeleteRequest) -> None:
         ):
             raise HTTPException(status_code=403, detail=WRONG_PASSWORD)
         return
-    if body.id_token and any(
-        _fresh_match(verify(body.id_token), linked_id)
-        for linked_id, verify in _linked_providers(user)
-    ):
+    if has_fresh_provider_sign_in(user, body.id_token):
         return
     raise _reauth_error(user)

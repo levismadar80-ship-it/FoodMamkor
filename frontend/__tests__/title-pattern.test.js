@@ -134,6 +134,7 @@ const ROUTES = [
   ["/map", () => import("@/app/[locale]/map/page"), p()],
   ["/about", () => import("@/app/[locale]/about/page"), p()],
   ["/help", () => import("@/app/[locale]/help/page"), p()],
+  ["/help/cancel", () => import("@/app/[locale]/help/cancel/page"), p()],
   ["/about/process", () => import("@/app/[locale]/about/process/page"), p()],
   ["/about/for-businesses", () => import("@/app/[locale]/about/for-businesses/page"), p()],
   ["/about/why-local", () => import("@/app/[locale]/about/why-local/page"), p()],

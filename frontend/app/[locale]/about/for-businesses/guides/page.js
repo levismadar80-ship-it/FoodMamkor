@@ -22,6 +22,7 @@ import Heading from "@/components/ui/Heading";
 import SampleScreen from "@/components/join/SampleScreen";
 import GuideCard from "@/components/GuideCard";
 import PageTitle from "@/components/ui/PageTitle";
+import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
 // MEH-476 PR 3b2: per-page hreflang via buildAlternates; og:locale per locale.
 export async function generateMetadata({ params }) {
@@ -61,10 +62,10 @@ const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 // guides themselves down.
 // Decorative: the rows beside it say what each guide holds.
 const GROUP_SCREENS = {
-  your_page: { src: "/join/shop/bakery-products.webp", width: 800, height: 556 },
-  new_customers: { src: "/join/shop/visits.webp", width: 728, height: 872 },
-  orders_payment: { src: "/join/for/delivery-yes.webp", width: 653, height: 464 },
-  more_ways: { src: "/join/group-buys/price-group.webp", width: 648, height: 754 },
+  your_page: PRODUCT_SHOTS["shop-bakery-products"],
+  new_customers: PRODUCT_SHOTS["shop-visits"],
+  orders_payment: PRODUCT_SHOTS["for-delivery-yes"],
+  more_ways: PRODUCT_SHOTS["group-buys-price-group"],
 };
 const PHONE_GROUP = "your_page";
 

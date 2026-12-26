@@ -27,14 +27,15 @@ import PasswordInput from "@/components/PasswordInput";
 import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
+import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import OwnerInviteExistingAccount from "./OwnerInviteExistingAccount";
 import PageTitle from "@/components/ui/PageTitle";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
-import SHARED from "@/lib/server-constants.json";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
 
@@ -498,20 +499,12 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
 
         {codeIsLive && (
           <div>
-            <Input
+            <OneTimeCodeInput
               label={t("code_label")}
               id="owner-invite-code"
               data-testid="owner-invite-code"
-              // `inputMode` + `autoComplete` so a phone offers the digit pad and
-              // the OS one-time-code suggestion, the same affordances the phone
-              // OTP field in the dashboard relies on.
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              // 6-digit code; the server (OwnerInviteAccept.code) takes up to 12 so a pasted spaced code still arrives.
-              maxLength={SHARED.one_time_code_digits}
-              dir="ltr"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={setCode}
               className="tracking-[0.3em]"
             />
           </div>
@@ -665,7 +658,7 @@ function reserveBelowCard({ codeIsLive, codeComplete, hasPassword, farmerRequire
 function Shell({ children, testid, reserve = null }) {
   return (
     <div className="max-w-xl mx-auto px-4 py-10" data-testid={testid}>
-      <div className="bg-surface rounded-md border border-border p-6">{children}</div>
+      <Card padding="xl">{children}</Card>
       {reserve && <div aria-hidden="true" className={reserve} data-testid="owner-invite-reserve" />}
     </div>
   );

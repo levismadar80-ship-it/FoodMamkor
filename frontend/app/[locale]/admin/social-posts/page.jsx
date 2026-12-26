@@ -15,8 +15,7 @@
 
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useState } from "react";
-import { useTranslations, useLocale } from "next-intl";
-import { formatEventDate } from "@/lib/format-date";
+import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
@@ -27,6 +26,7 @@ import Button from "@/components/ui/Button";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
+import AdminStamp from "@/components/admin/AdminStamp";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
@@ -34,17 +34,16 @@ import Select from "@/components/ui/Select";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import DataTable from "@/components/ui/DataTable";
+import StatePill from "@/components/ui/StatePill";
 
 const TABS = "social-posts";
 
-const STATUS_COLORS = {
-  queued: "bg-warning-100 text-warning-800",
-  published: "bg-green-100 text-green-700",
-  failed: "bg-danger-100 text-danger-800",
+/** @type {Record<string, string>} */
+const STATUS_TONE = {
+  queued: "warning",
+  published: "success",
+  failed: "error",
 };
-
-/** @type {Intl.DateTimeFormatOptions} */
-const WHEN = { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" };
 
 /** @param {{ row: any, onDone: (row: any) => void }} props */
 function OutcomeForm({ row, onDone }) {
@@ -187,7 +186,6 @@ function ApproveButton({ row, onApproved }) {
 
 export default function AdminSocialPostsPage() {
   const t = useTranslations("admin");
-  const locale = useLocale();
   const [view, setView] = useState(/** @type {"open" | "done"} */ ("open"));
   const [rows, setRows] = useState(/** @type {any[]} */ ([]));
   const [loading, setLoading] = useState(true);
@@ -288,7 +286,7 @@ export default function AdminSocialPostsPage() {
                           )}
                         </td>
                         <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("social_posts.columns.when")}>
-                          {formatEventDate(row.published_at || row.scheduled_for, locale, WHEN)}
+                          <AdminStamp value={row.published_at || row.scheduled_for} />
                         </td>
                         <td className="px-5 py-3 text-xs whitespace-pre-line" data-label={t("social_posts.columns.caption")}>
                           {row.caption}
@@ -301,13 +299,7 @@ export default function AdminSocialPostsPage() {
                           )}
                         </td>
                         <td className="px-5 py-3 space-y-2" data-label={t("social_posts.columns.status")}>
-                          <span
-                            className={`inline-block whitespace-nowrap text-compact font-medium px-2 py-0.5 rounded-full ${
-                              STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
-                            }`}
-                          >
-                            {t(`social_posts.status.${row.status}`)}
-                          </span>
+                          <StatePill tone={STATUS_TONE[row.status]}>{t(`social_posts.status.${row.status}`)}</StatePill>
                           {row.status === "published" && row.post_url && (
                             <ExternalLink className="tap-area block text-xs text-primary underline" href={row.post_url} newTab>
                               {t("social_posts.view_post")}

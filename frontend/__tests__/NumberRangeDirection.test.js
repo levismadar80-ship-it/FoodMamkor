@@ -46,3 +46,15 @@ describe("a range of numbers in a Hebrew sentence reads left to right", () => {
     expect(bare("ובשעות \u2066{from}–{to}\u2069.")).toBe(false);
   });
 });
+
+// The same, the other way round: these fields are typed left to right
+// (dir="ltr"), so a Hebrew hint with an example in it was drawn with the
+// example first: «cakes-desserts כתובת באנגלית, למשל». The hint stands in an
+// RTL isolate. Blind spot: a new such field is not listed here by itself.
+it.each([
+  ["admin.content.categories.slug_placeholder"],
+  ["product_variants.price_placeholder"],
+])("the Hebrew hint of a left-to-right field keeps its own direction: %s", (key) => {
+  const text = Object.fromEntries(strings(he))[key];
+  expect(text).toMatch(/^\u2067[^\u2066-\u2069]+\u2069$/);
+});

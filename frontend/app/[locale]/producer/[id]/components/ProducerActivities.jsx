@@ -14,6 +14,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import OfferCard from "@/components/ui/OfferCard";
 import { parseNaiveUtc } from "@/lib/dates";
+import { groupBuyDaysLeft } from "@/lib/group-buy-deadline";
 import { useEventLinks } from "@/lib/preview-mode";
 
 // MEH-2602: the business page lists its open group buys and upcoming
@@ -71,7 +72,7 @@ function GroupBuyRow({ gb }) {
   // clock right after. Never the clock itself while rendering: under
   // cacheComponents that can drop the page from the server HTML.
   const now = useNow().getTime();
-  const daysLeft = Math.max(0, Math.ceil(((parseNaiveUtc(gb.deadline)?.getTime() ?? 0) - now) / 86400000));
+  const daysLeft = groupBuyDaysLeft(gb.deadline, now);
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
   const remaining = Math.max(0, gb.min_participants - joined);
@@ -114,8 +115,8 @@ function GroupBuyRow({ gb }) {
           <GroupBuyBulkOffer gb={gb} joinable={bulkJoinable(gb, now)} />
         </>
       }
-      price={formatPrice(Number(gb.price_per_unit_group).toFixed(0))}
-      worth={formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}
+      price={formatPrice(gb.price_per_unit_group)}
+      worth={formatPrice(gb.price_per_unit_regular)}
       unit={gb.unit ? t("unit_prefix", { unit: gb.unit }) : null}
       saving={discount > 0 ? td("discount_hint", { discount }) : null}
       savingTestId="group-buy-saving"
@@ -123,7 +124,7 @@ function GroupBuyRow({ gb }) {
         <>
           <GroupBuyProgressMark commits={joined} min={gb.min_participants} funded={funded} label={progress} />
           <span
-            className={`text-xs font-bold ${funded ? "text-primary" : "text-text"}`}
+            className={`min-w-0 grow basis-24 text-xs font-bold ${funded ? "text-primary" : "text-text"}`}
             data-testid="group-buy-progress-line"
           >
             {funded ? t("funded_banner") : remaining === 0 ? progress : td("remaining_to_open", { n: remaining })}

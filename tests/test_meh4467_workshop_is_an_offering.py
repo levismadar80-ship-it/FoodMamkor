@@ -11,7 +11,13 @@ from pathlib import Path
 import pytest
 
 from app.routers.chat import SYSTEM_PROMPT
-from app.services import owner_assistant, pending_nudge
+from app.services import (
+    admin_producer_emails,
+    experience_notifications,
+    onboarding_followup,
+    owner_assistant,
+    pending_nudge,
+)
 from app.services.agent_gaps import agent_gaps
 from app.services.mcp_apps_admin import LABELS
 from app.services.submission_gate import MISSING_PRODUCT
@@ -70,3 +76,63 @@ def test_the_chat_says_the_same_on_the_button_and_in_the_prompt():
     listed = "(תמונה, מוצר או סדנה, "
     assert listed in answer
     assert listed in SYSTEM_PROMPT
+
+
+@pytest.mark.parametrize("body", ["_EMAIL_2_BODY", "_EMAIL_3_BODY", "_EMAIL_4_BODY"])
+def test_the_emails_after_joining_speak_to_a_workshop_host_too(body):
+    assert "סדנ" in getattr(onboarding_followup, body)
+
+
+def test_the_photo_email_subject_is_not_only_about_products():
+    assert "מוצר" not in onboarding_followup._EMAIL_3_SUBJECT
+
+
+@pytest.mark.parametrize(
+    "render", ["_producer_approved_body", "_producer_approved_html"]
+)
+def test_the_approval_email_names_the_page_not_its_products(render):
+    email = getattr(admin_producer_emails, render)("הסטודיו של נעמה", "naama-studio")
+    assert "לעדכון החנות שלכם" in email
+    assert "מוצרים" not in email
+
+
+def test_the_review_emails_fit_a_workshop(monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        experience_notifications,
+        "_send_email",
+        lambda _to, subject, body, **_kw: sent.append(subject + body),
+    )
+    experience_notifications.notify_host_approved("a@example.com", "סדנת לחם", "1")
+    experience_notifications.notify_host_changes_requested(
+        "a@example.com", "סדנת לחם", "1", "חסרה תמונה"
+    )
+    experience_notifications.notify_host_rejected("a@example.com", "סדנת לחם", "")
+    assert len(sent) == 3
+    assert "/experiences/1" in sent[0]
+    experience_notifications.notify_host_approved(
+        "a@example.com", "סדנת לחם", "1", on_site=False
+    )
+    assert "/experiences/1" not in sent[3]
+    assert "כשבית העסק שלכם יאושר" in sent[3]
+    for text in sent:
+        assert '"סדנת לחם"' in text
+        assert "החוויה" not in text
+
+
+def test_the_form_and_the_guide_never_say_experience_alone():
+    messages = json.loads(HE.read_text(encoding="utf-8"))
+
+    def strings(node):
+        if isinstance(node, dict):
+            return [s for child in node.values() for s in strings(child)]
+        return [node]
+
+    texts = (
+        strings(messages["experiences"]["new"])
+        + strings(messages["guides"]["events_workshops"])
+        + strings(messages["dashboard"]["producer"]["manage_experiences"])
+    )
+    named = [t for t in texts if "חווי" in t]
+    assert named, "control: some lines do name it"
+    assert [t for t in named if "סדנ" not in t] == []

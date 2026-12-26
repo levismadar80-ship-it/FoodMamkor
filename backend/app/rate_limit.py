@@ -58,6 +58,17 @@ A caller hitting Railway directly does not have the secret and falls
 through to steps 1–3 unchanged. With `EDGE_PROXY_SECRET` unset (the
 default) step 0 is skipped entirely, so this ships inert.
 
+---
+
+The site's own server (MEH-4467, 25/12/2026). A page Vercel renders reads this
+API from one or two Vercel IPs, so every visitor's page shared ONE visitor's
+budget: a walk over the sitemap used up `/producers` 120/minute and the region,
+category and holiday pages answered 500. `frontend/lib/site-server-headers.js`
+marks those reads with the edge secret and `X-Edge-Caller: site-server`, and a
+public read opts in with `key_func=public_read_key`, which spreads them over
+SITE_SERVER_SHARDS buckets. Still a ceiling, and nobody without the secret, nor
+a visitor whose call the middleware stamped, can reach it.
+
 `TRUSTED_PROXY` must be set to `1` / `true` / `yes` / `on` (case
 insensitive). Configure on Railway staging + production; leave unset
 for local dev and any directly-exposed deploy.
@@ -67,6 +78,7 @@ import hmac
 import ipaddress
 import json
 import os
+import random
 import time
 
 import structlog
@@ -97,6 +109,20 @@ def _trusted_proxy_enabled() -> bool:
 EDGE_SECRET_MIN_LEN = 32
 EDGE_SECRET_HEADER = "x-edge-secret"
 EDGE_CLIENT_IP_HEADER = "x-edge-client-ip"
+EDGE_CALLER_HEADER = "x-edge-caller"
+SITE_SERVER_CALLER = "site-server"
+# The site's server gets this many times one visitor's budget on a public read.
+# Measured 25/12: a sitemap walk asked for some 280 reads a minute on all routes.
+SITE_SERVER_SHARDS = 10
+
+
+def _has_edge_secret(request: Request) -> bool:
+    """The request carries our own EDGE_PROXY_SECRET (constant-time compare)."""
+    expected = os.getenv("EDGE_PROXY_SECRET", "").strip()
+    if len(expected) < EDGE_SECRET_MIN_LEN:
+        return False
+    sent = request.headers.get(EDGE_SECRET_HEADER, "")
+    return hmac.compare_digest(sent.encode(), expected.encode())
 
 
 def _edge_client_ip(request: Request) -> str | None:
@@ -109,11 +135,7 @@ def _edge_client_ip(request: Request) -> str | None:
     """
     # DO NOT accept X-Edge-Client-IP without the secret check — it is a
     # client-writable header on any request that does not pass through Vercel.
-    expected = os.getenv("EDGE_PROXY_SECRET", "").strip()
-    if len(expected) < EDGE_SECRET_MIN_LEN:
-        return None
-    sent = request.headers.get(EDGE_SECRET_HEADER, "")
-    if not hmac.compare_digest(sent.encode(), expected.encode()):
+    if not _has_edge_secret(request):
         return None
     raw = request.headers.get(EDGE_CLIENT_IP_HEADER, "").strip()
     try:
@@ -162,6 +184,33 @@ def get_real_client_ip(request: Request) -> str:
     entry; `request.client.host` otherwise.
     """
     return resolve_client_ip(request)[0]
+
+
+def _is_site_server(request: Request) -> bool:
+    """A page render or an existence check by our own site, not a visitor."""
+    # DO NOT drop the client-IP check: the middleware stamps the secret on a
+    # visitor's /api call too, always with her IP. That call is hers.
+    return (
+        request.headers.get(EDGE_CALLER_HEADER) == SITE_SERVER_CALLER
+        and EDGE_CLIENT_IP_HEADER not in request.headers
+        and _has_edge_secret(request)
+    )
+
+
+def public_read_key(request: Request) -> str:
+    """Bucket for a public read that the site's own server also makes.
+
+    A visitor is keyed by IP as everywhere else. The site's server takes
+    one of SITE_SERVER_SHARDS buckets, so one busy minute on the site does not
+    refuse the pages of everyone. Not for a route that takes a token or a
+    code: nothing there needs more than one visitor's budget.
+    """
+    if _is_site_server(request):
+        # DO NOT take turns with one counter: a page that makes ten reads would
+        # send each path to the same bucket every time.
+        shard = random.randrange(SITE_SERVER_SHARDS)  # noqa: S311 - not a secret
+        return f"{SITE_SERVER_CALLER}:{shard}"
+    return get_real_client_ip(request)
 
 
 def _no_email_fallback(request: Request, reason: str) -> str:

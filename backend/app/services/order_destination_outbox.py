@@ -45,7 +45,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models.models import Producer, User
+from app.models.models import Producer
 from app.models.producer_staff import ProducerStaff
 from app.models.order_destinations import (
     ORDER_DESTINATION_PAUSE_AFTER,
@@ -57,7 +57,9 @@ from app.models.product_orders import (
     ProductOrder,
     ProductOrderNotification,
 )
+from app.services.business_owner import owner_account
 from app.services import product_order_outbox as owner_lane
+from app.services.email_quota_wait import hold_order_email
 from app.services import email_link_token, whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.outbound_guard import scheduled_send_blocked
@@ -221,6 +223,29 @@ def auto_approved_template(
     return wt.ProductOrderAutoV1(**template.model_dump())
 
 
+# The text with hours → the text for a nationwide parcel, which has none.
+_PARCEL_TEMPLATES: dict[type[wt.WhatsAppTemplate], type[wt.WhatsAppTemplate]] = {
+    wt.ProductOrderNewV1: wt.ProductOrderNewParcelV1,
+    wt.ProductOrderAutoV1: wt.ProductOrderAutoParcelV1,
+    wt.ProductOrderConfirmedV1: wt.ProductOrderConfirmedParcelV1,
+}
+
+
+def by_fulfilment(
+    order: ProductOrder, template: wt.WhatsAppTemplate
+) -> tuple[wt.WhatsAppTemplate, tuple[wt.WhatsAppTemplate, ...]]:
+    """The template to send first, and the ones to fall back on. A parcel's
+    slot is stored as 08:00–20:00, which is no hour to tell anyone; the text
+    with hours goes out only while Meta refuses the parcel's own. Both lanes
+    use it; it lives here because product_order_outbox is at its size limit."""
+    parcel = _PARCEL_TEMPLATES.get(type(template))
+    if parcel is None or not owner_lane._shipping(order):
+        return template, ()
+    values = {**template.model_dump(), "day": owner_lane._day(order.slot_start)}
+    fields = {key: values[key] for key in parcel.model_fields}
+    return parcel(**fields), (template,)
+
+
 def _compose_copy(
     db: Session,
     row: ProductOrderDestinationDelivery,
@@ -264,8 +289,9 @@ def _compose_copy(
         if approved is None:
             return "auto_confirmed"  # the template asks for approval
         template = approved
+    first, rest = by_fulfilment(order, template)
     return owner_lane._Message(
-        owner_lane._wa(f"+{destination.address}", template, test)
+        owner_lane._wa(f"+{destination.address}", first, test, rest)
     )
 
 
@@ -364,6 +390,8 @@ def _handle_copy(
         return
     message = _compose_copy(db, row, destination, order, now)
     outcome = message if isinstance(message, str) else message.send()
+    if hold_order_email(row, outcome, now, destination.channel):
+        return
     owner_lane._finish(row, outcome, now)  # type: ignore[arg-type]
     _count_copy(db, row, destination, outcome, now)
 
@@ -481,12 +509,7 @@ def send_sample(
 ) -> str:
     """Send one sample order now; returns the outcome ("sent", "failed", a
     skip code). The caller checked sample_unavailable first."""
-    owner = (
-        db.query(User)
-        .filter(User.producer_id == producer.id)
-        .order_by(User.created_at, User.id)
-        .first()
-    )
+    owner = owner_account(db, producer.id)
     test = bool(producer.is_test or (owner is not None and owner.is_test))
     if destination.channel == "email":
         token = unsubscribe_token(destination.id)

@@ -104,10 +104,10 @@ def _ensure_orders() -> None:
 def _stored_settings(db: Session, producer_id: Any) -> dict[str, Any]:
     """The saved settings as the settings form holds them, or the defaults a
     business that never saved has (ordering off)."""
-    from app.routers.product_orders import _defaults, _settings_row
+    from app.services.product_order_guards import default_order_settings, order_settings
 
-    row = _settings_row(db, producer_id)
-    source = _defaults(db, producer_id)
+    row = order_settings(db, producer_id)
+    source = default_order_settings(db, producer_id)
     if row is not None:
         source = {col: getattr(row, col) for col in _COLUMNS}
     return {col: source.get(col) for col in _COLUMNS}
@@ -147,7 +147,7 @@ def _windows(db: Session, producer_id: Any) -> list[dict[str, Any]]:
 def _order_blockers(ctx: Any, stored: dict[str, Any], windows: list[Any]) -> list[str]:
     """Each reason customers cannot order now, in words an assistant can
     repeat. Empty when they can."""
-    from app.routers.product_orders import _settings_row
+    from app.services.product_order_guards import order_settings
 
     producer = ctx.session.producer
     reasons: list[str] = []
@@ -168,7 +168,7 @@ def _order_blockers(ctx: Any, stored: dict[str, Any], windows: list[Any]) -> lis
             "Paid orders are stopped until the owner approves the payment terms "
             "in the dashboard, on the page «המסלול שלכם»."
         )
-    if not reasons and not takes_orders(producer, _settings_row(ctx.db, producer.id)):
+    if not reasons and not takes_orders(producer, order_settings(ctx.db, producer.id)):
         reasons.append(
             "The page is not live on the site yet (or is marked as opening "
             "soon), so customers cannot order from it."
@@ -227,12 +227,13 @@ def _save_settings(
 ) -> dict[str, Any]:
     """The dashboard PUT's own body (routers/product_orders.py
     put_my_order_settings), without its HTTP layer."""
-    from app.routers.product_orders import _settings_row_for_write
+    from app.services.product_order_guards import (
+        apply_order_settings,
+        order_settings_for_write,
+    )
 
-    row = _settings_row_for_write(db, producer_id)
-    for field, value in body.model_dump(exclude_unset=True).items():
-        setattr(row, field, value)
-    product_lead_days.page_follows_order_settings(db, row)  # MEH-4145
+    row = order_settings_for_write(db, producer_id)
+    apply_order_settings(db, row, body.model_dump(exclude_unset=True))
     db.commit()
     # Ordering may have just reopened: requests kept while it was off go out.
     product_restock.take_due_for_producer(db, producer_id)

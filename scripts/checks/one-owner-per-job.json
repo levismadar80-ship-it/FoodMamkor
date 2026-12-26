@@ -52,16 +52,7 @@
           "file": "frontend/components/LocationModal.jsx"
         },
         {
-          "file": "frontend/components/LoginPromptModal.jsx"
-        },
-        {
-          "file": "frontend/components/ProductsSection.jsx"
-        },
-        {
           "file": "frontend/components/public/ProductSheet.jsx"
-        },
-        {
-          "file": "frontend/components/SupportContactSheet.jsx"
         },
         {
           "file": "frontend/components/ui/Popover.jsx"
@@ -71,16 +62,9 @@
     {
       "id": "map-marker",
       "what": "draw a business marker on a Leaflet map",
-      "owner": "frontend/components/MapComponent.jsx",
+      "owner": "frontend/lib/map-pin.js",
       "signal": "divIcon\\(|L\\.marker\\(|new L\\.Icon\\b",
-      "known": [
-        {
-          "file": "frontend/components/HomepageMiniMap.jsx"
-        },
-        {
-          "file": "frontend/components/MiniMap.jsx"
-        }
-      ]
+      "known": []
     },
     {
       "id": "map-tiles",
@@ -94,29 +78,21 @@
       "what": "distance between two coordinates (haversine)",
       "owner": "frontend/lib/distance.js",
       "signal": "Math\\.(atan2|asin)\\(\\s*Math\\.sqrt",
-      "known": [
-        {
-          "file": "frontend/lib/map-chips.js"
-        }
-      ]
+      "known": []
+    },
+    {
+      "id": "group-buy-days-left",
+      "what": "how many days are left to join a group buy",
+      "owner": "frontend/lib/group-buy-deadline.js",
+      "signal": "deadline[^;]*\\/\\s*\\(?(86_?400_?000|864e5|\\w*DAY\\w*|1000 \\* 60|24 \\* 60)",
+      "known": []
     },
     {
       "id": "combobox",
       "what": "a type-ahead list with arrow-key focus (aria-activedescendant)",
-      "owner": "frontend/components/CitySearch.jsx",
+      "owner": "frontend/lib/use-combobox.js",
       "signal": "aria-activedescendant|role=[\"'{`]+combobox",
-      "known": [
-        {
-          "file": "frontend/components/AddressSearch.jsx",
-          "note": "found by the rule-5a review: role=combobox without aria-activedescendant, the 4th copy the audit already named"
-        },
-        {
-          "file": "frontend/components/CitiesAutocomplete.jsx"
-        },
-        {
-          "file": "frontend/components/HeroSearch.jsx"
-        }
-      ]
+      "known": []
     },
     {
       "id": "popular-cities",
@@ -154,68 +130,25 @@
     {
       "id": "otp-field",
       "what": "the one-time code input",
-      "owner": "frontend/components/PhoneVerifyCard.jsx",
+      "owner": "frontend/components/ui/OneTimeCodeInput.jsx",
       "signal": "one-time-code",
       "known": [
         {
-          "file": "frontend/app/[locale]/admin/settings/PasskeySettings.jsx"
+          "file": "frontend/app/[locale]/admin/settings/PasskeySettings.jsx",
+          "note": "a passkey recovery code (letters and digits), not the six digits we send."
         },
         {
-          "file": "frontend/app/[locale]/claim/ClaimPhoneCode.jsx"
-        },
-        {
-          "file": "frontend/app/[locale]/owner-invite/OwnerInviteClient.jsx"
-        },
-        {
-          "file": "frontend/app/[locale]/owner-invite/OwnerInviteExistingAccount.jsx"
-        },
-        {
-          "file": "frontend/components/PasskeyRecoveryPanel.jsx"
-        },
-        {
-          "file": "frontend/components/public/OrderSheetPhone.jsx"
+          "file": "frontend/components/PasskeyRecoveryPanel.jsx",
+          "note": "a passkey recovery code (letters and digits), not the six digits we send."
         }
       ]
     },
     {
       "id": "copied-state",
       "what": "the «הועתק» flip after copying",
-      "owner": "frontend/components/ui/CopyButton.jsx",
+      "owner": "frontend/lib/use-copied.js",
       "signal": "set\\w*Copied\\w*\\(",
-      "known": [
-        {
-          "file": "frontend/app/[locale]/admin/producers/ReviewEvidence.jsx"
-        },
-        {
-          "file": "frontend/components/ReviewCardCanvas.jsx",
-          "note": "caption copy (setCaptionCopied); found when the signal widened to set*Copied*"
-        },
-        {
-          "file": "frontend/components/StoryCardCanvas.jsx",
-          "note": "caption copy (setCaptionCopied); found when the signal widened to set*Copied*"
-        },
-        {
-          "file": "frontend/components/admin/AdminLinkPanel.jsx"
-        },
-        {
-          "file": "frontend/components/admin/OwnerInvitePanel.jsx"
-        },
-        {
-          "file": "frontend/components/dashboard/google-profile/GoogleProfileGuide.jsx"
-        },
-        {
-          "file": "frontend/components/producer/FeedPostCanvas.jsx"
-        },
-        {
-          "file": "frontend/components/producer/LinkEverywhere.jsx"
-        },
-        {
-          "file": "frontend/components/producer/RequestReviewCard.jsx"
-        },
-        {
-          "file": "frontend/components/producer/VanityLinkCard.jsx"
-        }
-      ]
+      "known": []
     },
     {
       "id": "image-upload",

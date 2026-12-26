@@ -22,7 +22,8 @@
  *           MEH-3180 (the billing notice, while it runs); MEH-4467 (rows
  *           where the page contradicts itself, with «אין כאן טעות» under the ⋮,
  *           and a kashrut certificate about to end); MEH-4823 (products
- *           with no photo, last row, hidden and returning like allergens).
+ *           with no photo, last row, hidden and returning like allergens);
+ *           MEH-4467 (a sale with no seller number yet).
  */
 
 import { useLocale, useTranslations } from "next-intl";
@@ -30,6 +31,7 @@ import { Link } from "@/i18n/navigation";
 import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Heading from "@/components/ui/Heading";
 import useDismissedHints from "@/hooks/useDismissedHints";
 import { formatDate } from "@/lib/format-date";
 import { addDays } from "@/lib/order-date";
@@ -176,6 +178,11 @@ function attentionRows(attention, { isOrganizer = false, hasWorkshops = false, l
   if (funded > 0) {
     rows.push({ key: "group_buys", text: ["group_buys", { count: funded }], cta: "group_buys_cta", href: "/producer/dashboard/group-buys" });
   }
+  // MEH-4467: something is on sale and the buyer cannot see the number the law
+  // asks for. The field is in the order settings, also with ordering off.
+  if (attention.seller_number_missing) {
+    rows.push({ key: "seller_number", text: ["seller_number", {}], cta: "photos_cta", href: "/producer/dashboard/orders#order-settings" });
+  }
   rows.push(...pageCheckRows(attention, locale));
   // MEH-3430: exactly 0 — the backend sends -1 when the count failed, and an
   // old backend sends nothing; neither must tell her she has no products.
@@ -268,9 +275,9 @@ export default function OwnerAttentionCard({ attention, producer = null, isOrgan
       aria-labelledby="owner-attention-heading"
       className="bg-surface border border-primary rounded-lg px-4 pt-4 pb-2 mb-6"
     >
-      <h2 id="owner-attention-heading" className="font-semibold text-text mb-2">
+      <Heading level={2} size={4} id="owner-attention-heading" className="mb-2">
         {t("title")}
-      </h2>
+      </Heading>
       {rows.length > 0 && (
         <ul className="divide-y divide-border">
           {rows.map((row) => (

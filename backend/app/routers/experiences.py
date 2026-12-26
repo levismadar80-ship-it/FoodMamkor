@@ -19,7 +19,6 @@ from typing import Any, cast
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
-from sqlalchemy.orm import Query as OrmQuery
 from sqlalchemy.orm import joinedload, object_session, Session
 
 from app.limits import enforce_cap
@@ -30,10 +29,14 @@ from app.auth import (
 )
 from app.database import get_db
 from app.services.listing_delivery_filters import _city_matches  # MEH-2602
+from app.services.offer_supply import (
+    listed_experiences_query,
+    visible_experiences_query,
+)
 from app.services.producer_images import first_image  # MEH-3894
-from app.services.producer_listing import is_business, is_business_row  # MEH-2459
+from app.services.producer_listing import is_business_row  # MEH-2459
 from app.models import Experience, Producer, User
-from app.rate_limit import limiter
+from app.rate_limit import limiter, public_read_key
 from app.schemas.schemas import (
     EXPERIENCE_CATEGORIES,
     ExperienceCountOut,
@@ -242,80 +245,8 @@ def validate_endpoint(
 # ---------- Public visibility gate (MEH-1749) ----------
 
 
-def _publicly_visible_query(db: Session) -> OrmQuery[Experience]:
-    """The ONE definition of "this experience is public". Both public read
-    paths build on it — the listing below and the detail route's stranger
-    branch.
-
-    Two conditions, and the second is what MEH-1749 added:
-
-    1. ``Experience.status == "approved"`` — admin moderation passed.
-    2. **The host's business is approved.** LOCK (בעלי עסק מורשים בלבד):
-       content reaches the public only from an approved business. Experiences
-       were the only surface without this — events (``events.py:167``),
-       recipes (``producer_recipes.py:335-345``) were already gated; group
-       buys gained the same gate later (``group_buys._public_group_buys``,
-       MEH-2484 — before it, only creation required an approved business).
-
-    The walk is two hops because an Experience is keyed on a **User**, not a
-    Producer: ``Experience.host_user_id`` (``models.py:1051``) →
-    ``User.producer`` (``models.py:451``) → ``Producer.status``. Both joins are
-    INNER, so a host with no business at all (``producer_id IS NULL``) is
-    excluded by the join itself rather than by a second condition.
-
-    DO NOT re-express this predicate inline in a route — MEH-1740 is the
-    precedent: the click route grew its own copy of the BOLA gate, the copy
-    drifted, and the surface leaked. One definition, two callers.
-
-    Deliberately NOT included here, because both are route-specific and
-    predate this gate:
-      * ``event_date >= today`` — the listing hides past experiences (a
-        recurring one stays listed, MEH-3250); the detail route still serves
-        them by direct link.
-      * ``is_active`` — MEH-1419 drops host-cancelled ones from the feed only.
-    """
-    return (
-        db.query(Experience)
-        .options(joinedload(Experience.host).joinedload(User.producer))
-        .join(User, Experience.host_user_id == User.id)
-        .join(Producer, User.producer_id == Producer.id)
-        .filter(
-            Experience.status == "approved",
-            is_business(),  # MEH-2459
-        )
-    )
-
-
-def _public_listing_query(db: Session) -> OrmQuery[Experience]:
-    """``_publicly_visible_query`` plus the two filters that define the public
-    FEED specifically, as opposed to a directly-linked detail page.
-
-    MEH-1918 extracted this. The two filters below used to sit inline in
-    ``list_experiences``, which was fine while the listing was their only
-    caller; the nav-visibility count is a second caller, and a count that
-    disagrees with the list it advertises is worse than no count at all — the
-    nav would promise a page that renders empty.
-
-    Same reasoning, one level down, as the ``DO NOT re-express this predicate
-    inline`` note on ``_publicly_visible_query`` above (MEH-1740): one
-    definition, two callers.
-    """
-    return _publicly_visible_query(db).filter(
-        # MEH-1883: Israel calendar day — same reasoning as events.py. A UTC
-        # "today" drops an experience from the public feed at 21:00 the
-        # evening before it happens.
-        # MEH-3219 B12: a recurring experience's event_date is its FIRST
-        # occasion, so it stays listed after it — the same rule the host cap
-        # below (create) already applies.
-        (Experience.event_date >= israel_today()) | Experience.is_recurring.is_(True),
-        # MEH-1419: a host-cancelled experience drops from the public feed
-        # (mirrors events.py:73). It stays visible on GET /experiences/mine.
-        Experience.is_active.is_(True),
-    )
-
-
 def _is_public(ex: Experience) -> bool:
-    """MEH-2852: ``_publicly_visible_query`` as a predicate on one loaded row —
+    """MEH-2852: ``visible_experiences_query`` as a predicate on one loaded row —
     the detail page a search engine indexes. ``is_active`` and the date are
     listing-only filters (see that docstring), so they are not part of it."""
     host = ex.host
@@ -328,7 +259,7 @@ def _is_public(ex: Experience) -> bool:
 
 
 @router.get("", response_model=list[ExperienceListOut])
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def list_experiences(
     request: Request,
     # MEH-2847: several categories → OR. Repeated ?category=A&category=B, the
@@ -343,7 +274,7 @@ def list_experiences(
     """Only approved + upcoming (event_date >= today, or recurring —
     MEH-3250), and only from an approved business (MEH-1749). Past one-off
     experiences drop out of the public feed automatically."""
-    q = _public_listing_query(db)
+    q = listed_experiences_query(db)
     if producer_id:
         q = q.filter(Producer.id == producer_id)
     # Blank values are dropped, so a bare ?category= still means "no filter".
@@ -380,7 +311,7 @@ def list_experiences(
 # /group-buys). The nav reads this on every page load, and the whole E2E
 # suite runs from one IP: at 60/minute it answered hundreds of 429s in one
 # shard (#5363, shard 3). It returns a number only.
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def count_experiences(
     request: Request, db: Session = Depends(get_db)
 ) -> ExperienceCountOut:
@@ -391,12 +322,12 @@ def count_experiences(
     returns a number only — no titles, no ids, nothing that could leak a
     non-public row.
 
-    It counts through ``_public_listing_query``, the SAME query
+    It counts through ``listed_experiences_query``, the SAME query
     ``list_experiences`` returns rows from, so the two can never disagree. A
     ``COUNT`` at the database, not ``len()`` over fetched rows: the caller
     wants a number and the rows would be discarded.
     """
-    return ExperienceCountOut(count=_public_listing_query(db).count())
+    return ExperienceCountOut(count=listed_experiences_query(db).count())
 
 
 # ---------- Owner's submissions ----------
@@ -423,7 +354,7 @@ def list_my_experiences(
 
 
 @router.get("/{experience_id}", response_model=ExperienceDetailOut)
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def get_experience(
     request: Request,
     experience_id: UUID,
@@ -446,7 +377,7 @@ def get_experience(
     # 403, so we don't leak existence of pending submissions.
     #
     # MEH-1749: the same 404 now also covers "the host's business is not
-    # approved". The check reuses _publicly_visible_query rather than
+    # approved". The check reuses visible_experiences_query rather than
     # re-testing ex.host.producer inline, so there is exactly one definition
     # of public visibility (see that helper on why — MEH-1740).
     #
@@ -456,7 +387,7 @@ def get_experience(
     # response — so gating here keeps a pending business's title out of <head>.
     if not (is_owner or is_admin):
         visible = (
-            _publicly_visible_query(db).filter(Experience.id == experience_id).first()
+            visible_experiences_query(db).filter(Experience.id == experience_id).first()
         )
         if visible is None:
             raise HTTPException(status_code=404, detail="החוויה לא נמצאה")
@@ -965,7 +896,14 @@ def update_experience_row(
     # MEH-3441: a removed date's sign-ups are cancelled and mailed.
     cancel_session_signups(db, ex, gone, background_tasks, is_test_item(ex))
     # MEH-3227: cancelled → sign-ups cancelled; moved → registrants told.
-    if not after_item_edit(db, ex, before, background_tasks, is_test_item(ex)):
+    if not after_item_edit(
+        db,
+        ex,
+        before,
+        background_tasks,
+        is_test_item(ex),
+        old_meetings,  # type: ignore[arg-type]
+    ):
         # MEH-3898: a later meeting of a course changed → registrants told.
         notify_course_changed(
             db,

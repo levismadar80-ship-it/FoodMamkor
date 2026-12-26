@@ -31,7 +31,7 @@ vi.mock("@phosphor-icons/react", () => {
   const I = (p) => <span {...p} />;
   return {
     CaretDown: I, CaretRight: I, Check: I, Circle: I, ClipboardText: I, Cow: I,
-    DotsThreeVertical: I, Leaf: I, Star: I, Package: I, Seal: I, StarOfDavid: I, Truck: I, Warning: I,
+    DotsThreeVertical: I, DownloadSimple: I, Leaf: I, Star: I, Package: I, Seal: I, StarOfDavid: I, Truck: I, Warning: I,
   };
 });
 vi.mock("@/components/StoryCardCanvas", () => ({ default: () => null }));
@@ -115,6 +115,22 @@ describe("approve asks for the English address (MEH-3914)", () => {
     await waitFor(() => expect(screen.getByTestId("slug-confirm-input").value).toBe("sandra-perot-amikam"));
     expect(toastMock.error).toHaveBeenCalledWith("תפוסה");
     expect(toastMock.success).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["no network", { message: "Network Error" }],
+    ["a server error", { response: { status: 500, data: {} } }],
+    ["a sign-in that ended", { response: { status: 401, data: { detail: "אסימון לא תקין" } } }],
+    ["an address the server refuses", { response: { status: 422, data: { detail: { code: "slug_not_latin", message: "אותיות באנגלית" } } } }],
+  ])("MEH-4467: %s keeps the dialog and the address that was typed", async (_name, failure) => {
+    apiMock.post.mockImplementation((url, _body, config) =>
+      url !== URL ? Promise.resolve({ data: {} }) : Promise.reject(config?.params?.slug ? failure : SLUG_REQUIRED),
+    );
+    await clickApprove();
+    fireEvent.change(await screen.findByTestId("slug-confirm-input"), { target: { value: "sandra-perot" } });
+    fireEvent.click(screen.getByText("admin.producers.slug_confirm.confirm"));
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
+    expect(screen.getByTestId("slug-confirm-input").value).toBe("sandra-perot");
   });
 
   it("another refusal on the retry closes the address dialog", async () => {

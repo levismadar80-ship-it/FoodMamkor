@@ -291,18 +291,18 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
         {!loadError && posts && posts.length > 0 && (
           <ul className="divide-y divide-border" data-testid="posts-list">
             {posts.map((post) => (
-              <li key={post.id} className="py-3 flex gap-3" data-testid="posts-item">
+              <li key={post.id} className="py-3 flex flex-wrap gap-3" data-testid="posts-item">
                 {post.image_url && (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img src={optimizeCloudinary(post.image_url, { width: 320 })} alt="" className="w-12 h-12 rounded-md object-cover border border-border shrink-0" />
                 )}
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-32">
                   <p className="text-sm whitespace-pre-line break-words">{post.body}</p>
                   <p className="text-xs text-fg-muted mt-1">
                     {t("shown_until", { date: formatDate(parseNaiveUtc(post.expires_at), locale, "dayMonth") })}
                   </p>
                 </div>
-                <div className="shrink-0 flex flex-col items-end gap-1">
+                <div className="ms-auto flex flex-col items-end gap-1">
                   {confirmId === post.id ? (
                     <>
                       <Button
@@ -317,7 +317,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                       <Pressable
                         type="button"
                         onClick={() => setConfirmId(null)}
-                        className="text-xs text-fg-muted underline min-h-touch"
+                        className="text-xs text-fg-muted underline min-h-touch min-w-touch"
                       >
                         {tCancel("cancel")}
                       </Pressable>
@@ -326,7 +326,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                     <Pressable
                       type="button"
                       onClick={() => setConfirmId(post.id)}
-                      className="text-xs text-fg-muted hover:text-text underline min-h-touch"
+                      className="text-xs text-fg-muted hover:text-text underline min-h-touch min-w-touch"
                       data-testid="posts-delete"
                     >
                       {tDash("manage_events.action_delete")}

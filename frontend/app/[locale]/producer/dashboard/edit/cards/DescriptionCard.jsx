@@ -12,6 +12,7 @@
  */
 
 import { useState, useEffect, useId } from "react";
+import { OrganicHint } from "@/components/dashboard/ListingHints";
 import { useTranslations } from "next-intl";
 import { Warning, X, Sparkle } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -323,6 +324,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
           fieldId={descId}
           onReplace={(text) => { setDescription(text); setSaved(false); }}
         />
+        <OrganicHint texts={[description]} />
       </div>
 
       {/* Assist: quiet text-button → inline structured form. */}

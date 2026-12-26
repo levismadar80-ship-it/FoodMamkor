@@ -63,6 +63,8 @@ cd "$ROOT"
 # E2E_ROUTE_MAP (MEH-4467): same class — the file the route recorder in
 # frontend/e2e/flows/_route-map.ts writes to; set only by the staging E2E run
 # so the smart selector can map pages to specs. Unset = recorder off.
+# EVERY_FORM (MEH-4467): same class — the nightly job in e2e.yml sets it so
+# frontend/e2e/flows/97-every-form.spec.ts runs there and in no other CI run.
 # GITHUB_EVENT_NAME / GITHUB_RUN_ID (MEH-4300): the same, read by
 # frontend/e2e/flows/82-random-taps.spec.ts for when it runs and its seed.
 # VERCEL_GIT_COMMIT_REF: a Vercel system variable (the deployed branch), set by
@@ -72,7 +74,7 @@ cd "$ROOT"
 # ("phase-production-build", ...), same class as NEXT_RUNTIME beside it. Read by
 # frontend/lib/map-ssr-producers.js so `next build` does not fetch producers while
 # prerendering /map. Never set by a human, so it does not belong in .env.example.
-SYSTEM_EXCLUDE_RE='^(CI|NODE_ENV|NEXT_RUNTIME|NEXT_PHASE|VERCEL_ENV|VERCEL_GIT_COMMIT_REF|VERCEL_BYPASS_SECRET|VERCEL_AUTOMATION_BYPASS_SECRET|VERCEL_URL|RAILWAY_GIT_COMMIT_SHA|GITHUB_SHA|GITHUB_REPOSITORY|GITHUB_EVENT_NAME|GITHUB_RUN_ID|SKIP_ENV_VALIDATION|TEST_URL|PW_WEBKIT|QA_BASE_URL|PLAYWRIGHT_CHROMIUM_PATH|E2E_CLOUDINARY_STUB|E2E_CLOUDINARY_COUNT|STATE_CHECKS|E2E_ROUTE_MAP|PATH|HOME|USER|PYTHONPATH)$'
+SYSTEM_EXCLUDE_RE='^(CI|NODE_ENV|NEXT_RUNTIME|NEXT_PHASE|VERCEL_ENV|VERCEL_GIT_COMMIT_REF|VERCEL_BYPASS_SECRET|VERCEL_AUTOMATION_BYPASS_SECRET|VERCEL_URL|RAILWAY_GIT_COMMIT_SHA|GITHUB_SHA|GITHUB_REPOSITORY|GITHUB_EVENT_NAME|GITHUB_RUN_ID|SKIP_ENV_VALIDATION|TEST_URL|PW_WEBKIT|QA_BASE_URL|PLAYWRIGHT_CHROMIUM_PATH|E2E_CLOUDINARY_STUB|E2E_CLOUDINARY_COUNT|STATE_CHECKS|E2E_ROUTE_MAP|EVERY_FORM|PATH|HOME|USER|PYTHONPATH)$'
 
 # ─── 1. Backend code vars ───────────────────────────────────────────────────
 # os.getenv("X") / os.environ["X"] / os.environ.get("X")

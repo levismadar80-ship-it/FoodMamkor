@@ -2,13 +2,14 @@
  * Module:   _every-page
  * Purpose:  Open any page of ../axe-routes.ts as the role that uses it, for a
  *           spec that checks the same thing on every page (12: accessibility,
- *           94: large text, 95: slow and failed reads, 96: double press).
+ *           88: keyboard walk, 94: large text, 95: slow and failed reads,
+ *           96: double press).
  *           The pages, their addresses and the signed-in
  *           sessions are here once, so such a spec holds only its own check.
  * Does NOT: check the page; the spec does. Name the pages; ../axe-routes.ts
  *           does, and AxeRouteCoverage.test.js fails a new page that is not
  *           in it, so a new page reaches every spec that uses this file.
- * Related:  12-axe-a11y.spec.ts · 94-every-page-big-text.spec.ts ·
+ * Related:  12-axe-a11y.spec.ts · 88-focus-not-covered.spec.ts · 94-every-page-big-text.spec.ts ·
  *           96-every-page-press-twice.spec.ts ·
  *           ../global-setup.ts (writes the sessions)
  * History:  MEH-4467 (moved out of spec 12 when a second spec needed it).
@@ -117,4 +118,28 @@ export function notProvisioned(role: SignedInRole): string | null {
   return missing && !process.env[PASSWORD_ENV[role]]
     ? `no ${fixtureOf(role)} and ${PASSWORD_ENV[role]} is unset: global-setup provisions no ${role} login here`
     : null;
+}
+
+/**
+ * For a spec too long to open every page on a PR: in CI only the nightly (or a
+ * manual run) opens pages, one seventh of them a night, by the date. The order
+ * moves one day every week, because the nightly is skipped while staging has
+ * not changed: a weekday that is always quiet would otherwise leave the same
+ * pages out every week. Locally all of them run. One counter per spec file; call
+ * the result once per page, then ask inside the test.
+ */
+const NIGHTLY = ["schedule", "workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME ?? "");
+const DAYS = 7;
+const DAY_MS = 86_400_000;
+export const NOT_TONIGHT = "in CI: nightly, one seventh of the pages a night";
+export function pageTurns(shift: () => number = () => 0): () => () => boolean {
+  let pages = 0;
+  return () => {
+    pages += 1;
+    const mine = pages % DAYS;
+    return () => {
+      const day = Math.floor(Date.now() / DAY_MS) + shift();
+      return !process.env.CI || (NIGHTLY && (day + Math.floor(day / DAYS)) % DAYS === mine);
+    };
+  };
 }

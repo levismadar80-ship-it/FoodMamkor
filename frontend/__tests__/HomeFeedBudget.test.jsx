@@ -24,6 +24,7 @@ import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 
 const serverFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/server-fetch", () => ({ serverFetch }));
+vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
 const homeClientProps = vi.hoisted(() => ({ current: null }));
 vi.mock("@/app/[locale]/home/HomeClient", () => ({
   default: (props) => {

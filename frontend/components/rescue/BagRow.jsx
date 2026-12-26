@@ -36,6 +36,9 @@ function startsSoon(iso, now) {
 
 /**
  * Module:   BagRow
+ *           `lead` (24/12/2026): the first bag of /rescue opens with its photo
+ *           large, above the row on a phone and beside it from md. Only with a
+ *           photo; a bag without one keeps the ordinary row.
  * Purpose:  One rescue bag as a row in the events-list language (#3976):
  *           a pickup-time block on the start side with the green rule, then
  *           who, what is usually inside, how much is left, price against the
@@ -51,9 +54,9 @@ function startsSoon(iso, now) {
  *           · MEH-3586 (opens the bag page, was the business page)
  *           · MEH-3823 (contents on two lines; worth read aloud with the price)
  *
- * @param {{ offer: import("@/types/entities").RescueOffer, headingTag?: "h2" | "h3" }} props
+ * @param {{ offer: import("@/types/entities").RescueOffer, headingTag?: "h2" | "h3", lead?: boolean }} props
  */
-export default function BagRow({ offer, headingTag = "h3" }) {
+export default function BagRow({ offer, headingTag = "h3", lead = false }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations("rescue");
   const cityLabel = useCityLabel();
@@ -64,8 +67,9 @@ export default function BagRow({ offer, headingTag = "h3" }) {
   // MEH-4421: a single item shows its own photo first, then the business's.
   const photo = offer?.item_image_url || producer?.image_url;
   const image = useImageLoads(
-    photo ? optimizeCloudinary(photo, { aspectRatio: "1:1", width: 160 }) : null,
+    photo ? optimizeCloudinary(photo, lead ? { aspectRatio: "16:9", width: 900 } : { aspectRatio: "1:1", width: 160 }) : null,
   );
+  const big = lead && Boolean(image);
   // MEH-4340 (Sapir 05/12): the business's logo beside its main photo, as
   // ProducerCard does (MEH-3894). A logo that fails to load is simply absent.
   const logo = useImageLoads(producer?.logo_url ? optimizeCloudinary(producer.logo_url, { width: 96 }) : null);
@@ -95,6 +99,14 @@ export default function BagRow({ offer, headingTag = "h3" }) {
       data-testid="rescue-bag-row"
       className="relative grid grid-cols-[76px_minmax(0,1fr)_auto] md:grid-cols-[96px_minmax(0,1fr)_auto] border-b border-border transition hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
+      {big && (
+        <div
+          aria-hidden="true"
+          data-testid="rescue-row-lead-photo"
+          className="col-span-full aspect-[16/9] bg-cover bg-center bg-border md:hidden"
+          style={thumbBg}
+        />
+      )}
       {/* Pickup rail — the events row's date rail, with the time as the numeral.
           Five figures are wider than a day number: at the events row's 64/88px
           «17:00» ran into the name (24/12/2026). */}
@@ -173,7 +185,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
       <OfferListMedia variant="thumbnail"
         aria-hidden="true"
         data-testid="rescue-row-image"
-        className={`bg-cover bg-center grid place-items-center ${image ? "bg-border" : logo ? "bg-surface border border-border" : "bg-green-50 text-primary"}`}
+        className={`bg-cover bg-center place-items-center ${big ? "hidden md:grid md:!w-[400px] md:!h-[225px]" : "grid"} ${image ? "bg-border" : logo ? "bg-surface border border-border" : "bg-green-50 text-primary"}`}
         style={thumbBg}
       >
         {image && logo && (

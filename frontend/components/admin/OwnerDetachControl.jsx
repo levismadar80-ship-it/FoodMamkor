@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
@@ -35,6 +36,7 @@ import { isolate } from "@/lib/bidi";
 
 export default function OwnerDetachControl({ producerId, business, owner, onDetached }) {
   const t = useTranslations("admin.producers.owner_invite.detach");
+  const tCommon = useTranslations("admin.common");
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -54,6 +56,7 @@ export default function OwnerDetachControl({ producerId, business, owner, onDeta
         confirm_name: typed.trim(),
         expected_owner_user_id: owner.id,
       });
+      showToast.success(tCommon("saved_check")); // the panel closes with the owner's line, so it says so itself
       onDetached();
     } catch (err) {
       setError(detailToMessage(err?.response?.data?.detail) || t("error"));

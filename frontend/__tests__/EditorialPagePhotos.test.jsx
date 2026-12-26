@@ -46,6 +46,7 @@ vi.mock("@/components/join/JoinTypeLinks", () => ({ default: () => <nav data-tes
 import JoinPage from "@/app/[locale]/join/page";
 import ForBusinessesPage from "@/app/[locale]/about/for-businesses/page";
 import WhyLocalPage from "@/app/[locale]/about/why-local/page";
+import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
 const params = { params: Promise.resolve({ locale: "he" }) };
 
@@ -72,7 +73,7 @@ describe("MEH-4467 · /about/for-businesses picture", () => {
     render(await ForBusinessesPage(params));
     const figure = within(screen.getByTestId("for-businesses-photo"));
     const img = figure.getByRole("img", { name: "showcase.shop_alt" });
-    expect(img.getAttribute("src")).toBe("/join/shop/spices-front.webp");
+    expect(img.getAttribute("src")).toBe(PRODUCT_SHOTS["shop-spices-front"].src);
     expect(figure.getByText("features.sample_label").tagName).toBe("FIGCAPTION");
   });
 });

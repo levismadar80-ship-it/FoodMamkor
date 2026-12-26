@@ -23,7 +23,9 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";
 import { AdminProductSummary, AdminProductLiveControls } from "@/components/admin/AdminProductRowParts"; // MEH-3926
-import AdminProductSizesButton from "@/components/admin/AdminProductSizesButton"; // MEH-4554
+import AdminProductSizesButton from "@/components/admin/AdminProductSizesButton";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading"; // MEH-4554
 
 /**
  * @param {{ producerId: string, initialProducts?: Array<{ id: string, name: string, image_url?: string | null,
@@ -44,11 +46,11 @@ export default function AdminProductImagesPanel({ producerId, initialProducts = 
     setProducts((list) => list.map((p) => (p.id === id ? { ...p, ...patch } : p)));
 
   return (
-    <section
+    <Card as="section" padding="wide"
       data-testid="admin-product-images-panel"
-      className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl"
+      className="mb-6 max-w-4xl"
     >
-      <h2 className="font-semibold text-lg mb-2 text-primary">{tProducts("section_heading")}</h2>
+      <Heading level={2} size={3} className="mb-2 text-primary">{tProducts("section_heading")}</Heading>
       <ul className="divide-y divide-border">
         {products.map((p) => (
           <li
@@ -73,6 +75,6 @@ export default function AdminProductImagesPanel({ producerId, initialProducts = 
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

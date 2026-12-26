@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 from app.database import Base
 from app.limits import MAX_GALLERY_IMAGES
 from app.models import DeliveryArea, Producer, ProducerLocation, Product
+from app.schemas.partner_stores import has_location_way  # MEH-4467
 from app.services.business_name_key import name_key
 from app.services.kashrut_status import kashrut_current
 from app.services.producer_duplicates import phone_key
@@ -247,6 +248,7 @@ APPEND_TABLES = frozenset(
         "billing_notices",
         "billing_statements",
         "billing_adjustments",
+        "billing_receipts",
         "billing_state_changes",
         # MEH-4572: her add-on groups follow her dishes, which move to the
         # draft linked to them; the draft's own groups stay with its dishes.
@@ -382,12 +384,7 @@ def _copy_partner_stores(
     # MEH-3977: the two groups move independently, so her «no place» can land
     # beside the draft's «no delivery» with no store either — CHECK
     # producer_location_mode would 500 the merge. Keep the draft's place then.
-    if not (
-        draft.has_physical_location
-        or draft.offers_delivery
-        or draft.partner_stores
-        or draft.sells_at_markets
-    ):
+    if not has_location_way(draft):
         draft.has_physical_location = draft_physical  # type: ignore[assignment]
 
 

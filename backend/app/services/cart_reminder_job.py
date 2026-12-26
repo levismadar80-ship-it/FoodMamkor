@@ -50,7 +50,7 @@ def register_cart_reminders(scheduler: Any) -> bool:
     # REUSES: app/services/product_order_repeat_job.py register_order_repeats.
     from apscheduler.triggers.cron import CronTrigger
 
-    from app.routers.product_orders import product_orders_enabled
+    from app.services.product_order_guards import product_orders_enabled
 
     if not product_orders_enabled():
         return False

@@ -17,7 +17,7 @@
  *           backend producer_claim.py · backend producer_owner_invite.py.
  * History:  MEH-2324 (creation). MEH-2974 (the owner-invite token).
  *           MEH-3526 (the order-staff invite token). MEH-3896 (the short
- *           /v/<code> and /c/<code> links).
+ *           /v/<code> and /c/<code> links). MEH-4467 (?q=, the search words).
  *
  * The link is a bearer credential: whoever holds it and is signed in can take
  * the draft. That is why it must not sit in a URL a third party records.
@@ -261,6 +261,21 @@ const TOKEN_QUERY_ENCODED = /((?:%3F|%26)(?:token|rt|prefill)%3D)(?:(?!%26|%23)[
 // it answers with the name and phone we hold for the business.
 const PREFILL_PATH = /(\/prefill\/)[^&#/?\s"']+/g;
 
+// MEH-4467 (26/12): the words someone searched for (/producers?q=, and the API
+// reads it makes). /privacy says they are deleted after 90 days, which only our
+// own database can keep; PostHog holds an event for a year. `q` is every
+// free-text search on the site, `st` the same words on the card links of its
+// results, `name` the same words on /recommend after a search with no result.
+// The start of the string counts too: Sentry keeps the query apart from the
+// address, with no `?`.
+const SEARCH_QUERY = /((?:^|[?&])(?:q|st|name)=)[^&#\s"']+/g;
+const SEARCH_QUERY_ENCODED = /((?:%3F|%26)(?:q|st|name)%3D)(?:(?!%26|%23)[^&#\s"'])+/gi;
+// Sentry names a clicked button by its label, and «להסיר את החיפוש X» holds one.
+const CLICKED_LABEL = /\[aria-label="[^"]*"\]/g;
+// Next's own request header: the whole page tree, its query and path tokens as
+// JSON. Nothing in it helps with an error, so it goes whole.
+const ROUTER_TREE_HEADER = /^next-router-state-tree$/i;
+
 export function redactClaimPath(value) {
   if (typeof value !== "string") return value;
   return value
@@ -284,7 +299,10 @@ export function redactClaimPath(value) {
     .replace(CLAIM_QUERY_ENCODED, "$1[token]")
     .replace(TOKEN_QUERY, "$1[token]")
     .replace(TOKEN_QUERY_ENCODED, "$1[token]")
-    .replace(PREFILL_PATH, "$1[token]");
+    .replace(PREFILL_PATH, "$1[token]")
+    .replace(SEARCH_QUERY, "$1[search]")
+    .replace(SEARCH_QUERY_ENCODED, "$1[search]")
+    .replace(CLICKED_LABEL, "[aria-label]");
 }
 
 // Walks a telemetry payload (a Sentry event, a Speed Insights beacon) and
@@ -312,7 +330,7 @@ export function scrubClaimTokens(value, seen = new WeakSet()) {
     if (key === "sdkProcessingMetadata") continue;
     try {
       const before = value[key];
-      const after = scrubClaimTokens(before, seen);
+      const after = ROUTER_TREE_HEADER.test(key) ? "[removed]" : scrubClaimTokens(before, seen);
       if (after !== before) value[key] = after;
     } catch {
       // A throwing getter or a read-only property: leave it rather than lose

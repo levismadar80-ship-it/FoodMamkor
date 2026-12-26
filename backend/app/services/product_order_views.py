@@ -343,6 +343,15 @@ class _BuyerFacts:
             return None
         return _note_of(self.closing.get(order.id))
 
+    def cancelled_by_business(self, order: ProductOrder) -> bool:
+        """The business (or an admin for it) cancelled, not the buyer."""
+        event = self.closing.get(order.id)
+        return bool(
+            order.status == "cancelled"
+            and event is not None
+            and event.actor in ("business", "admin")
+        )
+
     def lapsed_proposal(self, order: ProductOrder) -> bool:
         """Expired because the buyer did not answer the business's change."""
         event = self.closing.get(order.id)
@@ -380,6 +389,9 @@ class _BuyerFacts:
                 order, self.closing.get(order.id), utc_now()
             ),
             "buyer_answer": standing_answer(order),
+            "cancelled_by_business": self.cancelled_by_business(order),
+            # She answered the day-before reminder that she can't come.
+            "cant_come": order.arrival_cant_at is not None,
             # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
             "seller_id_number": seller_number,
             "refund_note": cancelled_after_paying(

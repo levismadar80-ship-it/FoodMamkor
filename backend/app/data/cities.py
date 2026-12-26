@@ -272,6 +272,11 @@ CITY_ALIASES: dict[str, str] = {
     "נצרת עילית": "נוף הגליל",
     "פתח תקוה": "פתח תקווה",
     "קרית שמונה": "קריית שמונה",
+    # The official list's spelling (it drops the quote marks) → the static list's.
+    "סח'נין": "סחנין",
+    "באקה אל-גרביה": "בקה אל-גרבייה",
+    "בני עיש": "בני עי״ש",
+    "כרם מהרל": 'כרם מהר"ל',
 }
 _ALIAS_BY_KEY: dict[str, str] = {city_key(a): c for a, c in CITY_ALIASES.items()}
 

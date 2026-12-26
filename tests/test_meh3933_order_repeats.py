@@ -23,6 +23,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.config import settings
 from app.limits import CAPS
 from app.models.email_outbox import EmailOutbox
 from app.models.product_order_repeats import ProductOrderRepeat
@@ -400,12 +401,10 @@ class _Scheduler:
 
 
 def test_the_job_follows_the_ordering_flag(monkeypatch):
-    from app.routers import product_orders
-
-    monkeypatch.setattr(product_orders, "product_orders_enabled", lambda: False)
+    monkeypatch.setattr(settings, "product_orders_enabled", False, raising=False)
     off = _Scheduler()
     assert job.register_order_repeats(off) is False and off.ids == []
-    monkeypatch.setattr(product_orders, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
     on = _Scheduler()
     assert job.register_order_repeats(on) is True and on.ids == [job.JOB_ID]
 

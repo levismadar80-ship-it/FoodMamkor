@@ -49,8 +49,6 @@ vi.mock("next-intl", () => {
   const flat = {
     "admin.reports.title": "דיווחים ובעיות",
     "admin.reports.tabs.reports": "דיווחי משתמשים",
-    "admin.reports.tabs.flagged": "מוצרים בבדיקה",
-    "admin.reports.tabs.hidden": "מוסתרים",
     "admin.reports.section_open": "בתי עסק עם דיווחים פתוחים",
     "admin.reports.auto_flag_badge": "3+ דיווחים",
     "admin.reports.no_reports": "אין דיווחים פתוחים",

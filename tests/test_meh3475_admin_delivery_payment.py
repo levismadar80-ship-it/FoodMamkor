@@ -133,6 +133,27 @@ def test_city_list_save_keeps_existing_days(client, db):
     }
 
 
+def test_owner_city_list_save_keeps_existing_days(client, db):
+    # MEH-4467: the owner's save had its own copy of the city-list code, which
+    # wiped the day, the minimum and the fee of a city that stayed.
+    producer = make_producer(db)
+    owner = _owner_of(db, producer)
+    admin = auth_header(_admin(db))
+    r = client.put(f"/admin/producers/{producer.id}", json=_body(), headers=admin)
+    assert r.status_code == 200, r.text
+    r = client.put(
+        "/producers/me",
+        json={"delivery_area_cities": ["חיפה", "עכו", "צפת"]},
+        headers=auth_header(owner),
+    )
+    assert r.status_code == 200, r.text
+    assert _areas(db, producer) == {
+        "חיפה": ("שלישי", 150, None),
+        "עכו": ("שלישי", None, 0),
+        "צפת": (None, None, None),
+    }
+
+
 def test_admin_saves_order_window_and_payment_info(client, db):
     producer = make_producer(db)
     body = {

@@ -49,3 +49,4 @@ Each row is one narrow Sonnet pass that writes its findings to its own file. At 
 
 | Date | Commit | Findings | Blocking checks added |
 |---|---|---|---|
+| 24–26/12/2026 | 948f267, then staging and a local build | the ranked list and the arrangement report are in the project files (`audits/skills-sweep/`); 33 PRs and 8 train patches. Not read: billing and receipts screens | lint rules `dialog-contract` (back), `reduced-motion-scroll`, `locale-router`, `failed-is-not-missing`, `no-pinned-rtl`, `arrow-follows-page`; tests `EveryLinkIsCounted`, `AiNoticeCoverage`, `NotNewNotSmall`, `CartWord`, `test_meh4467_no_pii_in_logs` |

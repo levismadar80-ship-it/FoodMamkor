@@ -347,6 +347,10 @@ class BuyerOrderOut(_OrderOut):
     lapsed_proposal: bool = False
     # A cancelled order she may already have paid for: the page says whom to ask.
     refund_note: bool = False
+    # MEH-4467: who cancelled, so the page can say it.
+    cancelled_by_business: bool = False
+    # MEH-4467: she answered the reminder that she can't come at the agreed time.
+    cant_come: bool = False
     # MEH-4008: the seller's business number (§14ג record after the order).
     seller_id_number: str | None = None
     # MEH-4199: the business's prepay link while this order is owed for at

@@ -99,13 +99,18 @@
 #   slash-gender · /ה ×2 (services/whatsapp_template_bodies.py)
 #     product_order_today_v1 repeats v4's button and the line that names it.
 #     Approved word for word by Sapir (22/12, «ומאשרת»).
+#
+# ADDED 24/12/2026 (price hint, Refs MEH-4467)
+#
+#   licensed-term · מורשה (frontend/messages/he.json listing_hints.price_vat)
+#     «עוסק מורשה» is the tax status that charges VAT, not our badge. The hint
+#     speaks to that dealer only, as the pricing calculator already does.
 backend/app/routers/chat.py	singular-address	 שלך
 backend/app/routers/chat.py	singular-address	 שלך
 backend/app/routers/chat.py	singular-address	 שלך
 backend/app/routers/chat.py	singular-address	 שלך
 backend/app/services/admin_digest.py	singular-address	 שלך
 backend/app/services/admin_user_writes.py	singular-address	 שלך
-backend/app/services/experience_moderation.py	licensed-term	מורשים
 backend/app/services/onboarding_followup.py	singular-address	 לך
 backend/app/services/onboarding_followup.py	singular-address	 שלך
 backend/app/services/onboarding_followup.py	singular-address	 שלך
@@ -113,7 +118,6 @@ backend/app/services/pricing_reader.py	licensed-term	מורשה
 backend/app/services/pricing_reader.py	licensed-term	מורשה
 backend/app/services/producer_recipe_moderation.py	yatzran	יצרנית
 backend/app/services/producer_recipe_moderation.py	yatzran	יצרנית
-backend/app/services/producer_risk.py	marketplace	marketplace
 backend/app/services/whatsapp_template_bodies.py	singular-address	 אותך
 backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
 backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
@@ -123,6 +127,7 @@ backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה
 backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
 backend/app/services/whatsapp_template_bodies.py	slash-gender	/ה 
 frontend/app/[locale]/dev/components/page.jsx	singular-address	 לך
+frontend/messages/he.json	licensed-term	מורשה
 frontend/messages/he.json	licensed-term	מורשה
 frontend/messages/he.json	licensed-term	מורשה
 frontend/messages/he.json	singular-address	 לך

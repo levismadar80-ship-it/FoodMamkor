@@ -174,6 +174,19 @@ describe("Edit-tab ImagesCard (isolation)", () => {
     await screen.findByText(I.save_error);
     expect(screen.queryByTestId("images-saved")).toBeNull();
   });
+
+  it("MEH-4467: a photo that was refused brings its reason into view (it stands below the ideas, off a phone's screen)", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    api.post.mockRejectedValueOnce({ response: { status: 500 } });
+    const { container } = renderCard(["https://cdn/a.jpg"]);
+    fireEvent.change(container.querySelector('input[type="file"]'), {
+      target: { files: [new File(["x"], "b.png", { type: "image/png" })] },
+    });
+    const line = await screen.findByText(I.upload_error);
+    expect(scroll.mock.contexts).toContain(line.closest('[role="alert"]'));
+    delete Element.prototype.scrollIntoView;
+  });
 });
 
 // MEH-1352 / MEH-4229: one gallery cap (20) for every plan, surfaced as X/20.

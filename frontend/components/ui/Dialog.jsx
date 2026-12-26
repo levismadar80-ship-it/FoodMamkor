@@ -3,6 +3,7 @@
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
@@ -27,6 +28,11 @@ import useDragToClose from "@/lib/use-drag-to-close";
  * `fallbackFocus` returns the element to focus on close when the opener is
  * gone (e.g. its row was removed). The page behind does not scroll while open.
  *
+ * `interrupt`: a question that must sit above an ordinary dialog and above
+ * whatever box opened it (the sign-in prompt, opened from a heart inside the
+ * photo gallery). Drawn on <body>: inside a box with its own stacking order a
+ * higher z number still loses to the page's header (MEH-2215).
+ *
  * Mark the safe button `data-autofocus` («ביטול»), so Enter never confirms a
  * destructive action by accident.
  *
@@ -43,6 +49,7 @@ import useDragToClose from "@/lib/use-drag-to-close";
  *   testId?: string,
  *   id?: string,
  *   mobileSheet?: boolean,
+ *   interrupt?: boolean,
  *   fallbackFocus?: () => HTMLElement | null | undefined,
  *   closeOnBackdrop?: boolean,
  *   children?: any,
@@ -61,6 +68,7 @@ export default function Dialog({
   testId,
   id,
   mobileSheet = false,
+  interrupt = false,
   fallbackFocus,
   closeOnBackdrop = true,
   children,
@@ -82,14 +90,16 @@ export default function Dialog({
     if (dismissible) onClose();
   };
   const Panel = as;
-  return (
+  // !m-0: drawn in place, a parent that spaces its children (`[&>*]:mb-4`,
+  // `space-y-*`) gives the overlay a margin, and it stops short of the edge.
+  const overlay = (
     <div
       role="presentation"
       className={[
         mobileSheet
-          ? "fixed inset-0 flex items-end md:items-center justify-center bg-black/40 enter-scrim md:p-4"
-          : "fixed inset-0 flex items-center justify-center bg-black/40 enter-scrim p-[min(1rem,5vw)]",
-        "z-modal",
+          ? "fixed inset-0 !m-0 flex items-end md:items-center justify-center bg-black/40 enter-scrim md:p-4"
+          : "fixed inset-0 !m-0 flex items-center justify-center bg-black/40 enter-scrim p-[min(1rem,5vw)]",
+        interrupt ? "z-modal-interrupt" : "z-modal",
       ].join(" ")}
       onClick={(e) => {
         // A dialog holding typed text passes closeOnBackdrop={false}: a stray
@@ -106,7 +116,7 @@ export default function Dialog({
         id={id}
         data-testid={testId}
         onSubmit={onSubmit}
-        className={`w-full ${SIZES[size] ?? SIZES.md} max-h-[90dvh] overflow-y-auto ${mobileSheet ? "vv-pin enter-sheet md:enter-dialog rounded-t-xl md:rounded-xl pb-[max(1.5rem,env(safe-area-inset-bottom))]" : "enter-dialog rounded-xl"} bg-surface py-6 px-[min(1.5rem,7.5vw)] text-start shadow-xl ${className}`.trim()}
+        className={`w-full ${mobileSheet && size === "sm" ? SMALL_SHEET : (SIZES[size] ?? SIZES.md)} max-h-[90dvh] overflow-y-auto ${mobileSheet ? "vv-pin enter-sheet md:enter-dialog rounded-t-xl md:rounded-xl [--dialog-end:max(1.5rem,env(safe-area-inset-bottom))] pb-[var(--dialog-end)]" : "enter-dialog rounded-xl"} bg-surface py-6 px-[min(1.5rem,7.5vw)] text-start shadow-xl ${className}`.trim()}
       >
         {mobileSheet && dismissible && (
           // MEH-4467: the phone sheet follows the finger, as FilterSheet does.
@@ -125,6 +135,10 @@ export default function Dialog({
       </Panel>
     </div>
   );
+  // `open` starts in the browser; a server render with it open stays in place.
+  return interrupt && typeof document !== "undefined" ? createPortal(overlay, document.body) : overlay;
 }
 
 const SIZES = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-lg" };
+// A small sheet (384px) would leave thin strips beside it on a 390px phone.
+const SMALL_SHEET = "max-w-md md:max-w-sm";

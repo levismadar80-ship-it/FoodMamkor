@@ -269,9 +269,10 @@ class TestFailsClosed:
 
 
 class TestMessageMatchesTheTokenLifetime:
-    # The approved message says «הקישור בתוקף 14 יום». The token lifetime is
+    # The admin's help step says «הקישור בתוקף 14 יום». The token lifetime is
     # auth.PRODUCER_CLAIM_TTL_DAYS. Two owners for one fact: if the TTL
-    # changes, this goes red until the copy is re-approved to match.
+    # changes, this goes red until the copy is re-approved to match. The
+    # message a business reads leaves the validity out (Sapir 25/12/2026).
     def test_he_and_en_state_the_real_ttl(self):
         import json
         from pathlib import Path
@@ -281,7 +282,8 @@ class TestMessageMatchesTheTokenLifetime:
         root = Path(__file__).resolve().parents[1] / "frontend" / "messages"
         he = json.loads((root / "he.json").read_text(encoding="utf-8"))
         en = json.loads((root / "en.json").read_text(encoding="utf-8"))
-        msg_he = he["admin"]["producers"]["table"]["draft_claim"]["message"]
-        msg_en = en["admin"]["producers"]["table"]["draft_claim"]["message"]
-        assert f"בתוקף {PRODUCER_CLAIM_TTL_DAYS} יום" in msg_he
-        assert f"valid for {PRODUCER_CLAIM_TTL_DAYS} days" in msg_en
+        steps_he = " ".join(he["admin"]["help"]["topics"]["draft_invite"]["steps"])
+        steps_en = " ".join(en["admin"]["help"]["topics"]["draft_invite"]["steps"])
+        assert f"בתוקף {PRODUCER_CLAIM_TTL_DAYS} יום" in steps_he
+        assert f"valid for {PRODUCER_CLAIM_TTL_DAYS} days" in steps_en
+        assert "בתוקף" not in he["admin"]["producers"]["table"]["draft_claim"]["message"]

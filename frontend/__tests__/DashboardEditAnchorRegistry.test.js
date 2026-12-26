@@ -117,6 +117,9 @@ describe("dashboard-edit anchor registry (MEH-2262)", () => {
     // card is that a future refactor which drops it says WHICH card in the
     // failure output.
     ["owner-story", "ownerStory", "profile"],
+    // MEH-4467: rendered in the page and missing from all three maps, which
+    // the checks above cannot see; found by opening the link.
+    ["supervisors", "supervisors", "trust"],
   ])("#%s opens %s in the %s group", (anchor, key, group) => {
     expect(ANCHOR_TO_KEY[anchor]).toBe(key);
     expect(KEY_TO_GROUP[key]).toBe(group);

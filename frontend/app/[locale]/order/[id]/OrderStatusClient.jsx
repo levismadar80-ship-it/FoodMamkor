@@ -32,6 +32,7 @@ import { notFound } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
+import Card from "@/components/ui/Card";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -155,7 +156,7 @@ function CancelUntil({ order, show }) {
   if (!show || !order.cancel_until) return null;
   return (
     <p className="text-sm text-fg-muted" data-testid="order-cancel-until">
-      {t(order.status === "confirmed" ? "cancel_until" : "cancel_until_after_confirm", { cutoff: `${dayLabel(order.cancel_until, locale)}\u00a0\u200f${hhmm(order.cancel_until)}` })}
+      {t(order.status === "confirmed" ? "cancel_until" : order.status === "change_proposed" ? "cancel_until_after_accept" : "cancel_until_after_confirm", { cutoff: `${dayLabel(order.cancel_until, locale)},\u00a0\u200f${hhmm(order.cancel_until)}` })}
     </p>
   );
 }
@@ -197,7 +198,7 @@ function Proposal({ order, busy, onAccept, onCancel }) {
   // MEH-4293: a parcel's proposal names the dispatch day, not an hour.
   const kind = order.fulfilment === "shipping" ? "when_shipping" : order.fulfilment === "delivery" ? "proposed_delivery" : "proposed_pickup";
   return (
-    <div className="rounded-lg border border-border bg-surface p-4 space-y-2" data-testid="order-proposal">
+    <Card className="space-y-2" data-testid="order-proposal">
       {/* MEH-4012: a day order's proposal carries the hour it is agreed for. */}
       {order.time_coordinated && order.handover_start ? (
         <WhenLine start={order.handover_start} end={order.handover_end} kind={kind} />
@@ -207,7 +208,7 @@ function Proposal({ order, busy, onAccept, onCancel }) {
       {asked && (
         <p className="text-sm text-fg-muted" data-testid="order-proposal-was-time">
           {t("instead_of", {
-            value: order.fulfilment === "shipping" || order.time_coordinated ? dayLabel(asked, locale) : `${dayLabel(asked, locale)} · ${isolate(`${hhmm(asked)}–${hhmm(order.slot_end)}`)}`,
+            value: order.fulfilment === "shipping" || order.time_coordinated ? dayLabel(asked, locale) : `${dayLabel(asked, locale)}, ${isolate(`${hhmm(asked)}–${hhmm(order.slot_end)}`)}`,
           })}
         </p>
       )}
@@ -217,14 +218,14 @@ function Proposal({ order, busy, onAccept, onCancel }) {
       {totalBefore !== null && (
         <p className="text-sm text-fg-muted" data-testid="order-proposal-was-total">{t("instead_of_total", { total: shekelsText(totalBefore) })}</p>
       )}
-      {p.note && <p className="text-fg-muted" lang={hebrewLang(p.note)}>{p.note}</p>}
+      {p.note && <p className="text-fg-muted" lang={hebrewLang(p.note)}>{t("business_note", { note: isolate(p.note) })}</p>}
       {/* Directly above this card's cancel button. */}
       <CancelUntil order={order} show={order.can_cancel} />
       <ActionRow className="pt-1">
         <Button onClick={onAccept} loading={busy} data-testid="order-accept">{t("accept")}</Button>
         <Button variant="outlined" onClick={onCancel} disabled={busy}>{t("cancel")}</Button>
       </ActionRow>
-    </div>
+    </Card>
   );
 }
 
@@ -367,7 +368,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
   const close = () => {
     if (!state.busy) setState({});
   };
-  const deadline = order.expires_at ? `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` : null;
+  const deadline = order.expires_at ? t("day_at", { day: dayLabel(order.expires_at, locale), time: hhmm(order.expires_at) }) : null;
   return (
     <div className="space-y-4" data-testid="order-status" data-status={order.status}>
       {/* MEH-4066: the same business photo as its «ההזמנות שלי» row, beside the
@@ -379,10 +380,10 @@ export function OrderStatusView({ order, onChange, refOf }) {
         </span>
         <div className="min-w-0">
           <SectionHeading size="content" data-testid="order-headline">
-            {t(view.headline, { business_name: isolate(order.producer_name) })}
+            {t(view.headline)}
           </SectionHeading>
-          {order.producer_name && !String(t.raw(view.headline)).includes("{business_name}") && (
-            <p className="text-sm text-fg-muted truncate" data-testid="order-business-name">{order.producer_name}</p>
+          {order.producer_name && (
+            <p className="text-sm text-fg-muted truncate" data-testid="order-business-name">{isolate(order.producer_name)}</p>
           )}
         </div>
       </div>
@@ -393,7 +394,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
       <OrderAnswer order={order} busy={Boolean(state.busy)} onAnswer={(answer) => run((ref) => reportOrder(ref, answer))} />
       {/* MEH-3976: the reason the business wrote when it declined or cancelled. */}
       {order.business_note && (
-        <p className="text-fg-muted" data-testid="order-business-note">{t("business_note", { note: order.business_note })}</p>
+        <p className="text-fg-muted" data-testid="order-business-note">{t("business_note", { note: isolate(order.business_note) })}</p>
       )}
       {order.refund_note && (
         <p className="text-text"><RefundNote name={order.producer_name} testId="order-refund-note" /></p>
@@ -401,14 +402,14 @@ export function OrderStatusView({ order, onChange, refOf }) {
       {/* MEH-3620: the business's verified-review link, sent only once handed.
           MEH-4467: right under the status, not below the business and the seller. */}
       {(canReview || canOrderAgain(order)) && (
-        <div className="flex flex-wrap gap-3" data-testid="order-next">
+        <ActionRow data-testid="order-next">
           {canReview && (
             <Button onClick={() => window.location.assign(order.review_url)} data-testid="order-write-review">
               {t("write_review")}
             </Button>
           )}
           {canOrderAgain(order) && <OrderAgain order={order} primary={!canReview} />}
-        </div>
+        </ActionRow>
       )}
       {view.requested && order.slot_start && order.slot_end && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} where={view.requestedWhere} open={handoverOf(order).open} />
@@ -419,11 +420,11 @@ export function OrderStatusView({ order, onChange, refOf }) {
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_address} open={handoverOf(order).open} />
       )}
       {/* Under the agreed time it explains: «אושרה» is not «מוכנה», and a business may skip «מוכנה». */}
-      {order.status === "confirmed" && order.fulfilment === "pickup" && (
-        <p className="text-fg-muted" data-testid="order-confirmed-pickup">{t("confirmed_pickup_guidance")}</p>
+      {order.fulfilment === "pickup" && (order.status === "confirmed" || (order.status === "ready" && order.cant_come)) && (
+        <p className="text-fg-muted" data-testid="order-confirmed-pickup">{t(order.cant_come ? "cant_come" : "confirmed_pickup_guidance")}</p>
       )}
       {/* MEH-4293: a parcel's day is when it leaves, not a meeting, so no calendar entry. */}
-      {view.when && order.slot_start && order.slot_end && order.fulfilment !== "shipping" && (
+      {view.when && !order.cant_come && order.slot_start && order.slot_end && order.fulfilment !== "shipping" && (
         <AddToCalendarButton
           testId="order-add-to-calendar"
           slot={{
@@ -440,10 +441,10 @@ export function OrderStatusView({ order, onChange, refOf }) {
       )}
       {/* MEH-4293: nobody meets a parcel, so its hand-over code has no use. */}
       {view.code && order.fulfilment !== "shipping" && (
-        <div className="rounded-lg border border-border bg-surface p-4 text-center" data-testid="order-code">
+        <Card className="text-center" data-testid="order-code">
           <p className="text-3xl font-bold tracking-widest text-text" dir="ltr">{order.pickup_code}</p>
           <p className="text-sm text-fg-muted">{t(order.fulfilment === "delivery" ? "code_delivery" : "code")}</p>
-        </div>
+        </Card>
       )}
       {/* MEH-4773: on pickup day, a ready WhatsApp message to the business. */}
       <OrderPickupDay order={order} />
@@ -466,7 +467,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
       {/* MEH-4199: the business's own prepay link, while the order is owed for
           at its final amount (the server decides: product_order_views.order_prepay_link). */}
       {order.prepay_link && (
-        <PrepayButton link={order.prepay_link} timing={order.prepay_timing} code={order.pickup_code} testId="order-prepay" />
+        <PrepayButton link={order.prepay_link} timing={order.prepay_timing} code={order.pickup_code} align="start" testId="order-prepay" />
       )}
       {/* MEH-3755: the business page, its contact button, and nav to the pickup address. */}
       <OrderBusinessLinks producerId={order.producer_id} pickupAddress={view.when === "when_pickup" ? order.pickup_navigation_address : null} updates={renderUpdates} />
@@ -590,7 +591,7 @@ export default function OrderStatusClient({ orderId }) {
   const [news, setNews] = useState("");
   useOrderLive(ready ? order : null, () => ref.current, (fresh) => {
     if (fresh.status !== order.status) {
-      const said = t(statusView(fresh).headline, { business_name: isolate(fresh.producer_name) });
+      const said = t(statusView(fresh).headline);
       // MEH-4467: these two headlines no longer carry the whole message.
       setNews(["expired", "no_show"].includes(fresh.status) && !fresh.lapsed_proposal ? `${said}. ${t(`${fresh.status}_body`)}` : said);
     }

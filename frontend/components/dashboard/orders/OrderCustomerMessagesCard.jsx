@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import { EnvelopeSimple, WhatsappLogo } from "@phosphor-icons/react";
 
 import ListLoadError from "@/components/ui/ListLoadError";
+import Card from "@/components/ui/Card";
 import ShowMore from "@/components/ui/ShowMore";
 import { groupCustomerMessages } from "@/lib/customer-message-steps";
 import { loadCustomerMessages } from "@/lib/order-customers";
@@ -123,7 +124,7 @@ export default function OrderCustomerMessagesCard() {
   };
 
   return (
-    <section className="rounded-lg border border-border bg-surface p-4" data-testid="customer-messages">
+    <Card as="section" data-testid="customer-messages">
       <ShowMore size="inline" label={t("title")} expanded={open} onClick={toggle} aria-controls={panelId} />
       <div id={panelId} className="pt-2 space-y-3" hidden={!open}>
         {open && <p className="text-sm text-fg-muted">{t("intro")}</p>}
@@ -133,6 +134,6 @@ export default function OrderCustomerMessagesCard() {
         )}
         {open && state.messages && <MessageSteps messages={state.messages} />}
       </div>
-    </section>
+    </Card>
   );
 }

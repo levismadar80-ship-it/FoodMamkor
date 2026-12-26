@@ -12,8 +12,9 @@
  * Does NOT: fetch from Cloudinary or cache Cloudinary's responses. Cloudinary's
  *           AUP §4.2 forbids a cache in front of it on the Free plan (MEH-4190),
  *           so a copy that is not in R2 yet is a 302 to Cloudinary, and the
- *           browser loads it from Cloudinary directly. Copies are written by
- *           backend/app/services/image_mirror.py.
+ *           browser loads it from Cloudinary directly. A missing w1920 is
+ *           not: the w1200 copy of the same picture is served instead. Copies
+ *           are written by backend/app/services/image_mirror.py.
  * Key:      /<crop>/w<width>/<path after /upload/>  →  same R2 key, where crop is
  *           o | 4x3 | 16x10 | 1x1 | 16x9, or og (the 1200x630 JPEG link
  *           preview, w1200 only). frontend/lib/cloudinary.js builds it.
@@ -21,7 +22,8 @@
  *           tiles/<version>/<he|en>/<z>/<x>>6>_<y>>6>.bin, written by
  *           scripts/map-tiles/pack.mjs. frontend/lib/basemap.js builds it.
  * History:  MEH-4190 (02/12 a Cloudinary proxy, never used by the site; 03/12
- *           replaced by this R2 reader; 14/12 the og crop); MEH-953 (map tiles).
+ *           replaced by this R2 reader; 14/12 the og crop; 26/12 a missing
+ *           w1920 is answered with our w1200); MEH-953 (map tiles).
  */
 const CLOUD = "dfzpscjks";
 const CLOUDINARY = `https://res.cloudinary.com/${CLOUD}/image/upload`;
@@ -51,6 +53,21 @@ function parse(pathname) {
   if (!m || !Object.hasOwn(CROPS, m[1]) || !WIDTHS.has(m[2]) || m[3].includes("..") || m[3].includes("//")) return null;
   if (m[1] === "og" && m[2] !== "1200") return null;
   return { crop: m[1], width: m[2], rest: m[3] };
+}
+
+// Only sources wider than 1200 have a w1920 copy (_widths_for in
+// image_mirror.py). One site photo asked for it from a 1200 source, and every
+// view of four public pages went to Cloudinary for three days (26/12/2026).
+const NARROWER = { 1920: "1200" };
+const ONE_HOUR = 3600;
+
+/** The copy asked for, or the narrower one of the same picture, or null. */
+async function findCopy(k, env) {
+  const obj = await env.IMAGES.get(`${k.crop}/w${k.width}/${k.rest}`);
+  if (obj) return { obj, exact: true };
+  const width = NARROWER[k.width];
+  const near = width && (await env.IMAGES.get(`${k.crop}/w${width}/${k.rest}`));
+  return near ? { obj: near, exact: false } : null;
 }
 
 function fallback(k) {
@@ -139,18 +156,20 @@ export default {
     if (!k) {
       return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
     }
-    let obj;
+    let found;
     try {
-      obj = await env.IMAGES.get(`${k.crop}/w${k.width}/${k.rest}`);
+      found = await findCopy(k, env);
     } catch {
       return fallback(k); // R2 down: Cloudinary still shows the image
     }
-    if (!obj) return fallback(k);
+    if (!found) return fallback(k);
+    const { obj, exact } = found;
     const headers = new Headers();
     obj.writeHttpMetadata(headers);
     headers.set("ETag", obj.httpEtag);
-    // The key carries the Cloudinary version, so the bytes never change.
-    headers.set("Cache-Control", `public, max-age=${ONE_YEAR}, immutable`);
+    // The key carries the Cloudinary version, so the bytes never change. A
+    // narrower stand-in is kept an hour only: the wide copy may still land.
+    headers.set("Cache-Control", exact ? `public, max-age=${ONE_YEAR}, immutable` : `public, max-age=${ONE_HOUR}`);
     headers.set("Access-Control-Allow-Origin", "*");
     return new Response(request.method === "HEAD" ? null : obj.body, { headers });
   },

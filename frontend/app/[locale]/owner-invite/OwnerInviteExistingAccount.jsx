@@ -9,11 +9,10 @@ import { useAuth } from "@/lib/auth-context";
 import { formErrorMessage } from "@/lib/errors";
 import { clearOwnerInviteToken } from "@/lib/claim-token";
 import Button from "@/components/ui/Button";
-import Input from "@/components/ui/Input";
+import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import Pressable from "@/components/ui/Pressable";
-import SHARED from "@/lib/server-constants.json";
 
 /**
  * Module:   OwnerInviteExistingAccount
@@ -203,17 +202,12 @@ export default function OwnerInviteExistingAccount({
       )}
 
       {!viaGoogle && (
-        <Input
+        <OneTimeCodeInput
           label={t("code_label")}
           id="owner-invite-existing-code"
           data-testid="owner-invite-existing-code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          // 6-digit code; the server (OwnerInviteExistingAccept.code) takes up to 12 so a pasted spaced code still arrives.
-          maxLength={SHARED.one_time_code_digits}
-          dir="ltr"
           value={code}
-          onChange={(e) => setCode(e.target.value)}
+          onChange={setCode}
           className="tracking-[0.3em]"
         />
       )}

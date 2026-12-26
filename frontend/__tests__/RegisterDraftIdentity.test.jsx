@@ -57,6 +57,7 @@ const EMPTY_FORM = {
   kind: "producer",
   fulfilment: "",
   market_stands: [], // MEH-4423
+  partner_stores: [], // MEH-4467
   external_order_form: "",
   import_description: "", // MEH-297
   import_consent: null, // MEH-3457
@@ -194,6 +195,7 @@ describe("MEH-2915 · the draft stops carrying the person", () => {
     "fulfilment",
     // MEH-4423: the market stands — public business places, not the person.
     "market_stands",
+    "partner_stores", // MEH-4467: other stores' names, a business attribute
     // Business attributes collected by the wizard, not personal identifiers.
     "referral_source",
     "referral_source_other",

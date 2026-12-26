@@ -23,7 +23,7 @@ import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 
 /**
- * @param {{ htmlFor?: string, labelId?: string, helpId?: string, as?: "h4", label: string, help: string, required?: boolean, testId?: string }} props
+ * @param {{ htmlFor?: string, labelId?: string, helpId?: string, as?: "h3" | "h4", label: string, help: string, required?: boolean, testId?: string }} props
  *   htmlFor: omit for a group heading (a <span>, not an orphan <label>).
  *   labelId: the label's own id, for a control that points at it with
  *   aria-labelledby.
@@ -32,7 +32,7 @@ export default function FieldHelpLabel({ htmlFor, labelId, helpId, as, label, he
   const t = useTranslations("whats_this");
   const [open, setOpen] = useState(false);
   const ownId = useId();
-  // helpId: the field points its aria-describedby here; as="h4": the label heads a section.
+  // helpId: the field points its aria-describedby here; as="h3" / "h4": the label heads a section.
   const panelId = helpId ?? ownId;
   const Tag = as ?? (htmlFor ? "label" : "span");
   return (

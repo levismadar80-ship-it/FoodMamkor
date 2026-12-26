@@ -24,12 +24,23 @@
 # A waiver covers the whole revision, so keep one change per revision.
 #
 # A revision that destroys data (`ban-drop-table`, `ban-drop-column`, and our
-# own `deletes-rows`: DELETE FROM, TRUNCATE or MERGE ... THEN DELETE in the
-# rendered SQL, sql_removes_rows.py), and a revision whose SQL cannot be read at
-# all (`not-renderable`), must also say how the data comes back (MEH-4467):
+# own `deletes-rows` and `updates-rows`: DELETE, TRUNCATE, UPDATE, MERGE or
+# ON CONFLICT DO UPDATE in the rendered SQL, sql_removes_rows.py), and a revision
+# whose SQL cannot be read at all (`not-renderable`), must also say how the data
+# comes back (MEH-4467):
 #     # squawk-ok: ban-drop-column — nothing reads it since #7000; way back: the daily backup
-# It cannot see an UPDATE that overwrites values, or rows deleted through the
-# connection of a revision waived as not-renderable: the reviewer reads those.
+#
+# Sapir decides what deletes or changes existing data (24/12/2026); additions do
+# not wait for her. A waiver of a rule in SAPIR_RULES counts only when the file
+# also links her message, one line for the whole revision:
+#     # sapir-ok: https://claude.ai/code/project/...cmsg_...
+# The line is a record and not a lock: the script reads that a link is there, not
+# what it says. The reviewer opens it.
+#
+# What it cannot see: code a revision runs only online. A file that branches on
+# as_sql or is_offline_mode is therefore stopped (`online-branch`) until it says
+# what the online side does, and the reviewer reads that. A rename passes too: it
+# loses no data, but breaks code that still uses the old name.
 #
 # Nothing here reads as clean without having checked: a missing tool, a bad
 # base ref, a revision that cannot be rendered, SQL squawk cannot parse or a
@@ -49,10 +60,16 @@ FAIL_RULES=(
   adding-required-field
   ban-drop-column
   ban-drop-table
+  ban-drop-schema
+  ban-drop-type
+  ban-drop-sequence
+  ban-drop-extension
   changing-column-type
   require-lock-timeout
   syntax-error
 )
+# What Sapir decides: a waiver of these needs her linked word.
+SAPIR_RULES=" ban-drop-column ban-drop-table ban-drop-schema ban-drop-type ban-drop-sequence ban-drop-extension changing-column-type adding-not-nullable-field deletes-rows updates-rows not-renderable "
 WARN_RULES=(
   constraint-missing-not-valid
   adding-foreign-key-constraint
@@ -128,14 +145,19 @@ lint() {
     echo "LINT-ERROR squawk failed on $sql (exit $rc)"
     return 0
   fi
-  # Our own rule, on the rendered SQL: rows removed.
-  if [ "$set" = fail ] && [[ " $ok_rules " != *" deletes-rows "* ]]; then
-    local rows line
+  # squawk's own ignore comment would silence a rule with no waiver to read.
+  if [ "$set" = fail ] && grep -qi 'squawk-ignore' "$sql"; then
+    echo "$sql:$(grep -ni 'squawk-ignore' "$sql" | head -1 | cut -d: -f1) squawk-ignore Use a '# squawk-ok:' line in the revision file instead."
+  fi
+  # Our own rules, on the rendered SQL: rows removed or rewritten.
+  if [ "$set" = fail ]; then
+    local rows line rule
     rows="$("$BACKEND/.venv/bin/python" "$ROOT/scripts/ci/sql_removes_rows.py" "$sql")" \
       || { echo "LINT-ERROR sql_removes_rows.py failed on $sql"; return 0; }
-    for line in $rows; do
-      echo "$sql:$line deletes-rows This revision removes rows. Say why, and how they come back."
-    done
+    while read -r line rule; do
+      [ -n "$line" ] && [[ " $ok_rules " != *" $rule "* ]] || continue
+      echo "$sql:$line $rule This revision removes or rewrites rows. Say why, and how they come back."
+    done <<<"$rows"
   fi
   jq -r --argjson rules "$rules_json" --arg ok "$ok_rules" '
       ($ok | split(" ") | map(select(length > 0))) as $skip
@@ -145,11 +167,33 @@ lint() {
 
 # A waiver of a rule that guards data also names the way back: words, not «none».
 waiver_ok() {  # rule reason
-  case "$1" in ban-drop-table|ban-drop-column|deletes-rows|not-renderable) ;; *) return 0 ;; esac
+  case "$1" in ban-drop-table|ban-drop-column|deletes-rows|updates-rows|not-renderable) ;; *) return 0 ;; esac
   local back
   back="$(sed -nE 's/.*[Ww]ay back:[[:space:]]*(.*[^[:space:].])[[:space:].]*$/\1/p' <<<"$2")"
   [ -n "$back" ] || return 1
   ! grep -qiE '^(none|no|nope|n/?a|not? (needed|possible|applicable)|nothing|unknown|tbd|todo|\?+|-+|אין|לא)$' <<<"$back"
+}
+
+# A rule of SAPIR_RULES is waived only in a file that links her message.
+sapir_ok() {  # rule file
+  [[ "$SAPIR_RULES" == *" $1 "* ]] || return 0
+  grep -qE '^[[:space:]]*# *sapir-ok: *https://claude\.ai/[^[:space:]]*cmsg_[0-9A-Za-z]{20,}' "$2"
+}
+
+# Why a waiver is refused, or nothing when it counts.
+refusal() {  # rule reason file
+  if [ -z "$2" ]; then
+    echo "has no reason"
+  elif ! waiver_ok "$1" "$2"; then
+    echo "can lose data; add 'way back: <the backup or the steps>' to the reason"
+  elif ! sapir_ok "$1" "$3"; then
+    echo "deletes or changes existing data, which Sapir decides; after her yes add a line at the start of the file's comments: '# sapir-ok: <claude.ai link to her message, with its cmsg_ id>'"
+  fi
+}
+
+# A revision that runs other code online than the SQL read here.
+online_branch() {  # file ok_rules
+  [[ " $2 " != *" online-branch "* ]] && grep -qE '\bas_sql\b|is_offline_mode' "$1"
 }
 
 # The id a revision file declares, whatever its type hint says.
@@ -171,7 +215,12 @@ if [ "$SELF_TEST" = 1 ]; then
   out_norows="$(lint "$tmp/norows.sql" "")"
   [ -z "$out_norows" ] || { echo "self-test: bookkeeping or ON DELETE read as removed rows: $out_norows"; fail=1; }
   # Each shape the old line-by-line reading missed, and what is not a removal.
-  shape() { printf "SET lock_timeout = '5s';\n%s\n" "$2" >"$tmp/shape.sql"; [ "$("$BACKEND/.venv/bin/python" "$ROOT/scripts/ci/sql_removes_rows.py" "$tmp/shape.sql" | wc -l)" = "$1" ] || { echo "self-test: expected $1 removal(s) in: $2"; fail=1; }; }
+  shape() {  # count sql [rule]
+    local got
+    printf "SET lock_timeout = '5s';\n%s\n" "$2" >"$tmp/shape.sql"
+    got="$("$BACKEND/.venv/bin/python" "$ROOT/scripts/ci/sql_removes_rows.py" "$tmp/shape.sql" | cut -d' ' -f2)"
+    if [ "$1" = 0 ]; then [ -z "$got" ]; else [ "$got" = "${3:-deletes-rows}" ]; fi || { echo "self-test: expected $1 ${3:-deletes-rows}, got «$got» in: $2"; fail=1; }
+  }
   shape 1 $'DELETE\n  FROM producers;'
   shape 1 'DELETE /* old */ FROM public."producers" WHERE id = 1;'
   shape 1 'DELETE FROM users USING alembic_version;'
@@ -185,6 +234,48 @@ if [ "$SELF_TEST" = 1 ]; then
   shape 0 'CREATE TRIGGER t BEFORE DELETE OR TRUNCATE ON users EXECUTE FUNCTION f();'
   shape 0 $'CREATE FUNCTION f() RETURNS void AS $f$ DELETE FROM users $f$ LANGUAGE sql;'
   shape 0 'DELETE FROM public.alembic_version;'
+  # Rewritten rows, and what only looks like one.
+  shape 1 "UPDATE users SET name = 'a';" updates-rows
+  shape 1 $'UPDATE ONLY public."users" AS u\n  SET name = o.name FROM old o;' updates-rows
+  shape 1 'INSERT INTO t (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET n = 2;' updates-rows
+  shape 1 'MERGE INTO users u USING old o ON u.id = o.id WHEN MATCHED THEN UPDATE SET n = 1;' updates-rows
+  shape 1 $'DO $$ BEGIN UPDATE users SET n = 1; END $$;' updates-rows
+  shape 1 $'DO $$ BEGIN EXECUTE format(\'UPDATE %I SET n = 1\', \'users\'); END $$;' updates-rows
+  shape 1 $'DO $$ BEGIN EXECUTE $q$DELETE FROM users$q$; END $$;'
+  shape 1 $'DO $$ BEGIN ALTER TABLE users DROP COLUMN a; END $$;' ban-drop-column
+  shape 1 $'DO $$ BEGIN DROP TABLE users; END $$;' ban-drop-table
+  shape 1 'CREATE TABLE gone AS WITH d AS (DELETE FROM users RETURNING *) SELECT * FROM d;'
+  shape 0 $'DO $$ BEGIN ALTER TABLE users DROP CONSTRAINT ck_a; END $$;'
+  shape 0 'CREATE TABLE b (a uuid REFERENCES a (id) ON DELETE CASCADE ON UPDATE SET NULL);'
+  shape 0 "UPDATE alembic_version SET version_num = 'b' WHERE version_num = 'a';"
+  shape 0 'ALTER TABLE b ADD FOREIGN KEY (a) REFERENCES a (id) ON UPDATE SET NULL;'
+  shape 0 'SELECT id FROM users FOR UPDATE;'
+  shape 0 'INSERT INTO t (id) VALUES (1) ON CONFLICT DO NOTHING;'
+  printf "SET lock_timeout = '5s';\nUPDATE users SET n = 1;\n" >"$tmp/upd.sql"
+  grep -q "upd.sql:2 updates-rows" <<<"$(lint "$tmp/upd.sql" "deletes-rows")" || { echo "self-test: UPDATE not flagged"; fail=1; }
+  [ -z "$(lint "$tmp/upd.sql" "updates-rows")" ] || { echo "self-test: squawk-ok did not silence updates-rows"; fail=1; }
+  printf "SET lock_timeout = '5s';\n-- squawk-ignore require-concurrent-index-creation\nCREATE INDEX ix_a ON producers (name);\n" >"$tmp/ignore.sql"
+  grep -q "ignore.sql:2 squawk-ignore" <<<"$(lint "$tmp/ignore.sql" "")" || { echo "self-test: a squawk-ignore comment passed"; fail=1; }
+  # Her word: missing, not a message link, there, and not needed.
+  link="https://claude.ai/code/project/chan_1?thread=cmsg_012An1cYf6zVpChkmTfa5HWa"
+  printf '# squawk-ok: ban-drop-table — x; way back: y\n' >"$tmp/w0.py"
+  printf '# sapir-ok: she agreed\n' >"$tmp/w1.py"
+  printf '# sapir-ok: %s\n' "$link" >"$tmp/w2.py"
+  for rule in ban-drop-column ban-drop-table ban-drop-schema ban-drop-type ban-drop-sequence ban-drop-extension changing-column-type adding-not-nullable-field deletes-rows updates-rows not-renderable; do
+    sapir_ok "$rule" "$tmp/w0.py" && { echo "self-test: $rule waived without Sapir's word"; fail=1; }
+    sapir_ok "$rule" "$tmp/w1.py" && { echo "self-test: $rule waived with no link"; fail=1; }
+    sapir_ok "$rule" "$tmp/w2.py" || { echo "self-test: $rule refused with her link"; fail=1; }
+  done
+  [[ "$(refusal ban-drop-table "x; way back: the backup" "$tmp/w0.py")" == *Sapir* ]] || { echo "self-test: a waived drop without her word was not refused"; fail=1; }
+  [ -z "$(refusal ban-drop-table "x; way back: the backup" "$tmp/w2.py")" ] || { echo "self-test: a waived drop with her word was refused"; fail=1; }
+  [[ "$(refusal require-lock-timeout "" "$tmp/w2.py")" == *reason* ]] || { echo "self-test: a waiver with no reason passed"; fail=1; }
+  printf '    if op.get_context().as_sql:\n        return\n' >"$tmp/online.py"
+  online_branch "$tmp/online.py" "" || { echo "self-test: an online branch was not flagged"; fail=1; }
+  online_branch "$tmp/online.py" "online-branch" && { echo "self-test: a waived online branch was flagged"; fail=1; }
+  online_branch "$tmp/w2.py" "" && { echo "self-test: a plain revision read as an online branch"; fail=1; }
+  printf "SET lock_timeout = '5s';\nDROP TYPE mood CASCADE;\n" >"$tmp/type.sql"
+  grep -q "ban-drop-type" <<<"$(lint "$tmp/type.sql" "")" || { echo "self-test: DROP TYPE not flagged"; fail=1; }
+  sapir_ok require-lock-timeout "$tmp/w0.py" || { echo "self-test: a lock waiver asked for Sapir"; fail=1; }
   waiver_ok ban-drop-table "nobody reads it" && { echo "self-test: a drop waived with no way back"; fail=1; }
   waiver_ok ban-drop-table "nobody reads it; way back:" && { echo "self-test: an empty way back passed"; fail=1; }
   waiver_ok ban-drop-table "nobody reads it; way back: the daily backup" || { echo "self-test: a full waiver was refused"; fail=1; }
@@ -208,7 +299,7 @@ if [ "$SELF_TEST" = 1 ]; then
   if ! render "$(parent_of "$real")" "$real" >"$tmp/real.sql" || ! grep -q "SET lock_timeout = '5s'" "$tmp/real.sql"; then
     echo "self-test: could not render revision $real with the env.py lock_timeout"; fail=1
   fi
-  [ "$fail" = 0 ] && echo "self-test: OK (2 failing cases, 1 warning, 1 clean, 1 silenced, 1 unparsable, 16 removed-rows cases, 11 waivers, 1 real revision rendered)"
+  [ "$fail" = 0 ] && echo "self-test: OK (2 failing cases, 1 warning, 1 clean, 1 silenced, 1 unparsable, 32 changed-rows cases, 11 waivers, 37 of her word, 3 online branches, 1 real revision rendered)"
   exit "$fail"
 fi
 
@@ -232,11 +323,9 @@ for f in "${files[@]}"; do
   while IFS=$'\t' read -r rule why; do
     [ -n "$rule" ] || continue
     why="$(sed -E 's/^[[:space:]—:-]+//' <<<"$why")"
-    if [ -z "$why" ]; then
-      echo "::error file=$f::squawk-ok: $rule has no reason"; found=1; continue
-    fi
-    if ! waiver_ok "$rule" "$why"; then
-      echo "::error file=$f::squawk-ok: $rule can lose data; add 'way back: <the backup or the steps>' to the reason"; found=1; continue
+    refused="$(refusal "$rule" "$why" "$ROOT/$f")"
+    if [ -n "$refused" ]; then
+      echo "::error file=$f::squawk-ok: $rule $refused"; found=1; continue
     fi
     echo "::notice file=$f::$rev waives $rule: $why"
     summary "- \`$rev\` waives \`$rule\`: $why"
@@ -250,6 +339,9 @@ for f in "${files[@]}"; do
     echo "::error file=$f::$rev merges two heads and also changes something, which cannot be linted; put the change in a revision after an empty merge"; found=1; continue
   fi
   [ "$parent" != BASE ] || parent="base"
+  if online_branch "$ROOT/$f" "$ok_rules"; then
+    echo "::error file=$f::$rev runs other code online than the SQL read here; add '# squawk-ok: online-branch — <what the online side does>' (deleting or changing data there waits for Sapir)"; found=1
+  fi
   sql="$out/$(basename "$f" .py).sql"
   if ! render "$parent" "$rev" >"$sql" 2>"$sql.err" || [ ! -s "$sql" ]; then
     if [[ " $ok_rules " == *" not-renderable "* ]]; then
@@ -278,6 +370,6 @@ for f in "${files[@]}"; do
   fi
 done
 if [ "$found" = 1 ]; then
-  echo "Fix each finding (docs/MIGRATIONS.md «נעילות»: the CONCURRENTLY recipe, NOT VALID then VALIDATE, Expand-Contract), or add '# squawk-ok: <rule> — <why>' to the revision."
+  echo "Fix each finding (docs/MIGRATIONS.md «נעילות»: the CONCURRENTLY recipe, NOT VALID then VALIDATE, Expand-Contract), or add '# squawk-ok: <rule> — <why>' to the revision. What deletes or changes existing data also needs Sapir's yes and '# sapir-ok: <link to her message>' (.claude/rules/db.md)."
 fi
 exit "$found"

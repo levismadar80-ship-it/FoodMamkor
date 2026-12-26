@@ -76,7 +76,8 @@ describe("Edit-tab KashrutCard (isolation)", () => {
     renderCard();
     // Scope to the requests list — the badge label also appears in the select.
     const list = await screen.findByTestId("kashrut-requests");
-    expect(within(list).getByText(K.status_pending)).toBeInTheDocument();
+    // Waiting looks like waiting, not like the green of an approved badge.
+    expect(within(list).getByText(K.status_pending)).toHaveClass("text-warning-800");
     expect(within(list).getByText(BADGES.badatz.label)).toBeInTheDocument();
   });
 
@@ -302,11 +303,11 @@ describe("Edit-tab KashrutCard (isolation)", () => {
       api.get
         .mockResolvedValueOnce({ data: [] })
         .mockResolvedValue({
-          data: [{ id: "p", badge_code: "badatz", status: "pending", cert_url: "https://x/c.jpg" }],
+          data: [{ id: "p", badge_code: "rabanut", status: "pending", cert_url: "https://x/c.jpg" }],
         });
-      renderCard({ kashrut_badges: ["badatz"] });
+      renderCard({ kashrut_badges: ["rabanut"] });
       await waitFor(() => expect(rows()).toHaveLength(1));
-      fireEvent.change(screen.getByTestId("kashrut-badge-select"), { target: { value: "badatz" } });
+      fireEvent.change(screen.getByTestId("kashrut-badge-select"), { target: { value: "rabanut" } });
       await addPhoto();
       fireEvent.click(screen.getByRole("button", { name: K.submit_cta }));
       await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));

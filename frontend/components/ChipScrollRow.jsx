@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { arrowStep } from "@/hooks/useTabsKeyboard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
@@ -50,13 +51,8 @@ const TRAILING_FILLER_PX = 56;
 const START_FADE_PX = 12;
 const END_FADE_PX = 48;
 
-// MEH-2199 chunk 1: ArrowLeft = next, ArrowRight = prev. The VISUAL mapping for
-// Hebrew reading order, and the same one Lightbox.jsx:58 and
-// hooks/useTabsKeyboard.js:35 use, so a keyboard user meets one convention
-// across the site (the arrow-mirroring exception of .claude/rules/rtl.md).
-const CHIP_ARROW_DELTA = { ArrowLeft: 1, ArrowRight: -1 };
-// /en runs left to right, so the same two keys swap there.
-const CHIP_ARROW_DELTA_LTR = { ArrowLeft: -1, ArrowRight: 1 };
+// MEH-2199 chunk 1: the key moves to the chip the eye sees on that side, as in
+// hooks/useTabsKeyboard.js (`arrowStep`), so one rule holds across the site.
 
 // MEH-3911: the row snaps (snap-proximity, snap-start on every chip). A
 // "nearest" landing for a chip cut off at the END edge is then re-snapped to
@@ -210,12 +206,13 @@ export default function ChipScrollRow({
   // ROVING TABINDEX. One chip is tabbable; the arrows move within the row. The
   // stop follows, in order: whatever the user last arrowed to, else the first
   // ACTIVE chip (so Tab lands on the selection a returning user cares about),
-  // else the first chip.
+  // else the first chip. A lit reset is no selection: where it ends the row
+  // (home), stopping on it would scroll the row to its far end.
   const [rovedKey, setRovedKey] = useState(null);
   const rovedStillPresent = rovedKey !== null && chips.some((c) => c.key === rovedKey);
   const tabStopKey =
     (rovedStillPresent ? rovedKey : null) ??
-    chips.find((c) => isActive(c))?.key ??
+    chips.find((c) => c.key !== "all" && isActive(c))?.key ??
     chips[0]?.key;
 
   // WHY THIS IS NOT `useTabsKeyboard` — the difference is behavioural, not
@@ -236,11 +233,9 @@ export default function ChipScrollRow({
     if (from === -1) return;
 
     let to;
-    // Object.hasOwn, not `in` — same defensive choice, and same honest caveat,
-    // as hooks/useTabsKeyboard.js: the two are indistinguishable here today.
-    const arrows = rtl ? CHIP_ARROW_DELTA : CHIP_ARROW_DELTA_LTR;
-    if (Object.hasOwn(arrows, e.key)) {
-      to = (from + arrows[e.key] + buttons.length) % buttons.length;
+    const step = arrowStep(e.key, e.currentTarget);
+    if (step) {
+      to = (from + step + buttons.length) % buttons.length;
     } else if (e.key === "Home") {
       to = 0;
     } else if (e.key === "End") {

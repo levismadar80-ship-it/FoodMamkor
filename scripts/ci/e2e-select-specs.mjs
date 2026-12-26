@@ -39,7 +39,7 @@ const ENTRY_RE = /\/(page|layout|template|loading|error|not-found|default|route)
 /** Over this share of all specs, the selection is not worth it: run them all. */
 export const FULL_SHARE = 0.5;
 /** Changes that reach every page or the build itself. */
-const GLOBAL_FILES = [
+export const GLOBAL_FILES = [
   /^frontend\/app\/\[locale\]\/(layout|template|error|not-found|loading)\.(jsx?|tsx?)$/,
   /^frontend\/app\/(global-error|global-not-found|layout|globals)\./,
   /^frontend\/(middleware|instrumentation|instrumentation-client|next\.config|tailwind\.config|postcss\.config|sentry\.[a-z]+\.config|theme-colors)\.[cm]?js$/,
@@ -73,6 +73,13 @@ function walk(dir, out = []) {
     else out.push(p);
   }
   return out;
+}
+
+/** The frontend source files under SRC_DIRS, repo-relative. */
+export function sourceFiles(repo) {
+  return SRC_DIRS.flatMap((d) => walk(path.join(repo, "frontend", d)))
+    .map((p) => path.relative(repo, p).split(path.sep).join("/"))
+    .filter((f) => SRC_EXT.some((e) => f.endsWith(e)));
 }
 
 const IMPORT_RES = [
@@ -115,7 +122,8 @@ export function reverseGraph(repo, files) {
   return rev;
 }
 
-function closure(start, rev) {
+/** A file and everything that imports it, directly or through others. */
+export function closure(start, rev) {
   const seen = new Set([start]);
   const queue = [start];
   while (queue.length) {
@@ -231,7 +239,8 @@ export function keyLiterals(text) {
   return out;
 }
 
-const keyHit = (key, lits) => {
+/** True when a file that names `lits` shows the message `key`, or a namespace of it. */
+export const keyHit = (key, lits) => {
   for (let k = key; k; k = k.includes(".") ? k.slice(0, k.lastIndexOf(".")) : "") if (lits.has(k)) return true;
   return false;
 };

@@ -56,7 +56,7 @@ def _has_kw(call: ast.Call, name: str) -> bool:
 def test_the_probe_sees_the_known_call_sites():
     # Control: if the walk found nothing, every check below would pass empty.
     names = [_dotted(c.func) for _, _, c in _calls()]
-    assert names.count("anthropic.DefaultHttpxClient") >= 7
+    assert names.count("anthropic.DefaultHttpxClient") >= 1
     assert names.count("cloudinary.config") >= 1
     assert names.count("webpush") >= 1
 

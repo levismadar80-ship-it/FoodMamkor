@@ -37,7 +37,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   apiMock.get.mockImplementation((url) => {
     const key = Object.keys(lists).find((k) => url.split("?")[0] === k);
-    return Promise.resolve({ data: key ? lists[key] : url.includes("block-impact") ? { business_name: null, open_bookings: 0 } : [] });
+    return Promise.resolve({ data: key ? lists[key] : url.includes("block-impact") ? { business_name: null, open_bookings: 0, own_orders: 0, own_repeats: 0 } : [] });
   });
   for (const verb of ["post", "put", "patch", "delete"]) apiMock[verb].mockResolvedValue({ data: {} });
 });
@@ -84,13 +84,14 @@ describe("an admin action says what it did", () => {
 
   it.each([
     [{ is_blocked: true }, "החשבון נחסם"],
+    [{ is_blocked: true, orders_cancelled: 3 }, "החשבון נחסם, ו־3 הזמנות בוטלו"],
     [{ is_blocked: false }, "החסימה שוחררה"],
     [{ is_blocked: true, business_hidden: true }, "החשבון נחסם, ובית העסק הוסתר."],
   ])("blocking and unblocking: %o", async (answer, sentence) => {
     apiMock.post.mockResolvedValue({ data: answer });
     lists["/admin/users"][0].is_blocked = !answer.is_blocked;
     show(<AdminUsersPage />);
-    fireEvent.click((await screen.findAllByRole("button", { name: answer.is_blocked ? "חסימה" : "שחרור חסימה" }))[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: answer.is_blocked ? "חסימה: נועה" : "שחרור חסימה: נועה" }))[0]);
     if (answer.is_blocked) fireEvent.click(await screen.findByRole("button", { name: "לחסום" }));
     await expectSaid(sentence);
   });
@@ -103,7 +104,7 @@ describe("the review checklist settings", () => {
     await screen.findByText("תעודת עוסק");
     fireEvent.click(screen.getByRole("button", { name: /הוספת סעיף/ }));
     const field = document.activeElement;
-    expect(field.tagName).toBe("INPUT");
+    expect(field.tagName).toBe("TEXTAREA");
     expect(field).toHaveAttribute("aria-invalid", "true");
     fireEvent.change(field, { target: { value: "צילום המטבח" } });
     fireEvent.click(screen.getByRole("button", { name: "שמירת הרשימה" }));

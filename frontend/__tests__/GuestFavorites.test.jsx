@@ -242,7 +242,8 @@ describe("/favorites signed out", () => {
     expect(screen.getByText(T.empty_title)).toBeInTheDocument();
     expect(screen.getByText(T.guest.have_account)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: SIGN_IN })).toHaveAttribute("href", expect.stringContaining("/login"));
-    expect(api.get).not.toHaveBeenCalled();
+    // The businesses under the empty state are public; nothing asks for an account.
+    expect(accountCalls()).toEqual([]);
   });
 
   it.each([[1], [3]])("%i saved: the cards, no bell, no account call; an emptied heart takes its card away", async (n) => {

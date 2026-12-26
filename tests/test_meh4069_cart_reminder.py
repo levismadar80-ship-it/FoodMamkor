@@ -334,7 +334,7 @@ class TestItemsLine:
         ids=["one", "three", "many"],
     )
     def test_names_up_to_three(self, n, expected):
-        lines = [(f"k{i}", f"לחם {i}", 1) for i in range(n)]
+        lines = [(f"k{i}", f"1 × לחם {i}", 1) for i in range(n)]
         assert svc._items_text(lines) == expected
 
     def test_option_lines_stay_out_of_the_link(self, db):

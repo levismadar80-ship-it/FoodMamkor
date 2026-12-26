@@ -9,6 +9,7 @@ import { AdminBillingOverviewAdminBillingOverviewGetResponse as OverviewOut } fr
 import { monthName } from "@/lib/format-date";
 import { SkeletonTiles } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
+import Heading from "@/components/ui/Heading";
 import BillingYearCard from "@/components/admin/BillingYearCard";
 import BillingCsvButton from "@/components/admin/BillingCsvButton";
 import BillingNoticeAction from "@/components/admin/BillingNoticeAction";
@@ -53,15 +54,19 @@ const amountOf = (agorot) =>
 
 const CARD = "rounded-lg border border-border bg-surface p-4";
 
-/** @param {{ data: any }} props */
-function ReadyCard({ data }) {
+/**
+ * The one answer of the screen, as a headline with no box: is charging on, and
+ * if not, is it time. The boxes below hold the numbers.
+ * @param {{ data: any, charging: boolean }} props
+ */
+function ReadyCard({ data, charging }) {
   const t = useTranslations("admin.billing");
   const count = data.businesses_over_two_months;
   const goal = data.start_billing_businesses;
   const ready = count >= goal;
   return (
     <section
-      className={`${CARD} mb-4`}
+      className="mb-8"
       aria-labelledby="admin-billing-ready-title"
       data-testid="admin-billing-ready"
     >
@@ -69,7 +74,7 @@ function ReadyCard({ data }) {
         {t("ready_title")}
       </h2>
       <p
-        className="mt-1 text-2xl font-bold text-text"
+        className="mt-1 text-3xl font-bold text-text"
         data-testid="admin-billing-ready-answer"
       >
         {ready ? t("ready_yes") : t("ready_no")}
@@ -85,7 +90,7 @@ function ReadyCard({ data }) {
         })}
       </p>
       <div
-        className="mt-3 h-2 overflow-hidden rounded-full bg-border"
+        className="mt-3 h-2 max-w-md overflow-hidden rounded-full bg-border"
         aria-hidden="true"
       >
         <div
@@ -98,6 +103,10 @@ function ReadyCard({ data }) {
         data-testid="admin-billing-two-months"
       >
         {t("ready_progress", { count, goal })}
+      </p>
+      <p className="mt-4 text-sm text-fg-muted" role="status" data-testid="admin-billing-switch">
+        <span className="font-semibold text-text">{charging ? t("switch_on_title") : t("switch_off_title")}</span>{" "}
+        {charging ? t("switch_on_body") : t("switch_off_body")}
       </p>
     </section>
   );
@@ -112,9 +121,9 @@ function MonthCard({ data }) {
       className={`${CARD} mb-8`}
       aria-labelledby="admin-billing-month-title"
     >
-      <h2 id="admin-billing-month-title" className="font-semibold text-text">
+      <Heading level={2} size={4} id="admin-billing-month-title">
         {t("month_title", { month: monthName(data.month, locale) })}
-      </h2>
+      </Heading>
       <dl className="mt-3 space-y-3 text-sm">
         <div className="flex items-baseline justify-between gap-4">
           <dt className="text-fg-muted">
@@ -152,7 +161,7 @@ function BusinessRow({ row, threshold, noticesOpen, noticeDays, onNoticeSent }) 
   const t = useTranslations("admin.billing");
   return (
     <li className={CARD} data-testid="admin-billing-row">
-      <h3 className="break-words font-semibold text-text">{row.name}</h3>
+      <Heading level={3} size={4} className="break-words">{row.name}</Heading>
       <p className="mt-1 text-sm text-fg-muted">
         {t.rich("row_bookings", {
           count: row.bookings,
@@ -289,40 +298,23 @@ export default function AdminBillingPage() {
     <div data-testid="admin-billing">
       {header}
 
-      <div
-        className={`${CARD} mb-4`}
-        role="status"
-        data-testid="admin-billing-switch"
-      >
-        <p className="font-semibold text-text">
-          {charging
-            ? t("billing.switch_on_title")
-            : t("billing.switch_off_title")}
-        </p>
-        <p className="mt-1 text-sm text-fg-muted">
-          {charging
-            ? t("billing.switch_on_body")
-            : t("billing.switch_off_body")}
-        </p>
-      </div>
+      <ReadyCard data={data} charging={charging} />
 
       {/* A summary is of a finished month, so the running one is not offered. */}
       {data.notices_open === true && earlier.length > 0 && (
         <BillingStatementsAdmin months={earlier.map((/** @type {any} */ past) => past.month)} />
       )}
-
-      <ReadyCard data={data} />
       {/* MEH-3189: income this year against the exempt-dealer ceiling. */}
       <BillingYearCard year={data.year} charging={charging} />
       <MonthCard data={data} />
 
       <section aria-labelledby="admin-billing-rows-title">
-        <h2
+        <Heading level={2} size={4}
           id="admin-billing-rows-title"
-          className="mb-3 font-semibold text-text"
+          className="mb-3"
         >
           {t("billing.rows_title")}
-        </h2>
+        </Heading>
         {data.rows.length === 0 ? (
           <div
             className="py-10 text-center text-fg-muted"
@@ -362,12 +354,12 @@ export default function AdminBillingPage() {
         aria-labelledby="admin-billing-history-title"
         data-testid="admin-billing-history"
       >
-        <h2
+        <Heading level={2} size={4}
           id="admin-billing-history-title"
-          className="mb-1 font-semibold text-text"
+          className="mb-1"
         >
           {t("billing.history_title")}
-        </h2>
+        </Heading>
         <p className="mb-3 text-sm text-fg-muted">
           {t("billing.history_lead")}
         </p>

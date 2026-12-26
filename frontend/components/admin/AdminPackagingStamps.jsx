@@ -26,6 +26,7 @@ import { PendingProductStampsSchema } from "@/lib/api-responses";
 import ListLoadError from "@/components/ui/ListLoadError";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
@@ -65,7 +66,7 @@ export default function AdminPackagingStamps() {
 
   return (
     <section className="mb-6 rounded-md border border-border p-4" data-testid="admin-product-stamps">
-      <h2 className="font-semibold text-text">{t("title")}</h2>
+      <Heading level={2} size={4}>{t("title")}</Heading>
       <p className="text-xs text-fg-muted mt-0.5 mb-3">{t("subtitle")}</p>
       {failed && <ListLoadError inline message={t("load_error")} onRetry={retry} testId="product-stamps-load-error" />}
       {rows && rows.length === 0 && <p className="text-sm text-fg-muted">{t("empty")}</p>}
@@ -108,7 +109,7 @@ function StampItem({ row, onDone, t }) {
 
   return (
     <li className="flex flex-col gap-3 py-3 sm:flex-row sm:items-start" data-testid="admin-product-stamp-row">
-      <div className="relative h-40 w-40 shrink-0 overflow-hidden rounded-sm border border-border">
+      <div className="relative aspect-square w-40 max-w-full shrink-0 overflow-hidden rounded-sm border border-border">
         <Image src={optimizeCloudinary(row.stamp_url, { width: 320 })} alt={tFacts("packaging_stamp_photo_alt")} fill className="object-contain" sizes="160px" />
       </div>
       <div className="min-w-0 flex-1 space-y-2">

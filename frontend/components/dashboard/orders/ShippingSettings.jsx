@@ -28,6 +28,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import { pageTransit, shippingGap } from "@/lib/order-delivery-terms";
+import { sumDigits } from "@/lib/utils";
 
 // Within the server's 1..14 (SHIPPING_TRANSIT_DAYS_MAX); empty = not said.
 const TRANSIT_CHOICES = [1, 2, 3, 4, 5, 7, 10, 14];
@@ -52,7 +53,7 @@ export default function ShippingSettings({ form, set, shared, page }) {
           {shared ? <p className="text-xs text-fg-muted" data-testid="orders-shipping-shared">{t("shipping_shared")}</p> : null}
           {gap ? (
             <div className="space-y-2" data-testid="orders-shipping-gap">
-              <p className="text-sm text-text">{t(`shipping_gap.${gap.key}`, "page" in gap ? { page: gap.page, here: gap.here } : {})}</p>
+              <p className="text-sm text-text">{t(`shipping_gap.${gap.key}`, "page" in gap ? { page: sumDigits(gap.page), here: sumDigits(gap.here) } : {})}</p>
               <Button size="sm" variant="outlined" onClick={() => set({ onePrice: true })} data-testid="orders-shipping-one-price">
                 {t("shipping_one_price")}
               </Button>

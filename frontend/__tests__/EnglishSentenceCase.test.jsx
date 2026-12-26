@@ -20,6 +20,9 @@ const PHRASES = [
   // Buttons and tabs quoted as they read on the screen.
   "Tap Share, then Add to Home Screen", "In Edit profile", "in Insights", "Go to Insights", "About and Behind the business",
   "The Take orders on the site",
+  // Kashrut supervisors, called by their name.
+  "Badatz Eda Haredit", "Badatz Beit Yosef", "Rabbi Landa", "Rabbi Rubin", "Yoreh Deah", "Rabbi Mahpud",
+  "Badatz She'erit Israel", "Badatz Chatam Sofer", "Badatz Kehilot", "Badatz Belz",
 ];
 const WORDS = new Set((
   "Mehamakor Google Apple Facebook Instagram WhatsApp Wolt Waze Claude Haiku Cloudinary Excel Cursor "

@@ -114,7 +114,7 @@ def test_check_only_has_no_approve_heading():
                 "סדנת לחם", "רות", "חיפה", "APPROVED"
             ),
             "approve",
-            "חוויה חדשה: סדנת לחם",
+            "סדנה או חוויה חדשה: סדנת לחם",
         ),
         (
             lambda: draft_merge_emails.notify_admin_draft_twin(
@@ -255,7 +255,7 @@ def test_typed_names_cannot_add_a_line(db, mail):
     db.commit()
     admin_digest.send_morning_digest(db)
     body = mail.call_args.args[2]
-    assert "- חוויה חדשה: סדנה https://evil.example\n" in body
+    assert "- סדנה או חוויה חדשה: סדנה https://evil.example\n" in body
     assert "\n- מזויף" not in body and "\nשורה" not in body
 
 

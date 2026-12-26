@@ -15,8 +15,8 @@ Does NOT: delete an order row: the business's record that it handed
           A guest order counts as hers when «ההזמנות שלי» showed it as hers
           (product_order_buyer_scope.own_orders_clause, MEH-4070: placed to
           her verified phone before she verified it). Other guest orders are
-          not covered: a guest has no account to delete; the timed purge of
-          closed orders is stage 3 of MEH-3216.
+          not covered: a guest has no account to delete. They lose the same
+          columns two years after they close (retention_purge, MEH-4841).
 Related:  app/services/user_deletion.py (the caller),
           app/services/product_order_guards.py (the business side of delete)
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933 (her weekly
@@ -24,7 +24,8 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933 (her weekly
           including those on her verified phone at any business); MEH-4070 (guest
           orders shown as hers are released too); MEH-4390 (the photo of a
           custom request); MEH-3684 (the codes sent to her phones, so no device
-          remembers them)
+          remembers them); MEH-4841 (erase_buyer_details, shared with the
+          nightly purge)
 """
 
 from typing import Any
@@ -55,6 +56,34 @@ from app.utils.phone import canonical_il_msisdn
 ACCOUNT_DELETED_NOTE = outbox_note
 
 
+def erase_buyer_details(order: ProductOrder) -> None:
+    """Strip the person from one order; what was ordered, the sums and the
+    payments stay. The one list of an order's personal columns: the account
+    deletion here and the nightly purge of old guest orders (MEH-4841,
+    retention_purge) both use it."""
+    order.customer_name = DELETED_BUYER_NAME  # type: ignore[assignment]
+    order.customer_phone = ""  # type: ignore[assignment]
+    order.delivery_address = None  # type: ignore[assignment]
+    order.note = None  # type: ignore[assignment]
+    # MEH-4390: the photo she attached to a custom request is hers too.
+    order.inspiration_image_url = None  # type: ignore[assignment]
+    order.owner_note = None  # type: ignore[assignment]  # MEH-4038
+    # MEH-3180: what she told us about the order is hers too.
+    order.buyer_answer = None  # type: ignore[assignment]
+    order.buyer_answer_at = None  # type: ignore[assignment]
+    for line in order.items:  # MEH-4073: her note on each dish
+        line.note = None
+    # MEH-4841: what she and the business wrote on a decline, a cancel or a
+    # change. A system note stays: fixed wording, and the outbox reads it.
+    for event in order.events:
+        if event.actor != SYSTEM.kind:
+            event.note = None
+    order.status_token_hash = None  # type: ignore[assignment]
+    order.idempotency_key = None  # type: ignore[assignment]
+    order.pickup_code = None  # type: ignore[assignment]
+    clear_proposal(order)
+
+
 def release_buyer_orders(db: Session, user_id: Any) -> int:
     """Cancel the account's open orders and strip the person from all of
     them. Returns how many orders were touched."""
@@ -74,22 +103,7 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
             # cancel herself — her deletion does not wait for the business.
             apply_transition(db, order, "cancelled", SYSTEM, ACCOUNT_DELETED_NOTE)
             cancelled.append(order)
-        order.customer_name = DELETED_BUYER_NAME  # type: ignore[assignment]
-        order.customer_phone = ""  # type: ignore[assignment]
-        order.delivery_address = None  # type: ignore[assignment]
-        order.note = None  # type: ignore[assignment]
-        # MEH-4390: the photo she attached to a custom request is hers too.
-        order.inspiration_image_url = None  # type: ignore[assignment]
-        order.owner_note = None  # type: ignore[assignment]  # MEH-4038
-        # MEH-3180: what she told us about the order is hers too.
-        order.buyer_answer = None  # type: ignore[assignment]
-        order.buyer_answer_at = None  # type: ignore[assignment]
-        for line in order.items:  # MEH-4073: her note on each dish
-            line.note = None
-        order.status_token_hash = None  # type: ignore[assignment]
-        order.idempotency_key = None  # type: ignore[assignment]
-        order.pickup_code = None  # type: ignore[assignment]
-        clear_proposal(order)
+        erase_buyer_details(order)
     # MEH-3180: each one may lock its business's monthly summary, so in one fixed
     # order: two accounts deleted together must not wait for each other.
     for order in sorted(cancelled, key=lambda o: (o.producer_id, o.slot_end, o.id)):

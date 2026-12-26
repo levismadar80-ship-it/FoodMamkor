@@ -133,6 +133,10 @@ export default async function SeasonHubPage({ params, searchParams }) {
   // eslint-disable-next-line no-restricted-syntax -- a server component after connection(): read once per request, never hydrated
   const today = israelToday();
   const holidays = holidaysByNextDate(today);
+  const [nextHoliday, ...laterHolidays] = holidays;
+  /** @param {{ day?: string | null }} h */
+  const holidayDate = (h) =>
+    formatDate(/** @type {string} */ (h.day), locale, String(h.day).slice(0, 4) === today.slice(0, 4) ? "long" : "longYear");
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12" data-testid="season-page">
@@ -175,12 +179,19 @@ export default async function SeasonHubPage({ params, searchParams }) {
       {holidays.length > 0 && (
         <section className="mt-12" aria-labelledby="season-holidays" data-testid="season-holidays">
           <SectionHeading id="season-holidays">{t("holidays_heading")}</SectionHeading>
-          <ul className="mt-4 divide-y divide-border rounded-xl border border-border bg-surface">
-            {holidays.map((h) => (
+          {/* 24/12/2026: the nearest holiday large, the rest as one quiet row;
+              six identical boxes gave a holiday next month and one a year away
+              the same weight. */}
+          <Link href={holidayPagePath(nextHoliday.slug)} className="group mt-4 block w-fit rounded focus-ring" data-testid="season-next-holiday">
+            <span className="block font-headline-display text-3xl font-bold text-primary group-hover:underline md:text-5xl">{tH(`${nextHoliday.key}.name`)}</span>
+            <span className="mt-1 block text-lg text-fg">{holidayDate(nextHoliday)}</span>
+          </Link>
+          <ul className="mt-6 grid grid-cols-2 gap-x-4 border-t border-border pt-3 sm:grid-cols-3 lg:grid-cols-5">
+            {laterHolidays.map((h) => (
               <li key={h.slug}>
-                <Link href={holidayPagePath(h.slug)} className="flex items-baseline justify-between gap-4 px-4 py-3 hover:bg-background-alt">
-                  <span className="font-semibold text-fg">{tH(`${h.key}.name`)}</span>
-                  <span className="text-sm text-fg-muted">{formatDate(/** @type {string} */ (h.day), locale, String(h.day).slice(0, 4) === today.slice(0, 4) ? "long" : "longYear")}</span>
+                <Link href={holidayPagePath(h.slug)} className="group block rounded py-2 focus-ring">
+                  <span className="block font-semibold text-fg group-hover:text-primary">{tH(`${h.key}.name`)}</span>
+                  <span className="block text-sm text-fg-muted">{holidayDate(h)}</span>
                 </Link>
               </li>
             ))}

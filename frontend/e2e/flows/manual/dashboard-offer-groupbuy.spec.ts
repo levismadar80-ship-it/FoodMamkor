@@ -60,9 +60,9 @@ test.beforeEach(async ({ page }) => {
  *      pixel side.
  * D3 · (retired, MEH-3785) the `#offer` deep link — the offer left the edit
  *      page for /producer/dashboard/offer, reached from «כלים».
- * D4 · MT:MEH-992 opens the form via «+ קבוצת רכישה חדשה». That toggle renders
+ * D4 · MT:MEH-992 opens the form via «קבוצת רכישה חדשה». That toggle renders
  *      only when at least one group buy exists (page.js:340); with none, the
- *      empty state's «+ צרו קבוצה ראשונה» is the way in. The 0-items path is
+ *      empty state's «יצירת הקבוצה הראשונה» is the way in. The 0-items path is
  *      what this spec exercises.
  */
 
@@ -235,7 +235,7 @@ test.describe("group-buy form — clarity", () => {
     await page.goto("/producer/dashboard/group-buys");
     // With zero group buys the toggle is not rendered (page.js:340); the empty state's own
     // CTA opens the form — which is the real 0-items path, so that is what is exercised.
-    const open = page.getByRole("button", { name: "+ צרו קבוצה ראשונה" });
+    const open = page.getByRole("button", { name: "יצירת הקבוצה הראשונה" });
     await expect(open, "control: the empty-state CTA never rendered — the page or its reads are broken").toBeVisible({ timeout: 15_000 });
     await open.click();
     await expect(page.getByRole("heading", { name: "קבוצת רכישה חדשה" })).toBeVisible();

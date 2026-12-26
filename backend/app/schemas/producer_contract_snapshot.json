@@ -65,6 +65,7 @@
     "kashrut_certs",
     "kashrut_dairy",
     "kashrut_expires_at",
+    "kashrut_supervision",
     "kashrut_verified_at",
     "kind",
     "lactose_free_facility",
@@ -176,6 +177,7 @@
     "kashrut_certs",
     "kashrut_dairy",
     "kashrut_expires_at",
+    "kashrut_supervision",
     "kashrut_verified_at",
     "kind",
     "lactose_free_facility",
@@ -289,6 +291,10 @@
     ],
     "ProducerDetailOut.kashrut_certs": [
       "badge_code"
+    ],
+    "ProducerDetailOut.kashrut_supervision": [
+      "bodies",
+      "kosher_shown"
     ],
     "ProducerDetailOut.locations": [
       "city",
@@ -409,6 +415,10 @@
     ],
     "ProducerListOut.kashrut_certs": [
       "badge_code"
+    ],
+    "ProducerListOut.kashrut_supervision": [
+      "bodies",
+      "kosher_shown"
     ],
     "ProducerListOut.locations": [
       "city",

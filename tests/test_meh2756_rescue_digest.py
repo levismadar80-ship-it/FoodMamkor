@@ -23,8 +23,8 @@ from datetime import timedelta
 import pytest
 from conftest import make_producer, make_user
 
+from app.config import settings
 from app.models.models import AlertLog, ProducerLocation, RescueOffer, RescueOrder
-from app.routers import rescue as rescue_module
 from app.services import rescue_digest as digest_module
 from app.services.rescue_digest import (
     CHANNEL_DIGEST,
@@ -63,8 +63,8 @@ def sent(monkeypatch):
 @pytest.fixture
 def gates_on(monkeypatch):
     """Pilot on, digest on, one pilot town."""
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
     monkeypatch.setattr(digest_module, "digest_enabled", lambda: True)
 
 
@@ -292,8 +292,8 @@ class TestIdempotencyAndTheGates:
         assert len(sent) == 1
 
     def test_the_digest_gate_off_sends_nothing(self, db, shop, monkeypatch, sent):
-        monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
-        monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+        monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
+        monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
         monkeypatch.setattr(digest_module, "digest_enabled", lambda: False)
         offer = _offer(db, shop)
         _order(db, offer, shop)
@@ -312,7 +312,7 @@ class TestIdempotencyAndTheGates:
         assert digest_module.digest_enabled() is False
 
     def test_the_pilot_flag_off_sends_nothing(self, db, shop, monkeypatch, sent):
-        monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: False)
+        monkeypatch.setattr(settings, "rescue_bags_enabled", False, raising=False)
         monkeypatch.setattr(digest_module, "digest_enabled", lambda: True)
         offer = _offer(db, shop)
         _order(db, offer, shop)

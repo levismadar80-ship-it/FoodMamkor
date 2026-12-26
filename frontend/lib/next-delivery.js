@@ -28,15 +28,9 @@
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { getSingleOrderCutoff, israelNowParts, toMinutes } from "@/lib/order-window-status";
 import { israelToday } from "@/lib/israel-date";
+import { addDays } from "@/lib/order-date";
 
 const DAYS_IN_WEEK = 7;
-
-/** @param {string} iso @param {number} days */
-function addDaysIso(iso, days) {
-  const [y, m, d] = iso.split("-").map(Number);
-  // guard-ok: UTC date arithmetic on a fixed ISO input, not a clock read
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-}
 
 /**
  * Days from today (Israel) to where the search for a delivery day starts.
@@ -100,7 +94,7 @@ export function cutoffPassed(start, cutoff, now) {
   if (!cutoff || close === null) return false;
   const day = new Date(start);
   const back = (israelNowParts(day).dayIndex - cutoff.dayIndex + DAYS_IN_WEEK) % DAYS_IN_WEEK;
-  const closesOn = addDaysIso(israelToday(day), -back);
+  const closesOn = addDays(israelToday(day), -back);
   const today = israelToday(now);
   return today > closesOn || (today === closesOn && israelNowParts(now).minutes >= close);
 }
@@ -160,7 +154,7 @@ export function nextDeliveryDate({ days, orderWindow = null, cutoff = null, onVa
   const from = searchStart(cutoff || getSingleOrderCutoff(orderWindow), parts);
   for (let k = from; k < from + DAYS_IN_WEEK; k += 1) {
     const dayIndex = (parts.dayIndex + k) % DAYS_IN_WEEK;
-    if (wanted.has(dayIndex)) return { date: addDaysIso(today, k), dayIndex };
+    if (wanted.has(dayIndex)) return { date: addDays(today, k), dayIndex };
   }
   return null;
 }

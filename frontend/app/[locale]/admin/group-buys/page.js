@@ -15,6 +15,8 @@ import { SkeletonList } from "@/components/Skeleton";
 import { groupBuyJoined } from "@/lib/group-buy-progress"; // MEH-4802
 import { ADMIN_NEXT_STATUSES } from "@/lib/group-buy-transitions";
 import BackLink from "@/components/ui/BackLink";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import StruckPrice from "@/components/ui/StruckPrice";
 import AdminLoadError from "@/components/admin/AdminLoadError";
@@ -24,13 +26,14 @@ import { useAskFirst } from "@/lib/use-ask-first";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
+import StatePill from "@/components/ui/StatePill";
 
 // Status class map; labels resolved via t() in render
-const STATUS_CLS = {
-  open: "bg-gold-on-dark/30 text-gold-deep",
-  funded: "bg-green-50 text-primary",
-  cancelled: "bg-background-alt text-fg-muted",
-  fulfilled: "bg-green-50 text-primary",
+const STATUS_TONE = {
+  open: "info",
+  funded: "success",
+  cancelled: "neutral",
+  fulfilled: "success",
 };
 
 const STATUS_OPTIONS = ["open", "funded", "cancelled", "fulfilled"];
@@ -147,23 +150,20 @@ export default function AdminGroupBuysPage() {
           {(shown) => (
             <div className="space-y-4">
               {shown.map((gb) => {
-                const cls = STATUS_CLS[gb.status] || "bg-background-alt text-fg-muted";
                 return (
-                  <div key={gb.id} className="bg-surface rounded-lg border border-border p-5">
+                  <Card padding="lg" key={gb.id}>
                     <div className="flex items-start justify-between gap-3 mb-2">
                       <div>
-                        <h2 className="font-semibold text-text">{gb.title}</h2>
+                        <Heading level={2} size={4}>{gb.title}</Heading>
                         <p className="text-xs text-fg-muted">{[gb.producer_name, gb.city].filter(Boolean).join(" · ")}</p>
                       </div>
-                      <span className={`text-compact px-2 py-0.5 rounded-full font-medium ${cls}`}>
-                        {statusLabel(gb.status)}
-                      </span>
+                      <StatePill tone={STATUS_TONE[gb.status]}>{statusLabel(gb.status)}</StatePill>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm mb-3">
                       <span className="inline-flex items-center gap-2">
-                        <span className="font-bold text-text">{formatPrice(Number(gb.price_per_unit_group).toFixed(0))}</span>
-                        <StruckPrice decorative={false}>{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>
+                        <span className="font-bold text-text">{formatPrice(gb.price_per_unit_group)}</span>
+                        <StruckPrice decorative={false}>{formatPrice(gb.price_per_unit_regular)}</StruckPrice>
                       </span>
                       <span className="text-fg-muted">
                         {/* Design sweep 21/12: «3 / 0 · 100%» had no words, and a
@@ -185,6 +185,7 @@ export default function AdminGroupBuysPage() {
                           key={opt}
                           data-testid={`gb-move-${opt}`}
                           onClick={() => askToMove(gb, opt)}
+                          aria-label={`${statusLabel(opt)}: ${gb.title}`}
                           busy={updating === gb.id}
                           // Design sweep 21/12: drawn as a button, not a status chip,
                           // so it reads as an action next to the status badge.
@@ -195,13 +196,14 @@ export default function AdminGroupBuysPage() {
                       ))}
                       <Link
                         href={`/group-buys/${gb.id}?preview=1`}
+                        aria-label={`${t("group_buys.view_page")}: ${gb.title}`}
                         target="_blank"
                         className="tap-area text-xs text-primary hover:underline ms-auto"
                       >
                         {t("group_buys.view_page")}
                       </Link>
                     </div>
-                  </div>
+                  </Card>
                 );
               })}
             </div>

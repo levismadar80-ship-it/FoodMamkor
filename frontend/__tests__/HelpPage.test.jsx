@@ -30,7 +30,9 @@ async function open(locale = "he") {
   const ui = await HelpPage({ params: Promise.resolve({ locale }) });
   return render(<NextIntlClientProvider locale={locale} messages={CATALOG[locale]} onError={(e) => { throw e; }}>{ui}</NextIntlClientProvider>);
 }
-const rows = () => screen.queryAllByRole("group"); // <details>
+// <details>: a question, or a row that folds a whole topic (or the guides).
+const folds = () => screen.queryAllByTestId(/^help-topic-|^help-guides$/).filter((d) => d.tagName === "DETAILS");
+const rows = () => screen.queryAllByRole("group").filter((d) => !folds().includes(d));
 const jump = (name) => screen.queryByRole("link", { name });
 const search = (text) => fireEvent.change(screen.getByRole("searchbox"), { target: { value: text } });
 const allTopics = () => [...customerHelp(), ...businessHelp()].flatMap((g) => g.topics);
@@ -45,6 +47,51 @@ describe("/help", () => {
     const guides = within(screen.getByTestId("help-guides")).getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(guides).toEqual(indexGuideCards().flatMap((g) => g.cards.map((c) => c.href)));
     expect(guides.length).toBeGreaterThan(10);
+  });
+
+  it("no search: every topic is the same row, and only the first of each part is open", async () => {
+    await open();
+    const [c, b] = [customerHelp(), businessHelp()];
+    expect(folds()).toHaveLength(c.length + b.length + 1);
+    expect(folds().filter((d) => d.open)).toEqual([folds()[0], folds()[c.length]]);
+    expect(rows().filter((d) => !folds().some((f) => f.contains(d)))).toHaveLength(0);
+    fireEvent.click(folds()[1].querySelector("summary"));
+    expect(folds()[1].open).toBe(true);
+    expect(within(folds()[1]).getAllByRole("group")).toHaveLength(c[1].topics.length);
+  });
+
+  it("every topic and the guides are headings, so a screen reader can jump between them", async () => {
+    await open();
+    for (const d of folds()) expect(within(d.querySelector("summary")).getByRole("heading", { level: 3 })).toBeInTheDocument();
+  });
+
+  it("a guide found by its first line shows that line", async () => {
+    await open();
+    const card = indexGuideCards().flatMap((g) => g.cards)[0];
+    const preview = card.preview.split(".").reduce((o, k) => o?.[k], he) ?? card.preview;
+    expect(screen.queryByText(preview)).toBeNull();
+    search(preview);
+    expect(screen.getByText(preview)).toBeInTheDocument();
+  });
+
+  // `group-open:` follows every open <details> above it: with an unnamed group
+  // the arrow of each closed question turned when its topic opened.
+  it("a question's arrow follows its own row, not the topic around it", async () => {
+    await open();
+    for (const d of rows()) {
+      expect(d.className.split(/\s+/)).toContain("group/faq");
+      expect(d.querySelector("svg").getAttribute("class")).toContain("group-open/faq:rotate-180");
+    }
+  });
+
+  it("a search unfolds: no match hides behind a topic row", async () => {
+    await open();
+    search("תשלום");
+    const topics = folds().filter((d) => d.dataset.testid !== "help-guides");
+    expect(topics.length).toBeGreaterThan(1);
+    expect(topics.filter((d) => !d.open)).toHaveLength(0);
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Escape" });
+    expect(folds().filter((d) => d.open)).toHaveLength(2);
   });
 
   it("no answer has markup this page would print as it is", async () => {

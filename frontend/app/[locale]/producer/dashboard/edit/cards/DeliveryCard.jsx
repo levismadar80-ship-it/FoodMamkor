@@ -79,7 +79,7 @@ function keepDays(stored, day) {
 // MEH-3475: `saveUrl` lets the admin edit page mount this same card against
 // PUT /admin/producers/{id} (ProducerAdminUpdate ⊇ the owner's fields).
 // MEH-4590: `catalog` = delivery rows read from her catalog screenshots, or null.
-export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me", catalog = null }) {
+export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me", catalog = null, zonesHeadingAs = "h4" }) {
   const t = useTranslations("dashboard.producer.delivery");
   const tOrders = useTranslations("dashboard.producer.orders.settings");
   const tMap = useTranslations("map.producer_card");
@@ -401,7 +401,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
             <span
               key={tag.key}
               data-testid={`delivery-map-preview-${tag.key}`}
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-4 whitespace-nowrap ${
+              className={`inline-flex max-w-full items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-4 ${
                 tag.neutral ? FULFILLMENT_WASH_NEUTRAL : FULFILLMENT_WASH_GREEN
               }`}
             >
@@ -644,6 +644,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                       ))}
                     </ul>
                     <DeliveryZonesEditor
+                      headingAs={zonesHeadingAs}
                       hourDays={orders?.hours.byZone} hoursHref={orders?.hoursHref}
                       zones={form.zones}
                       cities={form.cities}
@@ -673,6 +674,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                 the zones as more cities she does not deliver to. */}
             {form.nationwide && (
               <DeliveryZonesEditor
+                headingAs={zonesHeadingAs}
                 hourDays={orders?.hours.byZone} hoursHref={orders?.hoursHref}
                 zones={form.zones}
                 cities={[]}

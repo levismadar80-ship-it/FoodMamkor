@@ -23,6 +23,7 @@ import { rankGallery } from "@/lib/photo-rank-browser";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { useStoredValue, notifyClientStore } from "@/lib/use-client-store";
 import ActionRow from "@/components/ui/ActionRow";
+import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 
@@ -113,9 +114,9 @@ export default function CoverSuggestion({ images, onMove, paused = false, rank =
         className="h-20 w-[6.5rem] shrink-0 rounded-sm border border-border object-cover"
       />
       <div className="min-w-0">
-        <h3 id="cover-suggestion-title" className="text-sm font-semibold text-fg">
+        <Heading level={3} size={5} id="cover-suggestion-title" className="text-fg">
           {t("title")}
-        </h3>
+        </Heading>
         <p className="mt-1 text-sm text-fg-muted">
           {t(`reason.${result.flaw}`)} {t("ending")}
         </p>

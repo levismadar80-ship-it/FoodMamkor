@@ -26,6 +26,7 @@ from uuid import UUID
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models import (
     Event,
     Experience,
@@ -42,6 +43,7 @@ from app.services.document_expiry_email import DAYS_BEFORE, kashrut_day
 from app.services.kashrut_status import kashrut_current
 from app.services.page_contradictions import Contradiction, page_contradictions
 from app.services.page_payoffs import product_photo_counts
+from app.services.seller_details import needs_seller_number  # MEH-4467
 from app.utils.clock import israel_today, utc_now
 from app.services.review_conflicts import conflict_free  # MEH-3258
 
@@ -83,6 +85,7 @@ class OwnerAttention(_PageRows):
     products_no_photo: int  # MEH-4823: > 0 → the «להוספה» row
     live_rescue_offers: int  # MEH-3767: > 0 → the rescue-bags row
     billing_notice: BillingNoticeItem | None  # MEH-3180: a notice runs
+    seller_number_missing: bool  # MEH-4467: sells on the site, no number saved
 
 
 def _unreplied_reviews(db: Session, producer_id: UUID) -> int:
@@ -150,7 +153,7 @@ def _pending_orders(db: Session, producer_id: UUID) -> int:
     # MEH-3316: on-site order requests waiting for her answer. Zero while
     # ordering is off on this server, so the row never shows for a dark feature.
     from app.models.product_orders import ProductOrder
-    from app.routers.product_orders import product_orders_enabled
+    from app.services.product_order_guards import product_orders_enabled
 
     if not product_orders_enabled():
         return 0
@@ -283,6 +286,7 @@ def owner_attention(
             "products_no_photo": 0,
             "live_rescue_offers": 0,
             "billing_notice": None,
+            "seller_number_missing": False,
             "page_checks": [],
             "kashrut_ends_on": None,
         }
@@ -299,5 +303,9 @@ def _counts(db: Session, producer_id: UUID, host_user_id: Any) -> OwnerAttention
         "products_no_photo": _products_no_photo(db, producer_id),
         "live_rescue_offers": _live_rescue_offers(db, producer_id),
         "billing_notice": _billing_notice(db, producer_id),
+        # The number is saved on the orders screen, which a switched-off
+        # ordering feature hides.
+        "seller_number_missing": bool(settings.product_orders_enabled)
+        and needs_seller_number(db, producer_id, host_user_id),
         **_page_rows(db, producer_id),
     }

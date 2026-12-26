@@ -1,7 +1,7 @@
 """
 Module:   group_buy_pickup_text
 Purpose:  The pickup / delivery lines a group-buy email carries
-          («מועד איסוף: יום שישי 4.12, 09:00–13:00»), in Israel time.
+          («מועד איסוף: יום שישי, 04.12.2026, 09:00–13:00»), in Israel time.
 Does NOT: send anything (group_buy_notifications.py) or read the DB.
 Related:  frontend/lib/group-buy-pickup.js (the same window on the page)
 History:  MEH-3597 (creation)
@@ -9,11 +9,9 @@ History:  MEH-3597 (creation)
 
 from datetime import datetime
 
+from app.services.email_dates import day_he
 from app.utils.clock import ISRAEL_TZ
 from app.models.utc_datetime import as_utc
-
-# Python's weekday(): Monday = 0.
-_DAYS = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")
 
 
 def _israel(value: datetime) -> datetime:
@@ -21,18 +19,14 @@ def _israel(value: datetime) -> datetime:
     return value.astimezone(ISRAEL_TZ)
 
 
-def _day(value: datetime) -> str:
-    return f"יום {_DAYS[value.weekday()]} {value.day}.{value.month}"
-
-
 def pickup_window_he(starts: datetime | None, ends: datetime | None) -> str:
-    """«יום שישי 4.12, 09:00–13:00», or both days when it spans days; "" without a window."""
+    """«יום שישי, 04.12.2026, 09:00–13:00», or both days when it spans days; "" without a window."""
     if starts is None or ends is None:
         return ""
     s, e = _israel(starts), _israel(ends)
     if s.date() == e.date():
-        return f"{_day(s)}, {s:%H:%M}–{e:%H:%M}"
-    return f"{_day(s)}, {s:%H:%M} – {_day(e)}, {e:%H:%M}"
+        return f"{day_he(s)}, {s:%H:%M}–{e:%H:%M}"
+    return f"{day_he(s)}, {s:%H:%M} – {day_he(e)}, {e:%H:%M}"
 
 
 def is_delivery_only(
@@ -48,7 +42,7 @@ def is_delivery_only(
 def note_lines(pickup_note: str | None, delivery_note: str | None) -> str:
     lines = []
     if pickup_note:
-        lines.append(f"איסוף: {pickup_note}")
+        lines.append(f"הוראות איסוף: {pickup_note}")
     if delivery_note:
         lines.append(f"משלוח: {delivery_note}")
     return "".join(f"{line}\n" for line in lines)

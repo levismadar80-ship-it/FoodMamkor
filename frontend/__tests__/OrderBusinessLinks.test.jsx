@@ -71,6 +71,18 @@ describe("OrderBusinessLinks", () => {
     expect(btn.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/972521234567\?text=/);
   });
 
+  // MEH-4467 (Sapir 25/12): the page has its own main button, so here the
+  // WhatsApp button is white and full width; only its icon is green.
+  it("the contact button is a white full-width row, with the channel colour in the icon", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: business({ phone: "052-1234567", primary_contact_method: "whatsapp" }) });
+    show({});
+    const btn = await screen.findByTestId("primary-contact-button");
+    expect(btn.classList.contains("btn-whatsapp")).toBe(false);
+    expect(btn.classList.contains("w-full")).toBe(true);
+    expect(btn.classList.contains("bg-surface")).toBe(true);
+    expect(btn.querySelector(".text-whatsapp svg")).toBeTruthy();
+  });
+
   it("a business with no contact detail gets no contact button", async () => {
     vi.mocked(api.get).mockResolvedValue({ data: business({ phone: null }) });
     show({});

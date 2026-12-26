@@ -40,6 +40,8 @@ export const BUSINESS_FAQ_CATEGORIES = [
     items: [
       { key: "customer_ownership" },
       { key: "analytics" },
+      // Sapir 25/12: a slow week is not a drop; what to check when it lasts.
+      { key: "views_drop" },
       { key: "repeat_customers" },
       { key: "visibility" },
       // MEH-3869: where customers come from while the site is new.

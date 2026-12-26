@@ -252,14 +252,14 @@ def test_two_spellings_are_the_same_pickup_town(db):
     from fastapi import HTTPException
 
     from app.models.models import ProducerLocation
-    from app.routers.producer_me_locations import _reject_same_city_without_label
+    from app.services.same_town_label import reject_same_city_without_label
 
     producer = make_producer(db, name="מאפיית הלחם")
     db.add(ProducerLocation(producer_id=producer.id, kind="branch", city=PETAH))
     db.commit()
 
     with pytest.raises(HTTPException) as refused:
-        _reject_same_city_without_label(db, producer.id, PETAH_TYPED, None)
+        reject_same_city_without_label(db, producer.id, PETAH_TYPED, None)
     assert refused.value.status_code == 422
 
 

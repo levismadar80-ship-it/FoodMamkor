@@ -85,6 +85,7 @@ describe("RegistrationCta — by method", () => {
   it("full, off-site method → the waitlist link when given, else «אין יותר מקומות»", () => {
     const { unmount } = cta({ method: "whatsapp", phone: "050-1234567", isFull: true, waitlistHref: "https://wa.me/972501234567?text=x", waitlistLabel: "ww" });
     expect(screen.getByTestId("registration-waitlist").textContent).toBe("ww");
+    expect(screen.getByTestId("registration-full").textContent).toBe(C.full);
     expect(screen.queryByTestId("registration-open")).toBeNull();
     unmount();
     cta({ method: "phone", phone: "050-1234567", isFull: true });
@@ -201,15 +202,21 @@ describe("MEH-3315 — «כמה אנשים»", () => {
   });
   it("a full waiting list removes the form: there is nothing left to send", async () => {
     api.post.mockRejectedValue({ response: { status: 409, data: { detail: { code: "waitlist_full", message: "רשימת ההמתנה מלאה" } } } });
+    const had = Element.prototype.scrollIntoView;
+    const seen = [];
+    Element.prototype.scrollIntoView = function record() { seen.push(this.dataset.testid); };
     cta({ method: "site_form" });
     fireEvent.click(screen.getByTestId("registration-open"));
     fireEvent.change(document.getElementById("signup-name"), { target: { value: "נועה כהן" } });
     fireEvent.change(document.getElementById("signup-phone"), { target: { value: "050-1112233" } });
     fireEvent.change(document.getElementById("signup-email"), { target: { value: "noa@example.com" } });
     fireEvent.click(screen.getByTestId("registration-submit"));
-    expect(await screen.findByText("רשימת ההמתנה מלאה")).toBeInTheDocument();
+    expect(await screen.findByText("רשימת ההמתנה מלאה")).toHaveAttribute("role", "status");
     expect(screen.queryByTestId("registration-join-waitlist")).toBeNull();
     expect(screen.queryByTestId("registration-form")).toBeNull();
+    // The form was taller: without this the line lands under the sticky header.
+    Element.prototype.scrollIntoView = had;
+    expect(seen).toContain("registration-list-full");
   });
 });
 
@@ -221,6 +228,12 @@ describe("MEH-3314 — a full on-site form is the waitlist", () => {
     expect(screen.getByTestId("registration-full").textContent).toBe(C.full);
     expect(screen.getByTestId("registration-open").textContent).toBe(C.waitlist_join);
     expect(screen.queryByTestId("registration-waitlist")).toBeNull();
+  });
+
+  it("open, the form is headed by the list's name, not by the button's words", () => {
+    fullForm({ phone: null });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    expect(screen.getByRole("heading", { name: new RegExp(`^${C.waitlist_heading}`) })).toBeTruthy();
   });
 
   it("not full → the plain sign-up, no waitlist wording", () => {
@@ -648,6 +661,18 @@ describe("RegistrationCta — not a party", () => {
       "את העסקה עושים ישירות מול מאפיית שקד. מהמקור לא המוכרת ולא צד לעסקה.",
     );
   });
+
+  // MEH-4467: the seller's details stand where a price is paid, and only there.
+  it.each([
+    ["a paid sign-up", { paid: true, producerId: "p1" }, true],
+    ["a free one", { paid: false, producerId: "p1" }, false],
+    ["a host with no business", { paid: true, producerId: null }, false],
+    ["a waitlist", { paid: true, producerId: "p1", isFull: true }, false],
+  ])("%s: «פרטי המוכר» %#", (_name, props, shown) => {
+    cta({ method: "site_form", producerName: "מאפיית שקד", ...props });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    expect(Boolean(screen.queryByTestId("registration-not-a-party-toggle"))).toBe(shown);
+  });
 });
 
 const field = (name) => within(screen.getByTestId("registration-form")).getAllByRole("textbox").find((box) => box.id === `signup-${name}`);
@@ -669,6 +694,24 @@ it("MEH-4467: the form and its waitlist button each ask for their own token, ins
   await screen.findByTestId("registration-success");
   expect(api.post.mock.calls.map((c) => c[2])).toEqual([TOKEN, TOKEN]);
   expect(humanCheck.mock.calls).toEqual([["registration", form], ["registration", form]]);
+});
+
+it("MEH-4467: a name that is too long is not called too short", async () => {
+  registerApiErrorResolver((code, params) => `${code} ${params.max}`);
+  try {
+    api.post.mockReset();
+    api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: [{ type: "string_too_long", loc: ["body", "name"], msg: "server words", ctx: { max_length: 100 } }] } } });
+    cta({ method: "site_form" });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    fireEvent.change(field("name"), { target: { value: "נ".repeat(101) } });
+    fireEvent.change(field("phone"), { target: { value: "050-1112233" } });
+    fireEvent.change(field("email"), { target: { value: "noa@example.com" } });
+    fireEvent.click(screen.getByTestId("registration-submit"));
+    expect(await screen.findByText("text_too_long 100")).toBeInTheDocument();
+    expect(field("name")).not.toHaveAttribute("aria-invalid", "true");
+  } finally {
+    registerApiErrorResolver(undefined);
+  }
 });
 
 it("MEH-4467: a refusal is said in the site's own language, not in the server's fallback", async () => {

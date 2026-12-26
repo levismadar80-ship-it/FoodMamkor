@@ -5,26 +5,28 @@
  * Module:   OrderMonthCard
  * Purpose:  «סיכום החודש» on the owner's orders tab: one month's orders, what
  *           they come to, what was received, the cost and what is left, with
- *           the month's payments as a CSV for the accountant.
+ *           the files to download (OrderFiles).
  * Touches:  GET /producers/me/product-orders/month via lib/order-month.js.
  * Does NOT: show to order staff (the page mounts it for the owner only, and
  *           the route refuses staff: the cost is hers), or issue a receipt.
  * Related:  components/dashboard/orders/OrderCustomersCard.jsx (the same card
  *           shape and CSV), backend/app/services/product_order_month_report.py
  * History:  MEH-3962 (creation, 09/12/2026) · MEH-4572 (מה נמכר הכי הרבה, 10/12/2026) ·
- *           MEH-4575 (מאיפה הגיעו ההזמנות) · MEH-3180 (הזמנות שבית העסק ביטל)
+ *           MEH-4575 (מאיפה הגיעו ההזמנות) · MEH-3180 (הזמנות שבית העסק ביטל) ·
+ *           MEH-3962 follow-up (כל ההזמנות, חודש או שנה, 25/12/2026)
  */
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { DownloadSimple } from "@phosphor-icons/react";
+import OrderFiles from "@/components/dashboard/orders/OrderFiles";
+import PeriodStepper from "@/components/dashboard/orders/PeriodStepper";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { formatDate } from "@/lib/format-date";
-import { downloadCsv } from "@/lib/order-customers";
-import { loadMonth, paymentsCsv, shiftMonth } from "@/lib/order-month";
+import { loadMonth, shiftMonth } from "@/lib/order-month";
 import { ORDERS_CHANGED_EVENT, shekelsText } from "@/lib/product-orders";
 import useIsraelToday from "@/lib/use-israel-today";
 
@@ -117,38 +119,6 @@ function ChannelCounts({ data }) {
   );
 }
 
-/** @param {{ data: import("@/lib/order-month").OrdersMonth }} props */
-function AccountantFile({ data }) {
-  const t = useTranslations("dashboard.producer.orders.month");
-  const tMethods = useTranslations("dashboard.producer.payment_info.methods");
-  const tPay = useTranslations("dashboard.producer.orders.payments");
-  const locale = useLocale();
-  if (data.payments.length === 0) return null;
-  const download = () =>
-    downloadCsv(
-      paymentsCsv(data.payments, {
-        headers: [tPay("date"), t("csv.customer"), t("csv.order_day"), t("csv.method"), tPay("amount")],
-        date: (iso) => formatDate(iso, locale),
-        method: (key) => tMethods(key),
-      }),
-      `payments-${data.month}.csv`,
-    );
-  return (
-    <div className="space-y-1">
-      <Button
-        variant="outlined"
-        size="sm"
-        onClick={download}
-        leadingIcon={<DownloadSimple size={18} aria-hidden="true" />}
-        data-testid="orders-month-csv"
-      >
-        {t("download")}
-      </Button>
-      <p className="text-xs text-fg-muted">{t("download_note")}</p>
-    </div>
-  );
-}
-
 /** @param {{ shown: import("@/lib/order-month").OrdersMonth | null, failed: boolean, retry: () => void }} props */
 function MonthBody({ shown, failed, retry }) {
   const t = useTranslations("dashboard.producer.orders.month");
@@ -172,12 +142,14 @@ function MonthBody({ shown, failed, retry }) {
       <MonthFacts data={shown} />
       <TopProducts data={shown} />
       <ChannelCounts data={shown} />
-      <AccountantFile data={shown} />
     </>
   );
 }
 
-export default function OrderMonthCard() {
+/** @param {{ filesOnly?: boolean }} props `filesOnly`: no product orders to
+ * sum up. The card is then the orders file alone, and only for a business that
+ * had a group-buy join or a bag (the server says so); else nothing shows. */
+export default function OrderMonthCard({ filesOnly = false }) {
   const t = useTranslations("dashboard.producer.orders.month");
   const locale = useLocale();
   const current = useIsraelToday().slice(0, MONTH_CHARS);
@@ -208,27 +180,29 @@ export default function OrderMonthCard() {
   // Never another month's numbers under this month's name (review, MEH-3962).
   const shown = data?.month === month ? data : null;
   if (data === null && failed === null) return null; // first load: the card appears with its numbers
+  if (filesOnly && !data?.has_reservations) return null;
   return (
-    <section
-      className="rounded-lg border border-border bg-surface p-4 space-y-3"
+    <Card as="section"
+      className="space-y-3"
       aria-labelledby="orders-month-title"
       data-testid="orders-month"
     >
-      <Heading level={2} size={4} id="orders-month-title">{t("title")}</Heading>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outlined" size="sm" onClick={() => setBack(back + 1)} data-testid="orders-month-prev">
-          {t("previous")}
-        </Button>
-        <span className="font-semibold text-text" data-testid="orders-month-label">
-          {formatDate(`${month}-01`, locale, "monthYear")}
-        </span>
-        {back > 0 && (
-          <Button variant="outlined" size="sm" onClick={() => setBack(back - 1)} data-testid="orders-month-next">
-            {t("next")}
-          </Button>
-        )}
-      </div>
-      <MonthBody shown={shown} failed={failed === month} retry={() => { setFailed(null); setAttempt(attempt + 1); }} />
-    </section>
+      <Heading level={2} size={4} id="orders-month-title">{t(filesOnly ? "files.title" : "title")}</Heading>
+      {!filesOnly && (
+        <div className="flex items-center gap-2 sm:max-w-xs">
+          <PeriodStepper
+            previousLabel={t("previous")}
+            nextLabel={t("next")}
+            onPrevious={() => setBack(back + 1)}
+            onNext={back > 0 ? () => setBack(back - 1) : undefined}
+            testId="orders-month-label"
+          >
+            {formatDate(`${month}-01`, locale, "monthYear")}
+          </PeriodStepper>
+        </div>
+      )}
+      {!filesOnly && <MonthBody shown={shown} failed={failed === month} retry={() => { setFailed(null); setAttempt(attempt + 1); }} />}
+      <OrderFiles month={month} current={current} alone={filesOnly} />
+    </Card>
   );
 }

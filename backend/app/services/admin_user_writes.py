@@ -5,7 +5,8 @@ Purpose:  The admin's changes to one account: the role change (with the
           hides a live business left with no owner who can sign in), and the
           read-only preview of what a block would take down.
 Touches:  users (role, is_blocked), producers through hide_business
-          (booking_cancellations), IndexNow scheduling; the audit note on the
+          (booking_cancellations), the account's own orders and weekly repeats
+          (blocked_customer_orders, product_order_repeat), IndexNow scheduling; the audit note on the
           admin's own User (admin_audit.note).
 Does NOT: route, authenticate or rate-limit — routers/admin_extra.py keeps
           the routes and require_admin. Does not delete an account
@@ -30,6 +31,8 @@ from app.schemas.admin_block import BlockImpactOut  # MEH-3375
 from app.schemas.schemas import UserRoleUpdate
 from app.services import (
     admin_audit,
+    admin_passkey,
+    blocked_customer_orders,  # MEH-4467
     indexnow,  # MEH-2871
 )
 from app.services.account_guards import (
@@ -41,6 +44,7 @@ from app.services.booking_cancellations import (  # MEH-2871, MEH-3375
     count_open_bookings,
     hide_business,
 )
+from app.services.product_order_repeat import stop_blocked_buyer_repeats
 
 # Wording approved word for word (rulings 17/11 §א3) — do not edit here.
 _DEMOTE_LINKED_OWNER = (
@@ -126,6 +130,10 @@ def change_user_role(
             ),
         )
     admin_audit.note(user, before={"role": target.role}, after={"role": data.role})
+    # A passkey never crosses the admin line, and neither does a session opened
+    # with one. Same commit as the role.
+    if target.role != data.role and admin_passkey.forget_all(db, target):
+        target.token_version = (target.token_version or 1) + 1  # type: ignore[assignment]
     target.role = data.role  # type: ignore[assignment]
     db.commit()
     return {"detail": "Role updated", "role": target.role}
@@ -162,7 +170,12 @@ def user_or_404(db: Session, user_id: UUID) -> User:
 
 
 def toggle_user_block(
-    db: Session, user: User, user_id: UUID, background_tasks: BackgroundTasks
+    db: Session,
+    user: User,
+    user_id: UUID,
+    background_tasks: BackgroundTasks,
+    *,
+    cancel_orders: bool = False,
 ) -> dict[str, Any]:
     target = user_or_404(db, user_id)
     if target.id == user.id:
@@ -183,6 +196,7 @@ def toggle_user_block(
     # approval gates (admin.py toggle).
     hidden = None
     cancelled = 0
+    orders_cancelled = 0
     if target.is_blocked:
         hidden = _business_left_ownerless(db, target)
         if hidden is not None:
@@ -191,6 +205,13 @@ def toggle_user_block(
             # buys, not their people, so it is not the number she was shown.
             cancelled = count_open_bookings(db, hidden)
             hide_business(db, hidden, background_tasks)
+        # MEH-4467 (Sapir 26/12): a blocked account orders nothing new, so its
+        # weekly repeats stop; what she already ordered is the admin's choice.
+        stop_blocked_buyer_repeats(db, target.id)
+        if cancel_orders:
+            orders_cancelled = blocked_customer_orders.cancel_open(
+                db, target, background_tasks
+            )
     db.commit()
     if hidden is not None:
         indexnow.schedule(background_tasks, indexnow.producer_urls(hidden))
@@ -199,14 +220,20 @@ def toggle_user_block(
         "is_blocked": target.is_blocked,
         "business_hidden": hidden is not None,
         "cancelled": cancelled,
+        "orders_cancelled": orders_cancelled,
     }
 
 
 def read_block_impact(db: Session, user_id: UUID) -> BlockImpactOut:
     target = user_or_404(db, user_id)
-    business = None if target.is_blocked else _business_left_ownerless(db, target)
-    if business is None:
-        return BlockImpactOut(business_name=None, open_bookings=0)
+    if target.is_blocked:
+        return BlockImpactOut(
+            business_name=None, open_bookings=0, own_orders=0, own_repeats=0
+        )
+    business = _business_left_ownerless(db, target)
     return BlockImpactOut(
-        business_name=business.name, open_bookings=count_open_bookings(db, business)
+        business_name=business.name if business else None,
+        open_bookings=count_open_bookings(db, business) if business else 0,
+        own_orders=blocked_customer_orders.count_open(db, target),
+        own_repeats=blocked_customer_orders.count_repeats(db, target),
     )

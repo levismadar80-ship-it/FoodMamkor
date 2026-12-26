@@ -89,8 +89,9 @@ describe("/contact — topic select", () => {
     renderContact();
     await submit();
     const done = await screen.findByTestId("contact-success");
+    // The message takes focus in an effect, which can run just after it is found.
+    await waitFor(() => expect(done).toHaveFocus());
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
-    expect(done).toHaveFocus();
     scrollTo.mockRestore();
   });
 

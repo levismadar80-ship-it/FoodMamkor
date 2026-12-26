@@ -27,9 +27,11 @@ import { useEffect, useRef, useState } from "react";
 const MAX_STUCK_SHARE = 0.5;
 
 /**
- * The negative margins reach the panel's p-6 edges, and -bottom-6 pins the
- * row to the panel's edge, not 24px above it (sticky measures from the
- * padding edge, so at bottom-0 the form showed through underneath).
+ * The negative margins reach the panel's p-6 edges, and the negative bottom pins
+ * the row to the panel's edge, not 24px above it (sticky measures from the
+ * padding edge, so at bottom-0 the form showed through underneath). A phone
+ * sheet's bottom padding also clears the iPhone home bar, so the panel hands
+ * its real size down in --dialog-end.
  *
  * @param {{ children: import("react").ReactNode, testId?: string }} props
  */
@@ -49,7 +51,7 @@ export default function DialogFooter({ children, testId }) {
   return (
     <div
       ref={ref}
-      className={`${tall ? "static" : "sticky [@media(max-height:500px)]:static"} -bottom-6 -mx-[min(1.5rem,7.5vw)] -mb-6 mt-5 px-[min(1.5rem,7.5vw)] pt-3 pb-6 bg-surface border-t border-border-subtle`}
+      className={`${tall ? "static" : "sticky [@media(max-height:500px)]:static"} -bottom-[var(--dialog-end,1.5rem)] -mx-[min(1.5rem,7.5vw)] -mb-[var(--dialog-end,1.5rem)] mt-5 px-[min(1.5rem,7.5vw)] pt-3 pb-[var(--dialog-end,1.5rem)] bg-surface border-t border-border-subtle`}
       data-testid={testId}
     >
       {children}

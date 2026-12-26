@@ -36,11 +36,11 @@ state	פוסט לרשתות: פורסם	look	2	unchecked				social_posts.status=
 state	פוסט לרשתות: בוטל	look	2	unchecked				social_posts.status=cancelled	
 state	פוסט לרשתות: נכשל	look	2	unchecked				social_posts.status=failed	
 state	פוסט לרשתות: דולג	look	2	unchecked				social_posts.status=skipped	
-state	קמפיין חג: טיוטה	look	2	unchecked				holiday_campaigns.status=draft	
-state	קמפיין חג: אושר	look	2	unchecked				holiday_campaigns.status=approved	
-state	קמפיין חג: נשלח עכשיו	look	2	unchecked				holiday_campaigns.status=sending	
-state	קמפיין חג: נשלח	look	2	unchecked				holiday_campaigns.status=sent	
-state	קמפיין חג: בוטל	look	2	unchecked				holiday_campaigns.status=cancelled	
+state	קמפיין חג: טיוטה	look	2	na				holiday_campaigns.status=draft	אין לזה מסך: השרת יודע קמפיין חג, ואף עמוד באתר לא מציג אותו (נבדק 26/12)
+state	קמפיין חג: אושר	look	2	na				holiday_campaigns.status=approved	אין לזה מסך: השרת יודע קמפיין חג, ואף עמוד באתר לא מציג אותו (נבדק 26/12)
+state	קמפיין חג: נשלח עכשיו	look	2	na				holiday_campaigns.status=sending	אין לזה מסך: השרת יודע קמפיין חג, ואף עמוד באתר לא מציג אותו (נבדק 26/12)
+state	קמפיין חג: נשלח	look	2	na				holiday_campaigns.status=sent	אין לזה מסך: השרת יודע קמפיין חג, ואף עמוד באתר לא מציג אותו (נבדק 26/12)
+state	קמפיין חג: בוטל	look	2	na				holiday_campaigns.status=cancelled	אין לזה מסך: השרת יודע קמפיין חג, ואף עמוד באתר לא מציג אותו (נבדק 26/12)
 state	חלון מיזוג עסקים	look	2	found	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		התיקון ב-PR 7619
 state	תורים בניהול: שורות שאושרו, נדחו ובוטלו	look	2	passed	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		
 state	נראות ב-AI: רצה עכשיו	look	2	found	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		התיקון בענף של מסכי הניהול

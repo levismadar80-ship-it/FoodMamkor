@@ -23,7 +23,7 @@ from app.models.catalog import Product
 from app.models.models import User
 from app.models.product_restock import ProductRestockRequest
 from app.rate_limit import limiter
-from app.routers.product_orders import require_product_orders_enabled
+from app.services.product_order_guards import require_product_orders_enabled
 from app.schemas.product_restock import MyRestockRequestsOut
 from app.services import product_restock
 

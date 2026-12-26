@@ -389,13 +389,13 @@ describe("MEH-1611 — producer locations on the mini map", () => {
     expect(screen.queryByText("מפות Google")).not.toBeInTheDocument();
   });
 
-  it("still renders the single legacy marker when no locations are passed (events / experiences)", () => {
-    // /events + /experiences call MiniMap with lat/lng/name only — that path
-    // must keep working exactly as before this ticket.
+  it("renders one pin, in the site's own style, when no locations are passed (events / experiences)", () => {
+    // /events + /experiences call MiniMap with lat/lng/name only. Since
+    // 24/12/2026 their pin is the business page's circle, not the library's.
     render(<MiniMap lat={32.57} lng={34.95} name="אירוע" />);
     const markers = screen.getAllByTestId("marker");
     expect(markers).toHaveLength(1);
-    expect(markers[0].getAttribute("data-icon-class")).toBe(""); // default Leaflet icon
+    expect(markers[0].getAttribute("data-icon-class")).toBe("mehamakor-minimap-pin");
     expect(screen.getByText("Waze").closest("a")).toHaveAttribute(
       "href",
       "https://waze.com/ul?ll=32.57,34.95&navigate=yes",
@@ -703,7 +703,7 @@ describe("MiniMap — opt-in draggable marker (MEH-2182)", () => {
     const { rerender } = render(<MiniMap lat={32.5} lng={34.9} name="א" draggableMarker />);
     expect(screen.getByTestId("marker")).toHaveAttribute("data-icon-size", "45x51");
     rerender(<MiniMap lat={32.5} lng={34.9} name="א" />);
-    expect(screen.getByTestId("marker")).toHaveAttribute("data-icon-size", "");
+    expect(screen.getByTestId("marker")).not.toHaveAttribute("data-icon-size", "45x51");
   });
 
   it("draggableMarker binds dragend and hands the caller the dropped point", () => {

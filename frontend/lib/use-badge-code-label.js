@@ -16,6 +16,8 @@
 import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
+import { SUPERVISOR_CODES } from "@/lib/filter-taxonomy";
+import SERVER from "@/lib/server-constants.json";
 
 /** Certificate code (server) → its key in lib/badges.js and `badges.*`. */
 export const CERT_CODE_TO_KEY = {
@@ -26,21 +28,30 @@ export const CERT_CODE_TO_KEY = {
 
 export const KASHRUT_CODES = Object.keys(CODE_TO_KEY);
 export const CERT_CODES = Object.keys(CERT_CODE_TO_KEY);
+/** MEH-4467 «מי משגיח»: the body whose name is typed, and the whole pick list. */
+export const OTHER_SUPERVISOR = SERVER.other_supervisor;
+export const MAX_SUPERVISOR_NAME = SERVER.max_supervisor_name;
+export const SUPERVISOR_REQUEST_CODES = [...SUPERVISOR_CODES, OTHER_SUPERVISOR];
 
 /** @param {string} code */
-export const isCertCode = (code) => Object.hasOwn(CERT_CODE_TO_KEY, code);
+export const isSupervisorCode = (code) => SUPERVISOR_REQUEST_CODES.includes(code);
 
-/** @returns {(code: string) => string} an unknown code comes back as it is. */
+/**
+ * An unknown code comes back as it is; a typed body reads by its typed name.
+ * @returns {(code: string, typedName?: string | null) => string}
+ */
 export function useBadgeCodeLabel() {
   const tKashrut = useTranslations("kashrut.badges");
   const tBadges = useTranslations("badges");
+  const tSupervisors = useTranslations("kashrut.supervisors");
   return useCallback(
-    (code) => {
+    (code, typedName) => {
+      if (isSupervisorCode(code)) return typedName || tSupervisors(code);
       const kashrut = /** @type {Record<string, string>} */ (CODE_TO_KEY)[code];
       if (kashrut) return tKashrut(`${kashrut}.label`);
       const cert = /** @type {Record<string, string>} */ (CERT_CODE_TO_KEY)[code];
       return cert ? tBadges(`${cert}.label`) : code;
     },
-    [tKashrut, tBadges],
+    [tKashrut, tBadges, tSupervisors],
   );
 }

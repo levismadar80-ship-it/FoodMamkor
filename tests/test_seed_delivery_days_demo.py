@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from app.config import settings
 from app.models import Category, Producer, User
 from app.models.product_orders import ProducerOrderWindow
 from app.services import product_order_menu
@@ -48,7 +49,7 @@ def _windows(db, producer):
 def test_both_businesses_take_orders_with_their_places(db, category, monkeypatch):
     seed = _load()
     many, one = seed.seed_delivery_days(db, "pw-4186-x")
-    monkeypatch.setattr(product_order_menu.settings, "product_orders_enabled", True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True)
     for producer in (many, one):
         assert product_order_menu.takes_site_orders(db, producer) is True
 
@@ -104,7 +105,7 @@ def test_the_orders_flows_61_and_62_read_are_seeded_once(db, category, monkeypat
     from app.models.product_orders import ProductOrder
     from app.utils.clock import ISRAEL_TZ, israel_today
 
-    monkeypatch.setattr(product_order_menu.settings, "product_orders_enabled", True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True)
     seed = _load()
     many, _ = seed.seed_delivery_days(db, "pw-4186-x")
     seed.seed_delivery_days(db, "pw-4186-y")
@@ -141,7 +142,7 @@ def test_a_set_an_older_seed_left_half_made_is_completed(db, category, monkeypat
     from app.models.product_orders import ProductOrder
     from app.utils.clock import israel_today
 
-    monkeypatch.setattr(product_order_menu.settings, "product_orders_enabled", True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True)
     seed = _load()
     many, _ = seed.seed_delivery_days(db, "pw-4186-x")
     day = israel_today() + timedelta(days=seed.SEEDED_ORDERS_AHEAD)

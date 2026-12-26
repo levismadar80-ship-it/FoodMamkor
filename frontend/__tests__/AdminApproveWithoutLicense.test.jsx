@@ -60,6 +60,7 @@ vi.mock("@phosphor-icons/react", () => ({
   ClipboardText: (p) => <span {...p} />,
   Cow: (p) => <span {...p} />,
   DotsThreeVertical: (p) => <span {...p} />,
+  DownloadSimple: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   Star: (p) => <span {...p} />,
   Package: (p) => <span {...p} />,

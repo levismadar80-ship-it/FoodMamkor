@@ -40,6 +40,7 @@ from app.models.billing_accounts import (
 from app.models.models import Producer
 from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
+from app.services.business_owner import verified_owner
 from app.services import billing_statement, billing_track
 from app.services.billing_notice import (
     _notice_day,  # noqa: PLC2701 — one way to write a date in the billing emails
@@ -55,9 +56,6 @@ from app.services.job_heartbeat import (
     BILLING_MONTH_TZ,
     cron_monitor_config,
     heartbeat,
-)
-from app.services.weekly_owner_summary import (
-    _owner,  # noqa: PLC2701 — the verified, unblocked owner, one definition
 )
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
@@ -318,7 +316,7 @@ def _send_statement(db: Session, statement_id: Any) -> bool:
     _fill_statement(statement, compute(db, producer, month_of(statement)))
     if statement.status == "nothing_due":
         return False
-    owner = _owner(db, producer.id)
+    owner = verified_owner(db, producer.id)
     if owner is None:
         logger.error("[BILLING-MONTH] no owner email for a summary")
         return False

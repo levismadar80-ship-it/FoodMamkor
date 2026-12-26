@@ -18,6 +18,7 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import Badge from "@/components/ui/Badge";
+import Card from "@/components/ui/Card";
 import { Link } from "@/i18n/navigation";
 import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm } from "@/lib/product-orders";
@@ -65,7 +66,7 @@ export default function ToolItemCard({ item, ended = false, handOver = false }) 
   const gb = item.kind === "group_buy";
   const href = gb ? groupBuyHref(item.data.id) : RESCUE_PATH;
   return (
-    <li className="rounded-lg border border-border bg-surface p-4 space-y-2" data-testid={`tool-card-${item.kind}`}>
+    <Card as="li" className="space-y-2" data-testid={`tool-card-${item.kind}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold text-text">{isolate(gb ? item.data.title : item.data.item_name || tKind("rescue"))}</p>
         <Badge>{gb ? tKind("group_buy") : tKind("rescue")}</Badge>
@@ -79,6 +80,6 @@ export default function ToolItemCard({ item, ended = false, handOver = false }) 
           {ended ? t("details_link") : t("codes_link")}
         </Link>
       )}
-    </li>
+    </Card>
   );
 }

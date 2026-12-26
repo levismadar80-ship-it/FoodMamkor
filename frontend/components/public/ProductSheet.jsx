@@ -16,7 +16,8 @@ import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // ME
 import { productDietKeys } from "@/lib/product-diet-keys"; // MEH-4467: lives in lib so the rows do not pull the sheet
 import ProductFacts from "@/components/public/ProductFacts";
 import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
-import Link from "@/components/ui/Link"; // MEH-3977
+import Link from "@/components/ui/Link";
+import Heading from "@/components/ui/Heading"; // MEH-3977
 import { producerPath } from "@/lib/producer-path"; // MEH-3977
 import ShareButton from "@/components/ShareButton";
 import { usePreviewMode } from "@/lib/preview-mode";
@@ -48,6 +49,7 @@ import IconButton from "@/components/ui/IconButton";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
+import { OVERLAY_ICON_FACE, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
 import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 
 /**
@@ -120,9 +122,12 @@ import useDragToClose from "@/lib/use-drag-to-close";
 // QA harness read the chevron 22px above its own computed offset while the
 // transition was still in flight. The only transition this control ever wanted
 // is the hover colour.
+//
+// MEH-4467: the drawn circle is OVERLAY_ICON_FACE, the one the share button
+// beside them has, so the row is one style with a photo and without.
+// `vw`: enlarged text must not push «הקודם» and «הבא» over each other (MEH-4467).
 const OVERLAY_CONTROL_CLS =
-  "flex h-11 w-11 items-center justify-center rounded-full bg-surface/90 text-text " +
-  "transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-primary/40";
+  "group/ovl flex size-[min(2.75rem,15vw)] items-center justify-center rounded-full text-text transition-colors focus-visible:outline-none";
 
 /** MEH-4821: the page's order bar, carried by the sheet that covers it: the
  *  contact circle and «open my order». Under the stepper when it replaces the
@@ -361,9 +366,11 @@ export default function ProductSheet({
   // y 66–110, clear of the close button by 10px, and the counter is centred on
   // the cross axis so the three never contend for the same pixels.
   //
-  // The band's own height is untouched — collapsing it is a deliberate
-  // MEH-1901 decision with before/after captures behind it.
-  const chevronY = fullFrame ? "top-1/2 -translate-y-1/2" : "bottom-2";
+  // MEH-4467: with no photo in the whole list (`bare`) the band is one row, so
+  // the arrows stand beside close and share instead, 4.25rem in from the edge.
+  const chevronY = bare
+    ? "top-3"
+    : fullFrame ? "top-1/2 -translate-y-1/2" : "bottom-2";
 
   const dietKeys = productDietKeys(product);
   // MEH-1305 F, verbatim: a numeric price goes through the canonical
@@ -498,7 +505,8 @@ export default function ProductSheet({
         // content-sized sheet, and so does a list with no photo at all
         // (MEH-4467): there is no photo to move, and 85vh was mostly empty.
         className={`vv-pin enter-sheet md:enter-dialog relative flex w-full max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-xl md:max-w-md md:rounded-2xl ${
-          canPage && listHasPhoto ? "h-[85vh]" : ""
+          // One height for the whole list, so the arrows stay where they are.
+          canPage ? (listHasPhoto ? "h-[85vh]" : "h-[min(85vh,30rem)]") : ""
         }`}
       >
         <IconButton
@@ -508,7 +516,7 @@ export default function ProductSheet({
           data-testid="product-sheet-close"
           className={`absolute top-3 end-3 z-10 ${OVERLAY_CONTROL_CLS}`}
         >
-          <X size={20} weight="bold" aria-hidden="true" />
+          <span className={OVERLAY_ICON_FACE}><X size={OVERLAY_ICON_SIZE} aria-hidden="true" /></span>
         </IconButton>
         {/* MEH-4467: pull the handle down to close, as on the other phone
             sheets. It sits between the two corner buttons, over the photo. */}
@@ -555,7 +563,7 @@ export default function ProductSheet({
               ~60% of the panel. It collapses to a short band instead. */}
           <div
             className={`relative w-full overflow-hidden rounded-t-2xl ${
-              bare ? (canPage ? "h-28" : "h-16") : `bg-background ${fullFrame ? "aspect-[4/3]" : "h-28"}`
+              bare ? "h-[4.25rem]" : `bg-background ${fullFrame ? "aspect-[4/3]" : "h-28"}`
             }`}
             onTouchStart={canPage ? onTouchStart : undefined}
             onTouchEnd={canPage ? onTouchEnd : undefined}
@@ -614,9 +622,9 @@ export default function ProductSheet({
                     }}
                     aria-label={t("producer.detail.sections.products.sheet_prev_aria")}
                     data-testid="product-sheet-prev"
-                    className={`absolute z-10 start-2 ${chevronY} ${OVERLAY_CONTROL_CLS}`}
+                    className={`absolute z-10 ${bare ? "start-[min(4.25rem,22vw)]" : "start-2"} ${chevronY} ${OVERLAY_CONTROL_CLS}`}
                   >
-                    <PrevIcon size={20} weight="bold" aria-hidden="true" />
+                    <span className={OVERLAY_ICON_FACE}><PrevIcon size={OVERLAY_ICON_SIZE} aria-hidden="true" /></span>
                   </Pressable>
                 )}
 
@@ -630,9 +638,9 @@ export default function ProductSheet({
                     }}
                     aria-label={t("producer.detail.sections.products.sheet_next_aria")}
                     data-testid="product-sheet-next"
-                    className={`absolute z-10 end-2 ${chevronY} ${OVERLAY_CONTROL_CLS}`}
+                    className={`absolute z-10 ${bare ? "end-[min(4.25rem,22vw)]" : "end-2"} ${chevronY} ${OVERLAY_CONTROL_CLS}`}
                   >
-                    <NextIcon size={20} weight="bold" aria-hidden="true" />
+                    <span className={OVERLAY_ICON_FACE}><NextIcon size={OVERLAY_ICON_SIZE} aria-hidden="true" /></span>
                   </Pressable>
                 )}
 
@@ -646,7 +654,7 @@ export default function ProductSheet({
                     total,
                   })}
                   data-testid="product-sheet-counter"
-                  className="absolute inset-x-0 bottom-2 z-10 mx-auto w-fit rounded-full bg-surface/90 px-2.5 py-1 text-xs font-medium tabular-nums text-text"
+                  className={`absolute inset-x-0 ${bare ? "top-[1.4rem]" : "bottom-2"} z-10 mx-auto w-fit rounded-full bg-surface/90 px-2.5 py-1 text-xs font-medium tabular-nums text-text`}
                 >
                   {/* MEH-1933: "2 / 5" is an EN run, a neutral run, an EN run.
                       Under UBA rule N1 the neutral " / " inherits the
@@ -662,9 +670,9 @@ export default function ProductSheet({
           </div>
 
           <div className="flex flex-col gap-3 p-4">
-            <h2 className="font-headline-md text-xl font-bold text-text" lang={hebrewLang(product.name)}>
+            <Heading level={2} size={3} lang={hebrewLang(product.name)}>
               {product.name}
-            </h2>
+            </Heading>
             <ProductWeekdaysLine product={product} className="-mt-2 text-sm text-fg-muted" />
 
             {/* Quiet text pills. Per-PRODUCT flags, so no "100%" language and no
@@ -761,13 +769,14 @@ export default function ProductSheet({
           <div className="border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
             {!primaryHref && orderRow}
             {footerOrder && (
-              <div className="flex justify-center" data-testid="product-sheet-order">
+              <div className="flex justify-center [&>button]:w-full" data-testid="product-sheet-order">
                 <RowOrderControl
                   orderable={order.orderable}
                   picks={order.picks ?? {}}
                   onChange={order.onChange}
                   onChoose={() => {}}
                   producerId={producer?.id}
+                  main
                 />
               </div>
             )}

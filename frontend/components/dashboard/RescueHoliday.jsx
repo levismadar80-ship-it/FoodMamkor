@@ -18,13 +18,14 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { SkipMyRangeProducersMeRescueSchedulesSkipRangePutResponse as SkipRangeOut } from "@/lib/generated/api.zod";
-import { dayMonth, dayPlus, HOLIDAY_DAYS_AHEAD, HOLIDAY_FIRST_DAY, skippedRuns } from "@/lib/rescue-routine";
+import { addDays } from "@/lib/order-date";
+import { dayMonth, HOLIDAY_DAYS_AHEAD, HOLIDAY_FIRST_DAY, skippedRuns } from "@/lib/rescue-routine";
 
 /** @param {{ rows: any[], today: string, onRows: (rows: any[]) => void }} props */
 export default function RescueHoliday({ rows, today, onRows }) {
   const t = useTranslations("rescue.schedule");
-  const min = dayPlus(today, HOLIDAY_FIRST_DAY);
-  const max = dayPlus(today, HOLIDAY_DAYS_AHEAD);
+  const min = addDays(today, HOLIDAY_FIRST_DAY);
+  const max = addDays(today, HOLIDAY_DAYS_AHEAD);
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [busy, setBusy] = useState(false);

@@ -13,7 +13,7 @@ Does NOT: Change a saved business number, the lead time or any other
           It writes the number the owner gave only when none is saved.
           Does NOT open a product without a price, nor touch a draft. Does NOT add a consent
           column: who and when are on the audit row (MEH-3306), as MEH-3873.
-Related:  routers/product_orders.py (flag gate, the settings row),
+Related:  services/product_order_guards.py (flag gate, the settings row),
           routers/product_order_offer.py replace_week (the owner's week write),
           services/product_order_menu.py takes_orders (what "on" needs),
           schemas/admin_on_behalf.py AdminOrdersOnBehalfIn.
@@ -35,10 +35,10 @@ from app.database import get_db
 from app.models.models import Producer, Product, User
 from app.rate_limit import limiter
 from app.routers.product_order_offer import replace_week
-from app.routers.product_orders import (
+from app.services.product_order_guards import (
     NO_BUSINESS_DETAIL,
-    _settings_row,
-    _settings_row_for_write,
+    order_settings,
+    order_settings_for_write,
     require_product_orders_enabled,
 )
 from app.schemas.admin_on_behalf import AdminOrdersOnBehalfIn, AdminOrdersOnBehalfOut
@@ -79,7 +79,7 @@ def _owned_products(db: Session, producer_id: UUID) -> list[Product]:
 
 
 def _state(db: Session, producer_id: UUID) -> dict[str, Any]:
-    row = _settings_row(db, producer_id)
+    row = order_settings(db, producer_id)
     products = _owned_products(db, producer_id)
     priced = [p for p in products if p.price_min is not None]
     return {
@@ -125,7 +125,7 @@ def put_orders_on_behalf(
     """Switch the business's site orders on or off for it, in one commit:
     a refusal (no business number) writes nothing at all."""
     _require_business(db, producer_id)
-    current = _settings_row(db, producer_id)
+    current = order_settings(db, producer_id)
     saved_number = current is not None and bool(current.business_id_number)
     # 14/12: the number the owner gave counts, but only fills an empty one.
     # DO NOT overwrite a saved number from here — it is shown to buyers as the
@@ -143,7 +143,7 @@ def put_orders_on_behalf(
             if product.price_min is not None and not product.is_orderable:
                 product.is_orderable = True  # type: ignore[assignment]
                 opened += 1
-    row = _settings_row_for_write(db, producer_id)
+    row = order_settings_for_write(db, producer_id)
     if new_number and not row.business_id_number:  # re-read: owner may have saved one
         row.business_id_number = new_number  # type: ignore[assignment]
     row.enabled = body.enabled  # type: ignore[assignment]

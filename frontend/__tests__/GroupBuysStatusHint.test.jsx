@@ -38,10 +38,10 @@ describe("the status hint in the hero disclosure", () => {
 
   it("puts the only help control directly after the subtitle", () => {
     render(<GroupBuysClient />);
-    const hero = screen.getByTestId("hub-hero");
+    const hero = screen.getByTestId("hub-head");
     const disclosure = screen.getByTestId("group-buys-info");
     expect(hero).toContainElement(disclosure);
-    const subtitle = screen.getByTestId("hub-hero-subtitle");
+    const subtitle = screen.getByTestId("hub-head-subtitle");
     expect(subtitle).toHaveTextContent(`${NS}.hero_subtitle`);
     expect(subtitle.compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Nothing with text sits between the subtitle and the disclosure.

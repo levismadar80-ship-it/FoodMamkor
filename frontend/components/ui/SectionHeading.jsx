@@ -57,3 +57,6 @@ export default function SectionHeading({ as: Tag = "h2", size = "page", classNam
     </Tag>
   );
 }
+
+// ui/Heading asks the same question of its own className.
+export { COLOR as TEXT_COLOR };

@@ -51,6 +51,8 @@ import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
 import DashboardPage from "@/components/ui/DashboardPage";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
@@ -100,9 +102,9 @@ export default function ProducerDashboardInsightsPage() {
   if (analyticsError) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-16">
-        <div
+        <Card padding="xl"
           data-testid="insights-load-error"
-          className="bg-surface border border-border rounded-lg p-6 text-center"
+          className="text-center"
           role="alert"
         >
           <p className="text-fg-muted mb-4">{t("section_errors.analytics")}</p>
@@ -112,7 +114,7 @@ export default function ProducerDashboardInsightsPage() {
           >
             {t("section_errors.retry_cta")}
           </Button>
-        </div>
+        </Card>
       </div>
     );
   }
@@ -134,8 +136,8 @@ export default function ProducerDashboardInsightsPage() {
           without the context that data starts flowing after approval
           (Site Kit hasZeroData pattern). KPI cards still render below. */}
       {profile && !isApproved && (
-        <div
-          className="bg-surface border border-border rounded-lg p-4 mb-6 text-sm"
+        <Card
+          className="mb-6 text-sm"
           role="status"
           data-testid="insights-zero-state"
         >
@@ -149,7 +151,7 @@ export default function ProducerDashboardInsightsPage() {
           >
             {t("insights_zero_state.cta")}
           </LocaleLink>
-        </div>
+        </Card>
       )}
       <DeepAnalyticsSection analytics={analytics} profile={profile} />
       {/* MEH-3212: the weekly email's own on/off. Here because the email
@@ -382,15 +384,15 @@ function DeepAnalyticsSection({ analytics, profile }) {
 
       {/* Charts */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="bg-surface border border-border rounded-lg p-5">
-          <h2 className="font-headline-md text-lg font-bold mb-3">
+        <Card padding="lg">
+          <Heading level={2} size={3} className="mb-3">
             {t("views_chart_title")}
             <InfoTooltip content={t("views_chart_tooltip")} />
-          </h2>
+          </Heading>
           <ViewsLineChart data={views_by_day} />
-        </div>
-        <div className="bg-surface border border-border rounded-lg p-5">
-          <h2 className="font-headline-md text-lg font-bold mb-3">
+        </Card>
+        <Card padding="lg">
+          <Heading level={2} size={3} className="mb-3">
             {t("top_cities_title")}
             {/* MEH-4459 (Sapir 08/12): the city is the signed-in viewer's
                 account city (producer_me_analytics.py top_cities), so the
@@ -404,9 +406,9 @@ function DeepAnalyticsSection({ analytics, profile }) {
                 </>
               }
             />
-          </h2>
+          </Heading>
           <TopCitiesBarChart data={top_cities} />
-        </div>
+        </Card>
       </div>
 
       {/* MEH-1676: where demand the business does NOT cover comes from. The
@@ -440,11 +442,10 @@ function PickupHostsCard({ data }) {
     .map((p) => p.data);
   if (rows.length === 0) return null;
   return (
-    <div
-      className="bg-surface border border-border rounded-lg p-5"
+    <Card padding="lg"
       data-testid="pickup-hosts-card"
     >
-      <h2 className="font-headline-md text-lg font-bold mb-1">{t("title")}</h2>
+      <Heading level={2} size={3} className="mb-1">{t("title")}</Heading>
       <p className="text-xs text-fg-muted mb-3">{t("sub")}</p>
       <ul className="space-y-2">
         {rows.map((row) => (
@@ -465,7 +466,7 @@ function PickupHostsCard({ data }) {
           </li>
         ))}
       </ul>
-    </div>
+    </Card>
   );
 }
 
@@ -482,11 +483,10 @@ function CoverageRequestsCard({ data }) {
   const rows = Array.isArray(data) ? data : [];
   if (rows.length === 0) return null;
   return (
-    <div
-      className="bg-surface border border-border rounded-lg p-5"
+    <Card padding="lg"
       data-testid="coverage-requests-card"
     >
-      <h2 className="font-headline-md text-lg font-bold mb-3">{t("title")}</h2>
+      <Heading level={2} size={3} className="mb-3">{t("title")}</Heading>
       <ul className="space-y-2">
         {rows.map((row) => (
           <li key={row.city} className="text-sm text-text" data-testid="coverage-request-row">
@@ -495,7 +495,7 @@ function CoverageRequestsCard({ data }) {
         ))}
       </ul>
       <p className="text-xs text-fg-muted mt-3">{t("scope")}</p>
-    </div>
+    </Card>
   );
 }
 

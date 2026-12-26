@@ -460,7 +460,7 @@ describe("ProductSheet — image", () => {
     expect(screen.queryByRole("img", { name: /תמונה חסרה/ })).not.toBeInTheDocument();
     expect(screen.queryByText("ג")).not.toBeInTheDocument();
     const media = screen.getByTestId("product-sheet-media").className;
-    expect(media).toContain("h-16");
+    expect(media).toContain("h-[4.25rem]");
     expect(media).not.toContain("bg-background");
   });
 });

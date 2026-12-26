@@ -16,6 +16,7 @@
  *           MEH-4480 (one form for several points replaced «copy to the others»).
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { PriceVatHint } from "@/components/dashboard/ListingHints";
 import { useTranslations } from "next-intl";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import RescueDayHoursRows from "@/components/dashboard/RescueDayHoursRows";
@@ -304,6 +305,7 @@ function RoutineFields({ draft, set, each }) {
           <TimeOfDaySelect value={draft.pickup_end} onChange={(v) => set({ pickup_end: v })} hourLabel={tf("to_hour")} minuteLabel={tf("to_minute")} testId="rescue-schedule-to" className="mt-1" />
         </div>
       </div>
+      <PriceVatHint />
     </>
   );
 }

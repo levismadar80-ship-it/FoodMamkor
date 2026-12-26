@@ -19,8 +19,10 @@ History:  MEH-4370 (creation; the dashboard's send and confirm bodies moved
 from datetime import timedelta
 
 import structlog
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.models import Producer
 from app.models.models import PhoneOtpToken
 from app.services import one_time_secret
@@ -29,10 +31,15 @@ from app.utils.clock import utc_now
 logger = structlog.get_logger(__name__)
 
 CODE_TTL = timedelta(minutes=10)
-# Per draft, across every account and IP (the route's limiter is per IP).
+# Per business, across every account and IP (the route's limiter is per IP),
+# on the claim page and on the dashboard alike.
 # Each send gives a fresh 5-try code and kills the one the owner may be
 # reading, so this bounds both the guessing and the WhatsApp noise.
 CODES_PER_DAY = 5
+PHONE_CODE_DAILY_CAP = api_error_detail(
+    "claim_phone_code_daily_cap",
+    "שלחנו כבר כמה קודים לעסק הזה היום. אפשר לנסות שוב מחר, או לכתוב לנו.",
+)
 
 
 def phone_hint(phone: str | None) -> str | None:
@@ -43,7 +50,7 @@ def phone_hint(phone: str | None) -> str | None:
 
 
 def codes_sent_today(db: Session, producer: Producer) -> int:
-    """How many codes went to this draft in the last 24 hours."""
+    """How many codes went to this business in the last 24 hours."""
     return (
         db.query(PhoneOtpToken)
         .filter(
@@ -59,7 +66,8 @@ def codes_sent_today(db: Session, producer: Producer) -> int:
 def issue_claim_code(db: Session, producer: Producer, *, test_cause: bool) -> bool:
     """Expire the producer's unused codes, store a new one (its HMAC only) and
     send it to the producer's phone. Commits. A failed send where WhatsApp
-    is configured raises 503 (from _send_whatsapp_otp); the row stays.
+    is configured raises 503 (from _send_whatsapp_otp) and its row is
+    removed, so an outage does not use up the day's codes.
     Returns True when a fixed TEST code was issued and nothing was sent; the
     caller logs that its own way. Also the dashboard's send (MEH-4370 moved
     it here so the two flows share one body, clone-ratchet)."""
@@ -76,17 +84,21 @@ def issue_claim_code(db: Session, producer: Producer, *, test_cause: bool) -> bo
         PhoneOtpToken.producer_id == producer.id,
         PhoneOtpToken.used.is_(False),
     ).update({"used": True})
-    db.add(
-        PhoneOtpToken(
-            producer_id=producer.id,
-            phone=phone,
-            code_hash=one_time_secret.code_hash(phone, code),
-            expires_at=utc_now() + CODE_TTL,
-        )
+    token = PhoneOtpToken(
+        producer_id=producer.id,
+        phone=phone,
+        code_hash=one_time_secret.code_hash(phone, code),
+        expires_at=utc_now() + CODE_TTL,
     )
+    db.add(token)
     db.commit()
     if test_code is None:
-        _send_whatsapp_otp(phone, code, test_cause=test_cause)
+        try:
+            _send_whatsapp_otp(phone, code, test_cause=test_cause)
+        except HTTPException:
+            db.delete(token)
+            db.commit()
+            raise
     return test_code is not None
 
 

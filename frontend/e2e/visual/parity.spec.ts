@@ -733,7 +733,7 @@ test.describe("Visual parity — MEH-991", () => {
   // experience share the first row, each under its category label and a
   // calendar tile, and the group buy gets its own row with its heading, its
   // explanation and both prices. None carries a photo, so the frame pins the
-  // name plate rather than a third-party image. Baskets stay on preparePage's
+  // category icon rather than a third-party image. Baskets stay on preparePage's
   // empty pin — the pilot is a build-time flag, so a basket row is not
   // reproducible from a route fixture alone.
   //

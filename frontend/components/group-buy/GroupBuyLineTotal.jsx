@@ -7,6 +7,7 @@
  * total before the button; a bare quantity left the sum to mental math.
  */
 import { useTranslations } from "next-intl";
+import { isolate } from "@/lib/bidi";
 import { formatPrice } from "@/lib/utils";
 
 /**
@@ -42,14 +43,14 @@ export default function GroupBuyLineTotal({ gb, quantity }) {
     <div className="space-y-1 text-sm">
       {hasLeft && (
         <p className="text-fg-muted" data-testid="group-buy-units-left">
-          {t("units_left", { count: gb.units_left, unit: gb.unit || t("unit_fallback") })}
+          {t("units_left", { count: gb.units_left, unit: isolate(gb.unit || t("unit_fallback")) })}
         </p>
       )}
       {hasPrice && (
         <p className="font-medium text-text" data-testid="group-buy-line-total">
           {t("line_total", {
             qty,
-            unit: gb.unit || t("unit_fallback"),
+            unit: isolate(gb.unit || t("unit_fallback")),
             price: formatPrice(price),
             total: formatPrice(total),
           })}

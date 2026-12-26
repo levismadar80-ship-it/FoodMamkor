@@ -151,7 +151,8 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "admin_review",
             "producer_name description short_description address instagram "
             "website external_order_form import_source_url referral_source "
-            "referral_source_other producer_license_number market_stands.label market_stands.opening_hours",
+            "referral_source_other producer_license_number market_stands.label market_stands.opening_hours "
+            "partner_stores",
             "a new business is pending until the admin approves it (LOCK)",
         ),
         d(
@@ -178,7 +179,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producers/me/kashrut-request": (
         d(
             "admin_review",
-            "badge_code cert_url",
+            "badge_code cert_url supervisor_name",
             "the badge shows only after the admin approves the certificate "
             "(the AI read of the certificate is MEH-4238)",
         ),
@@ -612,6 +613,10 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d("not_content", "name city", f"{PERSON_NAME}; {CITY_ETC}"),
     ),
     "POST /auth/apple": (d("not_content", "name", PERSON_NAME),),
+    # The name of a device on its owner's own list: no one else is shown it.
+    "POST /auth/owner-passkey/register/verify": (
+        d("not_content", "name", "the name of a device, shown only to its owner"),
+    ),
     "POST /auth/register/producer/oauth": (d("not_content", "name", PERSON_NAME),),
     "POST /producer-access-request": (
         d("admin_review", "name", "an access request reaches only the admin"),

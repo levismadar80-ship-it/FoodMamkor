@@ -26,6 +26,7 @@ import { AdminTestimonialQueueSchema } from "@/lib/api-responses";
 import { SkeletonList } from "@/components/Skeleton";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import ActionRow from "@/components/ui/ActionRow";
+import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
@@ -159,7 +160,7 @@ export default function AdminTestimonialsPage() {
       <AdminPagedList rows={rows ?? []} resetKey={view} className="space-y-6">
         {(shown) =>
           shown.map((r) => (
-            <section key={r.producer_id} className="bg-surface border border-border rounded-md p-5 space-y-3" data-testid="testimonial-queue-row">
+            <Card as="section" padding="lg" key={r.producer_id} className="space-y-3" data-testid="testimonial-queue-row">
               <Link href={`/admin/producers/${r.producer_id}/edit`} className="tap-area font-semibold">
                 {r.producer_name}
               </Link>
@@ -168,7 +169,7 @@ export default function AdminTestimonialsPage() {
                   <ShotTile key={s.id} shot={s} busy={busyId === s.id} live={live} onDecide={(status) => decide(r.producer_id, s.id, status)} />
                 ))}
               </ul>
-            </section>
+            </Card>
           ))
         }
       </AdminPagedList>

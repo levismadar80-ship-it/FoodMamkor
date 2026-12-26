@@ -124,12 +124,15 @@ describe("DraftProductsPanel — add", () => {
   });
 
   it("shows the server's 409 verbatim and adds no row", async () => {
+    // MEH-4467: the message stands above a tall form; on a phone it was off the screen.
+    const reveal = vi.spyOn(Element.prototype, "scrollIntoView");
     const detail = "אפשר לערוך מוצרים מהאדמין רק בעמוד שעוד לא שויך לבעלת העסק";
     api.post.mockRejectedValue({ response: { status: 409, data: { detail } } });
     wrap(<DraftProductsPanel producerId="d-1" />);
     fill({ name: "לחם", price_min: "30" });
     fireEvent.click(screen.getByTestId("draft-product-add"));
     expect(await screen.findByTestId("draft-products-error")).toHaveTextContent(detail);
+    expect(reveal.mock.contexts).toContain(screen.getByTestId("draft-products-error"));
     expect(screen.queryByTestId("draft-product-row")).not.toBeInTheDocument();
   });
 

@@ -26,7 +26,6 @@ const DEFAULT_PER_PAGE = 25;
 const GATE_CODES = {
   approval_phone_unverified: "phone",
   approval_photo_missing: "photo",
-  approval_license_missing: "license",
 };
 
 export function approveGateReason(detail) {
@@ -38,17 +37,15 @@ export function approveGateReason(detail) {
   // match before a final newline). Never infer a gate from a keyword alone.
   if (typeof detail !== "string" || !detail.endsWith(".")) return null;
   if (/^לא ניתן לאשר בית עסק ללא אימות מספר הוואטסאפ\. בקשי מבעלת העסק לאמת את המספר, או אשרי עם דריסה מפורשת\.$/.test(detail)) return "phone";
-  if (/^לא ניתן לאשר בית עסק בקטגוריה הדורשת (?:רישיון יצרן|רישיון ייצור) ללא מספר רישיון\. אמתי את הרישיון, או אשרי עם דריסה מפורשת\.$/.test(detail)) return "license";
   if (/^לא ניתן לאשר בית עסק ללא תמונה\. בקשי מבעלת העסק להעלות תמונה אחת לפחות\.$/.test(detail)) return "photo";
   return null;
 }
 
 // MEH-2209: the same gate, mapped to the decision modal's completion-group
-// preset. The chip TEXT is kept as well (prefilled into the free text) — it is
-// more specific than the label on the licence side ("חסר מספר רישיון יצרן" vs
-// "מסמכים חסרים / לא קריאים"), so dropping it would make the owner's mail
-// vaguer than it is today.
-const GATE_PRESET_KEY = { photo: "missing_image", license: "missing_docs" };
+// preset. The chip TEXT is kept as well (prefilled into the free text).
+// A missing licence number is not a gate: such a business is approved without
+// the «מאומת» badge (Sapir 17/11/2026).
+const GATE_PRESET_KEY = { photo: "missing_image" };
 
 // Sub-hook 1 — data state, list fetch, filter/page state.
 function useProducersData() {
@@ -188,13 +185,17 @@ function useProducerActions(loadAllProducers, deps) {
           setSlugPrompt({ producer, suggested: detail.suggested || "" });
           return;
         }
-        // Any other refusal ends the address step: the dialog would otherwise
-        // stay open over the request-changes modal or the toast below.
-        setSlugPrompt(null);
-        if (
-          err?.response?.status === 422 && detail && typeof detail === "object" &&
-          !Array.isArray(detail) && !approveGateReason(detail) && detailToMessage(detail)
-        ) {
+        const status = err?.response?.status;
+        const addressRefused =
+          status === 422 && detail && typeof detail === "object" &&
+          !Array.isArray(detail) && !approveGateReason(detail) && detailToMessage(detail);
+        // Another refusal ends the address step: the dialog would otherwise
+        // stay open over the request-changes modal. A request that failed (no
+        // network, a server error, a sign-in that ended) is one to press again,
+        // so the address that was typed stays (MEH-4467).
+        const pressAgain = !status || status === 401 || status === 429 || status >= 500;
+        if (!addressRefused && !pressAgain) setSlugPrompt(null);
+        if (addressRefused) {
           // A typed address was refused (slug_not_latin, …): say why, keep the dialog.
           showToast.error(detailToMessage(detail));
           return;

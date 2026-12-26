@@ -50,7 +50,7 @@ import {
   loadFonts,
   wrapText,
 } from "@/components/StoryCardCanvas";
-import { copyOrThrow } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import { COLOR } from "@/lib/color-tokens";
 import Select from "@/components/ui/Select";
 import ActionRow from "@/components/ui/ActionRow";
@@ -287,8 +287,7 @@ export default function ReviewCardCanvas({ producer }) {
   const [failed, setFailed] = useState(false);
   const [index, setIndex] = useState(0);
   const [rendered, setRendered] = useState(false);
-  const [captionCopied, setCaptionCopied] = useState(false);
-  const copiedTimer = useRef(null);
+  const { copy, copied: captionCopied } = useCopied({ ms: COPIED_MS });
 
   const producerId = producer?.id;
 
@@ -370,8 +369,6 @@ export default function ReviewCardCanvas({ producer }) {
       .catch(() => setRendered(false));
   }, [producerName, review, t]);
 
-  useEffect(() => () => clearTimeout(copiedTimer.current), []);
-
   const download = () => {
     if (!canvasRef.current) return;
     const link = document.createElement("a");
@@ -397,20 +394,12 @@ export default function ReviewCardCanvas({ producer }) {
     ]
       .filter(Boolean)
       .join("\n");
-    copyOrThrow(caption)
-      .then(() => {
-        setCaptionCopied(true);
-        clearTimeout(copiedTimer.current);
-        copiedTimer.current = setTimeout(() => setCaptionCopied(false), COPIED_MS);
-      })
-      // A denied clipboard, or none at all (insecure context, some in-app
-      // WebViews), must SAY so — silently doing nothing reads as a dead button.
-      // REUSES: components/producer/RequestReviewCard.jsx:71.
-      .catch(() => {
-        setCaptionCopied(false);
-        showToast.error(tError("generic"));
-      });
-  }, [review, producer, t, tError]);
+    // A denied clipboard, or none at all (insecure context, some in-app
+    // WebViews), must SAY so — silently doing nothing reads as a dead button.
+    copy(caption).then((ok) => {
+      if (!ok) showToast.error(tError("generic"));
+    });
+  }, [review, producer, t, tError, copy]);
 
   return (
     <div className="mt-6 border-t border-border pt-5" data-testid="review-card-block">

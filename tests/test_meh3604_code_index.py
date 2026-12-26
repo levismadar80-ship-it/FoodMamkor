@@ -81,7 +81,7 @@ def test_search_finds_the_browser_check_that_already_does_the_job():
     """25/12/2026: a nightly keyboard walk was planned as new while spec 88 did
     it, because no browser check was in the index."""
     tools, _tests = code_index.search_checks(["Shift+Tab", "focused"])
-    assert tools[0].startswith("frontend/e2e/flows/88-focus-not-covered.spec.ts — Walking back"), tools
+    assert tools[0].startswith("frontend/e2e/flows/88-focus-not-covered.spec.ts — Walking a page"), tools
     _tools, tests = code_index.search_checks(["highlightMatch"])
     assert any("highlight" in t.lower() for t in tests), tests
 

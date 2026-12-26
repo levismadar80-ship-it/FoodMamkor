@@ -13,6 +13,7 @@
  *           cancel time folded).
  */
 import { useState } from "react";
+import { PriceVatHint } from "@/components/dashboard/ListingHints";
 import { useTranslations } from "next-intl";
 import { BagAllergensField, BagItemsField, PickupNotePointer } from "@/components/dashboard/RescueBagContents";
 import RescueDisclosure from "@/components/dashboard/RescueDisclosure";
@@ -85,6 +86,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
           <TimeOfDaySelect value={form.to} onChange={(v) => set({ to: v })} hourLabel={t("field.to_hour")} minuteLabel={t("field.to_minute")} testId="rescue-publish-to" className="mt-1" />
         </div>
       </div>
+      <PriceVatHint />
       <div className="border-t border-border">
         <RescueDisclosure
           title={t("more_title")}

@@ -11,8 +11,9 @@
  * Touches:  GET /producers/me/billing/account.
  * Does NOT: hold the options or save one (components/producer/
  *           BillingTrackChoice.jsx), charge, or hold the receipt details
- *           (BillingReceiptDetails.jsx) or the monthly summaries
- *           (BillingStatements.jsx, both in components/producer).
+ *           (BillingReceiptDetails.jsx), the monthly summaries
+ *           (BillingStatements.jsx) or the receipts (BillingReceipts.jsx,
+ *           all in components/producer).
  * Related:  components/producer/OwnerAttentionCard.jsx (the row on the home
  *           that opens it); backend/app/services/billing_notice.py (the
  *           emails that link here); lib/business-features.js DASHBOARD_SUBPAGES.
@@ -36,8 +37,11 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import ListLoadError from "@/components/ui/ListLoadError";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import BillingTrackChoice, { ThresholdNote, TrackHint, TrackLabel } from "@/components/producer/BillingTrackChoice";
 import BillingReceiptDetails from "@/components/producer/BillingReceiptDetails";
+import BillingReceipts from "@/components/producer/BillingReceipts";
 import BillingStatements from "@/components/producer/BillingStatements";
 import DashboardPage from "@/components/ui/DashboardPage";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -134,19 +138,19 @@ function TrackCard({ account, track, startsOn }) {
   const t = useTranslations("dashboard.producer.billing");
   const locale = useLocale();
   return (
-    <section className="rounded-lg border border-border bg-surface p-4" data-testid="billing-running">
+    <Card as="section" data-testid="billing-running">
       {startsOn && (
         <p className="text-sm text-fg-muted">
           {t("running_since", { start: formatDate(startsOn, locale) })}
         </p>
       )}
-      <h2 className="mt-1 text-lg font-semibold text-text">
+      <Heading level={2} size={3} className="mt-1">
         <TrackLabel account={account} track={track} />
-      </h2>
+      </Heading>
       <p className="mt-1 text-sm text-text">
         <TrackHint account={account} track={track} />
       </p>
-    </section>
+    </Card>
   );
 }
 
@@ -156,6 +160,10 @@ function AccountState({ account, onSaved }) {
   const charged = account.state !== "launch";
   // The form is gone once a late approval is saved, so its message lives here.
   const [reopened, setReopened] = useState(false);
+  // Missing details are asked for near the top; known ones are looked up last,
+  // after the sums. Set once per visit, so saving does not move the form.
+  const [detailsLast] = useState(Boolean(account.receipt_details));
+  const details = account.receipts_open && <BillingReceiptDetails account={account} onSaved={onSaved} />;
   let body = (
     <p className="text-text" data-testid="billing-free">
       {t("free")}
@@ -175,8 +183,8 @@ function AccountState({ account, onSaved }) {
   else if (charged && account.track)
     body = (
       <>
-        <ThresholdNote account={account} track={account.track} />
         <TrackCard account={account} track={account.track} startsOn={account.track_starts_on} />
+        <ThresholdNote account={account} track={account.track} />
       </>
     );
   return (
@@ -187,9 +195,11 @@ function AccountState({ account, onSaved }) {
         </SavedMessage>
       )}
       {body}
-      {account.receipts_open && <BillingReceiptDetails account={account} onSaved={onSaved} />}
-      {/* Nothing was ever charged at «launch», so there is no summary to read. */}
+      {!detailsLast && details}
+      {/* Nothing was ever charged at «launch», so there is no summary or receipt to read. */}
       {charged && <BillingStatements />}
+      {charged && <BillingReceipts />}
+      {detailsLast && details}
       <p className="mt-6 text-sm">
         <Link href="/join/pricing" className="inline-flex min-h-touch items-center">{t("all_prices")}</Link>
       </p>
@@ -200,7 +210,6 @@ function AccountState({ account, onSaved }) {
 export default function ProducerDashboardBillingPage() {
   const router = useRouter();
   const t = useTranslations("dashboard.producer");
-  const tQr = useTranslations("qr_card");
   const { user, loading: authLoading } = useAuth();
   const [attempt, setAttempt] = useState(0);
   const allowed = !authLoading && user?.role === "producer";
@@ -217,7 +226,7 @@ export default function ProducerDashboardBillingPage() {
     <DashboardPage
       template="form"
       data-testid="billing-page"
-      back={{ href: "/producer/dashboard", label: tQr("back") }}
+      back={{ href: "/producer/dashboard", label: t("back_to_dashboard") }}
       title={t("billing.title")}
     >
       {read.error ? (

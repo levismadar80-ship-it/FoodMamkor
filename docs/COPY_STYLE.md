@@ -223,6 +223,19 @@ authors don't have to context-switch. BRAND.md is authoritative.
 
 ---
 
+## 6b. Proof before approval (Sapir 25/12/2026)
+
+A sentence that says what the site does is checked against the code **before**
+anyone reads it for approval, Fable included. Next to each one, write the file
+that does it, and follow the value to where it is **used**: a field that saves
+and shows a check mark proves nothing (24/12, the workshops page promised that
+free places drop after an outside sign-up; the number was saved and never
+read). Check every screen that shows the thing, not only the obvious one (an
+address hidden on the workshop page still stood on the map). No code, no
+sentence. `SiteClaimsEnforced.test.js` then holds the proof, for the groups of
+texts in its scope and every FAQ answer; its `OUTSIDE_SCOPE` list says what it
+does not cover.
+
 ## 7. Say it once (MEH-4451, Sapir 08/12/2026)
 
 Sapir, after the AI-assistants card repeated «מה הוא יכול לעשות» on every row:

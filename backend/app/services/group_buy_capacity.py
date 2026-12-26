@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session, object_session
 
 from app.models.models import GroupBuy, GroupBuyCommit, GroupBuyWaitlist, User
 from app.services import own_business  # MEH-3691
+from app.services.business_owner import owner_email
 from app.services.group_buy_notifications import (
     send_late_joiner_to_producer,
     send_waitlist_place,
@@ -201,6 +202,10 @@ def _next_in_line(
             GroupBuyWaitlist.offered_at.is_(None),
             GroupBuyWaitlist.offered_at < utc_now() - REOFFER_AFTER,
         ),
+        # MEH-4467: a blocked account cannot sign in to take the place.
+        GroupBuyWaitlist.user_id.in_(
+            db.query(User.id).filter(User.is_blocked.isnot(True))
+        ),
     )
     if skip:
         q = q.filter(GroupBuyWaitlist.id.notin_(skip))
@@ -257,12 +262,12 @@ def tell_owner_of_late_join(
     db: Session, gb: GroupBuy, background_tasks: BackgroundTasks
 ) -> None:
     """MEH-3592: a join to a funded group — the business hears it."""
-    owner = db.query(User.email).filter(User.producer_id == gb.producer_id).first()
+    owner = owner_email(db, gb.producer_id)
     people, units = counts(db, gb.id)
     out_people, out_units = outside(gb)  # MEH-4802: the owner's own totals
     background_tasks.add_task(
         send_late_joiner_to_producer,
-        owner[0] if owner else None,
+        owner,
         str(gb.title),
         people + out_people,
         units + out_units,

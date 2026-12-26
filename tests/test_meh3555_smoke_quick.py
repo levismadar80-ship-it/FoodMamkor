@@ -122,6 +122,37 @@ def test_full_run_still_fetches_the_sitemap(smoke, monkeypatch):
     assert "/fixture-slug" in paths
 
 
+PHOTO = "https://img.mehamakor.co.il/16x9/w1920/v17/site/grove.jpg"
+
+
+@pytest.mark.parametrize(
+    ("answer", "verdict"), [(200, "PASS"), (302, "FAIL"), (404, "FAIL"), (0, "FAIL")]
+)
+def test_a_photo_not_served_by_us_fails_the_full_run(
+    smoke, monkeypatch, answer, verdict
+):
+    """MEH-4190: a 302 is a photo sent to Cloudinary, billed on every view."""
+    encoded = "/_next/image?url=https%3A%2F%2Fimg.mehamakor.co.il%2Fo%2Fw640%2Fv1%2Fa.png&w=640"
+    page = f'<img src="{encoded}"><script>"{PHOTO}\\"</script>'.encode()
+    site = {
+        f"{BASE}/sitemap.xml": f"<loc>{BASE}/events</loc>".encode(),
+        f"{BASE}/events": page,
+    }
+    monkeypatch.setattr(smoke, "fetch", lambda url, user_agent="x": (200, site[url], {}))
+    asked = []
+    monkeypatch.setattr(
+        smoke,
+        "photo_status",
+        lambda url: asked.append(url) or (answer if url == PHOTO else 200),
+    )
+    board = smoke.Board()
+
+    smoke.check_sitemap(BASE, board)
+
+    assert sorted(asked) == [PHOTO, "https://img.mehamakor.co.il/o/w640/v1/a.png"]
+    assert [v for v, name, _ in board.rows if "our own storage" in name] == [verdict]
+
+
 @pytest.mark.parametrize("path", ["/producers", f"/{SLUG}", "/api/health/readiness"])
 def test_quick_run_fails_when_a_journey_step_breaks(smoke, monkeypatch, path):
     fetch, _ = fake_site(broken={path})

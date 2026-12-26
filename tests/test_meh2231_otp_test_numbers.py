@@ -29,6 +29,7 @@ FAILS and the pure-function test FAILS; everything else passes.
 import logging
 
 import pytest
+from fastapi import HTTPException
 
 from tests.conftest import auth_header, make_producer, make_user
 
@@ -121,6 +122,51 @@ def test_listed_number_gets_fixed_code_and_confirms(client, db, monkeypatch, cap
     assert r.status_code == 200, r.text
     db.expire_all()
     assert db.get(Producer, producer.id).phone_verified is True
+
+
+def test_the_dashboard_sends_five_codes_a_day_at_most(client, db, monkeypatch):
+    # MEH-4467: the claim page had the daily cap and the dashboard did not, so
+    # one account could make WhatsApp ring a number hundreds of times a day.
+    rec = _arm(monkeypatch)
+    monkeypatch.setattr(producer_me.limiter, "enabled", False)
+    user, producer = _producer_user(db, UNLISTED)
+    other, _ = _producer_user(db, UNLISTED)
+    send = "/producers/me/verify-phone"
+    for _ in range(5):
+        assert client.post(send, headers=auth_header(user)).status_code == 200
+    r = client.post(send, headers=auth_header(user))
+    assert r.status_code == 429, r.text
+    assert r.json()["detail"]["code"] == "claim_phone_code_daily_cap"
+    assert len(rec.calls) == 5
+    # The code she already holds still works, and another business is not held.
+    assert _stored_matches(db, producer.id, rec.calls[-1][1])
+    assert client.post(send, headers=auth_header(other)).status_code == 200
+
+
+def test_a_failed_send_does_not_use_up_the_day(client, db, monkeypatch):
+    # An outage answers 503 each time; once WhatsApp is back she gets a code.
+    rec = _arm(monkeypatch)
+    monkeypatch.setattr(producer_me.limiter, "enabled", False)
+    user, _ = _producer_user(db, UNLISTED)
+    send = "/producers/me/verify-phone"
+
+    def down(*_a, **_k):
+        raise HTTPException(status_code=503, detail="down")
+
+    monkeypatch.setattr(producer_me, "_send_whatsapp_otp", down)
+    for _ in range(6):
+        assert client.post(send, headers=auth_header(user)).status_code == 503
+    monkeypatch.setattr(producer_me, "_send_whatsapp_otp", rec)
+    assert client.post(send, headers=auth_header(user)).status_code == 200
+
+
+def test_a_test_number_is_not_capped(client, db, monkeypatch):
+    _arm(monkeypatch)
+    monkeypatch.setattr(producer_me.limiter, "enabled", False)
+    user, _ = _producer_user(db, LISTED)
+    for _ in range(6):
+        r = client.post("/producers/me/verify-phone", headers=auth_header(user))
+        assert r.status_code == 200, r.text
 
 
 # ── DoD row 2 — separation: the normal path did not move ─────────────────

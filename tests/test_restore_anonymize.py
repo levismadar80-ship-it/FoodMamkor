@@ -92,6 +92,7 @@ EXEMPT: dict[str, str] = {
     "producer_name_change_requests.requested_name": "business name",
     "producer_name_change_requests.admin_notes": "admin note about a business name",
     "kashrut_badge_requests.badge_code": "kashrut body code",
+    "kashrut_badge_requests.supervisor_name": "name of a kashrut body, public (MEH-4467)",
     "kashrut_badge_requests.notes": "about a certificate",
     "admin_checklist_items.label": "admin UI text",
     "producer_recipes.moderation_notes": "moderation note about a recipe",

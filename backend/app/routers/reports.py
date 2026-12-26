@@ -8,7 +8,7 @@ Does NOT: report a review or wrong details — those are email-only, no row
           (routers/report_info.py, MEH-3260 / MEH-1443).
 Related:  models/engagement.py Report + REPORT_TARGETS; the public gates
           reused per kind: saved_items._visible_recipes / _visible_events,
-          experiences._publicly_visible_query, group_buys._public_group_buys.
+          visible_experiences_query, public_group_buys_query.
 History:  MEH-1266; MEH-773 (409 + race backstop); MEH-3223 (admin email);
           MEH-4182 (item reports).
 """
@@ -29,8 +29,8 @@ from app.database import get_db
 from app.models import Event, Experience, Producer, ProducerRecipe, Report, User
 from app.models.models import GroupBuy
 from app.rate_limit import limiter
-from app.routers.experiences import _publicly_visible_query
-from app.routers.group_buys import _public_group_buys
+from app.services.offer_supply import visible_experiences_query
+from app.services.offer_supply import public_group_buys_query
 from app.routers.saved_items import _visible_events, _visible_recipes
 from app.schemas.schemas import ReportCreate
 from app.services.report_notifications import notify_admin_new_report
@@ -135,9 +135,9 @@ ItemKind = Literal["recipe", "experience", "event", "group_buy"]
 # kind → (the ONE public query of that kind, its model, Hebrew noun).
 _ITEM_KINDS: dict[str, tuple[Callable[[Session], Any], Any, str]] = {
     "recipe": (_visible_recipes, ProducerRecipe, "מתכון"),
-    "experience": (_publicly_visible_query, Experience, "חוויה"),
+    "experience": (visible_experiences_query, Experience, "חוויה"),
     "event": (_visible_events, Event, "אירוע"),
-    "group_buy": (_public_group_buys, GroupBuy, "קבוצת רכישה"),
+    "group_buy": (public_group_buys_query, GroupBuy, "קבוצת רכישה"),
 }
 
 # MEH-1943 coded errors; the same words live in he.json error.api.<code>.

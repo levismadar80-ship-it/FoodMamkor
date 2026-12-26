@@ -29,11 +29,14 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.models import Producer, User
 from app.models.product_order_slot_alerts import ProductOrderSlotAlert
-from app.models.product_orders import ProducerOrderSettings
 from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
 from app.services.email_layout import button, frame, note_row
 from app.services.email_outbox import enqueue_email
+from app.services.product_order_guards import (
+    order_settings,
+    product_orders_enabled,
+)
 from app.services.product_order_menu import open_and_full_slots, takes_orders
 from app.services.product_order_slots import Slot
 from app.utils.clock import ISRAEL_TZ
@@ -70,13 +73,9 @@ def menu_state(
 ) -> tuple[list[Slot], list[Slot]] | None:
     """The open and the full slots of a business that takes orders now, or
     None when it does not (no request is taken and no email goes)."""
-    if producer is None or not getattr(settings, "product_orders_enabled", False):
+    if producer is None or not product_orders_enabled():
         return None
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == producer.id)
-        .first()
-    )
+    row = order_settings(db, producer.id)
     if row is None or not takes_orders(producer, row):
         return None
     return open_and_full_slots(db, producer, row, now_utc)

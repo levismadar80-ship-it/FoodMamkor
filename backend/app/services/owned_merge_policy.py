@@ -37,6 +37,7 @@ from app.limits import (
     MAX_UPCOMING_EVENTS,
 )
 from app.models import DeliveryArea, Producer, Product
+from app.schemas.partner_stores import has_location_way  # MEH-4467
 from app.services import draft_merge_policy as base
 
 # --- producers columns ---------------------------------------------------------
@@ -158,12 +159,7 @@ def copy_owned_fields(
     )
     # CHECK producer_location_mode: never leave the row with no way to buy
     # (draft_merge_policy._copy_partner_stores, MEH-3977; MEH-4423 stands).
-    if not (
-        keep.has_physical_location
-        or keep.offers_delivery
-        or keep.partner_stores
-        or keep.sells_at_markets
-    ):
+    if not has_location_way(keep):
         keep.has_physical_location = keep_physical  # type: ignore[assignment]
     # The phone filled from the other page keeps the other page's verification:
     # it is the same number, checked there (Fable review, MEH-3885).

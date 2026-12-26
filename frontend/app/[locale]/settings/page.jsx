@@ -18,6 +18,7 @@ import useImageUpload from "@/lib/image-upload";
 import { blockedRequestMessage, formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { useUserCity } from "@/lib/use-user-city";
 import PillTabs from "@/components/ui/PillTabs";
+import Card from "@/components/ui/Card";
 import CitySearch from "@/components/CitySearch";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
@@ -30,7 +31,9 @@ import { loginHrefBackHere } from "@/lib/safe-redirect";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Avatar from "@/components/ui/Avatar";
 import { SkeletonBlock } from "@/components/Skeleton";
-import AccountDeleteCard, { PROVIDER_LABEL } from "@/components/AccountDeleteCard"; // MEH-3248
+import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
+import { PROVIDER_LABEL } from "@/components/IdentityReauth";
+import OwnerPasskeyCard, { useOwnerPasskeys } from "@/components/OwnerPasskeyCard"; // MEH-4467
 import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import CartReminderSetting from "@/components/CartReminderSetting"; // Refs MEH-4069
 import ButtonSpinner from "@/components/ButtonSpinner";
@@ -95,6 +98,8 @@ function SettingsPageBody() {
   const { user, authUnreachable } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
+  // Asked for here, so the security tab opens with the card already in place.
+  useOwnerPasskeys();
 
   const urlTab = params.get("tab");
   // MEH-1355: the "business" tab was removed — its status/support surface is
@@ -210,6 +215,9 @@ export function ProfileTab() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
+  // MEH-4467: what happened to the photo is said under the photo. At the end
+  // of the form it was drawn below the screen, so the tap looked ignored.
+  const [photoNote, setPhotoNote] = useState(/** @type {{ text: string, failed: boolean } | null} */ (null));
 
   const trimmedName = name.trim();
   // MEH-1190: empty phone is allowed (optional field); a non-empty value must
@@ -254,13 +262,14 @@ export function ProfileTab() {
   const { uploading, pick } = useImageUpload({
     to: "avatar",
     words: { t: tError, failed: t("avatar_upload_error_fallback"), type: t("upload_type_error"), size: t("upload_size_error") },
-    onError: setError,
+    onError: (text) => setPhotoNote(text ? { text, failed: true } : null),
   });
   const handleAvatarChange = (e) =>
     pick(e, async () => {
       await refreshUser();
-      setMessage(t("avatar_uploaded_msg"));
-      setTimeout(() => setMessage(null), 3000);
+      const done = { text: t("avatar_uploaded_msg"), failed: false };
+      setPhotoNote(done);
+      setTimeout(() => setPhotoNote((now) => (now === done ? null : now)), 3000);
     });
 
   return (
@@ -277,11 +286,14 @@ export function ProfileTab() {
         >
           {/* MEH-3069: the shared circle; email initial when there is no name. */}
           <Avatar src={user.avatar_url} name={user.name || user.email} size={64} />
-          {/* MEH-222: camera overlay — always visible on mobile (opacity-30) so the tap target is discoverable; desktop hides it until hover.
-              MEH-2418: the md+ hide is gated to hover-capable pointers — with hoverOnlyWhenSupported a touch tablet never fires group-hover, so a bare md:opacity-0 left the overlay invisible there. */}
-          <div className="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center opacity-30 md:[@media(hover:hover)_and_(pointer:fine)]:opacity-0 md:group-hover:opacity-100 transition-opacity">
-            <Camera size={24} weight="regular" className="text-white" aria-hidden="true" />
-          </div>
+          {/* MEH-222: says the picture can be changed. A badge on the corner: a
+              camera over the whole circle covered the initial (MEH-4467). */}
+          <span
+            data-testid="avatar-camera"
+            className="absolute -bottom-0.5 -end-0.5 grid h-6 w-6 place-items-center rounded-full bg-primary text-white ring-2 ring-background group-hover:bg-primary-dark"
+          >
+            <Camera size={14} weight="bold" aria-hidden="true" />
+          </span>
           {uploading && (
             <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center">
               <ButtonSpinner size={24} className="text-white" />
@@ -293,6 +305,9 @@ export function ProfileTab() {
           <p className="font-semibold text-text">{user.name}</p>
           <p className="text-sm text-fg-muted break-words"><bdi dir="ltr">{user.email}</bdi></p>
           <p className="text-xs text-fg-muted mt-0.5">{t("avatar_hint")}</p>
+          {photoNote && (
+            <InlineMessage size="xs" tone={photoNote.failed ? "error" : "success"} className="mt-1">{photoNote.text}</InlineMessage>
+          )}
         </div>
       </div>
 
@@ -406,6 +421,7 @@ function SecurityTab() {
   return (
     <div className="space-y-4">
       <PasswordChangeCard isOAuth={isOAuth} provider={PROVIDER_LABEL[user.oauth_provider]} />
+      <OwnerPasskeyCard />
       <ConnectedAiAppsCard />
       <LogoutAllDevicesCard />
       <AccountDeleteCard />
@@ -514,17 +530,17 @@ function PasswordChangeCard({ isOAuth, provider }) {
 
   if (isOAuth) {
     return (
-      <section role="tabpanel" aria-label={t("oauth_tabpanel_aria")} className="bg-surface border border-border rounded-lg p-6">
+      <Card as="section" padding="xl" role="tabpanel" aria-label={t("oauth_tabpanel_aria")}>
         <SectionHeading size="tool" className="mb-1">{t("oauth_heading")}</SectionHeading>
         <p className="text-sm text-fg-muted">
           {t("oauth_body", { provider: provider ?? tProfile("email_oauth_provider_fallback") })}
         </p>
-      </section>
+      </Card>
     );
   }
 
   return (
-    <section ref={cardRef} className="bg-surface border border-border rounded-lg p-6" data-testid="password-card">
+    <Card as="section" padding="xl" ref={cardRef} data-testid="password-card">
       <div className="flex items-center justify-between gap-4 min-h-touch">
         <SectionHeading size="tool">{t("oauth_heading")}</SectionHeading>
         {open ? (
@@ -618,7 +634,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
           </Button>
         </ActionRow>
       </form>}
-    </section>
+    </Card>
   );
 }
 
@@ -652,7 +668,7 @@ function LogoutAllDevicesCard() {
   };
 
   return (
-    <section className="bg-surface border border-border rounded-lg p-6">
+    <Card as="section" padding="xl">
       <div className="md:flex md:items-center md:justify-between md:gap-8">
         <div>
           <SectionHeading size="tool" className="mb-1">{t("heading")}</SectionHeading>
@@ -691,6 +707,6 @@ function LogoutAllDevicesCard() {
           {error && <InlineMessage size="xs">{error}</InlineMessage>}
         </div>
       )}
-    </section>
+    </Card>
   );
 }

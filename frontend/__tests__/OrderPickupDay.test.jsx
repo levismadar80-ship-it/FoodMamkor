@@ -77,6 +77,11 @@ describe("OrderPickupDay", () => {
     expect(screen.getByTestId("order-pickup-day").textContent).toContain("המאפייה של רותי");
   });
 
+  it("nothing once she wrote that she can't come", async () => {
+    await show({ cant_come: true });
+    expect(screen.queryByTestId("order-pickup-day")).toBeNull();
+  });
+
   it("nothing on another day", async () => {
     await show({ slot_start: "2026-12-23T06:00:00Z", slot_end: "2026-12-23T07:00:00Z" });
     expect(screen.queryByTestId("order-pickup-day")).toBeNull();

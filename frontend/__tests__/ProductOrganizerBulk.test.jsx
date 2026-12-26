@@ -183,7 +183,9 @@ describe("«הצעת קבוצות» (MEH-3478)", () => {
     await ready(3);
 
     api.put.mockResolvedValueOnce({ data: [{ id: "d", group_id: null }] }).mockResolvedValueOnce({ data: GROUPS });
-    fireEvent.click(screen.getByRole("button", { name: O.suggest_undo }));
+    const undoButton = screen.getByRole("button", { name: O.suggest_undo });
+    fireEvent.click(undoButton);
+    fireEvent.click(undoButton); // MEH-4467: a double press undoes once
     await waitFor(() =>
       expect(api.put).toHaveBeenNthCalledWith(3, "/producers/me/product-groups/assign", {
         moves: [{ group_id: null, product_ids: ["d"] }],
@@ -196,6 +198,7 @@ describe("«הצעת קבוצות» (MEH-3478)", () => {
       }),
     );
     await waitFor(() => expect(screen.queryByText(O.suggest_saved)).toBeNull());
+    expect(api.put).toHaveBeenCalledTimes(4);
     expect(onChange.mock.calls.at(-1)[0].find((p) => p.id === "d").group_id).toBeNull();
   });
 

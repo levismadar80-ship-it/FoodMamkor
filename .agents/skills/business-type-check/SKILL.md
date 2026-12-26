@@ -42,6 +42,14 @@ finds them.
    For a text that addresses owners, first read only its title, first paragraph
    and first choice as each type: does she see herself there? An answer deeper
    on the page does not fix an opening that leaves her out (24/12/2026).
+   For a setting the owner chooses, also read the **whole screen it sits on**,
+   not only the new row, and have a reader who did not write it (a fresh
+   subagent, given the picture and the words, not the code) answer: which two
+   settings sound alike, overlap or cancel each other; what disappears or stops
+   working when another one is on; is a number one setting needs asked somewhere
+   else? Two switches about one question become one question with its answers
+   (25/12/2026: «לאשר הזמנות אוטומטית» beside «לאשר אוטומטית הזמנות קבועות»
+   passed this check, and Sapir found it confusing on first sight).
 3. **Check the cross-cutting traits** in the roster: no licence, private
    address, Shabbat-observant, no products, no hours, unknown price, missing
    unit.

@@ -38,7 +38,10 @@ from app.schemas.market_stands import (  # MEH-4423
 )
 from app.schemas.partner_stores import (
     LOCATION_MODE_MESSAGE,
+    MAX_PARTNER_STORES,
     NATIONWIDE_REQUIRES_DELIVERY_MESSAGE,
+    has_location_way,
+    normalize_partner_stores,
 )
 from app.validation_messages import not_in_list
 from app.schemas.schemas import (
@@ -309,6 +312,12 @@ class ProducerRegister(BaseModel):
     market_stands: list[MarketStandIn] = Field(
         default_factory=list, max_length=MAX_MARKET_STANDS
     )
+    # MEH-4467: «נמכר דרך חנויות אחרות» — the fifth answer, the same list the
+    # dashboard and the admin form write (MEH-3977); alone it satisfies
+    # producer_location_mode too.
+    partner_stores: list[str] = Field(
+        default_factory=list, max_length=MAX_PARTNER_STORES
+    )
     # MEH-3026 (F11): the outreach prefill token from `?prefill=` — when it
     # names a live lead, that lead is marked «registered». Optional; an
     # unknown or expired token changes nothing.
@@ -497,6 +506,7 @@ class ProducerRegister(BaseModel):
             self.license_pending = False
             self.sells_at_markets = False  # MEH-4423: she runs markets, no stand
             self.market_stands = []
+            self.partner_stores = []  # MEH-4467
             # Review #3711 F5: no street address and no map point — the form
             # does not ask, and coordinates would mint a producer_locations
             # row (create_primary_branch_location skips when lat/lng is None).
@@ -509,11 +519,7 @@ class ProducerRegister(BaseModel):
         self.market_stands = stands_follow_flag(
             self.sells_at_markets, self.market_stands
         )
-        if (
-            not self.has_physical_location
-            and not self.offers_delivery
-            and not self.sells_at_markets
-        ):
+        if not has_location_way(self):
             raise ValueError(LOCATION_MODE_MESSAGE)
         if self.by_arrangement and not self.has_physical_location:
             raise ValueError("«בתיאום מראש» מסמנים רק כשיש מקום שהלקוחות מגיעים אליו")
@@ -528,6 +534,11 @@ class ProducerRegister(BaseModel):
     def _cap_delivery_meh3022(cls, v: Any) -> Any:
         # MEH-3022: Hebrew sentence before pydantic's English max_length one.
         return cap_list(v, MAX_DELIVERY_CITIES, DELIVERY_CITIES_DETAIL)
+
+    @field_validator("partner_stores", mode="before")
+    @classmethod
+    def _partner_stores_meh4467(cls, v: Any) -> Any:
+        return normalize_partner_stores(v)
 
     @field_validator("market_stands", mode="before")
     @classmethod

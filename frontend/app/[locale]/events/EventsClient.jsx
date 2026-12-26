@@ -12,7 +12,6 @@ import {
   ArrowCounterClockwise,
   ArrowRight,
   CalendarBlank,
-  CalendarX,
   Faders,
   Plus,
   Rows,
@@ -20,7 +19,6 @@ import {
 import { useTranslations, useLocale } from "next-intl";
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryBar from "@/components/DiscoveryBar";
-import { ExperienceIcon } from "@/lib/fulfillment-icons";
 import LocationModal from "@/components/LocationModal";
 import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import { unstable_serialize, useSWRConfig } from "swr";
@@ -70,8 +68,6 @@ import { releaseOfferCityGate } from "@/lib/offer-city-gate-inline";
 // merge deleted its last route consumer, the old /experiences client, and
 // MEH-2248 deleted the component itself). MEH-2771: the calendar view
 // lists its month through the same EventEntryRow (renderItem).
-
-// MEH-3013: the MEH-788 hero (photo + scrim) moved to components/HubShell.jsx.
 
 // MEH-869: category sets moved to the shared lib/event-categories.js
 // (were duplicated across 5 call-sites). withAll() prepends the "all" chip.
@@ -378,6 +374,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const isZero = !busy && !loadError && events.length === 0;
   const datasetEmpty = isZero && !filtersActive;
   const filteredToZero = isZero && filtersActive;
+  // Only a town is picked: the empty line can name it.
+  const onlyCityFilters = Boolean(city) && !categories.length && !when && !searchQuery;
   // MEH-3080 (Sapir 23/12): on a phone the chat launcher lay over a row's save
   // heart and its link, so it steps aside while rows (or their skeletons) are
   // on screen. A screen with nothing in it keeps the chat: help is useful there.
@@ -577,7 +575,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           (/producers, /group-buys) carries one, and «בית › חוויות» on a
           first-level page only repeats the bottom nav. Detail pages keep theirs. */}
 
-      {/* MEH-3013: hero + tab row come from the shared HubShell, so all four
+      {/* MEH-3013: head + tab row come from the shared HubShell, so all four
           hub tabs keep one frame (components/HubShell.jsx). */}
       {/* MEH-2859: the row is now the shared four-tab hub row (events ·
           experiences · group buys · surprise baskets) in
@@ -646,13 +644,17 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="events-search-empty" />
         ) : filteredToZero ? (
           <>
-            <NoResults t={t} onReset={resetFilters} />
+            <NoResults
+              title={onlyCityFilters ? t(isExp ? "no_experiences_in_city" : "no_events_in_city", { city: cityLabel(city) }) : t("no_results_title")}
+              t={t} onReset={resetFilters} />
             {/* 24/12/2026: what is on elsewhere, so a town or category with
                 nothing is not the end of the page. */}
             {serverRows?.length > 0 && (
               <section data-testid="events-elsewhere">
                 <SectionHeading size="content" className="leading-none pb-1.5">
-                  {isExp ? t("more_experiences_heading") : t("more_events_heading")}
+                  {onlyCityFilters
+                    ? t(isExp ? "more_experiences_elsewhere" : "more_events_elsewhere")
+                    : t(isExp ? "more_experiences_heading" : "more_events_heading")}
                 </SectionHeading>
                 {serverRows.slice(0, ELSEWHERE_ROWS).map((row) => (
                   <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} />
@@ -672,7 +674,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           />
         ) : (
           <div className="space-y-2">
-            {groupedByMonth.map((group) => (
+            {groupedByMonth.map((group, groupIndex) => (
               <section key={group.key}>
                 <div className="flex items-baseline gap-2.5 pt-6 pb-1.5">
                   {/* MEH-858 F4: month divider is the h2 rung (was a span) so
@@ -686,8 +688,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   <span className="flex-1 h-px bg-border" />
                 </div>
                 <div>
-                  {group.items.map((row) => (
-                    <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} />
+                  {group.items.map((row, index) => (
+                    <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} lead={groupIndex === 0 && index === 0} />
                   ))}
                 </div>
               </section>
@@ -748,21 +750,16 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
 // real on BOTH tabs when the shelf is bare: go look at the businesses.
 function EmptyState({ tab, t, businesses }) {
   const isExp = tab === "experiences";
-  const Icon = isExp ? ExperienceIcon : CalendarX; // 15/12: the experiences glyph, as in lib/chip-icons.js
   return (
-    <div className="pt-10 pb-4">
-      <div data-testid="events-empty-dataset" className="flex flex-col items-center text-center px-6">
-        {/* MEH-3466: the shared ui/EmptyState disc (green-50, w-20, size md) —
-            the three «מה קורה» tabs show one empty look, not two. */}
-        <div className="grid place-items-center w-20 h-20 rounded-full bg-green-50 text-primary" aria-hidden="true">
-          <Icon size={32} />
-        </div>
-        {/* MEH-858 F4: empty-state title is h2 (was h4) — only heading under the
-            page h1 when the feed is empty, so h1 → h2 with no skip. */}
-        <SectionHeading size="content" className="mt-5 max-w-[22ch] leading-snug">
+    <div className="pt-6 pb-4">
+      <div data-testid="events-empty-dataset">
+        {/* 24/12/2026: two lines at the start of the page, no icon in a circle,
+            so the businesses under them are in the first screen. */}
+        {/* MEH-858 F4: h2 under the page's h1, with no skipped level. */}
+        <SectionHeading size="content" className="leading-snug">
           {isExp ? t("empty_experiences_title") : t("empty_events_title")}
         </SectionHeading>
-        <p className="text-sm text-fg-muted mt-2.5 max-w-[30ch] leading-relaxed">
+        <p className="text-base text-fg-muted mt-1">
           {isExp ? t("empty_experiences_body") : t("empty_events_body")}
         </p>
         {isExp && (
@@ -770,16 +767,17 @@ function EmptyState({ tab, t, businesses }) {
             href="/producer/dashboard/experiences/new"
             kind="experiences"
             testId="events-empty-add-cta"
-            className="mt-6 w-full max-w-[260px]"
-            leadingIcon={<Plus size={18} weight="bold" aria-hidden="true" />}
+            variant="text"
+            size="sm"
+            className="mt-1 -ms-3 hover:underline"
+            leadingIcon={<Plus size={16} weight="bold" aria-hidden="true" />}
           >
             {t("empty_experiences_cta")}
           </HostAddCta>
         )}
       </div>
-      {/* Sapir 23/12/2026: shops to walk into today, then the way to the list.
-          One filled button on the page: on experiences it is the owner's. */}
-      <EmptyPageBusinesses kind="visit" initial={businesses} button={isExp ? "outlined" : "primary"} className="mt-9" />
+      {/* Sapir 23/12/2026: shops to walk into today, then the way to the list. */}
+      <EmptyPageBusinesses kind="visit" initial={businesses} className="mt-7" />
     </div>
   );
 }
@@ -812,19 +810,18 @@ function LoadError({ tErr, onRetry }) {
 // matched none of them. Deliberately NOT the editorial empty state above: the
 // filter controls stay on screen alongside this, so all it owes the reader is
 // the fact and the undo. Same tab, same chrome, one click back to results.
-function NoResults({ t, onReset }) {
+function NoResults({ title, t, onReset }) {
   return (
-    <div data-testid="events-no-results" className="flex flex-col items-center text-center px-6 py-16">
-      <SectionHeading size="content" className="max-w-[22ch] leading-snug">
-        {t("no_results_title")}
+    <div data-testid="events-no-results" className="pt-4 pb-6">
+      <SectionHeading size="content" className="leading-snug">
+        {title}
       </SectionHeading>
       <Button
         type="button"
         onClick={onReset}
         data-testid="events-clear-filters"
-        variant="primary" size="sm" className="mt-6"
+        variant="text" size="sm" className="mt-1 -ms-3 underline"
       >
-        <ArrowCounterClockwise size={18} />
         {t("no_results_cta")}
       </Button>
     </div>

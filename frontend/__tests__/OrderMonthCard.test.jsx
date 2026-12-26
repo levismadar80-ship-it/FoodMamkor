@@ -1,8 +1,8 @@
 /**
  * MEH-3962 — «סיכום החודש» on the owner's orders tab, and the accountant's CSV.
  *
- * States: an empty month (one line, no file) / a month with orders and
- * payments (the facts and the file) / some orders without a cost (the note) /
+ * States: an empty month (one line; the files are OrderFiles.test.jsx) / a
+ * month with orders and payments (the facts) / some orders without a cost (the note) /
  * no cost at all (no cost or «נשאר» line) / «החודש הקודם» reads the month
  * before and «החודש הבא» appears only then. Rendered with the real he.json.
  *
@@ -17,7 +17,7 @@
  * by string slicing that wraps wrong in January → the shiftMonth case goes red.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
@@ -50,10 +50,10 @@ const payment = {
   amount_agorot: 15000,
 };
 
-function renderCard() {
+function renderCard(props = {}) {
   return render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderMonthCard />
+      <OrderMonthCard {...props} />
     </NextIntlClientProvider>,
   );
 }
@@ -61,12 +61,31 @@ function renderCard() {
 describe("OrderMonthCard", () => {
   beforeEach(() => api.get.mockReset());
 
-  it("an empty month says so and offers no file", async () => {
+  it("an empty month says so, and its year can still be downloaded", async () => {
     api.get.mockResolvedValue({ data: month() });
     renderCard();
-    expect(await screen.findByTestId("orders-month-empty")).toHaveTextContent("אין הזמנות בחודש הזה.");
+    expect(await screen.findByTestId("orders-month-empty")).toHaveTextContent("אין הזמנות מוצרים בחודש הזה.");
     expect(api.get).toHaveBeenCalledWith("/producers/me/product-orders/month", { params: { month: "2026-12" } });
-    expect(screen.queryByTestId("orders-month-csv")).toBeNull();
+    expect(screen.getByRole("option", { name: "כל שנת 2026" })).toBeInTheDocument();
+  });
+
+  it("only group buys or bags: the orders file alone, with no «no orders» and no payments file", async () => {
+    api.get.mockResolvedValue({ data: month({ has_reservations: true }) });
+    renderCard({ filesOnly: true });
+    expect(await screen.findByTestId("orders-files-orders")).toBeInTheDocument();
+    expect(screen.getAllByText("הורדת קבצים")).toHaveLength(1);
+    expect(screen.queryByTestId("orders-files-payments")).toBeNull();
+    // One period choice, not a stepper and a choice.
+    expect(screen.queryByTestId("orders-month-label")).toBeNull();
+    expect(screen.queryByTestId("orders-month-empty")).toBeNull();
+  });
+
+  it("nothing was ever ordered in any way: no card", async () => {
+    api.get.mockResolvedValue({ data: month({ has_reservations: false }) });
+    const { container } = renderCard({ filesOnly: true });
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    await act(async () => {});
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("a month with orders shows its numbers and the file", async () => {
@@ -82,11 +101,11 @@ describe("OrderMonthCard", () => {
     });
     renderCard();
     expect(await screen.findByTestId("orders-month-orders")).toHaveTextContent("הזמנות: 12");
-    expect(screen.getByTestId("orders-month-total")).toHaveTextContent("סכום ההזמנות: 1840 ₪");
-    expect(screen.getByTestId("orders-month-received")).toHaveTextContent("התקבל בפועל: 1500 ₪");
+    expect(screen.getByTestId("orders-month-total")).toHaveTextContent("סכום ההזמנות: 1,840 ₪");
+    expect(screen.getByTestId("orders-month-received")).toHaveTextContent("התקבל בפועל: 1,500 ₪");
     expect(screen.getByTestId("orders-month-cost")).toHaveTextContent("העלות שלכם: 720 ₪");
-    expect(screen.getByTestId("orders-month-left")).toHaveTextContent("נשאר לכם אחרי העלות: 1120 ₪");
-    expect(screen.getByTestId("orders-month-csv")).toBeInTheDocument();
+    expect(screen.getByTestId("orders-month-left")).toHaveTextContent("נשאר לכם אחרי העלות: 1,120 ₪");
+    expect(screen.getByTestId("orders-files")).toBeInTheDocument();
     expect(screen.queryByTestId("orders-month-without-cost")).toBeNull();
   });
 
@@ -96,7 +115,7 @@ describe("OrderMonthCard", () => {
     });
     renderCard();
     expect(await screen.findByTestId("orders-month-without-cost")).toHaveTextContent(
-      "3 הזמנות בלי עלות לא נכללו בחישוב. אפשר להוסיף עלות בעריכת המוצר.",
+      "3 הזמנות לא נכללו בחישוב, כי למוצרים שלהן לא רשומה עלות. אפשר להוסיף עלות בעריכת המוצר.",
     );
   });
 
@@ -106,19 +125,21 @@ describe("OrderMonthCard", () => {
     await screen.findByTestId("orders-month-orders");
     expect(screen.queryByTestId("orders-month-cost")).toBeNull();
     expect(screen.queryByTestId("orders-month-left")).toBeNull();
-    expect(screen.getByTestId("orders-month-without-cost")).toHaveTextContent("שתי הזמנות בלי עלות");
+    expect(screen.getByTestId("orders-month-without-cost")).toHaveTextContent("שתי הזמנות לא נכללו בחישוב");
   });
 
-  it("«החודש הקודם» reads November, and only then «החודש הבא» shows", async () => {
+  it("«החודש הקודם» reads November, and only then «החודש הבא» can be pressed", async () => {
     api.get.mockResolvedValue({ data: month() });
     renderCard();
     await screen.findByTestId("orders-month-empty");
-    expect(screen.queryByTestId("orders-month-next")).toBeNull();
-    fireEvent.click(screen.getByTestId("orders-month-prev"));
+    expect(screen.getByTestId("orders-month-label-next")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("orders-month-label-prev"));
     await waitFor(() =>
       expect(api.get).toHaveBeenLastCalledWith("/producers/me/product-orders/month", { params: { month: "2026-11" } }),
     );
-    expect(screen.getByTestId("orders-month-next")).toBeInTheDocument();
+    expect(screen.getByTestId("orders-month-label-next")).toBeEnabled();
+    // The files follow the month on screen.
+    expect(screen.getByTestId("orders-files-period")).toHaveValue("2026-11");
   });
 });
 
@@ -130,7 +151,7 @@ describe("OrderMonthCard: never another month's numbers", () => {
     api.get.mockReturnValueOnce(new Promise(() => {})); // November never answers
     renderCard();
     await screen.findByTestId("orders-month-orders");
-    fireEvent.click(screen.getByTestId("orders-month-prev"));
+    fireEvent.click(screen.getByTestId("orders-month-label-prev"));
     expect(await screen.findByTestId("orders-month-loading")).toBeInTheDocument();
     expect(screen.queryByTestId("orders-month-orders")).toBeNull();
     expect(screen.getByTestId("orders-month-label")).toHaveTextContent("נובמבר");
@@ -157,7 +178,7 @@ describe("order-month helpers", () => {
     expect(await screen.findByTestId("orders-month-empty")).toBeInTheDocument();
     api.get.mockResolvedValueOnce({ data: month({ orders: 1, total_agorot: 5000, received_agorot: 1000, payments: [payment] }) });
     window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT));
-    expect(await screen.findByTestId("orders-month-csv")).toBeInTheDocument();
+    expect(await screen.findByTestId("orders-month-received")).toHaveTextContent("10");
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 

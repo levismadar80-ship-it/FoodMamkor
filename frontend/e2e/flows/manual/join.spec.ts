@@ -3,6 +3,7 @@ import { test, expect, type Page } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
+import PRODUCT_SHOTS from "../../../lib/product-shots.json";
 import { pricingCopyValues } from "../../../lib/pricing";
 
 /**
@@ -105,11 +106,13 @@ async function isOnTop(el: Locator): Promise<boolean> {
   });
 }
 
-/** «פותחים חנות» controls whose box is on screen and painted (the sticky bar fades, so opacity counts). */
+/** «פותחים חנות» controls a visitor can press: painted, on screen, and at least half out from under the
+ * sticky header, where the bar already takes over (MEH-4821). The sticky bar fades, so opacity counts. */
 async function visibleJoinCtas(page: Page): Promise<number> {
   return page.evaluate(() => {
     const ids = ["join-cta", "join-sticky-cta", "join-closing-cta"];
     const vh = window.innerHeight;
+    const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0;
     let n = 0;
     for (const id of ids) {
       for (const el of document.querySelectorAll(`#main-content [data-testid="${id}"]`)) {
@@ -121,7 +124,7 @@ async function visibleJoinCtas(page: Page): Promise<number> {
           if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) < 0.5) painted = false;
           node = node.parentElement;
         }
-        if (painted && r.height > 0 && r.bottom > 0 && r.top < vh) n += 1;
+        if (painted && r.height > 0 && r.bottom > header + r.height / 2 && r.top < vh) n += 1;
       }
     }
     return n;
@@ -431,9 +434,9 @@ test.describe("manual › /join (MEH-995)", () => {
       // playing it is correct. That read only passed when it beat hydration
       // (measured on staging, 01/12: 5/5 loads at 844 high requested the clip
       // within ~1.1–3 s; 3/3 at 400 high requested nothing). Since 24/12/2026
-      // the tools open the page and the clip sits at y≈366, so a 340-high
+      // the tools open the page and the clip sits at y≈337, so a 310-high
       // viewport keeps it below the fold, and the control below checks it.
-      await page.setViewportSize({ width: 390, height: 340 });
+      await page.setViewportSize({ width: 390, height: 310 });
       await gotoTools(page);
       // Gate on a real readiness signal: the features section is hydrated (its
       // selected card exists) before the "nothing yet" read is trusted.
@@ -463,13 +466,13 @@ test.describe("manual › /join (MEH-995)", () => {
       }
       await scope(page).getByTestId("join-clip").scrollIntoViewIfNeeded();
       await expect.poll(() => videoUrls.length, { timeout: 10_000 }).toBeGreaterThan(0);
-      expect([...new Set(videoUrls)]).toEqual(["/images/join/clip-page.mp4"]);
+      expect([...new Set(videoUrls)]).toEqual([PRODUCT_SHOTS["clip-page"].src]);
       if (browserName !== "chromium") {
         // Positive control for the zero-bytes read above: once the clip is in
         // view, this engine must report bytes for it — otherwise a "0" before
         // interaction would be the instrument, not the page.
         await expect
-          .poll(() => bodyBytes.get("/images/join/clip-page.mp4") ?? 0, { timeout: 15_000 })
+          .poll(() => bodyBytes.get(PRODUCT_SHOTS["clip-page"].src) ?? 0, { timeout: 15_000 })
           .toBeGreaterThan(0);
       }
     });

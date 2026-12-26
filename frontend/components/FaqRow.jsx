@@ -29,11 +29,11 @@ export function FaqList({ children, as: Box = "div" }) {
 export default function FaqRow({ question, open = false, children, extra = null, asHeading = false, testId }) {
   const Question = asHeading ? "h3" : "span";
   return (
-    <details open={open} data-testid={testId} className="group">
+    <details open={open} data-testid={testId} className="group/faq">
       <summary className="cursor-pointer list-none flex items-start justify-between gap-4 px-4 py-3 font-semibold text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
         {/* An h3 takes the serif of the page's headings; a question reads the same with and without it. */}
         <Question className="max-w-read [font-family:inherit]">{question}</Question>
-        <CaretDown aria-hidden="true" size={18} weight="bold" className="shrink-0 mt-1 transition-transform group-open:rotate-180 text-primary" />
+        <CaretDown aria-hidden="true" size={18} weight="bold" className="shrink-0 mt-1 transition-transform group-open/faq:rotate-180 text-primary" />
       </summary>
       <div className="box-content max-w-read px-4 pb-4 pt-1 text-base leading-relaxed text-text/90">{children}</div>
       {extra ? <div className="px-4 pb-4 -mt-2">{extra}</div> : null}

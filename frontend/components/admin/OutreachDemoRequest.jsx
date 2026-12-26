@@ -28,6 +28,8 @@ export const SELF_REQUEST_SOURCE = "self_request";
 const OPEN_STATUSES = ["new", "contacted", "replied"];
 
 const URL_LINE = /^https?:\/\/\S+$/;
+// A line of its own that a finger has to hit: 44 px on a phone, 32 on a computer.
+const TAP_ROW = "inline-flex items-center min-h-touch md:min-h-8";
 
 /**
  * The lead's notes, one line each; a line that is a whole http(s) URL is a
@@ -42,7 +44,7 @@ function NoteLines({ notes, leadId }) {
       {notes.split("\n").map((line, i) => (
         <li key={i} className="[overflow-wrap:anywhere]">
           {URL_LINE.test(line) ? (
-            <Link href={line} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center min-h-touch md:min-h-0">
+            <Link href={line} target="_blank" rel="noopener noreferrer" dir="ltr" className={TAP_ROW}>
               {line}
             </Link>
           ) : (
@@ -67,7 +69,7 @@ export function SelfRequestBadge({ lead, t }) {
       </span>
       {lead.website && (
         <p className="mt-1 text-xs font-normal">
-          <Link href={lead.website} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center min-h-touch md:min-h-8">
+          <Link href={lead.website} target="_blank" rel="noopener noreferrer" dir="ltr" className={TAP_ROW}>
             {lead.website}
           </Link>
         </p>
@@ -139,7 +141,7 @@ export function DemoDraftCell({ lead, t, onSent }) {
   return (
     <div className="mt-1 text-xs font-normal flex flex-wrap items-center gap-2" data-testid={`matching-draft-${lead.id}`}>
       <span className="text-muted">{t("outreach.demo.matching")}:</span>
-      <Link href={`/admin/producers/${draft.id}/edit`} className="inline-flex items-center min-h-touch min-w-touch md:min-h-8 md:min-w-0">{draft.name}</Link>
+      <Link href={`/admin/producers/${draft.id}/edit`} className={`${TAP_ROW} min-w-touch md:min-w-0`}>{draft.name}</Link>
       {canSend && (
         <Button size="sm" variant="outlined" onClick={send} loading={pending} data-testid={`send-demo-${lead.id}`}>
           {t("outreach.demo.send")}
