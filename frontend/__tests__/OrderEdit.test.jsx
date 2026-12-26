@@ -12,10 +12,10 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
-vi.mock("@/lib/product-orders", async (actual) => ({ ...(await actual()), loadOrderMenu: vi.fn() }));
+vi.mock("@/lib/product-orders", async (actual) => ({ ...(await actual()), loadMenuForOwner: vi.fn() }));
 
 import api from "@/lib/api";
-import { loadOrderMenu } from "@/lib/product-orders";
+import { loadMenuForOwner } from "@/lib/product-orders";
 import { addableLines, changeAgorot, needsFinalPrice, startDraft } from "@/lib/order-edit";
 import OrderCard from "@/components/dashboard/orders/OrderCard";
 
@@ -48,7 +48,7 @@ const openForm = () => {
 
 beforeEach(() => {
   api.put.mockReset();
-  loadOrderMenu.mockReset().mockResolvedValue({ products: [] });
+  loadMenuForOwner.mockReset().mockResolvedValue({ products: [] });
 });
 
 describe("which orders offer it", () => {
@@ -91,7 +91,7 @@ describe("the form", () => {
   });
 
   it("adds a product of the menu, and it leaves the list", async () => {
-    loadOrderMenu.mockResolvedValue({ products: [product("c", "לחם"), product("d", "עוגיות")] });
+    loadMenuForOwner.mockResolvedValue({ products: [product("c", "לחם"), product("d", "עוגיות")] });
     api.put.mockResolvedValue({ data: order() });
     show();
     openForm();
@@ -102,10 +102,10 @@ describe("the form", () => {
   });
 
   it("a menu with nothing to add, or one that failed, leaves only the hand-written line", async () => {
-    loadOrderMenu.mockRejectedValue(new Error("x"));
+    loadMenuForOwner.mockRejectedValue(new Error("x"));
     show();
     openForm();
-    await waitFor(() => expect(loadOrderMenu).toHaveBeenCalled());
+    await waitFor(() => expect(loadMenuForOwner).toHaveBeenCalled());
     expect(screen.queryByTestId("order-edit-add")).toBeNull();
     expect(screen.getByTestId("order-edit-free")).toBeTruthy();
   });

@@ -100,7 +100,7 @@ ALCOHOL_DETAIL = api_error_detail(
 )
 
 
-def _conflict(detail: Any) -> HTTPException:
+def _edit_refused(detail: Any) -> HTTPException:
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
 
 
@@ -119,7 +119,7 @@ def _line_sum(line: ProductOrderItem, qty: int | None = None) -> int:
     return int(line.unit_price_agorot) * int(line.qty if qty is None else qty)
 
 
-def _key(line: ProductOrderItem) -> tuple[Any, Any, tuple[str, ...]]:
+def _line_identity(line: ProductOrderItem) -> tuple[Any, Any, tuple[str, ...]]:
     """A menu line's identity: the product, the size and the picked options,
     counts included («פעמיים גבינה» is another line)."""
     picked: Any = line.options or []
@@ -139,7 +139,7 @@ def _added_lines(
     menu = order_lines(db, wanted, licensed) if body.items else []  # type: ignore[arg-type]
     # The age declaration is the buyer's: the business cannot make it for them.
     if any(line.contains_alcohol for line in menu) and not order.age_declared:
-        raise _conflict(ALCOHOL_DETAIL)
+        raise _edit_refused(ALCOHOL_DETAIL)
     if str(order.fulfilment) == "shipping" and menu:
         shipping.refuse_unshippable(db, [line.product_id for line in menu])
     return [*menu, *free_lines(body.free_items)]
@@ -149,16 +149,21 @@ def _plan(db: Session, order: ProductOrder, body: OrderEditIn) -> _Plan:
     by_id = {str(line.id): line for line in order.items}
     kept = {str(k.line_id): k.qty for k in body.keep}
     if any(line_id not in by_id for line_id in kept):
-        raise _conflict(LINE_GONE_DETAIL)
+        raise _edit_refused(LINE_GONE_DETAIL)
     removed = [line for lid, line in by_id.items() if lid not in kept]
     added = _added_lines(db, order, body)
     if not kept and not added:
-        raise _conflict(EMPTY_DETAIL)
+        raise _edit_refused(EMPTY_DETAIL)
     if len(kept) + len(added) > PRODUCT_ORDER_MAX_LINES:
-        raise _conflict(TOO_MANY_LINES_DETAIL)
-    staying = {_key(by_id[lid]) for lid in kept if by_id[lid].product_id is not None}
-    if any(line.product_id is not None and _key(line) in staying for line in added):
-        raise _conflict(TWIN_DETAIL)
+        raise _edit_refused(TOO_MANY_LINES_DETAIL)
+    staying = {
+        _line_identity(by_id[lid]) for lid in kept if by_id[lid].product_id is not None
+    }
+    if any(
+        line.product_id is not None and _line_identity(line) in staying
+        for line in added
+    ):
+        raise _edit_refused(TWIN_DETAIL)
     requantified = [by_id[lid] for lid, qty in kept.items() if qty != by_id[lid].qty]
     delta = (
         sum(_line_sum(line) for line in added)
@@ -178,17 +183,17 @@ def _plan(db: Session, order: ProductOrder, body: OrderEditIn) -> _Plan:
     )
 
 
-def _label(line: ProductOrderItem) -> str:
+def _line_label(line: ProductOrderItem) -> str:
     return f"{line.name} · {line.variant_name}" if line.variant_name else str(line.name)
 
 
-def _summary(plan: _Plan, order: ProductOrder) -> str:
+def _edit_note(plan: _Plan, order: ProductOrder) -> str:
     """The event note, in the words of the order's history."""
     by_id = {str(line.id): line for line in order.items}
-    parts = [f"נוסף: {_label(line)}, כמות {line.qty}" for line in plan.added]
-    parts += [f"הוסר: {_label(line)}" for line in plan.removed]
+    parts = [f"נוסף: {_line_label(line)}, כמות {line.qty}" for line in plan.added]
+    parts += [f"הוסר: {_line_label(line)}" for line in plan.removed]
     parts += [
-        f"{_label(by_id[lid])}: כמות {qty} במקום {by_id[lid].qty}"
+        f"{_line_label(by_id[lid])}: כמות {qty} במקום {by_id[lid].qty}"
         for lid, qty in plan.kept.items()
         if qty != by_id[lid].qty
     ]
@@ -204,7 +209,7 @@ def _changes_nothing(plan: _Plan, order: ProductOrder) -> bool:
     )
 
 
-def _apply(order: ProductOrder, plan: _Plan) -> None:
+def _apply_plan(order: ProductOrder, plan: _Plan) -> None:
     for line in plan.removed:
         order.items.remove(line)  # delete-orphan: the row goes with it
     for line in order.items:
@@ -221,7 +226,7 @@ def _new_totals(order: ProductOrder, plan: _Plan, body: OrderEditIn) -> None:
     if body.final_total_agorot is not None:
         final: Any = body.final_total_agorot
     elif plan.touches_estimate:
-        raise _conflict(NEEDS_FINAL_DETAIL)
+        raise _edit_refused(NEEDS_FINAL_DETAIL)
     else:
         final = max(0, int(order.final_total_agorot) + plan.delta)
     order.final_total_agorot = final
@@ -237,7 +242,7 @@ def _refuse_past_the_cap(db: Session, order: ProductOrder) -> None:
         .count()
     )
     if edits >= MAX_EDITS_PER_ORDER:
-        raise _conflict(TOO_MANY_EDITS_DETAIL)
+        raise _edit_refused(TOO_MANY_EDITS_DETAIL)
 
 
 def edit_order(
@@ -257,17 +262,17 @@ def edit_order(
     current = str(order.status)
     # A request outside the menu (MEH-4390) has no lines, only the agreed price.
     if current not in EDITABLE_STATUSES or order.is_custom:
-        raise _conflict(CLOSED_DETAIL)
+        raise _edit_refused(CLOSED_DETAIL)
     plan = _plan(db, order, body)
     if _changes_nothing(plan, order) and body.final_total_agorot is None:
         return order
     _refuse_past_the_cap(db, order)
-    note = _summary(plan, order)
+    note = _edit_note(plan, order)
     owed_before = payments.to_pay_agorot(order)
-    _apply(order, plan)
+    _apply_plan(order, plan)
     subtotal = sum(_line_sum(line) for line in order.items)
     if subtotal > MAX_ORDER_TOTAL_AGOROT:
-        raise _conflict(TOO_LARGE_DETAIL)
+        raise _edit_refused(TOO_LARGE_DETAIL)
     # The day's limit, counting this order's new lines once and not its old.
     product_daily_stock.refuse_over_limit(
         db,

@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-592 routes. admin: 182 · verified business owner: 21 · business owner: 117 · signed in: 114 · anyone (sign-in optional): 26 · anyone: 132
+593 routes. admin: 182 · verified business owner: 21 · business owner: 117 · signed in: 115 · anyone (sign-in optional): 26 · anyone: 132
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -454,6 +454,7 @@
 | POST | `/producers/me/product-orders/{order_id}/decline` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/handed` | signed in | 240 per 1 hour |
 | GET | `/producers/me/product-orders/{order_id}/history` | signed in | 120 per 1 minute |
+| PUT | `/producers/me/product-orders/{order_id}/lines` | signed in | 120 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/no-show` | signed in | 240 per 1 hour |
 | PUT | `/producers/me/product-orders/{order_id}/owner-note` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/paid` | signed in | 240 per 1 hour |

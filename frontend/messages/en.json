@@ -10325,7 +10325,7 @@
         },
         "edit": {
           "button": "Edit",
-          "button_label": "Edit the items in {name}'s order",
+          "button_label": "Edit, {name}'s order",
           "title": "Edit the order's items",
           "add_label": "Add an item from the menu",
           "add_choose": "Choose an item",

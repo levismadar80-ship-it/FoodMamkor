@@ -26,11 +26,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.models.product_orders import (
+    LINE_NOTE_MAX,
     PRODUCT_ORDER_MAX_LINES,
     PRODUCT_ORDER_MAX_QTY_PER_ITEM,
     ProductOrder,
 )
-from app.schemas.product_order_buy import LINE_NOTE_MAX, OrderLineIn
+from app.schemas.product_order_buy import OrderLineIn
 from app.schemas.product_order_edit import KeptLineIn, OrderEditIn
 from app.schemas.product_order_owner_add import FREE_NAME_MAX, FreeLineIn
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
@@ -44,7 +45,7 @@ from app.services.mcp_owner_orders import (
     _validated,
     _whole,
 )
-from app.services.product_order_edit import LINE_GONE_DETAIL, _conflict, edit_order
+from app.services.product_order_edit import LINE_GONE_DETAIL, _edit_refused, edit_order
 from app.services.product_order_state import Actor
 
 _FIELDS = {"change_lines", "add_products", "add_free_lines", "final_total_agorot"}
@@ -92,7 +93,7 @@ def _whole_body(order: ProductOrder, args: _EditArgs) -> OrderEditIn:
     qty = {str(line.id): int(line.qty) for line in order.items}
     changed = {str(line.line_id): line.qty for line in args.change_lines}
     if not changed.keys() <= qty.keys():
-        raise _conflict(LINE_GONE_DETAIL)
+        raise _edit_refused(LINE_GONE_DETAIL)
     keep = [
         KeptLineIn(line_id=UUID(line_id), qty=n)
         for line_id, n in {**qty, **changed}.items()
@@ -106,13 +107,13 @@ def _whole_body(order: ProductOrder, args: _EditArgs) -> OrderEditIn:
     )
 
 
-def _apply(
+def _edit_with(
     args: _EditArgs,
 ) -> Callable[[Session, Any, Actor], ProductOrder]:
     def apply(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
         order = db.get(ProductOrder, order_id)
         if order is None:
-            raise _conflict(LINE_GONE_DETAIL)
+            raise _edit_refused(LINE_GONE_DETAIL)
         return edit_order(db, order_id, actor, _whole_body(order, args))
 
     return apply
@@ -138,7 +139,7 @@ def tool_edit_order_items(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         "edit_items",
         args.model_dump(mode="json"),
         "Change the products in the order",
-        _apply(args),
+        _edit_with(args),
         try_first=True,
         customer_told=False,
     )

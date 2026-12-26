@@ -289,6 +289,7 @@ files = [
     "app/services/oauth_connections.py",  # MEH-2109 connected AI apps in settings
     "app/services/mcp_owner_tools.py",  # MEH-2109 owner MCP
     "app/services/mcp_owner_orders.py",  # MEH-2109 owner MCP order tools
+    "app/services/mcp_owner_order_edit.py",
     "app/services/mcp_owner_page.py",  # MEH-2109 owner MCP page reads
     "app/services/mcp_owner_page_writes.py",  # MEH-2109 owner MCP page writes
     "app/services/owner_page_writes.py",  # MEH-2109 dashboard product/availability saves

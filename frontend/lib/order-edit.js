@@ -13,7 +13,7 @@
  */
 
 import api from "@/lib/api";
-import { loadOrderMenu } from "@/lib/product-orders";
+import { loadMenuForOwner } from "@/lib/product-orders";
 import { lineKey, variantsOf } from "@/lib/product-variants";
 
 /** The statuses whose order can change (the server's EDITABLE_STATUSES). */
@@ -121,5 +121,5 @@ export async function editOrderLines(orderId, body) {
 
 /** The business's products as its order menu lists them. @param {string} producerId */
 export async function loadAddable(producerId) {
-  return (await loadOrderMenu(producerId)).products;
+  return (await loadMenuForOwner(producerId)).products;
 }
