@@ -101,7 +101,7 @@ function RailMonth({ month, underMonth }) {
 
 /** The type chip. «אחר» tells a visitor nothing, so it is not drawn (the event
  * page hides it too). */
-function CategoryChip({ category, isExp, Icon, className }) {
+function EntryRowCategory({ category, isExp, Icon, className }) {
   const locale = useLocale();
   const tEvents = useTranslations("events");
   if (!category || category === OTHER_CATEGORY) return null;
@@ -284,7 +284,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false, lead 
             className={`flex items-center gap-2 mt-3 flex-wrap${fill.footer}`}
             data-testid={compact ? "event-row-footer" : undefined}
           >
-            <CategoryChip category={entry.category} isExp={isExp} Icon={Icon} className={catChip} />
+            <EntryRowCategory category={entry.category} isExp={isExp} Icon={Icon} className={catChip} />
             {/* MEH-2804 / ADR-039: ONE price token for free and paid — a
                 display numeral (Frank Ruhl bold, upright), so «כניסה חופשית»
                 reads as an offer and not as the weakest thing on the card.
