@@ -578,13 +578,13 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           showToast.success(t("producers.form.toast_draft"));
           const created = ProducerAdminCreatedSchema.safeParse(r.data);
           // The draft exists either way; without an id the list is where she finds it.
-          router.push(created.success ? `/admin/producers/${created.data.id}/edit` : "/admin?tab=producers");
+          router.push(created.success ? `/admin/producers/${created.data.id}/edit` : "/admin/producers");
           return;
         } else {
           await api.post("/admin/producers", { ...payload, allow_duplicate: allowDuplicate });
           showToast.success(t("producers.form.toast_created"));
         }
-        router.push("/admin?tab=producers");
+        router.push("/admin/producers");
       },
       (err) => {
         const found = duplicateMatchesOf(err);
@@ -974,7 +974,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                 `form.is_recommended` (live) condition looks like a stale-data
                 bug and is not one, for a reason that lives at the OTHER end of
                 this file: a successful save calls
-                `router.push("/admin?tab=producers")` (:525), so the form
+                `router.push("/admin/producers")` (:525), so the form
                 navigates away and no one is ever left looking at a stamp the
                 save has just invalidated. Re-entering through the edit page
                 refetches. Before a save, ticking the box shows «מעולם לא»,
@@ -1442,7 +1442,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         </Button>
         <Button
           type="button"
-          onClick={() => router.push("/admin?tab=producers")}
+          onClick={() => router.push("/admin/producers")}
           variant="outlined" size="lg"
         >
           {t("common.cancel")}

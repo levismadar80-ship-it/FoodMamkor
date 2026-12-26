@@ -97,7 +97,7 @@ describe("ProducerForm — as_draft (MEH-2325)", () => {
     fireEvent.click(await screen.findByTestId("as-draft-checkbox"));
     submitCreate();
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin?tab=producers"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/producers"));
     expect(push).toHaveBeenCalledTimes(1);
   });
 
@@ -121,7 +121,7 @@ describe("ProducerForm — as_draft (MEH-2325)", () => {
 
     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
     expect("as_draft" in api.post.mock.calls[0][1]).toBe(false);
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin?tab=producers"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/producers"));
   });
 
   it("edit mode: no draft option, and the PUT never carries as_draft", async () => {
