@@ -471,7 +471,8 @@ export const CORE_SUBTREES = {
     "detail.sections.products.search_clear", // MEH-4300: BusinessQuickFind in the header
   ],
   // The site layout, and the account menu (lib/nav-registry.js).
-  sweep_tail: ["layout", "event_new.crumb_dashboard"],
+  // «ביטול» closes the phone's search screen, which opens on every page.
+  sweep_tail: ["layout", "event_new.crumb_dashboard", "event_new.cancel"],
   terms: ["sections.pricing"],
 };
 

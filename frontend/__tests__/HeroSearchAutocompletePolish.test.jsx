@@ -89,7 +89,9 @@ async function typeQuery(q) {
 }
 
 const options = () =>
-  within(screen.getByTestId("hero-search-dropdown")).getAllByRole("option");
+  within(screen.getByTestId("hero-search-dropdown")).getAllByRole("option")
+    // The «search for …» row leads the list and is not a suggestion (MEH-4821).
+    .filter((row) => !within(row).queryByTestId("hero-search-query"));
 const rowFor = (name) => options().find((o) => o.textContent.includes(name));
 
 describe("MEH-1685 AC1 — inverted highlight", () => {
@@ -209,8 +211,9 @@ describe("MEH-1685 AC3 — suggestion cap", () => {
     expect(input.getAttribute("aria-activedescendant")).toBe(opts[7].id);
     fireEvent.keyDown(input, { key: "ArrowUp" });
     expect(input.getAttribute("aria-activedescendant")).toBe(opts[6].id);
-    // Back to the top, one down: the second producer.
+    // Back to the top (the «search for …» row), two down: the second producer.
     for (let i = 0; i < 20; i++) fireEvent.keyDown(input, { key: "ArrowUp" });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(push).toHaveBeenCalledWith("/lachmaniot");
@@ -246,7 +249,7 @@ describe("typed search submit", () => {
     const input = await typeQuery("לחם מחמצת");
     fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.change(input, { target: { value: "מארז" } });
-    expect(within(screen.getByTestId("hero-search-dropdown")).queryByRole("option")).toBeNull();
+    expect(options()).toHaveLength(0);
     fireEvent.keyDown(input, { key: "Enter" });
     expect(push).toHaveBeenCalledExactlyOnceWith("/producers?q=" + encodeURIComponent("מארז"));
   });
