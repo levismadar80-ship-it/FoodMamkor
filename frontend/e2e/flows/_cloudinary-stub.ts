@@ -87,6 +87,7 @@ import {
   stubHolidayHoursForFakeToken,
 } from "./_unstubbed-me-guard";
 import { installLoadGuard, enforceLoadGuard, type LoadGuardMode } from "./_load-guard";
+import { installMainThreadProbe, explainFailure } from "./_main-thread-probe";
 // MEH-4467: records the pages each spec opens (only when E2E_ROUTE_MAP is set).
 import { attachRouteRecorder } from "./_route-map";
 import { stateChecksInitScript } from "./_state-checks";
@@ -166,6 +167,8 @@ export async function freshContext(browser: Browser, options?: BrowserContextOpt
 /** A window that does not fit at 200% text only warns until this day, then it fails the test (MEH-4467). */
 const WINDOW_BIG_TEXT_FAILS_FROM = "2027-01-04";
 /** The size is held from 375px up, as on the pages (spec 94); a narrower screen only warns. */
+/** How long the end-of-test check waits for the page to answer (MEH-4854). */
+const STATE_CHECK_ANSWER_MS = 5000;
 const windowDoesNotFit = (problem: string) => Number(/^window-big-text (\d+)px/.exec(problem)?.[1] ?? 0) >= 375;
 
 // `page` is deliberately NOT declared in the extend generic: an empty generic is
@@ -200,11 +203,20 @@ export const test = base.extend<{
       await context.addInitScript({ content: stateChecksInitScript() });
       await use();
       // Check the state the test ended in; timers still pending are cancelled.
+      // MEH-4854: a frozen page never answers this evaluate; it waited 40 s on
+      // three editor tests and hid their real failure behind a teardown timeout.
+      // A page that does not answer in 5 s fails the test, saying so.
       for (const p of context.pages()) {
         if (p.isClosed()) continue;
-        await p
-          .evaluate(() => (window as { __stateChecksRunNow?: () => Promise<unknown> }).__stateChecksRunNow?.())
-          .catch(() => {});
+        const ran = await Promise.race([
+          p
+            .evaluate(() => (window as { __stateChecksRunNow?: () => Promise<unknown> }).__stateChecksRunNow?.())
+            .then(() => "ran", () => "ran"),
+          new Promise<"no answer">((r) => setTimeout(() => r("no answer"), STATE_CHECK_ANSWER_MS)),
+        ]);
+        if (ran === "no answer") {
+          throw new Error(`state-checks: ${p.url()} did not answer the end-of-test check in ${STATE_CHECK_ANSWER_MS / 1000} s; the page is frozen (see the main-thread attachment)`);
+        }
       }
       if (!found.size) return;
       const spec = testInfo.file.replace(/^.*\/e2e\//, "e2e/");
@@ -221,6 +233,8 @@ export const test = base.extend<{
     // MEH-3809: installed before any navigation, so the first document's
     // layout shifts and errors are seen. See _load-guard.ts.
     const loadState = loadGuard === "off" ? null : await installLoadGuard(page);
+    // MEH-4854: on a failure, whether the page's own JavaScript was stuck, and where.
+    const mainThread = await installMainThreadProbe(page, browserName);
     // Keep this last-resort fake-token guard on the fixture's context so its tabs share it.
     const specFile = testInfo.file.replace(/^.*\/e2e\//, "e2e/");
     if (!baseURL) throw new Error("The fake-token guard requires a configured Playwright baseURL");
@@ -237,6 +251,7 @@ export const test = base.extend<{
     await stubCatalogConnectionsForFakeToken(page);
     await stubImageHosts(page);
     await use(page);
+    await explainFailure(page, mainThread, testInfo);
     if (loadState) await enforceLoadGuard(page, loadState, testInfo, { browserName, mode: loadGuard });
   },
 });
