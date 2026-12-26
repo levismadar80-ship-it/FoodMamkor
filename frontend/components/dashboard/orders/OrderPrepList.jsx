@@ -120,8 +120,14 @@ export default function OrderPrepList({ orders, initial = null, onChanged }) {
   async function takeOff(/** @type {any} */ order) {
     if (!soldOut) return;
     const next = await soldOutForDay(soldOut.productId, soldOut.day, order.id);
+    if (next.changed.length + next.closed.length + next.skipped === 0) {
+      // It moved elsewhere, or an answer was lost: say so, and read the list again.
+      setAttempt((n) => n + 1);
+      throw new Error("sold_out_nothing_changed");
+    }
     [...next.changed, ...next.closed].forEach((/** @type {any} */ one) => onChanged?.(one));
-    setSoldOut((now) => now && {
+    // She may have marked another product meanwhile: its result is not this one's.
+    setSoldOut((now) => (now?.productId !== soldOut.productId || now.day !== soldOut.day) ? now : {
       ...now,
       result: {
         ...now.result,

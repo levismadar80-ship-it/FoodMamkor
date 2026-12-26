@@ -120,6 +120,24 @@ def test_sold_out_waits_for_a_word_with_the_buyer(client, db, flag_on, choice):
     assert left.estimated_total_agorot == 9000
 
 
+def test_an_order_left_with_one_product_still_waits_for_a_word(client, db, flag_on):
+    """Closing it is a bigger step than taking a line off."""
+    shop = Shop(db)
+    order = sold._order(
+        db, shop, "confirmed", [sold._line(shop.bread, 2800)], runs_out="ask"
+    )
+    day = sold._day(order)
+    body = sold._post(client, shop.headers, shop.bread, day).json()
+    assert ([o["id"] for o in body["asked"]], body["closed"]) == ([str(order.id)], [])
+    one = {"product_id": str(shop.bread.id), "day": str(day), "order_id": str(order.id)}
+    url = "/producers/me/product-orders/sold-out"
+    # Another business cannot reach it by its id.
+    other = client.post(url, json=one, headers=Shop(db).headers)
+    assert other.status_code == 404, other.text
+    body = client.post(url, json=one, headers=shop.headers).json()
+    assert [o["id"] for o in body["closed"]] == [str(order.id)]
+
+
 def test_the_owners_ai_tools_say_it(db):
     shop = Shop(db)
     order = sold._order(

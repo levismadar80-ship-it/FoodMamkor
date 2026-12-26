@@ -99,9 +99,10 @@ export function SoldOutResult({ done, onTakeOff, onClose }) {
   const t = useTranslations("dashboard.producer.orders.sold_out");
   const tDash = useTranslations("dashboard.producer");
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
-  useEffect(() => box.current?.focus(), []);
   const { result, name, dayName } = done;
   const asked = result.asked ?? []; // MEH-4875; missing until the server has it
+  // Also when an asked order's row goes: its button had the focus.
+  useEffect(() => box.current?.focus(), [asked.length]);
   const nothing = result.changed.length + result.closed.length + result.skipped + asked.length === 0;
   // A waiting order's buyer sees the new lines when she confirms it; a confirmed one needs her word now.
   const tell = result.changed.filter((/** @type {any} */ order) => order.status !== "pending");

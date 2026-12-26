@@ -126,17 +126,20 @@ def _sold_out_one(  # noqa: PLR0913 — one argument per fact the move needs
         return "gone"  # it moved between the read and the lock
     if str(order.status) not in EDITABLE_STATUSES or _paid_any(db, order):
         return "skipped"
-    if len(lines) == len(order.items):
-        # Nothing is left to price, so a final price set before does not matter.
-        to = "declined" if str(order.status) == "pending" else "cancelled"
-        actions.business_simple_move(db, order.id, actor, to, closing_note(name))
-        return "closed"
-    if order.final_total_agorot is not None and any(
-        ln.price_is_estimate for ln in lines
+    whole = len(lines) == len(order.items)
+    if (
+        not whole
+        and order.final_total_agorot is not None
+        and any(ln.price_is_estimate for ln in lines)
     ):
         return "skipped"
     if order.runs_out is not None and not spoken:
         return "asked"  # MEH-4875: the buyer asked not to just take it off
+    if whole:
+        # Nothing is left to price, so a final price set before does not matter.
+        to = "declined" if str(order.status) == "pending" else "cancelled"
+        actions.business_simple_move(db, order.id, actor, to, closing_note(name))
+        return "closed"
     _take_off(order, lines)
     return "changed"
 

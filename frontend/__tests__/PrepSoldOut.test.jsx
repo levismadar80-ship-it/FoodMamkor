@@ -142,12 +142,20 @@ describe("«נגמר» in «מה להכין»", () => {
     await within(first).findByRole("alert");
     expect(screen.getAllByTestId("sold-out-asked")).toHaveLength(2);
 
+    // An answer that changed nothing is not a success: the row stays.
+    api.post.mockResolvedValueOnce({ data: { changed: [], closed: [], skipped: 0, asked: [], marked: false } });
+    fireEvent.click(within(first).getByTestId("sold-out-asked-yes"));
+    await waitFor(() => expect(within(first).getByTestId("sold-out-asked-yes")).toBeEnabled());
+    expect(within(first).getByRole("alert")).toBeInTheDocument();
+    expect(screen.getAllByTestId("sold-out-asked")).toHaveLength(2);
+
     api.post.mockResolvedValue({ data: { changed: [{ ...dana, estimated_total_agorot: 3000 }], closed: [], skipped: 0, asked: [], marked: false } });
     fireEvent.click(within(first).getByTestId("sold-out-asked-yes"));
     await screen.findByTestId("sold-out-tell");
     expect(api.post).toHaveBeenLastCalledWith("/producers/me/product-orders/sold-out", { product_id: P1, day: FRI, order_id: dana.id });
     expect(screen.getAllByTestId("sold-out-asked")).toHaveLength(1);
     expect(screen.getByText(/אחת לא שונתה/)).toBeInTheDocument();
+    expect(screen.getByTestId("sold-out-result")).toHaveFocus();
     expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
