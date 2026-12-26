@@ -92,19 +92,21 @@ export default function BagRow({ offer, headingTag = "h3" }) {
     <Link
       href={rescueOfferPath(offer) || "/rescue"}
       data-testid="rescue-bag-row"
-      className="relative grid grid-cols-[64px_minmax(0,1fr)_auto] md:grid-cols-[88px_minmax(0,1fr)_auto] border-b border-border transition hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="relative grid grid-cols-[76px_minmax(0,1fr)_auto] md:grid-cols-[112px_minmax(0,1fr)_auto] border-b border-border transition hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       {/* Start-edge tick, full height — EventEntryRow's, same colour. */}
       <span aria-hidden="true" className="absolute start-0 inset-y-0 w-[3px] bg-primary" />
 
-      {/* Pickup rail — the events row's date rail, with the time as the numeral. */}
+      {/* Pickup rail — the events row's date rail, with the time as the numeral.
+          Five figures are wider than a day number: at the events row's 64/88px
+          «17:00» ran over the green rule and into the name (24/12/2026). */}
       <div
         className="py-3 sm:py-4 grid justify-items-center content-start gap-0.5"
         data-testid="rescue-row-pickup"
       >
         <span className="text-xs font-semibold text-fg-muted">{t("row.pickup_label")}</span>
         {from && (
-          <span dir="ltr" className="font-headline-display font-bold text-2xl md:text-3xl leading-none text-text numeric">
+          <span dir="ltr" className="font-headline-display font-bold text-xl md:text-3xl leading-none text-text numeric" data-testid="rescue-row-from">
             {from}
           </span>
         )}
