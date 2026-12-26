@@ -18,9 +18,11 @@ vi.mock("next-intl", () => ({
 
 // Every tab is an anchor now, so a destination is asserted as an href rather
 // than as a router call — the mechanism is not the contract, the destination is.
+const nav = vi.hoisted(() => ({ prefetch: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...rest }) => (
-    <a href={typeof href === "string" ? href : "#"} {...rest}>
+  useRouter: () => nav,
+  Link: ({ children, href, prefetch, ...rest }) => (
+    <a href={typeof href === "string" ? href : "#"} data-prefetch={String(prefetch)} {...rest}>
       {children}
     </a>
   ),
@@ -44,6 +46,7 @@ const hrefOf = (value) =>
 
 beforeEach(() => {
   cleanup();
+  nav.prefetch.mockClear();
   for (const key of Object.keys(gates)) gates[key] = false;
 });
 
@@ -325,6 +328,21 @@ describe("ListingHubTabs — every tab the registry declares has a real route", 
       "/rescue",
     ]);
     expect(new Set(HUB_TABS.map((tab) => tab.value)).size).toBe(4);
+  });
+
+  // The CI page-weight gate measured it: with four tabs, a tab that loads its
+  // page on sight put 51 KB more script into every /events load (MEH-4821).
+  it("loads another tab's page when a finger touches it, not on sight", () => {
+    gates.groupBuys = true;
+    gates.rescue = true;
+    render(<ListingHubTabs active="events" />);
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs).toHaveLength(4);
+    for (const tab of tabs) expect(tab.getAttribute("data-prefetch"), tab.textContent).toBe("false");
+    expect(nav.prefetch).not.toHaveBeenCalled();
+    fireEvent.touchStart(tabs[2]);
+    fireEvent.touchStart(tabs[0]);
+    expect(nav.prefetch.mock.calls, "the open page is not asked for again").toEqual([["/group-buys"]]);
   });
 
   // A WIRING check, named as one: it reads source text, so it proves the call
