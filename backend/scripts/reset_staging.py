@@ -60,6 +60,8 @@ SEED_CHAIN = (
     ("scripts/seed_demo_business.py", "--sync-users"),
     ("scripts/seed_demo_business.py", "--golden"),
     ("scripts/seed_organizer_demo.py",),
+    # MEH-4878: one business per type of docs/business-types.md.
+    ("scripts/seed_type_demos.py",),
     # MEH-4084: writes on a local DB only; on staging it prints a skip.
     ("scripts/seed_order_journey_demo.py",),
     # MEH-4186: writes on a local DB only; on staging it prints a skip.

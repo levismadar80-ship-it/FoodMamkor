@@ -69,6 +69,7 @@ PY=.venv/bin/python
 "$PY" scripts/seed_demo_business.py --sync-users
 "$PY" scripts/seed_demo_business.py --golden
 "$PY" scripts/seed_organizer_demo.py
+"$PY" scripts/seed_type_demos.py
 "$PY" scripts/seed_order_journey_demo.py
 "$PY" scripts/seed_delivery_days_demo.py
 "$PY" scripts/seed_persona_demos.py
