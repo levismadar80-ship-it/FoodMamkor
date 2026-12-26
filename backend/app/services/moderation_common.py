@@ -29,6 +29,7 @@ import structlog
 
 from app.config import AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs, settings
 from app.services.ai_text import clean_for_reader
+from app.services.menu_reader import as_fast
 from app.services.moderation_fail_open import classify_failure
 from app.services.moderation_schemas import MODERATION_VERDICT_SCHEMA
 
@@ -67,9 +68,14 @@ def make_anthropic_client(tag: str) -> Any:
         # DO NOT drop the explicit http_client — .claude/rules/backend.md.
         # It must be the SDK's DefaultHttpxClient: anthropic 1.0+ runs on
         # httpx2 and raises TypeError on a plain httpx.Client.
-        return anthropic.Anthropic(
-            api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
+        # MEH-4467: an owner waits on these checks, so the fast tier's 20 s and
+        # one retry (MEH-4717). A caller that needs longer sets its own
+        # (kashrut_cert_reader).
+        return as_fast(
+            anthropic.Anthropic(
+                api_key=settings.anthropic_api_key,
+                http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
+            )
         )
     except Exception as e:  # pragma: no cover — defensive
         logger.warning(f"{tag} anthropic client init failed: %s", e)
