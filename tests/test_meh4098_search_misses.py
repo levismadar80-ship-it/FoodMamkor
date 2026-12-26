@@ -103,7 +103,10 @@ def test_the_towns_chosen_in_those_searches(client, db):
         ({"city": "רחובות"}, "רחובות"),
         ({"delivery_cities": ["רחובות"]}, "רחובות"),
         ({"delivery_cities": ["רחובות", "אשדוד"]}, None),
-        ({"near_city": "א" * 90}, "א" * 80),
+        # One spelling, and never the text of a typed address or an area.
+        ({"near_city": "תל אביב"}, "תל אביב-יפו"),
+        ({"near_city": "הרצל 5 רחובות"}, None),
+        ({"city": "אזור המרכז"}, None),
         ({}, None),
     ],
 )

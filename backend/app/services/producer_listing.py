@@ -42,6 +42,7 @@ from app.pricing import billing_is_on
 from app.models.product_orders import ProducerOrderSettings
 from app.services.availability_validation import ON_VACATION
 from app.services.cert_badges import attach_page_badges, in_season_now_clause
+from app.services.city_centroid import known_town
 from app.services.offer_supply import OFFER_KEYS, attach_offer_flags, offer_condition
 from app.services.producer_queries import (
     sort_order,
@@ -1065,13 +1066,12 @@ def _apply_search_filter(
 
 def _searched_city(filters: dict[str, Any]) -> str | None:
     """MEH-4872: the one town a search was filtered by, whichever way. Several
-    delivery towns are a whole area and not a town, so they give None."""
-    for key in ("near_city", "delivery_city", "city"):
-        town = (filters.get(key) or "").strip()
-        if town:
-            return town[:80]
+    delivery towns are a whole area and give None; so does text that is not a
+    town, because the filters take free text and a typed address is personal."""
     several = filters.get("delivery_cities") or []
-    return (several[0].strip()[:80] or None) if len(several) == 1 else None
+    single = several[0] if len(several) == 1 else None
+    asked = (filters.get(key) for key in ("near_city", "delivery_city", "city"))
+    return known_town(next((text for text in asked if text), single))
 
 
 def _log_search(
