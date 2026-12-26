@@ -7,7 +7,11 @@
 //
 // MEH-213 — the "location mode" columns (physical / delivery / nationwide /
 // delivery-cities) match the Hebrew labels used in admin Excel imports.
+//
+// MEH-4869 — a business types its own name, so every cell goes through
+// csvCell: one that starts like a formula opens as text, not as a formula.
 
+import { csvCell } from "@/lib/admin-billing-export";
 import { israelToday } from "@/lib/israel-date";
 
 const HEADERS = [
@@ -33,14 +37,10 @@ function buildRow(p) {
   ];
 }
 
-function escapeCell(v) {
-  return `"${String(v).replace(/"/g, '""')}"`;
-}
-
 export function exportProducersToCSV(producers) {
   const rows = producers.map(buildRow);
   const csv = "\uFEFF" + [HEADERS, ...rows]
-    .map((r) => r.map(escapeCell).join(","))
+    .map((r) => r.map(csvCell).join(","))
     .join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
