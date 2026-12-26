@@ -4923,6 +4923,18 @@
             "title": "Status",
             "type": "string"
           },
+          "thanked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thanked At"
+          },
           "time_coordinated": {
             "default": false,
             "title": "Time Coordinated",
@@ -5209,6 +5221,11 @@
           },
           "can_cancel": {
             "title": "Can Cancel",
+            "type": "boolean"
+          },
+          "can_thank": {
+            "default": false,
+            "title": "Can Thank",
             "type": "boolean"
           },
           "cancel_until": {
@@ -5522,6 +5539,11 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "thanked": {
+            "default": false,
+            "title": "Thanked",
+            "type": "boolean"
           },
           "time_coordinated": {
             "default": false,
@@ -15351,6 +15373,11 @@
             "title": "Can Cancel",
             "type": "boolean"
           },
+          "can_thank": {
+            "default": false,
+            "title": "Can Thank",
+            "type": "boolean"
+          },
           "cancel_until": {
             "anyOf": [
               {
@@ -15666,6 +15693,11 @@
           "status_token": {
             "title": "Status Token",
             "type": "string"
+          },
+          "thanked": {
+            "default": false,
+            "title": "Thanked",
+            "type": "boolean"
           },
           "time_coordinated": {
             "default": false,
@@ -19121,6 +19153,18 @@
           "status_token": {
             "title": "Status Token",
             "type": "string"
+          },
+          "thanked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thanked At"
           },
           "time_coordinated": {
             "default": false,
@@ -63708,6 +63752,53 @@
           }
         ],
         "summary": "Report Own Order",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/product-orders/status/thank": {
+      "post": {
+        "description": "MEH-4867: a private thank-you to the business, once per order.",
+        "operationId": "thank_for_own_order_product_orders_status_thank_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuyerRefIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Thank For Own Order",
         "tags": [
           "product-orders"
         ]

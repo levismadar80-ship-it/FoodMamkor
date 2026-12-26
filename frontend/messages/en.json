@@ -762,6 +762,7 @@
       "order_no_show_too_early": "You can mark «The customer did not come» only after the order time has passed",
       "order_no_show_shipping": "You can't mark «The customer did not come» on an order sent as a parcel",
       "order_answer_closed": "This order can't be answered about right now",
+      "order_thanks_closed": "A thank-you can't be sent for this order right now",
       "order_handover_needed": "This order is for a day only. Set a hand-over time before confirming it",
       "order_handover_passed": "That hand-over time has passed. Choose a later time",
       "order_handover_rest": "That hand-over time falls on Shabbat or a holiday",
@@ -4209,6 +4210,7 @@
         "order_buyer_cancelled": "Customer cancelled an order",
         "order_buyer_cant_come": "Customer can't make the pickup",
         "order_change_accepted": "Customer accepted the change or price",
+        "order_buyer_thanks": "Customer sent a thank-you",
         "order_expired": "Order cancelled: no answer from the business in time",
         "order_change_unanswered": "Order cancelled: no answer from the customer on the change",
         "order_change": "Business proposed a change or price",
@@ -10260,6 +10262,7 @@
         "arrival_cant": "They tapped «Can't make it» on WhatsApp. Get back to them to rearrange.",
         "arrival_unanswered": "No answer yet to the WhatsApp reminder",
         "buyer_says_came": "The customer wrote that they came. If the no-show mark was a mistake, you can undo it.",
+        "thanked": "Thank-you received",
         "calendar": {
           "mode_label": "How to show the orders",
           "mode_status": "By status",
@@ -13306,6 +13309,11 @@
     "handed": "Handed over. Enjoy.",
     "no_show": "The business marked the order as not handed over",
     "no_show_ask": "The business marked that you didn't come to receive the order.",
+    "thanks": {
+      "ask": "Enjoyed it? You can send the business a thank-you. It isn't published on the site, only the business sees it.",
+      "send": "Send a thank-you",
+      "sent": "Your thank-you was sent to the business"
+    },
     "answer": {
       "ask_no_show": "Did you come? You can tell Mehamakor:",
       "ask_received": "Did you receive the order?",

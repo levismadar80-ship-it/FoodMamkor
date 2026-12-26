@@ -45,6 +45,15 @@ BUYER_CANT_COME_BODY = (
     "התקבלה בקשה מ{customer}: לא מסתדר להגיע לאיסוף ב{day}, {hours}. "
     "כדאי לחזור לתיאום.\nלפרטי ההזמנה: {link}"
 )
+# MEH-4867: her private thank-you, the same words for an order and a request.
+_THANKS = (
+    "קיבלתם תודה על הזמנה",
+    (
+        "קיבלתם תודה על ההזמנה של {customer}, שנמסרה ב{day}. "
+        "התודה לא מתפרסמת באתר, היא רק בשבילכם. "
+        "לפרטי ההזמנה: {link}"
+    ),
+)
 # MEH-4467 (Fable's wording, approved by Sapir 24/12): what the business hears,
 # by email, about a move it did not make. A custom request got a price, not a
 # change, and has its own words. «ההזמנה … בוטלה כי» names the reason, so the
@@ -98,6 +107,7 @@ ORDER_NEWS = {
             ),
         ),
     },
+    "buyer_thanks": {"order": _THANKS, "custom": _THANKS},  # MEH-4867
 }
 # The buyer's email when the «change» WhatsApp cannot reach her (same approval).
 CHANGE_EMAIL = {

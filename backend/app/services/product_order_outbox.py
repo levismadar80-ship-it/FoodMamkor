@@ -261,6 +261,12 @@ def owe_buyer_cant_come(db: Session, order: ProductOrder, now: datetime) -> None
     _owe(db, order, "buyer_cant_come", ("email",), now)
 
 
+def owe_buyer_thanks(db: Session, order: ProductOrder, now: datetime) -> None:
+    """MEH-4867: the buyer thanked the business (product_order_thanks). By
+    email to the owner only: not urgent, and not for the extra addresses."""
+    _owe(db, order, "buyer_thanks", ("email",), now)
+
+
 def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
     db: Session,
     order: ProductOrder,

@@ -58,6 +58,7 @@ from app.services import whatsapp
 from app.services.human_check import require_human  # MEH-4467
 from app.services.one_time_secret import token_hash
 from app.services.product_order_buyer_answer import record_answer  # MEH-3180
+from app.services.product_order_thanks import send_thanks  # MEH-4867
 from app.services.product_order_create import create_order, guest_device_proves
 from app.services.product_order_custom import create_custom_request  # MEH-4390
 from app.services.product_order_quote import quote_order
@@ -342,6 +343,25 @@ def report_own_order(
         )
     order = _own_order(db, body, user)
     order = record_answer(db, order.id, body.answer)
+    db.commit()
+    _private(response)
+    return buyer_view(db, order)
+
+
+@router.post(
+    "/product-orders/status/thank", response_model=BuyerOrderOut, dependencies=_GATE
+)
+@limiter.limit("30/hour")
+def thank_for_own_order(
+    request: Request,
+    response: Response,
+    body: BuyerRefIn,
+    user: User | None = Depends(get_current_user_optional),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-4867: a private thank-you to the business, once per order."""
+    order = _own_order(db, body, user)
+    order = send_thanks(db, order.id)
     db.commit()
     _private(response)
     return buyer_view(db, order)

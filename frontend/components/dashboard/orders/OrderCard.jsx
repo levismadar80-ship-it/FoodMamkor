@@ -315,6 +315,10 @@ function OrderHead({ order, hideStatus }) {
       {order.buyer_says_came && (
         <p className="text-sm font-semibold text-warning-800" data-testid="order-buyer-says-came">{t("buyer_says_came")}</p>
       )}
+      {/* MEH-4867: the buyer's private thank-you. */}
+      {order.thanked_at && (
+        <p className="text-sm font-semibold text-primary" data-testid="order-thanked">{t("thanked")}</p>
+      )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 empty:hidden">
         {!hideStatus && <StatusPill status={order.status} />}
         {/* MEH-3962: taken on and not marked paid. A quiet pill: red is for

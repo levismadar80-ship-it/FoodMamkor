@@ -49,7 +49,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";  // MEH-3794
 import { canChangeOrder, canOrderAgain, clearOrderAgain, stashOrderAgain } from "@/lib/order-again";
 import { producerPath } from "@/lib/producer-path";
-import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, reportOrder, statusView, tokenFromHash } from "@/lib/buyer-order";
+import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, reportOrder, statusView, thankBusiness, tokenFromHash } from "@/lib/buyer-order";
 import { dayLabel, estimateKind, handoverOf, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
@@ -75,6 +75,7 @@ import OrderPickupDay from "./OrderPickupDay";  // MEH-4773
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 import OrderClosedNote from "./OrderClosedNote";  // MEH-4467
 import OrderAnswer from "./OrderAnswer";  // MEH-3180
+import OrderThanks from "./OrderThanks";  // MEH-4867
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 // MEH-2526: «קבלת עדכונים» under the business row (one stable function).
@@ -411,6 +412,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
           {canOrderAgain(order) && <OrderAgain order={order} primary={!canReview} />}
         </ActionRow>
       )}
+      <OrderThanks order={order} busy={Boolean(state.busy)} onThank={() => run(thankBusiness)} />
       {view.requested && order.slot_start && order.slot_end && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} where={view.requestedWhere} open={handoverOf(order).open} />
       )}

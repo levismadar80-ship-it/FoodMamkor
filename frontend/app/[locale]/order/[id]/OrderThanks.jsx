@@ -1,0 +1,47 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   OrderThanks
+ * Purpose:  MEH-4867 — on the buyer's page of an order she received, one tap
+ *           that sends the business a private thank-you, and the line that
+ *           replaces the button once it was sent.
+ * Does NOT: decide which orders can be thanked (`can_thank`, backend
+ *           services/product_order_thanks.py), publish anything, or send the
+ *           request itself — OrderStatusClient's `run` does, one at a time.
+ * Related:  ./OrderStatusClient.jsx, lib/buyer-order.js (thankBusiness).
+ * History:  MEH-4867 (creation, 26/12/2026).
+ */
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+
+import Button from "@/components/ui/Button";
+
+const focusIt = (/** @type {HTMLElement | null} */ el) => el?.focus();
+
+/** @param {{ order: any, busy: boolean, onThank: () => Promise<boolean> }} props */
+export default function OrderThanks({ order, busy, onThank }) {
+  const t = useTranslations("order_status.thanks");
+  const [sentNow, setSentNow] = useState(false);
+  if (order.thanked) {
+    return (
+      // The button it replaces held the focus.
+      <p ref={sentNow ? focusIt : null} tabIndex={-1} role="status" className="text-text" data-testid="order-thanks-sent">
+        {t("sent")}
+      </p>
+    );
+  }
+  if (!order.can_thank) return null;
+  const send = async () => {
+    if (await onThank()) setSentNow(true);
+  };
+  return (
+    <div className="space-y-3" data-testid="order-thanks">
+      <p id="order-thanks-ask" className="text-text">{t("ask")}</p>
+      <Button variant="outlined" busy={busy} onClick={send} aria-describedby="order-thanks-ask" data-testid="order-thanks-send">
+        {t("send")}
+      </Button>
+    </div>
+  );
+}

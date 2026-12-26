@@ -40,6 +40,7 @@ BUSINESS = {
     "business_reminder": "pending",
     "buyer_cancelled": "cancelled",
     "buyer_cant_come": "confirmed",
+    "buyer_thanks": "handed",
     "change_accepted": "confirmed",
     "change_unanswered": "expired",
     "expired": "expired",

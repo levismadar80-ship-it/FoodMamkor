@@ -541,6 +541,7 @@
 | POST | `/product-orders/status/cancel` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/repeat/stop` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/report` | anyone (sign-in optional) | 30 per 1 hour |
+| POST | `/product-orders/status/thank` | anyone (sign-in optional) | 30 per 1 hour |
 | PUT | `/products/{product_id}/option-groups` | signed in | 120 per 1 hour |
 | DELETE | `/products/{product_id}/restock-request` | signed in | 30 per 1 hour |
 | PUT | `/products/{product_id}/restock-request` | signed in | 30 per 1 hour |

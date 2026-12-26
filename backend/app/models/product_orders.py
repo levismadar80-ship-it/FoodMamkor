@@ -163,6 +163,7 @@ PRODUCT_ORDER_NOTICE_KINDS = (
     "change_unanswered",  # to the business: the buyer did not answer its change
     "change_email",  # to the buyer: the «change» WhatsApp could not reach her
     "no_show_email",  # to the buyer, by email: marked «לא הגיע» (MEH-3180)
+    "buyer_thanks",  # to the business, by email: a private thank-you (MEH-4867)
 )
 # MEH-3180: what the buyer may say happened with her order.
 PRODUCT_ORDER_BUYER_ANSWERS = ("came", "received", "not_received", "paid_more")
@@ -654,6 +655,10 @@ class ProductOrder(OrderBuyerColumns, Base):
     # Written by services/product_order_buyer_answer.py. Not a status.
     buyer_answer = Column(String(20), nullable=True)
     buyer_answer_at = Column(UtcDateTime, nullable=True)
+    # MEH-4867: when the buyer sent the business a private thank-you for an
+    # order she received; NULL = she did not. Never shown on the public site.
+    # Written only by services/product_order_thanks.py.
+    thanked_at = Column(UtcDateTime, nullable=True)
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added an
     # order it took elsewhere). Written once, by product_order_create.
     source = Column(
