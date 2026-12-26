@@ -122,7 +122,10 @@ SENTINEL_HASH = hash_password("sentinel-password-do-not-use")
 
 
 def _set_refresh_cookie(
-    response: Response, user: User, session_id: UUID | None = None
+    response: Response,
+    user: User,
+    session_id: UUID | None = None,
+    auth_time: int | None = None,
 ) -> UUID:
     """MEH-326: attach a fresh refresh-token cookie to the outgoing response.
 
@@ -143,6 +146,7 @@ def _set_refresh_cookie(
             user.id,  # type: ignore[arg-type]
             user.token_version,  # type: ignore[arg-type]
             session_id=session_id,
+            auth_time=auth_time,
         ),
     )
     return session_id
@@ -175,16 +179,19 @@ def _set_fingerprint_cookie(response: Response, fingerprint: str) -> None:
 
 
 def issue_session(
-    response: Response, user: User, session_id: UUID | None = None
+    response: Response,
+    user: User,
+    session_id: UUID | None = None,
+    auth_time: int | None = None,
 ) -> str:
     """Open a sign-in session on this response: both cookies are set, and the
     access token that belongs with them is returned for the body (MEH-4467).
 
-    /auth/refresh passes the id of the session it continues; every sign-in
-    leaves it out and gets a new one.
+    /auth/refresh passes the id of the session it continues and when it began
+    (`auth_time`, MEH-4865); every sign-in leaves both out and gets new ones.
     """
     fp = generate_fingerprint()
-    sid = _set_refresh_cookie(response, user, session_id)
+    sid = _set_refresh_cookie(response, user, session_id, auth_time)
     _set_fingerprint_cookie(response, fp)
     return create_access_token(
         user.id,  # type: ignore[arg-type]
@@ -208,7 +215,8 @@ def refresh_token(
 
     No request body. Reads the refresh cookie (app/auth.py). On success:
     issues a new access token (returned in JSON body) AND rotates the
-    refresh cookie (new value, sliding 14d TTL). Failures: 401 (cookie
+    refresh cookie (new value, 14 days, never past SESSION_MAX_AGE from the
+    sign-in, MEH-4865). Failures: 401 (cookie
     absent / decode failure / user not found / token_version drift) or
     403 (user blocked).
 
@@ -257,7 +265,11 @@ def refresh_token(
                 detail=SESSION_INVALIDATED_BY_PASSWORD_CHANGE,
             )
 
-    return Token(access_token=issue_session(response, user, session_id_of(claims)))
+    return Token(
+        access_token=issue_session(
+            response, user, session_id_of(claims), claims.get("auth_time")
+        )
+    )
 
 
 @router.post(

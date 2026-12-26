@@ -1,0 +1,93 @@
+"""
+Module:   test_meh4865_session_max_age
+Purpose:  A sign-in ends 180 days after it began, however often the site is
+          opened (ASVS 5.0 7.3.2). Before this each refresh gave 14 new days,
+          so a stolen phone that opened the site stayed signed in forever.
+Touches:  The test database (one user).
+Related:  backend/app/auth.py::create_refresh_token ·
+          backend/app/routers/auth.py::refresh_token ·
+          tests/test_meh3295_auth_tokens.py.
+History:  MEH-4865 (creation, 26/12/2026).
+"""
+
+from __future__ import annotations
+
+import time
+
+import pytest
+
+from app import auth
+from app.config import settings
+from tests.conftest import make_user
+
+DAY = 24 * 3600
+PASSWORD = "Zx7Yp9Mq2Lr4"
+
+
+def _refresh(client, token):
+    # A clean jar: only the cookie this call sends counts.
+    client.cookies.clear()
+    r = client.post(
+        "/auth/refresh", headers={"Cookie": f"{auth.REFRESH_COOKIE}={token}"}
+    )
+    new = r.cookies.get(auth.REFRESH_COOKIE)
+    return r, (auth.decode_refresh_token(new) if new else None)
+
+
+def _token(user, *, days_ago: float) -> str:
+    return auth.create_refresh_token(
+        user.id, user.token_version, auth_time=int(time.time() - days_ago * DAY)
+    )
+
+
+@pytest.mark.parametrize(
+    "days_ago,days_left",
+    [(0, 14), (100, 14), (166, 14), (170, 10), (179, 1)],
+)
+def test_a_refresh_never_outlives_180_days_from_the_sign_in(
+    client, db, days_ago, days_left
+):
+    user = make_user(db)
+    r, claims = _refresh(client, _token(user, days_ago=days_ago))
+    assert r.status_code == 200, r.text
+    assert claims["exp"] - time.time() == pytest.approx(days_left * DAY, abs=60)
+    # The refresh continues the sign-in; it does not start a new one.
+    assert time.time() - claims["auth_time"] == pytest.approx(days_ago * DAY, abs=60)
+
+
+def test_after_180_days_the_next_refresh_asks_to_sign_in_again(client, db):
+    user = make_user(db)
+    r, claims = _refresh(client, _token(user, days_ago=180.01))
+    assert r.status_code == 401
+    assert claims is None
+
+
+def test_a_token_from_before_the_change_is_not_signed_out(client, db):
+    """It has no auth_time. It counts from its first refresh, and from then on
+    the count is kept, so it cannot slide forever either."""
+    from joserfc import jwt
+
+    user = make_user(db)
+    now = int(time.time())
+    old = jwt.encode(
+        {"alg": settings.algorithm},
+        {
+            "sub": str(user.id),
+            "exp": now + DAY,
+            "iat": now - 13 * DAY,
+            "tv": user.token_version,
+            "scope": "refresh",
+        },
+        auth._jwt_key(),
+    )
+    r, claims = _refresh(client, old)
+    assert r.status_code == 200, r.text
+    assert claims["auth_time"] == pytest.approx(now, abs=60)
+
+
+def test_a_new_sign_in_starts_a_new_count(client, db):
+    user = make_user(db, password=PASSWORD)
+    r = client.post("/auth/login", json={"email": user.email, "password": PASSWORD})
+    assert r.status_code == 200, r.text
+    claims = auth.decode_refresh_token(r.cookies[auth.REFRESH_COOKIE])
+    assert claims["auth_time"] == pytest.approx(time.time(), abs=60)

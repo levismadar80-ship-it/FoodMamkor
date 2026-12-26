@@ -131,20 +131,36 @@ def create_access_token(
     return jose_jwt.encode({"alg": settings.algorithm}, payload, _jwt_key())
 
 
+# MEH-4865: a sign-in ends this long after it began, however often it is used.
+SESSION_MAX_AGE = timedelta(days=180)
+
+
 def create_refresh_token(
-    user_id: UUID, token_version: int, session_id: UUID | None = None
+    user_id: UUID,
+    token_version: int,
+    session_id: UUID | None = None,
+    auth_time: int | None = None,
 ) -> str:
     """MEH-326: issue a 14-day refresh token. Same HS256 + JWT_SECRET_KEY
     as access tokens (one secret to rotate). Carried in an HttpOnly cookie
     set by every login/register endpoint and by /auth/refresh on rotation.
+
+    MEH-4865: `auth_time` (the OpenID Connect claim) is when the person signed
+    in. A refresh hands on the one it was given, and no token expires later
+    than SESSION_MAX_AGE after it, so the expiry itself ends the session.
     """
-    expire = datetime.now(timezone.utc) + timedelta(
-        days=settings.refresh_token_expire_days
+    now = datetime.now(timezone.utc)
+    if auth_time is None:
+        auth_time = int(now.timestamp())
+    expire = min(
+        now + timedelta(days=settings.refresh_token_expire_days),
+        datetime.fromtimestamp(auth_time, timezone.utc) + SESSION_MAX_AGE,
     )
     payload = {
         "sub": str(user_id),
         "exp": expire,
-        "iat": int(datetime.now(timezone.utc).timestamp()),
+        "iat": int(now.timestamp()),
+        "auth_time": auth_time,
         "tv": token_version,
         "scope": "refresh",
     }
