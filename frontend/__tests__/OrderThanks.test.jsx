@@ -106,6 +106,6 @@ describe("the private thank-you (MEH-4867)", () => {
         <OrderCard order={order({ thanked_at: thankedAt, place_label: null, age_declared: false, has_estimate: false, paid_at: null })} onChanged={() => {}} />
       </NextIntlClientProvider>,
     );
-    expect(screen.queryByTestId("order-thanked")?.textContent ?? null).toBe(shown ? "התקבלה תודה" : null);
+    expect(screen.queryByTestId("order-thanked")?.textContent ?? null).toBe(shown ? "שלחו לכם תודה" : null);
   });
 });
