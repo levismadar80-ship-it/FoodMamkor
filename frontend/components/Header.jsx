@@ -39,6 +39,7 @@ import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-431
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
+import { hasBottomNav } from "@/lib/bottom-nav-routes";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
@@ -88,6 +89,9 @@ function orderedForSurface(surface, state, order) {
   );
   return order.map((id) => byId.get(id)).filter(Boolean);
 }
+
+/** On a phone the cart is here only where there is no bottom bar (MEH-4821). */
+const cartLinkClass = (pathname) => (hasBottomNav(pathname) ? "max-md:hidden" : "");
 
 /**
  * Header — MEH-643 (S3 chunk 4) floating-pill navbar. Global chrome,
@@ -618,9 +622,10 @@ export default function Header() {
                 per breakpoint). Before the cart, so the cart keeps its place on
                 a business page too. */}
             {assistantButton}
-            {/* The cart closes the row on a phone on every page (Sapir 22/12, as
-                decided 14/12); on desktop the account follows it. */}
-            <HeaderCartLink />
+            {/* On a phone the bottom bar has the cart (MEH-4821); the header
+                keeps it where there is no bar, such as a business page. On
+                desktop it is always here and the account follows it. */}
+            <HeaderCartLink className={cartLinkClass(pathname)} />
             {user ? (
               <UserMenu
                 user={user}

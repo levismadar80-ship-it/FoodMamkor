@@ -790,7 +790,16 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     expect(search.closest('[class~="md:hidden"]')).not.toBeNull();
   });
 
-  it("the cart comes after the search, last in the phone row (Sapir 14/12, again 22/12)", () => {
+  it("on a phone the header has the cart only where there is no bottom bar (MEH-4821)", () => {
+    const { unmount } = render(<Header />);
+    expect(screen.getByTestId("header-cart-link")).toHaveClass("max-md:hidden");
+    unmount();
+    pathnameRef.current = "/some-farm";
+    render(<Header />);
+    expect(screen.getByTestId("header-cart-link")).not.toHaveClass("max-md:hidden");
+  });
+
+  it("the cart comes after the search, last in the row (Sapir 14/12, again 22/12)", () => {
     render(<Header />);
     const search = screen.getByTestId("header-search-mobile");
     const cart = screen.getByTestId("header-cart-link");
