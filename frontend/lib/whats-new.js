@@ -107,8 +107,9 @@ export const TOP_UPDATES = 3;
 export const WHATS_NEW_RELEASES = [
   // 1.5.51 (26/12): i0 certificate_badges, i1 faq_answers, i2 primary_cta
   // (TikTok). Wording approved by Sapir word for word on 25/12; the English
-  // lines are the release thread's translation.
-  { version: "1.5.51", key: "v1_5_51", date: "2026-12-26", items: 3, areas: ["page", "page", "page"] },
+  // lines are the release thread's translation. i3 kashrut_supervisor and i4
+  // standing_orders: the lines of docs/release/whats-new-pending.md, verbatim.
+  { version: "1.5.51", key: "v1_5_51", date: "2026-12-26", items: 5, areas: ["page", "page", "page", "page", "orders"] },
   // 1.5.50 (23/12): merge trains 26 to 31. i0 experiences: the line of
   // docs/release/whats-new-pending.md, moved here verbatim. The English line
   // is the release thread's translation.
