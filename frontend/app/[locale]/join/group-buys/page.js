@@ -3,6 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import ToolGuide from "@/components/join/ToolGuide";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
+import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
 /**
  * Module:   join/group-buys/page
@@ -23,11 +24,11 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 
 /** Real screens with sample contents, phone width at 2x. */
 const SHOTS = {
-  hero: { src: "/join/group-buys/hero-vegetables.webp", width: 800, height: 1695 },
-  customer_1: { src: "/join/group-buys/customer-1-listed.webp", width: 720, height: 663 },
-  customer_2: { src: "/join/group-buys/customer-2-pick-amount.webp", width: 720, height: 1420 },
-  customer_3: { src: "/join/group-buys/customer-3-confirmed.webp", width: 720, height: 735 },
-  owner: { src: "/join/group-buys/owner-progress.webp", width: 720, height: 635 },
+  hero: PRODUCT_SHOTS["group-buys-hero-vegetables"],
+  customer_1: PRODUCT_SHOTS["group-buys-customer-1-listed"],
+  customer_2: PRODUCT_SHOTS["group-buys-customer-2-pick-amount"],
+  customer_3: PRODUCT_SHOTS["group-buys-customer-3-confirmed"],
+  owner: PRODUCT_SHOTS["group-buys-owner-progress"],
 };
 
 export async function generateMetadata({ params }) {

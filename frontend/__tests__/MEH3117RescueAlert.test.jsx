@@ -95,8 +95,8 @@ describe("/group-buys", () => {
     render(wrap(<GroupBuysClient />), { wrapper: FreshSwr });
     const empty = await screen.findByTestId("group-buys-empty");
     expect(empty.querySelector('[data-testid="hub-alert-hint-group_buys"]').textContent).toContain(H.group_buys);
-    // MEH-3466: the icon sits in the shared green disc, same as /events.
-    expect(empty.querySelector(".bg-green-50.w-20.rounded-full")).not.toBeNull();
+    // 24/12/2026: quiet empty states, no icon disc.
+    expect(empty.querySelector(".rounded-full.w-20")).toBeNull();
   });
 
   // 15/12 (Baymard: few results get a way forward): one or two groups show the

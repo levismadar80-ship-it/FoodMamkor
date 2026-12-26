@@ -54,8 +54,8 @@ anthropic.Anthropic(
 )
 ```
 
-**Files:** `backend/app/routers/chat.py`,
-`backend/app/services/moderation_common.py` (`make_anthropic_client`, MEH-3619).
+**Files:** `backend/app/services/ai_client.py` (`build_client`, MEH-4467), the
+only place under `backend/app` that builds a client.
 
 **The trap:** the `TypeError` is caught by the AI fail-open mechanism —
 no user-facing 5xx, just a silent Hebrew "offline" message. A wrong client

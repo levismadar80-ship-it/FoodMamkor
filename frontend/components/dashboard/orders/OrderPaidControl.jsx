@@ -3,7 +3,7 @@
 
 /**
  * Module:   OrderPaidControl
- * Purpose:  On the business's order card (MEH-3962): «סמנו כשולם», or, once
+ * Purpose:  On the business's order card (MEH-3962): «לסמן כשולם», or, once
  *           marked, «✓ שולם» with an undo; and while the order is still owed
  *           for, a WhatsApp button with a ready payment reminder; under it
  *           the payment log (OrderPayments.jsx, deposit and balance).

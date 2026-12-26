@@ -94,7 +94,7 @@ vi.mock("@/lib/api", () => ({
 import ProducerGroupBuysPage from "@/app/[locale]/producer/dashboard/group-buys/page";
 
 const K = {
-  openForm: "group_buys.dashboard.btn_open_form",
+  openForm: "group_buys.dashboard.form.heading",
   closeForm: "group_buys.dashboard.btn_close_form",
   emptyTitle: "group_buys.dashboard.empty_title",
   emptyDescription: "group_buys.dashboard.empty_description",

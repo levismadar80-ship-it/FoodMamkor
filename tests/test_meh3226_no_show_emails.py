@@ -73,7 +73,7 @@ class TestNoShowMail:
         m = mails[0]
         assert m["to"] == "buyer@example.com"
         assert m["subject"] == "הסל במאפיית ההצלה לא נאסף"
-        assert "בית העסק מאפיית ההצלה סימן שהסל ששריינתם ל-" in m["body"]
+        assert "בית העסק מאפיית ההצלה סימן שהסל ששריינתם ליום " in m["body"]
         assert FIRST in m["body"] and SECOND not in m["body"]
         assert "אם זו טעות, כתבו לנו ונבדוק: " in m["body"]
         assert m["body"].rstrip().endswith("/contact")
@@ -87,6 +87,10 @@ class TestNoShowMail:
         _mark(client, shop, _ended_order(db, shop, buyer, "0002"))
         assert [SECOND in m["body"] for m in mails] == [False, True]
         assert FIRST not in mails[1]["body"]
+        # MEH-4467: from which day it is open again, from the same rows the
+        # reserve gate counts; nothing about it while nothing is blocked.
+        assert "אפשר יהיה לשריין שוב מיום " not in mails[0]["body"]
+        assert "אפשר יהיה לשריין שוב מיום " in mails[1]["body"]
 
     def test_a_refused_mark_sends_nothing(self, client, db, shop, rescue_on, mails):
         buyer = make_user(db, email="buyer@example.com")

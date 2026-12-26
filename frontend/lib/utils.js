@@ -153,6 +153,15 @@ export function toE164Phone(phone) {
 }
 
 /**
+ * The digits of a sum: «1,840» and «71.20», never «1840» or «71.2».
+ * @param {number} shekels
+ */
+export function sumDigits(shekels) {
+  const whole = Number.isInteger(Math.round(shekels * 100) / 100);
+  return numberFormat(MARKET.locale, { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(shekels);
+}
+
+/**
  * MEH-1140: single canonical shekel price format for every display surface.
  *
  * Canon (DECIDED in the ticket — do not re-litigate per surface):
@@ -163,7 +172,7 @@ export function toE164Phone(phone) {
  *                                                          gate price===0 → "free" label
  *                                                          BEFORE calling this)
  *   formatPrice(null | undefined | "")    → null           (caller renders nothing)
- *   formatPrice(1234.5)                   → "1,234.5₪"     (he-IL grouping, ≤2 decimals)
+ *   formatPrice(1234.5)                   → "1,234.50₪"    (he-IL grouping, two digits of agorot or none)
  *
  * No call site forces a direction on it: ₪ sits on the same side of the number
  * everywhere (24/12, __tests__/PriceDirectionGuard.test.js).
@@ -183,10 +192,10 @@ export function formatPrice(amount, { unit = null } = {}) {
   const n = Number(amount);
   if (Number.isNaN(n)) return null;
   // MEH-4468: the market's grouping and sign. MEH-3816 (21/12): a no-break
-  // space before the sign, the CLDR he-IL form Intl prints («1,234.5 ₪»), so
+  // space before the sign, the CLDR he-IL form Intl prints («1,234.50 ₪»), so
   // the copy in messages/he.json and this helper write one price form and the
   // two never split across lines.
-  const digits = numberFormat(MARKET.locale, { maximumFractionDigits: 2 }).format(n);
+  const digits = sumDigits(n);
   const base = `${digits}\u00A0${MARKET.currencySymbol}`;
   return unit ? `${base} / ${unit}` : base;
 }

@@ -34,40 +34,10 @@ const SIZE = /^(?:[a-z0-9-]+:)*!?(?:text-(?:2xs|xs|sm|base|lg|xl|[2-9]xl|headlin
 
 // file → hand-sized <h2> still allowed (none of them a section heading; 13/11).
 const ALLOWED = {
-  "app/[locale]/group-buys/GroupBuysClient.jsx": 1, // group-buy card title
-  "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx": 1, // cancel dialog title
   "app/[locale]/home/HomeStaticBlocks.jsx": 1, // the green «היכרות» band
-  "app/[locale]/map/components/MapKey.jsx": 1, // map key panel title
-  "app/[locale]/producers/[category]/[region]/page.js": 2, // chip-row labels
-  // MEH-3294: the six form-step h2s moved with their frames, one per file.
-  "app/[locale]/register/producer/steps/AccountStep.jsx": 1,
-  "app/[locale]/register/producer/steps/CategoryStep.jsx": 1,
-  "app/[locale]/register/producer/steps/DetailsStep.jsx": 1,
-  "app/[locale]/register/producer/steps/StoryStep.jsx": 1,
-  "components/CategoryRequestModal.jsx": 1, // dialog title
   "components/ClosingCtaBand.jsx": 1, // closing band
-  "components/EditAccordionCard.jsx": 1, // accordion card title
-  "components/FilterSheet.jsx": 1, // sheet title
-  "components/SupportContactSheet.jsx": 1, // sheet title (MEH-3720, moved out of dashboard/page.js)
-  "components/FridayDeliveryStrip.jsx": 1, // banner strip
   "components/LocationModal.jsx": 1, // dialog title
-  "components/PageFillPanel.jsx": 1, // card title; renders only on the edit hub and the admin edit page (MEH-3483)
-  "components/LoginPromptModal.jsx": 1, // dialog title
   "components/ProfileCompletenessCard.jsx": 1, // owner card title
-  "components/ReportInfoModal.jsx": 1, // dialog title
-  "components/ReviewReportMenu.jsx": 1, // dialog title (MEH-3260)
-  "components/producer/BusinessQrCard.jsx": 1, // owner card title
-  "components/producer/OwnerAttentionCard.jsx": 1, // owner card title (MEH-3108, dashboard home)
-  "components/producer/FirstMomentCard.jsx": 1, // owner card title (MEH-3200 part 2, dashboard home)
-  "components/producer/OwnerWelcomeCard.jsx": 1, // owner card title (MEH-3200, dashboard home)
-  "components/producer/WhatsNewCard.jsx": 1, // owner card title (MEH-3200, dashboard home)
-  "components/producer/OrdersIntroCard.jsx": 1, // owner card title (MEH-3216, dashboard home)
-  "components/producer/WeeklySummaryToggle.jsx": 1, // owner card title (MEH-3212, dashboard «תובנות»)
-  "components/RecipeForm.jsx": 1, // form title
-  "components/RegistrationOverlays.jsx": 1, // sign-up sheet title (MEH-3043)
-  "components/producer/RequestReviewCard.jsx": 1, // card title
-  "components/public/OrderSheet.jsx": 1, // dialog title «ההזמנה שלכם» (MEH-3216 stage 5c)
-  "components/public/ProductSheet.jsx": 1, // sheet title
 };
 
 function walk(dir, out = []) {

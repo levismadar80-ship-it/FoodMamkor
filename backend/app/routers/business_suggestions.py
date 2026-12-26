@@ -281,6 +281,9 @@ def _update_existing_for_own_request(
     number of their choosing.
     """
     lead.source = SELF_REQUEST_SOURCE  # type: ignore[assignment]
+    # MEH-4841: a repeat request may change no other column, and the two-year
+    # purge of leads counts from here.
+    lead.updated_at = utc_now()  # type: ignore[assignment]
     if lead.status == "declined":
         lead.status = "new"  # type: ignore[assignment]
         lead.status_changed_at = utc_now()  # type: ignore[assignment]  # MEH-2638

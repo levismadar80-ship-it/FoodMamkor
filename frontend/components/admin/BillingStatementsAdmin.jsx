@@ -34,6 +34,7 @@ import { SkeletonRows } from "@/components/Skeleton";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { BookingName } from "@/components/producer/BillingStatements";
 import ActionRow from "@/components/ui/ActionRow";
+import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -84,9 +85,9 @@ function WriteDialog({ title, body, textLabel, confirm, testId, maxLength, field
     }
   };
   return (
-    <Dialog open onClose={onClose} dismissible={!sending} closeOnBackdrop={false} fallbackFocus={sectionTitle} labelledBy={titleId} size="sm" testId={testId}>
+    <Dialog mobileSheet open onClose={onClose} dismissible={!sending} closeOnBackdrop={false} fallbackFocus={sectionTitle} labelledBy={titleId} size="sm" testId={testId}>
       <form onSubmit={send} noValidate>
-        <h3 id={titleId} className="font-semibold text-text">{title}</h3>
+        <Heading level={3} size={4} id={titleId}>{title}</Heading>
         <p className="mt-2 text-sm text-text">{body}</p>
         {field}
         <Textarea
@@ -114,7 +115,7 @@ function ReportCard({ report, onDone }) {
   const key = accept ? "accept" : "reject";
   return (
     <li className={CARD} data-testid="admin-billing-report">
-      <h3 className="break-words font-semibold text-text">{report.business}</h3>
+      <Heading level={3} size={4} className="break-words">{report.business}</Heading>
       <p className="mt-1 text-sm text-text">
         <BookingName row={report} />, {formatAgorot(report.value_agorot)}
       </p>
@@ -166,7 +167,7 @@ function StatementCard({ statement, onDone }) {
   return (
     <li className={CARD} data-testid="admin-billing-statement">
       <div className="flex items-baseline justify-between gap-4">
-        <h3 className="min-w-0 break-words font-semibold text-text">{statement.business}</h3>
+        <Heading level={3} size={4} className="min-w-0 break-words">{statement.business}</Heading>
         <span className="numeric shrink-0 font-semibold text-text">{formatAgorot(total)}</span>
       </div>
       <p className="mt-1 text-sm text-fg-muted">

@@ -251,6 +251,7 @@ _EXEMPT = {
     # MEH-3457: the website the owner imported from at sign-up.
     ("producers", "import_source_url"): "the owner's own website, never a Cloudinary asset",
     ("social_posts", "post_url"): "published post link on Meta, not Cloudinary",
+    ("billing_receipts", "document_url"): "receipt at the receipts provider, never a Cloudinary asset",
 }
 
 

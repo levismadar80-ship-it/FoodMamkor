@@ -509,6 +509,50 @@ class ProductOrderConfirmedV1(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderNewParcelV1(WhatsAppTemplate):
+    """To the business, for a nationwide parcel: the day it leaves, no hours.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_new_parcel_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 26/12/2026
+    customer_name: str
+    count: str
+    total: str
+    day: str
+    link: str
+
+
+class ProductOrderAutoParcelV1(WhatsAppTemplate):
+    """ProductOrderNewParcelV1 for an order the site approved by itself.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_auto_parcel_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 26/12/2026
+    customer_name: str
+    count: str
+    total: str
+    day: str
+    link: str
+
+
+class ProductOrderConfirmedParcelV1(WhatsAppTemplate):
+    """To the buyer, for a nationwide parcel: the day it leaves, no hours.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_confirmed_parcel_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # asked for 26/12/2026
+    business_name: str
+    day: str
+    total: str
+    link: str
+
+
 class ProductOrderChangeV1(WhatsAppTemplate):
     """To the buyer.
 

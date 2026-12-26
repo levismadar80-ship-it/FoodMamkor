@@ -20,7 +20,7 @@ from sqlalchemy.orm import joinedload, Query, Session
 
 from app.database import get_db
 from app.models import Event, Producer
-from app.rate_limit import limiter
+from app.rate_limit import limiter, public_read_key
 from app.routers.events import _serialize as serialize_event
 from app.services.producer_listing import not_test_producer  # MEH-2952
 from app.services.registrations import registered_counts
@@ -46,7 +46,7 @@ def _public_organizer_query(db: Session) -> Query[Producer]:
 
 
 @router.get("/organizers", response_model=list[OrganizerSlugOut])
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def list_organizer_slugs(
     request: Request, response: Response, db: Session = Depends(get_db)
 ) -> list[OrganizerSlugOut]:
@@ -64,7 +64,7 @@ def list_organizer_slugs(
 
 
 @router.get("/organizers/{slug}", response_model=OrganizerPublicOut)
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def get_organizer(
     slug: str, request: Request, response: Response, db: Session = Depends(get_db)
 ) -> Any:

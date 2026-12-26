@@ -1,92 +1,55 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
-
-// ui/Card uses next/navigation's useRouter for href-driven navigation.
-const push = vi.fn();
-vi.mock("@/i18n/navigation", () => ({
-  useRouter: () => ({ push }),
-}));
-
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
 import Card from "@/components/ui/Card";
+import { boxLook, titleLook, transform } from "../../scripts/codemods/card.mjs";
 
 describe("ui/Card", () => {
-  beforeEach(() => {
-    push.mockClear();
+  it("draws the one white box as a div with 16px padding by default", () => {
+    render(<Card data-testid="c">תוכן</Card>);
+    const c = screen.getByTestId("c");
+    expect(c.tagName).toBe("DIV");
+    expect(c).toHaveTextContent("תוכן");
+    expect(c).toHaveClass("rounded-lg", "border", "border-border", "bg-surface", "p-4");
   });
 
-  it("renders body children", () => {
-    render(<Card>תוכן</Card>);
-    expect(screen.getByText("תוכן")).toBeInTheDocument();
+  it("takes the tag, padding, tone, layout classes and any attribute", () => {
+    render(<Card as="section" padding="lg" tone="highlight" className="mb-6" aria-label="שעות">א</Card>);
+    const c = screen.getByRole("region", { name: "שעות" });
+    expect(c).toHaveClass("p-5", "border-primary", "mb-6");
+    expect(c).not.toHaveClass("border-border");
   });
 
-  it("renders as an <article>", () => {
-    const { container } = render(<Card>x</Card>);
-    expect(container.querySelector("article")).toBeInTheDocument();
+  it("passes a ref to the element", () => {
+    let node = null;
+    render(<Card ref={(n) => { node = n ?? node; }}>א</Card>);
+    expect(node?.tagName).toBe("DIV");
   });
+});
 
-  it("renders media, overlay and footer slots", () => {
-    render(
-      <Card
-        media={<img data-testid="media" alt="" />}
-        overlay={<span data-testid="overlay">♥</span>}
-        footer={<span data-testid="footer">₪10</span>}
-      >
-        body
-      </Card>,
+describe("the card codemod", () => {
+  it("moves a panel and its title, keeps the layout classes, and adds the imports", () => {
+    const { out, moved } = transform(
+      'import X from "@/components/X";\nexport default () => (\n  <section id="a" className="mb-6 bg-surface border border-border rounded-md p-4 md:p-6">\n    <h2 className="font-semibold text-lg mb-2 text-primary">{t("x")}</h2>\n  </section>\n);\n',
     );
-    expect(screen.getByTestId("media")).toBeInTheDocument();
-    expect(screen.getByTestId("overlay")).toBeInTheDocument();
-    expect(screen.getByTestId("footer")).toBeInTheDocument();
+    expect(moved).toBe(2);
+    expect(out).toContain('<Card as="section" padding="wide" id="a" className="mb-6">');
+    expect(out).toContain('<Heading level={2} size={3} className="mb-2 text-primary">{t("x")}</Heading>');
+    expect(out).toContain("</Card>");
+    expect(out).toContain('import Card from "@/components/ui/Card";');
+    expect(transform(out).moved).toBe(0);
   });
 
-  it("is non-interactive (no cursor-pointer) without href or onClick", () => {
-    const { container } = render(<Card>x</Card>);
-    expect(container.querySelector("article").className).not.toContain(
-      "cursor-pointer",
-    );
+  it("leaves a title that takes a light colour from its box", () => {
+    const page = (/** @type {string} */ box) => `export default () => <li className="${box}"><h3 className="font-bold text-lg">x</h3></li>;`;
+    expect(transform(page("rounded-lg bg-primary p-5 text-background")).moved).toBe(0);
+    expect(transform(page("rounded-lg bg-primary/5 p-5")).moved).toBe(1);
   });
 
-  it("navigates via router.push on a bare-surface click when href is set", () => {
-    const { container } = render(<Card href="/producer/1">body</Card>);
-    const article = container.querySelector("article");
-    expect(article.className).toContain("cursor-pointer");
-    fireEvent.click(article);
-    expect(push).toHaveBeenCalledWith("/producer/1");
-  });
-
-  it("calls onClick instead of navigating when both onClick and href are set", () => {
-    const onClick = vi.fn();
-    const { container } = render(
-      <Card href="/x" onClick={onClick}>
-        body
-      </Card>,
-    );
-    fireEvent.click(container.querySelector("article"));
-    expect(onClick).toHaveBeenCalledTimes(1);
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  it("ignores clicks that land on an inner link/button (no hijack)", () => {
-    render(
-      <Card href="/producer/1">
-        <button type="button">פעולה פנימית</button>
-      </Card>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "פעולה פנימית" }));
-    expect(push).not.toHaveBeenCalled();
-  });
-
-  it("applies the active ring classes when active", () => {
-    const { container } = render(<Card active>x</Card>);
-    expect(container.querySelector("article").className).toContain(
-      "ring-2",
-    );
-  });
-
-  it("uses a transparent resting border for the flat variant", () => {
-    const { container } = render(<Card variant="flat">x</Card>);
-    expect(container.querySelector("article").className).toContain(
-      "border-transparent",
-    );
+  it("leaves a status border, a popover, a small row and a big title alone", () => {
+    expect(boxLook("bg-surface border border-danger-200 rounded-lg p-6")).toHaveProperty("left");
+    expect(boxLook("absolute bg-surface border border-border rounded-lg p-4")).toBeNull();
+    expect(boxLook("bg-surface border border-border rounded-md p-3")).toBeNull();
+    expect(titleLook("text-3xl font-bold")).toHaveProperty("left");
+    expect(titleLook("sr-only")).toHaveProperty("left");
   });
 });

@@ -183,6 +183,7 @@ SAMPLES = {
     "kosher_level": "mehadrin",
     "kashrut_type": "parve",
     "cuisine": ["mizrahi"],
+    "supervisor": ["sup-landa"],
     "service": ["pickup", "walk_in_store"],
     "delivers_to": "חיפה",
     "takes_orders": True,

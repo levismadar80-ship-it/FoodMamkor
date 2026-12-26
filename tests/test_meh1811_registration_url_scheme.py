@@ -72,7 +72,7 @@ def _event_payload(**overrides):
     payload = {
         "title": "סדנת אפייה",
         "event_date": date(2099, 1, 1).isoformat(),
-        "category": "שוק",  # events.VALID_CATEGORIES
+        "category": "שוק",  # constants.EVENT_CATEGORY_KEYS
         # MEH-2013: EventCreate.city is required now. Fixture only — the
         # subject of every test in this file is unchanged.
         "city": "תל אביב",

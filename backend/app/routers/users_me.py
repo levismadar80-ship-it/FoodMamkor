@@ -60,7 +60,7 @@ from app.schemas.schemas import (
     UserOut,
     UserPhoneOtpConfirmIn,
 )
-from app.services import one_time_secret, user_phone_verify
+from app.services import one_time_secret, owner_passkey, user_phone_verify
 from app.services.business_identity import (  # MEH-4077
     alert_after_edit,
     snapshot_before_edit,
@@ -73,6 +73,7 @@ from app.services.auth_emails import (
 )
 from app.services.password_policy import validate_password
 from app.utils.clock import utc_now
+from app.utils.db_worker import run_db_worker_for_session
 
 router = APIRouter(prefix="/users/me", tags=["users"])
 
@@ -337,6 +338,8 @@ async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
     result = await validate_password(data.new_password, current_hash=user.password_hash)  # type: ignore[arg-type]
     if not result.ok:
         raise HTTPException(status_code=422, detail={"failures": result.failures})
+    # Read before the commit: a failure here then leaves nothing half done.
+    passkeys = await run_db_worker_for_session(db, owner_passkey.count, db, user)
     # MEH-306: bcrypt hash also blocks; offload.
     user.password_hash = await asyncio.to_thread(hash_password, data.new_password)  # type: ignore[arg-type]
     # MEH-306: stamp the column → MEH-305 invalidates all sessions whose
@@ -350,6 +353,7 @@ async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
         send_password_changed_notice,
         user.email,  # type: ignore[arg-type]
         test_cause=bool(user.is_test),
+        passkeys=passkeys,
     )
     # MEH-306: Set-Cookie on the 204 response. Body stays empty (frontend
     # auth-context.js:145 contract preserved); fresh cookies arrive in the

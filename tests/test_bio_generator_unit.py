@@ -8,6 +8,7 @@ helpers and scrape test are gone with it.
 
 import pytest
 
+from app.config import settings
 from app.services import bio_generator as mod
 
 
@@ -44,7 +45,7 @@ class _FakeClient:
 
 @pytest.fixture
 def _no_key(monkeypatch):
-    monkeypatch.setattr(mod.settings, "anthropic_api_key", None, raising=False)
+    monkeypatch.setattr(settings, "anthropic_api_key", None, raising=False)
     monkeypatch.setattr(mod, "_client", None, raising=False)
 
 

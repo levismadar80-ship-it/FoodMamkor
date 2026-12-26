@@ -138,7 +138,7 @@ export function ContactCircle({ producer, className = "", testId = "contact-circ
   return (
     <ExternalLink
       href={isPreview ? undefined : isWebsite ? withReferralParams(raw) : raw}
-      {...(isPreview ? { "aria-disabled": "true", tabIndex: -1 } : {})}
+      {...(isPreview ? { role: "link", "aria-disabled": "true", tabIndex: -1 } : {})}
       aria-label={contact?.label ?? getPrimaryContactLabel(producer, t)}
       {...(!isPreview && (contact?.external ?? isPrimaryExternal(producer))
         ? { target: "_blank", rel: isWebsite ? "noopener" : "noopener noreferrer" }

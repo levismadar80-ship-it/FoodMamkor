@@ -14,6 +14,7 @@ admin.billing.switch_off_body	16
 admin.billing.year_note	18
 admin.business_events.intro	18
 admin.business_experiences.intro	22
+admin.kashrut.approve_modal.supervisor_hint	17
 admin.kashrut.reminders.subtitle	15
 admin.kashrut.revoke_modal.body	15
 admin.kashrut.stamps.subtitle	17
@@ -35,7 +36,7 @@ admin.producers.form.fields.opening_date_hint	15
 admin.producers.form.fields.recommended_note_hint	19
 admin.producers.form.fields.whatsapp_group_hint	16
 admin.producers.identity_matches.intro	21
-admin.producers.kashrut_grant.intro	28
+admin.producers.kashrut_grant.intro	30
 admin.producers.new.import.photos_hint	17
 admin.producers.orders_on_behalf.intro	19
 admin.producers.product_import.intro	18
@@ -109,6 +110,7 @@ dashboard.producer.pricing.scope_helper	17
 dashboard.producer.qr.body	16
 dashboard.producer.staff.intro	33
 dashboard.producer.status.pending.body	16
+dashboard.producer.supervisors.intro	39
 dashboard.producer.testimonials.hint	22
 dashboard.producer.vanity_link.why_body	18
 dashboard.producer.weekly_summary.helper	16
@@ -117,6 +119,7 @@ diet_pages.pages.lactose_free.intro_types	17
 diet_pages.pages.vegan.intro_types	17
 diet_pages.pages.vegetarian.intro	19
 diet_pages.pages.vegetarian.intro_types	23
+directory.seller.law	18
 dish_choice.cart_full	16
 draft_preview.about.body	28
 draft_preview.banner	19
@@ -172,6 +175,7 @@ guides.pricing_calculator.fields.feePct.helper	15
 guides.pricing_calculator.fields_kg.wastePct.helper	15
 guides.pricing_calculator.intro	20
 guides.pricing_calculator.vat.helper	23
+listing_hints.organic	20
 map.route.check_hours	15
 map.route.intro_one	15
 my_orders.guest_link.add_phone_description	22
@@ -197,7 +201,6 @@ producer.detail.custom_request.after_send	16
 producer.detail.header.gluten_facility.shared	18
 producer.detail.order_sheet.cart_reminder_hint	30
 producer.detail.order_sheet.refund_line	37
-producer.detail.order_sheet.seller_law	18
 producer.posts.closed_hint	19
 producer.posts.intro	19
 producers.product_results.cart_full	18
@@ -242,5 +245,5 @@ share_page.intro	15
 staff_invite.intro	17
 sweep_tail.alert_prefs.whatsapp_verify_description	20
 sweep_tail.layout.old_browser_body	24
-sweep_tail.layout.policy_notice	27
+sweep_tail.layout.policy_notice_changes	26
 weekly_summary_unsubscribe.success_body	22

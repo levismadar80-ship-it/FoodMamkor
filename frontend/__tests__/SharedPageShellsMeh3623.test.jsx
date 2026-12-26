@@ -44,12 +44,18 @@ describe("LegalPage", () => {
       <LegalPage testId="legal-z" heading="h" dateLines={["d"]} sections={many.slice(0, 4)} contentsLabel="תוכן" />,
     );
     expect(screen.queryByTestId("legal-contents")).toBeNull();
+    expect(screen.queryByTestId("legal-contents-side")).toBeNull();
     rerender(<LegalPage testId="legal-z" heading="h" dateLines={["d"]} sections={many} contentsLabel="תוכן" />);
     const box = screen.getByTestId("legal-contents");
     expect(box.open).toBe(false);
-    fireEvent.click(screen.getByText("תוכן"));
+    fireEvent.click(within(box).getByText("תוכן"));
     expect(box.open).toBe(true);
     expect(within(box).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["#a", "#b", "#c", "#d", "#e"]);
+    // From lg the same list stands beside the text; one of the two is shown.
+    const side = screen.getByTestId("legal-contents-side");
+    expect(within(side).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["#a", "#b", "#c", "#d", "#e"]);
+    expect(side.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "lg:block"]));
+    expect(box.className.split(/\s+/)).toContain("lg:hidden");
   });
 
   it("renders the heading, every date line and one h2 per section", () => {

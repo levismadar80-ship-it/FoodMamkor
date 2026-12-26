@@ -15,6 +15,7 @@ from datetime import time, timedelta
 
 import pytest
 
+from app.config import settings
 from app import pricing
 from app.models.billing import BillableEvent
 from app.models.models import GroupBuyCommit, ProducerLocation, Registration
@@ -46,10 +47,9 @@ def _no_emails(monkeypatch):
 @pytest.fixture
 def bag_shop(db, monkeypatch):
     """The rescue pilot switched on for Haifa, and a business with a pickup point."""
-    import app.routers.rescue as rescue_module
 
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
     producer = make_producer(db, name="מאפיית היומן", city="חיפה")
     owner = make_user(db, email="ledger-owner@example.com", role="producer")
     owner.producer_id = producer.id

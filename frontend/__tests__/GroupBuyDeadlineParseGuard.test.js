@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
+import { formatGroupBuyDeadline, groupBuyDaysLeft } from "@/lib/group-buy-deadline";
 
 const ROOT = join(__dirname, "..");
 const DIRS = ["app", "components", "lib"];
@@ -53,5 +53,22 @@ describe("group-buy deadline display", () => {
 
   it("does not display an invalid deadline", () => {
     expect(formatGroupBuyDeadline("not-a-date", "he")).toBe("");
+  });
+});
+
+describe("days left to join a group", () => {
+  const now = Date.UTC(2026, 11, 20, 12, 0, 0);
+  it.each([
+    ["2026-12-20T12:00:00", 0],
+    ["2026-12-20T12:00:01", 1],
+    ["2026-12-21T12:00:00", 1],
+    ["2026-12-21T12:00:01", 2],
+    ["2026-12-19T12:00:00", 0],
+    ["2026-12-21T14:00:00+02:00", 1],
+    ["not-a-date", 0],
+    [null, 0],
+    [undefined, 0],
+  ])("%s → %s", (deadline, days) => {
+    expect(groupBuyDaysLeft(deadline, now)).toBe(days);
   });
 });

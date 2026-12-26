@@ -16,7 +16,6 @@ from app.models import Event, Experience
 from app.models.events import GroupBuy
 from app.models.models import ProducerLocation, RescueOffer
 from app.models.recipes import ProducerRecipe
-from app.routers import rescue as rescue_module
 from app.utils.clock import israel_today, utc_now
 from tests.conftest import make_producer, make_user
 
@@ -265,8 +264,8 @@ def test_search_group_buys_filters_by_text_and_city(client, db):
 
 @pytest.fixture
 def rescue_on(monkeypatch):
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
 
 
 def _bag(db, producer, *, city="חיפה", qty_left=3, precision="exact"):
@@ -354,7 +353,7 @@ def test_search_events_carry_the_event_point_for_the_map(client, db):
 def test_search_rescue_bags_says_unavailable_while_the_pilot_is_off(
     client, db, monkeypatch
 ):
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: False)
+    monkeypatch.setattr(settings, "rescue_bags_enabled", False, raising=False)
     _bag(db, _business(db, "מאפיית הנביאים", "neviim-bakery"))
 
     payload = _ok(client, "search_rescue_bags")

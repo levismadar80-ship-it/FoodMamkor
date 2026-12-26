@@ -121,6 +121,7 @@ export function HomeOrderAgainShelf({ items, reserve = false, hydrated = true })
 function whenLine(order, t, locale) {
   const h = handoverOf(order);
   const day = dayLabel(h.start, locale);
+  if (order.fulfilment === "shipping") return t("order_status.when_shipping", { day });
   if (h.open) return t("order_status.when_day", { day });
   const key = order.fulfilment === "delivery" ? "order_status.when_delivery" : "order_status.when_pickup_no_address";
   return t(key, { day, ...rangeEnds(h.start, h.end) });

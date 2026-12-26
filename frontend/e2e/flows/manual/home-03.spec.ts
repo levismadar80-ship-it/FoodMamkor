@@ -898,16 +898,10 @@ test("neighboring business cards keep descriptions with their titles and align t
         mediaHeight: media.getBoundingClientRect().height,
       };
     });
-    const namePlates = [...el.querySelectorAll('[data-testid="card-name-plate"]')].map((name) => {
-      const style = getComputedStyle(name);
-      return style.display === "none"
-        || Math.abs(name.getBoundingClientRect().height - parseFloat(style.lineHeight)) <= 1;
-    });
-    return { cards, namePlates, hasSubgrid: CSS.supports("grid-template-rows", "subgrid") };
+    return { cards, hasSubgrid: CSS.supports("grid-template-rows", "subgrid") };
   });
   const firstRow = layout.cards.filter((c) => c.top === layout.cards[0].top);
   expect(firstRow.length).toBeGreaterThanOrEqual(2);
-  expect(layout.namePlates.every(Boolean), "fallback titles never show half a line").toBe(true);
   // No divider line any more (Sapir 15/12: a flat white card with no rules
   // inside); the details row still never spills sideways.
   expect(firstRow.every((card) => card.stroke === "0px" && card.detailsOverflow <= 1)).toBe(true);

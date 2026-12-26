@@ -1,5 +1,6 @@
 // @ts-check
 import "server-only";
+import { asSiteServer } from "@/lib/site-server-headers";
 
 /**
  * Module:   server-fetch
@@ -74,7 +75,7 @@ export async function serverFetch(
       const signal = init.signal
         ? AbortSignal.any([controller.signal, init.signal])
         : controller.signal;
-      return await fetch(url, { ...init, signal });
+      return await fetch(url, { ...asSiteServer(url, init), signal });
     } catch (err) {
       lastErr = err;
       // Only transient socket errors are worth retrying, and only if we have

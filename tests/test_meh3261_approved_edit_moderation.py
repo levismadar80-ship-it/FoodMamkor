@@ -18,6 +18,7 @@ from unittest.mock import patch
 
 import pytest
 
+from app.config import settings
 from app.services import approved_edit_moderation as mod
 from tests.conftest import auth_header, make_producer, make_user
 
@@ -302,7 +303,7 @@ def test_lowercase_status_is_parsed_and_call_is_bounded(monkeypatch):
 
 
 def test_test_cause_skips_every_send(monkeypatch):
-    monkeypatch.setattr(mod.settings, "admin_email", "a@example.com")
+    monkeypatch.setattr(settings, "admin_email", "a@example.com")
     # MEH-4148: a digest line, no email; create=True — a re-added send_email
     # or send_text import in the module would be this name.
     with (

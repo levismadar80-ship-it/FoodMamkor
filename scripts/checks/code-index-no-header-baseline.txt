@@ -165,7 +165,6 @@ frontend/components/Toaster.jsx
 frontend/components/TrustBadge.jsx
 frontend/components/VerifyBanner.jsx
 frontend/components/WhatsAppQuestionChips.jsx
-frontend/components/WhatsAppShareButton.jsx
 frontend/components/WhatsAppUpdatesPill.jsx
 frontend/components/admin/AdminAlcoholPanel.jsx
 frontend/components/admin/AdminLinkPanel.jsx
@@ -183,7 +182,6 @@ frontend/components/admin/ProducerForm.jsx
 frontend/components/admin/PublishWithConsentPanel.jsx
 frontend/components/admin/TestBusinessTag.jsx
 frontend/components/admin/TestBusinessToggle.jsx
-frontend/components/auth/AuthSplitLayout.jsx
 frontend/components/i18n/MergeMessagesProvider.jsx
 frontend/components/i18n/RouteMessagesProvider.jsx
 frontend/components/join/FeatureTip.jsx
@@ -203,7 +201,6 @@ frontend/components/rescue/RescueReview.jsx
 frontend/components/rescue/RescueSection.jsx
 frontend/components/ui/Badge.jsx
 frontend/components/ui/Button.jsx
-frontend/components/ui/Card.jsx
 frontend/components/ui/Dialog.jsx
 frontend/components/ui/EmptyState.jsx
 frontend/components/ui/Input.jsx

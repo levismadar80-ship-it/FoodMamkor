@@ -26,6 +26,19 @@ import { dateTimeFormat } from "./intl-cache.js";
 // (they were Hebrew before).
 const LOCALE_TAG = { he: MARKET.locale, en: "en-US" };
 
+const EN_NUMERIC_TAG = "en-GB";
+/** With no month asked for, Intl prints one in digits. @param {Intl.DateTimeFormatOptions} o */
+const monthInWords = (o) => ["long", "short", "narrow"].includes(o.month ?? "") || ["full", "long", "medium"].includes(o.dateStyle ?? "");
+
+/**
+ * MEH-4467: in English a date in digits is day first too. en-US printed
+ * 09/03/2026 for 9 March, which a reader in Israel takes for 3 September. A
+ * month in words («December 30») has no such doubt and keeps en-US.
+ * @param {string | null | undefined} locale @param {Intl.DateTimeFormatOptions} options
+ */
+const dateTag = (locale, options) =>
+  locale === "en" && !monthInWords(options) ? EN_NUMERIC_TAG : (LOCALE_TAG[/** @type {"he"|"en"} */ (locale)] ?? null);
+
 // Default = the event-card signature EventsClient renders for both events
 // and experiences (one EntryRow since the route-as-tab merge).
 /** @type {Intl.DateTimeFormatOptions} */
@@ -62,7 +75,7 @@ export function formatEventDate(iso, locale, options = DEFAULT_OPTIONS) {
     // printed different days for anything written 22:00-24:00 UTC, and React
     // threw hydration error #418 on the business page's review dates.
     const timeZone = day ? "UTC" : (opts.timeZone ?? MARKET_TIME_ZONE); // guard-ok: display formatting, not a clock read
-    return dateTimeFormat(LOCALE_TAG[locale] ?? MARKET.locale, { ...opts, timeZone }).format(d);
+    return dateTimeFormat(dateTag(locale, opts) ?? MARKET.locale, { ...opts, timeZone }).format(d);
   } catch {
     // A Date input must still come back as a string, per @returns.
     return String(iso);
@@ -108,9 +121,10 @@ export function formatDate(value, locale, style = "numeric") {
     d = value instanceof Date ? value : new Date(value);
   }
   if (Number.isNaN(d.getTime())) return "";
+  const look = STYLES[style] ?? STYLES.numeric;
   // guard-ok: display formatting of a stored date or server instant, not a clock read
-  return dateTimeFormat(LOCALE_TAG[locale] ?? locale ?? MARKET.locale, {
-    ...(STYLES[style] ?? STYLES.numeric),
+  return dateTimeFormat(dateTag(locale, look) ?? locale ?? MARKET.locale, {
+    ...look,
     timeZone: MARKET_TIME_ZONE, // guard-ok: display formatting, not a clock read
   }).format(d);
 }

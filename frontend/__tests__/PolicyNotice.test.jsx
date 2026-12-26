@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { createTranslator } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import PolicyNotice from "@/components/PolicyNotice";
@@ -22,12 +22,20 @@ const translator = (locale, messages) => createTranslator({ locale, messages, na
 
 describe("the notice about the terms and the privacy policy", () => {
   it.each([
-    ["he", he, "תנאי השימוש", "מדיניות הפרטיות", "תנאי התשלום לבתי עסק"],
-    ["en", en, "Terms of Use", "Privacy Policy", "payment terms for businesses"],
+    ["he", he, "תנאי השימוש", "מדיניות הפרטיות", "תנאי התשלום לבתי עסק", "מה השתנה?"],
+    ["en", en, "Terms of Use", "Privacy Policy", "payment terms for businesses", "What changed?"],
   ])(
     "%s: says what changed and links to the pages until its last day",
-    (locale, messages, terms, privacy, business) => {
+    (locale, messages, terms, privacy, business, what) => {
       render(<PolicyNotice t={translator(locale, messages)} today={POLICY_NOTICE_UNTIL} />);
+      // Closed: one short line that holds no link. The list opens on a press.
+      const line = messages.sweep_tail.layout.policy_notice;
+      expect(line).not.toMatch(/<(terms|privacy|business)>/);
+      expect(line.replaceAll(/<\/?more>/g, "").length).toBeLessThan(65);
+      const box = screen.getByRole("group");
+      expect(box).not.toHaveAttribute("open");
+      fireEvent.click(screen.getByText(what));
+      expect(box).toHaveAttribute("open");
       expect(screen.getByRole("link", { name: terms })).toHaveAttribute("href", "/terms");
       expect(screen.getByRole("link", { name: privacy })).toHaveAttribute("href", "/privacy");
       expect(screen.getByRole("link", { name: business })).toHaveAttribute("href", "/terms/business");
@@ -46,11 +54,11 @@ describe("the notice about the terms and the privacy policy", () => {
 describe("a change that looks material", () => {
   const DECIDE =
     "Is this material for people who use the site (a new company that gets data, a new use, less for them)? " +
-    "Then write what changed in policy_notice and move POLICY_NOTICE_UNTIL (lib/policy-notice.js). Update this test either way.";
+    "Then write what changed in policy_notice_changes and move POLICY_NOTICE_UNTIL (lib/policy-notice.js). Update this test either way.";
 
   it("a new terms version", () => {
     const constants = readFileSync(join(__dirname, "../../backend/app/constants.py"), "utf8");
-    expect(constants.match(/^TERMS_VERSION: str = "(.+)"/m)?.[1], DECIDE).toBe("2026-12v11");
+    expect(constants.match(/^TERMS_VERSION: str = "(.+)"/m)?.[1], DECIDE).toBe("2026-12v12");
   });
 
   it("a new company or a new kind of data in the privacy policy", () => {

@@ -123,7 +123,7 @@ def test_a_refusal_is_503(client, db, fake):
 
 def test_no_api_key_is_503(client, db, monkeypatch):
     monkeypatch.setattr(reader, "_client", None)
-    monkeypatch.setattr("app.services.moderation_common.settings.anthropic_api_key", "")
+    monkeypatch.setattr("app.services.ai_client.settings.anthropic_api_key", "")
     monkeypatch.setattr(
         "app.routers.admin_kashrut.fetch_cert_image",
         lambda url: ("image/jpeg", b"x"),

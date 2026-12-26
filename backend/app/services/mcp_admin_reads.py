@@ -51,7 +51,7 @@ LEAD_STATUS_HE = {
 MAX_LISTED = 50
 MAX_DUPLICATE_IDS = 10
 
-# Sections of the admin edit page that have an anchor (id="edit-…" in
+# Tabs of the admin edit page a link can open (TABS in
 # frontend/app/[locale]/admin/producers/[id]/edit/page.js).
 EDIT_SECTIONS = ("products", "events", "orders", "owner", "details", "delivery")
 
@@ -65,7 +65,7 @@ def lead_status_he(status: Any) -> str | None:
 
 
 def edit_url(producer_id: Any, section: str | None = None) -> str:
-    anchor = f"#edit-{section}" if section else ""
+    anchor = f"?tab={section}" if section else ""
     return site_url(f"he/admin/producers/{producer_id}/edit{anchor}")
 
 

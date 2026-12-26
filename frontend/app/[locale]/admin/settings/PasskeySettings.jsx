@@ -31,6 +31,8 @@ import { showToast } from "@/lib/toast";
 import { copyText } from "@/lib/clipboard";
 import { createPasskey, getPasskeyAssertion, passkeysSupported } from "@/lib/webauthn";
 import ActionRow from "@/components/ui/ActionRow";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
@@ -156,12 +158,12 @@ function PasskeyCardLoading() {
   const t = useTranslations("admin.passkeys");
   const tCommon = useTranslations("admin.common");
   return (
-    <section
-      className="bg-surface border border-border rounded-md p-5 space-y-4"
+    <Card as="section" padding="lg"
+      className="space-y-4"
       data-testid="passkey-settings-loading"
       aria-busy="true"
     >
-      <h2 className="font-semibold">{t("title")}</h2>
+      <Heading level={2} size={4}>{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("subtitle")}</p>
       <p className="sr-only">{tCommon("loading")}</p>
       <SkeletonBlock className="block h-5 w-40 rounded-md" />
@@ -170,7 +172,7 @@ function PasskeyCardLoading() {
         <SkeletonBlock className="block h-[96px] rounded-md" />
         <SkeletonBlock className="block h-11 rounded-md" />
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -304,12 +306,12 @@ export default function PasskeySettings({ preload } = {}) {
 
   const none = state.passkeys.length === 0;
   return (
-    <section
+    <Card as="section" padding="lg"
       id={CARD_ID}
-      className="bg-surface border border-border rounded-md p-5 space-y-4 scroll-mt-36"
+      className="space-y-4 scroll-mt-36"
       data-testid="passkey-settings"
     >
-      <h2 className="font-semibold">{t("title")}</h2>
+      <Heading level={2} size={4}>{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("subtitle")}</p>
 
       {!state.enabled && <InlineMessage tone="info">{t("off")}</InlineMessage>}
@@ -399,6 +401,6 @@ export default function PasskeySettings({ preload } = {}) {
           </Button>
         </div>
       )}
-    </section>
+    </Card>
   );
 }

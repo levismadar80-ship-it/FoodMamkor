@@ -30,7 +30,7 @@ ADVERTISING_REPLY_TO = SUPPORT_REPLY_TO
 # Newsletter wordings that told the subscriber the mail includes advertising.
 # Up to footer-v4 the form said «updates» only, so those rows get none until
 # they agree again. DO NOT add a version whose wording does not say «פרסומת».
-NEWSLETTER_ADVERTISING_VERSIONS = ("2026-12-footer-v6",)
+NEWSLETTER_ADVERTISING_VERSIONS = ("2026-12-footer-v6", "2026-12-footer-v7")
 
 
 def sender_line_html() -> str:

@@ -31,13 +31,14 @@ import ChipScrollRow from "@/components/ChipScrollRow";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
 import { CountGroupBuysByStatusGroupBuysCountsGetResponse as StatusCountsOut } from "@/lib/generated/api.zod";
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import EmptyState from "@/components/ui/EmptyState";
 import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
 import HubAlertHint from "@/components/HubAlertHint";
 import HostAddCta from "@/components/HostAddCta";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 import { SkeletonBlock } from "@/components/Skeleton";
-import { parseNaiveUtc } from "@/lib/dates";
+import { groupBuyDaysLeft } from "@/lib/group-buy-deadline";
 import StruckPrice from "@/components/ui/StruckPrice";
 import OfferListMedia from "@/components/ui/OfferListMedia";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
@@ -48,9 +49,6 @@ import { useCityLabel } from "@/lib/place-names-context";
 import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 const NO_BUSINESS_FACETS = []; // The shared sheet contains only city and group status.
-
-// MEH-3013: the hero photo is the hub's shared one (components/HubShell.jsx);
-// this page's own MEH-797 photo retired so a tab switch never swaps images.
 
 // One known prefix per pass, with an explicit separator; repeated prefixes
 // are removed one at a time (a nested quantifier here is a ReDoS shape).
@@ -66,7 +64,10 @@ function stripGroupBuyPrefix(title) {
 // and the pickup line as trust cues. The whole card is the link. The photo is
 // the business's first image (producer_image_url) — a group buy has none of
 // its own; none, or one that fails to load → the cart on green-50.
-function GroupBuyCard({ gb }) {
+//
+// `wide` (24/12/2026): the only group on the page fills the row from md, the
+// photo beside the words, instead of one narrow card and an empty half.
+function GroupBuyCard({ gb, wide = false }) {
   // The page already identifies the offer type; drop only a known prefix
   // with an explicit separator. Keep the seller’s stored title untouched.
   const title = stripGroupBuyPrefix(gb.title) || gb.title;
@@ -81,9 +82,7 @@ function GroupBuyCard({ gb }) {
   const funded = gb.status === "funded";
   const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
   const pct = groupBuyProgressPct(joined, gb.min_participants);
-  // MEH-3219 B13: naive UTC, parsed as UTC.
-  const deadline = parseNaiveUtc(gb.deadline) ?? new Date(NaN);
-  const daysLeft = Math.max(0, Math.ceil((deadline.getTime() - now.getTime()) / 86400000));
+  const daysLeft = groupBuyDaysLeft(gb.deadline, now.getTime());
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const remaining = Math.max(0, gb.min_participants - joined);
   const imgSrc = gb.producer_image_url
@@ -96,15 +95,15 @@ function GroupBuyCard({ gb }) {
     <Link
       href={`/group-buys/${gb.id}`}
       data-testid="group-buy-card"
-      className={`group ${CARD_SURFACE} ${CARD_SURFACE_HOVER} flex flex-col focus-ring`}
+      className={`group ${CARD_SURFACE} ${CARD_SURFACE_HOVER} flex flex-col focus-ring${wide ? " md:flex-row" : ""}`}
     >
-      <OfferListMedia variant="cover" data-testid="group-buy-card-image" className="bg-green-50">
+      <OfferListMedia variant="cover" data-testid="group-buy-card-image" className={`bg-green-50${wide ? " md:w-1/2 md:shrink-0 md:aspect-auto md:min-h-[320px]" : ""}`}>
         {showImg ? (
           <Image
             src={imgSrc}
             alt=""
             fill
-            sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(50vw - 28px), 320px"
+            sizes={wide ? "(max-width: 767px) calc(100vw - 32px), 500px" : "(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(50vw - 28px), 320px"}
             className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             onError={() => setFailedSrc(imgSrc)}
           />
@@ -132,13 +131,13 @@ function GroupBuyCard({ gb }) {
         )}
       </OfferListMedia>
 
-      <div className="p-4 flex flex-col gap-2 flex-1">
+      <div className={`p-4 flex flex-col gap-2 flex-1${wide ? " md:p-8" : ""}`}>
         <p className="text-sm text-fg-muted">
           {[gb.producer_name, cityLabel(gb.city)].filter(Boolean).join(" · ")}
         </p>
-        <h2 className="font-headline-md text-lg font-bold text-text leading-snug line-clamp-2" lang={hebrewLang(title)}>
+        <Heading level={2} size={3} className="line-clamp-2" lang={hebrewLang(title)}>
           {title}
-        </h2>
+        </Heading>
         {/* MEH-2472: what is being bought. */}
         {/* MEH-4451: hidden when it only repeats the title. */}
         {distinctFrom(gb.product_name, title) && (
@@ -149,11 +148,11 @@ function GroupBuyCard({ gb }) {
 
         {/* No forced direction: ₪ sits on the same side as in the struck price
             beside it and in the sentences around it (finding 17, 24/12). */}
-        <div className="flex items-baseline gap-2 mt-1">
+        <div className="flex flex-wrap items-baseline gap-x-2 mt-1">
           <span className="text-2xl font-bold text-text">
-            {formatPrice(Number(gb.price_per_unit_group).toFixed(0))}
+            {formatPrice(gb.price_per_unit_group)}
           </span>
-          <StruckPrice className="text-sm">{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>
+          <StruckPrice className="text-sm">{formatPrice(gb.price_per_unit_regular)}</StruckPrice>
           {gb.unit && <span className="text-xs text-fg-muted">{t("unit_prefix", { unit: gb.unit })}</span>}
         </div>
 
@@ -218,6 +217,9 @@ function GroupBuyCard({ gb }) {
  *   null or absent = the client fetches, as before. MEH-3076: `serverSupply`
  *   is the rescue tab's count read on the server, for the hub tab row.
  */
+/** One group fills the row, two share it; from three up the usual columns. */
+const GRID_BY_COUNT = /** @type {Record<number, string>} */ ({ 1: "", 2: "sm:grid-cols-2" });
+
 /** One or two OPEN group buys, with no search typed, get «how to hear about
  * the next one» beside them (review 15/12, Baymard: a short list needs a next
  * step). Not under a search (the next one would not match it) and not on the
@@ -231,7 +233,6 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   const cityLabel = useCityLabel();
   const tSearch = useTranslations("search.offer_scope");
   const tFilters = useTranslations("filters");
-  // Hub copy belongs to the shared navigation namespace, not a home shelf.
   const tErr = useTranslations();
   // MEH-2233: the server's list is the first paint for its own query (status
   // «open», no city), then refreshed quietly (no skeleton): the HTML can be up
@@ -327,19 +328,18 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
 
   return (
     <div>
-      {/* MEH-3013: the hub's shared head — the same photo hero, type and
+      {/* MEH-3013: the hub's shared head — the same type and
           tab-row position as /events, /experiences and /rescue (it was a
-          short centred hero here). Own H1/subtitle (Sapir
-          11/11). */}
+          short centred hero here). Own H1/subtitle (Sapir 11/11). */}
       <HubShell
         active="groupBuys"
         title={t("hero_title")}
         subtitle={t("hero_subtitle")}
         subtitleAction={(
           <details className="inline text-sm" data-testid="group-buys-info">
-            <summary data-testid="group-buys-info-summary" className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-md text-background underline underline-offset-4 align-middle focus-ring [&::-webkit-details-marker]:hidden">
+            <summary data-testid="group-buys-info-summary" className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-md text-primary underline underline-offset-4 align-middle focus-ring [&::-webkit-details-marker]:hidden">
               <Info size={16} aria-hidden="true" className="shrink-0" data-testid="group-buys-info-symbol" />
-              <span className="whitespace-nowrap">{tSearch("group_how_it_works")}</span>
+              <span>{tSearch("group_how_it_works")}</span>
             </summary>
             <div className="max-w-lg rounded-lg border border-border bg-surface px-3 py-2 text-text">
               <p className="mb-1 text-fg-muted" data-testid="group-buys-status-hint">{t(`status_hint_${statusFilter}`)}</p>
@@ -415,27 +415,30 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           // MEH-2994: the shared empty state (was a hand-built copy of it,
           // MEH-862) — same icon and the same two strings.
           <div data-testid="group-buys-empty">
-            <EmptyState icon={UsersThree} circle size="md" title={t("empty_title")} description={t("empty_subtitle")} headingLevel={2} />
+            <EmptyState quiet title={t("empty_title")} description={t("empty_subtitle")} headingLevel={2} />
             {/* MEH-3117: the way out — the group-buy alert (MEH-2828). */}
-            <HubAlertHint kind="group_buys" cta={false} className="-mt-6 pb-10" />
+            <HubAlertHint kind="group_buys" align="start" cta={false} className="-mt-3 pb-8" />
             <EmptyPageBusinesses kind="season" initial={initialBusinesses} />
           </div>
         ) : searchResults.length === 0 ? (
           <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="group-buys-search-empty" />
         ) : (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <>
+          <div className={`grid gap-6 ${GRID_BY_COUNT[searchResults.length] ?? "sm:grid-cols-2 lg:grid-cols-3"}`} data-testid="group-buys-grid">
             {searchResults.map((gb) => (
-              <GroupBuyCard key={gb.id} gb={gb} />
+              <GroupBuyCard key={gb.id} gb={gb} wide={searchResults.length === 1} />
             ))}
-            {/* Review 15/12: one or two cards left the row empty beside them.
-                Fewer than 3 results get the way to hear about the next one
-                in the free cell (Baymard «few results»: offer a next step). */}
+          </div>
+            {/* Review 15/12: fewer than 3 results get the way to hear about the
+                next one (Baymard «few results»: offer a next step). Since
+                24/12 under the cards, which now fill their row, and not in a
+                dashed box beside them. */}
             {showFewGroupBuysHint({ status: statusFilter, query: searchQuery, count: searchResults.length }) && (
-              <div className="flex items-center justify-center rounded-lg border border-dashed border-border p-6" data-testid="group-buys-few-hint">
-                <HubAlertHint kind="group_buys" />
+              <div className="mt-6" data-testid="group-buys-few-hint">
+                <HubAlertHint kind="group_buys" align="start" />
               </div>
             )}
-          </div>
+          </>
         )}
       </div>
 

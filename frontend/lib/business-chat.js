@@ -14,7 +14,7 @@
  *           channel opens the chat about the whole site)
  */
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { trackEvent } from "@/lib/analytics";
 
 /**
@@ -89,4 +89,23 @@ export function useBusinessChatRequest(onOpen, onOpenSite) {
     }
     return () => window.removeEventListener(BUSINESS_CHAT_EVENT, handler);
   }, [onOpen, onOpenSite]);
+}
+
+/**
+ * Whether anything on this visit has asked for the chat yet. Where the page has
+ * no floating button, ChatWidgetLazy.jsx downloads the chat only from then on;
+ * the widget itself replays the request once it has arrived.
+ * @returns {boolean}
+ */
+export function useChatRequested() {
+  const [requested, setRequested] = useState(false);
+  useEffect(() => {
+    if (requested) return undefined;
+    const onRequest = () => setRequested(true);
+    window.addEventListener(BUSINESS_CHAT_EVENT, onRequest);
+    // Asked before this effect ran: same memory the widget replays from.
+    if (pending && Date.now() - pending.at < REPLAY_MS) onRequest();
+    return () => window.removeEventListener(BUSINESS_CHAT_EVENT, onRequest);
+  }, [requested]);
+  return requested;
 }

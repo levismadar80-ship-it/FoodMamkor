@@ -91,7 +91,8 @@ describe("object-shaped detail reaches the person (MEH-1943)", () => {
 
   const renameCategory = async () => {
     render(<AdminContentPage />);
-    const input = await screen.findByDisplayValue("חלב וגבינות");
+    fireEvent.click(await screen.findByTestId(/^category-edit-/));
+    const input = screen.getByDisplayValue("חלב וגבינות");
     fireEvent.change(input, { target: { value: "שם חדש" } });
     fireEvent.click(screen.getByText("admin.content.categories.save"));
   };
@@ -146,11 +147,11 @@ describe("Hebrew-matching consumers accept the code", () => {
   it.each([
     ["known phone", {"code":"approval_phone_unverified"}, "phone"],
     ["known photo", {"code":"approval_photo_missing"}, "photo"],
-    ["known license", {"code":"approval_license_missing"}, "license"],
+    ["retired license gate", {"code":"approval_license_missing"}, null],
     ["legacy phone", "לא ניתן לאשר בית עסק ללא אימות מספר הוואטסאפ. בקשי מבעלת העסק לאמת את המספר, או אשרי עם דריסה מפורשת.", "phone"],
     ["legacy photo", "לא ניתן לאשר בית עסק ללא תמונה. בקשי מבעלת העסק להעלות תמונה אחת לפחות.", "photo"],
-    ["legacy license (manufacture)", "לא ניתן לאשר בית עסק בקטגוריה הדורשת רישיון ייצור ללא מספר רישיון. אמתי את הרישיון, או אשרי עם דריסה מפורשת.", "license"],
-    ["legacy license (manufacturer)", "לא ניתן לאשר בית עסק בקטגוריה הדורשת רישיון יצרן ללא מספר רישיון. אמתי את הרישיון, או אשרי עם דריסה מפורשת.", "license"],
+    ["legacy license (manufacture)", "לא ניתן לאשר בית עסק בקטגוריה הדורשת רישיון ייצור ללא מספר רישיון. אמתי את הרישיון, או אשרי עם דריסה מפורשת.", null],
+    ["legacy license (manufacturer)", "לא ניתן לאשר בית עסק בקטגוריה הדורשת רישיון יצרן ללא מספר רישיון. אמתי את הרישיון, או אשרי עם דריסה מפורשת.", null],
     ["unrelated license text", "העדכון של מספר הרישיון לא נשמר.", null],
     ["unrelated WhatsApp text", "שליחת הודעת וואטסאפ נכשלה.", null],
     ["incomplete photo detail", "לא ניתן לאשר בית עסק ללא תמונה.", null],

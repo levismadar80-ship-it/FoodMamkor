@@ -17,6 +17,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 import ModerationStatusChip from "@/components/admin/ModerationStatusChip";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import DataTable from "@/components/ui/DataTable";
 
@@ -237,13 +238,15 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
         </td>
         <td className="p-3 text-fg-muted" data-label={t("recipes.columns.created")}>{shortDate(recipe.created_at, locale)}</td>
         <td className="p-3 text-fg-muted" data-label={t("recipes.columns.published")}>
-          {recipe.published ? t("recipes.published_yes") : t("recipes.published_no")}
+          {/* Only an approved recipe is on the site, whatever the owner chose:
+              «פורסם» beside «נדחה» said both at once. */}
+          {status !== "approved" ? "—" : recipe.published ? t("recipes.published_yes") : t("recipes.published_no")}
         </td>
         <td className="p-3" data-label={t("recipes.columns.status")}>
           <ModerationStatusChip status={status} />
         </td>
         <td className="p-3" data-cell="actions">
-          <div className="flex gap-2 flex-wrap">
+          <ActionRow>
             {status !== "approved" && (
               <Button variant="primary" size="sm"
                 onClick={() => onApprove(recipe)}
@@ -261,14 +264,14 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
               </Button>
             )}
             {status !== "rejected" && (
-              <Button variant="outlined" size="sm"
+              <Button variant="dangerOutlined" size="sm"
                 onClick={() => onReject(recipe)}
                 busy={busy}
               >
                 {t("recipes.actions.reject")}
               </Button>
             )}
-          </div>
+          </ActionRow>
         </td>
       </tr>
       {expanded && (

@@ -58,6 +58,20 @@ class KashrutCertRef(BaseModel):
     badge_code: str
 
 
+class SupervisorBodyOut(BaseModel):
+    code: str
+    name: str
+
+
+class KashrutSupervisionOut(BaseModel):
+    """MEH-4467 «מי משגיח». `kosher_shown` false = the page has no checked
+    «כשר» line, so whoever names a body also says there is no rabbinate
+    certificate (services/kashrut_supervision.py)."""
+
+    bodies: list[SupervisorBodyOut]
+    kosher_shown: bool
+
+
 class BulkOfferOut(BaseModel):
     """A business's quantity price from one open group buy (Topaz 16/12):
     one order of at least `min_units` pays `price_per_unit`. Set by
@@ -135,6 +149,8 @@ class ProducerListOut(BaseModel):
     # category slug in season today. Set by cert_badges.attach_cert_badges /
     # attach_in_season on the public list and detail routes only.
     cert_badges: list[str] = []
+    # MEH-4467 «מי משגיח»: set by the same call; None = nobody named.
+    kashrut_supervision: KashrutSupervisionOut | None = None
     in_season: str | None = None
     # MEH-3824: today's next reservable bag, set by attach_rescue_today on the
     # public list only; None everywhere else and while the pilot is off.
@@ -149,9 +165,9 @@ class ProducerListOut(BaseModel):
     # open group buy. GET /producers only; None everywhere else.
     bulk_offer: BulkOfferOut | None = None
     # MEH-4000: the business takes orders on the site — the «הזמנה במהמקור»
-    # filter is gated on it. GET /producers sets it per page
-    # (product_order_menu.attach_takes_site_orders_list); other list payloads
-    # (favorites, similar, search) leave the default False; the business page
+    # filter is gated on it. GET /producers, the favorites lists and the product
+    # search set it per page (product_order_menu.attach_takes_site_orders_list): a
+    # business card says «הזמנה בוואטסאפ» where it is False. The business page
     # sets it in its route (attach_takes_site_orders). Never read off the row:
     # it folds in the site flag and the business's own switch.
     takes_site_orders: bool = False

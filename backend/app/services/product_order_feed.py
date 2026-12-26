@@ -14,7 +14,7 @@ Does NOT: put a phone, an address, a note or a price in the feed: a calendar
           ten lines of escaping and folding (backend/pyproject.toml is
           edit-denied in threads, and the format is small).
 Related:  routers/product_order_feed.py, models/product_order_feeds.py,
-          services/product_order_copy.py (item_line_text, the order's own
+          services/product_order_copy.py (order_item_text, the order's own
           item wording), services/product_order_handover.py (the agreed hour)
 History:  MEH-3962 (creation, 09/12/2026)
 """
@@ -29,10 +29,9 @@ from app.models.product_order_feeds import ProducerOrderFeed
 from app.models.product_orders import ProductOrder
 from app.services.one_time_secret import new_token, token_hash
 
-# REUSES: services/product_order_outbox.py:148 — the order's own item line.
-from app.services.product_order_copy import ITEM_VARIANT, item_line_text
-from app.services.product_order_outbox import _no_links
-from app.utils.clock import utc_now
+from app.services.product_order_copy import _no_links, order_item_text  # noqa: PLC2701
+from app.models.utc_datetime import as_utc
+from app.utils.clock import ISRAEL_TZ, utc_now
 
 # Orders the owner is going to hand over or has handed: a pending order is
 # not hers yet, and a refused or cancelled one is off her day.
@@ -123,13 +122,7 @@ def first_name(order: ProductOrder) -> str:
 
 
 def items_text(order: ProductOrder) -> str:
-    lines = []
-    for item in order.items:
-        line = item_line_text(int(item.qty), _no_links(str(item.name)), item.price_unit)
-        if item.variant_name:
-            line += ITEM_VARIANT.format(variant=_no_links(str(item.variant_name)))
-        lines.append(line)
-    return ", ".join(lines) if lines else CUSTOM_ITEMS
+    return ", ".join(order_item_text(i) for i in order.items) or CUSTOM_ITEMS
 
 
 def order_window(order: ProductOrder) -> tuple[datetime, datetime]:
@@ -140,15 +133,26 @@ def order_window(order: ProductOrder) -> tuple[datetime, datetime]:
     return order.slot_start, order.slot_end  # type: ignore[return-value]
 
 
-def _event(order: ProductOrder, now: datetime) -> list[str]:
+def _event_times(order: ProductOrder) -> list[str]:
+    """A parcel has a day to send it and no hour (MEH-4293): an all-day event.
+    Its slot is the whole working day, which would read as twelve busy hours."""
     start, end = order_window(order)
+    if str(order.fulfilment) == "shipping":
+        day = as_utc(start).astimezone(ISRAEL_TZ).date()
+        return [
+            f"DTSTART;VALUE=DATE:{day:%Y%m%d}",
+            f"DTEND;VALUE=DATE:{day + timedelta(days=1):%Y%m%d}",
+        ]
+    return [f"DTSTART:{_ics_time(start)}", f"DTEND:{_ics_time(max(end, start))}"]
+
+
+def _event(order: ProductOrder, now: datetime) -> list[str]:
     summary = SEPARATOR.join(p for p in (first_name(order), items_text(order)) if p)
     return [
         "BEGIN:VEVENT",
         f"UID:{order.id}@mehamakor",
         f"DTSTAMP:{_ics_time(now)}",
-        f"DTSTART:{_ics_time(start)}",
-        f"DTEND:{_ics_time(max(end, start))}",
+        *_event_times(order),
         f"SUMMARY:{_escape(summary)}",
         "END:VEVENT",
     ]

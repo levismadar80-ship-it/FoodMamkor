@@ -125,4 +125,8 @@ class TestMine:
         db.commit()
 
         rows = client.get("/rescue/orders/mine", headers=auth_header(buyer)).json()
-        assert [r["id"] for r in rows] == [kept["id"]]
+        # Her missed bag is listed too, so the page can say it is closed.
+        assert [(r["id"], r["status"]) for r in rows if r["status"] != "no_show"] == [
+            (kept["id"], "reserved")
+        ]
+        assert [r["pickup_code"] for r in rows if r["status"] == "no_show"] == [free]

@@ -316,7 +316,7 @@ test.describe("owner invite — the admin panel", () => {
 
   test("offers the invite on an approved business", async ({ page }) => {
     const business = await createBusiness("panel");
-    await page.goto(`/he/admin/producers/${business.id}/edit`);
+    await page.goto(`/he/admin/producers/${business.id}/edit?tab=owner`);
     const panel = page.getByTestId("owner-invite-panel");
     await expect(panel).toBeVisible({ timeout: 15_000 });
     // 0 invites × closed — the empty state, which is the one a conditional-UI
@@ -336,7 +336,7 @@ test.describe("owner invite — the admin panel", () => {
     page,
   }) => {
     const business = await createBusiness("panel-hidden", "inactive");
-    await page.goto(`/he/admin/producers/${business.id}/edit`);
+    await page.goto(`/he/admin/producers/${business.id}/edit?tab=owner`);
     await expect(page.getByTestId("owner-invite-panel")).toBeVisible({ timeout: 15_000 });
     await openInvite(page);
     // The other arm of the same matrix cell, and the one that proves the panel
@@ -350,7 +350,7 @@ test.describe("owner invite — the admin panel", () => {
     page,
   }) => {
     const business = await createBusiness("panel-mint", "inactive");
-    await page.goto(`/he/admin/producers/${business.id}/edit`);
+    await page.goto(`/he/admin/producers/${business.id}/edit?tab=owner`);
     await expect(page.getByTestId("owner-invite-panel")).toBeVisible({ timeout: 15_000 });
     await openInvite(page);
     // The address field is left EMPTY on purpose: the submit must enable

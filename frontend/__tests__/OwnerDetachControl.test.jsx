@@ -4,6 +4,8 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import OwnerDetachControl from "@/components/admin/OwnerDetachControl";
 
 const apiMock = vi.hoisted(() => ({ post: vi.fn(() => Promise.resolve({ data: { ok: true } })) }));
+const toastMock = vi.hoisted(() => ({ success: vi.fn() }));
+vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
 vi.mock("@/lib/api", () => ({ default: apiMock }));
 vi.mock("next-intl", () => ({
   useTranslations: (scope) => (key, values = {}) => {
@@ -62,6 +64,7 @@ describe("OwnerDetachControl", () => {
     fireEvent.change(screen.getByTestId("owner-detach-name"), { target: { value: "מאפיית הגבעה" } });
     fireEvent.click(screen.getByTestId("owner-detach-confirm"));
     await waitFor(() => expect(onDetached).toHaveBeenCalledTimes(1));
+    expect(toastMock.success).toHaveBeenCalledTimes(1); // MEH-4467: the panel just disappeared
     expect(apiMock.post).toHaveBeenCalledWith("/admin/producers/p-1/detach-owner", {
       confirm_name: "מאפיית הגבעה",
       expected_owner_user_id: "u-1",

@@ -270,7 +270,8 @@ def test_producer_register_validated_field_count():
     assert "external_order_form" in fields, sorted(fields)
     assert "market_stands" in fields, sorted(fields)
     assert "import_source_url" in fields, sorted(fields)
-    assert len(fields) == 21, sorted(fields)
+    assert "partner_stores" in fields, sorted(fields)
+    assert len(fields) == 22, sorted(fields)
 
 
 def test_producer_name_is_validated_by_type_not_decorator():

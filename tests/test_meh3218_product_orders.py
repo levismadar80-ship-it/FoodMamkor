@@ -31,6 +31,7 @@ import pytest
 from sqlalchemy import CheckConstraint
 from sqlalchemy.exc import IntegrityError
 
+from app.config import settings
 from app.models.models import Product
 from app.models.product_orders import (
     PRODUCT_ORDER_ACTORS,
@@ -46,7 +47,7 @@ from app.models.product_orders import (
     ProductOrderEvent,
     ProductOrderItem,
 )
-from app.routers import product_orders as orders_module
+from app.services import product_order_guards as orders_module
 from app.services import product_order_state as state
 from app.services.product_order_state import Actor, InvalidTransition
 from app.utils.clock import utc_now
@@ -94,7 +95,7 @@ def valid_settings_payload() -> dict:
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
 
 
 def _owner(db):
@@ -539,7 +540,7 @@ def test_a_first_save_that_loses_the_race_writes_onto_the_winners_row(db):
     _, producer = _owner(db)
     db.add(ProducerOrderSettings(producer_id=producer.id, alcohol_licensed=True))
     db.commit()
-    real = orders_module._settings_row
+    real = orders_module.order_settings
     # Simulate the race: the first read answers "no row" although one exists.
     calls = {"n": 0}
 
@@ -547,11 +548,11 @@ def test_a_first_save_that_loses_the_race_writes_onto_the_winners_row(db):
         calls["n"] += 1
         return None if calls["n"] == 1 else real(session, producer_id)
 
-    orders_module._settings_row = racing
+    orders_module.order_settings = racing
     try:
-        row = orders_module._settings_row_for_write(db, producer.id)
+        row = orders_module.order_settings_for_write(db, producer.id)
     finally:
-        orders_module._settings_row = real
+        orders_module.order_settings = real
     assert row.alcohol_licensed is True
     assert db.query(ProducerOrderSettings).count() == 1
 
@@ -599,7 +600,7 @@ def test_admin_read_refuses_everyone_but_an_admin_and_404s_when_off(client, db, 
     admin = make_user(db, role="admin")
     url = f"/admin/producers/{producer.id}/order-settings"
     assert client.get(url, headers=auth_header(admin)).status_code == 404  # flag off
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
     assert client.get(url).status_code == 401
     assert client.get(url, headers=auth_header(owner)).status_code == 403
     missing = client.get(

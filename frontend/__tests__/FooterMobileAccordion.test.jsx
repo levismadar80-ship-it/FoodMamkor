@@ -40,6 +40,7 @@ vi.mock("@/lib/errors", () => ({ detailToMessage: (e) => String(e) }));
 vi.mock("@/lib/constants", () => ({ BRAND_NAME: "מהמקור" }));
 
 import Footer from "@/components/Footer";
+import api from "@/lib/api";
 
 const groupButton = (key) => screen.getByRole("button", { name: key });
 const listOf = (button) => document.getElementById(button.getAttribute("aria-controls"));
@@ -139,5 +140,19 @@ describe("Footer link groups collapse on mobile (MEH-2397)", () => {
     expect(controlled.classList.contains("md:flex")).toBe(true);
     fireEvent.click(business);
     expect(listOf(business).classList.contains("hidden")).toBe(false);
+  });
+});
+
+describe("the answer to the newsletter form (MEH-4467)", () => {
+  it("is brought into view: it is drawn under the button, below a phone's screen", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    api.post.mockRejectedValueOnce({ response: { status: 500 } });
+    const { container } = render(<Footer />);
+    fireEvent.change(container.querySelector("#newsletter input[type=email]"), { target: { value: "a@example.com" } });
+    fireEvent.submit(container.querySelector("#newsletter form"));
+    const said = await screen.findByRole("status");
+    expect(scroll.mock.contexts).toContain(said);
+    delete Element.prototype.scrollIntoView;
   });
 });

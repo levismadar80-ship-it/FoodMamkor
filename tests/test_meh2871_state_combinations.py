@@ -238,7 +238,7 @@ class TestASignUpCannotSlipBehindTheOwnersAction:
         item_id = item.id
         seen.spy(
             registrations_router,
-            "_publicly_visible_query",
+            "visible_experiences_query",
             "experiences",
             lambda _a, _k: item_id,
         )

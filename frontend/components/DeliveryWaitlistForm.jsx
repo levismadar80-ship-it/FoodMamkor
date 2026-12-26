@@ -186,7 +186,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
     >
       {/* MEH-3044: the open form had no way back (Sapir 13/11). × at the
           inline END of the label row (rtl.md, MEH-2038), 44px target. */}
-      <div className="flex items-center justify-between gap-2 mb-1">
+      <div className="flex items-center justify-between gap-2">
         <label
           htmlFor={inputId}
           className="block text-sm font-medium text-text"
@@ -203,15 +203,13 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           disabled={phase === "busy"}
           label={tCommon("close")}
           data-testid="delivery-waitlist-close"
-          className="shrink-0 -my-2 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
+          className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
         >
           <X size={18} aria-hidden="true" />
         </IconButton>
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-        {/* MEH-3123: the typo hint sits under the FIELD (not under the button
-            on a phone), so field + hint share one column. */}
-        <div className="flex-1 flex flex-col gap-1">
+      {/* MEH-3123: the typo hint sits under the FIELD. */}
+      <div className="flex flex-col gap-1">
         <input
           id={inputId}
           type="email"
@@ -227,19 +225,11 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           className="w-full min-h-touch rounded-full border border-control bg-surface px-4 text-sm [unicode-bidi:plaintext] focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         />
         <EmailTypoHint fieldId={inputId} value={email} onAccept={setEmail} className="ps-4" />
-        </div>
-        <Button
-          type="submit"
-          disabled={busy}
-          data-testid="delivery-waitlist-submit"
-          variant="primary" size="sm"
-        >
-          {busy ? t("sending") : t("submit")}
-        </Button>
       </div>
       {/* MEH-2674: opt-in to host a pickup point in this city. Unticked by
           default; the hint under it says the mail-confirmation step out loud
-          so nobody thinks the box alone hands her email to the business. */}
+          so nobody thinks the box alone hands her email to the business.
+          Above the button (24/12/2026): under it people sent before seeing it. */}
       <Checkbox
         className="mt-2 flex items-start gap-2 text-sm text-text"
         boxClassName="mt-0.5"
@@ -258,6 +248,14 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           </span>
         </span>
       </Checkbox>
+      <Button
+        type="submit"
+        disabled={busy}
+        data-testid="delivery-waitlist-submit"
+        variant="primary" size="sm" className="mt-3"
+      >
+        {busy ? t("sending") : t("submit")}
+      </Button>
       {error && (
         <InlineMessage className="mt-1" data-testid="delivery-waitlist-error">
           {error}

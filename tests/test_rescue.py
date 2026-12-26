@@ -27,14 +27,15 @@ import pytest
 from conftest import auth_header, make_producer, make_user
 from sqlalchemy import event
 
+from app.config import settings
 from app.database import engine
 from app.models.models import ProducerLocation, RescueOffer, RescueOrder
 from app.routers import rescue as rescue_module
+from app.services import rescue_reads
 from app.services import rescue_notify
 from app.routers.rescue import (
     NO_SHOW_BLOCK_AT,
     NO_SHOW_WINDOW_DAYS,
-    rescue_bags_enabled,
 )
 from app.utils.clock import israel_today, utc_now
 from app.utils import clock as clock_module
@@ -56,12 +57,12 @@ def rescue_on(monkeypatch):
     seam skips, without depending on whether the real field is there — so it
     stays green both before and after Sapir applies the patch.
     """
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
     # MEH-2649: the pilot is also gated per TOWN, and the default is no town
     # at all — so every functional test has to open the one its fixtures use,
     # or publishing 403s and the public list is empty. Patched as a function
     # for the same reason as the flag: `settings` has no such field yet.
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
     # MEH-2943: the seed (`_seed_offer`) and the routes each read
     # `israel_today()` on their own. A test that seeds at 23:59:59 Israel and
     # reserves at 00:00:00 got «הסל אינו של היום» (PR #4813, 21:59 UTC). Pin one
@@ -138,7 +139,7 @@ class TestFlagGate:
         The assertion on `rescue_bags_enabled()` is the discriminating half —
         a 404 alone could come from a typo in the path, while this names WHY.
         """
-        assert rescue_bags_enabled() is False
+        assert rescue_reads.rescue_bags_enabled() is False
         buyer = make_user(db, email="darkbuyer@example.com")
         db.commit()
         assert client.get("/rescue/offers").status_code == 404
@@ -163,11 +164,11 @@ class TestFlagGate:
         class WithoutField:
             pass
 
-        monkeypatch.setattr(rescue_module, "settings", WithField())
-        assert rescue_module.rescue_bags_enabled() is True
+        monkeypatch.setattr(rescue_reads, "settings", WithField())
+        assert rescue_reads.rescue_bags_enabled() is True
 
-        monkeypatch.setattr(rescue_module, "settings", WithoutField())
-        assert rescue_module.rescue_bags_enabled() is False
+        monkeypatch.setattr(rescue_reads, "settings", WithoutField())
+        assert rescue_reads.rescue_bags_enabled() is False
 
     def test_the_list_is_public_once_the_flag_is_on(self, client, rescue_on):
         # Control: the same path that 404'd above answers without any auth, so

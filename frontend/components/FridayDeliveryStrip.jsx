@@ -13,6 +13,7 @@ import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { producerPath } from "@/lib/producer-path";
 import { useCityLabel } from "@/lib/place-names-context";
+import Heading from "@/components/ui/Heading";
 
 function ProducerMiniCard({ producer }) {
   // Strings live under group_buys.friday_delivery (today/title/title_alt) —
@@ -175,9 +176,9 @@ export default function FridayDeliveryStrip({ city, onVisibilityChange, initialP
       <div className="max-w-6xl mx-auto">
         <div className="flex items-center gap-2 mb-3">
           <Truck size={20} weight="fill" className="text-primary" aria-hidden="true" />
-          <h2 className="font-headline-md font-semibold text-primary text-base">
+          <Heading level={2} size={4} className="text-primary">
             {t("title_alt")}
-          </h2>
+          </Heading>
           {shownCity && (
             <span className="text-xs text-fg-muted border border-border rounded-full px-2 py-0.5">
               {cityLabel(shownCity)}

@@ -30,7 +30,6 @@ from app.models.models import Producer
 from app.models.product_orders import ProducerOrderSettings
 from app.schemas.product_order_buy import OrderQuoteIn
 from app.services import mcp_apps
-from app.routers import product_orders as _orders_flag
 from app.services.mcp_directory import (
     ToolInputError,
     _optional_text,
@@ -39,6 +38,10 @@ from app.services.mcp_directory import (
     site_url,
 )
 from app.services.mcp_business_out import price_span
+from app.services.product_order_guards import (
+    order_settings,
+    product_orders_enabled,
+)
 from app.services.product_order_menu import takes_orders
 from app.services.product_order_menu_view import menu_body
 from app.services.product_order_quote import quote_order
@@ -151,14 +154,9 @@ def _settings_if_ordering(
 ) -> ProducerOrderSettings | None:
     """The business's order settings when it takes orders now, else None —
     one answer for the flag off, ordering off and no menu, as on the site."""
-    # REUSES: app/routers/product_orders.py:53 — the one switch for the feature.
-    if not _orders_flag.product_orders_enabled():
+    if not product_orders_enabled():
         return None
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == producer.id)
-        .first()
-    )
+    row = order_settings(db, producer.id)
     return row if takes_orders(producer, row) else None
 
 

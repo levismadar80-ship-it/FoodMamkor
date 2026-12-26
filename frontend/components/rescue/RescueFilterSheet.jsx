@@ -182,7 +182,7 @@ export default function RescueFilterSheet({
 
           {diets.length > 0 && (
             <FilterSheetSection title={t("group_diet")}>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5.5rem,49%_-_0.25rem)),1fr))] gap-2">
                 {diets.map((key) => (
                   <FilterOption key={key} label={label(key)} active={active.has(key)} onToggle={() => toggle(key)}
                     testId={`rescue-filters-${key}`} describedBy={key === "kosher" ? "rescue-kosher-note" : undefined} />
@@ -196,7 +196,7 @@ export default function RescueFilterSheet({
 
           {types.length > 0 && (
             <FilterSheetSection title={t("group_type")}>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5.5rem,49%_-_0.25rem)),1fr))] gap-2">
                 {types.map((key) => {
                   const Icon = TYPE_ICONS[/** @type {keyof typeof TYPE_ICONS} */ (key)];
                   return (

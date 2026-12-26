@@ -29,6 +29,8 @@ import { CaretDown } from "@phosphor-icons/react";
 
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -395,9 +397,9 @@ export default function OrderProductsCard({ setUp = false, initial = null, onCha
   if (!products || products.length === 0) return null;
   const folded = startFolded === null ? setUp && products.some((p) => p.is_orderable) : startFolded;
   return (
-    <details ref={details} open={!folded || drafted.opens > 0} className="group rounded-lg border border-border bg-surface p-4 space-y-3" id="order-products" data-testid="order-products">
+    <Card as="details" ref={details} open={!folded || drafted.opens > 0} className="group space-y-3" id="order-products" data-testid="order-products">
       <summary className="flex items-center justify-between gap-3 cursor-pointer list-none min-h-touch focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
-        <h2 className="font-bold text-lg text-text">{t("products.title")}</h2>
+        <Heading level={2} size={3}>{t("products.title")}</Heading>
         <CaretDown size={18} aria-hidden="true" className="text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <ProductsTools
@@ -432,6 +434,6 @@ export default function OrderProductsCard({ setUp = false, initial = null, onCha
           {t("settings.save")}
         </Button>
       )}
-    </details>
+    </Card>
   );
 }

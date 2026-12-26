@@ -154,6 +154,7 @@ _ITEM = re.compile(r"^\d+\s*×\s*\S")
 # One digit is enough: the replacement keeps the digits before it, and `\d+` read
 # a long run of digits again from each of them (CodeQL, 25/12).
 _QUANTITY = re.compile(r"(\d) × (?=\S)")
+_BULLET = re.compile(r"^-\s+(?P<text>\S.*)$")
 _TOTAL_LABELS = ("לתשלום", "סה״כ", 'סה"כ', "סך הכול", "סך הכל")
 CARD_BG = "#faf7f2"
 
@@ -388,6 +389,28 @@ def _short_label(text: str) -> str | None:
     return None
 
 
+def _list_part(line: str, nxt: str) -> tuple[str, str | None, str] | None:
+    """A «- » line is a list row, whatever it holds: «- X: Y» read as a fact drew
+    one section of the morning digest as a table and the next as text. The line
+    above the first row, when it is a title, is drawn as one."""
+    if bullet := _BULLET.match(line):
+        return ("bullet", None, bullet.group("text"))
+    if _BULLET.match(nxt) and not _URL.search(line) and line[-1] not in ".:：?!":
+        return ("heading", None, line)
+    return None
+
+
+def _fact_or_text(line: str, nxt: str) -> tuple[str, str | None, str]:
+    """A line with no link: an order item, a section title, a fact, or text."""
+    if _ITEM.match(line):
+        return ("item", None, line)
+    if line.endswith((":", "：")) and _ITEM.match(nxt) and _short_label(line):
+        return ("section", None, line.rstrip(":：").strip())
+    if (field := _field(line)) is not None:
+        return ("field", field[0], field[1])
+    return ("text", None, line)
+
+
 def _actions(lines: list[str]) -> list[tuple[str, str | None, str]]:
     """Each line as ("text", None, line) or ("button", label, url), in order.
 
@@ -399,6 +422,10 @@ def _actions(lines: list[str]) -> list[tuple[str, str | None, str]]:
     while i < len(lines):
         line = lines[i]
         nxt = lines[i + 1] if i + 1 < len(lines) else ""
+        if list_part := _list_part(line, nxt):
+            out.append(list_part)
+            i += 1
+            continue
         tail = _TAIL_LABEL_URL.search(line)
         if tail and not _URL.search(tail.group("label")):
             before = line[: tail.start()].strip()
@@ -419,14 +446,8 @@ def _actions(lines: list[str]) -> list[tuple[str, str | None, str]]:
             i += 1
         elif _URL.fullmatch(_split_url(line)[0] or "-"):
             out.append(("button", BARE_URL_LABEL, _split_url(line)[0]))
-        elif _ITEM.match(line):
-            out.append(("item", None, line))
-        elif line.endswith((":", "：")) and _ITEM.match(nxt) and _short_label(line):
-            out.append(("section", None, line.rstrip(":：").strip()))
-        elif (field := _field(line)) is not None:
-            out.append(("field", field[0], field[1]))
         else:
-            out.append(("text", None, line))
+            out.append(_fact_or_text(line, nxt))
         i += 1
     return _lone_facts_as_text(out)
 
@@ -507,6 +528,7 @@ class _BodyRows:
         self.rows: list[str] = []
         self.text: list[str] = []
         self.buttons: list[tuple[str, str, bool]] = []
+        self.bullets: list[str] = []
         self.card: list[tuple[str, str | None, str]] = []
         self.first_text: list[str] = []
         self.primary_used = False
@@ -521,6 +543,13 @@ class _BodyRows:
                 '<p style="margin:0 0 14px;">' + "<br>".join(self.text) + "</p>"
             )
             self.text.clear()
+        if self.bullets:
+            self.rows.append(
+                '<ul style="margin:0 0 18px;padding:0 20px 0 0;">'
+                + "".join(self.bullets)
+                + "</ul>"
+            )
+            self.bullets.clear()
         if self.buttons:
             only = self.buttons[0]
             rows = (
@@ -532,13 +561,26 @@ class _BodyRows:
             )
             self.buttons.clear()
 
+    def _add_list_part(self, kind: str, value: str) -> None:
+        if kind == "heading" or self.card or self.text or self.buttons:
+            self.flush()
+        if kind == "bullet":
+            self.bullets.append(f'<li style="margin:0 0 6px;">{_inline(value)}</li>')
+        else:
+            self.rows.append(
+                f'<p style="margin:0 0 6px;font-weight:bold;">{_inline(value)}</p>'
+            )
+
     def add(self, kind: str, label: str | None, value: str) -> None:
         if kind in _CARD_KINDS:
             if self.text or self.buttons:
                 self.flush()
             self.card.append((kind, label, value))
             return
-        if self.card:
+        if kind in ("bullet", "heading"):
+            self._add_list_part(kind, value)
+            return
+        if self.card or self.bullets:
             self.flush()
         if kind == "text":
             if self.buttons:
@@ -553,6 +595,14 @@ class _BodyRows:
         if self.text and not self.buttons:
             self.flush()
         self.buttons.append((value, label, primary))
+
+
+def _last_block(html: str) -> str:
+    """The last block drops its own space below: the card's 22px edge is
+    enough (44px under a button here, 24 in the hand-built emails)."""
+    return html.replace("margin:0 0 14px;", "margin:0;").replace(
+        "padding:8px 22px 8px;", "padding:8px 22px 2px;"
+    )
 
 
 def text_to_html(
@@ -572,6 +622,8 @@ def text_to_html(
         for kind, label, value in _actions(para):
             out.add(kind, label, value)
         out.flush()
+    if out.rows:
+        out.rows[-1] = _last_block(out.rows[-1])
     return frame(
         html_escape(heading_from_subject(subject)),
         "".join(out.rows),

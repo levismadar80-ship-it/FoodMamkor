@@ -22,8 +22,7 @@ from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session
 
 from app.services.producer_queries import business_not_found
-from app.data.cities import canonical_city  # MEH-3475
-from app.models import DeliveryArea, Producer, ProducerCategory
+from app.models import Producer, ProducerCategory
 from app.schemas import delivery_time  # MEH-3511
 from app.schemas.producer import PageDetailsMixin
 from app.schemas.schemas import (
@@ -54,6 +53,7 @@ from app.services.edit_conflict import merge_business_edit  # MEH-3625
 from app.services.phone_reverify import reset_verification_if_phone_changed  # grill B8
 from app.services.producer_approval import _ensure_unique_slug, _guard_supplied_slug
 from app.services.producer_me_writes import (  # MEH-3475
+    _apply_delivery_cities,
     _apply_delivery_rows,
     reconcile_secondary_phone,  # MEH-3339
 )
@@ -63,6 +63,8 @@ from app.services.producer_queries import (
     create_primary_branch_location,
     market_stand_centroids,  # MEH-4423
     move_primary_branch_town,
+    pin_unpinned_primary,
+    refuse_second_unnamed_place,
     upsert_primary_branch_location,
 )
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
@@ -93,41 +95,6 @@ def _write_delivery_areas(
         _apply_delivery_rows(db, producer, rows)
     elif cities is not None:
         _apply_delivery_cities(db, producer, cities)
-
-
-def _apply_delivery_cities(db: Session, producer: Producer, cities: list[str]) -> None:
-    # MEH-3475: the admin ProducerForm sends the flat city list on every save.
-    # A city that stays keeps its day / minimum / fee; only new cities start
-    # empty. Before, every admin save wiped the per-city details.
-    kept = {
-        # Keyed canonically: a row stored before MEH-2602 may carry another
-        # spelling of the same city.
-        (canonical_city(str(a.city)) or str(a.city)): (
-            a.delivery_day,
-            a.min_order,
-            a.delivery_fee,
-            a.delivery_days,  # MEH-3484
-        )
-        for a in db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer.id)
-    }
-    db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer.id).delete()
-    for city in cities:
-        city = (city or "").strip()
-        if not city:
-            continue
-        day, min_order, fee, days = kept.get(
-            canonical_city(city) or city, (None, None, None, None)
-        )
-        db.add(
-            DeliveryArea(
-                producer_id=producer.id,
-                city=city,
-                delivery_day=day,
-                min_order=min_order,
-                delivery_fee=fee,
-                delivery_days=days,
-            )
-        )
 
 
 def _apply_recommended_pick(producer: Producer, payload: dict[str, Any]) -> None:
@@ -382,6 +349,23 @@ def _write_fields(db: Session, producer: Producer, payload: dict[str, object]) -
     product_order_shipping.price_follows_page(db, producer)  # Refs MEH-4467
 
 
+def _mirror_place(
+    db: Session,
+    producer: Producer,
+    payload: dict[str, Any],
+    town_before: Any,
+    point_before: tuple[Any, Any],
+) -> None:
+    """The primary location row follows the business's town and point."""
+    moved = producer.city != town_before  # guard-ok: asks if the saved text changed
+    if "lat" in payload or "lng" in payload:
+        upsert_primary_branch_location(db, producer)
+    elif moved:
+        move_primary_branch_town(db, producer)
+    if moved and point_before[0] is None:
+        pin_unpinned_primary(db, producer)
+
+
 def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge with a newer save; the length is the save's own steps
     db: Session,
     producer_id: UUID,
@@ -470,6 +454,7 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     old_phone: str | None = producer.phone  # type: ignore[assignment]  # grill B8
 
     town_before, point_before = producer.city, (producer.lat, producer.lng)
+    refuse_second_unnamed_place(db, producer, payload.get("city"))
     reconcile_secondary_phone(producer, payload)  # MEH-3339
     _write_fields(db, producer, payload)
     follow_town(db, producer, town_before, point_before)  # type: ignore[arg-type]
@@ -499,10 +484,7 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     # MEH-1939 takes the flushed Producer rather than five loose fields
     # (producer_queries.py:378-383) — the row is a mirror, and reading the
     # mirror's source off the instance is what makes them unable to drift.
-    if "lat" in payload or "lng" in payload:
-        upsert_primary_branch_location(db, producer)
-    elif producer.city != town_before:  # guard-ok: asks if the saved text changed
-        move_primary_branch_town(db, producer)
+    _mirror_place(db, producer, payload, town_before, point_before)
 
     db.commit()
     db.refresh(producer)

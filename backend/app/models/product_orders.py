@@ -870,7 +870,8 @@ class OutboxRowColumns:
     send_after = Column(UtcDateTime, nullable=False)
     attempts = Column(Integer, default=0, nullable=False, server_default=text("0"))
     # A short code, never a message body or an address: "unconfigured",
-    # "provider", "no_address", "stale".
+    # "provider", "no_address", "stale", "quota" (held until the plan's daily
+    # emails are back).
     last_error = Column(String(20), nullable=True)
     sent_at = Column(UtcDateTime, nullable=True)
     created_at = Column(UtcDateTime, default=utc_now, nullable=False)

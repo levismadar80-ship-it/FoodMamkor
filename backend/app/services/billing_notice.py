@@ -48,6 +48,7 @@ from app.models.models import Producer, User
 from app.models.utc_datetime import as_utc
 from app.pricing import PriceList
 from app.sentry import capture_background_exception
+from app.services.business_owner import verified_owner
 from app.services import billing_track
 from app.services.capabilities import billing_state
 from app.services.document_expiry_email import (
@@ -63,11 +64,9 @@ from app.services.job_heartbeat import (
     heartbeat,
 )
 from app.services.producer_listing import is_business_row
+from app.services.rescue_reads import rescue_bags_enabled
 from app.services.rescue_reminders import (
     _already_ran,  # noqa: PLC2701 — one run per kind per Israel day
-)
-from app.services.weekly_owner_summary import (
-    _owner,  # noqa: PLC2701 — the verified, unblocked owner, one definition
 )
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 from app.utils.money import shekels_text
@@ -113,8 +112,7 @@ def _notice_day(day: date) -> str:
 
 
 def _price_text(agorot: int) -> str:
-    whole, _, rest = shekels_text(agorot).partition(".")
-    return f"{int(whole):,}{'.' if rest else ''}{rest} {MARKET.currency_symbol}"
+    return f"{shekels_text(agorot)} {MARKET.currency_symbol}"
 
 
 def _percent(value: float) -> str:
@@ -131,8 +129,6 @@ def _terms_link() -> str:
 
 def _bags_on() -> bool:
     """Rescue bags are a pilot; while it is off no owner reads about them."""
-    from app.routers.rescue import rescue_bags_enabled
-
     return rescue_bags_enabled()
 
 
@@ -504,7 +500,7 @@ def send_start_notice(db: Session, producer: Producer) -> BillingNotice:
     state = billing_state(db, producer_id)
     if not is_business_row(producer) or state not in ("launch", "notice"):
         raise NotEligible
-    owner = _owner(db, producer_id)
+    owner = verified_owner(db, producer_id)
     if owner is None or owner.is_test:
         raise NoOwnerEmail
     now = utc_now()
@@ -551,7 +547,7 @@ def _month_end(day: date) -> date:
 
 
 def _send_joiner_end(db: Session, producer: Any) -> bool:
-    owner = _owner(db, producer.id)
+    owner = verified_owner(db, producer.id)
     if owner is None or owner.is_test:
         logger.error("[BILLING-NOTICE] no owner email for the end of the reduced rate")
         return False
@@ -627,7 +623,7 @@ def _queue_letter(
     db: Session, producer: Producer, kind: str, words: tuple[str, str]
 ) -> bool:
     """Queue one of these emails to the business's owner, if it has one."""
-    owner: User | None = _owner(db, producer.id)  # type: ignore[arg-type]
+    owner: User | None = verified_owner(db, producer.id)
     if owner is None:
         return False
     subject, body = words

@@ -104,6 +104,7 @@ vi.mock("@/hooks/useUserLocation", () => ({ useUserLocation: () => null, default
 // ── Leaflet stub, per repo convention (MapMarkerColorEscape.test.jsx) ────────
 vi.mock("@/lib/category-registry", () => ({
   styleForProducer: () => ({ color: "#2e6853", icon: () => null }),
+  resolveCategoryGlyph: () => ({ glyph: () => null, isFallback: true }),
 }));
 vi.mock("@/lib/marker-glyph", () => ({ categoryGlyphSvg: () => "<svg></svg>" }));
 

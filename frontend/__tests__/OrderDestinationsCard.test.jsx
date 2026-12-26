@@ -80,7 +80,11 @@ describe("OrderDestinationsCard", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain("050-123-4567");
     expect(rows[0].textContent).toContain(D.status.waiting);
-    expect(within(rows[0]).getByTestId("destinations-resend")).toBeTruthy();
+    const resend = within(rows[0]).getByTestId("destinations-resend");
+    // A voice command says the words on the button, so its name starts with them.
+    for (const button of [resend, ...within(rows[0]).queryAllByTestId("destinations-sample")]) {
+      expect(button.getAttribute("aria-label")).toBe(`${button.textContent}: דנה`);
+    }
   });
 
   it("many addresses: each status, resend only where it waits", async () => {

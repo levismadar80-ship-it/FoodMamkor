@@ -1571,6 +1571,18 @@
             "format": "date",
             "title": "Expires On",
             "type": "string"
+          },
+          "supervisor_name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supervisor Name"
           }
         },
         "required": [
@@ -3386,6 +3398,63 @@
         "title": "BillingReceiptDetailsOut",
         "type": "object"
       },
+      "BillingReceiptOut": {
+        "description": "A document on a payment to Mehamakor, or on money returned.",
+        "properties": {
+          "amount_agorot": {
+            "title": "Amount Agorot",
+            "type": "integer"
+          },
+          "document_url": {
+            "title": "Document Url",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issued_on": {
+            "format": "date",
+            "title": "Issued On",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "receipt",
+              "refund"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "number",
+          "issued_on",
+          "amount_agorot",
+          "month",
+          "document_url"
+        ],
+        "title": "BillingReceiptOut",
+        "type": "object"
+      },
       "BillingReportIn": {
         "properties": {
           "event_id": {
@@ -4017,11 +4086,21 @@
           "open_bookings": {
             "title": "Open Bookings",
             "type": "integer"
+          },
+          "own_orders": {
+            "title": "Own Orders",
+            "type": "integer"
+          },
+          "own_repeats": {
+            "title": "Own Repeats",
+            "type": "integer"
           }
         },
         "required": [
           "business_name",
-          "open_bookings"
+          "open_bookings",
+          "own_orders",
+          "own_repeats"
         ],
         "title": "BlockImpactOut",
         "type": "object"
@@ -5143,6 +5222,16 @@
               }
             ],
             "title": "Cancel Until"
+          },
+          "cancelled_by_business": {
+            "default": false,
+            "title": "Cancelled By Business",
+            "type": "boolean"
+          },
+          "cant_come": {
+            "default": false,
+            "title": "Cant Come",
+            "type": "boolean"
           },
           "created_at": {
             "format": "date-time",
@@ -9975,6 +10064,150 @@
         "title": "ExperienceValidateResult",
         "type": "object"
       },
+      "ExportItemOut": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "variant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant Name"
+          }
+        },
+        "required": [
+          "name",
+          "variant_name",
+          "qty"
+        ],
+        "title": "ExportItemOut",
+        "type": "object"
+      },
+      "ExportOrderOut": {
+        "properties": {
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExportItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "product",
+              "group_buy",
+              "rescue"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "order_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Day"
+          },
+          "ordered_on": {
+            "format": "date",
+            "title": "Ordered On",
+            "type": "string"
+          },
+          "paid_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Agorot"
+          },
+          "pickup_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Code"
+          },
+          "source": {
+            "enum": [
+              "site",
+              "owner"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Agorot"
+          }
+        },
+        "required": [
+          "kind",
+          "order_day",
+          "ordered_on",
+          "customer_name",
+          "pickup_code",
+          "status",
+          "source",
+          "items",
+          "total_agorot",
+          "paid_agorot"
+        ],
+        "title": "ExportOrderOut",
+        "type": "object"
+      },
       "FaqConflictOut": {
         "description": "An answer that contradicts the page, and what about\n(services/faq_page_check.py SUBJECTS).",
         "properties": {
@@ -10949,11 +11182,6 @@
             "title": "Min Participants",
             "type": "integer"
           },
-          "missed_deadline": {
-            "default": false,
-            "title": "Missed Deadline",
-            "type": "boolean"
-          },
           "next_tier": {
             "anyOf": [
               {
@@ -11319,11 +11547,6 @@
           "min_participants": {
             "title": "Min Participants",
             "type": "integer"
-          },
-          "missed_deadline": {
-            "default": false,
-            "title": "Missed Deadline",
-            "type": "boolean"
           },
           "next_tier": {
             "anyOf": [
@@ -12746,6 +12969,37 @@
         "title": "IdentityCheckOut",
         "type": "object"
       },
+      "IdentityProof": {
+        "description": "The account's password, or a Google / Apple sign-in from the last 5\nminutes when it has none.",
+        "properties": {
+          "id_token": {
+            "anyOf": [
+              {
+                "maxLength": 8192,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Token"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "title": "IdentityProof",
+        "type": "object"
+      },
       "ItemClickIn": {
         "description": "MEH-4623: body of POST /producers/{id}/item-click — a visitor opened a\nproduct's sheet or a gallery photo on the business page. `item` is the\nproduct id or the photo URL; services/item_interest checks it belongs to\nthe business (or counts nothing).",
         "properties": {
@@ -13058,6 +13312,18 @@
               }
             ],
             "title": "Cert Url"
+          },
+          "supervisor_name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supervisor Name"
           }
         },
         "required": [
@@ -13135,6 +13401,17 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "supervisor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supervisor Name"
           }
         },
         "required": [
@@ -13163,6 +13440,28 @@
           }
         },
         "title": "KashrutRevokeIn",
+        "type": "object"
+      },
+      "KashrutSupervisionOut": {
+        "description": "MEH-4467 «מי משגיח». `kosher_shown` false = the page has no checked\n«כשר» line, so whoever names a body also says there is no rabbinate\ncertificate (services/kashrut_supervision.py).",
+        "properties": {
+          "bodies": {
+            "items": {
+              "$ref": "#/components/schemas/SupervisorBodyOut"
+            },
+            "title": "Bodies",
+            "type": "array"
+          },
+          "kosher_shown": {
+            "title": "Kosher Shown",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "bodies",
+          "kosher_shown"
+        ],
+        "title": "KashrutSupervisionOut",
         "type": "object"
       },
       "LeadsSyncBusiness": {
@@ -15064,6 +15363,16 @@
             ],
             "title": "Cancel Until"
           },
+          "cancelled_by_business": {
+            "default": false,
+            "title": "Cancelled By Business",
+            "type": "boolean"
+          },
+          "cant_come": {
+            "default": false,
+            "title": "Cant Come",
+            "type": "boolean"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -16760,6 +17069,31 @@
         "title": "OrderWindowsOut",
         "type": "object"
       },
+      "OrdersExportOut": {
+        "description": "«הורדת קבצים»: every order of a month or a year, and its payments.",
+        "properties": {
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/ExportOrderOut"
+            },
+            "title": "Orders",
+            "type": "array"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/MonthPaymentOut"
+            },
+            "title": "Payments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "orders",
+          "payments"
+        ],
+        "title": "OrdersExportOut",
+        "type": "object"
+      },
       "OrdersMonthOut": {
         "properties": {
           "accepted_orders": {
@@ -16801,6 +17135,11 @@
               }
             ],
             "title": "Cost Agorot"
+          },
+          "has_reservations": {
+            "default": false,
+            "title": "Has Reservations",
+            "type": "boolean"
           },
           "left_agorot": {
             "anyOf": [
@@ -18878,6 +19217,40 @@
           "fulfilment"
         ],
         "title": "OwnerOrderQuoteIn",
+        "type": "object"
+      },
+      "OwnerPasskeyList": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "passkeys": {
+            "items": {
+              "$ref": "#/components/schemas/PasskeyOut"
+            },
+            "title": "Passkeys",
+            "type": "array"
+          },
+          "proofs": {
+            "items": {
+              "enum": [
+                "password",
+                "google",
+                "apple"
+              ],
+              "type": "string"
+            },
+            "title": "Proofs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "passkeys",
+          "proofs"
+        ],
+        "title": "OwnerPasskeyList",
         "type": "object"
       },
       "OwnerPhotoOut": {
@@ -21706,6 +22079,16 @@
             ],
             "title": "Kashrut Expires At"
           },
+          "kashrut_supervision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KashrutSupervisionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "kashrut_verified_at": {
             "anyOf": [
               {
@@ -24203,6 +24586,16 @@
             ],
             "title": "Kashrut Expires At"
           },
+          "kashrut_supervision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KashrutSupervisionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "kashrut_verified_at": {
             "anyOf": [
               {
@@ -25389,6 +25782,16 @@
               }
             ],
             "title": "Kashrut Expires At"
+          },
+          "kashrut_supervision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KashrutSupervisionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "kashrut_verified_at": {
             "anyOf": [
@@ -27850,6 +28253,16 @@
             ],
             "title": "Kashrut Expires At"
           },
+          "kashrut_supervision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KashrutSupervisionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "kashrut_verified_at": {
             "anyOf": [
               {
@@ -29241,6 +29654,14 @@
             "default": false,
             "title": "Offers Delivery",
             "type": "boolean"
+          },
+          "partner_stores": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Partner Stores",
+            "type": "array"
           },
           "password": {
             "anyOf": [
@@ -37140,6 +37561,44 @@
         "title": "SeasonalRecipeOut",
         "type": "object"
       },
+      "SellerDetailsOut": {
+        "description": "Who sells: name, dealer or ID number (None = not saved yet), city.",
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          }
+        },
+        "required": [
+          "name",
+          "number",
+          "city"
+        ],
+        "title": "SellerDetailsOut",
+        "type": "object"
+      },
       "SharedFavoritesOut": {
         "properties": {
           "businesses": {
@@ -38117,6 +38576,24 @@
           "image_data"
         ],
         "title": "StoryCardUploadRequest",
+        "type": "object"
+      },
+      "SupervisorBodyOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "SupervisorBodyOut",
         "type": "object"
       },
       "TestBusinessFlag": {
@@ -47875,6 +48352,16 @@
               "title": "User Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "cancel_orders",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Cancel Orders",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -48768,6 +49255,247 @@
           }
         },
         "summary": "Get Owner Invite",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/owner-passkey": {
+      "get": {
+        "operationId": "list_owner_passkeys_auth_owner_passkey_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerPasskeyList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Owner Passkeys",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/owner-passkey/login/options": {
+      "post": {
+        "operationId": "owner_login_options_auth_owner_passkey_login_options_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CeremonyOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Owner Login Options",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/owner-passkey/login/verify": {
+      "post": {
+        "operationId": "owner_login_verify_auth_owner_passkey_login_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginVerify"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Owner Login Verify",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/owner-passkey/register/options": {
+      "post": {
+        "description": "Only a verified address: whoever signs up with somebody else's could\notherwise leave a way in that outlives that person's password reset.",
+        "operationId": "owner_register_options_auth_owner_passkey_register_options_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityProof"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CeremonyOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Owner Register Options",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/owner-passkey/register/verify": {
+      "post": {
+        "description": "The ticket is the proof of identity: only register/options gives one.",
+        "operationId": "owner_register_verify_auth_owner_passkey_register_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterVerify"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Owner Register Verify",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/owner-passkey/{passkey_id}/delete": {
+      "post": {
+        "description": "Works while the feature is off too: a passkey can always be removed.",
+        "operationId": "delete_owner_passkey_auth_owner_passkey__passkey_id__delete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "passkey_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Passkey Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityProof"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Owner Passkey",
         "tags": [
           "auth"
         ]
@@ -50626,6 +51354,50 @@
         ]
       }
     },
+    "/events/{event_id}/seller": {
+      "get": {
+        "description": "Who sells (MEH-4467): asked for when «פרטי המוכר» is opened, and only\nfor a public event with a paid sign-up on the site. Never part of the\nevent itself: for an exempt dealer the number is an ID number.",
+        "operationId": "event_seller_events__event_id__seller_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDetailsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Event Seller",
+        "tags": [
+          "registrations"
+        ]
+      }
+    },
     "/experiences": {
       "get": {
         "description": "Only approved + upcoming (event_date >= today, or recurring —\nMEH-3250), and only from an approved business (MEH-1749). Past one-off\nexperiences drop out of the public feed automatically.",
@@ -50762,7 +51534,7 @@
     },
     "/experiences/count": {
       "get": {
-        "description": "How many experiences the public feed would show right now.\n\nExists so the nav can gate the \"חוויות\" link on real supply instead of\nlinking to a page that may be empty. Public, unauthenticated, and it\nreturns a number only — no titles, no ids, nothing that could leak a\nnon-public row.\n\nIt counts through ``_public_listing_query``, the SAME query\n``list_experiences`` returns rows from, so the two can never disagree. A\n``COUNT`` at the database, not ``len()`` over fetched rows: the caller\nwants a number and the rows would be discarded.",
+        "description": "How many experiences the public feed would show right now.\n\nExists so the nav can gate the \"חוויות\" link on real supply instead of\nlinking to a page that may be empty. Public, unauthenticated, and it\nreturns a number only — no titles, no ids, nothing that could leak a\nnon-public row.\n\nIt counts through ``listed_experiences_query``, the SAME query\n``list_experiences`` returns rows from, so the two can never disagree. A\n``COUNT`` at the database, not ``len()`` over fetched rows: the caller\nwants a number and the rows would be discarded.",
         "operationId": "count_experiences_experiences_count_get",
         "responses": {
           "200": {
@@ -51105,6 +51877,50 @@
           }
         },
         "summary": "Register For Experience",
+        "tags": [
+          "registrations"
+        ]
+      }
+    },
+    "/experiences/{experience_id}/seller": {
+      "get": {
+        "description": "The same, for a workshop: the host's business.",
+        "operationId": "experience_seller_experiences__experience_id__seller_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "experience_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Experience Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDetailsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Experience Seller",
         "tags": [
           "registrations"
         ]
@@ -51597,6 +52413,50 @@
           }
         ],
         "summary": "Mark Group Buy No Show",
+        "tags": [
+          "group-buys"
+        ]
+      }
+    },
+    "/group-buys/{group_buy_id}/seller": {
+      "get": {
+        "description": "Who sells (MEH-4467): asked for when «פרטי המוכר» is opened, and only\nwhile the group is public and on sale. Never part of the group itself.",
+        "operationId": "group_buy_seller_group_buys__group_buy_id__seller_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_buy_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Buy Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDetailsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Group Buy Seller",
         "tags": [
           "group-buys"
         ]
@@ -54057,6 +54917,38 @@
           },
           {
             "in": "query",
+            "name": "supervisor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "sup-edah-charedit",
+                      "sup-beit-yosef",
+                      "sup-landa",
+                      "sup-rubin",
+                      "sup-machpud",
+                      "sup-sheerit-israel",
+                      "sup-chatam-sofer",
+                      "sup-kehilot",
+                      "sup-belz",
+                      "sup-tzohar"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 10,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supervisor"
+            }
+          },
+          {
+            "in": "query",
             "name": "open_saturday",
             "required": false,
             "schema": {
@@ -54983,6 +55875,37 @@
           }
         ],
         "summary": "Save Billing Receipt Details",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/producers/me/billing/receipts": {
+      "get": {
+        "description": "The receipts Mehamakor issued to this business, newest first.",
+        "operationId": "my_billing_receipts_producers_me_billing_receipts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BillingReceiptOut"
+                  },
+                  "title": "Response My Billing Receipts Producers Me Billing Receipts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "My Billing Receipts",
         "tags": [
           "billing"
         ]
@@ -58317,6 +59240,55 @@
           }
         ],
         "summary": "Put Customer Note",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/export": {
+      "get": {
+        "description": "The owner's orders and payments of one month (`YYYY-MM`) or one year\n(`YYYY`), for the files they download.",
+        "operationId": "get_orders_export_producers_me_product_orders_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": true,
+            "schema": {
+              "maxLength": 7,
+              "title": "Period",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdersExportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Orders Export",
         "tags": [
           "product-orders"
         ]
@@ -63630,6 +64602,50 @@
         ]
       }
     },
+    "/rescue/offers/{offer_id}/seller": {
+      "get": {
+        "description": "Who sells (MEH-4467): asked for when «פרטי המוכר» is opened, and only\nwhile the bag can be reserved. Never part of the bag itself.",
+        "operationId": "rescue_offer_seller_rescue_offers__offer_id__seller_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Offer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDetailsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rescue Offer Seller",
+        "tags": [
+          "rescue"
+        ]
+      }
+    },
     "/rescue/orders": {
       "post": {
         "description": "Reserve bags and get the 4-digit code read out at the counter.",
@@ -63710,7 +64726,7 @@
     },
     "/rescue/orders/mine": {
       "get": {
-        "description": "The caller's own live reservations on today's and tomorrow's bags\n(MEH-2680, MEH-3702).\n\nOnly the caller's rows, only today's and tomorrow's offers (Israel date), only\n`reserved` / `handed` — a no-show or a buyer's own cancel has no code\nleft to say and nothing to review. Carries the same fields as the\nreservation response, so the confirmation renders from either without a\nsecond shape.\n\nMEH-2738: plus the reservations the BUSINESS cancelled, flagged\n`cancelled_by_business`, so the page can say so instead of silently\ndropping the code. See `_business_cancelled_ids` for how they are told\napart from a buyer's own cancel without a column for it.",
+        "description": "The caller's own live reservations on today's and tomorrow's bags\n(MEH-2680, MEH-3702).\n\nOnly the caller's rows, only today's and tomorrow's offers (Israel date), only\n`reserved` / `handed` / `no_show` (the page says the reservation is\nclosed); a buyer's own cancel has nothing left to say. Carries the same fields as the\nreservation response, so the confirmation renders from either without a\nsecond shape.\n\nMEH-2738: plus the reservations the BUSINESS cancelled, flagged\n`cancelled_by_business`, so the page can say so instead of silently\ndropping the code. See `_business_cancelled_ids` for how they are told\napart from a buyer's own cancel without a column for it.",
         "operationId": "list_my_reservations_rescue_orders_mine_get",
         "responses": {
           "200": {

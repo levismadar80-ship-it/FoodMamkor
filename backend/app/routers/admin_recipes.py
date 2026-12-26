@@ -33,7 +33,7 @@ from app.schemas.schemas import (
     ProducerRecipeModerationAction,
     ProducerRecipeOut,
 )
-from app.services.content_publish import owner_email as _owner_email
+from app.services.business_owner import owner_email as _owner_email
 from app.services.content_publish import ping_recipe as _ping_recipe
 from app.services.content_publish import publish_recipe  # MEH-4150
 from app.services.content_notifications import (
@@ -170,7 +170,7 @@ def request_recipe_changes(
     recipe.published = False  # type: ignore[assignment]
     db.commit()
     db.refresh(recipe)
-    owner_email = _owner_email(db, recipe.producer_id)  # type: ignore[arg-type]
+    owner_email = _owner_email(db, recipe.producer_id)
     if owner_email:
         background_tasks.add_task(
             notify_recipe_changes_requested,
@@ -210,7 +210,7 @@ def reject_recipe(
     recipe.published = False  # type: ignore[assignment]
     db.commit()
     db.refresh(recipe)
-    owner_email = _owner_email(db, recipe.producer_id)  # type: ignore[arg-type]
+    owner_email = _owner_email(db, recipe.producer_id)
     if owner_email:
         background_tasks.add_task(
             notify_recipe_rejected,

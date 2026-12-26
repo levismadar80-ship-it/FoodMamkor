@@ -48,32 +48,7 @@ vi.mock("@/i18n/navigation", async () => {
   const { default: NextLink } = await import("next/link");
   return { Link: (props) => <NextLink prefetch={false} {...props} /> };
 });
-vi.mock("@phosphor-icons/react", () => ({
-  // MEH-3824: offer-switch icons (lib/chip-icons.js)
-  Basket: () => null, ShoppingBagOpen: () => null,
-  ShoppingBag: () => null, // MEH-4000: site_orders chip icon
-  CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
-  UsersThree: () => null,
-  CalendarBlank: () => null,
-  CookingPot: () => null,
-  Leaf: (p) => <span data-testid="leaf-icon" {...p} />,
-  HeartStraight: ({ weight, ...p }) => <span data-testid="icon-heart" {...p} />,
-  Star: (p) => <span data-testid="icon-star" {...p} />,
-  Truck: (p) => <span data-testid="icon-truck" {...p} />,
-  // MEH-2584: BadgeRow now imports lib/chip-icons.js (badge glyphs).
-  SealCheck: () => null,
-  Package: () => null,
-  Storefront: () => null, // MEH-2598: chip-icons on_site
-  Certificate: () => null,
-  Carrot: () => null,
-  GrainsSlash: () => null,
-  Barn: () => null,
-  Medal: () => null,
-  HandHeart: () => null,
-  DropSlash: () => null,
-  Cube: () => null,
-  Clock: () => null,
-}));
+vi.mock("@phosphor-icons/react", async () => (await import("./helpers/phosphor-card-icons")).phosphorCardIcons);
 
 const RAW = "https://res.cloudinary.com/dfzpscjks/image/upload/v1796816473/mehamakor/u/a/b.jpg";
 const R2_PREVIEW = "https://img.mehamakor.co.il/1x1/w320/v1796816473/mehamakor/u/a/b.jpg";
@@ -184,11 +159,11 @@ describe("ProducerCard — no download the card does not show (MEH-4088)", () =>
     expect(prefetch.mock.calls[0][0]).toBe(links[0].getAttribute("href"));
   });
 
-  it("a mouse resting anywhere on the card, not only on its links, fetches the whole page", async () => {
+  it("a mouse resting anywhere on the card, not only on its links, asks for the page", async () => {
     prefetch.mockClear();
     render(<ProducerCard producer={producer([RAW])} />);
     fireEvent.pointerEnter(screen.getByTestId("producer-card"), { pointerType: "mouse" });
-    await vi.waitFor(() => expect(prefetch).toHaveBeenLastCalledWith(expect.any(String), { kind: "full" }));
+    await vi.waitFor(() => expect(prefetch).toHaveBeenLastCalledWith(expect.any(String), { kind: "auto" }));
   });
 
   it("on the English site the prefetched page is the /en page the link opens", () => {

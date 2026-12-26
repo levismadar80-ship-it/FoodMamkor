@@ -94,7 +94,7 @@ class TestHostModerationNotifications:
         monkeypatch.setattr(
             router_mod,
             "notify_host_approved",
-            lambda *a, test_cause=False: calls.append(a),
+            lambda *a, test_cause=False, on_site=True: calls.append(a),
         )
         r = client.post(
             f"/admin/experiences/{ex.id}/approve", headers=auth_header(admin)

@@ -28,7 +28,7 @@ import DashboardPage from "@/components/ui/DashboardPage";
 
 export default function ProducerDashboardWhatsNewPage() {
   const t = useTranslations("dashboard.producer.whats_new");
-  const tQr = useTranslations("qr_card");
+  const tOwner = useTranslations("dashboard.producer");
   const locale = useLocale();
   const updates = updatesOf(visibleReleases());
   const months = groupByMonth(updates.slice(TOP_UPDATES));
@@ -41,7 +41,7 @@ export default function ProducerDashboardWhatsNewPage() {
     <DashboardPage
       template="list"
       data-testid="whats-new-page"
-      back={{ href: "/producer/dashboard", label: tQr("back") }}
+      back={{ href: "/producer/dashboard", label: tOwner("back_to_dashboard") }}
       title={t("page_title")}
       description={t("page_subtitle")}
     >

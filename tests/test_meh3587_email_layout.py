@@ -80,7 +80,7 @@ def test_group_buy_funded_email_her_screenshot(resend):
     html = _payload(resend)["html"]
     assert LOGO in html
     labels = [label for _, label in _buttons(html)]
-    assert labels == ["לדף העסק", "לצפייה בקבוצה ובפרטי ההזמנה"], labels
+    assert labels == ["לפרטי ההזמנה בקבוצה", "לדף של מאפיית רוח השדה"], labels
     assert "http" not in _visible_text(html), "a raw address is still shown as text"
     assert _visible_text(html).count("צוות מהמקור") == 1, "sign-off printed twice"
 
@@ -255,3 +255,18 @@ def test_identical_item_lines_keep_separate_photo_slots():
     assert first in _before
     assert first not in first_row and last not in first_row
     assert last in middle_row and last not in last_row
+
+
+def test_a_dash_list_is_one_list_under_a_bold_heading_whatever_the_rows_hold():
+    """The morning digest: «- X: Y» rows were drawn as a table in one section
+    and as loose lines in the next (24/12/2026)."""
+    html = text_to_html(
+        "מהמקור - סיכום",
+        "ממתינים לאישור שלך\n- חוויה חדשה: סיור\n- חוויה חדשה: סדנה\n\n"
+        "כדאי לבדוק\n- ייתכן שיש טיוטה",
+    )
+    assert html.count("<li ") == 3
+    assert ">חוויה חדשה: סיור</li>" in html
+    assert 'font-weight:bold;">ממתינים לאישור שלך</p>' in html
+    assert 'font-weight:bold;">כדאי לבדוק</p>' in html
+    assert "- חוויה" not in html

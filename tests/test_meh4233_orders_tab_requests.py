@@ -13,8 +13,8 @@ from datetime import datetime, timedelta
 
 import pytest
 
+from app.config import settings
 from app.models.product_orders import ProductOrder
-from app.routers import product_orders as orders_module
 from tests.conftest import auth_header, make_producer, make_user
 
 LIST = "/producers/me/product-orders"
@@ -22,7 +22,7 @@ LIST = "/producers/me/product-orders"
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
 
 
 def _owner(db, **fields):

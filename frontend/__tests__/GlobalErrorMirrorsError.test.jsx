@@ -17,17 +17,17 @@ const { home } = he.errors.not_found;
 
 describe("global-error says the same as error.js", () => {
   it.each([heading, message, retry, home])("«%s»", (text) => {
-    const view = renderToStaticMarkup(<GlobalError error={new Error("x")} reset={() => {}} />);
+    const view = renderToStaticMarkup(<GlobalError error={new Error("x")} />);
     expect(view).toContain(text);
   });
 
   it("names the tab, as the layout it replaces no longer does", () => {
-    const view = renderToStaticMarkup(<GlobalError error={new Error("x")} reset={() => {}} />);
+    const view = renderToStaticMarkup(<GlobalError error={new Error("x")} />);
     expect(view).toContain(`<title>${heading} | מהמקור</title>`);
   });
 
   it("draws both ways out in one column, so they share one width", () => {
-    const view = renderToStaticMarkup(<GlobalError error={new Error("x")} reset={() => {}} />);
+    const view = renderToStaticMarkup(<GlobalError error={new Error("x")} />);
     const container = new DOMParser().parseFromString(view, "text/html").body;
     const again = [...container.querySelectorAll("button")].find((b) => b.textContent === retry);
     const back = [...container.querySelectorAll("a")].find((a) => a.textContent === home);

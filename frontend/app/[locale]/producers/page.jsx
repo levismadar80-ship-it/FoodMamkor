@@ -79,7 +79,7 @@ async function fetchPage(page) {
  */
 async function fetchRatingSortEnabled() {
   try {
-    const res = await fetch(
+    const res = await serverFetch(
       `${API_URL}/producers?sort=rating&limit=${RATING_SORT_THRESHOLD}&offset=0`,
       { next: { revalidate: CATALOG_REVALIDATE_SECONDS } },
     );

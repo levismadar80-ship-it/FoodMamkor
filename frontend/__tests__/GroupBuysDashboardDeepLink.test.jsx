@@ -88,3 +88,11 @@ describe("the group-buys dashboard opened on one card", () => {
     expect(decodeURIComponent(href.split("redirect=")[1])).toBe(`/producer/dashboard/group-buys?gb=${uuidFor("gb2")}`);
   });
 });
+
+it("a running group says how many joined once, with no percentage beside it (MEH-4467)", async () => {
+  globalThis.location.search = "";
+  render(<ProducerGroupBuysPage />);
+  const [card] = await screen.findAllByTestId("manage-group-buy-card");
+  expect(card.textContent.match(/progress_label/g)).toHaveLength(1);
+  expect(card.textContent).not.toMatch(/\d%/);
+});

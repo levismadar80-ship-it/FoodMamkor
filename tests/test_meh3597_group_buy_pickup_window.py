@@ -151,21 +151,21 @@ from conftest import make_user  # noqa: E402
 
 
 def test_pickup_text_in_israel_time_winter_summer_and_across_days():
-    assert pickup_window_he(datetime(2099, 12, 4, 7), datetime(2099, 12, 4, 11)) == "יום שישי 4.12, 09:00–13:00"
-    assert pickup_window_he(datetime(2099, 7, 3, 6), datetime(2099, 7, 3, 10)) == "יום שישי 3.7, 09:00–13:00"
-    assert pickup_window_he(datetime(2099, 12, 4, 7), datetime(2099, 12, 5, 11)) == "יום שישי 4.12, 09:00 – יום שבת 5.12, 13:00"
+    assert pickup_window_he(datetime(2099, 12, 4, 7), datetime(2099, 12, 4, 11)) == "יום שישי, 04.12.2099, 09:00–13:00"
+    assert pickup_window_he(datetime(2099, 7, 3, 6), datetime(2099, 7, 3, 10)) == "יום שישי, 03.07.2099, 09:00–13:00"
+    assert pickup_window_he(datetime(2099, 12, 4, 7), datetime(2099, 12, 5, 11)) == "יום שישי, 04.12.2099, 09:00 – יום שבת, 05.12.2099, 13:00"
     assert pickup_window_he(None, None) == ""
     assert pickup_lines(None, None, None, None) == ""
     assert pickup_lines(datetime(2099, 12, 4, 7), datetime(2099, 12, 4, 11), "מהמאפייה", None) == (
-        "מועד איסוף: יום שישי 4.12, 09:00–13:00\nאיסוף: מהמאפייה\n"
+        "מועד איסוף: יום שישי, 04.12.2099, 09:00–13:00\nהוראות איסוף: מהמאפייה\n"
     )
 
 
 def test_the_funded_email_says_when_and_where(monkeypatch):
     sent = []
     monkeypatch.setattr(notes, "_send_email", lambda to, subject, body, test_cause=False, kind=None: sent.append(body))
-    notes.notify_participant_funded("a@example.com", "קמח", "טחנה", "gb-1", "p-1", pickup="מועד איסוף: יום שישי 4.12, 09:00–13:00\n")
-    assert "מועד איסוף: יום שישי 4.12, 09:00–13:00" in sent[0]
+    notes.notify_participant_funded("a@example.com", "קמח", "טחנה", "gb-1", "p-1", pickup="מועד איסוף: יום שישי, 04.12.2099, 09:00–13:00\n")
+    assert "מועד איסוף: יום שישי, 04.12.2099, 09:00–13:00" in sent[0]
     notes.notify_participant_funded("a@example.com", "קמח", "טחנה", "gb-1", "p-1")
     assert "מועד איסוף" not in sent[1]
 
@@ -197,14 +197,14 @@ def test_setting_then_changing_then_clearing_tells_who_joined(client, db, monkey
     _joined(client, db, gb, "joined@example.com")
     h = auth_header(owner)
     assert client.patch(f"/group-buys/{gb.id}/settings", json=WINDOW, headers=h).status_code == 200
-    assert calls[0][:3] == (["joined@example.com"], "יום שבת 5.12, 09:00–13:00", "איסוף: מהמאפייה\n")
+    assert calls[0][:3] == (["joined@example.com"], "יום שבת, 05.12.2099, 09:00–13:00", "הוראות איסוף: מהמאפייה\n")
     assert calls[0][3]["first"] is True
     # the same window again: nobody is mailed twice
     assert client.patch(f"/group-buys/{gb.id}/settings", json=WINDOW, headers=h).status_code == 200
     assert len(calls) == 1
     later = {"pickup_starts_at": "2099-12-05T08:00:00Z", "pickup_ends_at": "2099-12-05T11:00:00Z"}
     assert client.patch(f"/group-buys/{gb.id}/settings", json=later, headers=h).status_code == 200
-    assert calls[1][1] == "יום שבת 5.12, 10:00–13:00" and calls[1][3]["first"] is False
+    assert calls[1][1] == "יום שבת, 05.12.2099, 10:00–13:00" and calls[1][3]["first"] is False
     assert client.patch(f"/group-buys/{gb.id}/settings", json={"pickup_starts_at": None, "pickup_ends_at": None}, headers=h).status_code == 200
     assert calls[2][1] == ""
 
@@ -247,11 +247,11 @@ def test_after_the_deadline_only_the_pickup_time_can_change(client, db, monkeypa
 def test_the_change_email_says_set_changed_or_removed(monkeypatch):
     sent = []
     monkeypatch.setattr(notes, "_send_email", lambda to, subject, body, test_cause=False, kind=None: sent.append((body, test_cause)))
-    notes.notify_pickup_changed("a@example.com", "קמח", "gb-1", "יום שישי 4.12, 09:00–13:00", "איסוף: מהטחנה\n", first=True)
-    notes.notify_pickup_changed("a@example.com", "קמח", "gb-1", "יום שישי 4.12, 10:00–13:00", "")
+    notes.notify_pickup_changed("a@example.com", "קמח", "gb-1", "יום שישי, 04.12.2099, 09:00–13:00", "איסוף: מהטחנה\n", first=True)
+    notes.notify_pickup_changed("a@example.com", "קמח", "gb-1", "יום שישי, 04.12.2099, 10:00–13:00", "")
     notes.notify_pickup_changed("a@example.com", "קמח", "gb-1", "", "איסוף: מהטחנה\n", test_cause=True)
     assert "קבע מועד איסוף" in sent[0][0] and "איסוף: מהטחנה" in sent[0][0]
-    assert "המועד החדש: יום שישי 4.12, 10:00–13:00" in sent[1][0]
+    assert "\nמועד איסוף: יום שישי, 04.12.2099, 10:00–13:00\n" in sent[1][0]
     assert "הסיר את מועד האיסוף" in sent[2][0] and sent[2][1] is True
 
 
@@ -266,4 +266,4 @@ def test_the_funded_send_carries_the_pickup(client, db, monkeypatch):
     gb.pickup_starts_at, gb.pickup_ends_at = datetime(2099, 12, 5, 7), datetime(2099, 12, 5, 11)
     db.commit()
     _joined(client, db, gb, "j16@example.com")
-    assert queued == ["מועד איסוף: יום שבת 5.12, 09:00–13:00\nאיסוף: מהמאפייה\n"]
+    assert queued == ["מועד איסוף: יום שבת, 05.12.2099, 09:00–13:00\nהוראות איסוף: מהמאפייה\n"]

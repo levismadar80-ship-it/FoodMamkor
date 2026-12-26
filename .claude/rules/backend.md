@@ -34,21 +34,16 @@ as of 2026-08-03 and unverifiable from the sandbox, which cannot reach Railway.)
 
 ## Anthropic client init
 
-**Always pass `http_client=anthropic.DefaultHttpxClient()`.** Enforced by
-`tests/test_anthropic_http_client.py`, which holds the full set of call sites
-and builds each client for real. Since anthropic 1.0 the SDK runs on httpx2
-and raises `TypeError` at construction on a plain `httpx.Client` (the bump to
-2.10, #5154). `DefaultHttpxClient` is the SDK's own re-export, so it follows
-whatever HTTP package the SDK uses. Pass `timeout=` to it, not to httpx:
-`config.AI_HTTP_TIMEOUT_S` unless the call has its own (MEH-4443: the SDK
-default is 600 s x 3 tries, inside the request's open DB transaction;
-`tests/test_meh4443_outside_call_timeouts.py` fails a client without one).
+**Never build a client yourself: call `ai_client.build_client(tag, timeout_s=…,
+max_retries=…)`** (`backend/app/services/ai_client.py`), both chosen by how long
+a person waits. It passes `http_client=anthropic.DefaultHttpxClient()`, always:
+since anthropic 1.0 a plain `httpx.Client` raises `TypeError` at construction,
+and the SDK's own default waits 600 s x 3 tries inside the open DB transaction.
+Enforced by `tests/test_anthropic_http_client.py` (a second builder fails, and
+each client is built for real) and `tests/test_meh4443_outside_call_timeouts.py`.
 
 ```python
-anthropic.Anthropic(
-    api_key=settings.anthropic_api_key,
-    http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
-)
+build_client("[reviews]", timeout_s=FAST_TIMEOUT_S, max_retries=FAST_MAX_RETRIES)
 ```
 
 Don't "clean up" the

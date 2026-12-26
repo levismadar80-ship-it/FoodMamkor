@@ -68,6 +68,7 @@ from app.routers import (
     producer_me_review,
     producer_me_weekly_summary,
     owner_email_unsubscribe,
+    owner_passkey,  # MEH-4467
     producer_name_check,
     producer_access_request,
     producer_identity_check,
@@ -385,6 +386,12 @@ def _include_favorites(app: FastAPI) -> None:
     app.include_router(saved_items.router)  # MEH-2557
 
 
+def _include_passkeys(app: FastAPI) -> None:
+    """/auth/passkey/*: the admin second factor (MEH-3305) and a business's sign-in (MEH-4467)."""
+    app.include_router(admin_passkey.router)
+    app.include_router(owner_passkey.router)
+
+
 def register_routers(app: FastAPI) -> None:
     """Register every router in the same order they appeared in main.py.
 
@@ -396,8 +403,7 @@ def register_routers(app: FastAPI) -> None:
     """
     app.include_router(auth.router)
     app.include_router(auth_register_producer.router)  # MEH-3293: split out of auth.py
-    # MEH-3305: /auth/passkey/* — the admin second factor.
-    app.include_router(admin_passkey.router)
+    _include_passkeys(app)
     app.include_router(cities.router)
     app.include_router(partner_stores.router)  # MEH-4272
     _include_signup_checks(app)

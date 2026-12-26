@@ -23,7 +23,7 @@ beforeEach(() => {
 
 async function typeName() {
   render(<AdminContentPage />);
-  await screen.findByDisplayValue("דבש");
+  await screen.findByText("דבש");
   fireEvent.change(screen.getByPlaceholderText("admin.content.categories.name_placeholder"), {
     target: { value: "פטריות" },
   });
@@ -38,7 +38,7 @@ describe("category create needs an English slug (MEH-3911)", () => {
     "sends nothing for %j (%s) and says why",
     async (value) => {
       render(<AdminContentPage />);
-      await screen.findByDisplayValue("דבש");
+      await screen.findByText("דבש");
       fireEvent.change(screen.getByPlaceholderText("admin.content.categories.name_placeholder"), {
         target: { value: "פטריות" },
       });
@@ -88,8 +88,16 @@ describe("category create asks «דורשת רישיון?» (MEH-3255)", () => {
 
   it("tags only the rows that require a licence", async () => {
     render(<AdminContentPage />);
-    await screen.findByDisplayValue("דבש");
+    await screen.findByText("דבש");
     expect(screen.getByTestId("category-license-badge-1")).toBeTruthy();
     expect(screen.queryByTestId("category-license-badge-2")).toBeNull();
   });
+});
+
+it("the add button comes after the licence question it sends (MEH-4467)", async () => {
+  render(<AdminContentPage />);
+  await screen.findByText("דבש");
+  const answer = screen.getByLabelText("admin.content.categories.license_no");
+  const add = screen.getByText("admin.content.categories.add");
+  expect(answer.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });

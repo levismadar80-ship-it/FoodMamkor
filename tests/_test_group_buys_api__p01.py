@@ -295,7 +295,10 @@ class TestCreate:
             "/group-buys", json=_valid_create_payload(), headers=auth_header(user)
         )
         assert resp.status_code == 201
-        assert "id" in resp.json()
+        saved = client.get(f"/group-buys/{resp.json()['id']}").json()
+        assert saved["min_participants"] == 3
+        days = datetime.fromisoformat(saved["deadline"]).date() - utc_now().date()
+        assert days == timedelta(days=10)
 
     def test_create_requires_auth(self, client, db):
         resp = client.post("/group-buys", json=_valid_create_payload())
@@ -849,5 +852,5 @@ class TestFundedNotificationPrivacy:
         assert f"/group-buys/{_FIXED_GB_ID}" in sent["body"]
         # MEH-2453: the business page is where its delivery areas and pickup
         # points live. A link, never the business's contact details.
-        business_line = f"לדף העסק: {settings.frontend_url}/producer/{_FIXED_PRODUCER_ID}"
+        business_line = f"לדף של מאפיית הגליל: {settings.frontend_url}/producer/{_FIXED_PRODUCER_ID}"
         assert business_line in sent["body"]

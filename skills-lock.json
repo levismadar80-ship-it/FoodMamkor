@@ -39,7 +39,7 @@
     "audit": {
       "source": "pbakaus/impeccable",
       "sourceType": "github",
-      "computedHash": "bf2f076264e4cd503d8df41c08165625a1bb53ca94c0d97a49721c3393265c36"
+      "computedHash": "708e5d1ed2dbd85c1074337455dce2a271c9ae753bc0b9f117a048712657194c"
     },
     "bolder": {
       "source": "pbakaus/impeccable",
@@ -49,17 +49,12 @@
     "business-type-check": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "769ff1f8de1336729afeb8e08aa028b1fb3cf19487090f08a6b61571bdb8ab77"
+      "computedHash": "f2397944d7ec0b454470bda9f5fd0c0753d10a077734b280cfbc7bdc9ab73683"
     },
     "clarify": {
       "source": "pbakaus/impeccable",
       "sourceType": "github",
       "computedHash": "87448a91acaa0d1deb2ea156a2f8af1159b39bba48c3fa5b095ebee4cc32fd16"
-    },
-    "cold-email": {
-      "source": "coreyhaines31/marketingskills",
-      "sourceType": "github",
-      "computedHash": "eb8e1c2345ed8c9c9ed605ee9087f6927f48e079b8d62d7c5cf2b6a60487e662"
     },
     "colorize": {
       "source": "pbakaus/impeccable",
@@ -99,12 +94,12 @@
     "critique": {
       "source": "pbakaus/impeccable",
       "sourceType": "github",
-      "computedHash": "bd5ec3c81665a562f159b0c1ea775016a3f91cfaee822dd65986e000057fd8ed"
+      "computedHash": "b327b6ede9d3466ee4f539f0499ebf400439117ec3e286a4b73e610bf7cb38d0"
     },
     "customer-research": {
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github",
-      "computedHash": "625f9aaa531508abb48104c4eac6022fee55f445cb0089f16350153da5da23ee"
+      "computedHash": "e61ba739e0a5cb85ca255d66f230652ec933b0c00e2245e1372ee971575f3c0a"
     },
     "delight": {
       "source": "pbakaus/impeccable",
@@ -124,7 +119,7 @@
     "email-sequence": {
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github",
-      "computedHash": "fbca744a6d20b97ef60f8139919c57f6d3012c2b5402e6a1267de3af4d01daf2"
+      "computedHash": "a7d4dfca75a7b55df8bf18289c57f81c0920221ce39574acbbc9c122e4e1370d"
     },
     "extract": {
       "source": "pbakaus/impeccable",
@@ -170,11 +165,6 @@
       "source": "skills-il/security-compliance",
       "sourceType": "github",
       "computedHash": "c462655b8267a3a545faf535f23aec722473eafb700bc92c3c2dd7dde1837470"
-    },
-    "hebrew-nlp-toolkit": {
-      "source": "skills-il/localization",
-      "sourceType": "github",
-      "computedHash": "0d22f02af143d377f728917fb574ddef3e51748344032a45dee5da5918f93fd5"
     },
     "hebrew-rtl-best-practices": {
       "source": "skills-il/localization",
@@ -245,11 +235,6 @@
       "source": "pbakaus/impeccable",
       "sourceType": "github",
       "computedHash": "663cab7cbc8d203223c90eb677cdb77e585d3757849935268c2b619e34536546"
-    },
-    "overdrive": {
-      "source": "pbakaus/impeccable",
-      "sourceType": "github",
-      "computedHash": "8d2a1d24e36479071de27c2931ce01c961909fe2bac988c36e215edd6e55334e"
     },
     "page-cro": {
       "source": "coreyhaines31/marketingskills",
@@ -369,7 +354,7 @@
     "hebrew-human-comments": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "6b38992c0f4c00d4edd1198aab491470d8749ee3a2fcdca551009fcd80fb6b0f"
+      "computedHash": "39bd0cba7b6deac389445f5ddcdf25b0311075e74b2f65095acc4c5bce8b52ee"
     },
     "hebrew-spoken-script": {
       "source": "local",
@@ -379,32 +364,32 @@
     "mehamakor-business-page": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "9c73cad8f26d468c67e84802f42cd87d9e985217a7ff330d15595b17e08d7e98"
+      "computedHash": "4560b7f60900ec4c7fca927df0817eb7cde2709ccb6f29140f7e2f35f4b8dfdb"
     },
     "mehamakor-business-photos": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "6e80801f8bc7bdddf1cfdde25549cecf00efbada2ca56f4d8ace7697a9178e71"
+      "computedHash": "20bac258acf729122ab13f5438d5b6c6b60ccbf7ccd433ac4c51bb4188374a7b"
     },
     "mehamakor-daily-outreach": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "1caed60103f439cef12efa800854743121cc501aa2e15e9dbe1f0910b140ebbf"
+      "computedHash": "27d0e2a000e40b0a0f96dab524d10f199cbc9f0354e8803b9edfccac5d024904"
     },
     "mehamakor-instagram-posts": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "bcf797d89eb1f76957124a5e9545522aab7154a8a0b0cd4a9bd8ffe502cc79c6"
+      "computedHash": "b62dc8f54a8627a2dff689c66e0e33885dcd48e72693c35d5afee469eceed549"
     },
     "mehamakor-voice-reel": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "a7f1185fe0349cf5f085adde2b3837f45c85f0d17a56de67587488b7c88e8525"
+      "computedHash": "e6fc717ffff2958e506426230d54256d187eb3afdbf7fb5092e4119dca98d209"
     },
     "screenshot-review": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "fcbd4bfb963221c206eacb12e71ff683df030f40584b1b4d5a9067e270263748"
+      "computedHash": "355d60c8ba22178537bff8429e81e7daeb879dd3b3539f51f8eea85b3addfa6c"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
@@ -429,12 +414,17 @@
     "steward": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "1c0a896ca7333b9864973ac3e4c2caf0361781ca60602d57dc8ad378e88468cc"
+      "computedHash": "9e2f10baadff127043208ff86ff805c435aaef1a54eaade43e4e42bd8bb8ff32"
     },
     "emil-design-eng": {
       "source": "emilkowalski/skills",
       "sourceType": "github",
       "computedHash": "dd131db794cf1c65c2f2c375c5232e5630354e7ec76a43277d276d36d179b419"
+    },
+    "israeli-billing-receipts": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "b1adb2a13e8c676d6b2b14615386f28ddd76d653b187e32ec5a62444f9882692"
     }
   }
 }

@@ -93,35 +93,19 @@ describe("the count past the minimum (MEH-3289)", () => {
   });
 });
 
-describe("a group that missed its deadline (MEH-3287)", () => {
-  it("cancelled after the deadline below the minimum says why, once", async () => {
-    await show({ status: "cancelled", deadline: PAST, commits_count: 1, missed_deadline: true });
-    expect(screen.getByText("missed")).not.toBeNull();
+describe("a cancelled group", () => {
+  // The row keeps no cause: the daily job, the business and an admin all write
+  // the same status, so the page says it is off and never why.
+  it.each([["below the minimum", 1], ["with the minimum reached", 5]])("cancelled, seen after the deadline, %s: says cancelled once", async (_name, commits_count) => {
+    await show({ status: "cancelled", deadline: PAST, commits_count });
+    expect(screen.getAllByText("cancelled")).toHaveLength(1);
     expect(screen.queryByText("deadline_passed")).toBeNull();
-    expect(screen.queryByText("cancelled")).toBeNull();
   });
 
-  it("cancelled after the deadline with the minimum reached says cancelled", async () => {
-    await show({ status: "cancelled", deadline: PAST, commits_count: 5 });
+  it("cancelled by the business before the deadline still says cancelled, and leads to its page", async () => {
+    await show({ status: "cancelled", producer_id: "p9", producer_name: "מאפיית רוח השדה" });
     expect(screen.getByText("cancelled")).not.toBeNull();
-    expect(screen.queryByText("missed")).toBeNull();
-  });
-
-  it("off-site people who filled the minimum count too (MEH-4802)", async () => {
-    await show({ status: "cancelled", deadline: PAST, commits_count: 1, outside_participants: 50, missed_deadline: true });
-    expect(screen.getByText("cancelled")).not.toBeNull();
-    expect(screen.queryByText("missed")).toBeNull();
-  });
-
-  it("cancelled early, seen after the deadline, does not claim it ran out of time", async () => {
-    await show({ status: "cancelled", deadline: PAST, commits_count: 1, missed_deadline: false });
-    expect(screen.getByText("cancelled")).not.toBeNull();
-    expect(screen.queryByText("missed")).toBeNull();
-  });
-
-  it("cancelled by the business before the deadline still says cancelled", async () => {
-    await show({ status: "cancelled" });
-    expect(screen.getByText("cancelled")).not.toBeNull();
+    expect(screen.getByTestId("off-notice-link").getAttribute("href")).toBe("/producer/p9");
     expect(screen.queryByText("deadline_passed")).toBeNull();
   });
 });

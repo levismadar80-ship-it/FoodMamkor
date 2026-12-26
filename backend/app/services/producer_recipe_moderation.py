@@ -35,7 +35,7 @@ from app.services.moderation_common import (
     parse_verdict_json,
     run_fast_verdict,
 )
-from app.services.moderation_prompt import wrap_submission
+from app.services.moderation_prompt import SITE_ROLE, wrap_submission
 from app.services.moderation_fail_open import report_fail_open
 
 
@@ -77,9 +77,8 @@ def _build_prompt(payload: dict[str, Any]) -> tuple[str, str]:
             "הוראות הכנה": instructions,
         },
     )
-    system = f"""אתה מודרטור תוכן לאתר מהמקור — פלטפורמה ישראלית לאוכל בריא,
-חקלאות מקומית ובתי עסק מקומיים. בדקי את המתכון המוגש על ידי בעלת
-עסק (היצרנית מקדמת את המוצרים שלה דרך מתכון), והחזירי תשובה ב-JSON בלבד.
+    system = f"""אתה מודרטור תוכן לאתר מהמקור — {SITE_ROLE}.
+בדקי את המתכון המוגש על ידי בעלת עסק (היצרנית מקדמת את המוצרים שלה דרך מתכון), והחזירי תשובה ב-JSON בלבד.
 
 {data_rule}
 

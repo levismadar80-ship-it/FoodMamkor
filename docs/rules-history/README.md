@@ -26,6 +26,8 @@ rules were condensed (the rules diet, MEH-2333, 26/10/2026).
 | [2026-11-21/root/model-routing.md](./2026-11-21/root/model-routing.md) · [root/file-preservation.md](./2026-11-21/root/file-preservation.md) | model-routing.md · file-preservation.md | round 2, MEH-3678 (not inventory-checked: no `---` preamble) |
 | [2026-11-21/root/CLAUDE.md](./2026-11-21/root/CLAUDE.md) | [`CLAUDE.md`](../../CLAUDE.md) | `1443c268b` (third trim; not inventory-checked — the guard reads one folder level) |
 | [2026-12-18/root/CLAUDE.md](./2026-12-18/root/CLAUDE.md) | [`CLAUDE.md`](../../CLAUDE.md) | `8d91427` (trim per Anthropic's 16/12 guide) |
+| [2026-12-24/](./2026-12-24/) | every file of `.claude/rules/` with a `---` preamble, same name | `b172a82` (fourth trim, MEH-4467, with the byte cap) |
+| [2026-12-24/root/](./2026-12-24/root/) | `CLAUDE.md`, `docs/STANDING_RULES.md`, the four nested `CLAUDE.md` files, file-preservation, model-routing, scripts | `b172a82` (not inventory-checked: no `---` preamble, or one folder too deep) |
 
 **Why this split exists.** Everything in `.claude/rules/` without a `paths:`
 frontmatter is loaded into every session before the first word of work. The

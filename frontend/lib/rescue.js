@@ -26,6 +26,7 @@ import {
 import SHARED from "@/lib/server-constants.json";
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { dateTimeFormat } from "@/lib/intl-cache";
+import { sumDigits } from "@/lib/utils";
 
 /**
  * Whether the pilot is on for this build.
@@ -37,7 +38,7 @@ import { dateTimeFormat } from "@/lib/intl-cache";
  * refuses with a 404.
  *
  * The comparison is against the string "true" on purpose: every value in
- * `process.env` is a string, so a bare truthiness check treats "false" as on.
+ * An env value is a string, so a bare truthiness check treats "false" as on.
  */
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_NOT_FOUND = 404;
@@ -47,8 +48,6 @@ const HTTP_UNPROCESSABLE = 422;
 /** Bags in one offer: RESCUE_MAX_QTY_PER_OFFER in backend/app/models/rescue.py. */
 export const RESCUE_MAX_QTY = SHARED.rescue_max_qty_per_offer;
 
-// One calendar day in ms, for date arithmetic at noon UTC (the same Israel day).
-export const DAY_MS = 86_400_000;
 // Days a business may skip ahead (SKIP_DAYS_AHEAD in schemas/rescue_schedule.py).
 export const RESCUE_SKIP_DAYS_AHEAD = 14;
 /** Minutes before pickup_start that free cancellation ends, and the
@@ -152,10 +151,10 @@ export function worthAgorot(offer) {
   return v > offer.price_agorot ? v : null;
 }
 
-/** Agorot → whole shekels. Prices in the pilot are whole-shekel by construction. */
+/** Agorot → the sum as people read it: «25.50», «1,240» (MEH-3816: it was rounded, so a 25.50 bag said 26). */
 export function shekels(agorot) {
   if (typeof agorot !== "number" || !Number.isFinite(agorot)) return null;
-  return Math.round(agorot / 100);
+  return sumDigits(agorot / 100);
 }
 
 /**

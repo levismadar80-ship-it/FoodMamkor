@@ -35,7 +35,6 @@ from uuid import UUID
 import anyio
 from fastapi import BackgroundTasks, HTTPException
 from limits import parse as parse_limit
-from pydantic import BaseModel, ValidationError
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
 
@@ -49,7 +48,7 @@ from app.schemas.site import AvailabilityStateUpdate
 from app.services import mcp_confirm_token as confirm_token
 from app.services import product_restock
 from app.services.mcp_directory import ToolInputError, site_url
-from app.services.mcp_owner_orders import _orders_enabled
+from app.services.mcp_owner_orders import _orders_enabled, _validated
 from app.services.mcp_owner_page import (
     _order_window,
     _payment,
@@ -66,7 +65,6 @@ from app.services.availability_validation import (
     resolve_vacation_until,
     validate_transition,
 )
-from app.validation_messages import client_hint
 from app.services.owner_products import apply_product_update, own_product_or_404
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.producer_owner_update import update_owner_producer
@@ -164,14 +162,8 @@ def _clear_list(arguments: dict[str, Any], allowed: tuple[str, ...]) -> list[str
     return sorted(set(raw))
 
 
-def _page_validated(model: type[BaseModel], data: dict[str, Any]) -> Any:
-    try:
-        return model.model_validate(data)
-    except ValidationError as exc:
-        first = exc.errors()[0]
-        field = ".".join(str(p) for p in first.get("loc", ())) or "arguments"
-        message = str(first.get("msg", "")).removeprefix("Value error, ")
-        raise ToolInputError(f"{field}: {message}{client_hint(first)}") from None
+# The one check of a tool's arguments; the other tool files take it from here.
+_page_validated = _validated
 
 
 def _http_message(exc: HTTPException) -> str:

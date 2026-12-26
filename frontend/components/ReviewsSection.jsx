@@ -42,6 +42,7 @@ import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
 import SHARED from "@/lib/server-constants.json";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { usePreviewMode } from "@/lib/preview-mode";
 import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker"; // MEH-3034
 import ReviewPhotoRow from "@/components/ReviewPhotoRow"; // MEH-3034
@@ -401,6 +402,7 @@ export default function ReviewsSection({
   // still on its way, which holds «פרסום».
   const [photos, setPhotos] = useState(/** @type {string[]} */ ([]));
   const [photoBusy, setPhotoBusy] = useState(false);
+  const preview = usePreviewMode();
   const [showForm, setShowForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -725,7 +727,8 @@ export default function ReviewsSection({
       {total > 0 && (
         <SectionHeading size="content" className="mb-6">
           {t("section_heading")}
-          <span className="text-base font-normal text-fg-muted ms-2">({total})</span>
+          {/* MEH-4467: the summary line right below says the count itself. */}
+          {!showSummary && <span className="text-base font-normal text-fg-muted ms-2">({total})</span>}
         </SectionHeading>
       )}
 
@@ -779,7 +782,9 @@ export default function ReviewsSection({
       ) : loadError && reviews.length === 0 && total > 0 ? (
         <ListLoadError message={loadError} onRetry={() => fetchPage(1)} testId="reviews-load-error" className="py-6" />
       ) : reviews.length === 0 ? (
-        isOwner ? (
+        // A preview shows what a customer sees, and its page may not be up yet:
+        // «לשיתוף החנות שלכם» would share a page nobody can open.
+        isOwner && !preview ? (
           <>
             {/* MEH-1114: owner-only marker — this empty state renders only for
                 the producer owner (isOwner), never for readers. The eyebrow chip

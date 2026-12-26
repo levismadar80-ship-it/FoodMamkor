@@ -30,6 +30,7 @@
  */
 
 import { israelToday } from "@/lib/israel-date";
+import { addDays } from "@/lib/order-date";
 import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { dateTimeFormat } from "@/lib/intl-cache";
 
@@ -172,7 +173,7 @@ function rangesOnDay(orderWindow, specialHours, now, ahead) {
   // switch a 24h step lands on the wrong calendar day for an hour, and the
   // override key and the weekly row would then disagree about which day is
   // being asked about. Both are derived from the SAME date key here.
-  const dateKey = addDaysIso(israelToday(now), ahead);
+  const dateKey = addDays(israelToday(now), ahead);
   const override = overrideFor(specialHours, dateKey);
   if (override) {
     // An override entry is AUTHORITATIVE for its date even when it carries
@@ -188,13 +189,6 @@ function rangesOnDay(orderWindow, specialHours, now, ahead) {
     }));
   }
   return dayRanges(orderWindow, weekdayOfIso(dateKey));
-}
-
-/** `YYYY-MM-DD` + n days, in UTC arithmetic on the date only (no clock). */
-function addDaysIso(iso, days) {
-  const [y, m, d] = iso.split("-").map(Number);
-  // guard-ok: UTC date arithmetic on a fixed ISO input, not a clock read
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
 /** Sunday=0 … Saturday=6 for an ISO date — index-aligned with ORDER_DAY_KEYS. */

@@ -193,8 +193,8 @@ def test_changed_component_without_web_design_guidelines_is_blocked(env, tmp_pat
 
 def test_changed_component_passes_once_the_skills_ran(env, tmp_path):
     env["PR_SKILLS_GATE_CHANGED"] = "frontend/app/[locale]/page.tsx"
-    # MEH-3816 (21/12): critique, polish and screenshot-review joined the UI rows.
-    _ran(env, "web-design-guidelines", "critique", "polish", "screenshot-review")
+    # MEH-3816 (21/12): critique, polish and screenshot-review joined the UI rows; arrange on 25/12.
+    _ran(env, "web-design-guidelines", "critique", "polish", "arrange", "screenshot-review")
     assert _run(GATE, _create(tmp_path), env).returncode == 0
 
 

@@ -52,7 +52,7 @@ from app.services import mcp_confirm_token as confirm_token
 from app.services import product_order_actions as actions
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.order_access import OrderAccess, visible_orders
-from app.services.product_order_copy import item_line_text
+from app.services.product_order_copy import order_item_text
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
 from app.utils.clock import israel_iso
@@ -90,7 +90,7 @@ _ORDERS_URL = "producer/dashboard/orders"
 
 
 def _orders_enabled() -> bool:
-    from app.routers.product_orders import product_orders_enabled
+    from app.services.product_order_guards import product_orders_enabled
 
     return product_orders_enabled()
 
@@ -162,10 +162,7 @@ def _order_summary(order: ProductOrder) -> dict[str, Any]:
         "is_custom": bool(order.is_custom),
         "paid": order.paid_at is not None,
         # MEH-3962: a weighed line as its weight, as the order card shows it.
-        "items": [
-            item_line_text(int(line.qty), str(line.name), line.price_unit)
-            for line in order.items
-        ],
+        "items": [order_item_text(line) for line in order.items],
     }
 
 
@@ -423,14 +420,17 @@ def _with_handover(args: dict[str, Any], body: Any) -> dict[str, Any]:
 
 
 def _validated(model: Any, data: dict[str, Any]) -> Any:
+    """`data` as `model`, or its first problem in words the caller can act on.
+    The one wording for every owner and admin tool (mcp_owner_page_writes
+    takes it as `_page_validated`)."""
     try:
         return model.model_validate(data)
     except ValidationError as exc:
         first = exc.errors()[0]
         field = ".".join(str(p) for p in first.get("loc", ())) or "arguments"
-        raise ToolInputError(
-            f"{field}: {first.get('msg')}{client_hint(first)}"
-        ) from None
+        # A validator's own ValueError arrives as «Value error, <text>».
+        message = str(first.get("msg", "")).removeprefix("Value error, ")
+        raise ToolInputError(f"{field}: {message}{client_hint(first)}") from None
 
 
 def _known(arguments: dict[str, Any], allowed: set[str]) -> None:

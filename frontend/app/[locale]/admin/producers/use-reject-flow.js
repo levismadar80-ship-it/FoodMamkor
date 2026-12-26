@@ -118,6 +118,7 @@ export function useDecisionFlow(loadAllProducers, run) {
         await api.post(`/admin/producers/${id}/request-changes`, { feedback });
         closeDecision();
         loadAllProducers();
+        showToast.success(t("recipes.changes_toast")); // MEH-4467: it closed with nothing said
       },
       // 409 = producer no longer pending (mirrors toggleStatus's precedent).
       (err) =>

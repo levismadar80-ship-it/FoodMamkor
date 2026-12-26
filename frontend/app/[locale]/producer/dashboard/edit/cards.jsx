@@ -34,7 +34,7 @@ export { OwnerStoryCard } from "./cards/OwnerStoryCard";
 export { PricingCard } from "./cards/PricingCard";
 export { LicenseCard } from "./cards/LicenseCard";
 export { KashrutCard } from "./cards/KashrutCard";
-export { CertBadgesCard } from "./cards/CertBadgesCard"; // MEH-4159
+export { CertBadgesCard, SupervisorCard } from "./cards/CertBadgesCard"; // MEH-4159, MEH-4467
 export { DeliveryCard } from "./cards/DeliveryCard";
 export { OffersCard } from "./cards/OffersCard";
 export { BusinessNameCard } from "./cards/BusinessNameCard";

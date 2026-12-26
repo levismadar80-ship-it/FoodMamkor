@@ -19,9 +19,13 @@ from unittest import mock
 
 from conftest import auth_header, make_producer, make_user
 
+from app.config import settings
 from app.models.models import GroupBuy, GroupBuyCommit
 from app.services import group_buy_notifications
 from app.utils.clock import utc_now
+
+
+_OPEN_GROUPS = f"{settings.frontend_url}/group-buys"
 
 
 def _business(db, status="approved", email=None):
@@ -278,12 +282,13 @@ class TestDelistedEmailCopy:
             )
 
         assert sent["to"] == "buyer@example.com"
-        assert sent["subject"] == 'מהמקור: הקבוצה "רכש קמח מלא" בוטלה'
+        assert sent["subject"] == "מהמקור: הקבוצה «רכש קמח מלא» בוטלה"
         assert sent["body"] == (
             "שלום,\n\n"
-            'הקבוצה שהצטרפתם אליה, "רכש קמח מלא", בוטלה כי בית העסק מאפיית הגליל '
+            "הקבוצה שהצטרפתם אליה, «רכש קמח מלא», בוטלה כי בית העסק מאפיית הגליל "
             "כבר לא מופיע במהמקור.\n"
             "אם סיכמתם משהו ישירות מול בית העסק, אפשר להמשיך מולו כרגיל.\n\n"
+            f"לקבוצות רכישה פתוחות: {_OPEN_GROUPS}\n\n"
             "בברכה,\nצוות מהמקור"
         )
         # Does not say the business cancelled it — the existing email does, and

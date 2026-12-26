@@ -30,6 +30,23 @@ LOCATION_MODE_MESSAGE = (
     "חייב לפחות אחד: מקום שהלקוחות מגיעים אליו, משלוחים, "
     "חנויות אחרות שמוכרות את המוצרים, או דוכן בשוק"
 )
+# MEH-4467: the ways customers can reach a business, one of which it must have.
+# The sign-up form was missing one because each form listed them by hand. The
+# schemas read this tuple, the sign-up form's test compares itself to it
+# (server-constants.json), and tests/test_meh4467_location_ways.py holds it
+# equal to the DB CHECK producer_location_mode.
+LOCATION_WAYS = (
+    "has_physical_location",
+    "offers_delivery",
+    "partner_stores",
+    "sells_at_markets",
+)
+
+
+def has_location_way(row: Any) -> bool:
+    return any(getattr(row, way) for way in LOCATION_WAYS)
+
+
 # MEH-1943: names the two checkboxes as DeliveryCard and the admin form label
 # them (dashboard.producer.delivery.{delivery_nationwide,offers_delivery}).
 NATIONWIDE_REQUIRES_DELIVERY_MESSAGE = (
