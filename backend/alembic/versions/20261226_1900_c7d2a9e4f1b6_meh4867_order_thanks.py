@@ -11,8 +11,8 @@ One column on product_orders: `thanked_at`, when the customer tapped «לשלו�
 Expand-only (ADR-007): a nullable column with no default and no backfill, so no
 stored row is rewritten; and a wider CHECK on the notice kind that every
 existing row still meets. During the deploy overlap the older dispatcher meets
-a `buyer_thanks` row as a kind it does not know and raises (MEH-3624), so the
-row ends `failed` and nothing wrong is sent.
+a `buyer_thanks` row as a kind it does not know: the row ends `failed` or
+`skipped`, that one email is not sent, and nothing wrong is sent.
 
 Downgrade deletes the rows of the new kind first (the narrower CHECK would
 reject them) and drops the column: the record of those emails and the

@@ -36,7 +36,7 @@ def can_thank(order: ProductOrder) -> bool:
     business wrote in itself (source "owner") gets no messages (MEH-4200)."""
     return (
         str(order.status) == "handed"
-        and order.source == "site"
+        and str(order.source) == "site"
         and order.thanked_at is None
     )
 
@@ -54,6 +54,6 @@ def send_thanks(db: Session, order_id: Any) -> ProductOrder:
             status_code=status.HTTP_409_CONFLICT, detail=THANKS_CLOSED_DETAIL
         )
     now = utc_now()
-    order.thanked_at = now  # type: ignore[assignment]
+    order.thanked_at = now
     owe_buyer_thanks(db, order, now)
     return order
