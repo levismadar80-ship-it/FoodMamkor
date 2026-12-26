@@ -13310,7 +13310,7 @@
     "no_show": "The business marked the order as not handed over",
     "no_show_ask": "The business marked that you didn't come to receive the order.",
     "thanks": {
-      "ask": "Enjoyed it? You can send the business a thank-you. It isn't published on the site, only the business sees it.",
+      "ask": "Enjoyed it? You can send a thank-you that only the business sees.",
       "send": "Send a thank-you",
       "sent": "Your thank-you was sent to the business"
     },

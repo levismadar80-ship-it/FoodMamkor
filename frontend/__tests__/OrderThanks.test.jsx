@@ -64,7 +64,7 @@ describe("the private thank-you (MEH-4867)", () => {
     post.mockResolvedValue({ data: order({ can_thank: false, thanked: true }) });
     const onChange = vi.fn();
     const { rerender } = render(view({}, onChange));
-    expect(screen.getByTestId("order-thanks").textContent).toContain("היא לא מתפרסמת באתר, רק בית העסק רואה אותה.");
+    expect(screen.getByTestId("order-thanks").textContent).toContain("אהבתם? אפשר לשלוח תודה שרק בית העסק רואה.");
     fireEvent.click(screen.getByRole("button", { name: "לשלוח תודה" }));
     await waitFor(() => expect(onChange).toHaveBeenCalled());
     expect(post).toHaveBeenCalledWith("/product-orders/status/thank", { token: TOKEN }, { _noAuth: true });
@@ -96,7 +96,7 @@ describe("the private thank-you (MEH-4867)", () => {
     expect(screen.queryByTestId("order-thanks-sent")).toBeNull();
   });
 
-  it.each([[new Date().toISOString(), true], [null, false]])("the owner's card: thanked_at %s", (thankedAt, shown) => {
+  it.each([["2026-11-20T09:00:00Z", true], [null, false]])("the owner's card: thanked_at %s", (thankedAt, shown) => {
     render(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
         <OrderCard order={order({ thanked_at: thankedAt, place_label: null, age_declared: false, has_estimate: false, paid_at: null })} onChanged={() => {}} />

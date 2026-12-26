@@ -17,8 +17,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
-
-const focusIt = (/** @type {HTMLElement | null} */ el) => el?.focus();
+import { focusIt } from "./OrderAnswer";
 
 /** @param {{ order: any, busy: boolean, onThank: () => Promise<boolean> }} props */
 export default function OrderThanks({ order, busy, onThank }) {
