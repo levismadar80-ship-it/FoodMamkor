@@ -31,7 +31,8 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.market import MARKET  # MEH-4443
-from app.models.models import Producer, User
+from app.models.models import Producer
+from app.services.business_owner import owner_account
 from app.services import onboarding_day30_numbers as day30
 from app.services.email import send_email
 from app.services import owner_email_prefs as prefs
@@ -408,7 +409,7 @@ def send_due_followups(db: Session) -> dict[int, int]:
                 # step included): wait, unstamped, for a later run.
                 if prefs.send_block_reason(p, prefs.TIPS, now) is not None:
                     continue
-                user = db.query(User).filter(User.producer_id == p.id).first()
+                user = owner_account(db, p.id)
                 if not user or not user.email:
                     continue
                 parts = (user.name or "").strip().split()

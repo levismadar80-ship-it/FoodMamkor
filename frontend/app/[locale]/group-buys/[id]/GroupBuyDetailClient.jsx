@@ -7,7 +7,9 @@ import { useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
-import { MagnifyingGlass, MapPin, Clock, Storefront, UsersThree, Truck, ShareNetwork, Check } from "@phosphor-icons/react";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
+import { MagnifyingGlass, MapPin, Clock, Storefront, Truck, ShareNetwork, Check } from "@phosphor-icons/react";
 import Image from "next/image";
 import OwnerRow from "@/components/OwnerRow";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -28,6 +30,7 @@ import { GroupBuyProducerDeliverySchema } from "@/lib/api-responses";
 import { SkeletonDetail } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import { buttonLook } from "@/components/ui/button-look";
 import Dialog from "@/components/ui/Dialog";
 import { shareOrCopyText } from "@/lib/share-link";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -35,6 +38,8 @@ import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import InlineMessage from "@/components/ui/InlineMessage";
 import { parseNaiveUtc } from "@/lib/dates";
 import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
+import SellerDetails from "@/components/public/SellerDetails"; // MEH-4467
+import { loadGroupBuySeller } from "@/lib/seller-details";
 import LoginPromptModal from "@/components/LoginPromptModal";
 import StruckPrice from "@/components/ui/StruckPrice";
 // MEH-3597: the offer-page blocks shared with the rescue bag page.
@@ -64,6 +69,7 @@ import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 // or an over-cap value never produces a 422 (which renders an array detail
 // and crashed the tree — React #31).
 const QTY_MIN = 1;
+import OffNotice from "@/components/ui/OffNotice";
 import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
@@ -457,7 +463,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   );
 
   const joinCard = (
-    <div className="rounded-lg border border-border bg-surface-card p-5 md:p-6" data-testid="group-buy-join-card">
+    <Card padding="lg" className="md:p-6" data-testid="group-buy-join-card">
       {/* MEH-2827 PR 7 (FinalGroupBuyFlow): two price tiles — the group price
           framed in primary, the regular price beside it, struck through. */}
       <div className="grid grid-cols-2 gap-2">
@@ -465,9 +471,9 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
           <p className="text-xs font-semibold text-primary">{tForm("price_group_label")}</p>
           <p className="mt-0.5 flex flex-wrap items-baseline gap-1">
             <span className="font-headline-md text-4xl font-bold text-text leading-none">
-              {formatPrice(Number(gb.price_per_unit_group).toFixed(0))}
+              {formatPrice(gb.price_per_unit_group)}
             </span>
-            {gb.unit && <span className="whitespace-nowrap text-xs text-fg-muted">{t("unit_suffix", { unit: gb.unit })}</span>}
+            {gb.unit && <span className="min-w-0 text-xs text-fg-muted [overflow-wrap:anywhere]">{t("unit_suffix", { unit: gb.unit })}</span>}
           </p>
         </div>
         {/* 1px more top padding: the paid tile's border is 2px. */}
@@ -478,7 +484,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
           <p className="mt-0.5 font-headline-md text-4xl leading-none">
             {/* Not decorative: the box's own label («מחיר רגיל») names it. */}
             <StruckPrice decorative={false} className="text-2xl leading-none">
-              {formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}
+              {formatPrice(gb.price_per_unit_regular)}
             </StruckPrice>
           </p>
         </div>
@@ -498,11 +504,11 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             <GroupBuyProgressMark size="lg" commits={joined} min={gb.min_participants} funded={funded || fulfilled} label={progressLabel} />
           </>
         ) : (
-          <div className="flex items-end justify-between gap-3">
-            <span className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <span className="min-w-0 flex-1 basis-24">
               <GroupBuyProgressMark size="lg" commits={joined} min={gb.min_participants} funded={funded || fulfilled} label={progressLabel} />
             </span>
-            <div className="text-end shrink-0">
+            <div className="max-w-full text-end">
               {statusLines}
             </div>
           </div>
@@ -556,6 +562,8 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             <p className="text-xs text-fg-muted text-center" data-testid="group-buy-pay-line">
               {t(prepayLink(producer?.payment_info) ? "pay_line_prepay" : "pay_line")}
             </p>
+            {/* MEH-4467: the page's last line already says who is not a party. */}
+            <SellerDetails intro={null} load={() => loadGroupBuySeller(gb.id)} className="text-xs text-fg-muted text-center" testId="group-buy-seller" />
           </form>
         )}
 
@@ -589,7 +597,9 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
           type="button"
           onClick={handleShare}
           data-testid="group-buy-share"
-          className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background text-text min-h-touch text-sm font-medium hover:border-primary transition focus-ring"
+          className={gb.user_committed && open
+            ? `${buttonLook("secondary")} w-full`
+            : "flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background text-text min-h-touch text-sm font-medium hover:border-primary transition focus-ring"}
         >
           <ShareNetwork size={18} aria-hidden="true" />
           {tShare("trigger")}
@@ -599,7 +609,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
           tools, so this is where «not a party to the transaction» has to be
           read. Same locked legal line as the business page; no new copy. */}
       <DirectoryDisclaimer className="mt-4" />
-    </div>
+    </Card>
   );
 
   return (
@@ -637,21 +647,16 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             </p>
           </div>
         )}
-        {/* One banner for any cancelled group. The daily job cancels a group
-            that missed its minimum (MEH-3287), and that one says why. */}
-        {cancelled && (
-          <div className="mb-5 rounded-md bg-border px-5 py-3 text-center text-text text-sm" data-testid="group-buy-off">
-            {t(gb.missed_deadline && !groupBuyGoalReached(joined, gb.min_participants) ? "missed" : "cancelled")}
-          </div>
-        )}
         {fulfilled && (
           <div className="mb-5 rounded-md bg-green-50 border border-primary/20 px-5 py-3 text-center text-primary text-sm font-medium">{t("fulfilled")}</div>
         )}
 
         <div className="grid gap-6 lg:gap-x-10 lg:grid-cols-[1fr_380px] lg:items-start">
           <div className="min-w-0">
-            <div className="relative aspect-[16/9] rounded-lg overflow-hidden bg-green-50">
-              {showHero ? (
+            {/* No photo → no block: the page opens on the title, as the bag page
+                does (RescueOfferPage). */}
+            {showHero && (
+              <div className="relative mb-5 aspect-[16/9] rounded-lg overflow-hidden bg-green-50" data-testid="group-buy-hero">
                 <Image
                   src={heroSrc}
                   alt=""
@@ -661,17 +666,23 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
                   className="object-cover"
                   onError={() => setFailedHero(heroSrc)}
                 />
-              ) : (
-                <div className="absolute inset-0 grid place-items-center" data-testid="group-buy-image-missing">
-                  <UsersThree size={64} weight="regular" className="text-primary/70" aria-hidden="true" />
-                </div>
-              )}
-              {/* MEH-2827 PR 7: no -% pill on the photo — the price tiles say it. */}
-            </div>
+              </div>
+            )}
 
-            <div className="mt-5">
+            <div>
               <p className="text-sm text-fg-muted">{cityLabel(gb.city)}</p>
               <PageTitle kind="page" className="mt-1" lang={hebrewLang(gb.title)}>{gb.title}</PageTitle>
+              {/* One notice for any cancelled group. No column keeps who cancelled it
+                  or why, so the page never states a cause (review of #7752). */}
+              {cancelled && (
+                <OffNotice
+                  data-testid="group-buy-off"
+                  href={gb.producer_id ? `/producer/${gb.producer_id}` : null}
+                  linkLabel={gb.producer_name ? t("owner_page", { name: gb.producer_name }) : ""}
+                >
+                  {t("cancelled")}
+                </OffNotice>
+              )}
               {/* MEH-2472: the product being bought. */}
               {/* MEH-4451: hidden when it only repeats the title. */}
               {distinctFrom(gb.product_name, gb.title) && (
@@ -782,12 +793,12 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
 
       {confirmCancelOpen && (
         <Dialog labelledBy="gb-cancel-title" size="sm" dismissible={!cancelling} onClose={() => setConfirmCancelOpen(false)}>
-            <h2
+            <Heading level={2} size={3}
               id="gb-cancel-title"
-              className="font-headline-md text-lg font-bold text-text mb-4"
+              className="mb-4"
             >
               {t("cancel_confirm")}
-            </h2>
+            </Heading>
             <ActionRow>
               <Button
                 onClick={doCancel}

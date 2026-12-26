@@ -5,6 +5,8 @@ POST /events/{id}/registrations            visitor signs up (no account)
 POST /experiences/{id}/registrations       visitor signs up (no account)
 GET  /events/{id}/registrations            the owner's list (owner / admin)
 GET  /experiences/{id}/registrations       the host's list (host / admin)
+GET  /events/{id}/seller                   who sells a paid place (MEH-4467)
+GET  /experiences/{id}/seller              the same, for a workshop
 GET  /registrations/{token}                what the cancel page shows
 POST /registrations/{token}/cancel         visitor cancels from her email
 
@@ -44,7 +46,7 @@ from app.rate_limit import email_from_body, limiter
 from app.services import billing_ledger  # MEH-3179
 from app.services.date_rules import has_started, is_over
 from app.services.producer_listing import is_live_owner_row  # MEH-2952
-from app.routers.experiences import _publicly_visible_query
+from app.services.offer_supply import visible_experiences_query
 from app.schemas.schemas import (
     RegistrationCancelInfoOut,
     RegistrationCreate,
@@ -69,10 +71,19 @@ from app.sentry import capture_background_exception  # MEH-3535
 from app.services import registration_waitlist as waitlist  # MEH-3314
 from app.services.human_check import require_human  # MEH-4467
 from app.services.registrations import registered_counts
+from app.schemas.seller_details import SellerDetailsOut  # MEH-4467
+from app.services.seller_details import (  # MEH-4467
+    SellerDetails,
+    seller_details,
+    seller_line,
+    sells_a_place,
+)
 from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services import experience_interest as interest  # MEH-4019
 from app.utils.clock import utc_now
+from app.services.business_owner import owner_email as business_email
 from app.services.address_line import address_line  # MEH-3959
+from app.services.email_dates import day_he  # MEH-4467
 from app.services.booking_cancellations import experience_place  # MEH-4361
 
 _log = logging.getLogger(__name__)
@@ -115,7 +126,7 @@ def _experience_for_signup(db: Session, experience_id: UUID) -> Experience:
     # like events, not 404: the detail page still shows them by link.
     if (
         ex is None
-        or _publicly_visible_query(db).filter(Experience.id == experience_id).first()
+        or visible_experiences_query(db).filter(Experience.id == experience_id).first()
         is None
     ):
         raise HTTPException(status_code=404, detail="החוויה לא נמצאה")
@@ -130,15 +141,54 @@ def _experience_for_signup(db: Session, experience_id: UUID) -> Experience:
     return ex
 
 
-def _owner_email_for_event(db: Session, event: Event) -> str | None:
-    # .first(): no DB constraint stops two users sharing a producer_id
-    # (group_buys.py:208 convention).
-    row = db.query(User.email).filter(User.producer_id == event.producer_id).first()
-    return row[0] if row else None
+def _place_seller_line(
+    db: Session, item: Event | Experience, producer: Producer | None
+) -> str:
+    """MEH-4467: who sells, for the email after a paid sign-up; "" for a free
+    one, which is no sale."""
+    return seller_line(db, producer) if producer and sells_a_place(item) else ""
 
 
-def _date_text(d: date) -> str:
-    return d.strftime("%d.%m.%Y")
+def _seller_or_404(
+    db: Session, item: Event | Experience | None, producer: Producer | None, gone: str
+) -> SellerDetails:
+    if (
+        item is None
+        or producer is None
+        or not sells_a_place(item)
+        or waitlist.paid_stopped(db, item)
+        or (
+            has_started(item.event_date, item.event_time)  # type: ignore[arg-type]
+            and not getattr(item, "is_recurring", False)
+        )
+    ):
+        raise HTTPException(status_code=404, detail=gone)
+    return seller_details(db, producer)
+
+
+@router.get("/events/{event_id}/seller", response_model=SellerDetailsOut)
+@limiter.limit("20/minute")
+def event_seller(
+    request: Request, event_id: UUID, db: Session = Depends(get_db)
+) -> SellerDetails:
+    """Who sells (MEH-4467): asked for when «פרטי המוכר» is opened, and only
+    for a public event with a paid sign-up on the site. Never part of the
+    event itself: for an exempt dealer the number is an ID number."""
+    event = db.get(Event, event_id)
+    producer = db.get(Producer, event.producer_id) if event else None
+    public = producer if is_live_owner_row(producer) else None
+    return _seller_or_404(db, event, public, "האירוע לא נמצא")
+
+
+@router.get("/experiences/{experience_id}/seller", response_model=SellerDetailsOut)
+@limiter.limit("20/minute")
+def experience_seller(
+    request: Request, experience_id: UUID, db: Session = Depends(get_db)
+) -> SellerDetails:
+    """The same, for a workshop: the host's business."""
+    ex = visible_experiences_query(db).filter(Experience.id == experience_id).first()
+    producer = ex.host.producer if ex and ex.host else None
+    return _seller_or_404(db, ex, producer, "החוויה לא נמצאה")
 
 
 def _time_text(t: time | None) -> str:
@@ -149,7 +199,7 @@ def _experience_when(ex: Experience) -> str:
     if ex.is_recurring:
         schedule = (ex.recurring_schedule or "").strip()
         return f"מתקיימת באופן קבוע: {schedule}" if schedule else "מתקיימת באופן קבוע"
-    return _date_text(ex.event_date)  # type: ignore[arg-type]
+    return day_he(ex.event_date)  # type: ignore[arg-type]
 
 
 # ---------- sign-up ----------
@@ -314,12 +364,13 @@ def register_for_event(
         reg.email,  # type: ignore[arg-type]
         VisitorEmail(
             title=event.title,  # type: ignore[arg-type]
-            date_text=_date_text(event.event_date),  # type: ignore[arg-type]
+            date_text=day_he(event.event_date),  # type: ignore[arg-type]
             time_text=_time_text(event.event_time),  # type: ignore[arg-type]
             place=place,
             host_name=producer.name if producer else "",  # type: ignore[arg-type]
             item_url=item_url,
             cancel_url=f"{settings.frontend_url}/registration/{reg.cancel_token}",
+            seller=_place_seller_line(db, event, producer),
         ),
         # MEH-2952: caused by the business that runs the event.
         test_cause=bool(producer and producer.is_test),
@@ -327,7 +378,7 @@ def register_for_event(
     if full:
         db.commit()
         return waitlist.WAITLISTED  # the owner reads the waitlist in her list
-    owner_email = _owner_email_for_event(db, event)
+    owner_email = business_email(db, event.producer_id)
     if owner_email:
         spots = (
             event.max_participants - (taken + reg.party_size)
@@ -375,7 +426,7 @@ def _experience_places(
 def _session_when(ex: Experience, on: dict[str, Any]) -> tuple[str, str]:
     """The date and the time the visitor's email names."""
     if on:
-        return _date_text(on["session_date"]), _time_text(on["session_time"])
+        return day_he(on["session_date"]), _time_text(on["session_time"])
     # MEH-3250: a recurring experience's event_date is its FIRST
     # occasion, often long past — the email gives the host's schedule
     # (approved page copy «מתקיימת באופן קבוע» when she left none).
@@ -411,6 +462,7 @@ def _queue_experience_visitor_mail(  # noqa: PLR0913 — the sign-up and who it 
             host_name=host_name,  # type: ignore[arg-type]
             item_url=f"{settings.frontend_url}/experiences/{ex.id}",
             cancel_url=f"{settings.frontend_url}/registration/{reg.cancel_token}",
+            seller=_place_seller_line(db, ex, business),
         ),
         # MEH-2952: caused by the host (or her business).
         test_cause=host_test_cause(host),
@@ -648,7 +700,7 @@ def _tell_owner_of_cancel(
     db: Session, background_tasks: BackgroundTasks, reg: Any, item: Any
 ) -> None:
     if reg.event_id:
-        owner_email = _owner_email_for_event(db, item)
+        owner_email = business_email(db, item.producer_id)
         owner = db.get(Producer, item.producer_id)
         test_cause = bool(owner and owner.is_test)  # MEH-2952
     else:

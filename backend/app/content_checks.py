@@ -178,7 +178,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producers/me/kashrut-request": (
         d(
             "admin_review",
-            "badge_code cert_url",
+            "badge_code cert_url supervisor_name",
             "the badge shows only after the admin approves the certificate "
             "(the AI read of the certificate is MEH-4238)",
         ),

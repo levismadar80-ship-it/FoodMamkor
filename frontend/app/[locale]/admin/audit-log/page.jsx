@@ -15,12 +15,12 @@
  */
 
 import { useEffect, useState } from "react";
-import { useTranslations, useLocale } from "next-intl";
-import { formatDate } from "@/lib/format-date";
+import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import AdminStamp from "@/components/admin/AdminStamp";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import DataTable from "@/components/ui/DataTable";
@@ -48,15 +48,15 @@ function describeChange(details) {
     .join(" · ");
 }
 
-/** @param {{ row: any, t: any, locale: string }} props */
-function AuditRow({ row, t, locale }) {
+/** @param {{ row: any, t: any }} props */
+function AuditRow({ row, t }) {
   const [method, path] = splitAction(row.action);
   const methodKey = ["POST", "PUT", "PATCH", "DELETE"].includes(method) ? method : "OTHER";
   return (
     <tr>
       {/* MEH-3060: Israel time for every admin, whatever her browser's zone. */}
       <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("audit_log.columns.when")}>
-        {formatDate(row.created_at, locale, "dateTime")}
+        <AdminStamp value={row.created_at} />
       </td>
       <td className="px-5 py-3 text-xs" data-label={t("audit_log.columns.actor")}>
         {row.actor_email || <span className="text-fg-muted">{t("audit_log.deleted_actor")}</span>}
@@ -81,7 +81,6 @@ function AuditRow({ row, t, locale }) {
 
 export default function AdminAuditLogPage() {
   const t = useTranslations("admin");
-  const locale = useLocale();
   const [rows, setRows] = useState(/** @type {any[]} */ ([]));
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -158,7 +157,7 @@ export default function AdminAuditLogPage() {
         >
             <tbody>
               {rows.map((row) => (
-                <AuditRow key={row.id} row={row} t={t} locale={locale} />
+                <AuditRow key={row.id} row={row} t={t} />
               ))}
             </tbody>
         </DataTable>

@@ -55,7 +55,7 @@ from app.auth import (
     _EMAIL_UNVERIFIED_DETAIL,
     require_verified_email,
 )
-from app.constants import TERMS_VERSION
+from app.constants import SIGN_IN_OVER_DETAIL, TERMS_VERSION
 from app.database import get_db
 from app.models import User
 from app.rate_limit import limiter
@@ -134,7 +134,7 @@ def _refuse_stale_session(locked: User, seen_version: int) -> None:
     if not locked.email_verified:
         raise HTTPException(status_code=403, detail=_EMAIL_UNVERIFIED_DETAIL)
     if (locked.token_version or 0) != seen_version:
-        raise HTTPException(status_code=401, detail="אסימון לא תקין")
+        raise HTTPException(status_code=401, detail=SIGN_IN_OVER_DETAIL)
 
 
 def _account_email(user: User) -> str:

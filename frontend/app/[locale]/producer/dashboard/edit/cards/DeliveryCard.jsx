@@ -401,7 +401,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
             <span
               key={tag.key}
               data-testid={`delivery-map-preview-${tag.key}`}
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-4 whitespace-nowrap ${
+              className={`inline-flex max-w-full items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-4 ${
                 tag.neutral ? FULFILLMENT_WASH_NEUTRAL : FULFILLMENT_WASH_GREEN
               }`}
             >

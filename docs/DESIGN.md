@@ -581,8 +581,8 @@ band, the closing CTA band) keep their own h2.
 - `kind="page"` (default) — a public content page. `headline-lg`, 32px.
 - `kind="hero"` — the home page and landing pages (`/about`, `/join`), and the
   imageless business masthead. `headline-lg` (32px) on a phone, `headline-display`
-  (48px) from `md`, leading 1.05, tight tracking. The hub band (`/rescue`,
-  `/events`, `/group-buys`) is compact and stays `kind="page"` on dark.
+  (48px) from `md`, leading 1.05, tight tracking. The hub head (`/rescue`,
+  `/events`, `/group-buys`) is `kind="page"` on the page's own cream, no photo band.
 
 `tone` picks the ink: `default` (`text-text`), `primary` (`text-primary-dark`,
 the about / guides / contact family) or `onDark` (the hub band). A business,
@@ -912,6 +912,12 @@ large media are `rounded-xl`, and a bottom sheet rounds its top only
 (`components/ui/cardSurface.js`, Sapir 15/12/2026). `rounded-2xl` / `rounded-3xl` are not on the token scale and are
 banned. `CardRadiusGuard.test.js` enforces both halves.
 
+**The white box is `<Card>` (MEH-4467, 24/12/2026).** `components/ui/Card.jsx` owns
+the static panel: `bg-surface`, a `border` hairline, `rounded-lg`, padding 16, 20 or
+24px. `tone="highlight"` (green border) marks the one card to act on, at most one on a
+screen. Its title is `<Heading level={2} size={3}>`, 18px bold. A hand-written copy
+fails `design-system/no-html-card`.
+
 **Discovery chips (Sapir's card, 22/12/2026, MEH-3080).** «סינון», the city, the
 categories and the services, on the home page, the business list, the map,
 events and group buys, are one low pill: `rounded-full`, 38px to see and 44px to
@@ -1073,11 +1079,12 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   - **Place (Sapir 23/12/2026; replaces MEH-2440's city above the name):** the
     city and the distance sit in the muted `text-xs` line under the description. No
     city and no distance → no place line on a phone.
-  - **No photo (MEH-2440):** a typographic name plate — the business name in
-    Frank Ruhl 900 (22px / 30px sm+), `background-alt` fill, bottom-aligned.
-    With a logo (MEH-3894, Sapir 26/11/2026) the logo sits in the seed's
-    start-top corner (56px circle, `contain`) instead of the seed, and the
-    plate's top padding grows to clear it.
+  - **No photo (26/12/2026; replaces MEH-2440's name plate, which wrote the
+    business name a second time right above the title):** the category's icon
+    (`resolveCategoryGlyph`, 56px / 80px sm+, `primary` at 45%) in the middle of
+    a `background-alt` fill, with the seed in the start-top corner. An unknown
+    category gets the seed alone. With a logo (MEH-3894, Sapir 26/11/2026) the
+    logo stands in the middle instead (80px circle, `contain`), no icon, no seed.
   - **Badges on the photo, one line (MEH-3508, Sapir 20/11/2026):** the badge
     row (max 2 + «+N») sits bottom-start on the photo (`bottom-3 start-3`) and
     never wraps. TrustBadge sits in the card body under the category line
@@ -1089,19 +1096,21 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     first «איך מקבלים» — one muted `text-xs` line, no icon, the map card's facts
     (`lib/fulfillment-tags.js`) joined by « · » (dropped where the line breaks), the fee on the delivery word
     («משלוח: 29 ₪ · איסוף עצמי · חנות»; `components/CardFulfillmentLine.jsx`).
-    Then «הזמנה במהמקור» in `primary`, bold, with a bag, only for a business
-    that takes site orders (Sapir: «אני רוצה שיזמינו באתר»; every business can
-    switch it on for free, so ADR-042 holds). Then order window (clock,
+    Then how to order: «הזמנה במהמקור» in `primary`, bold, with a bag, for a
+    business that takes site orders; otherwise «הזמנה בוואטסאפ» or «הזמנה באתר
+    העסק» in muted text, on every list and not only on home (26/12/2026). (Sapir:
+    «אני רוצה שיזמינו באתר»; every business can switch it on for free, so
+    ADR-042 holds.) Then order window (clock,
     `primary`), offer and favourites. The card's badges leave out «חדש» and
     «משלוח» (`CARD_HIDDEN_BADGES`, `lib/badges.js`). No pills in the body
     except TrustBadge.
-  - **No photo plate, history:** it replaces the MEH-643 leaf glyph + wordmark on
+  - **No photo plate, history:** the name plate of MEH-2440 replaced the MEH-643 leaf glyph + wordmark on
     `green-50`, which read as a template when most cards had no photo.
     **MEH-2833:** plus one `Seed` (≈70×105, rotated −36°, cropped in a
     top corner) in `seedColorFor(producer.id)` — the business keeps "its"
     colour. **MEH-2844:** wherever a control sits in a top corner (the card
     heart, the recipe page's share/save), the seed takes the opposite
-    (start-top) corner; a seed never sits under or against a control. The same plate + seed replaces every leaf placeholder for a missing
+    (start-top) corner; a seed never sits under or against a control. The same fill + seed replaces every leaf placeholder for a missing
     recipe/product/event image; image-only slots (no name) get the seed alone.
 - **Inputs:** white `surface`, `text` foreground, `control` edge, 8px
   radius. Dividers use the `border` token.
@@ -1149,7 +1158,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   once (`event_fallback_image`, `backend/app/services/producer_images.py`):
   one of the owner's non-cover photos, by the event's week, so a weekly
   event's dates take consecutive photos; the cover only when it is the only
-  one; the green band / category tile only when there are none. The row on
+  one; with none, a row shows the category tile and the event's own page opens on its title, no band. The row on
   the business and organizer pages, the `/events` list, the home card, the
   event page and its share preview all read that one value, so tapping a row
   never opens on another photo (production 08/12: the page picked from the
@@ -1243,9 +1252,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   (`--chrome-top` + the bar's live height `--section-nav-h`), no JS offset math.
   The active pill follows the scroll (IntersectionObserver, `aria-current`);
   `prefers-reduced-motion` → instant jump. RTL logical props only.
-  Optional `stickyTop` (default `var(--chrome-top, 82px)`): the admin business
-  edit page passes `calc(var(--chrome-top) + var(--admin-strip-h))` so the row
-  sticks below the admin phone strip (design pass 2, 10/12).
+  Optional `stickyTop` (default `var(--chrome-top, 82px)`).
 
 ### Home page — section rhythm (MEH-2441, Sapir 27/10)
 
@@ -1362,6 +1369,12 @@ Instagram, Facebook, external order = white outlined button. Instagram and
 Facebook carry their brand colour **in the logo only** (multicolour Instagram
 glyph, Facebook blue) — never as a fill: white text on the Instagram gradient's
 orange end is 2.6:1.
+
+On the order page (`/order/[id]`) the business card's contact button is quiet
+(`<PrimaryContactButton quiet>`): white, neutral border, full width, only the
+icon coloured, with «קבלת עדכונים» under it in the same shape
+(`QUIET_ROW_CTA`). That page has a filled main action of its own (Sapir
+25/12/2026, MEH-4467).
 
 ### Chrome budget — at most one top + one bottom sticky layer (MEH-1202)
 
@@ -1614,10 +1627,9 @@ second overlay in a file whose first one has it. The chat panel
 `md` / `lg` widths, `max-h-[90dvh]` scroll), the focus contract above, a body
 scroll lock, backdrop + Escape dismiss unless `dismissible={false}` (pass it
 while a request is in flight), and `as="form"` for a dialog that submits. The
-guard fails on a new hand-built centred overlay; the four that stay on their
-own shell (LoginPromptModal interrupt tier, Lightbox, ProductsSection's
-confirms, and the phone bottom sheets) are listed with their reason in
-`OVERLAY_OWNERS`.
+guard fails on a new hand-built centred overlay; Lightbox and the phone bottom
+sheets stay on their own shell, with the reason in `OVERLAY_OWNERS`. The
+sign-in prompt passes `interrupt`: drawn on `<body>`, above an ordinary dialog.
 
 ## Icons (MEH-3089)
 
@@ -1845,6 +1857,17 @@ struck. A surprise bag's worth is the business's estimate and is said in words:
 «שווי 45 ₪, משלמים 15 ₪» in a row (`rescue/RescueRowPrice.jsx`), «שווי משוער
 45 ₪» beside a large price (MEH-4467, `RescueWorthNotStruck.test.jsx`).
 
+## Step numbers (24/12/2026)
+
+A number says «do this in order», so it stands only beside real steps. The parts
+of a form that can be filled in any order (a custom order, the price calculator)
+get a heading and no number. A real step's number is `ui/StepNumber`: a 28px
+light-green circle with a green number. Steps that are plain sentences
+are `offer-detail/HowSteps`; steps on one line with a dot each are `ui/Timeline`.
+Drawn differently on purpose: the brand seeds on `/about/process`, the large
+numerals of a recipe, and the printed counter card. `design-system/no-html-step-number`
+counts any other circle with a number in it.
+
 ## Dates (MEH-3070, 13/11/2026)
 
 A date on screen is printed by `formatDate(value, locale, style)` or
@@ -1861,6 +1884,17 @@ building one per call held Safari's first frame after Back (MEH-4167). The
 `new Intl.X`, `toLocaleString(locale)` and `localeCompare(b, locale)` anywhere;
 `DateFormatGuard` keeps its narrower job (dates in pages and components go
 through `format-date.js`).
+
+## Status pills (24/12/2026)
+
+A state in a word is `ui/StatePill` with a `tone`; the colours live in
+`lib/dashboard-status-classes.js`. The same meaning takes the same tone on every
+screen: approved, delivered, active = `success` (green); waiting, needs a fix,
+paused = `warning` (amber); refused, failed, blocked = `error` (red); open or
+merged = `info` (gold); over, unknown or a role (admin, customer) = `neutral`. An order's state with its
+dot, the solid «approved» in the businesses list and the number badges of the
+admin menu stay as they are. `design-system/no-html-status-pill` counts new
+hand-made pills.
 
 ## Required-field marking (MEH-2015)
 
@@ -1926,8 +1960,18 @@ all count as closing; none of them asks a question first. `useKeptDraft`
   that arrives later is not kept.
 - If the saved item changed meanwhile, the saved one is shown.
 
+A session that ends in the middle of a page someone used (`lib/page-in-use.js`)
+does not take the page away. `components/auth/SignInAgain.jsx` covers it, solid,
+and the same account signs in on the spot; the words are there and she presses
+«שמירה» again. Another account, or «יציאה», throws the page away first. No form
+does anything for this. A page that sends a visitor to /login asks `user` from
+`useAuth()`, never the answer of its own request, or it skips the cover.
+
 Guards: `__tests__/KeptTextGuard.test.js` (a new `<Dialog>` with a text field
-that does not use it fails), `__tests__/KeptDrafts.test.jsx` (each form).
+that does not use it fails), `__tests__/KeptDrafts.test.jsx` (each form),
+`__tests__/SignInAgain.test.jsx` (the cover), and every form at night in
+`e2e/flows/97-every-form.spec.ts`.
+
 ## Tables (24/12/2026)
 
 Every table of data is `ui/DataTable`: one box, one head (`bg-background`,

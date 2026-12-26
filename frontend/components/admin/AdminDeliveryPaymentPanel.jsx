@@ -21,6 +21,7 @@ import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards/Deliv
 import OrderWindowEditor from "@/app/[locale]/producer/dashboard/edit/OrderWindowEditor";
 import PaymentInfoEditor from "@/app/[locale]/producer/dashboard/edit/PaymentInfoEditor";
 import ExtraHoursEditor from "@/app/[locale]/producer/dashboard/edit/ExtraHoursEditor";
+import Heading from "@/components/ui/Heading";
 
 /**
  * MEH-3915: the key each editor reports through `reportDirty`, and its
@@ -104,7 +105,7 @@ export default function AdminDeliveryPaymentPanel({ producerId, producer, report
           className="rounded-sm border border-border bg-surface py-4 px-[min(1rem,5vw)]"
           data-testid={`admin-section-${key}`}
         >
-          <h2 className="text-base font-semibold mb-3">{title}</h2>
+          <Heading level={2} size={4} className="mb-3">{title}</Heading>
           <Editor profile={profile} onSave={onSave} saveUrl={saveUrl} reportDirty={reportDirty} />
         </section>
       ))}

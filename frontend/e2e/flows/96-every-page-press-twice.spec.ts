@@ -6,7 +6,7 @@
  * Found:    24/12/2026, the admin settings' «בדוק WhatsApp» and «בדוק
  *           Cloudinary»: a message and a call, each sent twice.
  *           And (25/12) what each press opened, a window, a menu or a closed
- *           row, is measured with 200% text: `94-every-page-big-text` reads a
+ *           row, is measured with 200% text, on a phone (375) and a computer (1280): `94-every-page-big-text` reads a
  *           page only as it opens.
  * Does NOT: see a switch whose two presses send two different writes, a form
  *           that refused the values it was given, a write that leaves late (a
@@ -23,22 +23,31 @@
  *           the contact form's page must have sent something; and a page that
  *           turned into the sign-in page fails.
  */
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { test, expect } from "./_cloudinary-stub";
 import { SCANNED } from "../axe-routes";
-import { GUEST_PAGES, SIGNED_IN_ROLES, keepRefreshedSession, notProvisioned, resolvePath, sessionOf } from "./_every-page";
+import { GUEST_PAGES, NOT_TONIGHT, SIGNED_IN_ROLES, keepRefreshedSession, notProvisioned, pageTurns, resolvePath, sessionOf } from "./_every-page";
 import { pressEveryButtonTwice, type PressReport } from "./_press-twice";
 
-test.use({ loadGuard: "off", viewport: { width: 375, height: 812 } }); // a held write and a page left mid-request log errors by design
+const PHONE = { width: 375, height: 812 };
+const COMPUTER = { width: 1280, height: 800 };
+const isPhone = (project: string) => project === "mobile";
+// A window has other rules on a computer (`md:`), so the pages are walked at both widths.
+test.use({ viewport: async ({}, use, info) => use(isPhone(info.project.name) ? PHONE : COMPUTER) });
+test.use({ loadGuard: "off" }); // a held write and a page left mid-request log errors by design
 test.describe.configure({ timeout: 400_000 });
 
 test.beforeEach(({}, info) => {
-  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move: a handler's lock is the same on every size
-  test.skip(info.project.name !== "mobile", "the phone project only");
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move
+  test.skip(!["mobile", "desktop"].includes(info.project.name), "one phone and one computer width");
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name and the title: the self-tests are drawn for a phone
+  test.skip(!isPhone(info.project.name) && info.title.startsWith("self-test"), "the self-tests run once, on the phone");
 });
 
 /** What was pressed and what left, kept with the test: a page that sent nothing is seen, not assumed. */
 async function note(report: PressReport): Promise<void> {
-  test.info().annotations.push({ type: "pressed", description: `${report.pressed.length} buttons, ${report.missed.length} not found again, sent: ${report.writes.join(" · ") || "nothing"}; measured ${report.measured} times, does not fit: ${report.unfit.length}` });
+  test.info().annotations.push({ type: "pressed", description: `${report.pressed.length} buttons, ${report.missed.length} not found again, sent: ${report.writes.join(" · ") || "nothing"}; windows: ${report.windows.join(", ") || "none"}; measured ${report.measured} times, does not fit: ${report.unfit.length}` });
   await test.info().attach("pressed", { body: [...report.pressed, "", "not found again:", ...report.missed, "", "does not fit at 200%:", ...report.unfit].join("\n"), contentType: "text/plain" });
 }
 
@@ -50,6 +59,9 @@ const NO_BUTTONS = new Set([
   "/categories", "/about/process", "/about/badges", "/about/why-local",
   "/about/for-businesses/guides", "/accessibility", "/terms", "/account-deleted",
   "/business-gone", "/join/for/[type]", "/stories/[slug]", "/producer/dashboard/billing",
+  "/help/cancel", "/terms/business",
+  // Tables to read; «עוד» shows under a page's worth of rows only.
+  "/admin/audit-log", "/admin/whatsapp-failures",
   // Opened from a link in a message: without a real one they only say it is not valid, so their button is NOT checked here.
   "/reset-password", "/verify-email", "/claim", "/owner-invite",
   "/staff-invite", "/delivery-waitlist/host-confirm", "/delivery-waitlist/unsubscribe", "/freshness/confirm",
@@ -58,25 +70,9 @@ const NO_BUTTONS = new Set([
   "/unsubscribe/owner", "/unsubscribe/weekly",
 ]);
 
-/**
- * All pages take about 25 minutes of one worker. So on a PR only the self-tests
- * run, and the nightly (or a manual run) takes one seventh of the pages, by the
- * date. The order moves one day every week, because the nightly is skipped while
- * staging has not changed: a weekday that is always quiet would otherwise leave
- * the same pages out every week. Locally all of them run.
- */
-const NIGHTLY = ["schedule", "workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME ?? "");
-const DAYS = 7;
-const DAY_MS = 86_400_000;
-let pages = 0;
-function pageTurn(): () => boolean {
-  pages += 1;
-  const mine = pages % DAYS;
-  return () => {
-    const day = Math.floor(Date.now() / DAY_MS);
-    return !process.env.CI || (NIGHTLY && (day + Math.floor(day / DAYS)) % DAYS === mine);
-  };
-}
+// All pages take about 25 minutes of one worker, so on a PR only the self-tests run.
+// The computer walks other pages than the phone on the same night.
+const pageTurn = pageTurns(() => (isPhone(test.info().project.name) ? 0 : 3));
 
 const ORIGIN = "https://press.test"; // https: a page gets crypto.randomUUID there only
 const sends = (body: string) => `fetch('/api/contact',{method:'POST',body:'${body}'})`;
@@ -119,6 +115,23 @@ test("self-test: a page that is still loading is waited for, not passed with not
   expect(report.pressed).toEqual(["||send"]);
 });
 
+test("self-test: what a page sends as it closes does not reach the server", async ({ page }) => {
+  // A real server: page.route does not see a closing page, which is the fault.
+  const got: string[] = [];
+  const server = createServer((req, res) => {
+    if (req.url !== "/") got.push(`${req.method} ${req.url}`);
+    res.setHeader("content-type", "text/html");
+    res.end(`<main><button onclick="addEventListener('pagehide', () => fetch('/api/late', { method: 'DELETE', keepalive: true }))">delete</button><button onclick="this.remove()">next</button></main>`);
+  });
+  await new Promise<void>((done) => { server.listen(0, "127.0.0.1", done); });
+  const report = await pressEveryButtonTwice(page, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+  await page.goto("about:blank");
+  server.closeAllConnections();
+  server.close();
+  expect(report.pressed).toContain("||delete");
+  expect(got.filter((r) => !r.startsWith("GET")), "a held delete left with the page").toEqual([]);
+});
+
 test.describe("a double press sends once, as a guest", () => {
   for (const entry of GUEST_PAGES) {
     const myTurn = pageTurn();
@@ -126,7 +139,7 @@ test.describe("a double press sends once, as a guest", () => {
 
     test(entry.route, async ({ page }) => {
       // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
-      test.skip(!myTurn(), "in CI: nightly, one seventh of the pages a night");
+      test.skip(!myTurn(), NOT_TONIGHT);
       const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route) });
       await note(report);
       expect(NO_BUTTONS.has(entry.route) || report.pressed.length > 0, "control: something was pressed").toBe(true);
@@ -148,7 +161,7 @@ for (const role of SIGNED_IN_ROLES) {
 
       test(entry.route, async ({ page }) => {
         // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
-        test.skip(!myTurn(), "in CI: nightly, one seventh of the pages a night");
+        test.skip(!myTurn(), NOT_TONIGHT);
         const report = await pressEveryButtonTwice(page, await resolvePath(page, entry), { chrome: CHROME_PAGES.has(entry.route) });
         await note(report);
         expect(NO_BUTTONS.has(entry.route) || report.pressed.length > 0, "control: something was pressed").toBe(true);

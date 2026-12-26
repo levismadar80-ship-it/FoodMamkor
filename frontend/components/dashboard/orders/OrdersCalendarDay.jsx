@@ -15,15 +15,15 @@
  */
 
 import { Fragment, useState } from "react";
-import { MARKET } from "@/lib/site-region"; // MEH-4444: the currency sign is the market's
 import { useLocale, useTranslations } from "next-intl";
 
 import Badge from "@/components/ui/Badge";
 import Heading from "@/components/ui/Heading";
+import Pressable from "@/components/ui/Pressable";
 import { isolate } from "@/lib/bidi";
 import { orderLineName } from "@/lib/product-variants";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
-import { dayLabel, hhmm, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { dayLabel, hhmm, orderSumText, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { isOwed } from "@/lib/order-paid";
 import { prepDayName } from "@/lib/daily-stock-owner";
 import { Link } from "@/i18n/navigation";
@@ -58,27 +58,25 @@ function CalendarOrderRow({ order, open, onToggle }) {
   const t = useTranslations("dashboard.producer.orders");
   const weighed = useWeighedLine();
   return (
-    // eslint-disable-next-line design-system/no-html-button -- a whole order row that opens its card (disclosure); ui/Button is a pill
-    <button
-      type="button"
+    <Pressable
       onClick={onToggle}
       aria-expanded={open}
-      className="w-full text-start flex items-start gap-3 rounded-lg border border-border bg-surface-card p-3 min-h-touch hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary"
+      className="w-full text-start flex flex-wrap items-start gap-x-3 rounded-lg border border-border bg-surface-card p-3 min-h-touch hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary"
       data-testid="calendar-order-row"
     >
       <span className="font-semibold tabular-nums text-text shrink-0">{order.time_coordinated && !order.handover_start ? "—" : hhmm(order.handover_start ?? order.slot_start)}</span>
-      <span className="flex-1 min-w-0 space-y-0.5">
+      <span className="flex-1 basis-28 min-w-0 space-y-0.5">
         <span className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-text truncate">{isolate(order.customer_name)}</span>
-          <Badge>{t(`status.${order.status}`)}</Badge>
+          <Badge className="max-w-full !whitespace-normal">{t(`status.${order.status}`)}</Badge>
         </span>
         <span className="block text-sm text-fg-muted truncate">{linesText(order, weighed)}</span>
       </span>
-      <span className="flex flex-col items-end gap-0.5 shrink-0">
-        <span className="font-semibold tabular-nums text-text">{`${shekelsText(toPayAgorot(order))}\u00A0${MARKET.currencySymbol}`}</span>
+      <span className="ms-auto flex flex-col items-end gap-0.5">
+        <span className="font-semibold tabular-nums text-text">{orderSumText(toPayAgorot(order))}</span>
         <PaidLine order={order} />
       </span>
-    </button>
+    </Pressable>
   );
 }
 

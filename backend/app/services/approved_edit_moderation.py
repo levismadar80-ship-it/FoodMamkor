@@ -34,7 +34,7 @@ from fastapi import BackgroundTasks, HTTPException
 from app.config import AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs, settings
 from app.services.auth_notifications import _sanitize_wa_param, _skip_test_cause
 from app.services.moderation_fail_open import classify_failure, report_fail_open
-from app.services.moderation_prompt import wrap_submission
+from app.services.moderation_prompt import SITE_ROLE, wrap_submission
 from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
 
 log = logging.getLogger(__name__)
@@ -161,7 +161,7 @@ _FIELD_NAMES = {
     "address": "כתובת",
     "opening_hours": "שעות פתיחה",
 }
-_SYSTEM = """אתה מודרטור תוכן לאתר מהמקור — פלטפורמה לאוכל בריא ומקומי בישראל.
+_SYSTEM = """אתה מודרטור תוכן לאתר מהמקור — {site_role}.
 בעלת בית עסק מאושר שינתה טקסט שמופיע בעמוד הציבורי של העסק. בדוק את הטקסט ותחזיר JSON בלבד.
 
 {data_rule}
@@ -240,7 +240,7 @@ def moderate(texts: dict[str, str], surface: str) -> str | None:
             # MEH-3261: the call runs inside the owner PUT, under the business's
             # advisory lock — a slow AI must not hold it. A timeout fails open.
             timeout=10.0,
-            system=_SYSTEM.format(data_rule=data_rule),
+            system=_SYSTEM.format(site_role=SITE_ROLE, data_rule=data_rule),
             messages=[{"role": "user", "content": user_content}],
         )
         if getattr(msg, "stop_reason", None) == "refusal":

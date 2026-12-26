@@ -7,7 +7,7 @@ of that axis exactly, so offering them as *event* categories is what made
 owners guess which surface to publish on.
 
 These tests are failing-by-construction against the pre-MEH-1657 code:
-`VALID_CATEGORIES` held 6 values there, so `test_workshop_rejected` and
+`EVENT_CATEGORY_KEYS` held 6 values there, so `test_workshop_rejected` and
 `test_tour_rejected` got **201** where they now assert 400, and
 `test_exactly_four_categories` read 6 where it now asserts 4. That is the
 discrimination — a test that merely posted "שוק" would have passed both
@@ -25,7 +25,7 @@ REUSES: tests/test_verified_email_enforcement.py — producer+user wiring and th
 from datetime import date
 from uuid import uuid4
 
-from app.routers.events import VALID_CATEGORIES
+from app.constants import EVENT_CATEGORY_KEYS
 from conftest import auth_header, make_producer, make_user
 
 # The locked 4. Spelled out literally rather than imported-and-counted so the
@@ -61,14 +61,14 @@ def _event_payload(category, **overrides):
 class TestEventCategorySet:
     def test_exactly_four_categories(self):
         """6 before MEH-1657, 4 after — the numeric assertion the card requires."""
-        assert VALID_CATEGORIES == EVENT_CATEGORIES_LOCKED
-        assert len(VALID_CATEGORIES) == 4
+        assert EVENT_CATEGORY_KEYS == EVENT_CATEGORIES_LOCKED
+        assert len(EVENT_CATEGORY_KEYS) == 4
 
     def test_workshop_not_an_event_category(self):
-        assert "סדנה" not in VALID_CATEGORIES
+        assert "סדנה" not in EVENT_CATEGORY_KEYS
 
     def test_tour_not_an_event_category(self):
-        assert "סיור" not in VALID_CATEGORIES
+        assert "סיור" not in EVENT_CATEGORY_KEYS
 
 
 class TestCreateEventCategoryGate:

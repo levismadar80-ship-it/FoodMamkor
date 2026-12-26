@@ -60,9 +60,9 @@ export default async function RescuePage({ params }) {
   setRequestLocale(locale);
   if (!rescueBagsEnabled()) notFound();
 
-  // MEH-3013: the hub's shared head (photo hero + tab row) — the same frame
+  // MEH-3013: the hub's shared head (title + tab row) — the same frame
   // as /events, /experiences and /group-buys. Copy is the page's own H1 and
-  // lead (Sapir 11/11) plus the shared hub label, independent of homepage shelves.
+  // lead (Sapir 11/11).
   // MEH-3076: the group-buys tab's supply, so the tab row is decided on the
   // server (a lone «סלי הפתעה» tab is not drawn). Cached like the sitemap's,
   // and read in parallel with the copy so a slow count adds no serial wait.

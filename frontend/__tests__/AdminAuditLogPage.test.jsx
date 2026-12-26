@@ -113,7 +113,7 @@ describe("admin audit log screen", () => {
     // 21:30 UTC on 18/11 is 23:30 in Israel (UTC+2 in November).
     apiMock.pages = [[row({ created_at: "2026-11-18T21:30:00+00:00" })]];
     renderPage();
-    expect(await screen.findByText(/18\.11\.2026.*23:30/)).toBeTruthy();
+    expect((await screen.findByText("18.11.2026")).closest("time")).toHaveTextContent("23:30");
   });
 
   it("a failed 'earlier' fetch toasts, keeps the rows and keeps the button", async () => {

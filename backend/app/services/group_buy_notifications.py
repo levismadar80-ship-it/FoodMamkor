@@ -25,7 +25,9 @@ any party. The business learns a participant COUNT, never a roster; each
 participant learns the business NAME, never its contact record. Both messages
 point at the public group page; the participant message also links the public
 business page (MEH-2453), which shows what that page already shows anyone. No
-contact detail is ever written INTO a body. The
+contact detail is ever written INTO a body. MEH-4467: a participant's message
+also names the seller's dealer (or ID) number and town, as the law asks after
+a sale at a distance; that is not a way to reach anyone. The
 guard for this is an absence assertion over the rendered bodies in
 tests/test_group_buys_api.py — extend it alongside any new template here.
 
@@ -39,9 +41,11 @@ from typing import Any
 import logging
 from collections.abc import Collection
 from datetime import datetime
+from functools import partial
 
 from app.config import settings
 from app.services.email import send_email
+from app.services.email_dates import day_he
 from app.services.prepay_copy import buyer_refund_line
 from app.utils.clock import ISRAEL_TZ
 from app.models.utc_datetime import as_utc
@@ -64,6 +68,16 @@ def _owner_group_buy_url(group_buy_id: str) -> str:
     # MEH-4466: the business's own card on the dashboard (pickup codes, how
     # much to prepare). The public page is a buyer's and shows neither.
     return f"{settings.frontend_url}/producer/dashboard/group-buys?gb={group_buy_id}"
+
+
+def _business_line(name: str, producer_id: str) -> str:
+    """«לדף של {name}: …» under a line that sends her to the business: the
+    page has its phone and WhatsApp, the body never does (PRIVACY CONTRACT)."""
+    return f"לדף של {name}: {_producer_url(producer_id)}\n" if producer_id else ""
+
+
+def _other_groups() -> str:
+    return f"לקבוצות רכישה פתוחות: {settings.frontend_url}/group-buys\n\n"
 
 
 def _producer_url(producer_id: str) -> str:
@@ -108,8 +122,12 @@ def notify_participant_funded(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
     producer_id: str,
     test_cause: bool = False,
     pickup: str = "",
+    seller: str = "",
 ) -> None:
     """Fired on the open->funded transition, once per participant.
+
+    MEH-4467: `seller` = the seller's name, dealer number and town
+    (seller_details.seller_line), which the law asks for in writing.
 
     MEH-3597: `pickup` = the group's pickup time and pickup / delivery notes
     (group_buy_pickup_text.pickup_lines), so she knows when and where.
@@ -120,17 +138,18 @@ def notify_participant_funded(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
     delivery notes are the business's own public text from the group page
     (MEH-3597), not its contact record.
     """
-    subject = f'מהמקור: הקבוצה "{title}" הגיעה ליעד'
+    subject = f"מהמקור: הקבוצה «{title}» הגיעה ליעד"
     body = (
         f"שלום,\n\n"
-        f'הקבוצה שהצטרפתם אליה, "{title}", הגיעה ליעד.\n'
+        f"הקבוצה שהצטרפתם אליה, «{title}», הגיעה ליעד.\n"
         f"לתיאום ההזמנה צרו קשר עם {producer_name}.\n\n"
         + (f"{pickup}\n" if pickup else "")
         # MEH-2453: the business page shows its delivery areas and pickup
         # points. A link to the page, never its contact record.
-        + f"לדף העסק: {_producer_url(producer_id)}\n"
-        f"לצפייה בקבוצה ובפרטי ההזמנה: {_group_buy_url(group_buy_id)}\n\n"
-        f"בברכה,\nצוות מהמקור"
+        + f"\nלפרטי ההזמנה בקבוצה: {_group_buy_url(group_buy_id)}\n"
+        f"{_business_line(producer_name, producer_id)}\n"
+        + (f"{seller}\n\n" if seller else "")
+        + "בברכה,\nצוות מהמקור"
     )
     _send_email(
         participant_email,
@@ -154,6 +173,7 @@ def send_funded_notifications(  # noqa: PLR0913
     late_joiner: bool = False,
     pickup: str = "",
     joined: int | None = None,
+    seller: str = "",
 ) -> None:
     """BackgroundTasks entry point — dispatches both sides, never raises.
 
@@ -205,6 +225,7 @@ def send_funded_notifications(  # noqa: PLR0913
                 producer_id,
                 test_cause=test_cause,
                 pickup=pickup,
+                seller=seller,
             )
         except Exception:  # noqa: BLE001 — one failure must not stop the rest
             logger.exception(
@@ -226,6 +247,7 @@ def notify_participant_joined(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
     deadline: datetime,
     group_buy_id: str,
     test_cause: bool = False,
+    seller: str = "",
 ) -> None:
     """MEH-3591: the joiner's confirmation, for a join that did not fund the group.
 
@@ -238,14 +260,15 @@ def notify_participant_joined(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
     # the formatting is inside the guard too, as in send_funded_notifications.
     try:
         day = as_utc(deadline).astimezone(ISRAEL_TZ)
-        subject = f'מהמקור: ההצטרפות לקבוצה "{title}" נקלטה'
+        subject = f"מהמקור: ההצטרפות לקבוצה «{title}» נקלטה"
         body = (
             f"שלום,\n\n"
-            f'ההצטרפות לקבוצה "{title}" נקלטה. הכמות שנבחרה: {quantity}.\n'
+            f"ההצטרפות לקבוצה «{title}» נקלטה. הכמות שנבחרה: {quantity}.\n"
             f"עד עכשיו הצטרפו {joined} מתוך {goal} שצריך כדי שהקבוצה תצא לדרך.\n\n"
-            f"נעדכן במייל כשהקבוצה תגיע ליעד, או אם עד {day:%d.%m.%Y} היא לא תגיע אליו.\n\n"
+            f"נעדכן במייל כשהקבוצה תגיע ליעד, או אם עד {day_he(day)}, היא לא תגיע אליו.\n\n"
             f"לצפייה בקבוצה: {_group_buy_url(group_buy_id)}\n\n"
-            f"בברכה,\nצוות מהמקור"
+            + (f"{seller}\n\n" if seller else "")
+            + "בברכה,\nצוות מהמקור"
         )
         _send_email(
             participant_email,
@@ -260,24 +283,27 @@ def notify_participant_joined(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
         )
 
 
-def notify_participant_cancelled(
+def notify_participant_cancelled(  # noqa: PLR0913 — plain data for a BackgroundTasks mail
     participant_email: str,
     title: str,
     producer_name: str,
     test_cause: bool = False,
     may_have_paid: bool = False,
+    producer_id: str = "",
 ) -> None:
     """Fired when the business cancels or closes its group buy, once per participant.
 
-    Wording approved by Sapir 27/10/2026. No link: a cancelled group is off the
-    site. Same direction of contact as the funded email (participant ->
-    business), by NAME only — see the module PRIVACY CONTRACT.
+    Wording approved by Sapir 27/10/2026. No link to the group: it is off the
+    site; the links go to the business and to the open groups. Same direction
+    of contact as the funded email (participant -> business), by NAME only — see the module PRIVACY CONTRACT.
     """
-    subject = f'מהמקור: הקבוצה "{title}" בוטלה'
+    subject = f"מהמקור: הקבוצה «{title}» בוטלה"
     body = (
         f"שלום,\n\n"
-        f'הקבוצה שהצטרפתם אליה, "{title}", בוטלה על ידי {producer_name}.\n'
+        f"הקבוצה שהצטרפתם אליה, «{title}», בוטלה על ידי {producer_name}.\n"
         f"{buyer_refund_line(producer_name) if may_have_paid else f'לשאלות צרו קשר עם {producer_name}.'}\n\n"
+        f"{_business_line(producer_name, producer_id)}"
+        f"{_other_groups()}"
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(
@@ -305,12 +331,13 @@ def notify_participant_cancelled_delisted(
     gets our own address, as she has no page left to reach the business by; the reason for the delisting is not given.
     Decided under Sapir's delegation 28/10/2026.
     """
-    subject = f'מהמקור: הקבוצה "{title}" בוטלה'
+    subject = f"מהמקור: הקבוצה «{title}» בוטלה"
     body = (
         f"שלום,\n\n"
-        f'הקבוצה שהצטרפתם אליה, "{title}", בוטלה כי בית העסק {producer_name} '
+        f"הקבוצה שהצטרפתם אליה, «{title}», בוטלה כי בית העסק {producer_name} "
         f"כבר לא מופיע במהמקור.\n"
         f"{buyer_refund_line(producer_name, off_site=True) if may_have_paid else 'אם סיכמתם משהו ישירות מול בית העסק, אפשר להמשיך מולו כרגיל.'}\n\n"
+        f"{_other_groups()}"
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(
@@ -331,6 +358,7 @@ def send_cancelled_notifications(  # noqa: PLR0913 — +test_cause, the MEH-2952
     delisted: bool = False,
     test_cause: bool = False,
     payers: Collection[str] = (),
+    producer_id: str = "",
 ) -> None:
     """BackgroundTasks entry point for the cancel email — never raises.
 
@@ -343,7 +371,7 @@ def send_cancelled_notifications(  # noqa: PLR0913 — +test_cause, the MEH-2952
     notify = (
         notify_participant_cancelled_delisted
         if delisted
-        else notify_participant_cancelled
+        else partial(notify_participant_cancelled, producer_id=producer_id)
     )
     for participant_email in participant_emails:
         if not participant_email:
@@ -367,29 +395,35 @@ def send_cancelled_notifications(  # noqa: PLR0913 — +test_cause, the MEH-2952
 # --- Deadline passed below the minimum (MEH-3287) ---
 
 
-def notify_participant_expired(
+def notify_participant_expired(  # noqa: PLR0913 — plain data for a BackgroundTasks mail
     participant_email: str,
     title: str,
     producer_name: str,
     test_cause: bool = False,
     may_have_paid: bool = False,
+    producer_id: str = "",
 ) -> None:
     """MEH-3287: the deadline passed before the group reached its minimum.
 
-    Nobody cancelled it, so neither cancel wording above is true here. No link
+    Nobody cancelled it, so neither cancel wording above is true here. No link to it
     (the group is off the site) and no contact details (PRIVACY CONTRACT).
     Wording approved 14/11/2026 by the stronger-model review standing in for
     Sapir; «לא נגבה ממך כלום» was cut — the site takes no payment, and a buyer
     may have paid the business directly.
     """
-    subject = f'מהמקור: הקבוצה "{title}" לא הגיעה ליעד'
+    subject = f"מהמקור: הקבוצה «{title}» לא הגיעה ליעד"
     body = (
         f"שלום,\n\n"
-        f'הקבוצה שהצטרפתם אליה, "{title}" של {producer_name}, לא הגיעה '
+        f"הקבוצה שהצטרפתם אליה, «{title}» של {producer_name}, לא הגיעה "
         f"למספר המשתתפים הנדרש עד המועד האחרון, ולכן היא לא יוצאת לפועל.\n"
-        + (f"{buyer_refund_line(producer_name)}\n" if may_have_paid else "")
-        + "\n"
-        "בברכה,\nצוות מהמקור"
+        + (
+            f"{buyer_refund_line(producer_name)}\n\n"
+            f"{_business_line(producer_name, producer_id)}"
+            if may_have_paid
+            else "\n"
+        )
+        + _other_groups()
+        + "בברכה,\nצוות מהמקור"
     )
     _send_email(
         participant_email,
@@ -418,10 +452,10 @@ def notify_participant_final_price(  # noqa: PLR0913 — plain data from the dai
     + clarify), PR body «Copy».
     """
     lower = f" (במקום {group_price})" if final_price != group_price else ""
-    subject = f'מהמקור: המחיר הסופי בקבוצה "{title}"'
+    subject = f"מהמקור: המחיר הסופי בקבוצה «{title}»"
     body = (
         f"שלום,\n\n"
-        f'ההצטרפות לקבוצה "{title}" של {producer_name} נסגרה.\n'
+        f"ההצטרפות לקבוצה «{title}» של {producer_name} נסגרה.\n"
         f"המחיר הסופי ליחידה: {final_price}{lower}.\n\n"
         f"לפרטי התשלום וההזמנה: {_group_buy_url(group_buy_id)}\n\n"
         f"בברכה,\nצוות מהמקור"
@@ -551,10 +585,10 @@ def notify_waitlist_place(
 ) -> None:
     """A place freed in a full group buy: the first on its waitlist is told.
     The place is not held (the events waitlist, MEH-3314, works the same)."""
-    subject = f'מהמקור: התפנה מקום בקבוצת הרכישה "{title}"'
+    subject = f"מהמקור: התפנה מקום בקבוצת הרכישה «{title}»"
     body = (
         f"שלום,\n\n"
-        f'התפנה מקום בקבוצת הרכישה "{title}", שנרשמתם לרשימת ההמתנה שלה.\n'
+        f"התפנה מקום בקבוצת הרכישה «{title}», שנרשמתם לרשימת ההמתנה שלה.\n"
         f"המקום לא שמור: הוא הולך להצטרפות הראשונה.\n\n"
         f"להצטרפות: {_group_buy_url(group_buy_id)}\n\n"
         f"בברכה,\nצוות מהמקור"
@@ -604,19 +638,23 @@ def notify_pickup_changed(  # noqa: PLR0913 — plain data for a BackgroundTasks
     notes: str,
     first: bool = False,
     test_cause: bool = False,
+    place: str = "",
 ) -> None:
     """MEH-3597: the business set, changed or removed the pickup time of a
-    group she joined. `window` = pickup_window_he(); "" = removed."""
+    group she joined. `window` = pickup_window_he(); "" = removed.
+    `place` = place_line(): she has to come, so the mail says where (MEH-4467)."""
     if not window:
-        news = f'בית העסק הסיר את מועד האיסוף בקבוצת הרכישה "{title}". את מועד האיסוף מתאמים ישירות מול בית העסק.\n'
+        news = f"בית העסק הסיר את מועד האיסוף בקבוצת הרכישה «{title}». את מועד האיסוף מתאמים ישירות מול בית העסק.\n"
     elif first:
-        news = f'בית העסק קבע מועד איסוף לקבוצת הרכישה "{title}": {window}.\n'
+        news = f"בית העסק קבע מועד איסוף לקבוצת הרכישה «{title}».\n"
     else:
-        news = f'בית העסק שינה את מועד האיסוף בקבוצת הרכישה "{title}". המועד החדש: {window}.\n'
-    subject = f'מהמקור: מועד האיסוף בקבוצה "{title}" עודכן'
+        news = f"בית העסק שינה את מועד האיסוף בקבוצת הרכישה «{title}».\n"
+    # The same card as the reminder: where, when, how (pickup_text's order).
+    facts = place + (f"מועד איסוף: {window}\n" if window else "") + notes
+    subject = f"מהמקור: מועד האיסוף בקבוצה «{title}» עודכן"
     body = (
         f"שלום,\n\n{news}"
-        + (f"\n{notes}" if notes else "")
+        + (f"\n{facts}" if facts else "")
         + f"\nלדף הקבוצה: {_group_buy_url(group_buy_id)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
@@ -633,6 +671,7 @@ def send_pickup_changed(  # noqa: PLR0913 — BackgroundTasks entry, plain data
     notes: str,
     first: bool = False,
     test_cause: bool = False,
+    place: str = "",
 ) -> None:
     for email in emails:
         try:
@@ -644,6 +683,7 @@ def send_pickup_changed(  # noqa: PLR0913 — BackgroundTasks entry, plain data
                 notes,
                 first=first,
                 test_cause=test_cause,
+                place=place,
             )
         except Exception:  # best-effort, one failure must not stop the rest
             logger.exception("pickup-changed email failed (%s)", group_buy_id)
@@ -655,11 +695,12 @@ def notify_allergens_changed(
     """MEH-3610: the business changed the allergens of a group she joined.
     No list in the mail (the codes' Hebrew names live in the frontend); the
     page shows the current one."""
-    subject = f'מהמקור: האלרגנים של "{title}" עודכנו'
+    subject = f"מהמקור: האלרגנים של «{title}» עודכנו"
     body = (
         f"שלום,\n\n"
-        f'בית העסק עדכן את רשימת האלרגנים בקבוצת הרכישה "{title}" שהצטרפתם אליה.\n'
-        f"כדאי לבדוק אותה בדף הקבוצה לפני האיסוף: {_group_buy_url(group_buy_id)}\n\n"
+        f"בית העסק עדכן את רשימת האלרגנים בקבוצת הרכישה «{title}» שהצטרפתם אליה.\n"
+        f"כדאי לבדוק אותה בדף הקבוצה לפני האיסוף.\n\n"
+        f"לדף הקבוצה: {_group_buy_url(group_buy_id)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(
@@ -689,10 +730,10 @@ def notify_pickup_reminder(  # noqa: PLR0913 — plain data from the daily job
     group_buy_pickup_reminder). «תזכורת», not «מחר»: a group whose pickup is
     later today gets the same mail, and «מחר» would be wrong there. `pickup` =
     the time, the place and the notes (pickup_lines + place_line)."""
-    subject = f'מהמקור: תזכורת לאיסוף: "{title}"'
+    subject = f"מהמקור: תזכורת לאיסוף: «{title}»"
     body = (
         f"שלום,\n\n"
-        f'תזכורת: מתקרב האיסוף של קבוצת הרכישה "{title}" של {producer_name}.\n\n'
+        f"תזכורת: מתקרב האיסוף של קבוצת הרכישה «{title}» של {producer_name}.\n\n"
         + (f"{pickup}\n" if pickup else "")
         + f"לדף הקבוצה: {_group_buy_url(group_buy_id)}\n\n"
         f"בברכה,\nצוות מהמקור"

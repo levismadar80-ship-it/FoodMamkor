@@ -96,17 +96,17 @@ ORDER_NEWS = {
 # The buyer's email when the «change» WhatsApp cannot reach her (same approval).
 CHANGE_EMAIL = {
     "order": (
-        "{business_name} הציעו שינוי בהזמנה שלכם",
+        "בית העסק {business_name} הציע שינוי בהזמנה שלכם",
         (
-            "{business_name} הציעו שינוי בהזמנה שלכם, שנקבעה ל{day}. "
+            "בית העסק {business_name} הציע שינוי בהזמנה שלכם, שנקבעה ל{day}. "
             "צריך לאשר את השינוי או לבטל את ההזמנה עד {deadline}. "
             "בלי תשובה עד אז, ההזמנה תתבטל. לצפייה בשינוי: {link}"
         ),
     ),
     "custom": (
-        "{business_name} שלחו מחיר לבקשה שלכם",
+        "בית העסק {business_name} שלח מחיר לבקשה שלכם",
         (
-            "{business_name} שלחו מחיר לבקשה שלכם ל{day}. "
+            "בית העסק {business_name} שלח מחיר לבקשה שלכם ל{day}. "
             "צריך לאשר את המחיר או לוותר על הבקשה עד {deadline}. "
             "בלי תשובה עד אז, הבקשה תתבטל. לצפייה במחיר: {link}"
         ),
@@ -137,8 +137,11 @@ CONFIRMED_BODY = (
     "בית העסק אישר את ההזמנה.\n{facts}{cancel}לפרטי ההזמנה: {link}\n\n{seller}"
 )
 CANCEL_UNTIL_LINE = "אפשר לבטל עד {cutoff}.\n"
-SELLER_LINE = "המוכר: {name} · מס׳ עוסק / ת״ז {number}. מהמקור לא המוכרת ולא צד לעסקה."
-SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ולא צד לעסקה."
+# {city} = " · <town>" or nothing (services/seller_details.seller_line).
+SELLER_LINE = (
+    "המוכר: {name} · מס׳ עוסק / ת״ז {number}{city}. מהמקור לא המוכרת ולא צד לעסקה."
+)
+SELLER_LINE_NO_NUMBER = "המוכר: {name}{city}. מהמקור לא המוכרת ולא צד לעסקה."
 
 # Refs MEH-4467 (Sapir 24/12): a weekly order whose sum changed. One line right
 # under the email's opening. No colon: «label: value» would become a table row.

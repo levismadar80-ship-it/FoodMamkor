@@ -18,6 +18,7 @@ import useImageUpload from "@/lib/image-upload";
 import { blockedRequestMessage, formErrorMessage, isBlockedAccountError } from "@/lib/errors";
 import { useUserCity } from "@/lib/use-user-city";
 import PillTabs from "@/components/ui/PillTabs";
+import Card from "@/components/ui/Card";
 import CitySearch from "@/components/CitySearch";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
@@ -210,6 +211,9 @@ export function ProfileTab() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
+  // MEH-4467: what happened to the photo is said under the photo. At the end
+  // of the form it was drawn below the screen, so the tap looked ignored.
+  const [photoNote, setPhotoNote] = useState(/** @type {{ text: string, failed: boolean } | null} */ (null));
 
   const trimmedName = name.trim();
   // MEH-1190: empty phone is allowed (optional field); a non-empty value must
@@ -254,13 +258,14 @@ export function ProfileTab() {
   const { uploading, pick } = useImageUpload({
     to: "avatar",
     words: { t: tError, failed: t("avatar_upload_error_fallback"), type: t("upload_type_error"), size: t("upload_size_error") },
-    onError: setError,
+    onError: (text) => setPhotoNote(text ? { text, failed: true } : null),
   });
   const handleAvatarChange = (e) =>
     pick(e, async () => {
       await refreshUser();
-      setMessage(t("avatar_uploaded_msg"));
-      setTimeout(() => setMessage(null), 3000);
+      const done = { text: t("avatar_uploaded_msg"), failed: false };
+      setPhotoNote(done);
+      setTimeout(() => setPhotoNote((now) => (now === done ? null : now)), 3000);
     });
 
   return (
@@ -293,6 +298,9 @@ export function ProfileTab() {
           <p className="font-semibold text-text">{user.name}</p>
           <p className="text-sm text-fg-muted break-words"><bdi dir="ltr">{user.email}</bdi></p>
           <p className="text-xs text-fg-muted mt-0.5">{t("avatar_hint")}</p>
+          {photoNote && (
+            <InlineMessage size="xs" tone={photoNote.failed ? "error" : "success"} className="mt-1">{photoNote.text}</InlineMessage>
+          )}
         </div>
       </div>
 
@@ -514,17 +522,17 @@ function PasswordChangeCard({ isOAuth, provider }) {
 
   if (isOAuth) {
     return (
-      <section role="tabpanel" aria-label={t("oauth_tabpanel_aria")} className="bg-surface border border-border rounded-lg p-6">
+      <Card as="section" padding="xl" role="tabpanel" aria-label={t("oauth_tabpanel_aria")}>
         <SectionHeading size="tool" className="mb-1">{t("oauth_heading")}</SectionHeading>
         <p className="text-sm text-fg-muted">
           {t("oauth_body", { provider: provider ?? tProfile("email_oauth_provider_fallback") })}
         </p>
-      </section>
+      </Card>
     );
   }
 
   return (
-    <section ref={cardRef} className="bg-surface border border-border rounded-lg p-6" data-testid="password-card">
+    <Card as="section" padding="xl" ref={cardRef} data-testid="password-card">
       <div className="flex items-center justify-between gap-4 min-h-touch">
         <SectionHeading size="tool">{t("oauth_heading")}</SectionHeading>
         {open ? (
@@ -618,7 +626,7 @@ function PasswordChangeCard({ isOAuth, provider }) {
           </Button>
         </ActionRow>
       </form>}
-    </section>
+    </Card>
   );
 }
 
@@ -652,7 +660,7 @@ function LogoutAllDevicesCard() {
   };
 
   return (
-    <section className="bg-surface border border-border rounded-lg p-6">
+    <Card as="section" padding="xl">
       <div className="md:flex md:items-center md:justify-between md:gap-8">
         <div>
           <SectionHeading size="tool" className="mb-1">{t("heading")}</SectionHeading>
@@ -691,6 +699,6 @@ function LogoutAllDevicesCard() {
           {error && <InlineMessage size="xs">{error}</InlineMessage>}
         </div>
       )}
-    </section>
+    </Card>
   );
 }

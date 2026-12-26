@@ -36,6 +36,8 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import ListLoadError from "@/components/ui/ListLoadError";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import BillingTrackChoice, { ThresholdNote, TrackHint, TrackLabel } from "@/components/producer/BillingTrackChoice";
 import BillingReceiptDetails from "@/components/producer/BillingReceiptDetails";
 import BillingStatements from "@/components/producer/BillingStatements";
@@ -134,19 +136,19 @@ function TrackCard({ account, track, startsOn }) {
   const t = useTranslations("dashboard.producer.billing");
   const locale = useLocale();
   return (
-    <section className="rounded-lg border border-border bg-surface p-4" data-testid="billing-running">
+    <Card as="section" data-testid="billing-running">
       {startsOn && (
         <p className="text-sm text-fg-muted">
           {t("running_since", { start: formatDate(startsOn, locale) })}
         </p>
       )}
-      <h2 className="mt-1 text-lg font-semibold text-text">
+      <Heading level={2} size={3} className="mt-1">
         <TrackLabel account={account} track={track} />
-      </h2>
+      </Heading>
       <p className="mt-1 text-sm text-text">
         <TrackHint account={account} track={track} />
       </p>
-    </section>
+    </Card>
   );
 }
 

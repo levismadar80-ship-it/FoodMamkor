@@ -39,6 +39,7 @@ import { useLocale, useTranslations } from "next-intl";
 import SellerDetails from "@/components/public/SellerDetails";
 
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import Dialog from "@/components/ui/Dialog";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -388,20 +389,24 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     if (!form.note.startsWith(opener)) set({ note: `${opener}${form.note}`.slice(0, NOTE_MAX) });
     setNoteAsk((n) => n + 1);
   };
+  // Where the sum goes: the sum, or why there is none.
+  const totals = quoteError && !cityRefused
+    ? <QuoteError text={quoteError.text} onRetry={retryQuote} />
+    : <OrderTotals quote={quote} delivery={delivery || shipping} />;
   return (
     <Dialog onClose={onClose} labelledBy="order-sheet-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="order-sheet">
       {/* MEH-4002: a close at the top, so she need not scroll the whole form to
           leave. A flex row, not an absolute «×»: the heading never runs under it. */}
       <div className="flex items-start justify-between gap-3 mb-3">
         {/* MEH-4004: whose order this is, as Wolt names the restaurant on top of the cart. */}
-        <h2 id="order-sheet-title" className="text-xl font-bold text-text pt-1.5">{producer?.name ? t("title_at", { name: producer.name }) : t("title")}</h2>
+        <Heading level={2} size={3} id="order-sheet-title" className="pt-1.5">{producer?.name ? t("title_at", { name: producer.name }) : t("title")}</Heading>
         <IconButton label={t("close")} onClick={onClose} className="-mt-1 -me-2 w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-text hover:bg-primary/[0.06] focus-ring" data-testid="order-sheet-x" data-autofocus="">
           <X size={20} aria-hidden="true" />
         </IconButton>
       </div>
       {/* MEH-4467: the same words as the business page, so the later days explain themselves. */}
       {!manual && <OrderSheetVacation producer={producer} />}
-      <OrderSheetFold count={Object.keys(picks).length} products={new Set(Object.keys(picks).map((key) => splitKey(key).productId)).size} fold={!manual}>
+      <OrderSheetFold count={Object.keys(picks).length} names={[...new Set(Object.keys(picks).map((key) => splitKey(key).productId))].map((id) => byId.get(id)?.name ?? "")} fold={!manual}>
         <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
       </OrderSheetFold>
       {manual && <FreeLines lines={free} />}
@@ -453,6 +458,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         ) : timesOver ? (
           <>
             <NoOpenTimes producer={producer} allFull={fullMade.length > 0} />
+            {noTimes && totals}
             {!manual && !inert && <PrimaryContactButton producer={producer} />}
           </>
         ) : cityRefused ? (
@@ -479,6 +485,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         )}
         {!noTimes && <>
         <OrderByLine slot={slot} leadHours={menu.lead_time_hours ?? 0} />
+        {!manual && menu.time_mode !== "day" && <CancelPassed deadline={deadline} />}
         <Input label={t("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="order-sheet-name" />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
@@ -499,10 +506,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         )}
         </>}
       </div>
-      <OrderTotals quote={quote} delivery={delivery || shipping} />
+      {!noTimes && totals}
       {/* Refund, hand-over and seller lines are about an order that can be sent. */}
       {!noTimes && <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} manual={manual} />}
-      {quoteError && !cityRefused && <QuoteError text={quoteError.text} onRetry={retryQuote} />}
       <SendError text={error} />
       {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
           except on a short (sideways) screen — see DialogFooter. */}
@@ -512,13 +518,13 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(confirmationKey)}</p>)}
         {/* Wraps when the text is enlarged (MEH-4467). */}
         <div className="flex flex-wrap gap-3">
-          {!noTimes && <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1 min-w-[min(10rem,100%)]">
+          {!noTimes && <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-[999_1_10rem]">
             {busy && <ButtonSpinner />}
-            {inert ? t("preview_send") : sendLabel(quote, t, manual)}
+            {inert ? t("preview_send") : <SendLabel text={sendLabel(quote, t, manual)} />}
           </Button>}
-          <Button type="button" variant="outlined" onClick={onClose}>{t("close")}</Button>
+          <Button type="button" variant="outlined" onClick={onClose} className="flex-[1_0_auto]">{t("close")}</Button>
         </div>
-        <SendHint explained={inert || busy || Boolean(limiting || short || quoteError) || openSlots.length === 0 || (!cityFirst && reachSlots.length === 0)} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} />
+        <SendHint explained={inert || busy || Boolean(limiting || short || (quoteError && (quoteError.text || cityRefused))) || openSlots.length === 0 || (!cityFirst && reachSlots.length === 0)} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} quoteFailed={Boolean(quoteError)} />
       </DialogFooter>
     </Dialog>
   );
@@ -570,19 +576,40 @@ function sendLabel(quote, t, manual) {
   return t(key, { total: shekelsText(quote.total_agorot) });
 }
 
+/** The words and the sum: two lines when they don't fit on one, with no dot
+ * left hanging at the end of the first. A screen reader still hears both.
+ * @param {{ text: string }} props */
+function SendLabel({ text }) {
+  const [words, sum] = text.split(" · ");
+  if (!sum) return text;
+  return (
+    <span className="flex flex-wrap items-center justify-center gap-x-3">
+      <span>{words}</span>
+      <span className="sr-only"> · </span>
+      <span className="whitespace-nowrap">{sum}</span>
+    </span>
+  );
+}
+
+/** The chosen time is too close to cancel on the site: said right under it.
+ * @param {{ deadline: string | null }} props */
+function CancelPassed({ deadline }) {
+  const t = useTranslations("producer.detail.order_sheet");
+  const now = useNow();
+  if (!deadline || !cancelPassed(deadline, now.getTime())) return null;
+  return <p className="text-sm text-text" data-testid="order-sheet-cancel-passed">{t("cancel_passed_line")}</p>;
+}
+
 function Disclosures({ producer, menu, deadline, locale, t, manual }) {
   const now = useNow();
   const methods = producer?.payment_info?.methods ?? [];
   const payment = usePaymentText(methods, t);
   const passed = deadline ? cancelPassed(deadline, now.getTime()) : false;
-  const until = deadline && !passed ? t("cancel_line", { cutoff: `${dayLabel(deadline, locale)} ${hhmm(deadline)}` }) : "";
-  // A day order's cutoff runs from the hour the business sets later, and an
-  // order the owner writes down is hers: there the passed time is left out.
-  const cancel = passed && !manual && menu.time_mode !== "day" ? t("cancel_passed_line") : until;
+  const until = deadline && !passed ? t("cancel_line", { cutoff: `${dayLabel(deadline, locale)}, ${hhmm(deadline)}` }) : "";
   // MEH-3658: payment and cancel share one line; the seller and «not a party»
   // share the other. Both are what distance selling asks for (MEH-3216) —
   // shorter wording, nothing hidden behind a tap.
-  const terms = [payment, cancel].filter(Boolean).join(" ");
+  const terms = [payment, until].filter(Boolean).join(" ");
   // The sign-up screens already own these words.
   const tp = useTranslations("auth.register.consumer.terms");
   return (

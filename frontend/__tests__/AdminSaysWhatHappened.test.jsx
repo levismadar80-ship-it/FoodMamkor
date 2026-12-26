@@ -90,7 +90,7 @@ describe("an admin action says what it did", () => {
     apiMock.post.mockResolvedValue({ data: answer });
     lists["/admin/users"][0].is_blocked = !answer.is_blocked;
     show(<AdminUsersPage />);
-    fireEvent.click((await screen.findAllByRole("button", { name: answer.is_blocked ? "חסימה" : "שחרור חסימה" }))[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: answer.is_blocked ? "חסימה: נועה" : "שחרור חסימה: נועה" }))[0]);
     if (answer.is_blocked) fireEvent.click(await screen.findByRole("button", { name: "לחסום" }));
     await expectSaid(sentence);
   });

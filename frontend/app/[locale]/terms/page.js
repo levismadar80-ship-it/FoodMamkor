@@ -9,6 +9,7 @@ import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 import { pageUpdated } from "@/lib/page-dates";
 import MailLink from "@/components/legal/TermsMailLink";
 import TermsOperatorBlock from "@/components/legal/TermsOperatorBlock";
+import Heading from "@/components/ui/Heading";
 
 // MEH-475 PR-C4b/chunk-3: terms of use i18n. SECTIONS-array shape
 // matches accessibility + privacy. Operator section (MEH-630) preserved
@@ -70,21 +71,21 @@ function renderBody(id, t) {
       return (
         <>
           <p className="mb-3">{t("sections.verified.intro")}</p>
-          <h3 className="font-semibold text-text mt-4 mb-2">
+          <Heading level={3} size={4} className="mt-4 mb-2">
             {t("sections.verified.verified_badge_title")}
-          </h3>
+          </Heading>
           <p className="mb-3">{t("sections.verified.verified_badge_body")}</p>
-          <h3 className="font-semibold text-text mt-4 mb-2">
+          <Heading level={3} size={4} className="mt-4 mb-2">
             {t("sections.verified.certificates_title")}
-          </h3>
+          </Heading>
           <p className="mb-3">{t("sections.verified.certificates_body")}</p>
-          <h3 className="font-semibold text-text mt-4 mb-2">
+          <Heading level={3} size={4} className="mt-4 mb-2">
             {t("sections.verified.kashrut_title")}
-          </h3>
+          </Heading>
           <p className="mb-3">{t("sections.verified.kashrut_body")}</p>
-          <h3 className="font-semibold text-text mt-4 mb-2">
+          <Heading level={3} size={4} className="mt-4 mb-2">
             {t("sections.verified.declared_title")}
-          </h3>
+          </Heading>
           <p className="mb-3">{t("sections.verified.declared_body")}</p>
           <p>{t("sections.verified.no_supervision")}</p>
         </>

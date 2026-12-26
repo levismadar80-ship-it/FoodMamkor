@@ -167,7 +167,7 @@ export default function CatalogSync({ onSynced, hidden = false, beforeWrite = un
 
   const submit = async () => {
     setFieldError("");
-    if (source === "sheet" && !url.trim()) { setFieldError("url_required"); return; }
+    if (source === "sheet" && !url.trim()) { setFieldError("url_required"); document.getElementById("catalog-sheet-url")?.focus(); return; }
     if (source === "csv" && !file) { setFieldError("file_required"); return; }
     if (source === "csv" && file && file.size > MAX_CSV_BYTES) { setError(tErr("api.catalog_too_big")); return; }
     if (!consent) { setFieldError("consent_required"); return; }

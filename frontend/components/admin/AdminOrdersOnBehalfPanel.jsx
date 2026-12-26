@@ -27,6 +27,7 @@ import { detailToMessage } from "@/lib/errors";
 import ListLoadError from "@/components/ui/ListLoadError";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Checkbox from "@/components/ui/Checkbox";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
@@ -227,7 +228,7 @@ export default function AdminOrdersOnBehalfPanel({ producerId }) {
   // (flag off → 404) shifts the page (MEH-3872 CLS ceiling).
   if (hidden || (!state && !loadFailed)) return null;
   return (
-    <section data-testid="orders-on-behalf-panel" className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl">
+    <Card as="section" padding="wide" data-testid="orders-on-behalf-panel" className="mb-6 max-w-4xl">
       <Heading level={2} className="mb-2 text-primary flex items-center gap-2">
         <Basket size={20} aria-hidden="true" /> {t("title")}
       </Heading>
@@ -239,6 +240,6 @@ export default function AdminOrdersOnBehalfPanel({ producerId }) {
           <OrdersForm producerId={producerId} state={state} onSaved={setState} />
         </>
       )}
-    </section>
+    </Card>
   );
 }

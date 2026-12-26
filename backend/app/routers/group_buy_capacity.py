@@ -19,9 +19,16 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.database import get_db
-from app.models.models import GroupBuy, GroupBuyCommit, GroupBuyWaitlist, User
+from app.models.models import (
+    GroupBuy,
+    GroupBuyCommit,
+    GroupBuyWaitlist,
+    ProducerLocation,
+    User,
+)
 from app.rate_limit import limiter
-from app.routers.group_buys import _is_public, _maybe_notify_funded
+from app.routers.group_buys import _maybe_notify_funded
+from app.services.offer_supply import is_group_buy_public
 from app.schemas.group_buys_requests import PICKUP_ALREADY_ENDED, PICKUP_BEFORE_DEADLINE
 from app.schemas.schemas import (
     GroupBuyQuantityUpdate,
@@ -35,7 +42,7 @@ from app.services.group_buy_notifications import (
     send_allergens_changed,
     send_pickup_changed,
 )
-from app.services.group_buy_pickup_place import own_location  # MEH-3610
+from app.services.group_buy_pickup_place import own_location, place_line  # MEH-3610
 from app.services.group_buy_pickup_text import (
     is_delivery_only,
     note_lines,
@@ -73,7 +80,7 @@ def _refuse_unless_owner(db: Session, group_buy_id: UUID, user: User) -> None:
         )
     if (user.producer_id and user.producer_id == peek[0]) or user.role == "admin":
         return
-    if not _is_public(db, group_buy_id):
+    if not is_group_buy_public(db, group_buy_id):
         raise HTTPException(
             status_code=404, detail=api_error_detail("group_buy_not_found", _NOT_FOUND)
         )
@@ -190,7 +197,7 @@ def join_waitlist(  # noqa: PLR0913 — FastAPI-injected args
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     gb = _locked(db, group_buy_id)
-    if not _is_public(db, gb.id):  # type: ignore[arg-type]
+    if not is_group_buy_public(db, gb.id):  # type: ignore[arg-type]
         raise HTTPException(
             status_code=404, detail=api_error_detail("group_buy_not_found", _NOT_FOUND)
         )
@@ -325,6 +332,11 @@ def _set_pickup_window(
             pickup_window_he(gb.pickup_starts_at, gb.pickup_ends_at),  # type: ignore[arg-type]
             note_lines(gb.pickup_note, gb.delivery_note),  # type: ignore[arg-type]
             first=first,
+            # By id, not the relationship: a branch set in this same request is
+            # not flushed yet, and the relationship would still say the old one.
+            place=place_line(db.get(ProducerLocation, gb.pickup_location_id))
+            if gb.pickup_location_id
+            else "",
             test_cause=bool(gb.producer and gb.producer.is_test),  # MEH-2952
         )
 
@@ -475,12 +487,13 @@ def update_group_buy_settings(  # noqa: PLR0913 — FastAPI-injected args
     before = _room(gb)
     people, units = capacity.counts(db, gb.id)
     _set_caps(gb, data, people, units)
+    # The place before the mails below: they name it (MEH-4467).
+    _set_allergens_and_place(db, gb, data, background_tasks)
     _set_outside(gb, data, people, units)
     if capacity.outside(gb)[0] != before[3][0]:
         _settle_goal(db, gb, people, background_tasks)
     if "pickup_starts_at" in sent:  # MEH-3597: the schema sends both or neither
         _set_pickup_window(db, gb, data, background_tasks)
-    _set_allergens_and_place(db, gb, data, background_tasks)
     if data.joins_open is not None:
         gb.joins_closed_at = (
             None if data.joins_open else (gb.joins_closed_at or utc_now())  # type: ignore[assignment]

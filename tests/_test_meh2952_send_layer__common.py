@@ -260,11 +260,10 @@ def _notifier_calls():
 
 @pytest.fixture
 def digest_gates(monkeypatch):
-    from app.routers import rescue as rescue_module
     from app.services import rescue_digest as digest_module
 
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
     monkeypatch.setattr(digest_module, "digest_enabled", lambda: True)
 
 

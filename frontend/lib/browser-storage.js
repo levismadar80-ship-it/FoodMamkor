@@ -7,7 +7,8 @@
  *           device stays. On a shared device the next person must not find
  *           her cart, her conversation or whom she contacted (OWASP ASVS 5.0
  *           V14.3.1).
- * Touches:  removes keys from both storages, on sign-out and account deletion.
+ * Touches:  removes keys from both storages, on sign-out and account deletion;
+ *           takes the number off the app icon (lib/app-badge.js).
  * Does NOT: run when a session merely expires: the same person is still there
  *           (lib/auth-context.js `logout`). Does not touch the server's copy
  *           of a cart, or cookies.
@@ -18,11 +19,13 @@
  *
  * A name that ends with `*` stands for every key that begins with it.
  */
+import { showWaitingOnIcon } from "@/lib/app-badge";
 import { notifyClientStore } from "@/lib/use-client-store";
 
 export const GOES_ON_SIGN_OUT = [
   "token",
   "user",
+  "mehamakor.left_open_by", // whose page waits behind «sign in again» (MEH-4467)
   "order_again_hint",
   "fav_strip_hint",
   "meh_my_orders_nav",
@@ -57,6 +60,7 @@ export const STAYS_ON_THE_DEVICE = [
   "theme",
   "cookieConsent",
   "mehamakor.orderRing",
+  "mehamakor.orderPushOff",
   "friday_mode_override",
   "mehamakor.signed_out_at", // when the last sign-out was, so the other open tabs sign out too
   "favorite_hint_shown",
@@ -131,6 +135,51 @@ export function forgetPersonalStorage({ thisTabOnly = false } = {}) {
   if (!thisTabOnly) forgetIn(() => globalThis.localStorage);
   forgetIn(() => globalThis.sessionStorage);
   notifyClientStore();
+  // The number on the app icon is her business's, and outlives the page too.
+  showWaitingOnIcon(0);
+}
+
+const LEFT_OPEN_BY = "mehamakor.left_open_by";
+
+/** Her session ended in the middle of something and the page waits for her.
+ * Kept past a reload, so the next account to sign in is known not to be hers.
+ * @param {string} userId */
+export function markLeftOpen(userId) {
+  try {
+    localStorage.setItem(LEFT_OPEN_BY, String(userId));
+  } catch {
+    // Storage blocked: nothing of hers was kept in it either.
+  }
+}
+
+/** Is somebody's page waiting, in any tab, or left when it was closed? */
+export function leftOpen() {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- read to pick a code path, never drawn
+    return localStorage.getItem(LEFT_OPEN_BY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** An account signed in, in any tab. Not the one that left a page waiting? Then
+ * what was hers goes, and the new session stays.
+ * @param {string} userId @returns {boolean} it is somebody else */
+export function forgetWhoLeft(userId) {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- compared, never drawn
+    const left = localStorage.getItem(LEFT_OPEN_BY);
+    if (!left) return false;
+    localStorage.removeItem(LEFT_OPEN_BY);
+    if (left === String(userId)) return false;
+    // eslint-disable-next-line no-restricted-syntax -- put back, never drawn
+    const token = localStorage.getItem("token");
+    forgetPersonalStorage();
+    if (token) localStorage.setItem("token", token);
+    return true;
+  } catch {
+    return false; // Storage blocked: nothing was kept in it.
+  }
 }
 
 const SIGNED_OUT_AT = "mehamakor.signed_out_at";

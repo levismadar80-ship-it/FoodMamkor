@@ -20,6 +20,12 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { FRONTEND, REPO, hasFeature, slot } from "./helpers";
 
+/** The payment answers quote the settings question, its two timings and the customer's button. */
+const prepayNames = (/** @type {string} */ quoted) => {
+  const info = he.dashboard.producer.payment_info;
+  return [info.heading, info.timings.advance, info.timings.deposit, he.prepay.cta].every((name) => quoted.includes(`«${name}»`));
+};
+
 export const GUIDE_CLAIMS = {
   "orders_guide.faq_shabbat_a": {
     sha: "7a855788a808",
@@ -188,6 +194,16 @@ export const GUIDE_CLAIMS = {
   },
 
   // /join/orders
+  "orders_guide.setup_1_body": {
+    sha: "e415f442ae5a",
+    claims: [
+      { says: "in an order the number opens under «פרטי המוכר»", check: "vitest:__tests__/SellerDetails.test.jsx::closed: «not a party» and the link are in view, the number is not" },
+      { says: "also in a bag, a group buy and a paid sign-up, only once opened", check: "vitest:__tests__/SellerDetails.test.jsx::asks for nothing until it is opened, once, and then shows the seller and the law" },
+      { says: "a group buy", check: "pytest:tests/test_meh4467_seller_details.py::test_a_group_buy_names_its_seller_while_it_is_on_sale" },
+      { says: "a surprise bag", check: "pytest:tests/test_meh4467_seller_details.py::test_a_bag_names_its_seller_while_it_can_be_reserved" },
+      { says: "a paid sign-up", check: "pytest:tests/test_meh4467_seller_details.py::test_a_paid_event_names_its_seller_only_when_asked" },
+    ],
+  },
   "orders_guide.styles_title": {
     sha: "70453b76779f",
     claims: [{ says: "there are three ways", check: () => ORDER_STYLE_IDS.length === 3 }],
@@ -291,23 +307,41 @@ export const GUIDE_CLAIMS = {
       { says: "the form names the business and says Mehamakor is not a party", check: "vitest:__tests__/SellerDetails.test.jsx::closed: «not a party» and the link are in view, the number is not" },
     ],
   },
+  "orders_guide.after_steps.approved.body": {
+    sha: "2f0be8195b59",
+    claims: [
+      { says: "the customer gets it on WhatsApp, and by email with an account", check: "pytest:tests/test_order_message_matrix.py::test_each_move_owes_exactly_its_messages" },
+      { says: "whoever asked to stop messages gets none", check: "pytest:tests/test_meh3640_optout_all_messages.py::test_after_hasser_a_business_message_is_not_sent" },
+    ],
+  },
   "orders_guide.faq_missed_a": {
-    sha: "80f6a759770e",
+    sha: "a026f97ba425",
     claims: [
       { says: "every new order is a message to the business, and a reminder is queued", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" },
       { says: "an auto-approved order gets no «waiting» reminder", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_auto_confirmed_order_is_not_announced_as_waiting" },
       { says: "an unanswered order expires and the customer is told", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_unanswered_request_expires_and_the_buyer_is_told" },
+      { says: "unless the customer asked to stop messages", check: "pytest:tests/test_meh3640_optout_all_messages.py::test_after_hasser_a_business_message_is_not_sent" },
       { says: "a custom request has {customAnswerHours} active hours", check: "pytest:tests/test_meh4390_custom_requests.py::test_the_business_has_48_active_hours_to_answer" },
       { says: "the hours are the backend's", check: "vitest:__tests__/OrdersGuidePage.test.jsx::states each number where the copy says, and leaves no placeholder" },
     ],
   },
   "orders_guide.late_body": {
-    sha: "bbf4a11d217b",
+    sha: "fa178f0cb86b",
     claims: [
       { says: "a waiting order gets a reminder after {remindHours}", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" },
       { says: "after {answerHours} it expires and the customer is told", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_unanswered_request_expires_and_the_buyer_is_told" },
+      { says: "unless the customer asked to stop messages", check: "pytest:tests/test_meh3640_optout_all_messages.py::test_after_hasser_a_business_message_is_not_sent" },
       { says: "a custom request has {customAnswerHours} active hours", check: "pytest:tests/test_meh4390_custom_requests.py::test_the_business_has_48_active_hours_to_answer" },
       { says: "the hours are the backend's", check: "vitest:__tests__/OrdersGuidePage.test.jsx::states each number where the copy says, and leaves no placeholder" },
+    ],
+  },
+  "orders_guide.faq_cancel_a": {
+    sha: "bc8730c8441c",
+    claims: [
+      { says: "the business can cancel, with or without a short explanation", check: "pytest:tests/_test_meh3263_order_route__p02.py::test_decline_and_cancel_carry_the_business_note_into_the_log" },
+      { says: "the order page shows the customer the cancellation and the explanation", check: "vitest:__tests__/OrderCloseReason.test.jsx::cancelled with a note" },
+      { says: "the customer gets a message", check: "pytest:tests/test_order_message_matrix.py::test_each_move_owes_exactly_its_messages" },
+      { says: "unless the customer asked to stop messages", check: "pytest:tests/test_meh3640_optout_all_messages.py::test_after_hasser_a_business_message_is_not_sent" },
     ],
   },
   // «אין שליחים שלנו» states an absence; nothing to run (reported).
@@ -631,6 +665,14 @@ export const GUIDE_CLAIMS = {
       { says: "an area page of a type exists and lists it once there are enough businesses", check: () => /regionPagePath\(cell\.category\.slug, cell\.regionKey\)/.test(readFileSync(path.join(FRONTEND, "app/sitemap.js"), "utf8")) },
     ],
   },
+  "guides.self_check.body.b16.i1": {
+    sha: "4c104945a11c",
+    claims: [
+      { says: "every approved business is listed in the sitemap", check: "vitest:__tests__/sitemap.test.js::walks past 100: 150 businesses → 150 Hebrew URLs, no /en twins" },
+      { says: "robots.txt hands the sitemap to Google", check: () => /^Sitemap: https:\/\/mehamakor\.co\.il\/sitemap\.xml$/m.test(readFileSync(path.join(FRONTEND, "public/robots.txt"), "utf8")) },
+      { says: "the sitemap is rebuilt on an hourly cache", check: () => /cacheLife\("hours"\)/.test(readFileSync(path.join(FRONTEND, "app/sitemap.js"), "utf8")) },
+    ],
+  },
   "guides.self_check.body.b16.i2": {
     sha: "47c9a7a6cca6",
     claims: [
@@ -919,6 +961,37 @@ export const GUIDE_CLAIMS = {
     sha: "42fc2ab762d0",
     claims: [
       { says: "an approximate location shows the area, not the address", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_an_approximate_branch_keeps_its_street_and_pin_off_the_page" },
+    ],
+  },
+  "rescue_guide.faq_prepay_a": {
+    sha: "6a7e7bb15f5b",
+    claims: [
+      { says: "the question, both timings and the button carry the names the answer quotes", check: () => prepayNames(he.rescue_guide.faq_prepay_a) },
+      { says: "after reserving, the button opens the business's own link", check: "vitest:__tests__/Prepay.test.jsx::advance: the price says «מראש» and the button opens the link in a new tab" },
+    ],
+  },
+  "group_buys_guide.faq_prepay_a": {
+    sha: "6913b997c4f9",
+    claims: [
+      { says: "the question, both timings and the button carry the names the answer quotes", check: () => prepayNames(he.group_buys_guide.faq_prepay_a) },
+      { says: "the button shows only once the group reached its goal", check: "vitest:__tests__/Prepay.test.jsx::group buy: the button only once the group is funded" },
+    ],
+  },
+  "guides.delivery_days.body.s27": {
+    sha: "8d4677846b94",
+    claims: [
+      {
+        says: "both buttons carry the names the guide quotes",
+        check: () => {
+          const day = he.dashboard.producer.orders.day;
+          const quoted = he.guides.delivery_days.body.s27;
+          return day.only_group.startsWith("להציג רק ") && quoted.includes("«להציג רק»") && quoted.includes(`«${day.handover.make}»`);
+        },
+      },
+      { says: "a pickup host sees a first name, the code and the items", check: "pytest:tests/test_meh4232_handover_link.py::test_a_pickup_host_sees_first_name_code_and_items_only" },
+      { says: "a driver also sees the phone and address, and no code", check: "pytest:tests/test_meh4232_handover_link.py::test_a_driver_sees_name_phone_and_address_but_no_notes" },
+      { says: "the list says how much to collect", check: "pytest:tests/test_meh4232_handover_link.py::test_a_paid_order_asks_for_nothing_and_a_deposit_is_taken_off" },
+      { says: "it closes 24 hours after the last handover", check: "pytest:tests/test_meh4232_handover_link.py::test_the_link_dies_24_hours_after_the_last_handover" },
     ],
   },
 };

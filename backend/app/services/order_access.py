@@ -36,7 +36,7 @@ from app.database import get_db
 from app.models.models import Producer, User
 from app.models.producer_staff import ProducerStaff
 from app.models.product_orders import ProductOrder
-from app.routers.product_orders import NO_BUSINESS_DETAIL
+from app.services.product_order_guards import NO_BUSINESS_DETAIL
 from app.utils.clock import utc_now
 
 # A staff member sees the open orders and those closed in the last 7 days

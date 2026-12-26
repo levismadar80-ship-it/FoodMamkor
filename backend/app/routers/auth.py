@@ -79,7 +79,7 @@ from app.services.oauth_verifiers import (
     verify_apple_token as _verify_apple_token,
     verify_google_token as _verify_google_token,
 )
-from app.constants import TERMS_VERSION
+from app.constants import SIGN_IN_OVER_DETAIL, TERMS_VERSION
 from app.services.human_check import require_human  # MEH-4467
 from app.services.password_policy import validate_password
 from app.database import get_db
@@ -221,12 +221,12 @@ def refresh_token(
     claims = decode_refresh_token(cookie)
     if claims is None:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="אסימון לא תקין"
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=SIGN_IN_OVER_DETAIL
         )
     user_id = claims.get("sub")
     if user_id is None:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="אסימון לא תקין"
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=SIGN_IN_OVER_DETAIL
         )
     user = db.query(User).filter(User.id == user_id).first()
     if user is None:
@@ -239,7 +239,7 @@ def refresh_token(
     # MEH-4467: is_ended: this session was signed out.
     if tv is None or tv != user.token_version or is_ended(db, claims):
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="אסימון לא תקין"
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=SIGN_IN_OVER_DETAIL
         )
     # MEH-305 launch-safe migration: iat is missing from refresh tokens
     # issued before this deploy. Fail-open for up to 14d

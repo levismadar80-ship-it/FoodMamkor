@@ -22,6 +22,7 @@ import { OwnerVideoSchema } from "@/lib/api-responses";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import ExternalLink from "@/components/ui/ExternalLink";
 import ActionRow from "@/components/ui/ActionRow";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
@@ -38,16 +39,14 @@ function VideoLine({ video, label }) {
   return (
     <p className="text-sm">
       <span className="font-medium">{label}: </span>
-      {/* eslint-disable-next-line design-system/no-html-anchor -- the owner's own video, outside the site, in a new tab */}
-      <a
+      <ExternalLink
         href={video.url}
-        target="_blank"
-        rel="noopener noreferrer"
+        newTab
         dir="ltr"
         className="text-primary underline [overflow-wrap:anywhere]"
       >
         {video.url}
-      </a>
+      </ExternalLink>
     </p>
   );
 }

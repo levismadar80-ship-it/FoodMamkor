@@ -52,7 +52,7 @@ import {
 
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
-import { detailToMessage, sameCityLabelParams } from "@/lib/errors";
+import { detailToMessage, sameCityLabelParams, tooLongText } from "@/lib/errors";
 import SHARED from "@/lib/server-constants.json";
 
 // MEH-1943: codes this editor maps to settings.locations.errors.<code>.
@@ -68,6 +68,7 @@ const LOCATION_ERROR_CODES = new Set([
 import { showToast } from "@/lib/toast";
 import { CoordSchema, LocationInputSchema, LOCATION_INPUT_ERROR_KEYS } from "@/lib/schemas";
 import EmptyState from "@/components/ui/EmptyState";
+import Heading from "@/components/ui/Heading";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 import ActionRow from "@/components/ui/ActionRow";
@@ -392,7 +393,10 @@ export default function LocationsEditor({
     if (hoursElsewhere) delete payload.opening_hours;
     const parsed = LocationInputSchema.safeParse(payload);
     if (!parsed.success) {
-      const message = parsed.error.issues[0].message;
+      const [issue] = parsed.error.issues;
+      // Zod's own words are in English.
+      const tooLong = issue.code === "too_big" && issue.origin === "string" ? tooLongText(issue.maximum) : null;
+      const message = tooLong ?? issue.message;
       return {
         error: LOCATION_INPUT_ERROR_KEYS.includes(message) ? t(`form.errors.${message}`) : message,
       };
@@ -977,7 +981,7 @@ function LocationForm({
       data-testid="location-form"
     >
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-text">{heading}</h4>
+        <Heading level={4} size={5}>{heading}</Heading>
         <IconButton
           onClick={onCancel}
           label={t("cancel_cta")}

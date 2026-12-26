@@ -36,6 +36,7 @@ import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import OrderSheetLines from "@/components/public/OrderSheetLines";
 import Button, { buttonLook } from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import BusinessLogo from "@/components/BusinessLogo";
 import IconButton from "@/components/ui/IconButton";
 import ProductThumb from "@/components/ui/ProductThumb";
@@ -159,7 +160,7 @@ export default function CartBusinessCard({ producerId, picks }) {
   };
 
   return (
-    <section className="rounded-lg border border-border bg-surface p-4" data-testid="cart-business" data-producer-id={producerId}>
+    <Card as="section" data-testid="cart-business" data-producer-id={producerId}>
       <div className="flex flex-wrap items-center gap-3 pb-3">
         {businessLoading ? (
           // Not the «בית עסק» fallback: that is for a read that failed, and
@@ -212,13 +213,13 @@ export default function CartBusinessCard({ producerId, picks }) {
       {usable && priced && <CartTotal total={priced.total} estimate={priced.estimate} />}
       {usable && canContact && <div className="mt-3"><PrimaryContactButton producer={producer} /></div>}
       {usable && href && !canContact && (
-        <Link href={openOrderPath(href)} className={`${buttonLook("primary", "md")} w-full mt-3`} data-testid="cart-continue">
-          {t("continue")}
+        <Link href={noTimes ? href : openOrderPath(href)} className={`${buttonLook("primary", "md")} w-full mt-3`} data-testid="cart-continue">
+          {t(noTimes ? "to_business" : "continue")}
         </Link>
       )}
       {usable && businessLoading && <SkeletonBlock className="block h-11 w-full mt-3" />}
       {asking && <CartClearDialog name={name} onConfirm={clear} onClose={() => setAsking(false)} />}
-    </section>
+    </Card>
   );
 }
 

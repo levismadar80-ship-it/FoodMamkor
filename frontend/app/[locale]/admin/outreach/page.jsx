@@ -3,6 +3,7 @@
 
 import { useMemo, useState } from "react";
 import Dialog from "@/components/ui/Dialog";
+import Heading from "@/components/ui/Heading";
 import { Phone } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -316,7 +317,7 @@ export default function AdminOutreachPage() {
                           {lead.suggested_by_email && (
                             <ExternalLink
                               href={`mailto:${lead.suggested_by_email}`}
-                              className="ms-2 inline-flex items-center min-h-touch md:min-h-0 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+                              className="ms-2 inline-flex items-center min-h-touch md:min-h-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
                             >
                               {/* dir="ltr" on the address alone, so ms-2 stays the gap after the name (MEH-4605). */}
                               <bdi dir="ltr">{lead.suggested_by_email}</bdi>
@@ -372,6 +373,7 @@ export default function AdminOutreachPage() {
                           type="button"
                           onClick={() => handleMintToken(lead.id)}
                           title={t("outreach.actions.prefill_title")}
+                          aria-label={`${t("outreach.actions.prefill")}: ${lead.name}`}
                         >
                           {t("outreach.actions.prefill")}
                         </Button>
@@ -399,6 +401,7 @@ export default function AdminOutreachPage() {
                         <Pressable
                           type="button"
                           onClick={() => ask({ title: tAsk("lead.title", { name: lead.name }), body: tAsk("no_restore"), confirm: tAsk("lead.confirm"), run: () => handleDelete(lead.id) })}
+                          aria-label={`${t("outreach.actions.delete")}: ${lead.name}`}
                           className="text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 min-h-touch md:min-h-8"
                         >
                           {t("outreach.actions.delete")}
@@ -594,7 +597,7 @@ function AddLeadModal({ onClose, onCreated }) {
       onSubmit={handleSubmit}
       className="space-y-3"
     >
-        <h2 id="outreach-add-title" className="font-headline-md text-xl font-bold">{t("outreach.modal_add.title")}</h2>
+        <Heading level={2} size={3} id="outreach-add-title">{t("outreach.modal_add.title")}</Heading>
         {/* MEH-1128 Wave C: label-less ui/Input — placeholder-only parity
             with the old inputs (no labels invented; notes textarea stays). */}
         <Input
@@ -673,10 +676,10 @@ function ScriptModal({ onClose }) {
   const t = useTranslations("admin");
   return (
     <Dialog labelledBy="outreach-script-title" size="lg" onClose={onClose}>
-        <h2 id="outreach-script-title" className="font-headline-md text-xl font-bold mb-3 inline-flex items-center gap-2">
+        <Heading level={2} size={3} id="outreach-script-title" className="mb-3 inline-flex items-center gap-2">
           <Phone size={20} className="text-primary" aria-hidden="true" />
           {t("outreach.modal_script.title")}
-        </h2>
+        </Heading>
         <pre className="whitespace-pre-wrap text-sm text-text font-body-md leading-relaxed">
           {t("outreach.call_script")}
         </pre>
@@ -693,18 +696,17 @@ function ScriptModal({ onClose }) {
 
 function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
   const t = useTranslations("admin");
-  const [tokenBusy, setTokenBusy] = useState(false);
+  const { run, isBusy } = useAdminAction();
+  const busy = isBusy("link");
+  // One at a time for all the buttons here: every request makes a new link and
+  // cancels the one before it.
+  const send = (fn) => run("link", fn, t("outreach.toasts.prefill_failed"));
 
   const ensureToken = async () => {
     if (lead.prefill_token) return lead;
-    setTokenBusy(true);
-    try {
-      const r = await api.post(`/admin/outreach/${lead.id}/prefill-token`);
-      onPrefillMinted(r.data);
-      return r.data;
-    } finally {
-      setTokenBusy(false);
-    }
+    const r = await api.post(`/admin/outreach/${lead.id}/prefill-token`);
+    onPrefillMinted(r.data);
+    return r.data;
   };
 
   // MEH-475: t.raw() keeps literal {name}/{prefillUrl} for replaceAll. The
@@ -717,27 +719,27 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
         `${publicOrigin()}/register/producer?prefill=${target.prefill_token || "…"}`
       );
 
-  const openTemplate = async (tpl) => {
+  const openTemplate = (tpl) => send(async () => {
     const fresh = await ensureToken();
     const body = fillTemplate(tpl, fresh);
     const phone = normalizePhone(fresh.phone);
     window.open(getWhatsAppHref(phone, body), "_blank", "noopener,noreferrer");
     onClose();
-  };
+  });
 
-  const copyTemplate = async (tpl) => {
+  const copyTemplate = (tpl) => send(async () => {
     const fresh = await ensureToken();
     const body = fillTemplate(tpl, fresh);
     if (await copyText(body)) showToast.success(t("outreach.toasts.copied"));
     else showToast.error(t("outreach.toasts.copy_failed"));
-  };
+  });
 
   return (
     <Dialog labelledBy="outreach-whatsapp-title" size="lg" onClose={onClose} className="space-y-4">
-        <h2 id="outreach-whatsapp-title" className="font-headline-md text-xl font-bold">
+        <Heading level={2} size={3} id="outreach-whatsapp-title">
           {t("outreach.modal_wa.title", { name: lead.name })}
-        </h2>
-        {tokenBusy && (
+        </Heading>
+        {busy && !lead.prefill_token && (
           <p className="text-sm text-fg-muted">{t("outreach.modal_wa.preparing")}</p>
         )}
         {WA_TEMPLATE_KEYS.map((tpl) => (
@@ -745,11 +747,12 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
             key={tpl.key}
             className="border border-border rounded-md p-3"
           >
-            <div className="flex items-center justify-between mb-1">
-              <h3 className="font-semibold">{t(`outreach.wa_templates.${tpl.key}_title`)}</h3>
-              <div className="flex gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 mb-1">
+              <Heading level={3} size={4} className="grow basis-24">{t(`outreach.wa_templates.${tpl.key}_title`)}</Heading>
+              <div className="flex flex-wrap gap-2">
                 <Pressable
                   type="button"
+                  busy={busy}
                   onClick={() => copyTemplate(tpl)}
                   className="text-xs px-2 py-1 rounded-lg border border-border hover:bg-green-50 min-h-touch md:min-h-8"
                 >
@@ -757,6 +760,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
                 </Pressable>
                 <Pressable
                   type="button"
+                  busy={busy}
                   onClick={() => openTemplate(tpl)}
                   className="btn-whatsapp text-xs px-2 py-1 rounded-lg min-h-touch md:min-h-8"
                 >

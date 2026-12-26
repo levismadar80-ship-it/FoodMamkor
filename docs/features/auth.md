@@ -14,6 +14,7 @@
 * `backend/app/routers/auth_register_producer.py` — ‏`/auth/register/producer` ו-`/auth/register/producer/oauth` (הופרדו מ-`auth.py` ב-MEH-3293).
 * `backend/app/config.py` — ‏`JWT_SECRET_KEY` נדרש ב-production; חסר = `RuntimeError` באתחול.
 * `frontend/lib/session-verdict.js` — רק 401/403 שהשרת שלנו כתב (JSON עם `detail`) מוחק את החיבור. חסימה של Vercel היא 403 עם דף HTML, והחיבור נשאר (MEH-2467).
+* `frontend/components/auth/SignInAgain.jsx` + `frontend/components/auth/SignInAgainForm.jsx` + `frontend/lib/page-in-use.js` — החיבור הסתיים באמצע דף שכתבו בו: הדף נשאר מתחת למסך אטום, ומתחברים שוב במקום. אותו חשבון ממשיך מאותו מקום; חשבון אחר, או «יציאה», מוחקים קודם את הדף (`settle` ב-`frontend/lib/auth-context.js`). שום דבר שנכתב לא נשמר במכשיר (MEH-4467).
 * `frontend/lib/safe-redirect.js` — יעד חזרה בטוח אחרי התחברות.
 * `frontend/components/LoginPromptModal.jsx` + `frontend/components/LoginPromptGoogle.jsx` — החלונית «רוצה לשמור?» שאורחת רואה בשמירה (בלב של בית עסק רק כשהדפדפן לא יכול לשמור, MEH-4785) / עדכונים / ביקורת / שריון סל / הצטרפות לקבוצת רכישה (MEH-3679): Google בתוך החלונית (נשארים בדף, והפעולה נגמרת לבד דרך `frontend/lib/pending-action.js`; כוונה שמורה חצי שעה, ויכולה לשאת טיוטה — כך טופס הבקשה האישית נפתח שוב עם מה שנכתב, MEH-4389), ו«היכנסו» ל-/login (MEH-3661).
 * `backend/app/routers/auth_google_code.py` + `backend/app/services/google_code_exchange.py` — ‏`POST /auth/google/code`: הכפתור של Google שלנו שולח את הקוד החד-פעמי מהחלון של Google, והשרת מחליף אותו אצל Google ב-ID token, בודק שהוא הונפק ל-client שלנו ושהמייל מאומת, ומחזיר אותו. השרת לא מחבר אף אחד בשלב הזה: האתר שולח את ה-token לאותה כתובת שהשתמש בה קודם. דורש `GOOGLE_CLIENT_SECRET` (MEH-3690).
@@ -32,6 +33,7 @@
 
 **טסטים**
 * `frontend/__tests__/PendingAction.test.js` — צריכת כוונה חד-פעמית, תאימות לכוונה ישנה ללא חותמת זמן, ותוקף חצי השעה (כולל הגבול ושעה עתידית).
+* `frontend/__tests__/SignInAgain.test.jsx` — אותו חשבון, חשבון אחר, יציאה, לשונית שנייה, וחלון פתוח מתחת.
 * `tests/test_meh1641_stolen_token.py` — מפתח כניסה שהועתק מהדפדפן נדחה בלי העוגייה `__Secure-Fgp`, וכל נתיב שמנפיק מפתח קושר אותו אליה (MEH-1641, ADR-048).
 * `tests/test_meh3372_login_per_email_limit.py` · `tests/test_auth.py` · `tests/test_expansion_auth_jwt.py` · `tests/test_auth_email_notify.py`
 * `tests/test_meh3104_email_change_hardening.py` · `tests/test_meh3425_email_change_followup.py`

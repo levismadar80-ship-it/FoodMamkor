@@ -14,7 +14,7 @@
  * Related:  components/public/OrderSheet.jsx, components/public/OrderStepper.jsx,
  *           components/ui/ProductThumb.jsx, lib/order-cart.js (pickedLine)
  * History:  MEH-4002 (creation: photo, unit price and stepper per line);
- *           MEH-4073 («+ הערה למנה» under each line, LineNote);
+ *           MEH-4073 («+ הערה למוצר» under each line, LineNote);
  *           `cartLook` for /cart (22/12)
  */
 
@@ -79,9 +79,12 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, wit
   const [asked, setAsked] = useState(false);
   return (
     <li className="py-2" data-testid="order-sheet-line">
-      <div className="flex flex-wrap items-center justify-end gap-3">
+      {/* The amount control goes under the name when the two don't fit on one
+          line (enlarged text, a 320px phone), instead of running off the edge. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className={`flex flex-1 items-center gap-3 ${withPhotos ? "min-w-[min(10.5rem,100%)]" : "min-w-[min(7rem,100%)]"}`}>
         {withPhotos && <ProductThumb src={product?.image_url} name={product?.name ?? ""} px={THUMB_PX} className="w-11 h-11 rounded-lg" initialClassName="text-lg" decorative />}
-        <span className="flex-1 basis-20 min-w-0">
+        <span className="flex-1 min-w-0">
           <span className="block text-text">{name}</span>
           {picked && (
             <span className="block text-xs text-fg-muted" data-testid="order-sheet-line-options">
@@ -95,17 +98,20 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, wit
             </span>
           )}
           {onNote && !noteOpen && (
-            <Button type="button" variant="text" size="sm" onClick={() => { setNoteOpen(true); setAsked(true); }} className="-ms-2 -my-1 min-h-touch self-start whitespace-nowrap underline" data-testid="order-sheet-add-line-note">
+            <Button type="button" variant="text" size="sm" onClick={() => { setNoteOpen(true); setAsked(true); }} className="-ms-2 -my-1 min-h-touch self-start text-start underline" data-testid="order-sheet-add-line-note">
               {t("add_line_note")}
             </Button>
           )}
         </span>
+        </div>
+        <div className="ms-auto shrink-0">
         <OrderStepper
           product={{ id: pickKey, name: fullName, in_stock: Boolean(line), left: leftFor(line, picks, pickKey) }}
           qty={qty}
           onChange={onChange}
           outlined={cartLook}
         />
+        </div>
       </div>
       {onNote && noteOpen && <LineNote name={fullName} value={note} focus={asked} onChange={(v) => onNote(pickKey, v)} />}
     </li>
@@ -113,7 +119,7 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, wit
 }
 
 /**
- * MEH-4073: «+ הערה למנה» opens one short field under the whole line, full
+ * MEH-4073: «+ הערה למוצר» opens one short field under the whole line, full
  * width (Wolt and 10bis give the dish note the sheet's width, not the name's
  * column: at 390 the column was ~135px). Open by itself when the line already
  * holds a note.

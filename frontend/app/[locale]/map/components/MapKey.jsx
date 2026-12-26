@@ -7,6 +7,7 @@ import { Check, Question, X } from "@phosphor-icons/react";
 
 import { styleForProducer } from "@/lib/category-registry";
 import IconButton from "@/components/ui/IconButton";
+import Heading from "@/components/ui/Heading";
 
 /**
  * MapKey — "מה רואים במפה?" (MEH-2424).
@@ -209,9 +210,9 @@ export default function MapKey({ buttonClassName = "", buttonStyle, panelClassNa
           className={`absolute z-map-controls rounded-lg border border-border bg-surface-floating p-4 shadow-lg ${panelClassName}`}
         >
           <div className="flex items-start justify-between gap-3 mb-2">
-            <h2 id={`${panelId}-title`} className="font-headline-md text-base font-bold text-text">
+            <Heading level={2} size={4} id={`${panelId}-title`}>
               {t("map.pane.key.title")}
-            </h2>
+            </Heading>
             <IconButton
               ref={closeRef}
               onClick={close}

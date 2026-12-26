@@ -46,8 +46,9 @@ async function open(name) {
 }
 function remove(name) {
   if (name !== "recipes") fireEvent.click(screen.getByRole("button", { name: `אפשרויות עבור: שני` }));
-  const label = name === "recipes" ? he.recipes.dashboard.delete : OWNER[`manage_${name}`].action_delete;
-  fireEvent.click(name === "recipes" ? screen.getAllByRole("button", { name: label })[1] : screen.getByRole("menuitem", { name: label }));
+  fireEvent.click(name === "recipes"
+    ? screen.getByRole("button", { name: `${he.recipes.dashboard.delete}: שני` })
+    : screen.getByRole("menuitem", { name: OWNER[`manage_${name}`].action_delete }));
 }
 
 beforeEach(() => {
@@ -67,6 +68,12 @@ afterEach(async () => {
 
 describe.each(Object.keys(SCREENS))("undo a delete: %s", (name) => {
   const { url, toast, failed } = SCREENS[name];
+
+  it("a screen reader hears which item «עריכה» opens: no two rows sound the same", async () => {
+    await open(name);
+    const names = screen.getAllByRole("link", { name: /^עריכה/ }).map((link) => link.getAttribute("aria-label"));
+    expect(names).toEqual(["עריכה: ראשון", "עריכה: שני", "עריכה: שלישי"]);
+  });
 
   it("the row goes with no question, and «ביטול המחיקה» brings it back with nothing sent", async () => {
     await open(name);

@@ -150,11 +150,14 @@ const A11Y_FEATURE_KEYS = Object.keys(A11Y_HE.sections.features).filter((k) => k
 const FOOTER_UTILITY = [
   { key: "login", href: "/login" },
   { key: "terms", href: "/terms" },
+  { key: "cancel_deal", href: "/help/cancel" },
   { key: "privacy_short", href: "/privacy" },
   { key: "accessibility", href: "/accessibility" },
   // The help page beside «צרו קשר»: both answer «I need help» (Refs MEH-4467).
   { key: "help", href: "/help" },
   { key: "contact", href: "/contact" },
+  // The licence texts of the libraries the browser gets (Refs MEH-4467).
+  { key: "open_source", href: "/third-party-licenses.txt" },
   // «המליצו על בית עסק» (MEH-2633) left this row for the «גלו» column on
   // 13/11 (Sapir): the row is legal links, help and contact only. The count assertion
   // below is what catches a link added back here.

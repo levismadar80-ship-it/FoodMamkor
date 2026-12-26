@@ -12,6 +12,7 @@ import Image from "next/image";
 import { useState, useEffect } from "react";
 import { InstagramLogo, FacebookLogo, TiktokLogo, YoutubeLogo, ArrowRight, CaretDown } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
+import revealOnMount from "@/lib/reveal-on-mount";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
@@ -37,6 +38,7 @@ import { SEEDS_DARK } from "@/lib/brand-seeds";
 import { currentIsraelYear } from "@/lib/established-year";
 import LanguageToggle from "@/components/LanguageToggle";
 import ExternalLink from "@/components/ui/ExternalLink";
+import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
 
 // MEH-2109: the icon for each footer profile in lib/brand-profiles FOOTER_PROFILES.
@@ -344,7 +346,7 @@ export default function Footer({ year }) {
                       of open lists was the largest block on every page). From md:
                       up (matchMedia) the heading is plain text — no button, no
                       caret, nothing in the tab order. */}
-                  <h3 className="text-sm font-semibold text-green-100 md:mb-3">
+                  <Heading level={3} size={5} className="text-green-100 md:mb-3">
                     {isDesktop ? (
                       group.heading
                     ) : (
@@ -363,7 +365,7 @@ export default function Footer({ year }) {
                         />
                       </Pressable>
                     )}
-                  </h3>
+                  </Heading>
                   {/* The element the heading button controls (aria-controls)
                       holds the group's links, so they fold on a phone. */}
                   <div
@@ -407,7 +409,7 @@ export default function Footer({ year }) {
             </h3>
             <div>
               <form onSubmit={handleSubscribe} className="relative">
-                <label htmlFor="footer-newsletter-email" className="sr-only">
+                <label htmlFor="footer-newsletter-email" className="block text-sm text-green-50">
                   {t("nav.footer.newsletter_label")}
                 </label>
                 <input
@@ -419,14 +421,14 @@ export default function Footer({ year }) {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t("nav.footer.newsletter_placeholder")}
                   /* MEH-976: unicode-bidi:plaintext → Hebrew placeholder resolves RTL (opposite the end-0 arrow → clear gap), typed Latin email resolves LTR; pe-11 reserves the 44px on the arrow side for the LTR value. Replaces MEH-968 dir="ltr"+ps-11. */
-                  className="w-full bg-transparent text-white placeholder:text-white/70 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 pe-11 min-h-touch"
+                  className="w-full bg-transparent text-white placeholder:text-white/70 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 pe-11 min-h-11"
                   style={{ borderBottom: "1px solid rgba(255,255,255,0.55)", unicodeBidi: "plaintext" }}
                 />
                 <Pressable
                   type="submit"
                   disabled={status === "loading"}
                   aria-label={t("nav.footer.newsletter_submit")}
-                  className="absolute end-0 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center text-white/60 hover:text-white transition disabled:opacity-50"
+                  className="absolute end-0 bottom-0 flex h-11 w-11 items-center justify-center text-white hover:text-green-100 transition disabled:opacity-50"
                 >
                   {status === "loading" ? (
                     <ButtonSpinner />
@@ -446,12 +448,13 @@ export default function Footer({ year }) {
                   02/09 (rule 22). */}
               <CollectionNotice
                 message={t("privacy.collection_notice.newsletter")}
-                linkLabel={t("auth.register.consumer.terms.privacy_link")}
+                linkLabel={t("nav.footer.newsletter_privacy")}
                 testId="newsletter-collection-notice"
                 tone="on-dark"
               />
               {message && (
                 <p
+                  ref={revealOnMount}
                   role="status"
                   aria-live="polite"
                   className={`text-sm mt-3 ${status === "success" ? "text-green-50" : "text-error-on-dark"}`}
@@ -484,12 +487,12 @@ export default function Footer({ year }) {
 
         {/* ================= Copyright bar ================= */}
         <div
-          className="flex flex-col sm:flex-row items-center justify-between gap-1 sm:gap-3"
+          className="flex flex-col lg:flex-row items-center justify-between gap-1 lg:gap-3"
           style={{ paddingTop: "12px" }}
         >
           {/* MEH-788 copy-Δ: P5-v2 bottom-row lock — wordmark only; the leaf
               emoji dropped per the UI-surface emoji LOCK (MEH-657). */}
-          <p className="text-xs text-green-100">
+          <p className="shrink-0 whitespace-nowrap text-xs text-green-100">
             © {year ?? currentIsraelYear()} {t("footer.copyright")}
           </p>
           {/* MEH-2417: wraps (and centres) at 375 instead of running five links
@@ -510,6 +513,10 @@ export default function Footer({ year }) {
             {[
               ...(user ? [] : [{ href: "/login", label: t("nav.footer.login") }]),
               { href: "/terms", label: t("nav.footer.terms") },
+              // How to cancel an order, a sign-up, a group buy or a bag. Consumer
+              // Protection Law s.14ט(ב) asks a remote seller for a clear link
+              // on the home page; the footer is on every page (Refs MEH-4467).
+              { href: "/help/cancel", label: t("nav.footer.cancel_deal") },
               { href: "/privacy", label: t("nav.footer.privacy_short") },
               // MEH-867: IL IS 5568 — accessibility statement must be reachable
               // from the global footer.
@@ -548,6 +555,18 @@ export default function Footer({ year }) {
               >
                 {t("nav.footer.cookie_settings")}
               </Pressable>
+            </li>
+            {/* The licence texts of the libraries the browser gets: MIT, BSD and
+                react-leaflet's licence ask that they come with the code. A
+                plain text file, so an <a>, not the localised Link (MEH-4467). */}
+            <li>
+              {/* eslint-disable-next-line design-system/no-html-anchor -- a text file outside the locale routes; ui/Link would add /en */}
+              <a
+                href="/third-party-licenses.txt"
+                className="inline-flex items-center justify-center min-h-touch min-w-touch text-sm text-green-100 hover:text-white transition"
+              >
+                {t("nav.footer.open_source")}
+              </a>
             </li>
           </ul>
         </div>

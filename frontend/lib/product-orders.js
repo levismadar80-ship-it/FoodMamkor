@@ -34,6 +34,7 @@ import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { localMobile } from "@/lib/phone";  // MEH-4465
 import { dateTimeFormat } from "@/lib/intl-cache";
 import { addDays } from "@/lib/order-date";
+import { sumDigits } from "@/lib/utils";
 import { withSeen } from "@/lib/use-seen";
 
 const TZ = MARKET_TIME_ZONE;
@@ -117,12 +118,21 @@ export function pastDueOrders(orders, now = new Date()) {
   );
 }
 
-/** Whole shekels when round, else two decimals. */
+/** A sum as people read it: «1,840», «40.50». A field or a file: `shekelsPlain`. */
 export function shekelsText(agorot) {
+  if (typeof agorot !== "number" || !Number.isFinite(agorot)) return "";
+  return sumDigits(agorotToShekels(agorot));
+}
+
+/** The same sum for a money field or a spreadsheet: no comma, so it reads back as a number. */
+export function shekelsPlain(agorot) {
   if (typeof agorot !== "number" || !Number.isFinite(agorot)) return "";
   const value = agorotToShekels(agorot);
   return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
+
+/** «12.50» and the currency sign: shekelsText with the market's sign, for a sum outside a message. */
+export const orderSumText = (/** @type {number} */ agorot) => `${shekelsText(agorot)}\u00A0${MARKET.currencySymbol}`;
 
 /** Price units whose amount is known only once the order is weighed (backend WEIGHED_PRICE_UNITS). */
 const WEIGHED_UNITS = new Set(["kg", "100g"]);

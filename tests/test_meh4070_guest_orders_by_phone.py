@@ -16,8 +16,8 @@ from datetime import timedelta
 
 import pytest
 
+from app.config import settings
 from app.models.product_orders import ProductOrder
-from app.routers import product_orders as orders_module
 from app.services.product_order_buyer_scope import verified_order_phone
 from app.services.product_order_phone import canonical_phone
 from app.services.product_order_privacy import DELETED_BUYER_NAME, release_buyer_orders
@@ -30,7 +30,7 @@ OTHER_STORED = "972529876543"
 
 @pytest.fixture
 def orders_on(monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
 
 
 def _order(db, producer, *, user=None, phone=STORED, status="pending", placed_ago=timedelta(hours=1), **over):

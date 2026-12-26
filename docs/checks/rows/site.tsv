@@ -52,6 +52,7 @@ site	טפסים של בית עסק: שמירה אמיתית	walk	2	passed	2026-1
 site	טפסים של ניהול: שמירה אמיתית	walk	2	found	2026-12-25	e2baa726be	project-files:form-checks/recipes/admin.md		עותק מקומי, טלפון ומחשב, נקרא שוב אחרי טעינה מחדש. תוקן, עוד לא באתר. לא נבדקו: מפתחות כניסה, תאריך על תג תעודה, יצירת עמוד טיוטה, העלאת תמונה, שליחת מייל אמיתי, ספארי וטלפון אמיתי
 site	טפסים של לקוח: שמירה אמיתית	walk	2	unchecked					
 site	כל הדפים: מקלדת ומה שקורא מסך מקבל	access	2	found	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		כותרות בניהול. תוקן, עוד לא באתר
+site	עמודים אחרי כניסה: קישורים וכפתורים שנשמעים אותו דבר	access	2	found	2026-12-25	584809d4d	project-files:audits/signed-in-names-2026-12-25/README.md		58 עמודים, טלפון. תוקן, עוד לא באתר; מה שנשאר ומה שלא נבדק כתוב שם
 site	טבלאות: כותרת מעל כל עמודה	look	2	found	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		חוויות בניהול. תוקן, עוד לא באתר
 site	העלאת צילום עד הסוף	walk	2	passed	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		באתר הבדיקות
 site	מייל אמיתי מטופס צור קשר	walk	2	passed	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		אתר הבדיקות, הגיע לתיבה

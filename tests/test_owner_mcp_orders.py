@@ -11,8 +11,8 @@ import re
 
 import pytest
 
+from app.config import settings
 from app.models.product_orders import ProductOrder, ProductOrderEvent, ProductOrderItem
-from app.routers import product_orders as orders_module
 from app.services import mcp_confirm_token, mcp_owner_orders
 from _test_meh3263_order_route__common import PHONE_STORED, Shop, stored_order
 from test_owner_mcp_oauth import _call, _code, _connect, _exchange, _pkce, _register
@@ -20,7 +20,7 @@ from test_owner_mcp_oauth import _call, _code, _connect, _exchange, _pkce, _regi
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
 
 
 def _shop_and_token(client, db):

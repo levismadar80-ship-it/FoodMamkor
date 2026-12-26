@@ -37,6 +37,7 @@
  */
 
 import { flushSync } from "react-dom";
+import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -575,6 +576,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             aria-describedby={fieldErrors.description ? "experience-description-error" : undefined}
           />
         </Field>
+        <OrganicHint texts={[form.title, form.description]} />
 
         {/* Live moderation feedback */}
         {checking && <p className="text-xs text-fg-muted">{t("checking_content")}</p>}
@@ -924,6 +926,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             placeholder={t("field_max_participants_placeholder")}
             error={fieldErrors.max_participants}
           />
+          <PriceVatHint className="col-span-full" show={!form.price_on_request} />
         </div>
         <RegistrationMethodField
           url={form.registration_url}

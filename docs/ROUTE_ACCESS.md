@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-580 routes. admin: 182 · verified business owner: 19 · business owner: 113 · signed in: 114 · anyone (sign-in optional): 26 · anyone: 126
+585 routes. admin: 182 · verified business owner: 19 · business owner: 114 · signed in: 114 · anyone (sign-in optional): 26 · anyone: 130
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -266,6 +266,7 @@
 | PUT | `/events/{event_id}` | business owner | 60 per 1 hour |
 | GET | `/events/{event_id}/registrations` | signed in | 30 per 1 minute |
 | POST | `/events/{event_id}/registrations` | anyone | 3 per 1 hour; 10 per 1 day; 10 per 1 hour |
+| GET | `/events/{event_id}/seller` | anyone | 20 per 1 minute |
 | GET | `/experiences` | anyone | 120 per 1 minute |
 | POST | `/experiences` | verified business owner | 10 per 1 hour |
 | GET | `/experiences/count` | anyone | 120 per 1 minute |
@@ -276,6 +277,7 @@
 | PUT | `/experiences/{experience_id}` | signed in | 60 per 1 hour |
 | GET | `/experiences/{experience_id}/registrations` | signed in | 30 per 1 minute |
 | POST | `/experiences/{experience_id}/registrations` | anyone | 3 per 1 hour; 10 per 1 day; 10 per 1 hour |
+| GET | `/experiences/{experience_id}/seller` | anyone | 20 per 1 minute |
 | GET | `/group-buys` | anyone | 120 per 1 minute |
 | POST | `/group-buys` | verified business owner | 10 per 1 hour |
 | GET | `/group-buys/counts` | anyone | 60 per 1 minute |
@@ -285,6 +287,7 @@
 | POST | `/group-buys/{group_buy_id}/commit` | signed in | 20 per 1 minute |
 | POST | `/group-buys/{group_buy_id}/commits/{commit_id}/handed` | signed in | 60 per 1 minute |
 | POST | `/group-buys/{group_buy_id}/commits/{commit_id}/no-show` | signed in | 60 per 1 minute |
+| GET | `/group-buys/{group_buy_id}/seller` | anyone | 20 per 1 minute |
 | PATCH | `/group-buys/{group_buy_id}/settings` | signed in | 30 per 1 minute |
 | PATCH | `/group-buys/{group_buy_id}/status` | signed in | 30 per 1 minute |
 | DELETE | `/group-buys/{group_buy_id}/waitlist` | signed in | 20 per 1 minute |
@@ -434,6 +437,7 @@
 | GET | `/producers/me/product-orders/customer-messages` | business owner | 30 per 1 minute |
 | GET | `/producers/me/product-orders/customers` | business owner | 30 per 1 minute |
 | PUT | `/producers/me/product-orders/customers/note` | business owner | 240 per 1 hour |
+| GET | `/producers/me/product-orders/export` | business owner | 10 per 1 minute |
 | POST | `/producers/me/product-orders/manual` | signed in | 60 per 1 hour |
 | POST | `/producers/me/product-orders/manual/quote` | signed in | 120 per 1 minute |
 | GET | `/producers/me/product-orders/month` | business owner | 30 per 1 minute |
@@ -549,6 +553,7 @@
 | POST | `/rescue/offers` | verified business owner | 20 per 1 minute |
 | GET | `/rescue/offers/{offer_id}` | anyone | 120 per 1 minute |
 | POST | `/rescue/offers/{offer_id}/cancel` | signed in | 20 per 1 minute |
+| GET | `/rescue/offers/{offer_id}/seller` | anyone | 20 per 1 minute |
 | POST | `/rescue/orders` | signed in | 20 per 1 minute |
 | GET | `/rescue/orders/history` | signed in | 120 per 1 minute |
 | GET | `/rescue/orders/mine` | signed in | 120 per 1 minute |

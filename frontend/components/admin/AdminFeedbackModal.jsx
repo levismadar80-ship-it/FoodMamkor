@@ -14,6 +14,7 @@
  *           dialog; clone-baseline listed the pair at 14 windows).
  */
 import Dialog from "@/components/ui/Dialog";
+import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -45,9 +46,9 @@ export default function AdminFeedbackModal({
       onClose={onClose}
       testId={testId}
     >
-        <h2 id={titleId} className="font-headline-md text-xl font-bold text-text mb-2">
+        <Heading level={2} size={3} id={titleId} className="mb-2">
           {changes ? t(`${ns}.modal.changes_title`) : t(`${ns}.modal.reject_title`)}
-        </h2>
+        </Heading>
         <p className="text-fg-muted text-sm mb-4">{itemLine}</p>
         <label htmlFor={`${titleId}-field`} className="block text-sm font-medium text-text mb-1">
           {changes ? t(`${ns}.modal.changes_label`) : t(`${ns}.modal.reject_label`)}

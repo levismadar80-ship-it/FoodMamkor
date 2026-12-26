@@ -62,6 +62,26 @@ describe("admin WhatsApp failures — stuck `accepted` rows (MEH-2122 Chunk E)",
     expect(screen.getAllByTestId("whatsapp-stuck-hint")).toHaveLength(1);
   });
 
+  it("a known code says why in our words, with Meta's line and code small under it", async () => {
+    await renderWith([
+      row({ id: 10, status: "failed", error_code: 131026, error_message: "Message undeliverable" }),
+      row({ id: 11, status: "failed", error_code: 999999, error_message: "Something new" }),
+    ]);
+    const why = await screen.findByText(he.admin.whatsapp_failures.reasons["131026"]);
+    expect(why.nextElementSibling).toHaveTextContent("131026 · Message undeliverable");
+    expect(screen.getByText("999999 · Something new").previousElementSibling).toBeNull();
+  });
+
+  it("the day and the hour are two pieces, with no comma between them", async () => {
+    await renderWith([row({ id: 12, status: "failed", updated_at: null })]);
+    // Its own row: the blocked list on the same page reads the same mock and may draw a row of its own.
+    const status = await screen.findByText(he.admin.whatsapp_failures.status.failed);
+    const stamps = status.closest("tr").querySelectorAll("time");
+    const [stamp] = stamps;
+    expect([...stamp.querySelectorAll("bdi")].map((b) => b.textContent)).toEqual(["8.11.2026", "11:00"]);
+    expect(stamps, "no time to show: a dash").toHaveLength(1);
+  });
+
   it("only failed rows: no hint (it is about missing receipts, not failures)", async () => {
     await renderWith([row({ id: 8, status: "failed" }), row({ id: 9, status: "window_expired" })]);
     await screen.findByText(he.admin.whatsapp_failures.status.failed);

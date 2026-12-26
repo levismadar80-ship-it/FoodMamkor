@@ -49,12 +49,11 @@ const testIds = (name) => ({
  *   more?: boolean,
  *   exclude?: Array<string | number | null | undefined>,
  *   cols?: 3 | 4,
- *   button?: "primary" | "outlined",
  *   className?: string,
  * }} props `more`: the page has something on it, and these come after it.
  */
 export default function EmptyPageBusinesses({
-  kind, initial = null, more = false, exclude = [], cols = 4, button = "primary", className = "",
+  kind, initial = null, more = false, exclude = [], cols = 4, className = "",
 }) {
   const t = useTranslations("empty_pages");
   const tRoot = useTranslations();
@@ -97,7 +96,7 @@ export default function EmptyPageBusinesses({
         <Link
           href={rest ? "/producers?site_orders=true" : "/producers"}
           data-testid="empty-page-all"
-          className={buttonLook(button, "md")}
+          className={buttonLook("primary", "md")}
         >
           {rest ? t("all_order") : t("all")}
         </Link>

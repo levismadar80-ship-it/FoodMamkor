@@ -175,7 +175,7 @@ function strings(node, out = []) {
 }
 
 describe.each(["he", "en"])("quoted labels in %s", (locale) => {
-  const screens = strings([MESSAGES[locale].dashboard, MESSAGES[locale].producer, MESSAGES[locale].order_repeat]);
+  const screens = strings([MESSAGES[locale].dashboard, MESSAGES[locale].producer, MESSAGES[locale].order_repeat, MESSAGES[locale].directory.seller]);
   // strings() walks nested keys too (after_steps.*), so a quote there is checked.
   const quoted = strings(MESSAGES[locale].orders_guide)
     .flatMap((value) => [...String(value).matchAll(QUOTE[/** @type {"he"|"en"} */ (locale)])].map((m) => m[1]))

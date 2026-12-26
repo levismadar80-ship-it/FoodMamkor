@@ -24,6 +24,14 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           days ago are UPDATEd — the suggester's name, email and reason set
           to NULL, the lead kept; a second suggester's reason in `notes`
           is cut to the bare «המלצה נוספת» line.
+          MEH-4841: people with no account. `product_orders` without an
+          account, closed two years ago, lose the person (UPDATE; the order
+          stays), and the business's note on that phone goes with the last
+          such order; `outreach_leads` that are neither registered nor
+          declined two years after the last move.
+          MEH-4467: also `product_order_phone_codes`, one day after
+          `expires_at` (a spent code when its 30-day device proof ends),
+          and the seven tables of retention_messages.py.
           Reads the roll-up watermark through analytics_rollup — never
           the aggregate table directly (the MEH-2079 single-reader guard).
 Does NOT: roll anything up (analytics_rollup.py owns that); decide WHEN to
@@ -63,7 +71,15 @@ import logging
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
-from sqlalchemy import ColumnElement, CursorResult, delete, or_, select, update
+from sqlalchemy import (
+    ColumnElement,
+    CursorResult,
+    delete,
+    func,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.orm import Session
 
 from app.models.email_events import EmailEvent, EmailLog  # MEH-3839, MEH-3404
@@ -74,6 +90,8 @@ from app.models.order_handover_links import OrderHandoverLink  # MEH-4232
 from app.models.producer_posts import ProducerPost  # MEH-4569
 from app.models.oauth import OAuthGrant  # owner MCP
 from app.models.saved_carts import SavedCart  # Refs MEH-4069
+from app.models.product_order_notes import ProducerCustomerNote  # MEH-4841
+from app.models.product_orders import ProductOrder, ProductOrderPhoneCode
 from app.models.models import (
     AlertLog,
     OutreachLead,
@@ -87,7 +105,16 @@ from app.models.models import (
     Registration,
     RescueNoShowTombstone,
 )
+from app.services.product_order_device import REMEMBER_FOR
+from app.services.product_order_privacy import erase_buyer_details
+from app.services.product_order_state import DELETED_BUYER_NAME
 from app.services.rescue_no_show import NO_SHOW_WINDOW_DAYS
+from app.services.retention_messages import (
+    BATCH_SIZE,
+    MessagesPurge,
+    delete_where_in_batches,
+    purge_messages,
+)
 from app.services.analytics_rollup import RAW_RETENTION_DAYS, rollup_watermark
 from app.utils.clock import ISRAEL_TZ, israel_today
 
@@ -119,9 +146,18 @@ OTP_RETENTION_AFTER_EXPIRY = timedelta(days=1)
 # MEH-4569: page updates, like share_links — 90 days after expiry.
 POST_RETENTION_AFTER_EXPIRY = timedelta(days=90)
 
-#: Rows per DELETE statement. Small enough that one batch never holds a long
-#: lock on a table the request path writes to; the loop runs until empty.
-BATCH_SIZE = 5000
+# MEH-4841 (Sapir 25/12/2026, «לסגור את כולם»): people and businesses with no
+# account have nothing to delete, so their details go by the clock. The same
+# windows are written in /privacy (messages `privacy.sections`): change both.
+# Messages, searches and waitlists: retention_messages.py.
+GUEST_ORDER_RETENTION = timedelta(days=730)
+LEAD_RETENTION = timedelta(days=730)
+#: A registered lead is a business on the site. A declined one is the only
+#: record that it asked not to be approached.
+# DO NOT purge `declined`: the next search would find it and write to it again.
+LEAD_KEPT_STATUSES = ("registered", "declined")
+#: Orders are erased through the ORM (their lines too), so fewer at a time.
+ORDER_BATCH_SIZE = 200
 
 
 @dataclass(frozen=True)
@@ -148,6 +184,9 @@ class PurgeResult:
     saved_carts_deleted: int = 0
     handover_links_deleted: int = 0
     ended_sessions_deleted: int = 0
+    guest_orders_erased: int = 0
+    leads_deleted: int = 0
+    messages: MessagesPurge = MessagesPurge()
 
 
 def _israel_day_start_utc(day: date) -> datetime:
@@ -173,23 +212,7 @@ def _delete_in_batches(db: Session, model: Any, time_col: Any, cutoff: datetime)
     """Delete `model` rows with `time_col < cutoff`, BATCH_SIZE at a time,
     committing each batch. Rolls back and re-raises on failure, so the
     session stays usable for the caller (MEH-1824 invariant)."""
-    total = 0
-    while True:
-        ids = select(model.id).where(time_col < cutoff).limit(BATCH_SIZE)
-        try:
-            result = db.execute(
-                delete(model)
-                .where(model.id.in_(ids.scalar_subquery()))
-                .execution_options(synchronize_session=False)
-            )
-            db.commit()
-        except Exception:
-            db.rollback()
-            raise
-        deleted = cast("CursorResult[Any]", result).rowcount or 0
-        total += deleted
-        if deleted < BATCH_SIZE:
-            return total
+    return delete_where_in_batches(db, model, time_col < cutoff)
 
 
 def _purge_registrations(db: Session, today: date) -> int:
@@ -404,10 +427,85 @@ def _purge_dead_oauth_grants(db: Session, now: datetime) -> int:
     return cast("CursorResult[Any]", result).rowcount or 0
 
 
+def _erase_guest_orders(db: Session, now: datetime) -> int:
+    """MEH-4841: an order with no account behind it, closed longer ago than
+    GUEST_ORDER_RETENTION, loses the person; the order itself stays, as on
+    account deletion. An order the business typed in counts too: its buyer
+    has no account either. An open order is never touched. The business's
+    note on a phone goes when no order there carries that phone any more.
+    A row someone else holds is skipped and taken the next night. Commits
+    each batch; rolls back and re-raises."""
+    total = 0
+    while True:
+        try:
+            orders = db.scalars(
+                select(ProductOrder)
+                .where(
+                    ProductOrder.user_id.is_(None),
+                    ProductOrder.closed_at < now - GUEST_ORDER_RETENTION,
+                    or_(
+                        ProductOrder.customer_name != DELETED_BUYER_NAME,
+                        ProductOrder.customer_phone != "",
+                    ),
+                )
+                .order_by(ProductOrder.closed_at)
+                .limit(ORDER_BATCH_SIZE)
+                .with_for_update(skip_locked=True, of=ProductOrder)
+            ).all()
+            known = {(o.producer_id, str(o.customer_phone)) for o in orders}
+            for order in orders:
+                erase_buyer_details(order)
+            db.flush()
+            for producer_id, phone in known:
+                _delete_orphan_note(db, producer_id, phone)
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        total += len(orders)
+        if len(orders) < ORDER_BATCH_SIZE:
+            return total
+
+
+def _delete_orphan_note(db: Session, producer_id: Any, phone: str) -> None:
+    """The business's private note on a customer none of its orders name."""
+    still_a_customer = (
+        select(ProductOrder.id)
+        .where(
+            ProductOrder.producer_id == producer_id,
+            ProductOrder.customer_phone == phone,
+        )
+        .exists()
+    )
+    db.execute(
+        delete(ProducerCustomerNote)
+        .where(
+            ProducerCustomerNote.producer_id == producer_id,
+            ProducerCustomerNote.phone == phone,
+            ~still_a_customer,
+        )
+        .execution_options(synchronize_session=False)
+    )
+
+
+def _purge_old_leads(db: Session, now: datetime) -> int:
+    """MEH-4841: a lead that never joined. The clock is updated_at, not
+    status_changed_at: a business that asks for its page on an old lead, or a
+    note by the team, starts the two years again. The status column is
+    nullable, and NOT IN skips a NULL: such a lead counts as open."""
+    last_move = func.coalesce(OutreachLead.updated_at, OutreachLead.created_at)
+    return delete_where_in_batches(
+        db,
+        OutreachLead,
+        (last_move < now - LEAD_RETENTION)
+        & func.coalesce(OutreachLead.status, "new").notin_(LEAD_KEPT_STATUSES),
+    )
+
+
 def run_purge(
     db: Session, *, today: date | None = None, now: datetime | None = None
 ) -> PurgeResult:
-    """One purge pass. `today` (Israel) and `now` (naive UTC) are injectable
+    """One purge pass. `today` (Israel) and `now` (aware UTC) are injectable
     so tests do not depend on the wall clock."""
     today = today or israel_today()
     now = now or datetime.now(timezone.utc)
@@ -446,6 +544,20 @@ def run_purge(
         UserPhoneOtpToken,
         UserPhoneOtpToken.expires_at,
         now - OTP_RETENTION_AFTER_EXPIRY,
+    )
+
+    # MEH-4467: codes for an order's phone, same rule: the site-wide ceiling
+    # counts the last 24 h of rows (product_order_phone._count_since). A spent
+    # code is also the guest's device proof (product_order_device.proves reads
+    # the row), so it stays until that proof has ended.
+    otps += delete_where_in_batches(
+        db,
+        ProductOrderPhoneCode,
+        (ProductOrderPhoneCode.expires_at < now - OTP_RETENTION_AFTER_EXPIRY)
+        & (
+            ProductOrderPhoneCode.used_at.is_(None)
+            | (ProductOrderPhoneCode.used_at <= now - REMEMBER_FOR)
+        ),
     )
 
     # MEH-3225: a deleted account's no-show stops counting after the window,
@@ -539,6 +651,9 @@ def run_purge(
         carts,
         handover_links,
         ended,
+        guest_orders_erased=_erase_guest_orders(db, now),
+        leads_deleted=_purge_old_leads(db, now),
+        messages=purge_messages(db, now),
     )
     logger.info("[RETENTION-PURGE] %s", result)
     return result

@@ -34,6 +34,10 @@ import KashrutNoneSwitch from "./KashrutNoneSwitch"; // MEH-4476
 // LicenseCard (MEH-1270 role="status" success), components/KashrutBadgeStrip.
 // ============================================================
 
+// MEH-4467: a badatz is named in «מי משגיח» (SupervisorCard.jsx), not asked for
+// here as a bare «בד״ץ». Badges already given keep their label above.
+const REQUESTABLE_CODES = KASHRUT_CODES.filter((code) => code !== "badatz");
+
 // Exported for isolation tests (EditTabKashrutCard.test.jsx) — see CategoriesCard.
 export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {} }) {
   const t = useTranslations("dashboard.producer.kashrut");
@@ -148,7 +152,7 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
       {/* Zone 3 — request form. */}
       <BadgeRequestForm
         idPrefix="kashrut"
-        codes={KASHRUT_CODES}
+        codes={REQUESTABLE_CODES}
         text={{ select: t("select_label"), placeholder: t("select_placeholder"), success: t("success"), photoHint: tCert("photo_hint") }}
         needsPhoto
         reportDirty={reportDirty}

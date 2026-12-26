@@ -9,6 +9,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 import api from "../lib/api.js";
+import { detailToMessage } from "../lib/errors.js";
+import { pausePage } from "../lib/page-in-use.js";
+import { isSessionVerdict } from "../lib/session-verdict.js";
 
 // Build an axios-shaped rejection the response interceptor understands.
 function reject401(config) {
@@ -16,6 +19,14 @@ function reject401(config) {
   err.config = config;
   err.response = { status: 401, data: { detail: "unauthorized" } };
   return Promise.reject(err);
+}
+
+/** What auth.py answers once the sign-in is over. */
+function rejectSignInOver(config) {
+  return reject401(config).catch((err) => {
+    err.response.data = { detail: "אסימון לא תקין" };
+    throw err;
+  });
 }
 
 function resolve200(config, data) {
@@ -82,6 +93,7 @@ function installAdapter({ refreshResult = "ok", protectedScript }) {
     const url = config.url ?? "";
     if (url.startsWith("/auth/refresh")) {
       refreshCalls.push(config);
+      if (refreshResult.startsWith("h.")) return resolve200(config, { access_token: refreshResult });
       if (refreshResult === "ok") return resolve200(config, { access_token: "new-token" });
       if (refreshResult === "network") return rejectNetwork(config);
       if (refreshResult === "503") return reject503(config);
@@ -94,6 +106,7 @@ function installAdapter({ refreshResult = "ok", protectedScript }) {
     }
     protectedCalls.push(config);
     const step = protectedScript[Math.min(protectedCalls.length - 1, protectedScript.length - 1)];
+    if (step === "over") return rejectSignInOver(config);
     if (step === "challenge401") return rejectChallenge(config, 401);
     return step === "200" ? resolve200(config, { ok: true }) : reject401(config);
   };
@@ -428,5 +441,58 @@ describe("MEH-3552 skipAuthRefresh opt-out", () => {
     await api.get("/users/me/product-orders");
 
     expect(refreshCalls).toHaveLength(1);
+  });
+});
+
+describe("a form whose sign-in ended says its own sentence (MEH-4467)", () => {
+  it.each([
+    ["the refresh is refused", { refreshResult: "401", protectedScript: ["over"] }],
+    ["the retry after a good refresh is refused", { protectedScript: ["over", "over"] }],
+    ["a read asked again without the session is refused", { refreshResult: "401", protectedScript: ["over", "over"] }, "get"],
+  ])("%s: the server's words for a program don't reach the form", async (_, script, method = "post") => {
+    installAdapter(script);
+
+    const err = await api[method]("/recipes").catch((e) => e);
+
+    expect(err.response.status).toBe(401);
+    expect(detailToMessage(err.response.data.detail)).toBeNull();
+    expect(isSessionVerdict(err)).toBe(true); // still the server's word that the session is over
+    expect(expiredEvents).toBe(1);
+  });
+});
+
+describe("a request of one person is never sent again as another (MEH-4467)", () => {
+  const tokenOf = (sub) => `h.${btoa(JSON.stringify({ sub }))}.s`;
+  it.each([["dana", 2], ["noam", 1]])("the refresh answers for %s: sent %i time(s)", async (who, times) => {
+    installAdapter({ refreshResult: tokenOf(who), protectedScript: ["401", "200"] });
+    localStorage.setItem("token", tokenOf("dana"));
+
+    await api.post("/recipes", {}).catch(() => {});
+
+    expect(protectedCalls).toHaveLength(times);
+    expect(expiredEvents).toBe(0);
+    expect(localStorage.getItem("token")).toBe(tokenOf(who));
+  });
+});
+
+describe("a page behind «sign in again» sends nothing (MEH-4467)", () => {
+  afterEach(() => pausePage(false));
+  it("a write stops here, a sign-in and a read go out", async () => {
+    installAdapter({ protectedScript: ["200"] });
+    pausePage(true);
+
+    const err = await api.post("/recipes", {}).catch((e) => e);
+    expect(err.response.status).toBe(401);
+    expect([protectedCalls.length, refreshCalls.length, expiredEvents]).toEqual([0, 0, 0]);
+
+    await api.get("/recipes");
+    await api.post("/auth/google", {});
+    expect(protectedCalls).toHaveLength(2);
+  });
+
+  it("a question about a new token carries that token, not the stored one", async () => {
+    installAdapter({ protectedScript: ["200"] });
+    await api.get("/auth/me", { _ownToken: true, headers: { Authorization: "Bearer new" } });
+    expect(protectedCalls[0].headers.Authorization).toBe("Bearer new");
   });
 });

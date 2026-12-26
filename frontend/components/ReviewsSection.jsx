@@ -725,7 +725,8 @@ export default function ReviewsSection({
       {total > 0 && (
         <SectionHeading size="content" className="mb-6">
           {t("section_heading")}
-          <span className="text-base font-normal text-fg-muted ms-2">({total})</span>
+          {/* MEH-4467: the summary line right below says the count itself. */}
+          {!showSummary && <span className="text-base font-normal text-fg-muted ms-2">({total})</span>}
         </SectionHeading>
       )}
 

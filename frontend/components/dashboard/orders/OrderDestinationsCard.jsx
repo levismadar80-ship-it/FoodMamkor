@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import { Plus } from "@phosphor-icons/react";
 
 import Badge from "@/components/ui/Badge";
+import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import Heading from "@/components/ui/Heading";
@@ -160,7 +161,7 @@ export default function OrderDestinationsCard({ active }) {
   };
 
   return (
-    <section className="space-y-3 rounded-lg border border-border bg-surface p-4" aria-labelledby="destinations-title" data-testid="destinations">
+    <Card as="section" className="space-y-3" aria-labelledby="destinations-title" data-testid="destinations">
       <Heading level={2} size={4} variant="sans" id="destinations-title">{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
       <Link href={`${ORDERS_GUIDE_PATH}#more`} data-testid="destinations-guide" className="flex min-h-touch w-fit items-center md:min-h-8 text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring">
@@ -188,6 +189,6 @@ export default function OrderDestinationsCard({ active }) {
           {t("open")}
         </Button>
       )}
-    </section>
+    </Card>
   );
 }

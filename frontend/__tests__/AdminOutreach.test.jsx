@@ -271,6 +271,34 @@ describe("AdminOutreachPage", () => {
     api.post.mockResolvedValue({ data: {} });
   });
 
+  // Each request makes a new link and cancels the one before it, so the link of
+  // a first press was dead by the time the second one answered.
+  it.each(["העתק", "פתח בוואטסאפ"])("«%s» pressed twice makes one link", async (label) => {
+    let answer;
+    api.post.mockClear();
+    api.post.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    const opened = vi.spyOn(window, "open").mockReturnValue(null);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
+    fireEvent.click(await screen.findByText("וואטסאפ"));
+    const button = (await screen.findAllByText(label))[0];
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(api.post).toHaveBeenCalledTimes(1);
+    answer({ data: { ...sampleLead, prefill_token: "tok-abc" } });
+    await waitFor(() => expect(screen.queryByText("admin.outreach.modal_wa.preparing")).toBeNull());
+    expect(api.post).toHaveBeenCalledTimes(1);
+    opened.mockRestore();
+  });
+
+  it("a template button says so when the link could not be made", async () => {
+    showToast.error.mockClear();
+    api.post.mockRejectedValueOnce(new Error("offline"));
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
+    fireEvent.click(await screen.findByText("וואטסאפ"));
+    fireEvent.click((await screen.findAllByText("העתק"))[0]);
+    await waitFor(() => expect(showToast.error).toHaveBeenCalledWith("admin.outreach.toasts.prefill_failed"));
+  });
+
   // MEH-3103: «קישור הרשמה» used to toast «הקישור הועתק» even when the copy
   // had failed (the rejection was swallowed). The toast now follows the copy.
   describe("«קישור הרשמה» copy feedback", () => {

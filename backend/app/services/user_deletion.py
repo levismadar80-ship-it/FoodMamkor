@@ -56,6 +56,7 @@ from app.services.product_order_privacy import release_buyer_orders  # MEH-3263
 from app.services.prepay_refunds import queue_mails, user_leaving_mails  # MEH-4467
 from app.services.rescue_business_emails import queue_business_refund_email
 from app.services.rescue_no_show import record_tombstones  # MEH-3225
+from app.services.signup_race import canonical_email
 
 logger = logging.getLogger(__name__)
 
@@ -374,7 +375,7 @@ def _erase_contact_trail(
     typed the same number; users.phone is not unique, and the log is the
     admin inbox, not anyone's account data.
     """
-    email = (user.email or "").strip().lower()
+    email = canonical_email(str(user.email or ""))
     email_log.erase_for_account(db, user.id, email)
     if email:
         db.query(NewsletterSubscriber).filter(

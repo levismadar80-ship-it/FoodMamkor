@@ -8,6 +8,7 @@ import { JOIN_COMPARE_PATH } from "@/components/join/JoinCompare";
 import JoinComparePicker from "@/components/join/JoinComparePicker";
 import { ChatScene, HandoffScene, MenuScene, SearchScene } from "@/components/join/JoinCompareScene";
 import ComparisonTable from "@/components/ui/ComparisonTable";
+import Card from "@/components/ui/Card";
 import { JOIN_CTA } from "@/components/join/join-cta";
 import HowSteps from "@/components/offer-detail/HowSteps";
 import BackLink from "@/components/ui/BackLink";
@@ -190,7 +191,7 @@ function Cost({ title, now, later, linkLabel, children }) {
         <SectionHeading className="mb-3">{title}</SectionHeading>
         <p className="text-lg font-semibold leading-relaxed text-pretty">{now}</p>
       </div>
-      <div className="rounded-lg border border-border bg-surface-card p-5 leading-relaxed sm:p-8 lg:col-start-2 lg:row-span-2">
+      <Card padding="lg" className="leading-relaxed sm:p-8 lg:col-start-2 lg:row-span-2">
         <ul className="divide-y divide-border text-text/85">
           {later.map((line) => (
             <li key={line} className="py-3 text-pretty first:pt-0">{line}</li>
@@ -202,7 +203,7 @@ function Cost({ title, now, later, linkLabel, children }) {
         >
           {linkLabel}
         </Link>
-      </div>
+      </Card>
       <div className="lg:col-start-1">{children}</div>
     </section>
   );

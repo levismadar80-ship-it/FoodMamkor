@@ -154,7 +154,7 @@
 | משתנה | קבצים (`frontend/`) |
 |---|---|
 | `BACKEND_URL` | `next.config.js` |
-| `EDGE_PROXY_SECRET` | `middleware.js` |
+| `EDGE_PROXY_SECRET` | `lib/site-server-headers.js`, `middleware.js` |
 | `NEXT_PHASE` | `lib/listing-supply.js`, `lib/map-ssr-producers.js` |
 | `NEXT_PUBLIC_API_URL` | `lib/env.client.js`, `lib/env.server.js`, `middleware.js` +1 |
 | `NEXT_PUBLIC_APPLE_CLIENT_ID` | `lib/env.client.js`, `lib/env.server.js` |
@@ -186,7 +186,7 @@
 
 | משתנה | קבצים (`frontend/`) |
 |---|---|
-| `CI` | `e2e/flows/82-random-taps.spec.ts`, `e2e/flows/96-every-page-press-twice.spec.ts`, `playwright.config.ts` +3 |
+| `CI` | `e2e/flows/82-random-taps.spec.ts`, `e2e/flows/97-every-form.spec.ts`, `e2e/flows/_every-page.ts` +4 |
 | `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +2 |
 | `DEMO_CONSUMER_PASSWORD` | `__tests__/RedactReporter.test.js`, `e2e/flows/_persona-shared.ts` |
 | `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/73-owner-dashboard-sweep.spec.ts` +3 |
@@ -195,14 +195,15 @@
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/75-fresh-context-stubs-images.spec.ts`, `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_ROUTE_MAP` | `e2e/flows/_route-map.ts` |
 | `EDGE_PROXY_SECRET` | `__tests__/MiddlewareAgentMcp.test.js`, `__tests__/MiddlewareApiEdgeIp.test.js` |
-| `GITHUB_EVENT_NAME` | `e2e/flows/82-random-taps.spec.ts`, `e2e/flows/96-every-page-press-twice.spec.ts` |
+| `EVERY_FORM` | `e2e/flows/97-every-form.spec.ts` |
+| `GITHUB_EVENT_NAME` | `e2e/flows/82-random-taps.spec.ts`, `e2e/flows/_every-page.ts` |
 | `GITHUB_REPOSITORY` | `e2e/qa-meh1853-cls.mjs` |
 | `GITHUB_RUN_ID` | `e2e/flows/82-random-taps.spec.ts` |
 | `GITHUB_SHA` | `e2e/qa-meh1853-cls.mjs` |
 | `NEXT_PUBLIC_RESCUE_BAGS_ENABLED` | `__tests__/MEH3117RescueAlert.test.jsx` |
 | `NEXT_PUBLIC_SENTRY_DSN` | `__tests__/ClaimTelemetryWiring.test.jsx`, `__tests__/SentryAfterLoad.test.js` |
 | `NODE_ENV` | `__tests__/ClaimTelemetryWiring.test.jsx` |
-| `PLAYWRIGHT_BASE_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` +5 |
+| `PLAYWRIGHT_BASE_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` +6 |
 | `PLAYWRIGHT_CHROMIUM_PATH` | `e2e/marketing/join-screenshots.mjs`, `e2e/marketing/site-pictures.mjs`, `scripts/qa-ci-screenshots.mjs` |
 | `PW_WEBKIT` | `e2e/webkit-tls.ts`, `playwright.config.ts` |
 | `QA_BASE_URL` | `e2e/marketing/join-screenshots.mjs`, `e2e/marketing/site-pictures.mjs`, `scripts/qa-ci-screenshots.mjs` |
@@ -211,7 +212,7 @@
 | `SMOKE_ADMIN_EMAIL` | `e2e/flows/19-publish-approve-visible.spec.ts`, `e2e/flows/20-admin-recipes-queue.spec.ts`, `e2e/flows/22-register-personas.spec.ts` +1 |
 | `SMOKE_ADMIN_PASSWORD` | `e2e/flows/19-publish-approve-visible.spec.ts`, `e2e/flows/20-admin-recipes-queue.spec.ts`, `e2e/flows/22-register-personas.spec.ts` +1 |
 | `STATE_CHECKS` | `e2e/flows/_cloudinary-stub.ts` |
-| `TEST_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` +6 |
+| `TEST_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` +7 |
 | `TITLE_PATTERN_DUMP` | `__tests__/title-pattern.test.js` |
 | `UPDATE_HAND_WRITTEN_BASELINE` | `__tests__/HandWrittenRatchet.test.js` |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +7 |
@@ -297,10 +298,10 @@
 | `secrets.STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml`, `migration-timing.yml` |
 | `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` +4 |
 | `secrets.VERCEL_TOKEN` | `post-deploy-checks.yml` |
-| `secrets.VRT_BOT_APP_ID` | `sync-generated-conflicts.yml`, `vrt-update.yml` |
-| `secrets.VRT_BOT_PRIVATE_KEY` | `sync-generated-conflicts.yml`, `vrt-update.yml` |
+| `secrets.VRT_BOT_APP_ID` | `recurring-checks.yml`, `sync-generated-conflicts.yml`, `vrt-update.yml` |
+| `secrets.VRT_BOT_PRIVATE_KEY` | `recurring-checks.yml`, `sync-generated-conflicts.yml`, `vrt-update.yml` |
 | `vars.BATCH_FULL_TESTS` | `pr-checks.yml` |
-| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +20 |
+| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +21 |
 | `vars.RAILWAY_SERVICE_NAME` | `deploy.yml`, `staging-smoke.yml` |
 
 <!-- END GENERATED -->

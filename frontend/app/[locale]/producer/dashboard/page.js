@@ -40,6 +40,7 @@ import ChangesRequestedBanner from "./ChangesRequestedBanner";
 import RejectedBanner from "./RejectedBanner";
 import OwnerStatusCard from "@/components/producer/OwnerStatusCard";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
 import { producerCompleteness } from "@/lib/producer-completeness";
 import { MISSING_EMAIL_VERIFIED, hasWorkshops, sellsOnlyWorkshops, submissionMissingItems } from "@/lib/submission-gate"; // MEH-4503: one predicate with the submit gate
@@ -85,10 +86,10 @@ import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
 // hiccup, not a page-level failure.
 function SectionFetchError({ message, retryLabel, onRetry, testid }) {
   return (
-    <div
+    <Card
       role="alert"
       data-testid={testid}
-      className="bg-surface border border-border rounded-lg p-4 mb-6 flex items-center justify-between gap-3"
+      className="mb-6 flex items-center justify-between gap-3"
     >
       <p className="text-sm text-fg-muted">{message}</p>
       <Pressable
@@ -98,7 +99,7 @@ function SectionFetchError({ message, retryLabel, onRetry, testid }) {
       >
         {retryLabel}
       </Pressable>
-    </div>
+    </Card>
   );
 }
 
@@ -409,9 +410,9 @@ export default function ProducerDashboardPage() {
   if (loadError) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-16">
-        <div
+        <Card padding="xl"
           data-testid="dashboard-load-error"
-          className="bg-surface border border-border rounded-lg p-6 text-center"
+          className="text-center"
           role="alert"
         >
           <p className="font-headline-md text-xl font-bold text-text mb-2">
@@ -442,7 +443,7 @@ export default function ProducerDashboardPage() {
               {t("load_error.cta")}
             </LocaleLink>
           </div>
-        </div>
+        </Card>
       </div>
     );
   }
@@ -651,9 +652,8 @@ export default function ProducerDashboardPage() {
         // title-less copy — two identical anonymous cards on a fresh
         // dashboard. Each now carries its own visible title + purpose-
         // specific copy.
-        <div
+        <Card padding="xl"
           data-testid="overview-zero-state"
-          className="bg-surface border border-border rounded-lg p-6"
         >
           <p className="font-semibold text-text mb-1">{t("states.zero_activity_title")}</p>
           <div className="flex items-center gap-3">
@@ -664,7 +664,7 @@ export default function ProducerDashboardPage() {
               with the profile incomplete that card shows «share locked», and a
               «שתפו» here would contradict it (MEH-2884 review, MEH-3767). */}
           {slug && isComplete && isApproved && !isOrganizer && <ZeroStateShareButton slug={slug} />}
-        </div>
+        </Card>
       )}
     </>
   );
@@ -1071,7 +1071,7 @@ function WeekWhatsappNudge({ count }) {
   const t = useTranslations("dashboard.producer.pulse");
   if (count <= 0) return null;
   return (
-    <div data-testid="week-whatsapp-nudge" className="bg-surface border border-border rounded-lg p-4 space-y-3">
+    <Card data-testid="week-whatsapp-nudge" className="space-y-3">
       <p className="font-semibold text-text">{t("hero", { count })}</p>
       <ExternalLink
         href={getWhatsAppChatHref()}
@@ -1082,7 +1082,7 @@ function WeekWhatsappNudge({ count }) {
         <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
         {t("cta")}
       </ExternalLink>
-    </div>
+    </Card>
   );
 }
 

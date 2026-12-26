@@ -34,6 +34,8 @@ import {
   addAxisApiParam,
   CUISINE_STYLE_CODES,
   cuisineAxisKey,
+  SUPERVISOR_CODES,
+  supervisorAxisKey,
 } from "@/lib/filter-taxonomy";
 // MEH-2131: the SHIPPED Asia/Jerusalem order-window evaluator (MEH-1546), not
 // a second one written for this ticket. See openNowChipVisible below for why
@@ -158,6 +160,13 @@ export const GATED_AXIS_PREDICATES = {
     CUISINE_STYLE_CODES.map((code) => [
       cuisineAxisKey(code),
       (p) => Array.isArray(p.cuisine_styles) && p.cuisine_styles.includes(code),
+    ]),
+  ),
+  // MEH-4467: a body shows once one business has its live, checked document.
+  ...Object.fromEntries(
+    SUPERVISOR_CODES.map((code) => [
+      supervisorAxisKey(code),
+      (p) => !!p.kashrut_supervision?.bodies?.some((/** @type {{ code: string }} */ b) => b.code === code),
     ]),
   ),
 };

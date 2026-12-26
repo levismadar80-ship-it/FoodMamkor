@@ -35,11 +35,11 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.constants import EVENT_CATEGORY_KEYS
 from app.limits import MAX_GALLERY_IMAGES
 from app.models import DeliveryArea, Event, Product
 from app.models.share_links import ShareLink
 from app.routers.events import (
-    VALID_CATEGORIES,
     _producer_phone,
     create_event_for,
     delete_event_row,
@@ -343,9 +343,9 @@ def admin_add_draft_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
 
 def _event_data(arguments: dict[str, Any]) -> dict[str, Any]:
     data = {k: arguments[k] for k in EVENT_ARGS if k in arguments}
-    if "category" in data and data["category"] not in VALID_CATEGORIES:
+    if "category" in data and data["category"] not in EVENT_CATEGORY_KEYS:
         raise ToolInputError(
-            "category must be one of: " + ", ".join(sorted(VALID_CATEGORIES))
+            "category must be one of: " + ", ".join(sorted(EVENT_CATEGORY_KEYS))
         )
     # The schema's default is the site's own sign-up form, which the owner
     # chooses for herself once the page is hers (and a priced one is a paid
@@ -653,9 +653,9 @@ def _event_changes(arguments: dict[str, Any]) -> dict[str, Any]:
     data = {k: arguments[k] for k in EVENT_ARGS if k in arguments}
     if not data:
         raise ToolInputError("Nothing to change: give at least one field")
-    if "category" in data and data["category"] not in VALID_CATEGORIES:
+    if "category" in data and data["category"] not in EVENT_CATEGORY_KEYS:
         raise ToolInputError(
-            "category must be one of: " + ", ".join(sorted(VALID_CATEGORIES))
+            "category must be one of: " + ", ".join(sorted(EVENT_CATEGORY_KEYS))
         )
     if "registration_method" in data and data["registration_method"] not in _METHODS:
         raise ToolInputError(
@@ -1007,7 +1007,7 @@ _EVENT_PROPS: dict[str, Any] = {
     "end_time": _TIME,
     "location": {"type": "string", "maxLength": 300},  # MEH-4443: events.location
     "city": {"type": "string", "maxLength": 100},
-    "category": {"type": "string", "enum": sorted(VALID_CATEGORIES)},
+    "category": {"type": "string", "enum": sorted(EVENT_CATEGORY_KEYS)},
     "price": {"type": "integer", "minimum": 0, "maximum": 100000},
     "price_on_request": {"type": "boolean"},
     "max_participants": {"type": "integer", "minimum": 1, "maximum": 10000},

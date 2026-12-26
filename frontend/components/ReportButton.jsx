@@ -4,6 +4,7 @@
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useTranslations } from "next-intl";
 import { useOptionalAuth } from "@/lib/auth-context";
@@ -97,7 +98,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
               />
             ) : (
               <form onSubmit={handleSubmit}>
-                <h3 id="report-dialog-title" className="text-lg font-semibold mb-4">{kind ? label : t("form_heading")}</h3>
+                <Heading level={3} size={3} id="report-dialog-title" className="mb-4">{kind ? label : t("form_heading")}</Heading>
                 <Textarea inline size="sm" rows={2}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}

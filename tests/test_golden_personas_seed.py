@@ -175,7 +175,7 @@ def test_each_golden_business_carries_what_its_spec_reads(
     )
     assert len(g5_rows) == 1 + len(seed.GOLDEN_PICKUPS)
     assert sum(1 for row in g5_rows if row.is_primary) == 1
-    assert g5.kashrut_badges == ["badatz"]
+    assert g5.kashrut_badges == ["rabanut", "badatz"]
     request = (
         db.query(KashrutBadgeRequest)
         .filter(KashrutBadgeRequest.producer_id == g5.id)

@@ -276,6 +276,7 @@ test("a build setting is in place before the page opens, in a tab of its own", (
   assert.deepEqual([shots[0].state, shots[0].error], [line, null]);
   assert.deepEqual(lines, ['built {"NEXT_PUBLIC_APPLE_CLIENT_ID":"capture"}', "show .apple", "photos", "shot one screen", "storage cleared", "tab closed", "photos", "shot whole page"]);
   assert.match(runState(t, `/map ${line}`, { STUB_UNREAD: "1" }).shots[0].error, /never read that build setting/);
+  assert.match(runState(t, "/map built with NEXT_PUBLIC_APPLE_CLIENT_ID=capture").shots[0].error, /needs a `show <selector>`/);
 });
 
 test("the words of a new step inside a selector stay in the selector", (t) => {
@@ -304,6 +305,8 @@ test("`crash frame` is armed before the page opens, and an unbroken page is neve
   assert.deepEqual([shots[0].state, shots[0].error], ["crash frame", null]);
   assert.deepEqual(steps, ["frame will crash", "photos", "shot one screen"]);
   assert.match(runState(t, "/map crash frame", { STUB_NO_CRASH: "1" }).shots[0].error, /the frame did not fail/);
+  const next = capture(t, "Screenshot pages: /map\nScreenshot state: /map crash frame\nScreenshot state: /map click #go").lines;
+  assert.deepEqual(next, ["frame will crash", "photos", "shot one screen", "storage cleared", "tab closed", "click #go", "photos", "shot one screen", "photos", "shot whole page"]);
 });
 
 test("an answer step with broken JSON is reported", (t) => {

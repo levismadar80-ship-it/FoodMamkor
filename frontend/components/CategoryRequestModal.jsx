@@ -11,6 +11,7 @@ import { humanCheck, robotRefusal } from "@/lib/human-check";
 import CollectionNotice from "@/components/CollectionNotice";
 import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
+import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import SHARED from "@/lib/server-constants.json";
@@ -64,9 +65,9 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
   // REUSES: LoginPromptModal.jsx:87 for the role="presentation" wrapper.
   return (
     <Dialog labelledBy="cat-req-title" size="sm" onClose={onClose}>
-        <h2 id="cat-req-title" className="font-headline-md text-lg font-bold text-text mb-4">
+        <Heading level={2} size={3} id="cat-req-title" className="mb-4">
           {t("title")}
-        </h2>
+        </Heading>
 
         <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <Input

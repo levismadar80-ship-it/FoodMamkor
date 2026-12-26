@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import CheckConstraint
 
+from app.config import settings
 from app.models.models import Product
 from app.models.product_orders import (
     PRODUCT_PRICE_UNITS,
@@ -25,7 +26,6 @@ from app.models.product_orders import (
     ProducerOrderSettings,
     ProductOrderItem,
 )
-from app.routers import product_orders as orders_module
 from app.schemas.product_order_offer import PriceUnit
 from tests.conftest import auth_header, make_producer, make_user
 
@@ -160,7 +160,7 @@ def test_the_public_page_carries_the_unit(client, db):
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
 
 
 @pytest.mark.parametrize(

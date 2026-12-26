@@ -177,7 +177,7 @@ def send_welcome_email(
         f"{subject}\n\n"
         f"העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה,\n"
         f"וכשהיא מוכנה שולחים אותה לבדיקה.\n\n"
-        f"צוות מהמקור בודק כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים.\n"
+        f"צוות מהמקור עובר על כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים.\n"
         f"כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.\n\n"
         f"ללוח הבקרה: {settings.frontend_url}/producer/dashboard\n\n"
         f"בברכה,\nצוות מהמקור"
@@ -214,7 +214,7 @@ def send_welcome_email(
         greeting_html(greeting)
         + f"""\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 16px;">העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה, וכשהיא מוכנה שולחים אותה לבדיקה.</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור בודק כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.</p>
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור עובר על כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.</p>
             <div style="text-align:center;margin:0 0 28px;">
             {dashboard_button}
             </div>
@@ -342,7 +342,7 @@ def send_deletion_email(email: str, name: str, test_cause: bool = False) -> None
     body = (
         f"{_account_greeting(name)}\n\n"
         f"החשבון במהמקור נמחק.\n"
-        f"החשבון, המועדפים, המוצרים והדירוגים נמחקו לצמיתות. הרשמה לאירוע או לסדנה נשמרת עד 30 יום אחרי המועד. רישומי חיוב נשמרים כמו שהחוק מחייב, בלי פרטים אישיים.\n\n"
+        f"החשבון, המועדפים, המוצרים והדירוגים נמחקו לצמיתות. הרשמה לאירוע או לסדנה נשמרת עד 30 יום אחרי המועד. הזמנות שהזמנתם נשארות אצל בית העסק, בלי השם, הטלפון והכתובת שלכם. רישומי חיוב נשמרים כמו שהחוק מחייב, בלי פרטים אישיים.\n\n"
         # Neutral plural (Sapir, 04/11/2026): every reader-facing imperative in
         # this module is plural or infinitive, never feminine or masculine
         # singular. Was "צור" (MEH-1965), then "צרי".
@@ -511,7 +511,7 @@ def send_owner_invite_email(
         f"[בדיקה ואישור החנות]\n"
         f"{link}\n\n"
         f"הקישור תקף ל-7 ימים ונועד לשימוש אישי.\n\n"
-        f"המייל הגיע בטעות, או שהחנות כבר לא רלוונטית? אפשר להשיב למייל הזה והחנות תוסר.\n\n"
+        f"המייל הגיע בטעות, או שהחנות כבר לא רלוונטית? אפשר להשיב למייל הזה, והיא לא תעלה לאוויר.\n\n"
         f"איך אנחנו שומרים על המידע: {privacy_url}\n\n"
         f"צוות מהמקור"
     )
@@ -533,7 +533,7 @@ def send_owner_invite_email(
         + note_row(
             f"""\
             <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;">הקישור תקף ל-7 ימים ונועד לשימוש אישי.</p>
-            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">המייל הגיע בטעות, או שהחנות כבר לא רלוונטית? אפשר להשיב למייל הזה והחנות תוסר.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">המייל הגיע בטעות, או שהחנות כבר לא רלוונטית? אפשר להשיב למייל הזה, והיא לא תעלה לאוויר.</p>
             <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">איך אנחנו שומרים על המידע: <a href="{privacy_url}" style="color:#2e6853;">{privacy_url}</a></p>
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
             <p style="color:#545048;font-size:11px;word-break:break-all;margin:0 0 16px;">

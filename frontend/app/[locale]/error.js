@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useTransition } from "react";
 import { Link } from "@/i18n/navigation";
 import { WarningCircle } from "@phosphor-icons/react";
 import * as Sentry from "@/lib/sentry-capture";
@@ -11,7 +11,15 @@ import ActionRow from "@/components/ui/ActionRow";
 import Button, { buttonLook } from "@/components/ui/Button";
 import PageTitle from "@/components/ui/PageTitle";
 
-export default function GlobalError({ error, reset }) {
+/**
+ * `retry` asks the server for the page again; `reset` only draws the same data
+ * again, so after a page whose download was cut mid-way (a phone that lost its
+ * network) the button brought the error back every time (MEH-4467).
+ *
+ * @param {{ error: Error, retry: () => void }} props
+ */
+export default function GlobalError({ error, retry }) {
+  const [loading, startRetry] = useTransition();
   const t = useTranslations("errors.boundary");
   const tHome = useTranslations("errors.not_found");
   const locale = useLocale();
@@ -45,7 +53,8 @@ export default function GlobalError({ error, reset }) {
         <ActionRow className="sm:mx-auto">
           <Button
             type="button"
-            onClick={() => reset()}
+            onClick={() => startRetry(() => retry())}
+            loading={loading}
             variant="primary" size="lg"
           >
             {t("retry")}

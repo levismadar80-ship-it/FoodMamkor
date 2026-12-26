@@ -351,6 +351,35 @@ page needs (the /map map, the order sheet). Browser test:
 `frontend/e2e/flows/55-optional-chunk-failure.spec.ts`.
 
 
+## «נסו שוב» on the error screen brings the same error back (MEH-4467)
+
+**Symptom:** the network drops while a page downloads (Safari: «TypeError: Load
+failed»), «משהו השתבש» shows, and «נסו שוב» never helps, with the network back.
+
+**Root cause:** the button called the boundary's `reset`, which draws the data
+Next already holds again and sends no request. Next's `retry` fetches the page
+first (stable since 16.3).
+
+**Held by:** `frontend/app/[locale]/error.js` calls `retry`,
+`frontend/app/global-error.js` reloads the page. Tests:
+`frontend/__tests__/ErrorScreenRetry.test.jsx` and, in a browser with a
+download cut half-way, `frontend/e2e/flows/97-page-cut-mid-way.spec.ts`.
+
+
+## A tap on a card does nothing after the network dropped (MEH-4467)
+
+**Symptom:** a page was fetched ahead of the tap, the connection broke during
+that fetch, and every later tap on its link does nothing until a reload.
+
+**Root cause:** with `partialPrefetching` off, `router.prefetch(href, { kind:
+"full" })` (any kind but "auto" and "shell") streams into Next's cache, and Next
+16.5.3 keeps a half-arrived answer as if it were whole. The light fetch is read
+to its end first, so a cut one is dropped.
+
+**Held by:** `frontend/lib/use-card-prefetch.js` fetches the light part only.
+Browser test: `frontend/e2e/flows/84-card-opens-ready-page.spec.ts`.
+
+
 ## An email address breaks in the middle of a word on a narrow phone (MEH-2109)
 
 **Symptom:** on a 320-390 px phone our contact address splits mid-word, for

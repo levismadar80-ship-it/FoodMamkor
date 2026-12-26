@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-110 tables, 1409 columns.
+110 tables, 1410 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -65,7 +65,7 @@
 | `home_product_whatsapp_clicks` | 9 | home_products, users |
 | `home_products` | 31 | users |
 | `inbound_messages` | 11 | — |
-| `kashrut_badge_requests` | 10 | producers, users |
+| `kashrut_badge_requests` | 11 | producers, users |
 | `newsletter_subscribers` | 8 | — |
 | `oauth_grants` | 22 | producers, users |
 | `order_handover_links` | 9 | producers |
@@ -1258,6 +1258,7 @@
 | `notes` | `TEXT` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 | `expires_on` | `DATE` | yes |  |  | business |
+| `supervisor_name` | `VARCHAR(80)` | yes |  |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **Indexes**

@@ -7,6 +7,7 @@
  */
 import CategorySelector from "@/components/CategorySelector";
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import ConsentSubmit from "./ConsentSubmit";
 import ReferralSourceField from "./ReferralSourceField";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -16,7 +17,7 @@ import { CROSS_STEP_REQUIRED, STEP } from "../registerProducerShared";
 export default function CategoryStep({ agreedToTerms, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, setAgreedToTerms, setDeclarationConfirmed, setFarmerConfirmed, socialConsentBox, categories, categoriesFailed, fieldErrors, form, loadCategories, numberedTitle, runRequiredGate, set, setAndSave, setError, setShowCategoryModal, setStep, setStepError, t, toggleCategory }) {
   return (
     <div className="space-y-4" data-testid="register-frame-category">
-      <h2 id="register-category-heading" className="font-headline-md text-lg font-bold">{numberedTitle(t("auth.register.producer.steps.category.title"), STEP.CATEGORY)}</h2>
+      <Heading level={2} size={3} id="register-category-heading">{numberedTitle(t("auth.register.producer.steps.category.title"), STEP.CATEGORY)}</Heading>
       {fieldErrors.category_ids && (
         <p
           id="register-category-error"

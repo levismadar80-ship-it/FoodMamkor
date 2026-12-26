@@ -290,3 +290,26 @@ PLACE_FEATURES: tuple[str, ...] = (
 # history (Producer.resubmission_count) — approve does not reset it. Sapir's
 # ruling 29/08 on the card: 3.
 MAX_PRODUCER_RESUBMISSIONS: int = 3
+
+# MEH-1657: locked axis — an Event is a ONE-TIME thing on a date; a guided
+# activity people sign up for is an Experience. The "workshop" and "tour"
+# categories were removed (6 -> 4) because they name exactly the Experience
+# side of that axis, and offering them as Event categories is what made owners
+# guess which surface to publish on. The Experience category set is separate
+# (frontend/lib/event-categories.js EXPERIENCE_CATEGORIES) and still carries
+# both words — deliberately. Hebrew wire values are intentionally absent from
+# this comment so the absence assertion in the card greps clean.
+# (wire value, label key under events.categories in messages). Order = the
+# order of the form's options and the filter chips; the frontend reads this
+# tuple from frontend/lib/server-constants.json (03/12/2026).
+EVENT_CATEGORIES: tuple[tuple[str, str], ...] = (
+    ("שוק", "market"),
+    ("קטיף", "harvest"),
+    ("טעימות", "tasting"),
+    ("אחר", "other"),
+)
+EVENT_CATEGORY_KEYS = {key for key, _ in EVENT_CATEGORIES}
+
+# The 401 text for a sign-in that is broken or over. The site never shows it:
+# lib/errors.js reads it from server-constants.json and says its own line.
+SIGN_IN_OVER_DETAIL = "אסימון לא תקין"

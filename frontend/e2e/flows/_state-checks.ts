@@ -14,11 +14,15 @@
  *           navigations (slack.engineering/automated-accessibility-testing-at-slack),
  *           so every existing test checks the states it reaches. The fixture
  *           is `stateChecks` in _cloudinary-stub.ts.
+ *           (3) 25/12, MEH-4467: a window whose buttons leave the phone once
+ *           the text is at 200%; spec 96 opens what one or two presses open,
+ *           and only a flow reaches a window that waits for a filled cart.
  * Contract: each function is SELF-CONTAINED (no imports, no outer references):
  *           it is serialized with .toString() into an init script and also run
  *           through page.evaluate in the self-test. Each returns problem
  *           strings; [] means clean.
  */
+import { textScaleReader } from "./_text-scale";
 
 /** Two sticky/fixed bars whose rects overlap by more than 4px both ways. */
 export function pinnedOverlap(): string[] {
@@ -150,13 +154,52 @@ export function dialogDuplicates(): string[] {
   return problems;
 }
 
+type Reading = Record<"offscreen" | "unreachable" | "squeezed" | "cut" | "overlapping", string[]>;
+
+/**
+ * What of an open window does not fit once the text is at 200% (WCAG 1.4.4).
+ * The size is set, read and put back in one task, so nothing is painted and
+ * the flow never sees it. A window still moving is left for a later call.
+ */
+export function windowAtBigText(read: (scope: Element) => Reading): string[] {
+  const root = document.documentElement;
+  const problems: string[] = [];
+  const windows = Array.from(document.querySelectorAll("[role=dialog], dialog[open]")).filter((d) => {
+    // A sheet kept mounted but moved off the screen is closed.
+    const r = d.getBoundingClientRect();
+    return d.checkVisibility() && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+  });
+  const before = root.style.fontSize;
+  const [x, y] = [window.scrollX, window.scrollY];
+  const still = document.createElement("style");
+  still.textContent = "*,*::before,*::after{transition:none!important}";
+  document.head.append(still);
+  root.style.fontSize = "200%";
+  try {
+    for (const d of windows) {
+      const r = read(d);
+      const id = d.getAttribute("data-testid") ?? d.getAttribute("aria-labelledby") ?? d.querySelector("[data-testid]")?.getAttribute("data-testid") ?? "no name";
+      const window_ = id.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "#").replace(/_r_\w+_|:r\w+:/g, "#");
+      // Without pixels and lengths, so one fault seen in many flows is one line.
+      const plain = (found: string) => found.replace(/ ?\[-?\d+, -?\d+\] of \d+| ?\(\d+ letters\)/g, "");
+      for (const kind of ["offscreen", "unreachable", "squeezed", "cut", "overlapping"] as const)
+        for (const found of r[kind]) problems.push(`window-big-text ${window.innerWidth}px «${window_}» ${kind}: ${plain(found)}`);
+    }
+  } finally {
+    root.style.fontSize = before;
+    still.remove();
+    if (window.scrollX !== x || window.scrollY !== y) window.scrollTo({ left: x, top: y, behavior: "instant" });
+  }
+  return problems;
+}
+
 /**
  * Installed in every page by addInitScript. On each newly visible dialog
  * (300 ms after it appears) and each scroll that has been still for 300 ms it
  * runs the checks and reports every new problem string once, to the
  * `__stateReport` binding (survives navigations) and to window.__stateProblems.
  */
-function installStateChecks(pinned: () => string[], dupes: () => string[]): void {
+function installStateChecks(pinned: () => string[], dupes: () => string[], bigText: () => string[]): void {
   if (window.top !== window) return;
   const w = window as unknown as {
     __stateProblems?: string[];
@@ -208,6 +251,13 @@ function installStateChecks(pinned: () => string[], dupes: () => string[]): void
     if (!fresh.length) return;
     fresh.forEach((d) => openDialogs.add(d));
     run([dupes, pinned]);
+    whenStill();
+  };
+  // A sheet that is still sliding in is past the edge for a moment.
+  const moving = (): boolean => document.getAnimations().some((a) => a.playState === "running" && a.effect?.getTiming().iterations !== Infinity);
+  const whenStill = (): void => {
+    if (moving()) window.setTimeout(whenStill, 100);
+    else run([bigText]);
   };
   const onMutation = (): void => {
     if (dialogTimer !== undefined) return;
@@ -238,14 +288,14 @@ function installStateChecks(pinned: () => string[], dupes: () => string[]): void
     const now = Array.from(document.querySelectorAll("[role=dialog]")).filter(isOpen);
     openDialogs.clear();
     now.forEach((d) => openDialogs.add(d));
-    run(document.querySelector("[role=dialog]") ? [dupes, pinned] : [pinned]);
+    run(document.querySelector("[role=dialog]") ? [dupes, pinned, ...(moving() ? [] : [bigText])] : [pinned]);
     const wait = Promise.allSettled(inFlight);
     inFlight = [];
     return wait;
   };
 }
 
-/** The init-script source: the three functions above, wired together. */
+/** The init-script source: the functions above, wired together. */
 export function stateChecksInitScript(): string {
-  return `(${installStateChecks.toString()})(${pinnedOverlap.toString()}, ${dialogDuplicates.toString()});`;
+  return `(${installStateChecks.toString()})(${pinnedOverlap.toString()}, ${dialogDuplicates.toString()}, () => (${windowAtBigText.toString()})(${textScaleReader.toString()}));`;
 }

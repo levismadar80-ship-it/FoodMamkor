@@ -33,6 +33,7 @@ from app.config import settings
 from app.models import Producer, User
 from app.models.email_events import EmailEvent, EmailLog
 from app.sentry import capture_background_exception
+from app.services.signup_race import canonical_email
 from app.utils.clock import utc_now
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
@@ -247,7 +248,7 @@ ResendOutcome = Literal[
 def address_hash(address: str) -> str:
     """Keyed fingerprint of an address, case ignored. The server secret keeps
     a leaked table from being checked against a list of known addresses."""
-    normalized = address.strip().lower()
+    normalized = canonical_email(address)
     return hmac.new(
         settings.secret_key.encode(), f"email-log:{normalized}".encode(), hashlib.sha256
     ).hexdigest()
@@ -258,7 +259,7 @@ def _account_behind(db: Session, address: str) -> tuple[Any, Any]:
     it, as routers/resend_webhook._fields picks it (Refs MEH-4259)."""
     match = (
         db.query(User.id, User.producer_id)
-        .filter(func.lower(User.email) == address.strip().lower())
+        .filter(func.lower(User.email) == canonical_email(address))
         .order_by(User.producer_id.is_(None), User.created_at, User.id)
         .first()
     )

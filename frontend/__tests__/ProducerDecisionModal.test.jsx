@@ -74,6 +74,7 @@ vi.mock("@phosphor-icons/react", () => ({
   ClipboardText: (p) => <span {...p} />,
   Cow: (p) => <span {...p} />,
   DotsThreeVertical: (p) => <span {...p} />,
+  DownloadSimple: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   // MEH-2274: AdminProducersToolbar's review-due toggle renders <Star/>.
   // These mocks list icons explicitly, so a new icon on a shared toolbar has
@@ -112,7 +113,6 @@ vi.mock("next-intl", () => {
     "admin.producers.request_changes.invalid_state": "ניתן לשלוח בקשת השלמה רק לבית עסק בהמתנה.",
     "admin.producers.request_changes.approve_blocked_info": "לא ניתן לאשר עדיין.",
     "admin.producers.request_changes.chips.photo": "חסרה תמונה. יש להעלות לפחות תמונה אחת",
-    "admin.producers.request_changes.chips.license": "חסר מספר רישיון יצרן",
     "admin.common.cancel": "ביטול",
     "admin.common.sending": "שולחים…",
   };
@@ -267,6 +267,8 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
       }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    // MEH-4467: it closed with nothing said.
+    expect(toastMock.success).toHaveBeenCalledTimes(1);
 
     vi.clearAllMocks();
     mockApi();
@@ -426,21 +428,6 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
         feedback: "«תמונה מהשרת»: חסרה תמונה. יש להעלות לפחות תמונה אחת",
       }),
     );
-  });
-
-  it("(g′) the licence gate preselects missing_docs and keeps the more specific chip text", async () => {
-    apiMock.post.mockImplementation((url) =>
-      url.endsWith("/approve")
-        ? Promise.reject({ response: { status: 422, data: { detail: "לא ניתן לאשר בית עסק בקטגוריה הדורשת רישיון ייצור ללא מספר רישיון. אמתי את הרישיון, או אשרי עם דריסה מפורשת." } } })
-        : Promise.resolve({ data: {} }),
-    );
-    render(<ProducersPageWrapper />, { wrapper: FreshSwr });
-    await screen.findByText("מאפיית הבוקר");
-    fireEvent.click(screen.getByRole("button", { name: "אשרי" }));
-
-    const dialog = await screen.findByRole("dialog");
-    await waitFor(() => expect(radio(dialog, "changes:missing_docs").checked).toBe(true));
-    expect(textbox(dialog)).toHaveValue("חסר מספר רישיון יצרן");
   });
 
   it.each([

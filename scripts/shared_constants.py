@@ -41,6 +41,7 @@ def build() -> dict[str, object]:
         auth,
         constants,
         cuisine_styles,
+        kashrut_supervisors,
         limits,
         pricing,
         site_pages,
@@ -54,13 +55,12 @@ def build() -> dict[str, object]:
         rescue,
         saved_carts,
     )
-    from app.routers import alerts, events, google_rating
+    from app.routers import alerts, google_rating
     from app.schemas import (
         catalog,
         cities_match,
         delivery_time,
         experiences,
-        group_buys_requests,
         market_stands,
         partner_stores,
         payment_link,
@@ -109,6 +109,8 @@ def build() -> dict[str, object]:
         "faq_answer_max": producer_faqs.FAQ_ANSWER_MAX,
         "max_faqs": limits.MAX_FAQS,
         "business_tagline_max": limits.BUSINESS_TAGLINE_MAX,
+        # Never shown: the page says its own line for a sign-in that is over.
+        "sign_in_over_detail": constants.SIGN_IN_OVER_DETAIL,
         "referral_source_keys": list(constants.REFERRAL_SOURCE_KEYS),
         # The main contact button's channels, in fallback order.
         "contact_methods": list(constants.CONTACT_METHODS),
@@ -117,7 +119,7 @@ def build() -> dict[str, object]:
         # Business categories: [slug, department group], in display order (MEH-3531).
         "category_taxonomy": [list(p) for p in category_slug.CATEGORY_GROUPS.items()],
         # Event / experience categories: [wire value, label key], in form order.
-        "event_categories": [list(pair) for pair in events.EVENT_CATEGORIES],
+        "event_categories": [list(pair) for pair in constants.EVENT_CATEGORIES],
         "experience_categories": [
             [value, key] for key, value in experiences._EXPERIENCE_CATEGORY_KEYS.items()
         ],
@@ -133,6 +135,10 @@ def build() -> dict[str, object]:
         "max_cuisine_styles": cuisine_styles.MAX_CUISINE_STYLES,
         # The categories whose owners are asked for a style.
         "cuisine_category_slugs": list(cuisine_styles.CUISINE_CATEGORY_SLUGS),
+        # «מי משגיח»: the bodies the filter offers, and the free-text one (MEH-4467).
+        "kashrut_supervisors": list(kashrut_supervisors.SUPERVISOR_CODES),
+        "other_supervisor": kashrut_supervisors.OTHER_SUPERVISOR,
+        "max_supervisor_name": kashrut_supervisors.MAX_SUPERVISOR_NAME,
         # Photos on one customer review (MEH-3034).
         "max_review_photos": review_photos.MAX_REVIEW_PHOTOS,
         # Photos on one sample-page request (MEH-4399).

@@ -9,6 +9,7 @@ import { useRef } from "react";
 import { X } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import Input from "@/components/ui/Input";
+import Heading from "@/components/ui/Heading";
 import RegisterNameCheck from "@/components/RegisterNameCheck";
 import RegisterIdentityCheck, { useIdentityMatch } from "@/components/RegisterIdentityCheck";
 import { validateIsraeliPhone } from "@/lib/validators";
@@ -53,7 +54,7 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
     + (fulfilmentMarked ? marketProblem?.bad.length ?? 1 : 0);
   return (
     <div className="space-y-4" data-testid="register-frame-details">
-            <h2 className="font-headline-md text-lg font-bold">{numberedTitle(t(words.title), STEP.DETAILS)}</h2>
+            <Heading level={2} size={3}>{numberedTitle(t(words.title), STEP.DETAILS)}</Heading>
             <p className="text-sm text-fg-muted">
               {t("auth.register.producer.steps.business.subtitle")}
             </p>

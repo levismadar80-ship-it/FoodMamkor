@@ -28,6 +28,7 @@ from app.rate_limit import limiter
 from app.routers.marketing import decode_unsubscribe_token
 from app.services.holiday_campaigns import ONE_CLICK_PATH
 from app.services.newsletter_sync import sync_unsubscribe
+from app.services.signup_race import canonical_email
 
 router = APIRouter(tags=["marketing"])
 
@@ -57,7 +58,7 @@ def newsletter_one_click_unsubscribe(
                 "unsubscribe_link_invalid", "הקישור אינו תקין או שפג תוקפו."
             ),
         )
-    address = email.lower().strip()
+    address = canonical_email(email)
     (
         db.query(NewsletterSubscriber)
         .filter(NewsletterSubscriber.email == address)

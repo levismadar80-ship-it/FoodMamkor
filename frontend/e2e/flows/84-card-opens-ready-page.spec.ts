@@ -1,78 +1,52 @@
 import { test, expect } from "./_cloudinary-stub";
-import type { Page, Request } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { cutPages } from "./_cut-pages";
+import { hydrated } from "./_hydrated";
 
 /**
- * A business page fetched ahead opens on the tap itself, with no wait for the
- * server (lib/use-card-prefetch.js, Sapir 23/12).
+ * A card opens its page after the network dropped while the list was read
+ * (MEH-4467, 25/12).
  *
- * HOW. Once the card's page has arrived, every further page request to the
- * site is held. A tap that still needs the server then never opens, so the
- * check needs no clock. Which cards are fetched, nothing
- * before the visitor scrolls, the cap and data saver:
- * __tests__/UseCardPrefetch.test.jsx.
+ * WHY. For two days a card's whole page was fetched before the tap
+ * (lib/use-card-prefetch.js). When that fetch was cut, Next kept the half it
+ * got, and the tap did nothing until a reload, with the network back. Which
+ * cards are fetched ahead and when: __tests__/UseCardPrefetch.test.jsx.
  */
 
-/** The whole page, not one of the light parts Next asks for by name. */
-const isWholePage = (req: Request) => {
-  const h = req.headers();
-  return h["rsc"] === "1" && !h["next-router-segment-prefetch"];
-};
-const pathOf = (href: string) => new URL(href, "http://x").pathname;
+const card = (page: Page) => page.getByTestId("producer-card").first();
 
-const cards = (page: Page) => page.getByTestId("producer-card");
-
-/** Paths whose whole page has fully arrived. */
-function wholePages(page: Page) {
-  const asked: string[] = [];
-  const arrived = new Set<string>();
-  page.on("request", (req) => { if (isWholePage(req)) asked.push(pathOf(req.url())); });
-  page.on("requestfinished", (req) => { if (isWholePage(req)) arrived.add(pathOf(req.url())); });
-  return { asked, arrived };
-}
-
-async function holdTheServer(page: Page) {
-  await page.route((url) => url.searchParams.has("_rsc"), () => {});
-}
-
-const opened = (page: Page) => expect(page.locator("#section-images").filter({ visible: true })).toHaveCount(1);
-
-/** A finger swipes until the page has hydrated and asked for the card nearest
- *  the middle. Without the touchmove the scroll counts as the page's own. */
-async function swipeUntilAsked(page: Page, asked: string[]) {
-  let step = 0;
-  await cards(page).first().evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 200));
-  await expect.poll(async () => {
-    step = 1 - step;
-    await page.evaluate((dy) => {
+/** A finger swipes and the list rests. Without the touchmove the scroll counts as the page's own. */
+async function swipe(page: Page) {
+  await card(page).evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 200));
+  for (const dy of [1, -1]) {
+    await page.evaluate((by) => {
       document.body.dispatchEvent(new Event("touchmove", { bubbles: true }));
-      scrollBy(0, dy);
-    }, step ? 1 : -1);
-    return asked.length;
-  }, { intervals: [500] }).toBeGreaterThan(0);
+      scrollBy(0, by);
+    }, dy);
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- the wait is the subject: the fetch ahead starts when the list has rested 200 ms, and the cut ends 300 ms after its answer
+    await page.waitForTimeout(1_500);
+  }
 }
 
-/** The mouse comes to rest on the first card. */
-async function hoverUntilAsked(page: Page, asked: string[]) {
-  await expect.poll(async () => {
+/** The mouse rests on the card. */
+async function hover(page: Page) {
+  for (let i = 0; i < 2; i++) {
     await page.mouse.move(0, 0);
-    await cards(page).first().hover();
-    return asked.length;
-  }, { intervals: [500] }).toBeGreaterThan(0);
+    await card(page).hover();
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- as in swipe()
+    await page.waitForTimeout(1_500);
+  }
 }
 
-const approach = (isMobile: boolean) => (isMobile ? swipeUntilAsked : hoverUntilAsked);
-
-test("the card opens its page while the server does not answer", async ({ page, isMobile }) => {
-  const { asked, arrived } = wholePages(page);
+test("the network dropped while the card was looked at: the tap opens its page", async ({ page, isMobile }) => {
+  const net = await cutPages(page);
   await page.goto("/producers", { waitUntil: "load" });
-  await expect(cards(page).first()).toBeVisible();
+  await hydrated(card(page), "the first card");
+  await (isMobile ? swipe : hover)(page);
 
-  await approach(isMobile)(page, asked);
-  await expect.poll(() => arrived.has(asked[0])).toBe(true);
+  await net.restore();
+  await card(page).getByTestId("producer-card-media").click();
 
-  await holdTheServer(page);
-  const card = cards(page).filter({ has: page.locator(`a[href^="${asked[0]}"]`) }).first();
-  await card.getByTestId("producer-card-media").click();
-  await opened(page);
-  expect(pathOf(page.url())).toBe(asked[0]);
+  await expect(page.locator("#section-images").filter({ visible: true })).toHaveCount(1, { timeout: 15_000 });
+  expect((await net.seen()).whole, "control: the page came from the server, whole").toContain(new URL(page.url()).pathname);
 });

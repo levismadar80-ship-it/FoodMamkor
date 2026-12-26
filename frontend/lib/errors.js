@@ -25,6 +25,7 @@
  */
 
 import { guideHrefForCode } from "./api-error-help";
+import serverConstants from "./server-constants.json";
 import { showToast } from "./toast";
 
 // MEH-957: Pydantic v2 prefixes every custom-validator message raised via
@@ -199,52 +200,67 @@ export function refusalText(err) {
   return status === 404 || status === 409 ? detailToMessage(err.response.data?.detail) : null;
 }
 
-export function detailToMessage(detail, resolveCode = registeredResolver) {
-  if (typeof detail === "string") {
-    return detail || null;
-  }
-  if (detail && typeof detail === "object" && !Array.isArray(detail)) {
-    const obj = /** @type {ApiErrorDetailObject} */ (detail);
-    if (typeof obj.code === "string" && typeof resolveCode === "function") {
-      let mapped;
-      try {
-        mapped = resolveCode(obj.code, obj.params ?? {});
-      } catch (resolverError) {
-        // A throwing resolver is treated as "did not match" — NOT as fatal.
-        //
-        // This helper's whole job is to run inside a `catch` block, and
-        // `errorMessage()` documents that it never returns undefined. A
-        // next-intl `t()` on a missing key throws, so without this guard one
-        // absent i18n key turns a handled API error into an unhandled crash
-        // in the error handler itself — strictly worse than falling back to
-        // the backend's own sentence. Flagged by the CI reviewer on PR #2833;
-        // an earlier version of this function let it propagate.
-        //
-        // Not silent: dev gets a console warning, mirroring
-        // app/[locale]/error.js:15-17. Production degrades to `message`.
-        if (process.env.NODE_ENV === "development") {
-          console.warn(
-            `[detailToMessage] resolveCode threw for code "${obj.code}" — falling back to detail.message`,
-            resolverError,
-          );
-        }
-      }
-      if (typeof mapped === "string" && mapped) return mapped;
+/**
+ * What auth.py answers to a request whose sign-in is over. Written for a
+ * program: the page then says its own sentence, next to the «sign in again»
+ * notice of lib/api.js (MEH-4467).
+ */
+const SIGN_IN_OVER = new Set([serverConstants.sign_in_over_detail, "Not authenticated"]);
+
+/** The resolver's own sentence for the detail's code, or null when it has none.
+ * @param {ApiErrorDetailObject} obj @param {any} resolveCode @returns {string | null} */
+function codeSentence(obj, resolveCode) {
+  if (typeof obj.code !== "string" || typeof resolveCode !== "function") return null;
+  let mapped;
+  try {
+    mapped = resolveCode(obj.code, obj.params ?? {});
+  } catch (resolverError) {
+    // A throwing resolver is treated as "did not match" — NOT as fatal.
+    //
+    // This helper's whole job is to run inside a `catch` block, and
+    // `errorMessage()` documents that it never returns undefined. A
+    // next-intl `t()` on a missing key throws, so without this guard one
+    // absent i18n key turns a handled API error into an unhandled crash
+    // in the error handler itself — strictly worse than falling back to
+    // the backend's own sentence. Flagged by the CI reviewer on PR #2833;
+    // an earlier version of this function let it propagate.
+    //
+    // Not silent: dev gets a console warning, mirroring
+    // app/[locale]/error.js:15-17. Production degrades to `message`.
+    if (process.env.NODE_ENV === "development") {
+      console.warn(
+        `[detailToMessage] resolveCode threw for code "${obj.code}" — falling back to detail.message`,
+        resolverError,
+      );
     }
+  }
+  return typeof mapped === "string" && mapped ? mapped : null;
+}
+
+/** A 422 list: every readable `msg`, without Pydantic's own prefix.
+ * @param {any[]} list @returns {string | null} */
+function validationSentence(list) {
+  const parts = list
+    .map((item) => (typeof item?.msg === "string" ? item.msg : ""))
+    .map((msg) =>
+      msg.startsWith(PYDANTIC_VALUE_ERROR_PREFIX)
+        ? msg.slice(PYDANTIC_VALUE_ERROR_PREFIX.length)
+        : msg,
+    )
+    .filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+export function detailToMessage(detail, resolveCode = registeredResolver) {
+  if (typeof detail === "string") return SIGN_IN_OVER.has(detail) ? null : detail || null;
+  if (Array.isArray(detail)) return validationSentence(detail);
+  if (detail && typeof detail === "object") {
+    const obj = /** @type {ApiErrorDetailObject} */ (detail);
+    const mapped = codeSentence(obj, resolveCode);
+    if (mapped) return mapped;
     return typeof obj.message === "string" && obj.message
       ? obj.message
       : null;
-  }
-  if (Array.isArray(detail)) {
-    const parts = detail
-      .map((item) => (typeof item?.msg === "string" ? item.msg : ""))
-      .map((msg) =>
-        msg.startsWith(PYDANTIC_VALUE_ERROR_PREFIX)
-          ? msg.slice(PYDANTIC_VALUE_ERROR_PREFIX.length)
-          : msg,
-      )
-      .filter(Boolean);
-    return parts.length > 0 ? parts.join(" · ") : null;
   }
   return null;
 }
@@ -271,6 +287,33 @@ export function defaultCodeResolver(t) {
     // (e.g. a legacy payload omitted an ICU argument) instead of throwing.
     return translated === key || translated === `error.${key}` ? null : translated;
   };
+}
+
+/** No answer came: offline, too slow, or no connection. @param {any} err @param {any} t */
+function connectionSentence(err, t) {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return t("mapper.offline");
+  }
+  if (err?.code === "ECONNABORTED") {
+    return t("mapper.timeout");
+  }
+  return t("mapper.network");
+}
+
+/** The server failed (5xx). @param {any} err @param {any} t @param {any} resolveCode */
+function answerSentence(err, t, resolveCode) {
+  const { status, data } = err.response;
+  const detail = data?.detail;
+  // A 503 with a code is a refusal the backend wrote on purpose (a key not
+  // set, a service off): its sentence says what to do, «try later» does not.
+  if (status === 503 && typeof detail?.code === "string") {
+    const said = detailToMessage(detail, resolveCode);
+    if (said) return said;
+  }
+  // MEH-1943: the incident reference lets support find the exact request
+  // in Sentry (tag `request_id`), the way Stripe shows a request id.
+  const ref = errorRef(err);
+  return ref ? t("mapper.server_ref", { ref }) : t("mapper.server");
 }
 
 /**
@@ -301,13 +344,7 @@ export function errorMessage(err, t, resolveCode = defaultCodeResolver(t)) {
 
   const kind = errorKind(err);
   if (kind === "connection") {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      return t("mapper.offline");
-    }
-    if (err?.code === "ECONNABORTED") {
-      return t("mapper.timeout");
-    }
-    return t("mapper.network");
+    return connectionSentence(err, t);
   }
 
   const status = err.response.status;
@@ -316,16 +353,7 @@ export function errorMessage(err, t, resolveCode = defaultCodeResolver(t)) {
   if (kind === "auth") return t("mapper.unauthorized");
   if (kind === "rate_limit") return t("mapper.rate_limited");
   if (kind === "server") {
-    // A 503 with a code is a refusal the backend wrote on purpose (a key not
-    // set, a service off): its sentence says what to do, «try later» does not.
-    if (status === 503 && typeof detail?.code === "string") {
-      const said = detailToMessage(detail, resolveCode);
-      if (said) return said;
-    }
-    // MEH-1943: the incident reference lets support find the exact request
-    // in Sentry (tag `request_id`), the way Stripe shows a request id.
-    const ref = errorRef(err);
-    return ref ? t("mapper.server_ref", { ref }) : t("mapper.server");
+    return answerSentence(err, t, resolveCode);
   }
 
   // invalid_request — the server had something to say. MEH-959:
@@ -487,4 +515,19 @@ export function showErrorToast(err, t, type = "error") {
   const action = errorHelpAction(err, t);
   if (action) show(errorMessage(err, t), { action });
   else show(errorMessage(err, t));
+}
+
+/** @param {unknown} max @returns {string | null} «one of the fields is longer than {max}», in the page's language */
+export const tooLongText = (max) => detailToMessage({ code: "text_too_long", params: { max } });
+
+/**
+ * MEH-4467: the sentence for a 422 about words that are too long, else null. For a
+ * form whose own line would say something else about the field, or only «try again».
+ * @param {any} err  axios error
+ * @returns {string | null}
+ */
+export function tooLongRefusal(err) {
+  const detail = err?.response?.data?.detail;
+  const item = Array.isArray(detail) ? detail.find((d) => d?.type === "string_too_long") : null;
+  return item ? tooLongText(item.ctx?.max_length) : null;
 }

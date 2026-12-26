@@ -30,12 +30,15 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { SkeletonList } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import Dialog from "@/components/ui/Dialog";
 import Textarea from "@/components/ui/Textarea";
+import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-constants.json";
 
 export default function AdminNameChangeRequestsPage() {
@@ -55,10 +58,10 @@ export default function AdminNameChangeRequestsPage() {
     rejected: t("status.rejected"),
   };
 
-  const STATUS_COLORS = {
-    pending: "bg-warning-100 text-warning-800",
-    approved: "bg-green-100 text-green-700",
-    rejected: "bg-danger-100 text-danger-800",
+  const STATUS_TONE = {
+    pending: "warning",
+    approved: "success",
+    rejected: "error",
   };
 
   // A failed read is an error with a retry, never the empty line: «nothing
@@ -144,9 +147,9 @@ export default function AdminNameChangeRequestsPage() {
         <AdminPagedList rows={requests} className="space-y-6">
           {(shown) =>
             shown.map((r) => (
-              <div
+              <Card padding="lg"
                 key={r.id}
-                className="bg-surface border border-border rounded-md p-5 space-y-4"
+                className="space-y-4"
                 data-testid="name-change-queue-row"
               >
                 {/* The comparison is the whole point of this screen — old and new
@@ -186,11 +189,7 @@ export default function AdminNameChangeRequestsPage() {
                 )}
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span
-                    className={`text-compact px-2 py-1 rounded-full ${STATUS_COLORS[r.status] || ""}`}
-                  >
-                    {STATUS_LABELS[r.status] || r.status}
-                  </span>
+                  <StatePill tone={STATUS_TONE[r.status]}>{STATUS_LABELS[r.status] || r.status}</StatePill>
                   {formatEventDate(r.created_at, locale) && (
                     <span className="text-xs text-fg-muted">
                       {formatEventDate(r.created_at, locale)}
@@ -220,7 +219,7 @@ export default function AdminNameChangeRequestsPage() {
                     </Button>
                   </ActionRow>
                 )}
-              </div>
+              </Card>
             ))
           }
         </AdminPagedList>
@@ -229,9 +228,9 @@ export default function AdminNameChangeRequestsPage() {
       {/* Outside the stack: `space-y` would push the overlay down 24px. */}
       {rejecting && (
         <Dialog onClose={closeReject} closeOnBackdrop={false} fallbackFocus={() => document.querySelector("h1")} size="sm" labelledBy="name-reject-title" testId="name-change-reject-dialog">
-          <h2 id="name-reject-title" className="text-lg font-semibold text-text mb-2">
+          <Heading level={2} size={3} id="name-reject-title" className="mb-2">
             {t("reject_title", { name: rejecting.requested_name })}
-          </h2>
+          </Heading>
           <p className="text-sm text-fg-muted mb-3">{t("reject_body", { name: rejecting.current_name })}</p>
           <Textarea
             label={t("reject_reason_label")}

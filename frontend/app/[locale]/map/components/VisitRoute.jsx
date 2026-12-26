@@ -35,6 +35,7 @@ import Dialog from "@/components/ui/Dialog";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Heading from "@/components/ui/Heading";
 import IconButton from "@/components/ui/IconButton";
+import StepNumber from "@/components/ui/StepNumber";
 import Link from "@/components/ui/Link";
 import Pressable from "@/components/ui/Pressable";
 import { ACTION_TILE, ACTION_TILE_FACE, ACTION_TILE_LABEL, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
@@ -215,7 +216,7 @@ function RouteDialog({ stops, onClose }) {
       <ol className="mt-3 divide-y divide-border border-y border-border">
         {stops.map((stop, i) => (
           <li key={stop.key} data-testid="map-route-stop" className="flex items-center gap-3 py-2">
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-green-50 text-sm font-semibold text-primary">{i + 1}</span>
+            <StepNumber n={i + 1} spoken />
             {/* The link closes the list: the map page is kept alive behind the
                 next page, and would come back with it still open. */}
             <div className="min-w-0 flex-1">

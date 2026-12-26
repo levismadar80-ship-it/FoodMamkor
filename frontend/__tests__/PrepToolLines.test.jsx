@@ -52,6 +52,18 @@ describe("«מה להכין» with group buys and bags", () => {
     expect(screen.getByTestId("whats-this-prep-list")).toBeTruthy();
   });
 
+  // Read after the lists, the card pushed them down (CLS 0.15 on a phone).
+  it("the list the page read with its orders is drawn at once, and read again only when the orders change", async () => {
+    const orders = [];
+    const days = [{ day: FRI, lines: [], group_buys: [gb()], bags: [] }];
+    api.get.mockResolvedValue({ data: { days } });
+    const { rerender } = render(wrap(<OrderPrepList orders={orders} initial={{ orders, days }} />));
+    expect(screen.getByTestId("orders-prep")).toBeTruthy();
+    expect(api.get).not.toHaveBeenCalled();
+    await act(async () => rerender(wrap(<OrderPrepList orders={[...orders]} initial={{ orders, days }} />)));
+    expect(api.get).toHaveBeenCalledTimes(1);
+  });
+
   it("0 of each: a day without them shows no tool line", async () => {
     await showPrep({ lines: [{ product_id: ID(3), variant_id: null, name: "חלה", variant_name: null, confirmed: 2, waiting: 0 }] });
     expect(screen.queryByTestId("orders-prep-group-buy")).toBeNull();

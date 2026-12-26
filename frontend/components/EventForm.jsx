@@ -31,6 +31,7 @@
  */
 
 import { useState } from "react";
+import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -386,6 +387,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
             className="resize-none"
             placeholder={t("field_description_full_placeholder")}
           />
+          <OrganicHint texts={[form.title, form.description]} />
           <div>
             <span className="block text-sm font-medium text-text mb-1">{t("image_label")}</span>
             {/* MEH-2546: why upload — rows show the event photo first, and only
@@ -539,6 +541,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
                 error={fieldErrors.max_participants}
               />
             )}
+            <PriceVatHint className="col-span-full" show={!form.price_on_request} />
           </div>
           <RegistrationMethodField
             value={form.registration_method}

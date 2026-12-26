@@ -32,7 +32,7 @@ from app.models.models import User
 from app.models.product_order_notes import ProducerCustomerNote
 from app.models.product_orders import ProductOrder
 from app.rate_limit import limiter
-from app.routers.product_orders import (
+from app.services.product_order_guards import (
     NO_BUSINESS_DETAIL,
     require_product_orders_enabled,
 )

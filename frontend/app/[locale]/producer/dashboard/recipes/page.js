@@ -20,6 +20,8 @@ import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import { Bread } from "@phosphor-icons/react";
 import EmptyState from "@/components/ui/EmptyState";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import ListFirstLoad from "@/components/ui/ListFirstLoad";
 import RecipeForm from "@/components/RecipeForm";
 import RecipeStatusBadge from "@/components/RecipeStatusBadge";
@@ -133,17 +135,17 @@ export default function ProducerRecipesPage() {
       ) : (
         <div className="space-y-4">
           {items.map((r) => (
-            <div
+            <Card padding="lg"
               key={r.id}
               data-owner-row={r.id}
               tabIndex={-1}
-              className="bg-surface rounded-lg border border-border p-5 focus-ring scroll-mt-40"
+              className="focus-ring scroll-mt-40"
             >
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-3">
                 <div className="flex-1 min-w-24">
-                  <h2 className="font-semibold text-text break-words">
+                  <Heading level={2} size={4} className="break-words">
                     {r.title}
-                  </h2>
+                  </Heading>
                   {r.description && (
                     <p className="text-xs text-fg-muted mt-0.5 line-clamp-2">
                       {r.description}
@@ -172,16 +174,9 @@ export default function ProducerRecipesPage() {
               )}
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
-                {/* MEH-4467: only an approved recipe can be on the site; beside
-                    «נדחה» or «ממתין לאישור» the badge has said it all. */}
-                {r.moderation_status === "approved" && (
-                  <>
-                    <span>{r.published ? t("published") : t("not_published")}</span>
-                    <span>·</span>
-                  </>
-                )}
                 <Link
                   href={`/producer/dashboard/recipes/${r.id}/edit`}
+                  aria-label={`${t("edit")}: ${r.title}`}
                   className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
                 >
                   {t("edit")}
@@ -191,12 +186,13 @@ export default function ProducerRecipesPage() {
                     «עריכה» next door, and delete won the overlap (MEH-4482 review). */}
                 <Pressable
                   onClick={() => handleDelete(r.id)}
+                  aria-label={`${t("delete")}: ${r.title}`}
                   className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
                 >
                   {t("delete")}
                 </Pressable>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}

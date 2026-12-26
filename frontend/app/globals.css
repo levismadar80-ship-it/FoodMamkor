@@ -220,19 +220,20 @@
 /* MEH-4467 (WCAG 2.4.7, 2.4.11): Shift+Tab, or a form that focuses its first
    wrong field, scrolls the control only to the edge of the window, which is
    under the sticky header. This keeps room for the header and one more bar
-   (section tabs) above it. On the controls, not `scroll-padding` on <html>:
+   (section tabs) above it, or for both bars where a page has two: the admin's
+   strip and the edit page's section links came to 110px (measured 26/12). On the controls, not `scroll-padding` on <html>:
    that would add to every `scroll-mt-*` the sections already carry. Zero
    specificity, so such a utility on a control still wins.
    `[id]`: a link to a place on a page (`#order-products`, `#business`) had the
    same fault wherever nobody wrote a `scroll-mt-*` on its target: the heading
    landed under the header. Any element with an id can be such a target. */
 :where(a[href], button, input, select, textarea, summary, video, [tabindex], [id]) {
-  scroll-margin-top: calc(var(--chrome-top, 82px) + 4.5rem);
+  scroll-margin-top: calc(var(--chrome-top, 82px) + max(4.5rem, var(--admin-strip-h, 0px) + var(--section-nav-h, 68px) + 4px));
 }
 /* A field's name stands above it: with the room above alone, a form that jumped
    to its first wrong field showed the field and hid half its name. */
 :where(input, select, textarea) {
-  scroll-margin-top: calc(var(--chrome-top, 82px) + 6.25rem);
+  scroll-margin-top: calc(var(--chrome-top, 82px) + max(6.25rem, var(--admin-strip-h, 0px) + var(--section-nav-h, 68px) + 2rem));
 }
 /* Inside a window or an open list there is no header to clear. A bar that sticks
    to the top is always in view itself: with the margin, focusing one of its
@@ -1814,7 +1815,7 @@ body:has([aria-modal="true"]:not(
    only, so it needs no RTL mirror. Hit areas of neighbours may overlap; the later one
    in the DOM wins, the same trade the house `before:-inset-[6px]` heart makes.
    Does not work inside an `overflow` scroller that would clip the pseudo
-   (the admin phone strip uses `min-h-touch` for that reason). */
+   (use `min-h-touch` there instead). */
 @layer utilities {
   /* MEH-3832: :where() keeps this at zero specificity, so a caller's own
      `absolute` / `fixed` / `sticky` always wins over it, whatever the order of
@@ -2194,21 +2195,25 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
 }
 
 /* The compact home categories overlay the results instead of inserting a
-   fresh row into the page at the scroll boundary. Animate only the paint. */
+   fresh row into the page at the scroll boundary. Animate only the paint.
+   The row takes over in the place the photo captions still fill
+   (HomeProducersGrid), so it cross-fades in place with no slide. Visibility
+   waits for the fade on the way out, so scrolling up fades the row too
+   instead of dropping it in one frame. */
 [data-home-category-overlay] {
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-4px);
-  transition: opacity 150ms ease-out, transform 150ms ease-out;
+  transition: opacity 120ms ease-out, visibility 0s linear 120ms;
 }
 [data-home-category-overlay][data-shown="true"] {
   opacity: 1;
   visibility: visible;
-  transform: translateY(0);
   pointer-events: auto;
+  transition: opacity 120ms ease-out, visibility 0s linear 0s;
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-home-category-overlay] { transition: none; }
+  [data-home-category-overlay],
+  [data-home-category-overlay][data-shown="true"] { transition: none; }
 }
 
 
@@ -2245,21 +2250,6 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
     display: grid;
     grid-row: span 2;
     grid-template-rows: subgrid;
-  }
-}
-
-/* The no-photo name is decorative and repeated immediately below the tile.
-   A short tile (or larger text) may not fit it above the photo's badges.
-   Never compress a line until only the top of its letters is visible. */
-[data-card-name-container] {
-  container: producer-name / size;
-}
-@container producer-name (height < 1.25rem) {
-  [data-testid="card-name-plate"] { display: none; }
-}
-@media (min-width: 640px) {
-  @container producer-name (height < 1.5625rem) {
-    [data-testid="card-name-plate"] { display: none; }
   }
 }
 

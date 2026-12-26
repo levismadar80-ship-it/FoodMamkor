@@ -33,18 +33,15 @@ vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
 vi.mock("next-intl", () => {
   const flat = {
     "admin.content.title": "תוכן",
-    "admin.content.tabs.categories": "קטגוריות",
-    "admin.content.tabs.about": "אודות",
-    "admin.content.tabs.terms": "תקנון",
     "admin.content.categories.name_placeholder": "שם קטגוריה",
     "admin.content.categories.add": "+ הוסף",
     "admin.content.categories.empty": "אין נתונים להצגה",
     "admin.content.categories.save": "שמרו",
-    "admin.content.categories.delete": "מחקו",
+    "admin.users.actions.delete": "מחיקה",
     "admin.content.categories.producer_count": "{count} בתי עסק",
     "admin.content.categories.system_badge": "קטגוריית מערכת",
     "admin.content.categories.system_hint":
-      "השם והמחיקה של קטגוריית מערכת נקבעים בקוד ומשתנים במיגרציה, לא במסך הניהול.",
+      "את קטגוריות המערכת אי אפשר לשנות או למחוק כאן.",
     "admin.common.cancel": "ביטול",
   };
   const resolve = (fullKey, values) => {
@@ -65,7 +62,7 @@ const renderList = async () => {
     url === "/admin/categories" ? Promise.resolve({ data: ROWS }) : Promise.resolve({ data: [] }),
   );
   render(<AdminContentPage />);
-  await screen.findByDisplayValue("חלב וגבינות");
+  await screen.findByText("חלב וגבינות");
 };
 
 describe("AdminContentPage — system category lock (MEH-1456 chunk 2b)", () => {
@@ -76,18 +73,16 @@ describe("AdminContentPage — system category lock (MEH-1456 chunk 2b)", () => 
     toastMock.error.mockClear();
   });
 
-  it("locks the system row's name field and leaves the other two editable", async () => {
+  it("offers the name field on the two editable rows only", async () => {
     await renderList();
-    // By display value, not by the testid this PR introduces: a testid-only
-    // locator goes red against any implementation that names things
-    // differently, which is not the same as going red against a wrong one.
-    expect(screen.getByDisplayValue("חלב וגבינות")).toHaveAttribute("readonly");
-    expect(screen.getByDisplayValue("קטגוריה שנוצרה באדמין")).not.toHaveAttribute(
-      "readonly",
-    );
+    expect(screen.queryByTestId("category-edit-7")).toBeNull();
     // The absent-field row is the one that decides `=== true` vs truthiness:
     // `undefined` must read as "not system", not as "unknown, so lock it".
-    expect(screen.getByDisplayValue("קטגוריה בלי דגל")).not.toHaveAttribute("readonly");
+    for (const [id, name] of [[8, "קטגוריה שנוצרה באדמין"], [9, "קטגוריה בלי דגל"]]) {
+      fireEvent.click(screen.getByTestId(`category-edit-${id}`));
+      expect(screen.getByDisplayValue(name)).toBeInTheDocument();
+    }
+    expect(screen.queryByDisplayValue("חלב וגבינות")).toBeNull();
   });
 
   it("shows the badge on the system row only, and swaps out its two actions", async () => {
@@ -95,37 +90,44 @@ describe("AdminContentPage — system category lock (MEH-1456 chunk 2b)", () => 
     // Counts over the whole list, not a per-row presence check: a regression
     // that badged every row would pass three separate getByTestId calls.
     expect(screen.getAllByText("קטגוריית מערכת")).toHaveLength(1);
-    expect(screen.getAllByText("שמרו")).toHaveLength(2);
-    expect(screen.getAllByText("מחקו")).toHaveLength(2);
-    expect(screen.queryByTestId("category-save-7")).toBeNull();
+    expect(screen.getAllByTestId(/^category-edit-/)).toHaveLength(2);
+    expect(screen.queryByTestId("category-edit-7")).toBeNull();
     expect(screen.queryByTestId("category-delete-7")).toBeNull();
-    expect(screen.getByTestId("category-save-8")).toBeInTheDocument();
-    expect(screen.getByTestId("category-delete-9")).toBeInTheDocument();
+    expect(screen.getByTestId("category-edit-8")).toBeInTheDocument();
+    expect(screen.getByTestId("category-edit-9")).toBeInTheDocument();
   });
 
-  it("says where the change belongs, on the badge and on the field", async () => {
+  it("says once, above the list, that a system row cannot be changed here", async () => {
     await renderList();
-    const hint =
-      "השם והמחיקה של קטגוריית מערכת נקבעים בקוד ומשתנים במיגרציה, לא במסך הניהול.";
-    expect(screen.getByText("קטגוריית מערכת")).toHaveAttribute("title", hint);
-    expect(screen.getByDisplayValue("חלב וגבינות")).toHaveAttribute("title", hint);
+    expect(screen.getAllByText("את קטגוריות המערכת אי אפשר לשנות או למחוק כאן.")).toHaveLength(1);
   });
 
   it("offers no control at all on the system row that could reach the API", async () => {
     await renderList();
-    // `readOnly` is not the guarantee: fireEvent writes straight through it.
     // The guarantee is that the row carries no control that calls the API, so
-    // the assertion counts BUTTONS IN THE ROW — 2 before this change, 0 after.
+    // the assertion counts BUTTONS IN THE ROW: none here, «עריכה» on an editable row.
     //
     // The first version of this case clicked every button on screen and
     // asserted no PUT fired. It passed against the unfixed component too: the
     // section tabs come first in DOM order, so the very first click unmounted
     // the list and the remaining clicks landed on detached nodes. A green with
     // two causes, and the wrong one was supplying it.
-    const systemRow = screen.getByDisplayValue("חלב וגבינות").closest("li");
-    const editableRow = screen.getByDisplayValue("קטגוריה שנוצרה באדמין").closest("li");
+    const systemRow = screen.getByText("חלב וגבינות").closest("li");
+    const editableRow = screen.getByText("קטגוריה שנוצרה באדמין").closest("li");
     expect(within(systemRow).queryAllByRole("button")).toHaveLength(0);
-    expect(within(editableRow).queryAllByRole("button")).toHaveLength(2);
+    expect(within(editableRow).queryAllByRole("button")).toHaveLength(1);
+  });
+
+  it("the delete is offered only while a row is edited, apart from save and cancel", async () => {
+    await renderList();
+    expect(screen.queryByTestId("category-delete-8")).toBeNull();
+    fireEvent.click(screen.getByTestId("category-edit-8"));
+    const del = screen.getByTestId("category-delete-8");
+    const daily = screen.getByTestId("category-save-8").closest("[data-action-row]");
+    expect(within(daily).getAllByRole("button").map((b) => b.textContent)).toEqual(["שמרו", "ביטול"]);
+    expect(daily).not.toContainElement(del);
+    fireEvent.click(within(daily).getByText("ביטול"));
+    expect(screen.queryByTestId("category-delete-8")).toBeNull();
   });
 
   it("still saves a non-system row", async () => {
@@ -134,7 +136,8 @@ describe("AdminContentPage — system category lock (MEH-1456 chunk 2b)", () => 
     // list means something different before and after this change, so an
     // index-based click would make a both-worlds regression guard depend on
     // the fix it is supposed to be independent of.
-    const row = screen.getByDisplayValue("קטגוריה שנוצרה באדמין").closest("li");
+    const row = screen.getByText("קטגוריה שנוצרה באדמין").closest("li");
+    fireEvent.click(within(row).getByTestId("category-edit-8"));
     fireEvent.change(within(row).getByDisplayValue("קטגוריה שנוצרה באדמין"), {
       target: { value: "שם חדש ותקין" },
     });

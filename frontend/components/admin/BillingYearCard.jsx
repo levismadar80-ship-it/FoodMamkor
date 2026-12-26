@@ -3,6 +3,8 @@
 
 import { useTranslations } from "next-intl";
 import { formatAgorot } from "@/lib/money";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 
 /**
  * Module:   BillingYearCard
@@ -29,14 +31,14 @@ export default function BillingYearCard({ year, charging }) {
   const t = useTranslations("admin.billing");
   const income = amountOf(year.income_agorot);
   return (
-    <section
-      className="mb-4 rounded-lg border border-border bg-surface p-4"
+    <Card as="section"
+      className="mb-4"
       aria-labelledby="admin-billing-year-title"
       data-testid="admin-billing-year"
     >
-      <h2 id="admin-billing-year-title" className="font-semibold text-text">
+      <Heading level={2} size={4} id="admin-billing-year-title">
         {t("year_title")}
-      </h2>
+      </Heading>
       <p className="mt-2 text-sm text-text" data-testid="admin-billing-year-income">
         {charging
           ? t.rich("year_income_on", { year: year.year, amount: income })
@@ -74,6 +76,6 @@ export default function BillingYearCard({ year, charging }) {
         </p>
       ) : null}
       <p className="mt-2 text-xs text-fg-muted">{t("year_note")}</p>
-    </section>
+    </Card>
   );
 }

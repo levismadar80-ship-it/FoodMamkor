@@ -12,6 +12,7 @@
  */
 
 import { serverTextLimit } from "@/lib/server-text-limit";
+import { OrganicHint } from "@/components/dashboard/ListingHints";
 import { useState, useEffect, useId } from "react";
 import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
@@ -211,6 +212,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
           maxLength={OWNER_BIO_MAX}
           data-testid="owner-bio-input"
         />
+        <OrganicHint texts={[bio]} className="mt-1" />
         <div className="flex items-center justify-end">
           <span className="text-xs text-fg-muted tabular-nums" dir="ltr">
             {bio.length}/{OWNER_BIO_MAX}

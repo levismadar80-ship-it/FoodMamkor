@@ -47,16 +47,16 @@ function WaitingRow({ order, onOpen }) {
         data-testid="orders-waiting-row"
       >
         <span className="min-w-0 flex-1 space-y-0.5">
-          <span className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 truncate font-bold text-text">{order.customer_name}</span>
-            <span className="shrink-0 whitespace-nowrap text-sm font-semibold text-text">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="min-w-0 flex-1 basis-24 truncate font-bold text-text">{order.customer_name}</span>
+            <span className="max-w-full text-sm font-semibold text-text">
               {isUnpriced(order) ? t("card.custom_no_price") : t("card.total", { total: shekelsText(toPayAgorot(order)) })}
             </span>
           </span>
           <span className="block truncate text-sm text-fg-muted">{what}</span>
           {order.expires_at && (
             <span className="block text-sm text-warning-800">
-              {t("waiting.answer_by", { when: `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` })}
+              {t("waiting.answer_by", { when: `${dayLabel(order.expires_at, locale)}, ${hhmm(order.expires_at)}` })}
             </span>
           )}
         </span>

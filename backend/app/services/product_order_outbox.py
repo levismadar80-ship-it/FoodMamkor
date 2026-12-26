@@ -54,6 +54,7 @@ from app.models.product_orders import (
     ProductOrderEvent,
     ProductOrderNotification,
 )
+from app.services.business_owner import owner_account
 from app.services import business_push  # MEH-4650
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_order_arrival  # pickup confirm (15/12)
@@ -122,13 +123,12 @@ from app.services.product_order_copy import (  # MEH-4467
     RECEIVED_SUBJECT,
     REVIEW_REQUEST_BODY,
     REVIEW_REQUEST_SUBJECT,
-    SELLER_LINE,
-    SELLER_LINE_NO_NUMBER,
     TOTAL_LINE,
     WAITING_SUBJECT,
     item_line_text,
 )
-from app.services.product_order_menu import is_test_run, seller_id_number
+from app.services.product_order_menu import is_test_run
+from app.services.seller_details import seller_line  # MEH-4467
 from app.services.product_order_customers import orders_so_far  # MEH-3962
 from app.services.outbound_guard import scheduled_send_blocked
 from app.utils.clock import ISRAEL_TZ, utc_now
@@ -992,15 +992,6 @@ def order_facts(order: ProductOrder, place: str | None = None) -> str:
     )
 
 
-def seller_line(db: Session, producer: Producer) -> str:
-    """MEH-4008: who sells, and her number when she gave one."""
-    name = wa_param(str(producer.name))
-    number = seller_id_number(db, producer.id)
-    if number:
-        return SELLER_LINE.format(name=name, number=number)
-    return SELLER_LINE_NO_NUMBER.format(name=name)
-
-
 def received_body(order: ProductOrder, name: str, link: str, seller: str) -> str:
     """The «נשלחה» email, also shown to the owner (product_order_customer_messages).
     No pickup address: the buyer sees it once the business confirmed."""
@@ -1220,12 +1211,7 @@ def order_people(
     """The business's first linked account, the buyer's account, and whether
     the send is a test (MEH-3965: the earliest account, so the recipient is
     not arbitrary). Shared by both order lanes (MEH-4424)."""
-    owner = (
-        db.query(User)
-        .filter(User.producer_id == producer.id)
-        .order_by(User.created_at, User.id)
-        .first()
-    )
+    owner = owner_account(db, producer.id)
     buyer = (
         db.query(User).filter(User.id == order.user_id).first()
         if order.user_id

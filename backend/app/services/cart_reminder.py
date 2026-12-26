@@ -33,13 +33,14 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.catalog import Product
 from app.models.models import Producer, User
-from app.models.product_orders import ProducerOrderSettings, ProductOrder
+from app.models.product_orders import ProductOrder
 from app.models.saved_carts import (
     CART_REMINDER_CONSENT_VERSIONS,
     CartReminderConsent,
     CartReminderPastConsent,
     SavedCart,
 )
+from app.services.product_order_guards import order_settings
 from app.services import email_link_token
 from app.services.advertising_mail import (
     ADVERTISING_PREFIX,
@@ -299,11 +300,7 @@ def orderable_lines(
     ids = {pid for key in picks if (pid := _line_product_id(key)) is not None}
     if not ids:
         return []
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == producer.id)
-        .first()
-    )
+    row = order_settings(db, producer.id)
     alcohol = bool(row is not None and row.alcohol_licensed)
     products: dict[Any, Product] = {
         p.id: p

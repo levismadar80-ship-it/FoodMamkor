@@ -24,3 +24,10 @@ it("asks nothing: the row goes, and nothing is sent while «ביטול המחי�
   await waitFor(() => expect(screen.queryByText("עוגת שמרים")).toBeNull());
   expect(api.delete).not.toHaveBeenCalled();
 });
+
+it("a published recipe says so once, on its badge (MEH-4467)", async () => {
+  api.get.mockResolvedValue({ data: [{ id: "r2", title: "לחם שיפון", moderation_status: "approved", published: true, created_at: "2026-12-01T10:00:00Z" }] });
+  render(<NextIntlClientProvider locale="he" messages={he} onError={() => {}}><RecipesPage /></NextIntlClientProvider>, { wrapper: FreshSwr });
+  await screen.findByText("לחם שיפון");
+  expect(screen.getAllByText(/פורסם/)).toHaveLength(1);
+});

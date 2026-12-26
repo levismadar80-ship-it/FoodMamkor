@@ -232,6 +232,12 @@ async function expectCleanScan(page: Page, entry: ScanEntry, label: string) {
   const results = entry.pinsMayOverlap ? withoutPins(raw) : raw;
   summarize(label, results);
   expect(gateViolations(results), `critical/serious axe violations on ${label}`).toEqual([]);
+  for (const tab of entry.tabs ?? []) {
+    await page.locator(`#${tab}`).click();
+    await expect(page.locator(`#${tab}`)).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('[aria-busy="true"]:visible')).toHaveCount(0, { timeout: 20_000 });
+    expect(gateViolations(await analyze(page)), `critical/serious axe violations on ${label} #${tab}`).toEqual([]);
+  }
 }
 
 test.describe("axe a11y net — public pages", () => {

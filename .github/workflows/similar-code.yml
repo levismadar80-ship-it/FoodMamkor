@@ -1,0 +1,42 @@
+name: Similar code
+
+# MEH-4467 (Sapir 25/12/2026): a function that already exists, written again
+# with other names, passes clone-ratchet.sh (it compares lines). jscpd compares
+# the structure of the functions, on the PR and on its base, and warns on a new
+# pair. It never fails a PR; an unreadable run does, so a broken check is seen.
+
+"on":
+  pull_request:
+    paths:
+      - "backend/app/**"
+      - "frontend/app/**"
+      - "frontend/components/**"
+      - "frontend/lib/**"
+      - "frontend/e2e/**"
+      - "scripts/ci/similar_code.py"
+      - ".github/workflows/similar-code.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  similar-code:
+    name: Similar code
+    # A Mergify batch only gathers PRs that were each checked already.
+    if: ${{ !startsWith(github.head_ref, 'mergify/merge-queue/') }}
+    runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
+      # The checkout is the PR merged into its base, so HEAD^1 is the base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: The check finds a function written again
+        run: python3 scripts/ci/similar_code.py --self-test
+      - name: New pairs in this PR
+        run: python3 scripts/ci/similar_code.py pr HEAD^1

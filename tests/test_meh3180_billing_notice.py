@@ -9,6 +9,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.config import settings
 from app import pricing
 from app.models.billing import BillableEvent, BusinessBilling
 from app.models.billing_accounts import (
@@ -747,12 +748,12 @@ def test_only_the_newest_notice_is_applied(
 
 def test_the_bag_fee_is_named_while_bags_are_on(monkeypatch):
     pl = pricing.PRICE_LISTS[1]
-    monkeypatch.setattr("app.routers.rescue.rescue_bags_enabled", lambda: True)
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
     words = billing_notice.track_words("commission", pl, joiner=False)
     assert "ו-2 ₪ על סל הפתעה שנאסף" in words
     _, body = billing_notice.build_notice_email("א", LAST_DAY, pl, joiner=False)
     assert "קבוצות רכישה, סלי הפתעה והרשמות" in body
-    monkeypatch.setattr("app.routers.rescue.rescue_bags_enabled", lambda: False)
+    monkeypatch.setattr(settings, "rescue_bags_enabled", False, raising=False)
     _, body = billing_notice.build_notice_email("א", LAST_DAY, pl, joiner=False)
     assert "סלי הפתעה" not in body and "סל הפתעה" not in body
 

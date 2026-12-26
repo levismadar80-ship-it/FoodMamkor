@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.config import settings
 from app import startup
 from app.services import job_heartbeat
 from app.services import (
@@ -416,9 +417,8 @@ def _registered(monkeypatch, *, flags_on: bool):
     from app.services import weekly_owner_summary
 
     monkeypatch.setattr(weekly_owner_summary, "summary_enabled", lambda: flags_on)
-    from app.routers import product_orders
 
-    monkeypatch.setattr(product_orders, "product_orders_enabled", lambda: flags_on)
+    monkeypatch.setattr(settings, "product_orders_enabled", flags_on, raising=False)
     # MEH-4189: the Cloudinary usage check is gated on production, not a flag.
     from app.services import outbound_guard
 

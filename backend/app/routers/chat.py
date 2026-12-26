@@ -280,9 +280,9 @@ RESCUE_KNOWLEDGE_TEMPLATE = """**סלי הפתעה**
 def _rescue_knowledge() -> str | None:
     """The rescue paragraph for the current pilot state, or None when the
     visitor could not use the feature (pilot off, or on in no town)."""
-    # REUSES: backend/app/routers/rescue.py:130 — the same switches the
+    # REUSES: backend/app/services/rescue_reads.py — the same switches the
     # /rescue routes read, so the chat and the routes cannot disagree.
-    from app.routers.rescue import rescue_bags_enabled, rescue_cities
+    from app.services.rescue_reads import rescue_bags_enabled, rescue_cities
     from app.services.rescue_reads import ALL_TOWNS
 
     if not rescue_bags_enabled():

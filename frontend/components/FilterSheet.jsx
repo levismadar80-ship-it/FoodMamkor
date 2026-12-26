@@ -13,10 +13,12 @@ import { chipIcon } from "@/lib/chip-icons";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
+import { SupervisorFilterNote } from "@/components/KashrutSupervision";
 import FilterOption from "@/components/FilterOption";
 import { facetCountFor } from "@/lib/use-facet-counts";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import Pressable from "@/components/ui/Pressable";
+import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
@@ -86,7 +88,8 @@ import { tabStops } from "@/lib/tab-stops";
 // options read as a long form. «מתי?» opens the panel (the date, open on
 // Saturday, open for orders now), and how to order and how to receive are one
 // topic, «איך מזמינים ומקבלים».
-const GROUP_ORDER = ["when", "service", "diet", "cuisine", "quality", "offers"];
+// MEH-4467: «מי משגיח» is a topic of its own, never part of a kosher one.
+const GROUP_ORDER = ["when", "service", "diet", "cuisine", "quality", "supervisor", "offers"];
 // MEH-4237: a heading over a single row says nothing the row does not, so the
 // event/workshop switches (`happenings`) render inside the offers group under
 // ONE heading, «מה קורה אצל בתי העסק» (filters.sheet.group_offers — the home
@@ -173,7 +176,9 @@ const PANEL_MAX_HEIGHT = 600;
 const PANEL_BOTTOM_GAP = 16;
 const PANEL_MIN_HEIGHT = 240;
 
-const GRID = "grid grid-cols-2 items-start gap-2";
+// Two columns; one when the text is enlarged, so a word does not break in the
+// middle. A full row is `col-span-full`: a span of 2 would bring a second column back.
+const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5.5rem,49%_-_0.25rem)),1fr))] items-start gap-2";
 
 /**
  * Does option `at` fill both columns? One with refinements does, and so does
@@ -458,9 +463,9 @@ export default function FilterSheet({
           <X size={18} weight="regular" aria-hidden="true" />
         </Pressable>
 
-        <h2 id="filter-sheet-title" className="font-headline-md text-lg font-bold text-text m-0 pe-11 lg:pe-0">
+        <Heading level={2} size={3} id="filter-sheet-title" className="m-0 pe-11 lg:pe-0">
           {title ?? t("filters.sheet.title")}
-        </h2>
+        </Heading>
 
         {leading}
         {!phoneHasAreaPicker && beforeGroups}
@@ -488,6 +493,7 @@ export default function FilterSheet({
           return (
           <FilterSheetSection key={group} title={t(`filters.sheet.group_${group}`)}>
             {extra}
+            {group === "supervisor" && <SupervisorFilterNote id="filter-supervisor-note" />}
             {/* MEH-2169 / MEH-1508: the scope line is said once for the
                 any-product pills and stands above them only. A business-scope
                 diet pill (none ships today, MEH-2677) carries its own line. */}
@@ -510,12 +516,12 @@ export default function FilterSheet({
                 const fullRow = takesRow(rest, at, (c) => refinementsOf(c).length > 0);
                 return (
                   <Fragment key={chip.key}>
-                    <div data-testid={`chip-cell-${chip.key}`} className={`min-w-0 ${fullRow ? "col-span-2" : ""}`}>
-                      {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy) })}
+                    <div data-testid={`chip-cell-${chip.key}`} className={`min-w-0 ${fullRow ? "col-span-full" : ""}`}>
+                      {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy), describedBy: group === "supervisor" ? "filter-supervisor-note" : undefined })}
                     </div>
                     {children.length > 0 && (
                       <div role="group" aria-label={chip.label} data-testid={`chip-children-${chip.key}`}
-                        className={`col-span-2 ps-4 ${GRID}`}>
+                        className={`col-span-full ps-4 ${GRID}`}>
                         {children.map((c) => renderOption(c))}
                       </div>
                     )}

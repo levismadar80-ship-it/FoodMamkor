@@ -25,6 +25,28 @@ import RefundNote from "@/components/ui/RefundNote";
 const QTY_MIN = 1;
 const QTY_MAX = 100;
 
+/**
+ * MEH-3734: what happens next, in one line under the confirmation, or nothing.
+ * A delivery-only group shows no pickup time, as on the page (MEH-3597).
+ * Funded without a pickup time: the page header already says «צרו קשר עם…»,
+ * so the card adds nothing rather than repeat it (review, MEH-3734).
+ * @param {{ gb: any, joinable: boolean, cancelUntil: string | null, locale: string }} state @param {any} t
+ */
+function nextLine({ gb, joinable, cancelUntil, locale }, t) {
+  if (!joinable) return null;
+  if (gb.status !== "funded") return cancelUntil && t("member_next_open", { date: cancelUntil });
+  const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
+  const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
+  return pickupWhen && t("member_next_funded_pickup", { when: pickupWhen });
+}
+
+/** How many she took. One, with no unit, goes without saying.
+ * @param {string | null | undefined} unit @param {number} count @param {any} t */
+function committedCount(unit, count, t) {
+  if (unit) return t("committed_qty_unit", { count, unit });
+  return count > 1 && t("committed_units", { count });
+}
+
 /** @param {{ gb: any, joinable: boolean, full: boolean, cancelling: boolean, onCancel: () => void, onChanged: () => Promise<void> | void, prepay?: { link: string | null, timing: string | null } | null, justJoined?: boolean }} props justJoined: she joined on this page a moment ago */
 export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, onCancel, onChanged, prepay = null, justJoined = false }) {
   const t = useTranslations("group_buys.detail");
@@ -38,17 +60,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
   const room = typeof gb.units_left === "number" ? current + gb.units_left : QTY_MAX;
   const max = Math.min(QTY_MAX, room);
   const changed = Number(qty) !== current;
-  // MEH-3734: what happens next, in one line under the confirmation.
-  // A delivery-only group shows no pickup time, as on the page (MEH-3597).
-  const deliveryOnly = Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note;
-  const pickupWhen = deliveryOnly ? null : pickupWindowText(gb.pickup_starts_at, gb.pickup_ends_at, locale);
-  // Funded without a pickup time: the page header already says «צרו קשר עם…»,
-  // so the card adds nothing rather than repeat it (review, MEH-3734).
-  const next = !joinable
-    ? null
-    : gb.status === "funded"
-      ? pickupWhen && t("member_next_funded_pickup", { when: pickupWhen })
-      : cancelUntil && t("member_next_open", { date: cancelUntil });
+  const next = nextLine({ gb, joinable, cancelUntil, locale }, t);
   // A cancelled or closed group has nothing left to pay for (edge-case audit).
   const stillOn = gb.status === "open" || gb.status === "funded";
 
@@ -85,9 +97,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
         className="rounded-md bg-green-50 border border-primary/20 px-4 py-3 text-primary text-sm font-medium text-center focus:outline-none"
       >
         {t("committed_confirm")}
-        {gb.unit
-          ? t("committed_qty_unit", { count: current, unit: gb.unit })
-          : current > 1 && t("committed_units", { count: current })}
+        {committedCount(gb.unit, current, t)}
         {cancelUntil && (
           <span className="block text-xs font-normal text-text mt-1" data-testid="group-buy-cancel-until">
             {t("cancel_until_short", { date: cancelUntil })}
@@ -141,7 +151,8 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
       {joinable && (
         // MEH-3734: leaving is a real button, not grey text («לא יודעת איך לבטל»).
         <Button
-          variant="outlined"
+          // Quiet: once she joined, sharing is the action the card leads with.
+          variant="ghost"
           size="md"
           onClick={onCancel}
           disabled={cancelling}
@@ -151,7 +162,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
           {cancelling ? t("cancelling") : t("cancel_cta")}
         </Button>
       )}
-      <Link href="/my-group-buys" className="block text-sm text-primary underline text-center" data-testid="group-buy-my-groups">
+      <Link href="/my-group-buys" className="flex min-h-touch items-center justify-center text-sm text-primary underline" data-testid="group-buy-my-groups">
         {t("member_my_groups")}
       </Link>
       {/* MEH-3597: the leave rule lives in the page's «ביטול» section. */}

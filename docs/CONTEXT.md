@@ -78,7 +78,7 @@ Next.js + Tailwind → Vercel (frontend) · FastAPI + Python → Railway (backen
 
 - **GREEN (low risk):** docs-only, copy, i18n, single-file deps, tests, CI YAML without behavior change. Claude Code end-to-end authority. Sapir reviews PR only.
 - **YELLOW (medium risk):** multi-file refactor (3–7 files) non-central, non-shared components, copy-with-logic, CI workflow YAML with behavior change. Plan approval + execute end-to-end with per-chunk summary. Sapir reviews PR.
-- **RED (high risk):** auth, schema, security, central components (`CLAUDE.md`, `tailwind.config.js`, `main.py`, `frontend/messages/he.json`), production deploys, brand-level decisions. Chunk-by-chunk + WAIT gates per chunk. Sapir approves each chunk + merge.
+- **RED (high risk):** auth, schema, security, central components (`CLAUDE.md`, `tailwind.config.js`, `main.py`, `frontend/messages/he.json`), production deploys, brand-level decisions. Chunk-by-chunk + WAIT gates per chunk. Sapir approves each chunk + merge. Exception (Sapir 24/12/2026): a migration that only adds waits for its CI checks and not for her; one that deletes or changes existing data waits for her (`.claude/rules/db.md`).
 
 Default when uncertain: ask before granting authority. Never silently upgrade GREEN → YELLOW or YELLOW → RED.
 
@@ -126,7 +126,7 @@ Every schema change goes through an Alembic revision. Risky changes (DROP COLUMN
 
 **Forbidden:** `_migrate_columns()` in `main.py` — deleted in MEH-267, was root cause of the MEH-265 incident. If Claude Code proposes editing it, STOP — that function does not exist.
 
-## 11 · CC prompt style (Caveman)
+## 11 · CC prompt style
 
 - Numbered plan + file:line evidence required BEFORE any edits.
 - Lazy edits with `// ... existing code ...` markers; no full-file returns.

@@ -53,6 +53,7 @@ import IconButton from "@/components/ui/IconButton";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { useCityLabel } from "@/lib/place-names-context";
 import { SkeletonBlock } from "@/components/Skeleton";
+import { PIN_CLEARANCE, mapCover } from "@/lib/map-focus-pan";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 const EMPTY_DISCOVERY_SCOPE = readDiscoveryScope(null);
@@ -884,12 +885,11 @@ export default function MapPage({ initialChipGate = null }) {
     function liftClear() {
       const map = mapRef?.current;
       const api = mapApiRef?.current;
-      const sheet = document.querySelector('[data-testid="map-bottom-sheet"]');
-      if (!map?.latLngToContainerPoint || !api?.panBy || !sheet) return;
-      const mapTop = map.getContainer().getBoundingClientRect().top;
       // MEH-3119: the picked card floats above the sheet, so ITS top is the
       // edge the marker must clear; the sheet's top when no card is up.
-      const cover = document.querySelector('[data-testid="map-selected-card"]') ?? sheet;
+      const cover = mapCover();
+      if (!map?.latLngToContainerPoint || !api?.panBy || !cover) return;
+      const mapTop = map.getContainer().getBoundingClientRect().top;
       const edge = cover.getBoundingClientRect().top - mapTop;
       const { x, y } = map.latLngToContainerPoint([target.lat, target.lng]);
       const box = map.getContainer().getBoundingClientRect();
@@ -905,7 +905,7 @@ export default function MapPage({ initialChipGate = null }) {
       }
       if (bottom < edge - 16) return;
       const reduce = prefersReducedMotion();
-      api.panBy([0, bottom - (edge - 24)], { animate: !reduce });
+      api.panBy([0, bottom - (edge - PIN_CLEARANCE)], { animate: !reduce });
     }
     const timer = window.setTimeout(() => {
       if (moving && live?.on) live.on("moveend", afterMove);

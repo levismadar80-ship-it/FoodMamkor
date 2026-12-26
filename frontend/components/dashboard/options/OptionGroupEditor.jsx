@@ -266,12 +266,12 @@ function OptionRowFields({ row, index, last, sizes, edit, move, remove }) {
           <Trash size={18} aria-hidden="true" />
         </IconButton>
       </div>
-      <div className="flex items-end gap-2">
-        <div className="flex-1 min-w-0">
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-1 basis-16">
           <Input size="sm" label={t("option_name_label")} value={row.name} maxLength={NAME_MAX} placeholder={t("option_name_placeholder")}
             onChange={(e) => edit(index, { name: e.target.value })} data-testid="option-name" />
         </div>
-        <div className="w-28 shrink-0">
+        <div className="w-28 max-w-full shrink-0">
           <Input size="sm" label={t("option_price_label")} value={row.price} inputMode="decimal" dir="ltr" placeholder="0"
             onChange={(e) => edit(index, { price: e.target.value })} data-testid="option-price" />
         </div>

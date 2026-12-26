@@ -114,7 +114,7 @@ def notify_host_rejected(
         # every other email body in this repo interpolates settings.frontend_url;
         # this was the only exception (measured by grep across all send sites).
         f"ניתן לפנות אלינו לפרטים נוספים דרך טופס יצירת הקשר: "
-        f"{settings.frontend_url}/about\n\n"
+        f"{settings.frontend_url}/contact\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(

@@ -43,7 +43,7 @@ export default function ManageRowActions({ t, title, editHref, duplicateHref, du
   ];
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <Link href={editHref} aria-label={t("action_edit")} className={LINK}>
+      <Link href={editHref} aria-label={`${t("action_edit")}: ${title}`} className={LINK}>
         <PencilSimple size={16} aria-hidden="true" />
         {t("action_edit")}
       </Link>

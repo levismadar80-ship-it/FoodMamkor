@@ -24,7 +24,7 @@ from app.services.mcp_paging import NEXT_CURSOR_DOC, NEXT_OFFSET_DOC
 # MEH-2109 (14/12): the category words come from the site's list, so a renamed
 # category can't leave the agent reading the old word here.
 def _event_categories_doc() -> str:
-    from app.routers.events import EVENT_CATEGORIES
+    from app.constants import EVENT_CATEGORIES
 
     keys = [key for key, _label in EVENT_CATEGORIES]
     return ", ".join(keys[:-1]) + " or " + keys[-1] + "."
@@ -119,6 +119,11 @@ _BUSINESS_CARD: Docs = {
         "Non-kashrut certificates Mehamakor checked and that are current: "
         "organic-certified, olive-oil-lab, olive-oil-board. Empty: none on file. "
         "Only organic-certified supports calling it organic."
+    ),
+    "supervision": (
+        "Who supervises its kashrut, by a document Mehamakor checked: bodies "
+        "(names), kosher, note. kosher false: it has NO rabbinate certificate, "
+        "so never call it kosher; name the body and say the note. Null: none."
     ),
     "cuisine": "Cooking styles of its prepared food (codes, e.g. mizrahi).",
     "offers": (

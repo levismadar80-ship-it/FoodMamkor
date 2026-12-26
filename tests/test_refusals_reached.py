@@ -25,7 +25,6 @@ from app.config import settings
 from app.models import ProducerLocation
 from app.routers import producer_owner_invite_existing as owner_invite
 from app.routers import producer_staff
-from app.routers import rescue as rescue_module
 from app.routers import signup_import
 from app.services import admin_passkey as pk
 from app.utils.clock import israel_today, utc_now
@@ -60,8 +59,8 @@ def _bag() -> dict:
 
 @pytest.fixture
 def rescue_on(monkeypatch):
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
 
 
 # --- an owner account with no business ----------------------------------------
@@ -167,11 +166,11 @@ def test_a_weekly_bag_routine_waits_for_its_town_to_open(
             headers=auth_header(owner),
         )
 
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("אילת",))
+    monkeypatch.setattr(settings, "rescue_bags_cities", "אילת", raising=False)
     r = save()
     assert r.status_code == 403, r.text
     assert r.json()["detail"]["code"] == "rescue_city_not_open"
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
     assert save().status_code == 200
 
 

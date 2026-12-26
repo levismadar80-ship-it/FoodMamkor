@@ -34,12 +34,17 @@ import {
   readUserCity,
   seedCityFromProfile,
 } from "./use-user-city";
-import { forgetPersonalStorage, lastSignOut, markSignedOut } from "./browser-storage"; // MEH-4467
+import { forgetPersonalStorage, forgetWhoLeft, lastSignOut, leftOpen, markLeftOpen, markSignedOut } from "./browser-storage"; // MEH-4467
 import { clearOrderAgainHint } from "./order-again-hint";
 import { runSignOutCleanups } from "./sign-out-cleanup";
 import { setViewer } from "./viewer"; // MEH-4467
+import { forgetPageUse, pageInUse, pausePage, watchPageUse } from "./page-in-use"; // MEH-4467
 
 const AuthContext = createContext(null);
+
+/** The same account, with the same screens. @param {any} a @param {any} b */
+const sameAccount = (a, b) =>
+  a?.id === b?.id && a?.role === b?.role && (a?.producer_id ?? null) === (b?.producer_id ?? null);
 
 /** MEH-3718: the bootstrap state waits for the streamed reveal, then lands in a transition. */
 const publish = (/** @type {() => void} */ update) => afterStreamSettled(() => startTransition(update));
@@ -60,8 +65,13 @@ export function AuthProvider({ children }) {
   // holds (`someone`: it held a person since it was last cleared), and which
   // /auth/me is the latest one asked.
   const signOutSeen = useRef(/** @type {string | null} */ (null));
-  const held = useRef({ id: /** @type {string | null} */ (null), someone: false, loading: true });
+  const held = useRef({ id: /** @type {string | null} */ (null), user: /** @type {any} */ (null), someone: false, loading: true });
   const lastAsk = useRef(0);
+  // MEH-4467: her session ended while she was filling something in. `user` stays,
+  // so no gate takes the page away, and components/auth/SignInAgain.jsx covers
+  // it until the same account signs in. The ref holds who that is.
+  const [signInAgain, setSignInAgain] = useState(false);
+  const awaited = useRef(/** @type {any} */ (null));
   const t = useTranslations("auth.toasts");
 
   // MEH-434 — keep the Sentry launch_cohort tag in sync with the signed-in
@@ -157,6 +167,14 @@ export function AuthProvider({ children }) {
   // setUser/resetFavoritesCache/showToast are all stable refs — empty deps is correct.
   useEffect(() => {
     const handle = () => {
+      if (awaited.current) return; // already asked to sign in again
+      if (held.current.id && pageInUse()) {
+        awaited.current = held.current.user;
+        markLeftOpen(held.current.id);
+        pausePage(true);
+        setSignInAgain(true);
+        return;
+      }
       clearOrderAgainHint();
       resetFavoritesCache();
       resetSavedCache();
@@ -177,7 +195,12 @@ export function AuthProvider({ children }) {
   // What this tab itself holds about her: the user, the lists read for her, and
   // what an order sheet or an owner's form keeps in memory.
   const forgetInThisTab = useCallback(() => {
-    held.current = { ...held.current, id: null, someone: false };
+    held.current = { ...held.current, id: null, user: null, someone: false };
+    awaited.current = null;
+    pausePage(false);
+    setSignInAgain(false);
+    setPasskeyTicket(null);
+    forgetPageUse();
     signOutSeen.current = lastSignOut();
     resetFavoritesCache();
     resetSavedCache();
@@ -197,9 +220,44 @@ export function AuthProvider({ children }) {
   // A token this tab did not have: somebody signed in there, so ask who.
   const signedInId = user?.id;
   useEffect(() => {
-    held.current = { id: signedInId ?? null, someone: held.current.someone || Boolean(signedInId), loading };
+    held.current = { id: signedInId ?? null, user, someone: held.current.someone || Boolean(signedInId), loading };
     if (signedInId) signOutSeen.current = lastSignOut();
-  }, [signedInId, loading]);
+  }, [signedInId, user, loading]);
+  // Every way in ends here, the ones that store a token themselves included.
+  useEffect(() => { if (signedInId) forgetWhoLeft(signedInId); }, [signedInId]);
+  useEffect(() => watchPageUse(), []);
+  useEffect(() => () => pausePage(false), []); // the cover goes with this provider, so the pause goes too
+
+  // Somebody signed in while a page waits behind «sign in again», here or in
+  // another tab. The same account: the page goes on, with the `user` object it
+  // had, because a new one re-runs every effect that reads her data and would
+  // refill the form. Another account: everything of the first person goes before
+  // the second is shown.
+  // `token`: signed in in this tab, not yet stored, so nothing of the first person's
+  // page can be sent in the second one's name. Without it: signed in in another tab.
+  /** @param {any} me @param {string} [token] */
+  const settle = useCallback((me, token) => {
+    const waiting = awaited.current;
+    const someoneElse = forgetWhoLeft(me.id) || (waiting && waiting.id !== me.id);
+    if (someoneElse) {
+      forgetPersonalStorage({ thisTabOnly: true });
+      clearGuestFavorites();
+      // Before the token: the other tabs then read its arrival as «she left» and
+      // drop what they still hold of the first person.
+      if (token) markSignedOut();
+      forgetInThisTab();
+    }
+    if (token) localStorage.setItem("token", token);
+    if (someoneElse || !waiting) {
+      setUser(me);
+      ensureFavoritesLoaded();
+      return;
+    }
+    if (!sameAccount(waiting, me)) setUser(me);
+    awaited.current = null;
+    pausePage(false);
+    setSignInAgain(false);
+  }, [forgetInThisTab]);
   useEffect(() => {
     /** @param {StorageEvent} event */
     const onStorage = (event) => {
@@ -213,7 +271,9 @@ export function AuthProvider({ children }) {
         forgetPersonalStorage({ thisTabOnly: true });
         forgetInThisTab();
       }
-      if (token && (signedOut || (!id && !asking))) {
+      if (token && awaited.current) {
+        api.get("/auth/me").then((res) => { if (awaited.current) settle(res.data); }, () => {});
+      } else if (token && (signedOut || (!id && !asking))) {
         if (signedOut && id) setLoading(true); // no gate may read the gap as «signed out»
         loadSession();
       } else if (!token && id && !signedOut) {
@@ -222,7 +282,7 @@ export function AuthProvider({ children }) {
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, [forgetInThisTab]);
+  }, [forgetInThisTab, settle]);
 
   // MEH-1485: profile↔localStorage bridge (write-back half). Every explicit
   // city choice — home handleCitySelected, /map handleMapCitySelected /
@@ -297,6 +357,11 @@ export function AuthProvider({ children }) {
     }
     setPasskeyTicket(null);
     clearOrderAgainHint();
+    if (awaited.current || leftOpen()) {
+      const { data: again } = await api.get("/auth/me", /** @type {any} */ ({ _ownToken: true, headers: { Authorization: `Bearer ${session.access_token}` } }));
+      settle(again, session.access_token);
+      return again;
+    }
     localStorage.setItem("token", session.access_token);
     const me = await api.get("/auth/me");
     return afterLogin(me.data);
@@ -443,6 +508,7 @@ export function AuthProvider({ children }) {
         deleteAccount,
         logout,
         signOutCount,
+        signInAgain,
         updateProfile,
         changePassword,
         refreshUser,

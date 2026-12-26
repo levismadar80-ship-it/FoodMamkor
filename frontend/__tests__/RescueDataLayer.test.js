@@ -111,8 +111,10 @@ describe("the unit helpers", () => {
     expect(walkingMinutes(null)).toBeNull();
   });
 
-  it("agorot become whole shekels", () => {
-    expect(shekels(1500)).toBe(15);
+  it("agorot become the sum as people read it, never rounded", () => {
+    expect(shekels(1500)).toBe("15");
+    expect(shekels(2550)).toBe("25.50");
+    expect(shekels(124000)).toBe("1,240");
     expect(shekels(null)).toBeNull();
   });
 

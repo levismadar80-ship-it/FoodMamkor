@@ -25,6 +25,7 @@ import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import BusinessQrCard from "@/components/producer/BusinessQrCard";
 import ShareKitSection from "@/components/producer/ShareKitSection";
 import LinkEverywhere from "@/components/producer/LinkEverywhere";
@@ -80,10 +81,10 @@ function MyLink({ profile }) {
   if (producerCompleteness(profile).missing.length === 0)
     return <VanityLinkCard slug={profile.slug} />;
   return (
-    <div data-testid="share-locked-hint" className="bg-surface border border-border rounded-lg p-5 flex items-center gap-3">
+    <Card padding="lg" data-testid="share-locked-hint" className="flex items-center gap-3">
       <LockSimple size={18} className="text-fg-muted shrink-0" aria-hidden="true" />
       <p className="text-sm text-fg-muted">{t("states.share_locked")}</p>
-    </div>
+    </Card>
   );
 }
 
@@ -159,12 +160,12 @@ export default function ProducerDashboardSharePage() {
   return (
     <DashboardPage template="overview" data-testid="share-page" back={{ href: "/producer/dashboard/tools", label: tEvents("back_to_tools") }} title={tShare("quiet_label")}>
       {error && (
-        <div role="alert" data-testid="share-page-error" className="bg-surface border border-border rounded-lg p-5 text-center">
+        <Card padding="lg" role="alert" data-testid="share-page-error" className="text-center">
           <p className="text-fg-muted mb-3">{t("section_errors.profile")}</p>
           <Button variant="primary" size="sm" onClick={retry}>
             {t("section_errors.retry_cta")}
           </Button>
-        </div>
+        </Card>
       )}
       {!error && !profile && <SkeletonRows count={2} lines={4} rowClassName="bg-surface border border-border rounded-lg p-5" className="space-y-4" label={t("loading_data")} />}
       {/* Nothing to share before the page is public (an unapproved page 404s). */}
@@ -195,9 +196,9 @@ export default function ProducerDashboardSharePage() {
               isOrganizer={false}
             />
             {/* LinkEverywhere sat inside the kit's card until MEH-4467: same card here. */}
-            <div className="bg-surface border border-border rounded-lg p-5 [&>*:first-child]:mt-0 [&>*:first-child]:pb-0 [&>*:first-child]:border-b-0">
+            <Card padding="lg" className="[&>*:first-child]:mt-0 [&>*:first-child]:pb-0 [&>*:first-child]:border-b-0">
               <LinkEverywhere producer={profile} />
-            </div>
+            </Card>
           </SharePanel>
           <SharePanel value="posts" current={tab}>
             <HandoverWeekShareCard business={profile} />

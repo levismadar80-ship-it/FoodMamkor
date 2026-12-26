@@ -22,6 +22,7 @@ import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
 import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
+import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
@@ -79,12 +80,12 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
   // matching LoginPromptModal.jsx:87.
   return (
     <Dialog labelledBy="report-info-title" size="sm" onClose={onClose}>
-        <h2
+        <Heading level={2} size={3}
           id="report-info-title"
-          className="font-headline-md text-lg font-bold text-text mb-4"
+          className="mb-4"
         >
           {t("title")}
-        </h2>
+        </Heading>
 
         <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <Textarea

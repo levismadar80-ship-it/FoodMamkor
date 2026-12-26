@@ -13,6 +13,7 @@ from types import SimpleNamespace
 
 from conftest import make_producer, make_user
 
+from app.config import settings
 from app.routers import chat, chat_owner
 from app.schemas.owner_chat import OwnerChatRequest, OwnerConfirmRequest
 from app.services import owner_assistant_tools as tools
@@ -315,9 +316,8 @@ def test_customer_name_and_notes_never_reach_the_model(db, monkeypatch):
     """PR 6979 privacy review: no consent screen in the dashboard chat, so the
     order tools' customer text stays out of what the model reads."""
     from _test_meh3263_order_route__common import Shop, stored_order
-    from app.routers import product_orders as orders_module
 
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
     shop = Shop(db)
     order = stored_order(
         db, shop, note="אלרגיה לבוטנים, לבן שלי", owner_note="רגישה לגלוטן"

@@ -35,6 +35,8 @@ import SHARED from "@/lib/server-constants.json";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { SkeletonRows } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -114,7 +116,7 @@ function ReportDialog({ row, summaryId, onClose, onSent, fallbackFocus }) {
   return (
     <Dialog open onClose={close} dismissible={!sending} closeOnBackdrop={false} fallbackFocus={fallbackFocus} labelledBy={titleId} size="sm" testId="billing-report-dialog">
       <form onSubmit={send} noValidate>
-        <h3 id={titleId} className="font-semibold text-text">{t("report_title")}</h3>
+        <Heading level={3} size={4} id={titleId}>{t("report_title")}</Heading>
         <p className="mt-2 break-words text-sm font-medium text-text">
           <BookingName row={row} />, {formatDate(row.counted_at, locale, "dateTime")}, {formatAgorot(row.value_agorot)}
         </p>
@@ -219,8 +221,8 @@ function SummaryCard({ summary, startOpen, onChange }) {
   const [open, setOpen] = useState(startOpen);
   const month = monthName(summary.month, locale);
   return (
-    <li className="rounded-lg border border-border bg-surface p-4" data-testid="billing-summary">
-      <h3 className="font-semibold text-text">{month}</h3>
+    <Card as="li" data-testid="billing-summary">
+      <Heading level={3} size={4}>{month}</Heading>
       <p className="mt-1 text-sm text-text">{t(`status.${summary.status}`)}</p>
       {summary.can_report && (
         <p className="mt-1 text-sm text-text" data-testid="billing-report-until">
@@ -248,7 +250,7 @@ function SummaryCard({ summary, startOpen, onChange }) {
           <div id={listId}>{open && <Bookings summary={summary} onChange={onChange} />}</div>
         </>
       )}
-    </li>
+    </Card>
   );
 }
 

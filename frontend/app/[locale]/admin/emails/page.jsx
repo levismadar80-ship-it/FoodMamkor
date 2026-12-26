@@ -22,6 +22,7 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { useAdminAction } from "@/lib/use-admin-action";
 import { useAdminList } from "@/lib/use-admin-list";
+import AdminStamp from "@/components/admin/AdminStamp";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import { SkeletonList } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
@@ -31,16 +32,18 @@ import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
 import Select from "@/components/ui/Select";
 import DataTable from "@/components/ui/DataTable";
+import StatePill from "@/components/ui/StatePill";
 
 const PAGE_SIZE = 50;
 
 /** @type {Record<string, string>} */
-const STATUS_COLORS = {
-  delivered: "bg-green-50 text-primary",
-  delayed: "bg-warning-100 text-warning-800",
-  bounced: "bg-danger-100 text-danger-800",
-  failed: "bg-danger-100 text-danger-800",
-  complained: "bg-danger-100 text-danger-800",
+/** @type {Record<string, string>} */
+const STATUS_TONE = {
+  delivered: "success",
+  delayed: "warning",
+  bounced: "error",
+  failed: "error",
+  complained: "error",
 };
 
 /**
@@ -64,16 +67,10 @@ function EmailRow({ row, onResend }) {
         <span dir="ltr" className="text-fg-muted [overflow-wrap:anywhere]">{row.recipient}</span>
       </td>
       <td className="px-5 py-3 text-xs text-fg-muted whitespace-nowrap" data-label={t("emails.columns.when")}>
-        {formatDate(row.created_at, locale, "dateTime")}
+        <AdminStamp value={row.created_at} />
       </td>
       <td className="px-5 py-3 text-xs" data-label={t("emails.columns.status")}>
-        <span
-          className={`inline-block font-medium px-2 py-0.5 rounded-md ${
-            STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
-          }`}
-        >
-          {t(`emails.status.${row.status}`)}
-        </span>
+        <StatePill tone={STATUS_TONE[row.status]}>{t(`emails.status.${row.status}`)}</StatePill>
         {row.resent_at && (
           <span className="block mt-1 text-fg-muted">
             {t("emails.resent_at", { when: formatDate(row.resent_at, locale, "dateTime") })}

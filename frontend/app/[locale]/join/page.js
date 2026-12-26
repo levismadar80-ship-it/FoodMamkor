@@ -15,6 +15,7 @@ import JoinCompare, { SHORT_ROWS } from "@/components/join/JoinCompare";
 import MoreDetails from "@/components/join/MoreDetails";
 import RecentBusinesses from "@/components/join/RecentBusinesses";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Heading from "@/components/ui/Heading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
@@ -239,7 +240,7 @@ export default async function JoinPage({ params }) {
               <div key={step.numeral}>
                 <div className="flex items-center gap-3 mb-1">
                   <StepNumeral>{step.numeral}</StepNumeral>
-                  <h3 className="font-headline-md text-xl font-bold">{step.title}</h3>
+                  <Heading level={3} size={3}>{step.title}</Heading>
                 </div>
                 <p className="ps-12 text-text/85 leading-relaxed">{step.text}</p>
                 {/* Sapir 22/12: «what to prepare» is part of signing up, so it
@@ -309,7 +310,7 @@ export default async function JoinPage({ params }) {
             </Link>
           </p>
         </section>
-        {/* MEH-4619: the six /join/for/<type> pages */}
+        {/* MEH-4619: the seven /join/for/<type> pages */}
         <JoinTypeLinks />
       </div>
 

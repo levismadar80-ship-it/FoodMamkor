@@ -42,13 +42,14 @@ const LOOK = {
 
 /**
  * `className` places the row in its list (which borders it drops).
+ * `defaultOpen` is the first state only; the tap decides from there.
  *
- * @param {{ label: import("react").ReactNode, sub?: import("react").ReactNode, children: import("react").ReactNode, look?: "list" | "card" | "inline", testId?: string, className?: string }} props
+ * @param {{ label: import("react").ReactNode, sub?: import("react").ReactNode, children: import("react").ReactNode, look?: "list" | "card" | "inline", testId?: string, className?: string, defaultOpen?: boolean }} props
  */
-export default function DisclosureRow({ label, sub, children, look = "list", testId, className = "" }) {
+export default function DisclosureRow({ label, sub, children, look = "list", testId, className = "", defaultOpen = false }) {
   const cls = LOOK[look];
   return (
-    <details data-testid={testId} className={`group ${cls.box} ${className}`}>
+    <details open={defaultOpen} data-testid={testId} className={`group ${cls.box} ${className}`}>
       <summary className={`flex items-center min-h-touch cursor-pointer list-none [&::-webkit-details-marker]:hidden font-semibold ${cls.summary}`}>
         <span className="min-w-0">
           <span className="block">{label}</span>

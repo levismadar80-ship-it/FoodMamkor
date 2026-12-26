@@ -1,3 +1,8 @@
+---
+paths:
+  - "**/*.md"
+---
+
 # File edits — preservation protocol
 
 When editing any existing file (code, docs, config):

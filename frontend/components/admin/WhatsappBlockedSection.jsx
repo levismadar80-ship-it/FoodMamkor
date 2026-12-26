@@ -12,25 +12,17 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { useTranslations, useLocale } from "next-intl";
-import { formatEventDate } from "@/lib/format-date";
+import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
+import AdminStamp from "@/components/admin/AdminStamp";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import { whatsappKindName } from "@/lib/whatsapp-kind";
 import DataTable from "@/components/ui/DataTable";
-
-/** @type {Intl.DateTimeFormatOptions} */
-const DATE_OPTS = {
-  day: "numeric",
-  month: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-};
+import Heading from "@/components/ui/Heading";
 
 export default function WhatsappBlockedSection() {
   const t = useTranslations("admin");
-  const locale = useLocale();
   const [rows, setRows] = useState(/** @type {any[]} */ ([]));
 
   const [loadFailed, setLoadFailed] = useState(false);
@@ -60,7 +52,7 @@ export default function WhatsappBlockedSection() {
   return (
     <section className="space-y-3" data-testid="whatsapp-blocked">
       <div>
-        <h2 className="text-lg font-bold">{t("whatsapp_failures.blocked.title")}</h2>
+        <Heading level={2} size={3}>{t("whatsapp_failures.blocked.title")}</Heading>
         <p className="text-fg-muted text-sm mt-1">{t("whatsapp_failures.blocked.subtitle")}</p>
       </div>
       <AdminPagedList rows={rows}>
@@ -82,7 +74,7 @@ export default function WhatsappBlockedSection() {
                       {row.error_message || "—"}
                     </td>
                     <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.sent_at")}>
-                      {row.created_at ? formatEventDate(row.created_at, locale, DATE_OPTS) : "—"}
+                      <AdminStamp value={row.created_at} />
                     </td>
                   </tr>
                 ))}

@@ -1312,6 +1312,12 @@ A business can let up to 5 people handle its orders, and nothing else.
 - **Where it could leak.** Clarity and Sentry replay keep the page address with its hash, so neither runs on `/order/…` (`components/ClarityScript.jsx`, `lib/sentry-replay-gate.js`); Sentry events and PostHog redact `#t=` (`lib/claim-token.js`).
 - **Accepted risk.** Whoever the owner forwards it to can read the list until it expires, as with a printed sheet. No login is asked of a driver: the short life, the single list and the stop button bound it. The WhatsApp text asks not to pass it on.
 
+## 17b-search. Search words are taken out before an event is sent (MEH-4467)
+
+- **What.** `?q=` (the search and the API reads it makes), `?st=` (the same words on a result's card link) and `/recommend?name=` carry what someone typed. The site's database deletes search words after 90 days; PostHog keeps an event for a year.
+- **How.** The scrub that hides tokens also turns their values into `[search]`: `lib/claim-token.js` for PostHog, Sentry and Vercel Speed Insights in the browser, `redact_url_tokens` in `backend/app/utils/pii.py` for backend Sentry (address, query, Referer). Sentry's click labels lose their text, Next's page-tree header is dropped, and a database error no longer lists its values (`hide_parameters`; Postgres may still quote the line of a malformed query). A new free-text parameter needs its name added in both.
+- **Not covered.** Microsoft Clarity (only after full consent) reads the address itself and has no such hook; its own project setting for masking URL parameters does this. A Sentry replay (only after full consent, only on an error, text masked) keeps the address it was recorded on. Vercel's request logs show the query for at most 30 days.
+
 ## 17b-favorites. A shared favourites link (MEH-4783)
 
 - **The link is the credential.** `GET /shared-favorites/<token>` and its page `/favorites/shared/<token>` have no login. The token is `secrets.token_urlsafe(16)` (128 bits), one row per user in `favorite_share_links`. It is stored as is, not hashed, because the user copies it again later; it opens only a list of public businesses. No expiry: «הפסקת השיתוף» deletes the row, and a new share is a new token. Deleting the account deletes it.
@@ -1551,8 +1557,7 @@ execution outside MEH-397's hooks:
   `coreyhaines31/marketingskills` reference `node tools/clis/<x>.js`
   patterns. Mehamakor has no `tools/` directory today — dead pointer.
 - **Class B — Python network at script level:**
-  `audit_a11y.py` (selenium scan), `check_shabbat.py` (HebCal),
-  `hebrew-nlp-toolkit` (HuggingFace doc) — `requests.get(...)` runs
+  `audit_a11y.py` (selenium scan), `check_shabbat.py` (HebCal) — `requests.get(...)` runs
   inside a Python process the Bash hook can't observe.
 
 **Defense (MEH-422):**

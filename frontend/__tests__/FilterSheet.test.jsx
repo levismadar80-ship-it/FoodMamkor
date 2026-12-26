@@ -89,6 +89,7 @@ describe("FilterSheet (MEH-1075)", () => {
       "filters.sheet.group_diet",
       "filters.sheet.group_cuisine", // MEH-4368
       "filters.sheet.group_quality",
+      "filters.sheet.group_supervisor", // MEH-4467: apart from «כשרות ותזונה»
       "filters.sheet.group_offers",
     ]);
     // Labels stay literal (a copy lock — MEH-1418 renamed one of these and this
@@ -119,6 +120,17 @@ describe("FilterSheet (MEH-1075)", () => {
       "כשרות מאומתת",
       "בלי תעודת כשרות", // MEH-4476
       "גראס פד",
+      // supervisor (MEH-4467): who supervises, not a kosher claim.
+      "בד״ץ העדה החרדית",
+      "בד״ץ בית יוסף",
+      "הרב לנדא",
+      "הרב רובין",
+      "יורה דעה (הרב מחפוד)",
+      "בד״ץ שארית ישראל",
+      "בד״ץ חתם סופר",
+      "בד״ץ קהילות",
+      "בד״ץ בעלז",
+      "צהר",
       // service. MEH-1418: "מאומתים" → "רישוי מאומת"; MEH-2214: → "מאומת".
       "מאומת",
       "משלוח",
@@ -509,8 +521,8 @@ describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
 
   it("kosher takes the whole row, so its refinements leave no hole beside it", () => {
     renderSheet();
-    expect(screen.getByTestId("chip-cell-kosher")).toHaveClass("col-span-2");
-    expect(screen.getByTestId("chip-cell-grass_fed")).not.toHaveClass("col-span-2");
+    expect(screen.getByTestId("chip-cell-kosher")).toHaveClass("col-span-full");
+    expect(screen.getByTestId("chip-cell-grass_fed")).not.toHaveClass("col-span-full");
   });
 
   // Alone, in a pair, and around the full-row «כשרות»: no row has an empty half.
@@ -524,7 +536,7 @@ describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
   ])("with %j on the panel, the full rows are %j", (keys, wide) => {
     const refinements = TOGGLE_CHIPS.filter((c) => keys.includes(FILTER_AXES[c.key]?.parent));
     renderSheet({ chips: [...keys.map((key) => TOGGLE_CHIPS.find((c) => c.key === key)), ...refinements] });
-    expect(keys.filter((key) => screen.getByTestId(`chip-cell-${key}`).classList.contains("col-span-2"))).toEqual(wide);
+    expect(keys.filter((key) => screen.getByTestId(`chip-cell-${key}`).classList.contains("col-span-full"))).toEqual(wide);
   });
 
   it("open: with kosher on, the four render inside one group under it, none checked", () => {
@@ -572,7 +584,8 @@ describe("diet filters with gated options", () => {
     renderSheet({ chips: gated("vegan", "gluten_free") });
     const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
     const grid = screen.getByTestId("filter-diet-any-grid");
-    expect(grid).toHaveClass("grid-cols-2");
+    // Two columns, one when the text is enlarged (max(5.5rem, half a row)).
+    expect(grid.className).toContain("repeat(auto-fill,minmax(min(100%,max(5.5rem,49%");
     expect(grid).toContainElement(vegan);
     expect(vegan).toHaveAttribute("aria-checked", "false");
   });

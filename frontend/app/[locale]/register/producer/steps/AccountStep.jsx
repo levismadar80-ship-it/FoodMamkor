@@ -9,6 +9,7 @@ import { useState } from "react";
 import PasswordStrength from "@/components/PasswordStrength";
 import ProducerOAuthButtons from "@/components/ProducerOAuthButtons";
 import Input from "@/components/ui/Input";
+import Heading from "@/components/ui/Heading";
 import { passwordValid, validateEmail } from "@/lib/validators";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -48,7 +49,7 @@ export default function AccountStep({ form, numberedTitle, refreshUser, requestF
   const emailError = showEmail && problems.email ? t(problems.email) : "";
   return (
     <div className="space-y-4" data-testid="register-frame-account">
-      <h2 className="font-headline-md text-lg font-bold">{numberedTitle(t("auth.register.producer.steps.account.title"), STEP.ACCOUNT)}</h2>
+      <Heading level={2} size={3}>{numberedTitle(t("auth.register.producer.steps.account.title"), STEP.ACCOUNT)}</Heading>
       {/* MEH-3663: the step-top «אפשר לעצור…» line and the «כל בית עסק עובר
           אישור אישי» card are gone (Sapir 22/11) — the frame opens on the
           sign-in options. Manual approval itself is unchanged (DNA lock). */}

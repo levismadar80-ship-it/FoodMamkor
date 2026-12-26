@@ -25,7 +25,8 @@ const HEADING = "משהו השתבש, נסו שוב";
 const PRIMARY = COLOR.primary; // brand primary token
 const PRIMARY_DARK = "#234f3f";
 
-export default function GlobalError({ error, reset }) {
+/** @param {{ error: Error }} props */
+export default function GlobalError({ error }) {
   useEffect(() => {
     Sentry.captureException(error);
     if (process.env.NODE_ENV === "development") {
@@ -84,7 +85,9 @@ export default function GlobalError({ error, reset }) {
           >
             <Pressable
               type="button"
-              onClick={() => reset()}
+              // A full reload, as Next's own last-resort screen does: `reset`
+              // draws the same broken data again and asks for nothing (MEH-4467).
+              onClick={() => window.location.reload()}
               style={{
                 background: PRIMARY,
                 color: "#fff",

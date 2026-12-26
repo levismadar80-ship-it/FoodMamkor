@@ -15,7 +15,7 @@ import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 
 it.each([
   ["/producer/dashboard/edit", "/cart", 1],
-  ["/cart", "/map", 1],
+  ["/cart", "/map", 0],
   ["/cart", "/producer/dashboard", 0],
   ["/cart", "/cart", 1],
 ])("server drew %s, hydrated on %s: no mismatch, %i chat", async (from, to, chats) => {
@@ -24,6 +24,7 @@ it.each([
   path.now = from;
   box.innerHTML = renderToString(<ChatWidgetLazy />);
   path.now = to;
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({ matches: true, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   const onRecoverableError = vi.fn();
   await act(async () => {
     hydrateRoot(box, <ChatWidgetLazy />, { onRecoverableError });

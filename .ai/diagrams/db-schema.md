@@ -969,6 +969,9 @@ erDiagram
 > NULL — the printed expiry of an approved certificate badge (organic, olive
 > oil). Kashrut rows leave it NULL and keep `producers.kashrut_expires_at`.
 
+> **MEH-4467 `kashrut_badge_requests.supervisor_name` (migration `b7e2c9f4a1d6`):**
+> VARCHAR(80) NULL, the name typed for a supervising body off the list (`sup-other`).
+
 > `kashrut_badge_requests` carry `ON DELETE CASCADE` producer FKs with ORM
 > `passive_deletes=True`, so deleting a producer cascades children at the DB
 > layer instead of the ORM nullifying a NOT-NULL column.

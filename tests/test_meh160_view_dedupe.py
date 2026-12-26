@@ -209,7 +209,8 @@ class TestTheOtherThreeReaders:
                 "/producers/me/analytics", headers=auth_header(user)
             ).json()["top_cities"]
         }
-        assert cities["תל אביב-יפו"] == 1  # its official name
+        # The table shows a town under its official name (producer_me_analytics).
+        assert cities["תל אביב-יפו"] == 1
         assert cities["חיפה"] == 2
 
     def test_unique_views_count_scores_a_viewless_producer_zero(self, db):

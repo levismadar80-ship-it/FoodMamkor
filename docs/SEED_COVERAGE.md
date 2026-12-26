@@ -142,3 +142,25 @@ Staging's protection is operational, not this gate:
 There is no `--staging` mode planned for the eventual CI gate, and none
 should be added under this card — that would be a different, larger piece of
 work (a live-staging health check) than a code-drift gate.
+
+## Pages that open only from a personal link (MEH-4467)
+
+A link in an email, a shared favourites list, a claim or an invite is made when
+someone presses a button, so its table is in `EXEMPT_TABLES`: on staging a
+seeded row would be a live key. The example is made on a local copy instead:
+
+```bash
+bash scripts/e2e/start-local-backend.sh          # demo data + backend, and --check below
+cd backend && python scripts/example_links.py    # prints: route <TAB> a working address
+```
+
+- It covers every `[param]` page and every link page, puts one order in each
+  status between the demo consumer and the demo owner, and counts each diet
+  page's businesses (a diet page answers 404 below five).
+- It also saves three businesses and a recipe for the demo consumer, and gives
+  the demo business a live update, so their buttons have something to open.
+- A new page of this kind fails `tests/test_example_links.py` until it has an
+  example. A seed change that breaks an example fails `--check`.
+- It refuses any database that is not on this machine.
+- A link that works once needs a fresh run. Open `/staff-invite` before the
+  claim links: an account that takes a business loses its waiting invites.

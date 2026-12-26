@@ -90,7 +90,7 @@ _ORDERS_URL = "producer/dashboard/orders"
 
 
 def _orders_enabled() -> bool:
-    from app.routers.product_orders import product_orders_enabled
+    from app.services.product_order_guards import product_orders_enabled
 
     return product_orders_enabled()
 

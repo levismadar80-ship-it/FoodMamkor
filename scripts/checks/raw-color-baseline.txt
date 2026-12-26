@@ -59,8 +59,6 @@ frontend/components/FilterSheet.jsx:arb:#d4c5a9
 frontend/components/Footer.jsx:border-white
 frontend/components/Footer.jsx:divide-white
 frontend/components/Footer.jsx:ring-white
-frontend/components/HomepageMiniMap.jsx:hex:#fff
-frontend/components/HomepageMiniMap.jsx:hex:#ffffff
 frontend/components/ImageGallery.jsx:bg-white
 frontend/components/ImageGallery.jsx:hex:#dfdbcb
 frontend/components/Lightbox.jsx:bg-white
@@ -78,9 +76,6 @@ frontend/components/MapComponent.jsx:hex:#fff
 frontend/components/MapComponent.jsx:hex:#fff
 frontend/components/MapComponent.jsx:hex:#fff
 frontend/components/MapComponent.jsx:hex:#fff
-frontend/components/MapComponent.jsx:hex:#fff
-frontend/components/MiniMap.jsx:hex:#fff
-frontend/components/MiniMap.jsx:hex:#fff
 frontend/components/NavAppGlyphs.jsx:hex:#33ccff
 frontend/components/NavAppGlyphs.jsx:hex:#34a853
 frontend/components/NavAppGlyphs.jsx:hex:#4285f4

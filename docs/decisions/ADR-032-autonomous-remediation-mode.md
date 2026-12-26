@@ -83,7 +83,8 @@ and `/en` stayed broken._
    ADR-042 (14/11) and «licensing only» by the ADR-022 amendments (21/11,
    24/11); noted 11/12 (MEH-4604)
 2. **Destructive data** — `DROP`, deleting/rewriting rows, running a downgrade
-   on staging
+   on staging. A type change and `NOT NULL` on an existing column joined on
+   24/12/2026 (Sapir, MEH-4467; `SAPIR_RULES` in `squawk-new-revisions.sh`)
 3. **`main` / production deploy / release**
 4. **New env vars / secrets**
 5. The same failure ×3, or a finding implying the scope is wrong at its base
