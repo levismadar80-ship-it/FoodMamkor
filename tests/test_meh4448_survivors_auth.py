@@ -196,3 +196,22 @@ def test_the_digest_under_a_long_password_never_changes():
     assert (
         auth._long_secret("a" * 73) == b"BnZaCxAfzEc5xPN9bxnX0gMD1vVcuyIltmcnB4+O4bc="
     )
+
+
+# ── when the sign-in began (MEH-4865) ───────────────────────────────────────
+
+
+def test_the_time_of_the_sign_in_goes_from_the_token_to_the_request(db):
+    # Kills the mutants of the claim's name in both tokens, of the line in
+    # get_current_user that reads it, and of signed_in_at. The value is a day
+    # old, so a token that starts counting now is caught too.
+    user = make_user(db)
+    began = int(datetime.now(timezone.utc).timestamp()) - 24 * 3600
+    refresh = auth.create_refresh_token(user.id, user.token_version, auth_time=began)
+    assert auth.decode_refresh_token(refresh)["auth_time"] == began
+
+    request = _request()
+    assert auth.signed_in_at(request) is None  # before anyone is recognised
+    access = auth.create_access_token(user.id, user.token_version, auth_time=began)
+    assert auth.get_current_user(request=request, token=access, db=db).id == user.id
+    assert auth.signed_in_at(request) == began
