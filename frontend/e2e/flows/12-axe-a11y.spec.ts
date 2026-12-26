@@ -2,7 +2,7 @@ import { test, expect, type Page } from "./_cloudinary-stub";
 import { openInfoRow } from "../_info-rows";
 import { stableCatalog } from "./_stable-catalog";
 import AxeBuilder from "@axe-core/playwright";
-import { OWN_TEST, SCANNED, type ScanEntry } from "../axe-routes";
+import { EXAMPLE_LINKS, EXAMPLE_TAG, OWN_TEST, PREVIEW_PAGE, REDIRECTS, pagesOf, type ScanEntry } from "../axe-routes";
 import { SIGNED_IN_ROLES, keepRefreshedSession, notProvisioned, resolvePath, sessionOf } from "./_every-page";
 
 /**
@@ -227,7 +227,9 @@ async function expectCleanScan(page: Page, entry: ScanEntry, label: string) {
   await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true }).first(), `${target} shows its title (h1)`).toBeVisible({ timeout: 20_000 });
   // The title is up before the rows: scan the loaded page, not its skeleton.
   await expect(page.locator('[aria-busy="true"]:visible'), `${target} finishes loading`).toHaveCount(0, { timeout: 20_000 });
-  expect(new URL(page.url()).pathname.replace(/^\/he(?=\/|$)/, "")).toBe(target);
+  // Waited for: a link page takes its token out of the address after it is up.
+  const lands = entry.lands ?? new URL(target, page.url()).pathname;
+  await expect.poll(() => new URL(page.url()).pathname.replace(/^\/he(?=\/|$)/, "")).toBe(lands);
   const raw = await analyze(page);
   const results = entry.pinsMayOverlap ? withoutPins(raw) : raw;
   summarize(label, results);
@@ -241,8 +243,8 @@ async function expectCleanScan(page: Page, entry: ScanEntry, label: string) {
 }
 
 test.describe("axe a11y net — public pages", () => {
-  for (const entry of SCANNED.guest) {
-    test(entry.route, async ({ page }) => {
+  for (const entry of pagesOf("guest")) {
+    test(entry.route, { tag: entry.tag }, async ({ page }) => {
       await expectCleanScan(page, entry, entry.route);
     });
   }
@@ -255,8 +257,8 @@ for (const role of SIGNED_IN_ROLES) {
     // Read for every test, so a session refreshed by an earlier one is used.
     test.use({ storageState: async ({}, use) => use(sessionOf(role)) });
 
-    for (const entry of SCANNED[role]) {
-      test(entry.route, async ({ page }) => {
+    for (const entry of pagesOf(role)) {
+      test(entry.route, { tag: entry.tag }, async ({ page }) => {
         // A bounced session lands on /login, which the address check in expectCleanScan()
         // refuses; the JWT the storageState injects is the second proof
         // (REUSES: flows/25-role-reachability.spec.ts assertAuthenticated).
@@ -268,3 +270,36 @@ for (const role of SIGNED_IN_ROLES) {
     }
   });
 }
+
+// A page that only sends the visitor on has nothing to scan; a link that lands
+// on the wrong page, or on a 404, would still go unseen.
+for (const [route, { from, to, role }] of Object.entries(REDIRECTS)) {
+  test.describe(`an old address, as ${role}`, () => {
+    const reason = role === "guest" ? null : notProvisioned(role);
+    test.skip(reason !== null, reason ?? "");
+    test.use({ storageState: async ({}, use) => use(role === "guest" ? undefined : sessionOf(role)) });
+
+    test(`${route} opens ${to}`, async ({ page }) => {
+      const res = await page.goto(from ?? route);
+      expect(res?.status(), `${to} answers 200`).toBe(200);
+      await expect(page).toHaveURL((url) => url.pathname.replace(/^\/he(?=\/|$)/, "") === to);
+      await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
+      if (role !== "guest") await keepRefreshedSession(page, role);
+    });
+  });
+}
+
+// The demo owner's business is approved, and an approved owner is sent on to
+// the real page, so the preview needs an owner who still waits.
+test.describe("axe a11y net — the owner of a business that waits for approval", () => {
+  test.skip(Object.keys(EXAMPLE_LINKS).length === 0, "her password is set by backend/scripts/example_links.py, in the nightly job");
+
+  test(PREVIEW_PAGE.route, { tag: EXAMPLE_TAG }, async ({ page }) => {
+    const login = await page.request.post("/api/auth/login", { data: { email: PREVIEW_PAGE.as, password: process.env.DEMO_OWNER_PASSWORD } });
+    expect(login.ok(), `${PREVIEW_PAGE.as} signs in`).toBe(true);
+    const { access_token: token } = (await login.json()) as { access_token: string };
+    await page.addInitScript((t) => localStorage.setItem("token", t), token);
+    await expectCleanScan(page, PREVIEW_PAGE, PREVIEW_PAGE.route);
+    await expect(page.getByTestId("producer-page-preview")).toBeVisible();
+  });
+});

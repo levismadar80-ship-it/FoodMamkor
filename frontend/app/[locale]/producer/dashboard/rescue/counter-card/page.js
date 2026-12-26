@@ -89,7 +89,7 @@ export default async function CounterCardPage({ params }) {
         style={{ minHeight: "210mm" }}
       >
         {/* MEH-4314: the business's own name between the mark and the domain. */}
-        <div className="flex items-center gap-[3mm] pb-[4mm] border-b-2 border-primary">
+        <div className="flex flex-wrap print:flex-nowrap items-center gap-[3mm] pb-[4mm] border-b-2 border-primary">
           {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG mark; next/image adds nothing to a print page */}
           <img src="/logo.svg" alt="" width={36} height={36} className="w-9 h-9 shrink-0" />
           <CounterCardBusinessName />

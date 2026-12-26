@@ -30,7 +30,7 @@ export default function RescueOrderRow({ order, closed, tomorrow = false, action
         {order.pickup_code}
       </span>
       <span className="text-sm text-fg-muted">{t("qty", { qty: order.qty })}</span>
-      <span className="ms-auto flex items-center gap-2">
+      <span className="ms-auto flex flex-wrap items-center gap-2">
         {/* MEH-3702: a bag is handed over, or marked «לא הגיע», on its own day. */}
         {order.status === "reserved" && !tomorrow ? (
           <>
