@@ -424,6 +424,8 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
     write one line in the first reply and in the PR body: `Skills: <names>` or
     `Skills: none fit — <why>`. Re-check the table when the task turns into a
     new kind of work; a draft of Hebrew copy in a doc or a card counts as copy.
+    One screen and one goal per run, what must not change written first;
+    after each change see phone, empty, loading and error (Sapir 26/12).
     - Never claim a skill this session did not run: write `<name> not run —
       <why>`. `skills-line-guard.sh` fails a PR body without the line, and
       `.claude/hooks/pr_skills_gate.py` blocks a PR that names a skill not run.

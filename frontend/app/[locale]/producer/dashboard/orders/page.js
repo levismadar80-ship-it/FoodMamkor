@@ -231,7 +231,7 @@ export default function OrdersPage() {
       <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
       <OrderStyleQuestion picked={shownStyle?.id ?? styleOf(data.settings, data.windows)} suggested={data.suggested?.id ?? null} onPick={setStyle} filled={Boolean(shownStyle)} />
       <OrderSettingsCard settings={data.settings} onSaved={(settings) => setData({ ...data, settings })} collapsed={folded} draft={draft} style={shownStyle} page={data.pageTerms} />
-      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} deliveryZones={data.deliveryZones} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} />
+      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} deliveryZones={data.deliveryZones} timeMode={data.settings.time_mode} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} />
       {/* MEH-4432: placement A (Sapir 08/12), after the setup cards. It reads
           its list only once «הגדרות» is open, so the orders page load and
           the specs that stub it gain no request. */}

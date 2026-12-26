@@ -186,6 +186,43 @@ class TestProducerOAuthSignup:
         )
         assert resp.status_code == 409
         assert "access_token" not in resp.json()
+        assert resp.json()["detail"]["code"] == "oauth_email_other_identity"
+
+    @pytest.mark.parametrize(
+        "url,body",
+        [
+            ("/auth/register/producer/oauth", {"provider": "google", "id_token": "x"}),
+            ("/auth/google", {"id_token": "x"}),
+        ],
+    )
+    def test_the_refusal_names_the_way_that_opens_the_account(
+        self, client, db, google_verified, monkeypatch, url, body
+    ):
+        """MEH-4467: an account made with Apple has no password, so «sign in
+        with a password» sent its owner to a dead end."""
+        monkeypatch.setattr(settings, "google_client_id", "cid")
+        db.add(User(email=EMAIL, name="יעל", apple_id="apple-1", role="consumer"))
+        db.commit()
+        resp = client.post(url, json=body)
+        assert resp.status_code == 409, resp.text
+        assert resp.json()["detail"]["code"] == "oauth_email_has_apple"
+
+    @pytest.mark.parametrize(
+        "kwargs,tried,code",
+        [
+            ({"password_hash": "x", "google_id": "g"}, "apple", "has_password"),
+            ({"google_id": "g"}, "apple", "has_google"),
+            ({"apple_id": "a"}, "google", "has_apple"),
+            ({"google_id": "g"}, "google", "other_identity"),
+            ({"apple_id": "a"}, "apple", "other_identity"),
+        ],
+    )
+    def test_each_kind_of_account_gets_its_own_way_in(self, kwargs, tried, code):
+        from app.services.signup_race import email_taken_error
+
+        error = email_taken_error(User(email=EMAIL, name="יעל", **kwargs), tried)
+        assert error.status_code == 409
+        assert error.detail["code"] == f"oauth_email_{code}"
 
     # Already a producer -------------------------------------------------
 

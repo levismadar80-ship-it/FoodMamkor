@@ -2,8 +2,8 @@
 # count<SPACE>path — regenerate with backend_error_copy.py --write-baseline.
 3 backend/app/auth.py
 2 backend/app/routers/alerts.py
-18 backend/app/routers/auth.py
-12 backend/app/routers/auth_register_producer.py
+16 backend/app/routers/auth.py
+11 backend/app/routers/auth_register_producer.py
 2 backend/app/routers/billing.py
 1 backend/app/routers/category_requests.py
 1 backend/app/routers/chat.py

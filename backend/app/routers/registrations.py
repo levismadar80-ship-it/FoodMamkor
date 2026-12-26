@@ -261,6 +261,20 @@ def _signup_row(  # noqa: PLR0913 — MEH-3441 added the date
         waitlist.refuse_if_waitlist_full(db, column, item_id, *scope)
     existing = waitlist.active_row(db, column, item_id, data.email, *scope)
     item: dict[str, Any] = {column.key: item_id, **on}
+    if (
+        full
+        and existing is not None
+        and existing.status == "waitlisted"
+        and existing.waitlist_offered_at is not None
+    ):
+        # MEH-4467: she was offered a place, missed it and joins again. An offer
+        # is made once, so without this her row waited for an email that never
+        # came. She is next in line from now, behind whoever is waiting.
+        existing.waitlist_offered_at = None  # type: ignore[assignment]
+        existing.created_at = utc_now()  # type: ignore[assignment]
+        existing.party_size = data.party_size  # type: ignore[assignment]
+        db.commit()
+        return None
     if existing is not None and (full or existing.status == "registered"):
         db.rollback()  # releases the FOR UPDATE lock on the item row
         return None
@@ -681,6 +695,8 @@ def get_registration(
         title=item.title,
         event_date=signup_day(reg, item),
         status=reg.status,
+        waitlist_offered=reg.status == "waitlisted"
+        and reg.waitlist_offered_at is not None,
     )
 
 
