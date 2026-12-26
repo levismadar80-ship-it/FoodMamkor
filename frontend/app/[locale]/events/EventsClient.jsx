@@ -486,7 +486,10 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       city: `max-md:col-span-2 max-md:row-start-2 ${hideOnConnectedPhone}`,
       filter: hideOnConnectedPhone,
       chipRow: `max-md:col-span-2 ${hideOnConnectedPhone}`,
-      end: "max-md:col-start-2 max-md:row-start-1 max-md:self-center",
+      // ms-auto: when the tabs need the whole line, this switch sits on the next
+      // one, first beside the fallback city control and then alone. Without it the
+      // switch jumped 170px across as that control left (MEH-4821).
+      end: "max-md:ms-auto max-md:col-start-2 max-md:row-start-1 max-md:self-center",
     }}
       city={<div data-discovery-fallback="whats-on">
         {/* MEH-3080 (Sapir 15/12): the city row and dialog of every discovery page. */}

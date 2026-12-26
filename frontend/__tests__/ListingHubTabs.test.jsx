@@ -1,6 +1,6 @@
 /**
  * MEH-2859 — the shared hub tab row. MEH-3125 — split into two groups: the
- * row shows only the active tab's group.
+ * row shows the active tab's group, and (MEH-4821) what the other one has.
  *
  * What a green here is supposed to mean: the row shows «אירועים» ·
  * «חוויות» · «קבוצות רכישה» · «סלי הפתעה» in that order, the last two appear
@@ -18,19 +18,26 @@ vi.mock("next-intl", () => ({
 
 // Every tab is an anchor now, so a destination is asserted as an href rather
 // than as a router call — the mechanism is not the contract, the destination is.
+const nav = vi.hoisted(() => ({ prefetch: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...rest }) => (
-    <a href={typeof href === "string" ? href : "#"} {...rest}>
+  useRouter: () => nav,
+  Link: ({ children, href, prefetch, ...rest }) => (
+    <a href={typeof href === "string" ? href : "#"} data-prefetch={String(prefetch)} {...rest}>
       {children}
     </a>
   ),
 }));
 
-const gates = { groupBuys: false, rescue: false };
+const gates = { events: false, experiences: false, groupBuys: false, rescue: false };
+vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => gates.events }));
+vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => gates.experiences }));
 vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: (hub) => gates[hub], useHubNavGateState: (hub) => ({ visible: !!(gates[hub]), settled: true }) }));
 
+import { NavSupplyProvider } from "@/lib/nav-supply-context";
 import ListingHubTabs, { HUB_TABS } from "@/components/ListingHubTabs";
 
+// The phone layout that puts the toolbar on the tabs' own line.
+const BESIDE = "max-md:grid-cols-[minmax(0,1fr)_auto]";
 const labels = () => screen.getAllByRole("tab").map((el) => el.textContent);
 const values = () => screen.getAllByRole("tab").map((el) => el.getAttribute("data-tab-value"));
 
@@ -39,14 +46,26 @@ const hrefOf = (value) =>
 
 beforeEach(() => {
   cleanup();
-  gates.groupBuys = false;
-  gates.rescue = false;
+  nav.prefetch.mockClear();
+  for (const key of Object.keys(gates)) gates[key] = false;
 });
 
 describe("ListingHubTabs — which tabs exist (MEH-3125: two groups)", () => {
-  it("events group: «אירועים · חוויות» only, whatever the other group's supply", () => {
-    gates.groupBuys = true;
-    gates.rescue = true;
+  // MEH-4821: one tab in the phone's bottom bar serves both groups when both
+  // have supply, so this row is the way between them. 1 and 2 of the others.
+  it.each([
+    ["events", ["rescue"], ["events", "experiences", "rescue"]],
+    ["events", ["groupBuys", "rescue"], ["events", "experiences", "groupBuys", "rescue"]],
+    ["rescue", ["events", "rescue"], ["events", "rescue"]],
+    ["groupBuys", ["experiences", "groupBuys"], ["experiences", "groupBuys"]],
+  ])("on %s, with supply in %j: the row is %j", (active, open, expected) => {
+    for (const hub of open) gates[hub] = true;
+    render(<ListingHubTabs active={active} />);
+    expect(values()).toEqual(expected);
+    expect(screen.getAllByRole("tab", { selected: true }).map((el) => el.getAttribute("data-tab-value"))).toEqual([active]);
+  });
+
+  it("events group, nothing in the other group: «אירועים · חוויות» only", () => {
     render(<ListingHubTabs active="events" />);
     expect(values()).toEqual(["events", "experiences"]);
     expect(labels()).toEqual([
@@ -96,10 +115,20 @@ describe("ListingHubTabs — which tabs exist (MEH-3125: two groups)", () => {
     });
     // MEH-3076 (Sapir 21/11, «להחליט בשרת»): with the sibling's supply read
     // on the server, the row is decided before paint.
-    it(`/${active}, server read ${other} = 0: no row at all (a lone tab is not drawn)`, () => {
-      render(<ListingHubTabs active={active} serverSupply={{ [other]: 0 }} />);
+    it(`/${active}, server read ${other} = 0 and no events: no row at all (a lone tab is not drawn)`, () => {
+      render(
+        <NavSupplyProvider supply={{ events: false, experiences: false, groupBuys: true, rescue: true }}>
+          <ListingHubTabs active={active} serverSupply={{ [other]: 0 }} />
+        </NavSupplyProvider>,
+      );
       expect(screen.queryByTestId("listing-hub-tabs")).toBeNull();
       expect(screen.queryByRole("tablist")).toBeNull();
+    });
+
+    // MEH-4821: an events tab may still land after paint, and must not bring the row with it.
+    it(`/${active}, server read ${other} = 0 but events unknown: the row stays`, () => {
+      render(<ListingHubTabs active={active} serverSupply={{ [other]: 0 }} />);
+      expect(values()).toEqual([active]);
     });
 
     it(`/${active}, server read ${other} = 2: both tabs on the first render, before the client gate`, () => {
@@ -113,6 +142,26 @@ describe("ListingHubTabs — which tabs exist (MEH-3125: two groups)", () => {
       expect(values()).toEqual([active]);
     });
   }
+
+  // The E2E load guard measured 0.136 on /events on a phone (MEH-4821): the
+  // toolbar left the tabs' line when «סלי הפתעה» landed after paint.
+  it("a tab of the other group landing after paint does not move the toolbar", () => {
+    const { rerender } = render(<ListingHubTabs active="events" toolbar={<i>view</i>} />);
+    expect(screen.getByTestId("listing-hub-tabs").innerHTML).not.toContain(BESIDE);
+    gates.rescue = true;
+    rerender(<ListingHubTabs active="events" toolbar={<i>view</i>} />);
+    expect(values()).toEqual(["events", "experiences", "rescue"]);
+    expect(screen.getByTestId("listing-hub-tabs").innerHTML).not.toContain(BESIDE);
+  });
+
+  it("the server knows the other group is empty: the toolbar sits beside the two tabs", () => {
+    render(
+      <NavSupplyProvider supply={{ events: true, experiences: true, groupBuys: false, rescue: false }}>
+        <ListingHubTabs active="events" toolbar={<i>view</i>} />
+      </NavSupplyProvider>,
+    );
+    expect(screen.getByTestId("listing-hub-tabs").innerHTML).toContain(BESIDE);
+  });
 
   it("a page action keeps the row even when the server says the sibling is empty", () => {
     render(<ListingHubTabs active="groupBuys" serverSupply={{ rescue: 0 }} action={<a href="/x">פעולה</a>} />);
@@ -279,6 +328,21 @@ describe("ListingHubTabs — every tab the registry declares has a real route", 
       "/rescue",
     ]);
     expect(new Set(HUB_TABS.map((tab) => tab.value)).size).toBe(4);
+  });
+
+  // The CI page-weight gate measured it: with four tabs, a tab that loads its
+  // page on sight put 51 KB more script into every /events load (MEH-4821).
+  it("loads another tab's page when a finger touches it, not on sight", () => {
+    gates.groupBuys = true;
+    gates.rescue = true;
+    render(<ListingHubTabs active="events" />);
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs).toHaveLength(4);
+    for (const tab of tabs) expect(tab.getAttribute("data-prefetch"), tab.textContent).toBe("false");
+    expect(nav.prefetch).not.toHaveBeenCalled();
+    fireEvent.touchStart(tabs[2]);
+    fireEvent.touchStart(tabs[0]);
+    expect(nav.prefetch.mock.calls, "the open page is not asked for again").toEqual([["/group-buys"]]);
   });
 
   // A WIRING check, named as one: it reads source text, so it proves the call
