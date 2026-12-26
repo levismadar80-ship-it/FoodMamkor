@@ -287,6 +287,7 @@ _OWNER_ORDER_FIELDS: Docs = {
     "paid": "True once you marked it paid in the dashboard.",
     "items": "What was ordered.",
     "items[]": "One line: quantity × product.",
+    "items[].line_id": "The line's id, for edit_order_items; in get_order and after a write.",
     "items[].name": "The product.",
     "items[].variant": "The size or flavour; null when none.",
     "items[].options": "The add-ons picked for each unit (bread, sauces, «בלי בצל»); empty when none.",
@@ -832,6 +833,26 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "will_apply.handover_to": "Requested end, HH:MM. When omitted, tell the owner the effective end below.",
             "will_apply.effective_handover_start": "Validated ISO start with Israel offset, for a day order.",
             "will_apply.effective_handover_end": "Validated ISO end with Israel offset, including the next date if the default hour crosses midnight. Show this to the owner, but repeat only the original input arguments when confirming.",
+        }
+    ),
+    "edit_order_items": _owner_write(
+        {
+            "will_apply": "The changes you sent; confirm=true makes them.",
+            "will_apply.change_lines": "Lines with a new quantity.",
+            "will_apply.change_lines[].line_id": "The line's id.",
+            "will_apply.change_lines[].qty": "The new quantity; 0 takes it off.",
+            "will_apply.add_products": "Menu products to add.",
+            "will_apply.add_products[].product_id": "Product id.",
+            "will_apply.add_products[].variant_id": "Size or flavour id, when chosen.",
+            "will_apply.add_products[].qty": "How many.",
+            "will_apply.add_products[].note": "A note on the line.",
+            "will_apply.add_free_lines": "Lines that are not on the menu.",
+            "will_apply.add_free_lines[].name": "What it is.",
+            "will_apply.add_free_lines[].qty": "How many.",
+            "will_apply.add_free_lines[].unit_price_agorot": "Price of one, in agorot.",
+            "will_apply.final_total_agorot": "The new final total you set, in agorot.",
+            "order_after": "On a preview: the order as it would become. Show her its lines and total.",
+            **_under("order_after.", _OWNER_ORDER_FIELDS),
         }
     ),
 }

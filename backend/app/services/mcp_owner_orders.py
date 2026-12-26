@@ -190,6 +190,7 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
         **_order_summary(order),
         "items": [
             {
+                "line_id": str(line.id),  # what edit_order_items points at
                 "name": line.name,
                 "variant": line.variant_name,
                 "options": line_options(line.options),
@@ -294,6 +295,35 @@ def _token_ok(  # noqa: PLR0913 — the token binds every one of these
     )
 
 
+_ASK = (
+    "Show the owner this order and the action in her language. Only if she "
+    "says yes, call this tool again with the same arguments, confirm=true and "
+    "this confirm_token. "
+)
+_TOLD = "The customer is told as soon as it is applied."
+_NOT_TOLD = (
+    "Mehamakor does not message the customer about this. Tell the owner to "
+    "let the customer know."
+)
+
+
+def _after(
+    db: Session,
+    order: ProductOrder,
+    access: OrderAccess,
+    apply: Callable[[Session, Any, Actor], ProductOrder],
+) -> dict[str, Any]:
+    """The order as the move would leave it. Nothing stays written."""
+    actor = Actor("business", access.user.id)  # type: ignore[arg-type]
+    trial = db.begin_nested()
+    try:
+        return _order_detail(apply(db, order.id, actor))
+    except HTTPException as exc:
+        raise ToolInputError(detail_text(exc.detail)) from None
+    finally:
+        trial.rollback()
+
+
 def _run(  # noqa: PLR0913 — a write tool's whole shape
     ctx: Any,
     arguments: dict[str, Any],
@@ -306,7 +336,11 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
         [Session, ProductOrder], tuple[datetime, datetime] | None
     ]
     | None = None,
+    try_first: bool = False,
+    customer_told: bool = True,
 ) -> dict[str, Any]:
+    """`try_first`: the preview makes the move and takes it back, so it shows
+    the order as it would become, and refuses what the move would refuse."""
     access = _access(ctx, "business:write")
     db: Session = ctx.db
     order = _owned_order(db, access, _order_id(arguments))
@@ -334,19 +368,18 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
                 for key, value in args.items()
                 if key not in {"handover_from", "handover_to"}
             }
+        would_be = (
+            {"order_after": _after(db, order, access, apply)} if try_first else {}
+        )
         return {
             "preview": True,
             "applied": False,
             "action": describe,
             "will_apply": will_apply,
+            **would_be,
             "order": _order_detail(order),
             "confirm_token": _token(ctx, order, move, args),
-            "next_step": (
-                "Show the owner this order and the action in her language. Only "
-                "if she says yes, call this tool again with the same arguments, "
-                "confirm=true and this confirm_token. The customer is told as "
-                "soon as it is applied."
-            ),
+            "next_step": _ASK + (_TOLD if customer_told else _NOT_TOLD),
         }
     # MEH-2109: check the token against the order under the same locks the
     # move takes (business, then order), so nothing can change it between the
@@ -380,6 +413,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
         "applied": True,
         "action": describe,
         "order": _order_detail(done),
+        **({} if customer_told else {"next_step": _NOT_TOLD}),
     }
 
 

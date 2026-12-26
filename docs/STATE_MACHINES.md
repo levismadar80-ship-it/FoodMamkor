@@ -33,6 +33,7 @@ when the line has moved.
   pending → confirmed (`confirm_order`), pending → declined
   (`decline_order`), pending → change_proposed (`propose_order_change`). Each needs a
   preview and a confirm token first; no new state or transition.
+  `edit_order_items` changes an order's lines and never its status.
   The customer MCP server (`services/mcp_customer_orders.py`,
   `POST /mcp/customer`, MEH-2109 step 3) makes the buyer's moves through the
   same functions as the site: it creates an order (`send_order` →

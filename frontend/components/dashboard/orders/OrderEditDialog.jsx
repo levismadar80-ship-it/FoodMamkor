@@ -39,7 +39,7 @@ import useLineText from "./use-line-text";
 /** @typedef {import("@/lib/order-edit").Draft} Draft */
 
 /** One line and its − n +. @param {{ id: string, name: string, text: string, qty: number, onQty: (qty: number) => void }} props */
-function Row({ id, name, text, qty, onQty }) {
+function EditedLine({ id, name, text, qty, onQty }) {
   return (
     <li className="flex items-center justify-between gap-3 py-2" data-testid="order-edit-line">
       <span className={`min-w-0 flex-1 break-words text-sm ${qty === 0 ? "text-fg-muted line-through" : "text-text"}`}>{text}</span>
@@ -60,16 +60,16 @@ function Lines({ order, draft, setDraft }) {
       {order.items.map((/** @type {any} */ line) => {
         const qty = draft.qtys[line.id];
         return (
-          <Row key={line.id} id={line.id} name={line.name} text={rowText({ ...line, qty: qty || line.qty })} qty={qty}
+          <EditedLine key={line.id} id={line.id} name={line.name} text={rowText({ ...line, qty: qty || line.qty })} qty={qty}
             onQty={(next) => setDraft({ ...draft, qtys: { ...draft.qtys, [line.id]: next } })} />
         );
       })}
       {draft.added.map((line) => (
-        <Row key={line.key} id={line.key} name={line.name} text={rowText(line)} qty={line.qty}
+        <EditedLine key={line.key} id={line.key} name={line.name} text={rowText(line)} qty={line.qty}
           onQty={(next) => setDraft({ ...draft, added: withQty(draft.added, line, next) })} />
       ))}
       {draft.free.map((line) => (
-        <Row key={line.id} id={line.id} name={line.name} text={rowText(line)} qty={line.qty}
+        <EditedLine key={line.id} id={line.id} name={line.name} text={rowText(line)} qty={line.qty}
           onQty={(next) => setDraft({ ...draft, free: withQty(draft.free, line, next) })} />
       ))}
     </ul>

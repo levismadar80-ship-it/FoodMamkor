@@ -461,6 +461,7 @@ asks. The public server above is untouched and stays anonymous.
 | `confirm_order` | `business:write` | confirm, optionally with a final total; a day order («השעה בתיאום») needs `handover_from` (HH:MM, MEH-4611) |
 | `decline_order` | `business:write` | decline, with an optional note to the customer. It marks nothing sold out (MEH-4572: the dashboard's decline can; here `update_product` sets `in_stock`) |
 | `propose_order_change` | `business:write` | propose a new slot and/or total, with a note; a day order also takes `handover_from` |
+| `edit_order_items` | `business:write` | change the products of a confirmed or ready order: a quantity, a line off (`qty` 0), a menu product or a free line added. Lines not named stay. The preview tries the change and takes it back, so `order_after` is the real result; the customer is not messaged |
 
 The page tools (`services/mcp_owner_page.py`, `services/mcp_owner_page_writes.py`,
 08/12/2026) run the dashboard's own saves: `update_owner_producer` (the same
@@ -849,6 +850,7 @@ large servers (GitHub, Cloudflare) did:
 | `backend/app/services/oauth_clients.py` | CIMD, dynamic registration, the allowlists |
 | `backend/app/services/mcp_owner_tools.py` | the owner tools (`get_my_business` in chunk A) |
 | `backend/app/services/mcp_owner_orders.py` | the order tools, preview-and-confirm |
+| `backend/app/services/mcp_owner_order_edit.py` | `edit_order_items` |
 | `frontend/app/[locale]/oauth/authorize/` | the consent page |
 | `tests/test_owner_mcp_oauth.py` | the whole connection, end to end |
 | `tests/test_owner_mcp_orders.py` | the order tools: ownership, the confirm token, no phone |
