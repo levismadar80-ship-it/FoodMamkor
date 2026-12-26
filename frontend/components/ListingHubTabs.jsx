@@ -30,6 +30,7 @@ import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import { HUB_GROUPS, hubGroupOf } from "@/lib/hub-landing";
 import { useEventsNavGate } from "@/lib/use-events-nav-gate";
 import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { useServerNavSupply } from "@/lib/nav-supply-context";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 
@@ -73,6 +74,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
   // Each gate owns one endpoint, starts from the server's answer (MEH-4060)
   // and fails closed without one, so an unreachable backend hides the tab
   // rather than offering an empty shelf.
+  const intent = useIntentPrefetch();
   const gates = {
     events: useEventsNavGate(),
     experiences: useExperiencesNavGate(),
@@ -191,6 +193,10 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
               <Link
                 key={tab.value}
                 href={tab.href}
+                // On touch, not on sight: four tabs on sight put 51 KB of other
+                // pages' script into every /events load (MEH-4821).
+                prefetch={false}
+                {...(selected ? {} : intent(tab.href))}
                 role="tab"
                 data-tab-value={tab.value}
                 aria-selected={selected}
