@@ -42,8 +42,9 @@ vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(() => Promise.resolve({ data: {} })) },
 }));
 vi.mock("@/components/CitySearch", () => ({
+  // A whole town is «known», as CitySearch reports a town from its list.
   default: ({ id, value, onChange }) => (
-    <input id={id} value={value} onChange={(e) => onChange(e.target.value)} />
+    <input id={id} value={value} onChange={(e) => onChange(e.target.value, { known: e.target.value.length > 2 })} />
   ),
 }));
 vi.mock("@/components/AddressSearch", () => ({
@@ -143,4 +144,21 @@ describe("ExperienceForm — legacy row edit (MEH-2013, PR #2797 review)", () =>
   // The same run is also the control for the two cases above: with the gate
   // removed they BOTH go red (the PUT fires, the messages vanish), which is
   // what proves the gate is what prevents the reviewer's 422 — not luck.
+});
+
+// MEH-4467 (R1): the map point belongs to the address and town it was set
+// under; a retyped address or another town does not keep it.
+describe("ExperienceForm — the map point after an edit", () => {
+  const PINNED = { ...LEGACY, city: "חיפה", location_type: "public", address: "הנמל 5", lat: 32.8, lng: 35 };
+  it.each([
+    ["the address is retyped", "experience-address", "הנמל 50", null],
+    ["the town is changed", "experience-city", "עכו", null],
+    ["the town is only retyped the same", "experience-city", "חיפה", 32.8],
+  ])("%s", async (_what, field, value, lat) => {
+    renderEdit(PINNED);
+    fireEvent.change(document.getElementById(field), { target: { value } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(api.put.mock.calls[0][1].lat).toBe(lat);
+  });
 });

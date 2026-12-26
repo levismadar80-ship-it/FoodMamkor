@@ -99,3 +99,18 @@ describe("member card: what happens next (MEH-3734)", () => {
     expect(text("group-buy-member-next")).toBeNull();
   });
 });
+
+// MEH-4467 (R9): a number typed past the room left is saved as the room left,
+// and the field then shows what was saved, not what was typed.
+describe("member card: changing the quantity", () => {
+  it("shows the saved number after a save capped at the room left", async () => {
+    const api = (await import("@/lib/api")).default;
+    api.patch.mockResolvedValueOnce({ data: {} });
+    panel({ units_left: 2, user_commit: { quantity: 1 } });
+    const field = screen.getByRole("spinbutton");
+    fireEvent.change(field, { target: { value: "9" } });
+    fireEvent.click(screen.getByTestId("group-buy-qty-save"));
+    expect(api.patch).toHaveBeenCalledWith("/group-buys/gb-1/commit", { quantity: 3 });
+    expect(await screen.findByDisplayValue("3")).toBe(field);
+  });
+});
