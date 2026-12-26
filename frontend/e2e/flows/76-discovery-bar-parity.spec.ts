@@ -565,6 +565,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         await page.goto(route);
         const trigger = page.locator('[data-testid="header-discovery-filters"]:visible, [data-testid="home-hero-filter-button"]:visible').first();
         await hydrated(trigger, `${route} «סינון»`);
+        await expect(trigger).toBeInViewport();
         await trigger.click();
         const panel = page.locator(SHEET);
         await expect(panel).toBeVisible();

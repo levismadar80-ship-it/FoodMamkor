@@ -559,24 +559,21 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           empty dataset there is nothing to filter and nothing to re-view, so
           the whole control layer is withheld; on a filtered-to-zero it stays,
           because it is the only way back. */}
-      {!datasetEmpty && (
-        <>
-          {searchQuery && <div className="max-w-7xl mx-auto px-4 pt-2" aria-live="polite"><AppliedFilterPill
-            label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
-            testId="events-active-search" /></div>}
-          <div data-offer-city-slot="">
-          {(city || appliedChips.length > 0) && (
-            <div className="max-w-7xl mx-auto px-4 pt-2 flex flex-wrap gap-2" data-testid="events-applied-filters">
-              {city && <AppliedFilterPill label={cityLabel(city)} onRemove={() => setCity("")} testId="events-active-city" />}
-              {appliedChips.map((chip) => (
-                <AppliedFilterPill key={chip.key} label={chip.label} onRemove={() => onChipClick(chip.key)}
-                  testId={`events-active-${chip.key}`} />
-              ))}
-            </div>
-          )}
-          </div>
-        </>
+      {!datasetEmpty && searchQuery && <div className="max-w-7xl mx-auto px-4 pt-2" aria-live="polite"><AppliedFilterPill
+        label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
+        testId="events-active-search" /></div>}
+      {/* In the HTML of an empty tab too: it holds the town's row (offer-city-gate-inline). */}
+      <div data-offer-city-slot="">
+      {!datasetEmpty && (city || appliedChips.length > 0) && (
+        <div className="max-w-7xl mx-auto px-4 pt-2 flex flex-wrap gap-2" data-testid="events-applied-filters">
+          {city && <AppliedFilterPill label={cityLabel(city)} onRemove={() => setCity("")} testId="events-active-city" />}
+          {appliedChips.map((chip) => (
+            <AppliedFilterPill key={chip.key} label={chip.label} onRemove={() => onChipClick(chip.key)}
+              testId={`events-active-${chip.key}`} />
+          ))}
+        </div>
       )}
+      </div>
 
       {mobileFilters.open && <FilterSheet
         open
