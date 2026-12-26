@@ -12,7 +12,7 @@ import { useTranslations } from "next-intl";
 
 export default function ProducerGone() {
   const t = useTranslations("errors.producer_gone");
-  const nav = useTranslations("errors.producer_not_found");
+  const nav = useTranslations("errors.not_found");
   // MEH-2567: shared StatusPage layout; copy and testid unchanged.
   return (
     <StatusPage

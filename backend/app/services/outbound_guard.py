@@ -28,6 +28,7 @@ from dataclasses import dataclass
 
 from app.config import settings
 from app.utils.phone import international_digits
+from app.utils.pii import mask_email_for_log
 
 logger = logging.getLogger(__name__)
 
@@ -144,10 +145,6 @@ class EmailRoute:
     original_to: str = ""
 
 
-def _mask(to: str) -> str:
-    return f"***@{to.rpartition('@')[2]}" if "@" in to else "***"
-
-
 def route_email(to: str, subject: str, reply_to: str | None) -> EmailRoute:
     """Production: unchanged. Elsewhere: an allowed recipient unchanged; any
     other recipient redirected to ADMIN_EMAIL, with the original recipient in
@@ -162,7 +159,7 @@ def route_email(to: str, subject: str, reply_to: str | None) -> EmailRoute:
         )
     return EmailRoute(
         to=target,
-        subject=REDIRECT_SUBJECT_PREFIX.format(to=_mask(to)) + subject,
+        subject=REDIRECT_SUBJECT_PREFIX.format(to=mask_email_for_log(to)) + subject,
         reply_to=None,
         redirected=True,
         original_to=to,

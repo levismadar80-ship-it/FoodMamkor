@@ -21,7 +21,7 @@ vi.mock("next-intl", () => ({
       removed_toast: "הוסר מהמועדפים",
       add_aria: "הוסיפו למועדפים",
       remove_aria: "הסר ממועדפים",
-      login_prompt_message_saved_item: "כדי לשמור למועדפים — היכנסו",
+      login_prompt_message_saved_item: "כדי לשמור למועדפים, היכנסו",
       generic: "משהו השתבש",
     })[key] ?? key,
 }));
@@ -76,7 +76,7 @@ describe("SaveButton — guest", () => {
     render(<SaveButton itemType="recipe" itemId={RID} />);
     fireEvent.click(screen.getByRole("button", { name: "הוסיפו למועדפים" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText("כדי לשמור למועדפים — היכנסו")).toBeInTheDocument();
+    expect(screen.getByText("כדי לשמור למועדפים, היכנסו")).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
     expect(JSON.parse(sessionStorage.getItem("pending_action"))).toMatchObject({
       type: "save:recipe",
@@ -171,6 +171,11 @@ describe("SaveButton — signed in", () => {
 
 // MEH-2559 review (F7): the "row" look is a 32px face inside a 44px target,
 // and an unknown variant falls back to the hero circle, never to no styling.
+it("names what it saves, so a list of hearts is not one repeated name (MEH-4467)", () => {
+  render(<SaveButton itemType="recipe" itemId={RID} itemName="עוגת גזר" />);
+  expect(screen.getByRole("button", { name: "הוסיפו למועדפים: עוגת גזר" })).toBeInTheDocument();
+});
+
 describe("SaveButton — variants", () => {
   it('"row": a 44px tap target holding a 32px white face', () => {
     render(<SaveButton itemType="event" itemId={RID} variant="row" />);

@@ -71,9 +71,31 @@ def buyer_pay_lines(p: Prepay, code: str, price: str) -> list[str]:
     ]
 
 
+# What the business reads when the CUSTOMER cancelled. Its own cancellation terms
+# may let it keep a fee or part of a deposit, so this says whose the refund is,
+# not «צריך להחזיר» (that stays where the business or the site cancelled).
+_BY_TERMS = "ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק."
+CUSTOMER_CANCEL_MARKED = f"סימנתם שהתקבל תשלום. {_BY_TERMS}"
+CUSTOMER_CANCEL_MAYBE = f"אם התשלום מראש כבר התקבל, {_BY_TERMS}"
+CUSTOMER_CANCEL_DEPOSIT = f"אם המקדמה כבר התקבלה, {_BY_TERMS}"
+
+# A business taken off the site has no page left to reach it through.
+OFF_SITE_CONTACT = f"אין לכם דרך להשיג אותם? כתבו לנו: contact@{MARKET.site_domain}"
+
+
+def buyer_refund_line(business_name: str, off_site: bool = False) -> str:
+    """What a buyer who may have paid ahead reads when the thing is cancelled.
+    The site holds no money and does not know who paid (terms 12.3), so the
+    line says whom to ask and promises nothing. Same words as he.json
+    «prepay.refund_note». `off_site`: the site took the business off."""
+    name = " ".join(business_name.split())
+    line = f"אם כבר שילמתם, הכסף עבר ישירות אל {name}. פנו אליהם לגבי ההחזר."
+    return f"{line} {OFF_SITE_CONTACT}" if off_site else line
+
+
 def business_pay_line(p: Prepay, code: str, price: str) -> str:
-    """The business's reservation email, in place of «בקופה אומרים את הקוד
-    ומשלמים X ₪» — a business that asks for money ahead checks it arrived."""
+    """The business's reservation email, in place of «הלקוחות יגידו אותו
+    בקופה וישלמו X ₪» — a business that asks for money ahead checks it arrived."""
     if p.deposit:
         return (
             f"קוד האיסוף: {code}. הסל עולה {price} {MARKET.currency_symbol}. ביקשנו לשלם מקדמה בקישור "

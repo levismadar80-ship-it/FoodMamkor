@@ -19,7 +19,7 @@
  * full row and still show the description preview (EditAccordionCardPreview).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -134,10 +134,23 @@ describe("hub tile preview composition (MEH-1920)", () => {
     await mount({ ...FILLED, images: [], categories: [] });
     const tile = screen.getByTestId("hub-card-profile");
 
-    expect(within(tile).queryByTestId("preview-empty")).not.toBeInTheDocument();
     expect(within(tile).queryByTestId("hub-card-previews")).not.toBeInTheDocument();
     expect(tile).not.toHaveTextContent(DESCRIPTION);
     expect(within(tile).queryByTestId("preview-chips")).not.toBeInTheDocument();
+  });
+
+  it("a closed card shows its items, one or many, and nothing at all when empty (MEH-4467)", async () => {
+    const closed = (id) => document.querySelector(`[data-testid="accordion-${id}"]`);
+    await mount({ ...FILLED, categories: [{ id: 1, name: "תבלינים" }] });
+    fireEvent.click(screen.getByTestId("hub-card-profile"));
+    expect(within(closed("categories")).getByTestId("preview-chips").children).toHaveLength(1);
+    expect(closed("images")).toHaveTextContent("עוד אין תמונות");
+    expect(document.querySelectorAll('[data-testid^="accordion-"] .border-dashed')).toHaveLength(0);
+    cleanup();
+
+    await mount(FILLED);
+    fireEvent.click(screen.getByTestId("hub-card-profile"));
+    expect(within(closed("categories")).getByTestId("preview-chips").children).toHaveLength(2);
   });
 
   it("leaves the other tiles showing their structured previews", async () => {

@@ -13,53 +13,73 @@ which then sends nothing.
 """
 
 import logging
+import re
 from html import escape as html_escape
 
 from app.config import settings
 from app.services.email import send_email, send_email_result
-from app.services.email_layout import button, frame, note_row
+from app.services.email_layout import (
+    button,
+    button_table,
+    frame,
+    greeting_html,
+    heading_from_subject,
+    note_row,
+)
 from app.services.share_links import looks_like_share_code  # MEH-3975
+from app.utils.pii import mask_email_for_log
 
 logger = logging.getLogger(__name__)
+
+# These mails go to an address someone typed, so the name in them is text from
+# a person who may not own the mailbox. A web address is never part of a name.
+_WEB_ADDRESS = re.compile(r"://|www\.|[a-z0-9-]\.[a-z]{2,}", re.IGNORECASE)
+
+
+def _account_greeting(name: str | None) -> str:
+    """«שלום דנה,», or «שלום,» when nothing in the name reads as a name."""
+    words = [w for w in (name or "").split() if not _WEB_ADDRESS.search(w)]
+    return f"שלום {' '.join(words)}," if words else "שלום,"
 
 
 def send_reset_email(
     email: str, name: str, reset_link: str, test_cause: bool = False
 ) -> None:
-    # MEH-440-followup: escape name in HTML body. Plain-text body keeps
-    # raw name (text rendering doesn't interpret markup).
-    name_html = html_escape(name or "")
+    subject = "מהמקור - איפוס סיסמה"
     body = (
-        f"שלום {name},\n\n"
+        f"{_account_greeting(name)}\n\n"
         f"קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.\n\n"
-        f"לאיפוס הסיסמה יש ללחוץ על הקישור הבא (תוקף: שעה אחת):\n"
+        f"לאיפוס הסיסמה לחצו על הקישור. הוא תקף לשעה אחת.\n"
         f"{reset_link}\n\n"
-        f"אם הבקשה לא הגיעה מכם, אפשר להתעלם ממייל זה — החשבון בטוח.\n\n"
+        f"אם הבקשה לא הגיעה מכם, אפשר להתעלם מהמייל הזה. החשבון בטוח.\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     html_body = frame(
-        f"שלום {name_html},",
-        """\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.<br>לאיפוס הסיסמה יש ללחוץ על הכפתור (תוקף: שעה אחת):</p>
+        html_escape(heading_from_subject(subject)),
+        greeting_html(_account_greeting(name))
+        + """\
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.<br>לאיפוס הסיסמה לחצו על הכפתור. הקישור תקף לשעה אחת.</p>
         """,
         button(reset_link, "איפוס סיסמה")
         + note_row(
             f"""\
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 24px;">אם הבקשה לא הגיעה מכם, אפשר להתעלם ממייל זה — החשבון בטוח.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">אם הבקשה לא הגיעה מכם, אפשר להתעלם מהמייל הזה. החשבון בטוח.</p>
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
-            <p style="color:#6B6860;font-size:11px;word-break:break-all;margin:0;">
+            <p style="color:#545048;font-size:11px;word-break:break-all;margin:0;">
             אם הכפתור לא עובד, אפשר להעתיק את הקישור לדפדפן:<br>
             <a href="{reset_link}" style="color:#2e6853;">{reset_link}</a>
             </p>
             """
         ),
+        preheader="קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.",
     )
     send_email(
         email,
-        "מהמקור - איפוס סיסמה",
+        subject,
         body,
         html=html_body,
         test_cause=test_cause,
+        kind="password_reset",
     )
 
 
@@ -77,16 +97,16 @@ def send_verify_email(
     to the claim, whichever browser opens the mail."""
     if not settings.resend_api_key:
         logger.error(
-            "[EMAIL] verify email SKIPPED for '%s' — missing: RESEND_API_KEY", email
+            "[EMAIL] verify email SKIPPED for %s — missing: RESEND_API_KEY",
+            mask_email_for_log(email),
         )
         return False
     verify_url = f"{settings.frontend_url}/verify-email?token={token}"
     if claim_code and looks_like_share_code(claim_code):
         verify_url += f"&claim={claim_code}"
-    # MEH-440-followup: escape name in HTML body (plain text unchanged).
-    name_html = html_escape(name or "")
+    subject = "מהמקור - אימות כתובת המייל"
     body = (
-        f"שלום {name},\n\n"
+        f"{_account_greeting(name)}\n\n"
         f"לאימות כתובת המייל יש ללחוץ על הקישור הבא:\n\n"
         f"{verify_url}\n\n"
         f"הקישור תקף ל-24 שעות.\n\n"
@@ -94,29 +114,32 @@ def send_verify_email(
         f"בברכה,\nצוות מהמקור"
     )
     html_body = frame(
-        f"שלום {name_html},",
-        """\
+        html_escape(heading_from_subject(subject)),
+        greeting_html(_account_greeting(name))
+        + """\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">לאימות כתובת המייל יש ללחוץ על הכפתור:</p>
         """,
         button(verify_url, "אימות המייל")
         + note_row(
             f"""\
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 8px;">הקישור תקף ל-24 שעות.</p>
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 24px;">אם לא נרשמתם למהמקור, אפשר להתעלם מהמייל הזה.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 8px;">הקישור תקף ל-24 שעות.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">אם לא נרשמתם למהמקור, אפשר להתעלם מהמייל הזה.</p>
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
-            <p style="color:#6B6860;font-size:11px;word-break:break-all;margin:0;">
+            <p style="color:#545048;font-size:11px;word-break:break-all;margin:0;">
             אם הכפתור לא עובד, אפשר להעתיק את הקישור לדפדפן:<br>
             <a href="{verify_url}" style="color:#2e6853;">{verify_url}</a>
             </p>
             """
         ),
+        preheader="הקישור תקף ל-24 שעות.",
     )
     send_email(
         email,
-        "מהמקור - אימות כתובת המייל",
+        subject,
         body,
         html=html_body,
         test_cause=test_cause,
+        kind="verify_email",
     )
     return True
 
@@ -126,19 +149,21 @@ def send_welcome_email(
 ) -> bool:
     if not settings.resend_api_key:
         logger.error(
-            "[EMAIL] welcome email SKIPPED for '%s' — missing: RESEND_API_KEY", email
+            "[EMAIL] welcome email SKIPPED for %s — missing: RESEND_API_KEY",
+            mask_email_for_log(email),
         )
         return False
     # MEH-1401: greet by FIRST NAME only (name is usually the full registered
-    # name, often English) + escape it in the HTML body (plain text keeps raw,
-    # per the :31 reset-email precedent). Guarded for an empty/whitespace name.
+    # name, often English); greeting_html escapes it for the HTML part.
+    # Guarded for an empty/whitespace name.
     first_name = ((name or "").split() or [""])[0]
-    first_name_html = html_escape(first_name)
+    greeting = _account_greeting(first_name)
+    subject = "ברוכים הבאים למהמקור"
 
     # MEH-1401 locked this copy; Sapir re-approved it in neutral form 04/11/2026.
     consumer_body = (
-        f"שלום {first_name},\n\n"
-        f"ברוכים הבאים למהמקור\n\n"
+        f"{greeting}\n\n"
+        f"{subject}\n\n"
         f"במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.\n\n"
         f"מה עכשיו?\n"
         f"• לגלות בתי עסק לפי עיר או קטגוריה\n"
@@ -148,12 +173,12 @@ def send_welcome_email(
         f"בברכה,\nצוות מהמקור"
     )
     producer_body = (
-        f"שלום {first_name},\n\n"
-        f"ברוכים הבאים למהמקור\n\n"
-        f"העסק נרשם. עכשיו משלימים את עמוד העסק בלוח הבקרה,\n"
-        f"וכשהוא מוכן שולחים אותו לבדיקה.\n\n"
-        f"צוות מהמקור בודק כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים.\n"
-        f"כשהעמוד מאושר, נשלח מייל עם הקישור אליו.\n\n"
+        f"{greeting}\n\n"
+        f"{subject}\n\n"
+        f"העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה,\n"
+        f"וכשהיא מוכנה שולחים אותה לבדיקה.\n\n"
+        f"צוות מהמקור עובר על כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים.\n"
+        f"כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.\n\n"
         f"ללוח הבקרה: {settings.frontend_url}/producer/dashboard\n\n"
         f"בברכה,\nצוות מהמקור"
     )
@@ -162,39 +187,39 @@ def send_welcome_email(
     # so Gmail renders Hebrew with correct BiDi. Inlined per the two existing
     # templates — no shared helper (over-engineering guard).
     consumer_html = frame(
-        f"שלום {first_name_html},",
-        f"""\
-            <p style="color:#1C1A17;font-size:16px;font-weight:bold;line-height:1.7;margin:0 0 16px;">ברוכים הבאים למהמקור</p>
+        subject,
+        greeting_html(greeting)
+        + f"""\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 20px;">במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.</p>
             <p style="color:#1C1A17;font-size:15px;font-weight:bold;margin:0 0 8px;">מה עכשיו?</p>
             <p style="color:#1C1A17;font-size:15px;line-height:1.9;margin:0 0 24px;">
             • לגלות בתי עסק לפי עיר או קטגוריה<br>
-            • לפתוח את המפה ולראות מה יש בסביבה: <a href="{settings.frontend_url}/map" style="color:#2e6853;">{settings.frontend_url}/map</a><br>
+            • <a href="{settings.frontend_url}/map" style="color:#2e6853;">לפתוח את המפה ולראות מה יש בסביבה</a><br>
             • לשמור מועדפים כדי לא לאבד אותם
             </p>
         """,
         button(settings.frontend_url, "גלו בתי עסק")
         + note_row(
             """\
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 16px;">יש שאלה? אפשר פשוט להשיב למייל הזה.</p>
-            <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0;">יש שאלה? אפשר פשוט להשיב למייל הזה.</p>
             """
         ),
+        preheader="במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.",
+    )
+    dashboard_button = button_table(
+        f"{settings.frontend_url}/producer/dashboard", "ללוח הבקרה"
     )
     producer_html = frame(
-        f"שלום {first_name_html},",
-        f"""\
-            <p style="color:#1C1A17;font-size:16px;font-weight:bold;line-height:1.7;margin:0 0 16px;">ברוכים הבאים למהמקור</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 16px;">העסק נרשם. עכשיו משלימים את עמוד העסק בלוח הבקרה, וכשהוא מוכן שולחים אותו לבדיקה.</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור בודק כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהעמוד מאושר, נשלח מייל עם הקישור אליו.</p>
+        subject,
+        greeting_html(greeting)
+        + f"""\
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 16px;">העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה, וכשהיא מוכנה שולחים אותה לבדיקה.</p>
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">צוות מהמקור עובר על כל בית עסק חדש, בדרך כלל תוך 3 ימי עסקים. כשהחנות שלכם מאושרת, נשלח מייל עם הקישור אליה.</p>
             <div style="text-align:center;margin:0 0 28px;">
-            <a href="{settings.frontend_url}/producer/dashboard"
-            style="display:inline-block;background:#2e6853;color:#ffffff;text-decoration:none;
-            font-size:15px;font-weight:bold;padding:14px 36px;border-radius:10px;">
-            ללוח הבקרה
-            </a>
+            {dashboard_button}
             </div>
         """,
+        preheader="העסק נרשם. עכשיו משלימים את החנות שלכם בלוח הבקרה, וכשהיא מוכנה שולחים אותה לבדיקה.",
     )
 
     if role == "producer":
@@ -203,10 +228,11 @@ def send_welcome_email(
         body, html_body = consumer_body, consumer_html
     send_email(
         email,
-        "ברוכים הבאים למהמקור",
+        subject,
         body,
         html=html_body,
         test_cause=test_cause,
+        kind="welcome",
     )
     return True
 
@@ -247,74 +273,90 @@ def send_duplicate_attempt_email(
         # Frontend route, embedded in an email body. Named so a rename has a
         # grep surface here — already-sent mail cannot be fixed retroactively.
         producer_register_path = _PRODUCER_REGISTER_PATH
+        # The details never reached the account, but the wizard keeps its draft
+        # in the browser until a business is really created (MEH-1815,
+        # RegisterProducerClient), so both halves are true: say where they are.
+        # "Most" and "a week": the draft drops the phone, the address and the
+        # licence number, and expires (DRAFT_OMITTED_FIELDS, DRAFT_MAX_AGE_MS).
+        draft_line = (
+            "פרטי העסק שמילאתם עוד לא נשמרו בחשבון. "
+            "רובם שמורים לשבוע בדפדפן שבו מילאתם את הטופס. "
+            "היכנסו לחשבון מאותו דפדפן והמשיכו משם; "
+            "את הטלפון, הכתובת ומספר הרישיון תמלאו שוב."
+        )
         if provider == "password":
             identity = (
-                "כבר יש חשבון אצלנו עם סיסמה. אם זה הייתם אתם, חשוב לדעת: "
-                "פרטי העסק שמולאו בטופס לא נשמרו."
+                f"כבר יש חשבון אצלנו עם סיסמה. אם זה הייתם אתם, חשוב לדעת: {draft_line}"
             )
-            closing = "אם זה לא הייתם אתם — הסיסמה לא נחשפה ולא דרושה פעולה."
+            closing = "אם זה לא הייתם אתם, הסיסמה לא נחשפה ולא דרושה פעולה."
         else:
             provider_label = "Google" if provider == "google" else "Apple"
             identity = (
                 f"כבר יש חשבון אצלנו דרך {provider_label}. אם זה הייתם אתם, חשוב לדעת: "
-                f"פרטי העסק שמולאו בטופס לא נשמרו."
+                f"{draft_line}"
             )
-            closing = "אם זה לא הייתם אתם — החשבון לא נפגע ולא דרושה פעולה."
+            closing = "אם זה לא הייתם אתם, החשבון לא נפגע ולא דרושה פעולה."
         body = (
-            f"היי {name},\n"
+            f"{_account_greeting(name)}\n\n"
             f"מישהו ניסה לרשום בית עסק במהמקור עם כתובת המייל הזאת.\n"
-            f"{identity}\n"
-            f"כדי לרשום את העסק, צריך להיכנס לחשבון ולמלא את הטופס — "
-            f"הפרטים ששמרנו בדפדפן ימתינו שם:\n"
-            f"{login_url}?redirect={producer_register_path}\n\n"
+            f"{identity}\n\n"
+            f"כניסה לחשבון: {login_url}?redirect={producer_register_path}\n\n"
             f"{closing}\n"
             f"בברכה,\n"
             f"צוות מהמקור"
         )
         send_email(
             email,
-            "ניסיון רישום עסק במהמקור — כבר יש חשבון",
+            "ניסיון רישום עסק במהמקור: כבר יש חשבון",
             body,
             test_cause=test_cause,
+            kind="duplicate_signup",
         )
         return
-    subject = "ניסיון רישום במהמקור — כבר יש חשבון"
+    subject = "ניסיון רישום במהמקור: כבר יש חשבון"
     if provider == "password":
         body = (
-            f"היי {name},\n"
+            f"{_account_greeting(name)}\n\n"
             f"מישהו ניסה להירשם למהמקור עם כתובת המייל הזאת.\n"
-            f"כבר יש חשבון אצלנו עם סיסמה. אם זה הייתם אתם, אפשר להיכנס כאן:\n"
-            f"{login_url}\n\n"
-            f"אם זה לא הייתם אתם — הסיסמה לא נחשפה ולא דרושה פעולה.\n"
+            f"כבר יש חשבון אצלנו עם סיסמה. אם זה הייתם אתם, אפשר להיכנס לחשבון.\n\n"
+            f"כניסה לחשבון: {login_url}\n\n"
+            f"אם זה לא הייתם אתם, הסיסמה לא נחשפה ולא דרושה פעולה.\n"
             f"בברכה,\n"
             f"צוות מהמקור"
         )
     else:
         provider_label = "Google" if provider == "google" else "Apple"
         body = (
-            f"היי {name},\n"
+            f"{_account_greeting(name)}\n\n"
             f"מישהו ניסה להירשם למהמקור עם כתובת המייל הזאת.\n"
-            f"כבר יש חשבון אצלנו דרך {provider_label}. אם זה הייתם אתם, אפשר להיכנס כאן:\n"
-            f"{login_url}\n\n"
-            f"אם זה לא הייתם אתם — החשבון לא נפגע ולא דרושה פעולה.\n"
+            f"כבר יש חשבון אצלנו דרך {provider_label}. אם זה הייתם אתם, אפשר להיכנס לחשבון.\n\n"
+            f"כניסה לחשבון: {login_url}\n\n"
+            f"אם זה לא הייתם אתם, החשבון לא נפגע ולא דרושה פעולה.\n"
             f"בברכה,\n"
             f"צוות מהמקור"
         )
-    send_email(email, subject, body, test_cause=test_cause)
+    send_email(email, subject, body, test_cause=test_cause, kind="duplicate_signup")
 
 
 def send_deletion_email(email: str, name: str, test_cause: bool = False) -> None:
     body = (
-        f"שלום {name},\n\n"
-        f"החשבון במהמקור נמחק בהצלחה.\n"
-        f"כל הנתונים, כולל מועדפים, מוצרים ודירוגים, נמחקו לצמיתות.\n\n"
+        f"{_account_greeting(name)}\n\n"
+        f"החשבון במהמקור נמחק.\n"
+        f"החשבון, המועדפים, המוצרים והדירוגים נמחקו לצמיתות. הרשמה לאירוע או לסדנה נשמרת עד 30 יום אחרי המועד. הזמנות שהזמנתם נשארות אצל בית העסק, בלי השם, הטלפון והכתובת שלכם. רישומי חיוב נשמרים כמו שהחוק מחייב, בלי פרטים אישיים.\n\n"
         # Neutral plural (Sapir, 04/11/2026): every reader-facing imperative in
         # this module is plural or infinitive, never feminine or masculine
         # singular. Was "צור" (MEH-1965), then "צרי".
         f"אם לא אתם ביקשתם למחוק את החשבון, צרו איתנו קשר מיד.\n\n"
+        f"ליצירת קשר: {settings.frontend_url}/contact\n\n"
         f"בברכה,\nצוות מהמקור"
     )
-    send_email(email, "מהמקור - החשבון נמחק", body, test_cause=test_cause)
+    send_email(
+        email,
+        "מהמקור - החשבון נמחק",
+        body,
+        test_cause=test_cause,
+        kind="account_deleted",
+    )
 
 
 def _hint(address: str) -> str:
@@ -349,8 +391,9 @@ def send_email_changed_notice(
         f"שלום,\n\n"
         f"כתובת המייל בחשבון במהמקור שונתה ל-{_hint(new_email)}.\n"
         f"מעכשיו ההודעות מהאתר יישלחו לכתובת החדשה.\n\n"
-        f"אם אתם ביצעתם את השינוי, אין צורך לעשות דבר.\n"
-        f"אם לא, צרו איתנו קשר מיד ונחזיר את החשבון: {contact_url}\n\n"
+        f"אם אתם שיניתם אותה, אין צורך לעשות דבר.\n"
+        f"אם לא, צרו איתנו קשר מיד ונחזיר את החשבון.\n\n"
+        f"ליצירת קשר: {contact_url}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     send_email(
@@ -358,23 +401,37 @@ def send_email_changed_notice(
         "מהמקור - כתובת המייל בחשבון שונתה",
         body,
         test_cause=test_cause,
+        kind="email_changed",
     )
 
 
-def send_password_changed_notice(email: str, test_cause: bool = False) -> None:
+def send_password_changed_notice(
+    email: str, test_cause: bool = False, *, passkeys: int = 0
+) -> None:
     """MEH-3591: tell the account's address that its password changed.
 
     Sent after a change from the profile and after a reset link was used.
     Google / GitHub / OWASP all send it: if the change was not hers, this is
     the only sign of it, and it says where to turn. No password, no token and
     no name in it (the same reasoning as send_email_changed_notice above).
+
+    `passkeys`: how many passkeys still sign in without the password. A new
+    password does not remove them, so the mail says so.
     """
     base = settings.frontend_url
+    still_in = (
+        "עדיין אפשר להיכנס לחשבון בלי סיסמה ממכשירים שהוספתם. "
+        f"מספר המכשירים ברשימה: {passkeys}.\n"
+        f"לרשימת המכשירים ולהסרה: {base}/settings\n\n"
+        if passkeys
+        else ""
+    )
     body = (
         "שלום,\n\n"
         "הסיסמה בחשבון במהמקור שונתה עכשיו, "
         "וכל המכשירים האחרים שהיו מחוברים לחשבון נותקו.\n\n"
-        "אם אתם ביצעתם את השינוי, אין צורך לעשות דבר.\n"
+        f"{still_in}"
+        "אם אתם שיניתם אותה, אין צורך לעשות דבר.\n"
         "אם לא, כדאי לבחור סיסמה חדשה מיד ולספר לנו.\n\n"
         f"לבחירת סיסמה חדשה: {base}/forgot-password\n"
         f"ליצירת קשר: {base}/contact\n\n"
@@ -385,6 +442,38 @@ def send_password_changed_notice(email: str, test_cause: bool = False) -> None:
         "מהמקור - הסיסמה בחשבון שונתה",
         body,
         test_cause=test_cause,
+        kind="password_changed",
+    )
+
+
+def send_passkey_notice(email: str, *, added: bool, test_cause: bool = False) -> None:
+    """Tell the account's address that a passkey was added or removed. If it was
+    not the owner, this mail is the only sign, and it says where to undo it."""
+    base = settings.frontend_url
+    what = (
+        "נוסף עכשיו מכשיר שאפשר להיכנס ממנו לחשבון במהמקור בלי סיסמה."
+        if added
+        else "הוסר עכשיו מכשיר שאפשר היה להיכנס ממנו לחשבון במהמקור בלי סיסמה, "
+        "וכל שאר המכשירים נותקו, חוץ מזה שממנו בוצע השינוי."
+    )
+    body = (
+        "שלום,\n\n"
+        f"{what}\n\n"
+        "אם אתם ביצעתם את השינוי, אין צורך לעשות דבר.\n"
+        "אם לא, כדאי לבחור סיסמה חדשה, להסיר מכשירים לא מוכרים ולספר לנו.\n\n"
+        f"לבחירת סיסמה חדשה: {base}/forgot-password\n"
+        f"לרשימת המכשירים: {base}/settings\n"
+        f"ליצירת קשר: {base}/contact\n\n"
+        "בברכה,\nצוות מהמקור"
+    )
+    send_email(
+        email,
+        "מהמקור - "
+        + ("נוסף לחשבון" if added else "הוסר מהחשבון")
+        + " מכשיר לכניסה בלי סיסמה",
+        body,
+        test_cause=test_cause,
+        kind="passkey_changed",
     )
 
 
@@ -411,6 +500,7 @@ def send_admin_connection_notice(
         "מהמקור - עוזרת AI חוברה לחשבון המנהלת",
         body,
         test_cause=test_cause,
+        kind="admin_app_connected",
     )
     if result in ("failed", "unconfigured"):
         # Fable review 10/12, finding 8: this mail is her only sign of a
@@ -446,7 +536,7 @@ def send_owner_invite_email(
     `first_name` may legitimately be empty (an admin who recorded only a
     business contact), and the greeting degrades to «היי,» rather than
     rendering «היי ,» — the same fallback shape as
-    `onboarding_followup._greeting`.
+    `onboarding_followup._account_greeting`.
 
     Fail-open like every other sender: `send_email` returns None on every path
     and raises nothing, so a Resend outage cannot turn an invite into a 500
@@ -456,16 +546,16 @@ def send_owner_invite_email(
     """
     greeting = f"היי {first_name}," if (first_name or "").strip() else "היי,"
     privacy_url = f"{settings.frontend_url}{_PRIVACY_PATH}"
-    subject = f"הדף של {business} במהמקור מוכן, נשאר רק לאשר"
+    subject = f"החנות של {business} במהמקור מוכנה, נשאר רק לאשר"
     body = (
         f"{greeting}\n\n"
-        f"כמו שסיכמנו, הכנתי את הדף של {business} במהמקור.\n\n"
-        f"נשאר צעד אחד: לבדוק את הדף, לקבוע סיסמה ולאשר את התקנון ואת הצהרת "
-        f"הרישוי. אחרי האישור הדף באוויר, ואפשר לנהל אותו ישירות.\n\n"
-        f"[בדיקה ואישור הדף]\n"
+        f"כמו שסיכמנו, הכנתי את החנות של {business} במהמקור.\n\n"
+        f"נשאר צעד אחד: לבדוק את החנות, לקבוע סיסמה ולאשר את התקנון ואת הצהרת "
+        f"הרישוי. אחרי האישור החנות באוויר, ואפשר לנהל אותה ישירות.\n\n"
+        f"[בדיקה ואישור החנות]\n"
         f"{link}\n\n"
         f"הקישור תקף ל-7 ימים ונועד לשימוש אישי.\n\n"
-        f"המייל הגיע בטעות, או שהדף כבר לא רלוונטי? אפשר להשיב למייל הזה והדף יוסר.\n\n"
+        f"המייל הגיע בטעות, או שהחנות כבר לא רלוונטית? אפשר להשיב למייל הזה, והיא לא תעלה לאוויר.\n\n"
         f"איך אנחנו שומרים על המידע: {privacy_url}\n\n"
         f"צוות מהמקור"
     )
@@ -475,27 +565,28 @@ def send_owner_invite_email(
     # interpolates into raw markup, so the escape is the layer that belongs
     # here. The plain-text part keeps the raw values (text rendering
     # interprets no markup).
-    greeting_html = html_escape(greeting)
     business_html = html_escape(business)
     html_body = frame(
-        greeting_html,
-        f"""\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;">כמו שסיכמנו, הכנתי את הדף של {business_html} במהמקור.</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">נשאר צעד אחד: לבדוק את הדף, לקבוע סיסמה ולאשר את התקנון ואת הצהרת הרישוי. אחרי האישור הדף באוויר, ואפשר לנהל אותו ישירות.</p>
+        html_escape(subject),
+        greeting_html(greeting)
+        + f"""\
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;">כמו שסיכמנו, הכנתי את החנות של {business_html} במהמקור.</p>
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">נשאר צעד אחד: לבדוק את החנות, לקבוע סיסמה ולאשר את התקנון ואת הצהרת הרישוי. אחרי האישור החנות באוויר, ואפשר לנהל אותה ישירות.</p>
         """,
-        button(link, "בדיקה ואישור הדף")
+        button(link, "בדיקה ואישור החנות")
         + note_row(
             f"""\
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;">הקישור תקף ל-7 ימים ונועד לשימוש אישי.</p>
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 24px;">המייל הגיע בטעות, או שהדף כבר לא רלוונטי? אפשר להשיב למייל הזה והדף יוסר.</p>
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 24px;">איך אנחנו שומרים על המידע: <a href="{privacy_url}" style="color:#2e6853;">{privacy_url}</a></p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;">הקישור תקף ל-7 ימים ונועד לשימוש אישי.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">המייל הגיע בטעות, או שהחנות כבר לא רלוונטית? אפשר להשיב למייל הזה, והיא לא תעלה לאוויר.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 24px;">איך אנחנו שומרים על המידע: <a href="{privacy_url}" style="color:#2e6853;">{privacy_url}</a></p>
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 16px;">
-            <p style="color:#6B6860;font-size:11px;word-break:break-all;margin:0 0 16px;">
+            <p style="color:#545048;font-size:11px;word-break:break-all;margin:0 0 16px;">
             אם הכפתור לא עובד, אפשר להעתיק את הקישור לדפדפן:<br>
             <a href="{link}" style="color:#2e6853;">{link}</a>
             </p>
             """
         ),
+        preheader=f"כמו שסיכמנו, הכנתי את החנות של {business} במהמקור.",
     )
     send_email(
         email, subject, body, html=html_body, test_cause=test_cause, kind="owner_invite"
@@ -526,10 +617,10 @@ def send_owner_invite_code_email(
     """
     business_html = html_escape(business)
     code_html = html_escape(code)
-    subject = f"קוד האימות לדף של {business} במהמקור"
+    subject = f"קוד האימות לחנות של {business} במהמקור"
     body = (
         f"קוד האימות: {code}\n\n"
-        f"הקוד תקף ל-10 דקות ומשמש לאישור הדף של {business} במהמקור.\n\n"
+        f"הקוד תקף ל-10 דקות ומשמש לאישור החנות של {business} במהמקור.\n\n"
         f"המייל הגיע בטעות? אפשר להתעלם ממנו.\n\n"
         f"מהמקור"
     )
@@ -538,8 +629,15 @@ def send_owner_invite_code_email(
         f"""\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;">קוד האימות:</p>
             <p style="font-size:30px;font-weight:bold;letter-spacing:6px;color:#1C1A17;margin:0 0 24px;" dir="ltr">{code_html}</p>
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;">הקוד תקף ל-10 דקות ומשמש לאישור הדף של {business_html} במהמקור.</p>
-            <p style="color:#5C584F;font-size:13px;line-height:1.6;margin:0;">המייל הגיע בטעות? אפשר להתעלם ממנו.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;">הקוד תקף ל-10 דקות ומשמש לאישור החנות של {business_html} במהמקור.</p>
+            <p style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 14px;">המייל הגיע בטעות? אפשר להתעלם ממנו.</p>
         """,
     )
-    send_email(email, subject, body, html=html_body, test_cause=test_cause)
+    send_email(
+        email,
+        subject,
+        body,
+        html=html_body,
+        test_cause=test_cause,
+        kind="owner_invite_code",
+    )

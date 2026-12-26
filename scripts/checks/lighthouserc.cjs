@@ -1,4 +1,7 @@
 /**
+ * Purpose:  Fail when a page is slower or heavier than its performance
+ *           budget, measured by Lighthouse on a phone profile (MEH-2749).
+ *
  * Lighthouse CI performance budget — MEH-2749.
  *
  * Runs after each deploy (staging and production) against the live site, on a

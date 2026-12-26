@@ -46,9 +46,9 @@ const wrap = (locale, ui) => (
 describe("business page <title> and description (lib/seo)", () => {
   const p = { name: "מאפיית בדיקה", city: "חיפה", categories: [BREAD] };
   it("/en uses the English category name", () => {
-    expect(buildTitle(p, "en")).toContain("Bread & Baking");
+    expect(buildTitle(p, "en")).toContain("Bread & baking");
     expect(buildTitle(p, "en")).not.toContain("לחמים ואפייה");
-    expect(buildDescription(p, "en")).toContain("Bread & Baking");
+    expect(buildDescription(p, "en")).toContain("Bread & baking");
   });
   it("/he keeps the DB name", () => {
     expect(buildTitle(p, "he")).toContain("לחמים ואפייה");
@@ -64,7 +64,7 @@ describe("home featured business", () => {
   const featured = { name: "מאפיית בדיקה", city: "חיפה", category: BREAD.name, categorySlug: "bread", quote: "שורה" };
   it("/en", () => {
     render(wrap("en", <HomeFeaturedProducer featured={featured} />));
-    expect(screen.getByTestId("home-featured").textContent).toContain("Bread & Baking");
+    expect(screen.getByTestId("home-featured").textContent).toContain("Bread & baking");
   });
   it("/he", () => {
     render(wrap("he", <HomeFeaturedProducer featured={featured} />));
@@ -76,7 +76,7 @@ describe("category selector (register / edit)", () => {
   const props = { categories: [BREAD], selectedIds: [], onChange: () => {}, onRequestCategory: () => {} };
   it("/en", () => {
     render(wrap("en", <CategorySelector {...props} />));
-    expect(screen.getAllByText("Bread & Baking").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Bread & baking").length).toBeGreaterThan(0);
     expect(screen.queryByText("לחמים ואפייה")).toBeNull();
   });
   it("/he", () => {
@@ -89,7 +89,7 @@ describe("map business card", () => {
   const producer = { id: "p1", name: "מאפיית בדיקה", slug: "biz", images: [], categories: [BREAD], lat: 32.8, lng: 35 };
   it("/en", () => {
     render(wrap("en", <MapProducerCard producer={producer} />));
-    expect(screen.getByText("Bread & Baking")).toBeTruthy();
+    expect(screen.getByText("Bread & baking")).toBeTruthy();
   });
   it("/he", () => {
     render(wrap("he", <MapProducerCard producer={producer} />));
@@ -102,7 +102,7 @@ describe("business card (ProducerCard)", async () => {
   const producer = { id: "11111111-1111-4111-8111-111111111111", name: "מאפיית בדיקה", slug: "biz", images: [], categories: [BREAD], city: "חיפה" };
   it("/en", () => {
     render(wrap("en", <ProducerCard producer={producer} />));
-    expect(screen.getAllByText(/Bread & Baking/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Bread & baking/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/לחמים ואפייה/)).toBeNull();
   });
   it("/he", () => {

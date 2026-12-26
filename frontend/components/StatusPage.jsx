@@ -3,6 +3,7 @@
 
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
+import ActionRow from "@/components/ui/ActionRow";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 
@@ -23,13 +24,13 @@ import Pressable from "@/components/ui/Pressable";
  * Does NOT: carry copy. Every string arrives from the caller's namespace.
  *
  * Actions:  `primary` / `secondary` = { label, href } for a link, or
- *           { label, onClick } for a button (retry). `testid` passes through.
+ *           { label, onClick, disabled? } for a button (retry, cancel a sign-up). `testid` passes through.
  *           `children` renders between the body and the actions.
  */
 const PRIMARY =
-  "min-h-touch w-full sm:w-auto inline-flex items-center justify-center bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+  "min-h-touch w-full inline-flex items-center justify-center border border-transparent bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50";
 const SECONDARY =
-  "min-h-touch w-full sm:w-auto inline-flex items-center justify-center border border-primary text-primary px-6 py-3 rounded-full hover:bg-green-50 transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+  "min-h-touch w-full inline-flex items-center justify-center border border-primary text-primary px-6 py-3 rounded-full hover:bg-green-50 transition font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50";
 
 function Action({ action, className }) {
   if (!action) return null;
@@ -41,7 +42,7 @@ function Action({ action, className }) {
     );
   }
   return (
-    <Pressable type="button" onClick={action.onClick} data-testid={action.testid} className={className}>
+    <Pressable type="button" onClick={action.onClick} disabled={action.disabled} data-testid={action.testid} className={`${className} disabled:opacity-50`}>
       {action.label}
     </Pressable>
   );
@@ -53,7 +54,7 @@ function Action({ action, className }) {
 const SEED_ICON = "seed";
 const SEED_MARK_PX = 76;
 
-/** @param {{ icon?: import("react").ElementType | "seed", eyebrow?: import("react").ReactNode, title?: import("react").ReactNode, body?: import("react").ReactNode, bodyRole?: string, primary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, testid?: string }, secondary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, testid?: string }, children?: import("react").ReactNode, testid?: string }} props */
+/** @param {{ icon?: import("react").ElementType | "seed", eyebrow?: import("react").ReactNode, title?: import("react").ReactNode, body?: import("react").ReactNode, bodyRole?: string, primary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, disabled?: boolean, testid?: string }, secondary?: { label: import("react").ReactNode, href?: string, onClick?: () => void, testid?: string }, children?: import("react").ReactNode, testid?: string, stickyActions?: boolean }} props */
 export default function StatusPage({
   icon: Icon,
   eyebrow,
@@ -64,6 +65,7 @@ export default function StatusPage({
   secondary,
   children,
   testid,
+  stickyActions = false,
 }) {
   return (
     // A <div>, not <main>: every caller already sits inside #main-content.
@@ -79,21 +81,36 @@ export default function StatusPage({
         )}
         {eyebrow && <p className="text-primary font-medium text-sm tracking-widest mb-2">{eyebrow}</p>}
         {title && <PageTitle kind="page" className="mb-3">{title}</PageTitle>}
-        {body && (
-          <p className="text-fg-muted text-lg leading-relaxed" role={bodyRole}>
+        {body && title && (
+          <p className="text-fg-muted text-lg leading-relaxed text-balance" role={bodyRole}>
             {body}
           </p>
         )}
+        {/* MEH-4467: with no title the one sentence is what the page is about,
+            so it is the page's heading, and it looks the same as before. */}
+        {body && !title && (
+          <div role={bodyRole}>
+            <p role="heading" aria-level={1} className="text-fg-muted text-lg leading-relaxed">{body}</p>
+          </div>
+        )}
         {children}
         {(primary || secondary) && (
-          // MEH-2109: the phone chat launcher steps aside while the actions
-          // are on screen (MEH-2835's data-chat-hide). A status page is short
+          // MEH-2109: a leftover of the phone's old floating chat button, which
+          // stepped aside here (data-chat-hide; there is none since MEH-4821). A status page is short
           // and centred, so its buttons sit where the launcher floats: on the
           // OAuth consent page it covered «לא לאשר» (staging run 13/12).
-          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center" data-chat-hide="">
+          // ActionRow: two buttons side by side are one width (button-row rule).
+          <ActionRow
+            className={`mt-8 gap-3 sm:mx-auto ${
+              stickyActions
+                ? "max-sm:sticky max-sm:bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+var(--cookie-banner-h,0px))] max-sm:bg-background max-sm:py-3"
+                : ""
+            }`.trim()}
+            data-chat-hide=""
+          >
             <Action action={primary} className={PRIMARY} />
             <Action action={secondary} className={SECONDARY} />
-          </div>
+          </ActionRow>
         )}
       </div>
     </div>

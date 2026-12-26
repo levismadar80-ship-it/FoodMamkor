@@ -47,11 +47,25 @@ Model↔migration drift is caught by `alembic check` (MEH-836).
 A new revision is linted by squawk (`scripts/ci/squawk-new-revisions.sh`) and
 waits at most 5 s for a lock; the CREATE INDEX CONCURRENTLY recipe and the
 `# squawk-ok:` waiver are in docs/MIGRATIONS.md «נעילות» (MEH-4275).
+It also runs forward, back and forward again on a copy of staging
+(`scripts/ci/migration-timing.sh`); the merge queue waits for both (MEH-4467).
 A new or dropped table needs no workflow edit: the CI step compares the
 migrated table set with `Base.metadata` (`scripts/ci/schema_tables.py`,
 MEH-4428; `EXPECTED_TABLES` is retired). CC may write
-revision files under `backend/alembic/versions/**`; apply is automatic on boot,
-and a revision waits for Sapir's OK (workflow rule 38).
+revision files under `backend/alembic/versions/**`; apply is automatic on boot.
+
+**What waits for Sapir (24/12/2026, on a card: «רק מחיקה או שינוי של מידע»):**
+
+- **An addition does not wait for her:** a new table, a nullable column or one
+  with a default, an index, a constraint on new rows. It merges when both checks
+  above are green and the rule-5a reviewer has read it.
+- **What deletes or changes existing data waits for her**, with a short plain
+  explanation: dropping a table or column, a `DELETE` or `UPDATE` of rows (a
+  backfill too), a type change, `NOT NULL` on an existing column, or SQL the
+  check cannot read. After her yes the revision file carries
+  `# sapir-ok: <link to her message>`; without it squawk's job fails
+  (`SAPIR_RULES`). The script reads that a link is there; the reviewer opens it
+  and checks that she said yes to this change.
 
 חריג merge-revision ריק — ראו ADR-025 Amendment 18/07/2026.
 

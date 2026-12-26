@@ -7,21 +7,30 @@ and a product she did not mark cannot go in such an order.
 """
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 from app.models.product_orders import (
     PRODUCT_ORDER_FULFILMENTS,
     WINDOW_FULFILMENTS,
     ProducerOrderSettings,
     ProductOrder,
+    ProductOrderEvent,
     ProductOrderNotification,
 )
+from app.services import order_destination_outbox as copies
+from app.services import product_order_outbox as outbox
 from app.services import product_order_shipping as shipping
+from app.services import whatsapp
+from app.services import whatsapp_templates as wt
 from app.services.order_places import NO_PLACE, SlotLoad
 from app.services.product_order_handover import answer_by
 from app.services.product_order_slots import israel_weekday
-from app.utils.clock import ISRAEL_TZ
+from app.services.whatsapp_template_bodies import META_BODIES
+from app.utils.clock import ISRAEL_TZ, utc_now
 from tests.conftest import auth_header
 from tests.test_meh3218_product_orders import _owner, valid_settings_payload
 from tests import test_meh3263_order_route as route
@@ -31,6 +40,8 @@ from tests.test_meh3263_order_route import (
     stored_order,
     valid_order_payload,
 )
+
+from tests.test_meh3296_order_notifications import due_order, outcome_of, owe_now
 
 flag_on = route.flag_on
 sent = route.sent
@@ -385,3 +396,119 @@ def test_a_shipping_order_row_is_accepted_by_the_database(db):
     shop = Shop(db)
     stored_order(db, shop, fulfilment="shipping", status="confirmed")
     assert db.query(ProductOrder).filter_by(fulfilment="shipping").count() == 1
+
+
+# --- the WhatsApp about a parcel has a day and no hours (Refs MEH-4467) ------------
+
+
+def _meta(monkeypatch, refuses=(), status=404):
+    """Meta answers `status` to the templates in `refuses` and takes the rest."""
+    sent = []
+
+    def fake_wa(to, template, test_cause=False):
+        sent.append(template)
+        ok = type(template) not in refuses
+        return whatsapp.WhatsAppSendResult(
+            outcome="accepted" if ok else "failed",
+            ok=ok,
+            http_status=200 if ok else status,
+        )
+
+    monkeypatch.setattr(outbox.whatsapp, "send_template_result", fake_wa)
+    return sent
+
+
+def _due_parcel(db, status, *, by_site=False, fulfilment="shipping"):
+    shop = Shop(db)
+    shop.producer.phone = "0501234567"
+    # A Tuesday, 08:00–20:00: the span a parcel's slot is stored with.
+    start = datetime(2099, 12, 29, 8, 0, tzinfo=ISRAEL_TZ)
+    order = due_order(
+        db,
+        shop,
+        status,
+        fulfilment=fulfilment,
+        slot_start=start,
+        slot_end=start + timedelta(hours=12),
+    )
+    if by_site:
+        db.add(
+            ProductOrderEvent(
+                order_id=order.id,
+                from_status="pending",
+                to_status="confirmed",
+                actor="system",
+            )
+        )
+        db.commit()
+    return order
+
+
+PARCEL_SENDS = pytest.mark.parametrize(
+    ("kind", "status", "by_site", "parcel", "usual"),
+    [
+        ("new_order", "pending", False, "ProductOrderNewParcelV1", "ProductOrderNewV1"),
+        (
+            "new_order",
+            "confirmed",
+            True,
+            "ProductOrderAutoParcelV1",
+            "ProductOrderAutoV1",
+        ),
+        (
+            "confirmed",
+            "confirmed",
+            False,
+            "ProductOrderConfirmedParcelV1",
+            "ProductOrderConfirmedV1",
+        ),
+    ],
+)
+
+
+@PARCEL_SENDS
+def test_a_parcel_whatsapp_names_the_day_it_leaves_and_no_hours(
+    db, monkeypatch, kind, status, by_site, parcel, usual
+):
+    sent = _meta(monkeypatch)
+    row = owe_now(db, _due_parcel(db, status, by_site=by_site), kind, "whatsapp")
+    outbox.dispatch_due(db)
+    assert [type(t).__name__ for t in sent] == [parcel]
+    assert sent[0].day == "יום שלישי 29.12"
+    body = META_BODIES[sent[0].name]
+    assert "החבילה יוצאת ב{{" in body and "השעות" not in body
+    # One {{n}} per field, or Meta refuses the send.
+    assert len(set(re.findall(r"{{[0-9]+}}", body))) == len(type(sent[0]).model_fields)
+    assert outcome_of(db, row) == ("sent", None, 0)
+
+
+@PARCEL_SENDS
+def test_until_meta_approves_it_the_usual_message_goes_out(
+    db, monkeypatch, kind, status, by_site, parcel, usual
+):
+    sent = _meta(monkeypatch, refuses=(getattr(wt, parcel),))
+    row = owe_now(db, _due_parcel(db, status, by_site=by_site), kind, "whatsapp")
+    outbox.dispatch_due(db)
+    assert [type(t).__name__ for t in sent] == [parcel, usual]
+    assert outcome_of(db, row) == ("sent", None, 0)
+
+
+@PARCEL_SENDS
+def test_a_delivery_keeps_the_message_with_hours(
+    db, monkeypatch, kind, status, by_site, parcel, usual
+):
+    sent = _meta(monkeypatch)
+    order = _due_parcel(db, status, by_site=by_site, fulfilment="delivery")
+    owe_now(db, order, kind, "whatsapp")
+    outbox.dispatch_due(db)
+    assert [type(t).__name__ for t in sent] == [usual]
+
+
+def test_an_extra_destination_gets_the_parcel_message_too(db, monkeypatch):
+    sent = _meta(monkeypatch)
+    order = _due_parcel(db, "pending")
+    destination = SimpleNamespace(channel="whatsapp", address="972521112233")
+    row = SimpleNamespace(kind="new_order")
+    message = copies._compose_copy(db, row, destination, order, utc_now())
+    assert message.send() == "sent"
+    assert [type(t).__name__ for t in sent] == ["ProductOrderNewParcelV1"]

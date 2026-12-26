@@ -5,7 +5,8 @@ Locks the backend contract the new /producers sort select drives:
 
   * ?sort=rating  → Bayesian-weighted rating DESC (MEH-2617), unreviewed /
                     NULL LAST, tiebreak reviews_count DESC, then created_at DESC.
-  * no sort / ?sort=newest → created_at DESC (default, unchanged).
+  * ?sort=newest → created_at DESC. No sort (or ?sort=daily) → an order that
+                    changes each Israel day (TestDailyOrder).
   * an unknown ?sort value → 422 (the router's manual-422 pattern), never a
     silent fallback.
 
@@ -28,15 +29,17 @@ MEH-1829 — ?sort=distance (TestSortDistance):
     the numeric "sorting hides nothing" assertion.
   * ?sort=distance without lat/lng → 422 (Hebrew detail).
   * lat/lng WITHOUT ?sort= do not change the default order (no radius_km
-    → not geo mode; no sort → created_at DESC, byte-identical).
+    → not geo mode; no sort → the daily order).
 """
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from app.models import ProducerLocation
+from app.services.producer_queries import _order_day
 from app.services.producer_listing import build_producers_query
+from app.utils.clock import israel_today
 from tests.conftest import make_producer
 
 BASE = datetime(2026, 1, 1, 12, 0, 0)
@@ -155,23 +158,20 @@ class TestNullsLastAtServiceLayer:
 
 
 class TestSortDefault:
-    def test_default_and_newest_are_created_at_desc(self, client, db):
+    def test_newest_is_created_at_desc(self, client, db):
         first = make_producer(db, name="First")
         second = make_producer(db, name="Second")
         third = make_producer(db, name="Third")
-        # Deliberately give the OLDEST row the highest rating so a default sort
+        # Deliberately give the OLDEST row the highest rating so this sort
         # can't accidentally look rating-ordered.
         _set(db, first, avg_rating=5.0, reviews_count=9, created_at=BASE - timedelta(days=2))
         _set(db, second, avg_rating=1.0, reviews_count=1, created_at=BASE - timedelta(days=1))
         _set(db, third, avg_rating=1.0, reviews_count=1, created_at=BASE)
 
-        default = client.get("/producers")
         newest = client.get("/producers", params={"sort": "newest"})
-        assert default.status_code == 200
         assert newest.status_code == 200
         # created_at DESC → Third (newest), Second, First (oldest).
-        assert _names(default) == ["Third", "Second", "First"]
-        assert _names(newest) == _names(default)
+        assert _names(newest) == ["Third", "Second", "First"]
 
 
 class TestSortValidation:
@@ -279,8 +279,8 @@ class TestSortDistance:
 
     def test_coords_without_sort_keep_the_default_order(self, client, db):
         # lat/lng alone (no radius_km, no sort) is NOT geo mode and NOT a
-        # distance sort: the default created_at DESC must hold — Far is the
-        # newest row and stays first even though it is 281 km away.
+        # distance sort: the list is the one without them, and with «newest» Far
+        # stays first even though it is 281 km away.
         near = make_producer(db, name="Near")
         far = make_producer(db, name="Far")
         _set(db, near, avg_rating=1.0, reviews_count=1, created_at=BASE - timedelta(days=1))
@@ -290,7 +290,59 @@ class TestSortDistance:
 
         resp = client.get("/producers", params=ORIGIN)
         assert resp.status_code == 200
-        assert _names(resp) == ["Far", "Near"]
+        assert _names(resp) == _names(client.get("/producers"))
+        newest = client.get("/producers", params={**ORIGIN, "sort": "newest"})
+        assert _names(newest) == ["Far", "Near"]
         # And the service-level contract: no distance is attached off-axis.
         results, _ = build_producers_query(db, lat=ORIGIN["lat"], lng=ORIGIN["lng"])
         assert [p.name for p in results] == ["Far", "Near"]
+
+
+class TestDailyOrder:
+    """Sapir 23/12/2026: with no sort the list changes order each Israel day,
+    so the businesses that joined first are not last for good."""
+
+    def _made(self, db, n=12):
+        made = [make_producer(db, name=f"עסק {i}") for i in range(n)]
+        for i, producer in enumerate(made):
+            producer.created_at = BASE - timedelta(days=i)
+        db.commit()
+        return made
+
+    def _on(self, monkeypatch, day):
+        monkeypatch.setattr("app.services.producer_queries.israel_today", lambda: day)
+
+    def test_same_order_all_day_and_across_pages(self, client, db, monkeypatch):
+        made = self._made(db)
+        self._on(monkeypatch, date(2026, 12, 24))
+        whole = _names(client.get("/producers"))
+        assert sorted(whole) == sorted(p.name for p in made)
+        paged = [
+            name
+            for offset in (0, 5, 10)
+            for name in _names(client.get("/producers", params={"limit": 5, "offset": offset}))
+        ]
+        assert paged == whole
+        assert _names(client.get("/producers", params={"sort": "daily"})) == whole
+
+    def test_every_business_reaches_the_top_half(self, client, db, monkeypatch):
+        made = self._made(db)
+        seen: set[str] = set()
+        orders = set()
+        for n in range(30):
+            self._on(monkeypatch, date(2026, 12, 1) + timedelta(days=n))
+            names = _names(client.get("/producers"))
+            orders.add(tuple(names))
+            seen.update(names[:6])
+        assert len(orders) == 30
+        # 12 businesses, half on top, 30 days: missing one by chance is 1e-8.
+        assert seen == {p.name for p in made}
+
+    def test_cursor_walk_keeps_the_day_it_began(self, db):
+        # Israel midnight is 22:00 UTC in December: one minute before, one after.
+        before = datetime(2026, 12, 24, 21, 59, tzinfo=timezone.utc)
+        assert _order_day(before) == date(2026, 12, 24)
+        assert _order_day(before + timedelta(minutes=2)) == date(2026, 12, 25)
+        # A naive value is UTC, as the cursor's own column is.
+        assert _order_day(before.replace(tzinfo=None)) == date(2026, 12, 24)
+        assert _order_day(None) == israel_today()

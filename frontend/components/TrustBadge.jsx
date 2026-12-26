@@ -54,7 +54,8 @@ export default function TrustBadge({ tier, compact = false, avoidRef = null }) {
       <span
         className={[
           "inline-flex items-center rounded-full border font-medium",
-          compact ? "text-2xs px-1.5 py-0.5" : "text-xs px-2 py-0.5",
+          "text-compact py-0.5",
+          compact ? "px-1.5" : "px-2",
           TIER_CLASSNAME[tierKey],
         ].join(" ")}
         data-testid="trust-badge"

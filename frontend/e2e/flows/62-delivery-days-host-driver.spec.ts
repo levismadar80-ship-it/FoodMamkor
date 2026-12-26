@@ -129,6 +129,10 @@ test.describe("delivery days: the pickup host and the driver (MEH-4186)", () => 
         await expect(async () => {
           await sheet.reload();
           await make.click({ timeout: 15_000 });
+          // Replacing a link that is still live is asked about first.
+          const sure = sheet.getByTestId("ask-first-confirm");
+          await expect(sure.or(sheet.getByTestId("handover-link-url"))).toBeVisible({ timeout: 10_000 });
+          if (await sure.isVisible()) await sure.click();
           const url = (await sheet.getByTestId("handover-link-url").textContent({ timeout: 10_000 })) ?? "";
           expect(url).toMatch(/\/he\/order\/handover#t=[\w-]{43}$/);
           // Another path first: two links differ only after `#`, which alone does not reload the page.
@@ -162,6 +166,7 @@ test.describe("delivery days: the pickup host and the driver (MEH-4186)", () => 
 
       // Stopped by the owner: the open page says so on the next refresh.
       await sheet.getByTestId("handover-link-stop").click();
+      await sheet.getByTestId("ask-first-confirm").click();
       await expect(sheet.getByTestId("handover-link-make")).toBeVisible();
       await driver.getByTestId("handover-refresh").click();
       await expect(page.getByTestId("handover-dead")).toBeVisible();

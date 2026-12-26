@@ -43,9 +43,17 @@ def test_tables_and_columns(db):
         "name",
         "created_at",
         "last_used_at",
+        "updated_at",
     }
     codes = {c["name"] for c in insp.get_columns("admin_recovery_codes")}
-    assert codes == {"id", "user_id", "code_hash", "used_at", "created_at"}
+    assert codes == {
+        "id",
+        "user_id",
+        "code_hash",
+        "used_at",
+        "created_at",
+        "updated_at",
+    }
 
 
 def test_a_credential_id_belongs_to_one_row(db):

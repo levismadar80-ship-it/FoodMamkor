@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 
 const fetchMock = vi.fn();
 vi.mock("@/lib/server-fetch", () => ({ serverFetch: (...a) => fetchMock(...a) }));
@@ -110,7 +110,10 @@ describe("MEH-2461 organizer page", () => {
     respond(200, ORG);
     await renderPage();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("שוק גלם");
-    expect(screen.getByTestId("organizer-events-empty").textContent).toBe("organizers.page.empty");
+    const empty = within(screen.getByTestId("organizer-events-empty"));
+    expect(empty.getByText("organizers.page.empty")).toBeInTheDocument();
+    // A next step, not a dead end (24/12/2026).
+    expect(empty.getByRole("link").getAttribute("href")).toContain("/events");
     expect(screen.queryByTestId("organizer-events")).not.toBeInTheDocument();
     expect(fetchMock.mock.calls[0][0]).toBe("https://api.test/organizers/gelem");
   });
@@ -279,15 +282,15 @@ describe("MEH-2461 organizer page", () => {
     // MEH-4605: the cover carries its size (16:9 at the delivered 1100).
     expect(screen.getByTestId("organizer-cover").getAttribute("width")).toBe("1100");
     expect(screen.getByTestId("organizer-cover").getAttribute("height")).toBe("619");
-    expect(screen.queryByTestId("organizer-cover-band")).toBeNull();
+    expect(screen.queryByTestId("organizer-plain-top")).toBeNull();
     expect(screen.getByTestId("organizer-avatar").textContent).toBe("ש");
   });
 
-  it("MEH-2547: no photo → a green band instead of a cover, avatar still there", async () => {
+  it("no photo → no cover and no band, the avatar in a plain row", async () => {
     respond(200, ORG);
     await renderPage();
     expect(screen.queryByTestId("organizer-cover")).toBeNull();
-    expect(screen.getByTestId("organizer-cover-band")).toBeTruthy();
+    expect(screen.getByTestId("organizer-plain-top")).toContainElement(screen.getByTestId("organizer-avatar"));
     expect(screen.getByTestId("organizer-avatar").textContent).toBe("ש");
   });
 
@@ -419,16 +422,14 @@ describe("MEH-2461 organizer page", () => {
   // ShareButton default «שתפו לינק לעסק», which would tell a screen reader
   // this is a business.
   describe("MEH-3018 share button", () => {
-    it("no cover photo → the share circle sits on the green band, named for an organizer", async () => {
+    it("no cover photo → the share circle in the plain top row, named for an organizer", async () => {
       respond(200, ORG);
       await renderPage();
       const share = screen.getByTestId("share-overlay");
       expect(share.getAttribute("aria-label")).toBe("share.modal_title_organizer");
-      expect(screen.getByTestId("organizer-cover-band").parentElement.contains(share)).toBe(true);
-      // the corner: inline-END (top-left in RTL), as on the recipe page — jsdom
-      // has no layout, so the classes are the cheapest thing that can red.
-      expect(share.parentElement.className).toMatch(/(^| )end-3( |$)/);
-      expect(share.parentElement.className).toMatch(/(^| )top-3( |$)/);
+      expect(screen.getByTestId("organizer-plain-top").contains(share)).toBe(true);
+      // at the inline-END of the row (top-left in RTL); jsdom has no layout.
+      expect(share.parentElement.className).toMatch(/(^| )ms-auto( |$)/);
     });
 
     it("with a cover photo → the same circle, inside the cover block", async () => {
@@ -478,10 +479,10 @@ describe("MEH-2461 organizer page", () => {
   // MEH-3341 — 5-state matrix: (0 / 1 / many photos) × (lightbox closed / open).
   describe("MEH-3341 all photos through the shared Lightbox", () => {
     const IMG = (n) => `https://res.cloudinary.com/x/image/upload/p${n}.jpg`;
-    it("0 photos: green band, no «all photos» pill, no lightbox", async () => {
+    it("0 photos: plain top row, no «all photos» pill, no lightbox", async () => {
       respond(200, ORG);
       await renderPage();
-      expect(screen.getByTestId("organizer-cover-band")).toBeTruthy();
+      expect(screen.getByTestId("organizer-plain-top")).toBeTruthy();
       expect(screen.queryByTestId("gallery-view-all")).toBeNull();
       expect(screen.queryByRole("dialog")).toBeNull();
     });
@@ -505,7 +506,7 @@ describe("MEH-2461 organizer page", () => {
       respond(200, { ...ORG, images: [IMG(1), IMG(2)] });
       await renderPage();
       fireEvent.click(screen.getByTestId("gallery-view-all"));
-      expect(screen.getByTestId("lightbox-counter").textContent).toContain("2");
+      expect((await screen.findByTestId("lightbox-counter")).textContent).toContain("2");
       fireEvent.click(screen.getByTestId("lightbox-next"));
       expect(screen.getByRole("dialog").querySelector("img").getAttribute("src")).toContain("p2.jpg");
     });
@@ -514,11 +515,11 @@ describe("MEH-2461 organizer page", () => {
       await renderPage();
       const pill = screen.getByTestId("gallery-view-all");
       fireEvent.click(pill);
-      const dialog = screen.getByRole("dialog");
+      const dialog = await screen.findByRole("dialog");
       expect(dialog.querySelector("img").getAttribute("src")).toContain("p1.jpg");
       fireEvent.keyDown(document, { key: "Escape" });
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-      expect(document.activeElement).toBe(pill);
+      expect(pill).toHaveFocus();
     });
   });
 

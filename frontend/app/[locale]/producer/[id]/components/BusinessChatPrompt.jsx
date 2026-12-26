@@ -9,6 +9,8 @@ import { businessChatPrompts } from "@/lib/business-chat-prompts";
 import { businessChatHandoff } from "@/lib/business-chat-handoff";
 import { usePreviewMode } from "@/lib/preview-mode";
 import IconButton from "@/components/ui/IconButton";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
 
 const BusinessChatDraftContext = createContext(
@@ -68,10 +70,11 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
   if (!producer?.id || preview || producer.status !== "approved") return null;
   const name = producer.name || "";
   return (
-    <section
+    <Card
+      as="section"
       data-testid="business-chat-prompt"
       aria-labelledby={titleId}
-      className={`${className} rounded-lg border border-border bg-surface p-4 print:hidden`}
+      className={`${className} print:hidden`}
     >
       {/* Sapir 20/11 «האם יבינו שזה עוזרת»: the sparkle is the AI mark people
           learned from Google (Gemini), Amazon (Rufus) and most design systems,
@@ -83,24 +86,28 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
         <span className="grid size-9 flex-shrink-0 place-items-center rounded-full bg-green-50 text-primary" aria-hidden="true">
           <Sparkle size={18} weight="fill" />
         </span>
-        <h3 id={titleId} className="min-w-0 self-center text-base font-semibold text-text">
+        <Heading level={3} size={4} id={titleId} className="min-w-0 self-center">
           {t("page_title", { name })}
-        </h3>
+        </Heading>
       </div>
       {/* MEH-3505: the business's own questions on the page, like Google Maps'
           «Ask about this place» and Amazon's Rufus chips — a tap opens the
           panel with that question already sent. No generic lead line. */}
       {prompts.length > 0 && (
-        <ul className="mt-3 flex flex-wrap gap-2" data-testid="business-chat-questions">
+        <ul // Sapir 23/12: one sideways row on a phone (it took four lines there),
+          // running to the box's edge so the next question peeks in. py-1: the
+          // scroll box would cut the focus ring.
+          className="relative mt-2 -mb-1 -mx-4 flex gap-2 overflow-x-auto px-4 py-1 scrollbar-hide lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
+          data-testid="business-chat-questions">
           {prompts.map((p) => {
             const label = t(`prompts.${p.id}`, p.values);
             return (
-              <li key={p.id}>
+              <li key={p.id} className="shrink-0 lg:shrink">
                 <Pressable
                   type="button"
                   aria-haspopup="dialog"
                   onClick={() => open(label)}
-                  className="inline-flex min-h-touch items-center rounded-full border border-border bg-green-50 px-3.5 text-start text-sm text-primary transition focus-visible:ring-2 focus-visible:ring-primary"
+                  className="inline-flex min-h-touch items-center whitespace-nowrap rounded-full border border-border bg-green-50 px-3.5 text-start text-sm lg:whitespace-normal text-primary transition focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   {label}
                 </Pressable>
@@ -122,7 +129,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
           setDraft("");
           open(question || undefined);
         }}
-        className="mt-3 flex min-h-touch items-center gap-1 rounded-full border border-border bg-surface-card ps-4 transition focus-within:border-primary focus-within:ring-1 focus-within:ring-primary"
+        className="mt-3 flex min-h-touch items-center gap-1 rounded-full border border-control bg-surface-card ps-4 transition focus-within:border-primary focus-within:ring-1 focus-within:ring-primary"
       >
         <input
           type="text"
@@ -133,7 +140,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
           onChange={(event) => setDraft(event.target.value)}
           maxLength={CHAT_INPUT_MAX}
           enterKeyHint="send"
-          className="min-w-0 flex-1 bg-transparent py-2 text-base text-text placeholder:text-fg-muted focus:outline-none"
+          className="min-w-0 flex-1 -my-0.5 bg-transparent py-2.5 md:my-0 md:py-2 text-base text-text placeholder:text-muted focus:outline-none"
         />
         <IconButton
           type="submit"
@@ -145,7 +152,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
           <PaperPlaneTilt size={18} weight="fill" className="rtl:-scale-x-100" aria-hidden="true" />
         </IconButton>
       </form>
-    </section>
+    </Card>
   );
 }
 
@@ -161,6 +168,6 @@ export function useBusinessChatEntry(producer, signatureProduct) {
   });
   return {
     prompts,
-    open: (/** @type {string | undefined} */ ask = undefined) => openBusinessChat({ id: producer.id, name, prompts, ask, handoff }),
+    open: (/** @type {string | undefined} */ ask = undefined, /** @type {"page" | "header" | "search"} */ from = "page") => openBusinessChat({ id: producer.id, name, prompts, ask, handoff }, from),
   };
 }

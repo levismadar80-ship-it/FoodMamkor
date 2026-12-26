@@ -9,7 +9,7 @@
  * Related:  lib/holiday-pages.js (nextHolidayDay) · lib/israel-date.js.
  */
 import { israelToday } from "@/lib/israel-date";
-import { plusDays } from "@/lib/holiday-pages";
+import { addDays } from "@/lib/order-date";
 
 const OFFERS_BEFORE_DAYS = 21;
 const OFFERS_AFTER_DAYS = 8;
@@ -21,7 +21,7 @@ export const OFFERS_MAX = 6;
  * @returns {{ from: string, to: string }}
  */
 export function holidayWindow(holidayDay) {
-  return { from: plusDays(holidayDay, -OFFERS_BEFORE_DAYS), to: plusDays(holidayDay, OFFERS_AFTER_DAYS) };
+  return { from: addDays(holidayDay, -OFFERS_BEFORE_DAYS), to: addDays(holidayDay, OFFERS_AFTER_DAYS) };
 }
 
 /**

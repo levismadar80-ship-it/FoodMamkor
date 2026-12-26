@@ -23,16 +23,18 @@ import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 
 /**
- * @param {{ htmlFor?: string, labelId?: string, label: string, help: string, required?: boolean, testId?: string }} props
+ * @param {{ htmlFor?: string, labelId?: string, helpId?: string, as?: "h3" | "h4", label: string, help: string, required?: boolean, testId?: string }} props
  *   htmlFor: omit for a group heading (a <span>, not an orphan <label>).
  *   labelId: the label's own id, for a control that points at it with
  *   aria-labelledby.
  */
-export default function FieldHelpLabel({ htmlFor, labelId, label, help, required = false, testId }) {
+export default function FieldHelpLabel({ htmlFor, labelId, helpId, as, label, help, required = false, testId }) {
   const t = useTranslations("whats_this");
   const [open, setOpen] = useState(false);
-  const panelId = useId();
-  const Tag = htmlFor ? "label" : "span";
+  const ownId = useId();
+  // helpId: the field points its aria-describedby here; as="h3" / "h4": the label heads a section.
+  const panelId = helpId ?? ownId;
+  const Tag = as ?? (htmlFor ? "label" : "span");
   return (
     <div className="mb-1">
       <div className="flex items-center gap-1">
@@ -57,7 +59,7 @@ export default function FieldHelpLabel({ htmlFor, labelId, label, help, required
         >
           <span
             aria-hidden="true"
-            className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-primary text-xs font-bold text-primary"
+            className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-primary text-compact font-bold text-primary"
           >
             ?
           </span>
@@ -66,7 +68,7 @@ export default function FieldHelpLabel({ htmlFor, labelId, label, help, required
       <p
         id={panelId}
         hidden={!open}
-        className="mt-1 max-w-prose rounded-md bg-background-alt border border-border px-3 py-2 text-sm leading-relaxed text-text"
+        className="mt-1 max-w-read rounded-md bg-background-alt border border-border px-3 py-2 text-sm leading-relaxed text-text"
       >
         {help}
       </p>

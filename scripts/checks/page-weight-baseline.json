@@ -1,6 +1,26 @@
 {
-  "measured_on": null,
-  "note": "Filled from the first staging-based CI run after the workflow step lands (MEH-4088). Empty after fill_by fails the gate. Only goes down; a raise needs its reason in the PR body.",
-  "pages": {},
-  "fill_by": "2026-12-28"
+  "measured_on": "2026-12-24",
+  "note": "From CI run 51552968625 (PR #7502, no frontend file changed, on staging 948f26795), read from its log, which rounds to 1 KiB. Only goes down; a raise needs its reason in the PR body.",
+  "pages": {
+    "/": {
+      "script": 592896,
+      "total": 1078272
+    },
+    "/producers": {
+      "script": 567296,
+      "total": 771072
+    },
+    "/map": {
+      "script": 675840,
+      "total": 1034240
+    },
+    "/events": {
+      "script": 510976,
+      "total": 1026048
+    },
+    "/about": {
+      "script": 595968,
+      "total": 945152
+    }
+  }
 }

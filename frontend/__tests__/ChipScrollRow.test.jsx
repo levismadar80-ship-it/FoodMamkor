@@ -661,3 +661,26 @@ it("keeps full accessible category names even when a long chip needs one-line el
   expect(chip.className).toContain("max-w-[calc(100vw-2rem-var(--chip-category-clearance))]");
   expect(screen.getByTitle(label).classList.contains("truncate")).toBe(true);
 });
+
+// MEH-4467: the chip moved to glided into view even for a visitor whose device
+// asks for less motion; the CSS off-switch does not reach a scroll from code.
+describe("ChipScrollRow — the row's own scroll and the reduced-motion setting", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    [true, "auto"],
+    [false, "smooth"],
+  ])("reduced motion %s → behavior %s", (reduce, behavior) => {
+    vi.stubGlobal("matchMedia", vi.fn((query) => ({
+      matches: reduce && query.includes("prefers-reduced-motion"),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })));
+    const glide = vi.fn();
+    Element.prototype.scrollIntoView = glide;
+    render(<ChipScrollRow variant="category" chips={CHIPS} activeKey="all" onChipClick={() => {}} />);
+    glide.mockClear();
+    fireEvent.keyDown(screen.getByText("לחמים ואפייה").closest("button"), { key: "End" });
+    expect(glide.mock.calls.map(([options]) => options.behavior)).toEqual([behavior]);
+  });
+});

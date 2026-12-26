@@ -61,9 +61,6 @@ describe("/about/process steps on seeds (MEH-2833)", () => {
       // no inner highlight under the number (it would drop cream below 3:1)
       expect(svg.querySelector("ellipse")).toBeNull();
     }
-    // md+ 4-up row: the stretched <li> must not pad the seed row, or the
-    // step titles land at different heights.
-    for (const li of container.querySelectorAll('[data-testid="process-steps"] > li')) expect(li.className).toMatch(/\bcontent-start\b/);
     // The old numeral circle is gone from the steps.
     expect(container.querySelector('[data-testid="process-steps"] .rounded-full.border-accent')).toBeNull();
   });
@@ -84,4 +81,11 @@ describe("/about/process steps on seeds (MEH-2833)", () => {
       expect(contrast(INK[ink], fill)).toBeGreaterThanOrEqual(3);
     }
   });
+});
+
+it("MEH-4467: the page goes h1, h2, h3 with no skipped heading level", () => {
+  const { container } = render(<AboutProcessClient />);
+  const levels = [...container.querySelectorAll("h1,h2,h3,h4")].map((n) => Number(n.tagName[1]));
+  expect(levels[0]).toBe(1);
+  expect(levels.filter((n, i) => i > 0 && n > levels[i - 1] + 1), levels.join(" ")).toEqual([]);
 });

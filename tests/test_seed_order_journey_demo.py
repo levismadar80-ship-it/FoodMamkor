@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from app.config import settings
 from app.models import Category, Product, Producer, User
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
 from app.services import product_order_menu
@@ -43,7 +44,7 @@ def category(db):
 def test_the_business_takes_orders_and_has_a_menu(db, category, monkeypatch):
     seed = _load()
     producer = seed.seed_order_journey(db, "pw-4084-x")
-    monkeypatch.setattr(product_order_menu.settings, "product_orders_enabled", True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True)
     assert product_order_menu.takes_site_orders(db, producer) is True
     assert db.query(ProducerOrderWindow).filter_by(producer_id=producer.id).count() == 7
     owner = db.query(User).filter(User.email == seed.OWNER_EMAIL).one()

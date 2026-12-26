@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 // MEH-2836: the same overflow signal ChipScrollRow uses for its edge fades.
 import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { useLocale } from "next-intl";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 // MEH-2836: ChipScrollRow's mask depths (MEH-1572), same approach — a CSS
 // mask (.chip-scroll-fade-mask in globals.css) whose edge is transparent only
@@ -16,9 +17,9 @@ const END_FADE_PX = 48;
  * Sticky in-page section anchor-nav (a row of underline tabs). Each tab is a real
  * `<a href="#id">` — keyboard-reachable, and it still jumps with JS off. The
  * landing offset is the TARGET's own `scroll-margin-top` (no JS offset math);
- * this component publishes its live height as `--section-nav-h` on :root so
- * those scroll-margins can clear it, the same way Header.jsx publishes
- * `--chrome-top`.
+ * `--section-nav-h` (globals.css) is this bar's height, so those scroll-margins
+ * can clear it; this component replaces it on :root when the real bar differs
+ * (larger text), the same way Header.jsx publishes `--chrome-top`.
  *
  * Data gating is the caller's: items with `show: false` render no pill, and a
  * row with nothing to show renders nothing at all.
@@ -28,8 +29,7 @@ const END_FADE_PX = 48;
  * jump instead of a smooth scroll.
  *
  * `stickyTop` is the CSS `top` the bar sticks at. The default clears the site
- * header; the admin edit page passes one that also clears its own sticky tab
- * strip (`--admin-strip-h`, AdminLayoutClient.jsx).
+ * header.
  *
  * @param {{ items: Array<{id: string, label: string, show?: boolean}>,
  *           ariaLabel: string, className?: string, stickyTop?: string }} props
@@ -46,9 +46,9 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
   const affordance = useScrollAffordance();
   const { scrollRef: rowRef, canScrollStart, canScrollEnd } = affordance;
   // .chip-scroll-fade-mask's gradient runs `to left`: its --chip-fade-start
-  // stop is the physical RIGHT edge. ChipScrollRow pins dir="rtl", so right is
-  // always its start; this row follows the page's direction instead (/en is
-  // LTR, where the start is the LEFT edge), so the two depths swap sides there.
+  // stop is the physical RIGHT edge. The row follows the page's
+  // direction (/en is LTR, where the start is the LEFT edge), so the two depths
+  // swap sides there. ChipScrollRow does the same.
   const isRtl = useLocale() !== "en";
   const startPx = canScrollStart ? START_FADE_PX : 0;
   const endPx = canScrollEnd ? END_FADE_PX : 0;
@@ -59,16 +59,21 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
   };
   const pillRefs = useRef(new Map());
 
-  // Publish the bar's live height for the targets' scroll-margin-top.
+  // Publish the bar's live height for the targets' scroll-margin-top, but only
+  // when it is not the height globals.css already gives: a change on <html>
+  // restyles every element, and on a business page that work was part of the
+  // wait after the tap that opened it. The observer answers by itself before
+  // the first paint, so nothing here forces an extra measurement.
   // MEH-4547: shown at every width now, so the height is always real.
   useEffect(() => {
     const el = navRef.current;
     if (!el || typeof ResizeObserver === "undefined") return undefined;
     const root = document.documentElement;
-    const publish = () =>
-      root.style.setProperty("--section-nav-h", `${Math.round(el.getBoundingClientRect().height)}px`);
-    publish();
-    const ro = new ResizeObserver(publish);
+    const ro = new ResizeObserver(() => {
+      const height = Math.round(el.getBoundingClientRect().height);
+      if (height === BAR_HEIGHT) root.style.removeProperty("--section-nav-h");
+      else root.style.setProperty("--section-nav-h", `${height}px`);
+    });
     ro.observe(el);
     return () => {
       ro.disconnect();
@@ -122,7 +127,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
     let delta = 0;
     if (p.left < r.left) delta = p.left - r.left;
     else if (p.right > r.right) delta = p.right - r.right;
-    if (delta !== 0) row.scrollBy({ left: delta, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    if (delta !== 0) row.scrollBy({ left: delta, behavior: scrollBehavior() });
   }, [effectiveActive, rowRef]);
 
   if (visible.length === 0) return null;
@@ -132,7 +137,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
     if (!target) return; // let the native anchor do whatever it can
     event.preventDefault();
     target.scrollIntoView({
-      behavior: prefersReducedMotion() ? "auto" : "smooth",
+      behavior: scrollBehavior(),
       block: "start",
     });
     setActiveId(id);
@@ -147,6 +152,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
       // MEH-2593: the page's own cream (not a white band) under a hairline,
       // so the bar reads as part of the page rather than a separate strip.
       // Opaque: at /95 the text scrolling underneath showed through.
+      data-top-bar="always"
       className={`sticky z-30 bg-background border-b border-primary/15 ${className}`}
     >
       {/* A mouse cannot swipe the row: the same arrows as the chip rows. */}
@@ -154,7 +160,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
       <div
         ref={rowRef}
         data-testid="section-nav-row"
-        className="flex gap-1 overflow-x-auto scrollbar-hide min-w-0 snap-x snap-proximity chip-scroll-fade-mask"
+        className="flex gap-1 overflow-x-auto scrollbar-hide min-w-0 snap-x snap-proximity scroll-pe-12 [@media(hover:hover)]:scroll-ps-10 chip-scroll-fade-mask"
         style={fadeVars}
       >
         {visible.map(({ id, label }) => {
@@ -175,8 +181,9 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
               // place of the boxed ChipScrollRow pills — text only, the active
               // tab is green with a bar under it. min-h-[48px] keeps the touch
               // target; pt-[3px] balances the 3px bottom border so the label
-              // stays optically centred.
-              className={`inline-flex items-center whitespace-nowrap px-3 pt-[3px] min-h-[48px] text-base font-semibold border-b-[3px] transition shrink-0 snap-start focus-ring ${
+              // stays optically centred. MEH-4467: a 360px phone gets 10px
+              // sides, so the business page's four tabs fit without a swipe.
+              className={`inline-flex items-center whitespace-nowrap px-3 max-[374px]:px-2.5 pt-[3px] min-h-[48px] text-base font-semibold border-b-[3px] transition shrink-0 snap-start focus-ring ${
                 active
                   ? "text-primary border-primary"
                   : "text-fg-muted border-transparent hover:text-text"
@@ -191,6 +198,9 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "", sti
   );
 }
 
+// The bar's height at the default text size: 48px pills and the 1px line under
+// them. `--section-nav-h` in globals.css holds the same number.
+const BAR_HEIGHT = 49;
 // MEH-3006: the active band's top edge, as a fraction of the viewport height
 // (the IntersectionObserver rootMargin above is built from it).
 const BAND_TOP = 0.25;
@@ -214,12 +224,4 @@ function inUntabbedGap(targets) {
   const above = rects.filter((r) => r.top < bandTop);
   if (above.length === 0) return false;
   return above[above.length - 1].bottom < bandTop;
-}
-
-function prefersReducedMotion() {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    !!window.matchMedia("(prefers-reduced-motion: reduce)")?.matches
-  );
 }

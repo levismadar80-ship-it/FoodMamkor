@@ -19,10 +19,14 @@ import api from "@/lib/api";
 import { useUserApi } from "@/lib/use-api";
 import { detailToMessage } from "@/lib/errors";
 import { OwnerVideoSchema } from "@/lib/api-responses";
+import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import ExternalLink from "@/components/ui/ExternalLink";
 import ActionRow from "@/components/ui/ActionRow";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
+import { useMissingFields } from "@/lib/use-missing-fields";
 
 /** @param {any} data */
 function parseVideo(data) {
@@ -35,16 +39,14 @@ function VideoLine({ video, label }) {
   return (
     <p className="text-sm">
       <span className="font-medium">{label}: </span>
-      {/* eslint-disable-next-line design-system/no-html-anchor -- the owner's own video, outside the site, in a new tab */}
-      <a
+      <ExternalLink
         href={video.url}
-        target="_blank"
-        rel="noopener noreferrer"
+        newTab
         dir="ltr"
-        className="text-primary underline [overflow-wrap:anywhere]"
+        className="tap-area inline-block text-primary underline [overflow-wrap:anywhere]"
       >
         {video.url}
-      </a>
+      </ExternalLink>
     </p>
   );
 }
@@ -59,6 +61,8 @@ export function VideoCard() {
   // MEH-4251: removing takes an approved video off the page and a new one
   // needs review again, so it asks once more before it acts.
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const tMissing = useTranslations("forms.missing");
+  const missing = useMissingFields([{ id: "video-link", problem: !url.trim() && tMissing("video_link") }]);
 
   /** @param {() => Promise<any>} call @param {string} okText */
   const run = async (call, okText) => {
@@ -80,7 +84,7 @@ export function VideoCard() {
 
   const submit = (e) => {
     e.preventDefault();
-    if (!url.trim()) return;
+    if (missing.stop()) return;
     run(() => api.put("/producers/me/video", { url: url.trim() }), t("sent"));
   };
   const remove = () => run(() => api.delete("/producers/me/video"), t("removed"));
@@ -93,11 +97,11 @@ export function VideoCard() {
     <div className="space-y-2 pt-4 mt-4 border-t border-border" data-testid="video-card" id="video">
       <div className="flex items-baseline gap-2">
         <span className="text-sm font-medium">{t("label")}</span>
-        <span className="text-2xs text-fg-muted">{t("where")}</span>
+        <span className="text-xs text-fg-muted">{t("where")}</span>
       </div>
 
       {isLoading && <div className="h-5" aria-hidden="true" data-testid="video-loading" />}
-      {loadError && <InlineMessage size="xs">{t("load_error")}</InlineMessage>}
+      {loadError && <ListLoadError inline message={t("load_error")} onRetry={() => mutate()} testId="video-load-error" />}
 
       {live && !broken && <VideoLine video={live} label={t("live_label")} />}
       {broken && (
@@ -117,9 +121,16 @@ export function VideoCard() {
         </InlineMessage>
       )}
 
-      <form onSubmit={submit} className="space-y-2">
-        <Input
+      <form noValidate onSubmit={submit} className="space-y-2">
+        <FieldHelpLabel
+          htmlFor="video-link"
           label={live || pending ? t("replace_label") : t("input_label")}
+          help={t("help")}
+          testId="video-help"
+        />
+        <Input
+          id="video-link"
+          error={missing.of("video-link")}
           type="url"
           inputMode="url"
           dir="ltr"
@@ -132,11 +143,11 @@ export function VideoCard() {
         />
         {/* MEH-4606: one width for every action; the remove confirm is its own row under the line that asks. */}
         <ActionRow>
-          <Button type="submit" size="sm" loading={busy} disabled={!url.trim()} data-testid="video-submit">
+          <Button type="submit" size="sm" busy={busy} data-testid="video-submit">
             {t("submit")}
           </Button>
           {(live || pending) && !confirmRemove && (
-            <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(true)} disabled={busy} data-testid="video-remove">
+            <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(true)} busy={busy} data-testid="video-remove">
               {t("remove")}
             </Button>
           )}
@@ -145,10 +156,10 @@ export function VideoCard() {
           <div className="space-y-2">
             <p className="text-xs">{live ? t("remove_confirm_live") : t("remove_confirm")}</p>
             <ActionRow>
-              <Button variant="danger" size="sm" onClick={remove} loading={busy} data-testid="video-remove-confirm">
+              <Button variant="danger" size="sm" onClick={remove} busy={busy} data-testid="video-remove-confirm">
                 {t("remove_yes")}
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(false)} disabled={busy}>
+              <Button variant="outlined" size="sm" onClick={() => setConfirmRemove(false)} disabled={busy}>
                 {t("remove_cancel")}
               </Button>
             </ActionRow>

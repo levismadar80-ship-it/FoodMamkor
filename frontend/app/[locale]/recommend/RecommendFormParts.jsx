@@ -4,7 +4,7 @@
 /**
  * Module:   RecommendFormParts
  * Purpose:  The pieces the two /recommend forms share (the community
- *           recommendation and the business's own «הכינו לי עמוד» request):
+ *           recommendation and the business's own «הכינו לי אתר» request):
  *           the page title, the honeypot field and the privacy line under the
  *           submit button. The privacy line is also /contact's.
  * Does NOT: post anything or hold form state; each form owns its own.

@@ -28,7 +28,7 @@ def test_rank_orders_by_count_then_slug_and_drops_empty():
 
 def test_the_anchor_is_in_the_prompt():
     # If someone edits the intro sentence, the swap would silently stop.
-    assert f"— {chat.TYPES_FALLBACK} ועוד." in chat.SYSTEM_PROMPT
+    assert f": {chat.TYPES_FALLBACK} ועוד." in chat.SYSTEM_PROMPT
 
 
 def test_prompt_names_the_live_categories(db):
@@ -50,7 +50,7 @@ def test_prompt_names_the_live_categories(db):
     db.flush()
 
     prompt = chat._base_system_prompt(db)
-    assert "— דבש בדיקה, עוגות בדיקה" in prompt
+    assert ": דבש בדיקה, עוגות בדיקה" in prompt
     assert "מוסתר בדיקה" not in prompt
     assert chat.TYPES_FALLBACK not in prompt
 

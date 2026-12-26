@@ -55,8 +55,8 @@ test.beforeEach(async ({ page }) => {
  *      renders «<אזור> · ✓ נוסף» with aria-pressed="true" and stays clickable —
  *      clicking removes the region's cities. Asserted as it is today.
  * D2 · MT:MEH-1255:1 quotes the helper as "לא חובה. ערים שלא משלחים אל…";
- *      the live key is `delivery_excluded_hint` = "לא חובה. ערים שלא משלחים
- *      אליהן" and the label is "משלוחים לכל הארץ, חוץ מהערים האלה:" — the
+ *      the live key is `delivery_excluded_hint` = "לא חובה" (MEH-4237)
+ *      and the label is "משלוחים לכל הארץ, חוץ מהערים האלה:" — the
  *      doc's "חוץ מ:" is the short form. Asserted against the live strings.
  * D3 · MT:MEH-1256:1 lists the chip row as "הצפון · חיפה והקריות · השרון ·
  *      גוש דן · השפלה · …" — data/regions.js has SEVEN regions; asserted as
@@ -175,7 +175,7 @@ const freeAboveInput = (page: Page) => body(page).getByLabel("משלוח חינ�
 const EXCLUDED_LABEL = "משלוחים לכל הארץ, חוץ מהערים האלה:";
 const CITIES_LABEL = "ערים שמשלוחים אליהן";
 // MEH-3972: no cities is a valid save («משלוחים בתיאום מראש»); a hint, not an error.
-const CITIES_HINT = "אפשר לשמור בלי ערים. בעמוד העסק יופיע «משלוחים בתיאום מראש».";
+const CITIES_HINT = "אפשר לשמור בלי ערים. בחנות שלכם יופיע «משלוחים בתיאום מראש».";
 
 type Region = { key: string; name: string; cities: string[] };
 /** A missing key must fail with a readable control message, not a TypeError on `.cities` later. */
@@ -220,7 +220,7 @@ test.describe("delivery card — nationwide and the exclusion list", () => {
 
     await checkbox(page, "משלוחים לכל הארץ").check();
     await expect(body(page).getByText(EXCLUDED_LABEL)).toBeVisible();
-    await expect(body(page).getByText("לא חובה. ערים שלא משלחים אליהן")).toBeVisible();
+    await expect(body(page).getByText("לא חובה", { exact: true }).filter({ visible: true }).first()).toBeVisible();
     await expect(body(page).getByText(CITIES_LABEL, { exact: true })).toHaveCount(0);
   });
 

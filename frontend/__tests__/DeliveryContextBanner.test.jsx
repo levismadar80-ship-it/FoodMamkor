@@ -62,7 +62,7 @@ describe("DeliveryContextBanner — the component in isolation", () => {
 describe("DeliveryContextBanner copy — asserted against the message files directly", () => {
   it("he.json interpolates {city} into the locked Hebrew sentence", () => {
     expect(heMessages.map.filter.delivery_context_banner).toBe(
-      "בתי עסק שמחלקים ל{city}. הסימון במפה הוא מקום העסק — לא אזור המשלוח"
+      "בתי עסק שמחלקים ל{city}. הסימון במפה הוא מקום העסק, לא אזור המשלוח"
     );
   });
 

@@ -45,8 +45,15 @@ git config merge.regen.driver "true"
 
 git fetch origin staging || { echo "merge-staging: fetch failed" >&2; exit 2; }
 
+# A branch cut before a file got its driver has no line for it in its own
+# .gitattributes, and git reads the branch's copy during a merge. So staging's
+# copy is given as a fallback: it applies only where the branch says nothing.
+# (25/12: docs/CI_CATALOG.md stopped ~20 queued PRs this way, MEH-4467.)
+staging_attrs="$(mktemp)"
+git show origin/staging:.gitattributes >"$staging_attrs" 2>/dev/null || true
+
 before="$(git rev-parse HEAD)"
-git merge --no-edit origin/staging
+git -c core.attributesFile="$staging_attrs" merge --no-edit origin/staging
 merge_rc=$?
 
 if [ "$merge_rc" -ne 0 ]; then
@@ -83,7 +90,9 @@ fi
 if ! { PYTHONPATH=backend:. "$PY" scripts/release/action_map.py --write && PYTHONPATH=backend:. "$PY" scripts/shared_constants.py; } >/tmp/merge-staging-maps.log 2>&1; then
   regen_failed+=("action map / shared constants (log /tmp/merge-staging-maps.log)")
 fi
-regen_files=(backend/openapi.json docs/DB_SCHEMA.md docs/ENVIRONMENT.md docs/JOBS.md
+python3 scripts/ci/ci_catalog.py >/tmp/merge-staging-catalog.log 2>&1 \
+  || regen_failed+=("checks catalog: python scripts/ci/ci_catalog.py (log /tmp/merge-staging-catalog.log)")
+regen_files=(docs/CI_CATALOG.md backend/openapi.json docs/DB_SCHEMA.md docs/ENVIRONMENT.md docs/JOBS.md
   docs/NOTIFICATIONS.md docs/ROUTE_ACCESS.md docs/mcp-tool-fingerprints.json
   docs/release/action-map.md frontend/lib/server-constants.json)
 if ! git diff --quiet -- "${regen_files[@]}"; then

@@ -7,8 +7,10 @@ import ExperienceDetailClient from "./ExperienceDetailClient";
 import { ExperienceMetadataSchema } from "@/lib/schemas"; // MEH-1885: minimal metadata contract
 import { fetchSsrEntity } from "@/lib/ssr-entity-fetch";
 import { buildUntranslatedEntityMeta, OG_LOCALE } from "@/lib/i18n-seo";
+import { shareCardMetadata } from "@/lib/share-card-metadata";
 import { siteOgImageUrl } from "@/lib/og-site-image";
-import { buildExperienceJsonLd, serializeJsonLd } from "@/lib/seo"; // MEH-2478: Event JSON-LD
+import { buildExperienceJsonLd, serializeJsonLd, clampDescription, ogImage } from "@/lib/seo"; // MEH-2478: Event JSON-LD
+import { SkeletonDetail } from "@/components/Skeleton";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -74,16 +76,16 @@ export async function generateMetadata(props) {
     };
   }
 
+  // MEH-4459: one clean line, cut on a word, as on events and businesses.
+  const description = clampDescription(experience?.description) || t("description_fallback");
+  // MEH-3894: the host business's photo before the site image, as events.
+  const image = ogImage(experience?.image_url || experience?.owner_image_url) || siteOgImageUrl(locale);
+
   return {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title: entityName,
-    description: experience?.description || t("description_fallback"),
-    openGraph: {
-      type: "article",
-      locale: OG_LOCALE[locale],
-      // MEH-3894: the host business's photo before the site image, as events.
-      images: [experience?.image_url || experience?.owner_image_url || siteOgImageUrl(locale)],
-    },
+    description,
+    ...shareCardMetadata({ name: entityName, description, image, locale }),
     alternates,
     ...(untranslatedRobots ? { robots: untranslatedRobots } : {}),
   };
@@ -122,8 +124,8 @@ export default async function ExperienceDetailPage(props) {
           fallback shows, so swapping in the page shifts nothing in view. */}
       <Suspense
         fallback={
-          <div className="max-w-3xl mx-auto px-4 py-16 text-center text-fg-muted min-h-svh" data-testid="page-suspense-fallback">
-            {t("loading")}
+          <div className="min-h-svh" data-testid="page-suspense-fallback">
+            <SkeletonDetail width="max-w-[1100px]" label={t("loading")} />
           </div>
         }
       >

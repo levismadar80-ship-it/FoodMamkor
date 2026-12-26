@@ -22,7 +22,18 @@ vi.mock("@/lib/api", () => ({
 }));
 
 const K = he.dashboard.producer.kashrut;
+const C = he.dashboard.producer.certificates;
 const BADGES = he.kashrut.badges;
+const PHOTO = "https://res.cloudinary.com/demo/image/upload/v1/cert.jpg";
+
+// MEH-4467: a request needs a photo of the certificate. Call after render.
+async function addPhoto() {
+  api.post.mockResolvedValueOnce({ data: { url: PHOTO } });
+  fireEvent.change(screen.getByTestId("kashrut-cert-input"), {
+    target: { files: [new File(["x"], "c.jpg", { type: "image/jpeg" })] },
+  });
+  await screen.findByText(K.upload_replace_cta);
+}
 
 function renderCard(profile = {}, props = {}) {
   return render(
@@ -65,7 +76,8 @@ describe("Edit-tab KashrutCard (isolation)", () => {
     renderCard();
     // Scope to the requests list — the badge label also appears in the select.
     const list = await screen.findByTestId("kashrut-requests");
-    expect(within(list).getByText(K.status_pending)).toBeInTheDocument();
+    // Waiting looks like waiting, not like the green of an approved badge.
+    expect(within(list).getByText(K.status_pending)).toHaveClass("text-warning-800");
     expect(within(list).getByText(BADGES.badatz.label)).toBeInTheDocument();
   });
 
@@ -146,6 +158,7 @@ describe("Edit-tab KashrutCard (isolation)", () => {
       renderCard({ no_kashrut_certificate: true }, { onSave });
       await waitFor(() => expect(api.get).toHaveBeenCalled());
       fireEvent.change(screen.getByTestId("kashrut-badge-select"), { target: { value: "mehadrin" } });
+      await addPhoto();
       fireEvent.click(screen.getByRole("button", { name: K.submit_cta }));
       await waitFor(() => expect(onSave).toHaveBeenCalledWith({ no_kashrut_certificate: false }));
     });
@@ -157,11 +170,16 @@ describe("Edit-tab KashrutCard (isolation)", () => {
     fireEvent.change(screen.getByTestId("kashrut-badge-select"), {
       target: { value: "mehadrin" },
     });
+    // MEH-4467: no photo, no request (it could never be approved).
+    fireEvent.click(screen.getByRole("button", { name: K.submit_cta }));
+    expect(screen.getByRole("alert")).toHaveTextContent(C.photo_hint);
+    expect(api.post).not.toHaveBeenCalled();
+    await addPhoto();
     fireEvent.click(screen.getByRole("button", { name: K.submit_cta }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith("/producers/me/kashrut-request", {
         badge_code: "mehadrin",
-        cert_url: null,
+        cert_url: PHOTO,
       }),
     );
     expect(await screen.findByText(K.success)).toBeInTheDocument();
@@ -169,25 +187,28 @@ describe("Edit-tab KashrutCard (isolation)", () => {
 
   it("surfaces the backend 409 Hebrew detail inline, not a vanishing toast", async () => {
     const detail = "בקשה לתג הזה כבר ממתינה לאישור";
-    api.post.mockRejectedValueOnce({ response: { data: { detail } } });
     renderCard();
     await waitFor(() => expect(api.get).toHaveBeenCalled());
     fireEvent.change(screen.getByTestId("kashrut-badge-select"), {
       target: { value: "rabanut" },
     });
+    await addPhoto();
+    api.post.mockRejectedValueOnce({ response: { data: { detail } } });
     fireEvent.click(screen.getByRole("button", { name: K.submit_cta }));
     expect(await screen.findByText(detail)).toBeInTheDocument();
     expect(screen.getByRole("alert")).toBeInTheDocument();
   });
 
-  it("disables submit until a badge type is chosen", async () => {
+  it("submit with no badge type says to choose one, focuses the select, sends nothing", async () => {
     renderCard();
     await waitFor(() => expect(api.get).toHaveBeenCalled());
-    expect(screen.getByRole("button", { name: K.submit_cta })).toBeDisabled();
-    fireEvent.change(screen.getByTestId("kashrut-badge-select"), {
-      target: { value: "shmitta" },
-    });
-    expect(screen.getByRole("button", { name: K.submit_cta })).toBeEnabled();
+    const select = screen.getByTestId("kashrut-badge-select");
+    fireEvent.click(screen.getByRole("button", { name: K.submit_cta }));
+    expect(screen.getByRole("alert")).toHaveTextContent(K.select_placeholder);
+    expect(select).toHaveFocus();
+    expect(api.post).not.toHaveBeenCalled();
+    fireEvent.change(select, { target: { value: "shmitta" } });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   // MEH-1439: free-text kosher that isn't verified earns no public "כשר" filter
@@ -282,11 +303,12 @@ describe("Edit-tab KashrutCard (isolation)", () => {
       api.get
         .mockResolvedValueOnce({ data: [] })
         .mockResolvedValue({
-          data: [{ id: "p", badge_code: "badatz", status: "pending", cert_url: "https://x/c.jpg" }],
+          data: [{ id: "p", badge_code: "rabanut", status: "pending", cert_url: "https://x/c.jpg" }],
         });
-      renderCard({ kashrut_badges: ["badatz"] });
+      renderCard({ kashrut_badges: ["rabanut"] });
       await waitFor(() => expect(rows()).toHaveLength(1));
-      fireEvent.change(screen.getByTestId("kashrut-badge-select"), { target: { value: "badatz" } });
+      fireEvent.change(screen.getByTestId("kashrut-badge-select"), { target: { value: "rabanut" } });
+      await addPhoto();
       fireEvent.click(screen.getByRole("button", { name: K.submit_cta }));
       await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
       await waitFor(() => expect(rows()).toHaveLength(0));
@@ -300,5 +322,45 @@ describe("Edit-tab KashrutCard (isolation)", () => {
       await new Promise((r) => setTimeout(r, 0));
       expect(rows()).toHaveLength(0);
     });
+  });
+});
+
+// MEH-2572: past its date the badge is off the page, but stays in the list.
+describe("KashrutCard after the certificate lapsed", () => {
+  const LAPSED = { kashrut_badges: ["rabanut"], kashrut_verified_at: "2025-12-01T10:00:00Z", has_current_kashrut: false };
+  const APPROVED = { id: "a1", badge_code: "rabanut", status: "approved", cert_url: null, created_at: "2025-12-01T10:00:00" };
+
+  it("says so, says what to do, and claims no badge on the page", async () => {
+    api.get.mockResolvedValue({ data: [APPROVED] });
+    renderCard(LAPSED);
+    await waitFor(() =>
+      expect(screen.getByTestId("kashrut-lapsed")).toHaveTextContent(`${K.lapsed} ${K.lapsed_next}`),
+    );
+    expect(screen.queryByText(K.intro)).toBeNull();
+    expect(screen.queryByText(K.approved_heading)).toBeNull();
+    expect(screen.queryByTestId("kashrut-missing-cert")).toBeNull();
+    // She may also say there is no certificate any more.
+    expect(screen.getByTestId("kashrut-none-switch")).toBeInTheDocument();
+  });
+
+  it("does not ask for a photo while a new request waits", async () => {
+    api.get.mockResolvedValue({
+      data: [APPROVED, { id: "p1", badge_code: "rabanut", status: "pending", cert_url: "x", created_at: "2026-12-01T10:00:00" }],
+    });
+    renderCard(LAPSED);
+    expect(await screen.findByText(K.status_pending)).toBeInTheDocument();
+    expect(screen.getByTestId("kashrut-lapsed")).toHaveTextContent(`${K.lapsed} ${K.lapsed_pending}`);
+    expect(screen.queryByTestId("kashrut-none-switch")).toBeNull();
+  });
+
+  it.each([
+    ["a current certificate", { ...LAPSED, has_current_kashrut: true }],
+    ["a server that does not say", { ...LAPSED, has_current_kashrut: undefined }],
+    ["a badge nobody verified", { ...LAPSED, kashrut_verified_at: null }],
+    ["no badge at all", { kashrut_badges: [], has_current_kashrut: false }],
+  ])("shows no notice for %s", async (_name, profile) => {
+    renderCard(profile);
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(screen.queryByTestId("kashrut-lapsed")).toBeNull();
   });
 });

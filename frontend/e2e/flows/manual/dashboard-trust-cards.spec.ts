@@ -49,7 +49,7 @@ test.beforeEach(async ({ page }) => {
  *
  * ─── Doc-vs-code drift found, REPORTED and not fixed ───────────────────────
  * D1 · MT:MEH-1167:1 lists a "צילום התעודה" control; the live label is
- *      «צילום התעודה (JPG/PNG, עד 4MB)» and the input carries accept="image/*".
+ *      «צילום ברור של התעודה, עד 4MB» and the input carries accept="image/*".
  *      The PDF rejection in :4 is therefore a SERVER answer the client surfaces
  *      — the browser's own accept filter is bypassable and not what the row
  *      relies on.
@@ -168,7 +168,7 @@ const saveBtn = (page: Page, anchor: string) => body(page, anchor).getByRole("bu
 test.describe("licence card", () => {
   const field = (page: Page) => body(page, "license").getByLabel("מספר רישיון ייצור (משרד הבריאות)");
   const WARNING = "מספר רישיון ייצור הוא 7-10 ספרות";
-  const HINT = "אחת הקטגוריות שבחרתם דורשת רישיון ייצור. אפשר להצטרף גם בלעדיו. כשתוסיפו את המספר, נוכל לבדוק אותו ולהוסיף לעסק תג «מאומת».";
+  const HINT = "קטגוריה שבחרתם דורשת בדרך כלל רישיון ייצור. אפשר להצטרף גם בלעדיו. אם המספר יעבור את הבדיקה שלנו, העסק יקבל תג «מאומת».";
 
   // MT:MEH-1258:1 — a valid number saves, confirms, and re-seeds after a reload.
   test("a 7-10 digit number saves, confirms, and comes back after a reload", async ({ page }) => {
@@ -180,7 +180,7 @@ test.describe("licence card", () => {
     await expect(body(page, "license").getByText(WARNING)).toHaveCount(0);
     await clickSaveAfterEdit(page, saveBtn(page, "license"));
     await expect.poll(() => writes.filter((w) => w.method === "PUT").length, { message: "the PUT never left the browser" }).toBe(1);
-    expect(writes[0].body).toEqual({ producer_license_number: "1234567" });
+    expect(writes[0].body).toEqual({ producer_license_number: "1234567", seen: { producer_license_number: null } });
     await expect(page.getByTestId("license-save-success")).toHaveText("מספר הרישיון נשמר");
 
     // MEH-3153: openAt() is itself a full document load (page.goto), so it is
@@ -246,24 +246,34 @@ test.describe("licence card", () => {
 test.describe("kashrut card", () => {
   const select = (page: Page) => page.getByTestId("kashrut-badge-select");
   const submit = (page: Page) => body(page, "kashrut").getByRole("button", { name: "שליחת בקשה לאישור" });
-  const SUCCESS = "הבקשה נשלחה — נעדכן אחרי הבדיקה";
+  const SUCCESS = "הבקשה נשלחה. נעדכן אחרי הבדיקה";
+  // MEH-4467: a request goes out only with a photo of the certificate.
+  async function addCertPhoto(page: Page): Promise<void> {
+    const uploaded = page.waitForResponse("**/upload/kashrut-cert");
+    await page.getByTestId("kashrut-cert-input").setInputFiles({ name: "cert.jpg", mimeType: "image/jpeg", buffer: Buffer.from("x") });
+    await uploaded;
+    await expect(submit(page)).toBeEnabled();
+  }
+
   async function firstCode(page: Page): Promise<string> {
     const codes = await select(page).locator("option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value).filter(Boolean));
     expect(codes.length, "control: the select must carry at least one badge code").toBeGreaterThan(0);
     return codes[0];
   }
 
-  // MT:MEH-1167:1 — drift D1: the form's three controls, submit disabled with nothing chosen.
-  test("the card shows the intro, a type select, an upload control, and a disabled submit", async ({ page }) => {
+  // MT:MEH-1167:1 — drift D1: the form's three controls, submit says to choose when nothing is chosen (MEH-4467).
+  test("the card shows the intro, a type select, an upload control, and a submit that asks for a type", async ({ page }) => {
     await stubEdit(page);
     await openAt(page, "kashrut");
     const b = body(page, "kashrut");
     await expect(b.getByText(/יש לעסק תעודת כשרות בתוקף\?/)).toBeVisible();
     await expect(select(page)).toHaveValue("");
     await expect(select(page).locator("option").first()).toHaveText("בחרו סוג כשרות");
-    await expect(b.getByText("צילום התעודה (JPG/PNG, עד 4MB)")).toBeVisible();
+    await expect(b.getByText("צילום ברור של התעודה, עד 4MB")).toBeVisible();
     await expect(page.getByTestId("kashrut-cert-input")).toHaveAttribute("accept", "image/*");
-    await expect(submit(page)).toBeDisabled();
+    await submit(page).click();
+    await expect(b.getByRole("alert")).toHaveText("בחרו סוג כשרות");
+    await expect(select(page)).toBeFocused();
     await expect(b.getByText("עוד אין תג כשרות לעסק. אפשר לבקש אחד כאן.")).toBeVisible();
   });
 
@@ -274,10 +284,11 @@ test.describe("kashrut card", () => {
     await openAt(page, "kashrut");
     const code = await firstCode(page);
     await select(page).selectOption(code);
+    await addCertPhoto(page);
     await expect(submit(page)).toBeEnabled();
     await submit(page).click();
     await expect.poll(() => writes.filter((w) => w.url.endsWith("/kashrut-request")).length, { message: "the POST never left the browser" }).toBe(1);
-    expect(writes[0].body).toEqual({ badge_code: code, cert_url: null });
+    expect(writes.at(-1)?.body).toEqual({ badge_code: code, cert_url: IMG });
     const success = page.getByTestId("kashrut-submit-success");
     await expect(success).toHaveText(SUCCESS);
     await expect(success).toHaveAttribute("role", "status");
@@ -293,6 +304,7 @@ test.describe("kashrut card", () => {
     await stubEdit(page, { kashrutPostAnswer: { status: 409, body: { detail: DETAIL } } });
     await openAt(page, "kashrut");
     await select(page).selectOption(await firstCode(page));
+    await addCertPhoto(page);
     await submit(page).click();
     await expect(body(page, "kashrut").getByRole("alert")).toHaveText(DETAIL);
     await expect(page.getByTestId("kashrut-submit-success")).toHaveCount(0);
@@ -369,17 +381,20 @@ test.describe("business-name card", () => {
     await expect(page.getByTestId("name-change-pending")).toHaveCount(0);
   });
 
-  // MT:MEH-1872b:3 — disabled when empty and when unchanged, with the hint.
-  test("submit is disabled when empty and when the requested name equals the current one", async ({ page }) => {
-    await stubEdit(page);
+  // MT:MEH-1872b:3 — empty and unchanged are both refused, each with its line (MEH-4467).
+  test("submit refuses an empty name and the current one, and says why", async ({ page }) => {
+    const writes: Rec[] = [];
+    await stubEdit(page, { writes });
     await openAt(page, "business-name");
-    await expect(submit(page)).toBeDisabled();
+    await submit(page).click();
+    await expect(cardRoot(page).getByText("כתבו שם של שני תווים לפחות")).toBeVisible();
+    await expect(input(page)).toBeFocused();
     await input(page).fill(BASE.name);
-    await expect(submit(page)).toBeDisabled();
+    await submit(page).click();
     await expect(cardRoot(page).getByText("השם המבוקש זהה לשם הנוכחי.")).toBeVisible();
     await input(page).fill("מאפיית שקד ובנות");
     await expect(cardRoot(page).getByText("השם המבוקש זהה לשם הנוכחי.")).toHaveCount(0);
-    await expect(submit(page)).toBeEnabled();
+    expect(writes.filter((w) => w.method === "POST"), "a refused name must not be sent").toHaveLength(0);
   });
 
   // MT:MEH-1872b:4 — the request goes out and the confirmation renders.
@@ -391,7 +406,7 @@ test.describe("business-name card", () => {
     await submit(page).click();
     await expect.poll(() => writes.filter((w) => w.method === "POST").length, { message: "the POST never left the browser" }).toBe(1);
     expect(writes[0].body).toEqual({ requested_name: "מאפיית שקד ובנות", reason: null });
-    await expect(page.getByTestId("name-change-sent")).toHaveText("הבקשה נשלחה. נשלח עדכון כשהשם החדש יאושר.");
+    await expect(page.getByTestId("name-change-sent")).toHaveText("הבקשה נשלחה. אחרי שנאשר אותה, השם החדש יופיע באתר.");
   });
 
   // MT:MEH-1872b:6 — a pending request replaces the form.

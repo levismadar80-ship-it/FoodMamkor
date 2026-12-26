@@ -11,8 +11,7 @@ import logging
 from html import escape as _html_escape
 
 from app.config import settings
-from app.services.email_layout import frame
-from app.services.onboarding_followup import SITE_DOMAIN
+from app.services.email_layout import button, frame, greeting_html
 
 logger = logging.getLogger(__name__)
 
@@ -47,18 +46,20 @@ def _rejection_reason_suffix(reason: str) -> str:
 
 # MEH-2134: LOCKED copy, approved by Sapir 20/08/2026, shipped verbatim.
 _APPROVED_COMMUNITY_BLOCK = (
-    "פתחנו קבוצת עדכונים בוואטסאפ לבתי עסק שאושרו במהמקור — שווקים ואירועים "
+    "פתחנו קבוצת עדכונים בוואטסאפ לבתי עסק שאושרו במהמקור: שווקים ואירועים "
     "לפני כולם, ומה חדש באתר. פעם-פעמיים בחודש, רק אנחנו כותבות שם, ואפשר "
     "לצאת בכל רגע:"
 )
 
 # MEH-2151: LOCKED copy, approved by Sapir 21/08/2026, shipped verbatim.
+# MEH-4467 (24/12/2026): the two dashboard labels no longer name products (a
+# workshop host has none); Sapir left the wording to the project thread.
 # Labels only — the URL is appended on its own line beneath each, mirroring
 # the community block's `label:\n{url}` shape so all three read alike.
-_APPROVED_VIEW_PAGE_LABEL = "ככה עמוד העסק נראה ללקוחות:"
-_APPROVED_DASHBOARD_LABEL = "לעדכון פרטים, תמונות ומוצרים — לוח הבקרה:"
-_APPROVED_HTML_BUTTON_LABEL = "לצפייה בעמוד העסק"
-_APPROVED_HTML_DASHBOARD_LABEL = "לוח הבקרה — עדכון פרטים ומוצרים"
+_APPROVED_VIEW_PAGE_LABEL = "ככה החנות שלכם נראית ללקוחות:"
+_APPROVED_DASHBOARD_LABEL = "לעדכון החנות שלכם בלוח הבקרה:"
+_APPROVED_HTML_BUTTON_LABEL = "לצפייה בחנות שלכם"
+_APPROVED_HTML_DASHBOARD_LABEL = "לעדכון החנות שלכם"
 
 
 def _approval_links(slug: str | None) -> tuple[str, str]:
@@ -107,7 +108,7 @@ def _producer_approved_body(name: str, slug: str | None) -> str:
 
     The community invite rides in THIS email rather than the registration
     form (just-in-time beats upfront, and the group is for *approved*
-    businesses) and rather than the `producer_approved_v1` WhatsApp template
+    businesses) and rather than the `producer_approved_v2` WhatsApp template
     (Meta approved it with one parameter and no buttons; adding a URL button
     means re-approval — MEH-509 PR1 got a 400 for exactly that).
 
@@ -145,7 +146,7 @@ def _producer_approved_body(name: str, slug: str | None) -> str:
     dashboard = f"\n{_APPROVED_DASHBOARD_LABEL}\n{dashboard_url}\n"
     return (
         f'היי,\n\nהעסק "{name}" אושר במהמקור. '
-        f"עמוד העסק כבר מופיע באתר.\n"
+        f"החנות שלכם כבר באוויר.\n"
         f"{view_page}"
         f"{dashboard}"
         f"{community}"
@@ -224,7 +225,9 @@ def _producer_approved_html(name: str, slug: str | None) -> str:
     button = (
         f'<table align="center" cellpadding="0" cellspacing="0" '
         f'style="margin:0 auto 24px;">'
-        f'<tr><td style="background:#2e6853;border-radius:8px;">'
+        # mso-padding-alt: classic Outlook ignores the link's own padding.
+        f'<tr><td style="background:#2e6853;border-radius:8px;'
+        f'mso-padding-alt:14px 32px;">'
         f'<a href="{_html_escape(page_url)}" style="display:inline-block;'
         f"padding:14px 32px;color:#ffffff;font-size:16px;font-weight:bold;"
         f'text-decoration:none;direction:rtl;">'
@@ -245,17 +248,18 @@ def _producer_approved_html(name: str, slug: str | None) -> str:
 
     # MEH-3621: the one email frame (email_layout.frame), logo included.
     return frame(
-        "היי,",
-        '<p style="color:#1C1A17;font-size:17px;line-height:1.8;'
+        f"העסק &quot;{safe_name}&quot; אושר במהמקור",
+        greeting_html("היי,")
+        + '<p style="color:#1C1A17;font-size:17px;line-height:1.8;'
         'margin:0 0 24px;direction:rtl;">'
-        f'העסק "{safe_name}" אושר במהמקור. '
-        "עמוד העסק כבר מופיע באתר.</p>\n"
+        "החנות שלכם כבר באוויר.</p>\n"
         f"{button}\n"
         '<p style="margin:0 0 24px;direction:rtl;">'
         f'<a href="{_html_escape(dashboard_url)}" style="color:#2e6853;'
         'font-size:15px;text-decoration:underline;direction:rtl;">'
         f"{_html_escape(_APPROVED_HTML_DASHBOARD_LABEL)}</a></p>\n"
         f"{community}\n",
+        preheader="החנות שלכם כבר באוויר.",
     )
 
 
@@ -343,7 +347,7 @@ def _producer_rejected_html(
     reason_block = (
         (
             '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
-            'margin:0 0 24px;direction:rtl;">'
+            'margin:0 0 12px;direction:rtl;">'
             f"הסיבה: {_html_escape(reason)}</p>\n"
         )
         if reason
@@ -351,20 +355,17 @@ def _producer_rejected_html(
     )
     # MEH-3621: the one email frame (email_layout.frame), logo included.
     return frame(
-        f"שלום {safe_name},",
-        '<p style="color:#1C1A17;font-size:17px;line-height:1.8;'
-        'margin:0 0 24px;direction:rtl;">'
+        f"בקשת ההצטרפות של &quot;{safe_name}&quot; לא אושרה בשלב זה",
+        greeting_html(f"שלום {_single_line(name)},")
+        + '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
+        'margin:0 0 12px;direction:rtl;">'
         "תודה על הבקשה להצטרף למהמקור. בשלב זה לא אישרנו אותה.</p>\n"
         f"{reason_block}"
-        '<p style="margin:0 0 24px;direction:rtl;">'
-        "אפשר לתקן ולשלוח שוב מלוח הבקרה: "
-        f'<a href="{_html_escape(link)}" style="color:#2e6853;'
-        'font-size:15px;text-decoration:underline;direction:rtl;">'
-        f"{_html_escape(link)}</a></p>\n"
-        '<hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">\n'
         '<p style="color:#1C1A17;font-size:15px;line-height:1.8;'
         'margin:0;direction:rtl;">'
-        f"{_html_escape(SITE_DOMAIN)}</p>\n",
+        "אפשר לתקן ולשלוח שוב מלוח הבקרה.</p>\n",
+        button(link, "לתיקון ולשליחה מחדש") + '<tr><td style="height:16px;"></td></tr>',
+        preheader="תודה על הבקשה להצטרף למהמקור. בשלב זה לא אישרנו אותה.",
     )
 
 

@@ -21,21 +21,49 @@ import { describe, it, expect } from "vitest";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 
-const NUM = /\{(count|n|num|total|loaded|shown|remaining|left|days|hours|minutes|weeks|months|items|people|seats|units|qty|quantity)\}/g;
-const READS_WRONG = [/(?<![\d.,])1 [א-ת]{2,}(?:ים|ות)(?![א-ת])/u, /(?<![\d.,])1 [א-ת]+ [א-ת]{2,}(?:ים|ות)(?![א-ת])/u];
+// Any `{name}` may be a number, so a new name is checked from its first day.
+// What is left out is named here: words (`freeAmount` arrives as money with its
+// ₪ sign, never as a bare count), and numbers that are never 1.
+const WORDS = new Set(["names", "city", "date", "source", "q", "name", "email", "category", "about", "badge", "types", "value", "region_in", "freeAmount"]);
+// Fixed limits and terms, all 2 or more (lib and backend constants), a group's
+// target (the schema's floor is 2), and a total shown only while some of the
+// list is still hidden, so it is always more than what is on screen.
+const NEVER_ONE = new Set([
+  "max", "min", "min_participants", "max_products", "maxStaff", "goal", "gemini_limit", "trialDays", "noticeDays",
+  "earlyMonths", "unpaidDays", "remindHours", "answerHours", "customAnswerHours", "dayBeforeHours",
+]);
+const TOTAL_WITH_MORE_HIDDEN = new Set(["producers.discovery.showing_count", "holiday_pages.showing"]);
 
-function withOne(value) {
-  return value.replace(NUM, "1");
+const PLURAL_AFTER_ONE = [
+  /^1 [א-ת]{2,}(?:ים|ות)(?![א-ת])/u,
+  /^1 [א-ת]+ [א-ת]{2,}(?:ים|ות)(?![א-ת])/u,
+  // the construct plural: «1 בתי עסק», «1 קודי שחזור»
+  /^1 (?:בתי|קודי|ימי|נקודות|שעות|יחידות)(?![א-ת])/u,
+];
+
+/** The text without its `{x, plural, …}` blocks: a number inside one has its forms. */
+function outsidePlurals(value) {
+  let out = "";
+  let depth = 0;
+  let block = false;
+  for (let i = 0; i < value.length; i += 1) {
+    if (!block && /^\{\w+, plural,/.test(value.slice(i))) { block = true; depth = 0; }
+    if (block) {
+      if (value[i] === "{") depth += 1;
+      if (value[i] === "}") depth -= 1;
+      if (depth === 0) block = false;
+    } else out += value[i];
+  }
+  return out;
 }
 
 function readsWrongWithOne(value) {
-  if (/plural,/.test(value)) return false;
-  if (!new RegExp(NUM.source).test(value)) return false;
-  const one = withOne(value);
-  return READS_WRONG.some((re) => re.test(one));
+  const text = outsidePlurals(value);
+  return [...text.matchAll(/(?<![\d.,–-])\{(\w+)\}/gu)].some((m) =>
+    !WORDS.has(m[1]) && !NEVER_ONE.has(m[1]) && PLURAL_AFTER_ONE.some((re) => re.test(`1${text.slice(m.index + m[0].length)}`)));
 }
 
-// These four plain placeholders are emitted by Python or the lightweight MCP
+// These three plain placeholders are emitted by Python or the lightweight MCP
 // HTML client; they cannot be replaced with ICU. Every exception is bound to
 // a known caller, exact existing copy, and locale.
 const PLAIN_CONTRACTS = {
@@ -46,10 +74,6 @@ const PLAIN_CONTRACTS = {
   "error.api.custom_request_too_far": [
     "אפשר לבקש עד {days} ימים קדימה",
     "You can ask up to {days} days ahead"
-  ],
-  "error.api.custom_request_too_soon": [
-    "בית העסק מקבל בקשות אישיות לפחות {days} ימים מראש. צריך לבחור יום מאוחר יותר",
-    "This business takes custom requests at least {days} days ahead. Please pick a later day"
   ],
   "experiences.detail.duration_minutes_mcp": [
     "{count} דקות",
@@ -65,7 +89,7 @@ function offenders(messages = he) {
     for (const [key, value] of Object.entries(node)) {
       const at = path ? `${path}.${key}` : key;
       if (value && typeof value === "object") walk(value, at);
-      else if (typeof value === "string" && readsWrongWithOne(value) && !plainContract(at, value)) out.push(at);
+      else if (typeof value === "string" && !TOTAL_WITH_MORE_HIDDEN.has(at) && readsWrongWithOne(value) && !plainContract(at, value)) out.push(at);
     }
   };
   walk(messages, "");
@@ -78,6 +102,12 @@ describe("he.json: a count of 1 never reads «1 ימים»", () => {
     expect(readsWrongWithOne("{count} ביקורות")).toBe(true);
     expect(readsWrongWithOne("{count, plural, one {ביקורת אחת} other {# ביקורות}}")).toBe(false);
     expect(readsWrongWithOne("מוצר {current} מתוך {total}")).toBe(false);
+    // a name nobody listed, and the construct plural
+    expect(readsWrongWithOne("נשארו רק {units_left} יחידות")).toBe(true);
+    expect(readsWrongWithOne("{count} בתי עסק משויכים")).toBe(true);
+    // one number has its forms, the other beside it does not
+    expect(readsWrongWithOne("{a, plural, one {פנייה אחת} other {# פניות}} · {b} בתי עסק")).toBe(true);
+    expect(readsWrongWithOne("לשאול את {name} ישירות")).toBe(false);
     // no plural noun after the number
     expect(readsWrongWithOne("מציגים {shown} מתוך {total}")).toBe(false);
   });
@@ -97,7 +127,7 @@ describe("he.json: a count of 1 never reads «1 ימים»", () => {
     expect(readsWrongWithOne(unrelated)).toBe(true);
     const synthetic = { home: { producers: { counter: unrelated } } };
     expect(offenders(synthetic)).toEqual(["home.producers.counter"]);
-    expect(plainContract("error.api.custom_request_too_soon", unrelated)).toBe(false);
+    expect(plainContract("error.api.custom_request_too_far", unrelated)).toBe(false);
   });
 
   it("no website string reads wrong with 1", () => {
@@ -105,10 +135,10 @@ describe("he.json: a count of 1 never reads «1 ימים»", () => {
     let scanned = 0;
     const walk = (node) => Object.values(node).forEach((v) => {
       if (v && typeof v === "object") walk(v);
-      else if (typeof v === "string" && new RegExp(NUM.source).test(v)) scanned += 1;
+      else if (typeof v === "string" && /\{\w+\}/.test(v)) scanned += 1;
     });
     walk(he);
-    expect(scanned).toBeGreaterThan(50);
+    expect(scanned).toBeGreaterThan(500);
     expect(offenders(), "use {count, plural, one {…} two {…} other {…}} for these").toEqual([]);
   });
 });

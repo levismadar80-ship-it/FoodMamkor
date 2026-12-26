@@ -5,10 +5,10 @@ import { getTranslations } from "next-intl/server";
 import GroupBuyDetailClient from "./GroupBuyDetailClient";
 import { GroupBuyMetadataSchema } from "@/lib/schemas"; // MEH-1885: minimal metadata contract
 import { fetchSsrEntity } from "@/lib/ssr-entity-fetch";
-import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { buildUntranslatedEntityMeta, OG_LOCALE } from "@/lib/i18n-seo";
+import { shareCardMetadata } from "@/lib/share-card-metadata";
 import { siteOgImageUrl } from "@/lib/og-site-image";
-import { buildGroupBuyJsonLd, serializeJsonLd } from "@/lib/seo"; // MEH-2478: Product + Offer JSON-LD
+import { buildGroupBuyJsonLd, serializeJsonLd, clampDescription, ogImage } from "@/lib/seo"; // MEH-2478: Product + Offer JSON-LD
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -71,22 +71,17 @@ export async function generateMetadata(props) {
     };
   }
 
+  // MEH-4459: one clean line, cut on a word, as on events and businesses.
+  const description = clampDescription(groupBuy?.description) || t("description_fallback");
+  // MEH-2478 → MEH-2544: the business's first photo (producer_image_url), the
+  // one the card and the page lead with; without one, the site's own image.
+  const image = ogImage(groupBuy?.producer_image_url) || siteOgImageUrl(locale);
+
   return {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title: entityName,
-    description: groupBuy?.description || t("description_fallback"),
-    openGraph: {
-      type: "article",
-      locale: OG_LOCALE[locale],
-      // MEH-2478 → MEH-2544: the payload now carries the business's first
-      // photo (producer_image_url), the same one the card and the page lead
-      // with; without one the share image stays the site's own.
-      images: [
-        groupBuy?.producer_image_url
-          ? optimizeCloudinary(groupBuy.producer_image_url, { aspectRatio: IMAGE_RATIOS.banner, width: 1200 })
-          : siteOgImageUrl(locale),
-      ],
-    },
+    description,
+    ...shareCardMetadata({ name: entityName, description, image, locale }),
     alternates,
     ...(untranslatedRobots ? { robots: untranslatedRobots } : {}),
   };

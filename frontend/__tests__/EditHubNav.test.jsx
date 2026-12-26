@@ -135,6 +135,16 @@ describe("Edit hub-and-spoke navigation (MEH-1408)", () => {
     expect(screen.getAllByTestId("hub-back").length).toBeGreaterThan(0);
   });
 
+  // MEH-4467: the title was on the hub only.
+  it.each(["profile", "products", "location", "contact", "trust"])("an open section says which one it is: %s", async (group) => {
+    params.group = group;
+    mount();
+    const open = await screen.findByTestId(`group-${group}`);
+    const headings = screen.getAllByRole("heading", { level: 1 }); // hidden ones are not counted
+    expect(headings.map((h) => h.textContent)).toEqual([he.dashboard.producer.edit_accordion[`hub_group_${group}`]]);
+    expect(open).toContainElement(headings[0]);
+  });
+
   it("the back link returns to the hub via push (Back = hub on mobile)", async () => {
     params.group = "profile";
     mount();

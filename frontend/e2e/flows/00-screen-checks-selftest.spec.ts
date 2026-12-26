@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { buttonGroupChecks, loneButtonChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
@@ -134,6 +134,33 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect((await screenChecks(page, "other-pill")).problems.join("\n")).toContain("Tap target < 44px");
   });
 
+  test("what a finger can hit is measured, not only the box (MEH-4482)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const link = `<a href="#x" style="display:block;width:100px;height:20px">שם</a>`;
+    const ok = [
+      `<label style="display:flex;width:200px;height:44px"><input type="checkbox" style="width:16px;height:16px"> סימון</label>`,
+      `<div class="sr-only" style="width:200px;height:200px">${link}</div>`,
+      `<div data-testid="card-identity">${link}</div>`,
+      `<div class="leaflet-marker-icon" style="width:30px;height:30px">${link}</div>`,
+      `<style>.tap-area{position:relative}.tap-area::before{content:"";position:absolute;inset:-14px}</style><button style="width:20px;height:20px;min-width:0;min-height:0;padding:0;border:0"><span class="tap-area" style="display:block;width:20px;height:20px"></span></button>`,
+      `<p>לפני שמפרסמים קוראים את <strong><a href="#x">המדריך</a></strong> ומתקנים את מה שחסר בעמוד.</p>`,
+      `<ul><li><span>שולחות לגוגל רשימה של כל העמודים</span><span>(<a href="#x">Sitemap</a>)</span></li></ul>`,
+    ];
+    await load(page, doc(CLEAN + ok.join("")));
+    expect((await screenChecks(page, "hit-ok")).problems.join("\n")).not.toContain("Tap target <");
+    for (const bad of [
+      `<label style="display:flex;width:200px;height:20px"><input type="checkbox" style="width:16px;height:16px"> סימון</label>`,
+      `<div>${link}</div>`,
+      `<div class="other-icon" style="width:30px;height:30px">${link}</div>`,
+      `<button style="width:20px;height:20px;min-width:0;min-height:0;padding:0;border:0"><span style="display:block;width:20px;height:20px"></span></button>`,
+      `<ul><li><span><a href="#x">שם העסק</a></span><span>פרטים ארוכים שעומדים לצד הקישור</span></li></ul>`,
+      `<details><summary style="height:24px">שאלה</summary></details>`,
+    ]) {
+      await load(page, doc(CLEAN + bad));
+      expect((await screenChecks(page, "hit-bad")).problems.join("\n"), bad).toContain("Tap target < 44px");
+    }
+  });
+
   test("the capture waits for a loading message to go, and says when it stays (MEH-4778)", async ({ page }) => {
     await load(page, doc(`${CLEAN}<p id="l">טעינת מפה…</p>`));
     expect(await waitForLoadedState(page, 300)).toBe(false);
@@ -164,8 +191,26 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(r.problems.join("\n")).toContain("Search shown twice");
   });
 
+  test("the header's search button next to a page's own field is flagged; under an open sheet it is not", async ({ page }) => {
+    const pill = `<header><button type="button" data-testid="header-search-mobile" style="width:200px;height:44px">חיפוש</button></header>`;
+    const box = `<input type="search" aria-label="חיפוש בשאלות" style="width:200px;height:44px">`;
+    await load(page, doc(`${pill}${CLEAN}${box}`));
+    expect((await screenChecks(page, "pill-and-field")).problems.join("\n")).toContain("Search shown twice");
+    await load(page, doc(`${pill}${CLEAN}<div role="dialog" aria-modal="true" aria-label="חיפוש">${box}</div>`));
+    expect((await screenChecks(page, "pill-under-sheet")).problems.join("\n")).not.toContain("Search shown twice");
+  });
+
+  test("the header's search next to a filter over the page's own list is not flagged; two such filters are", async ({ page }) => {
+    const pill = `<header><button type="button" data-testid="header-search" style="width:200px;height:44px">חיפוש</button></header>`;
+    const filter = `<input type="search" data-testid="product-search" aria-label="חיפוש במוצרים" style="width:200px;height:44px">`;
+    await load(page, doc(`${pill}${CLEAN}${filter}`));
+    expect((await screenChecks(page, "pill-and-filter")).problems.join("\n")).not.toContain("Search shown twice");
+    await load(page, doc(`${pill}${CLEAN}${filter}${filter}`));
+    expect((await screenChecks(page, "two-filters")).problems.join("\n")).toContain("Search shown twice");
+  });
+
   test("a search field and a city picker are not two searches", async ({ page }) => {
-    await load(page, doc(`${CLEAN}<input type="search" aria-label="חיפוש" style="width:200px;height:44px"><input type="text" role="combobox" aria-label="עיר" style="width:200px;height:44px">`));
+    await load(page, doc(`${CLEAN}<input type="search" aria-label="חיפוש" style="width:200px;height:44px"><input type="text" role="combobox" placeholder="חפשו עיר…" style="width:200px;height:44px">`));
     const r = await screenChecks(page, "search-and-city");
     expect(r.discovery.metrics.searchFields).toBe(1);
   });
@@ -197,14 +242,14 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
   });
 
   test("one button per card of a list is the list, not a duplicate", async ({ page }) => {
-    const card = `<li><h3>מאפייה</h3><button type="button">להזמנה</button></li>`;
+    const card = `<li><h3>מאפייה</h3><button type="button" style="width:100%">להזמנה</button></li>`;
     await load(page, doc(`${CLEAN}<ul>${card.replace("מאפייה", "חלב")}${card}${card.replace("מאפייה", "דבש")}</ul>`));
     const r = await screenChecks(page, "list-buttons");
     expect(r.problems).toEqual([]);
   });
 
   test("a label on four controls is a list (cards as plain divs), not a duplicate", async ({ page }) => {
-    const card = (n: string) => `<div><h3>${n}</h3><button type="button">הוסיפו למועדפים</button></div>`;
+    const card = (n: string) => `<div><h3>${n}</h3><button type="button" style="width:100%">הוסיפו למועדפים</button></div>`;
     await load(page, doc(`${CLEAN}${["חלב", "דבש", "לחם", "ביצים"].map(card).join("")}`));
     const r = await screenChecks(page, "four-cards");
     expect(r.problems).toEqual([]);
@@ -221,6 +266,39 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     await load(page, doc(`${CLEAN}<h2>עסקים קרובים</h2><p>א</p><h2>עסקים קרובים</h2>`));
     const r = await screenChecks(page, "dup-heading");
     expect(r.problems.join("\n")).toContain('Same heading twice: "עסקים קרובים" ×2');
+  });
+
+  // 23/12: the 46px «רשימה / לוח שנה» switch beside 38px chips on /events.
+  const box = (h: number, name: string, extra = "") =>
+    `<button type="button" style="box-sizing:border-box;min-height:0;height:${h}px;${extra}">${name}</button>`;
+  const line = (inner: string) => doc(`<p>סינון</p><div style="display:flex;align-items:center;gap:8px;position:relative">${inner}</div>`);
+  const frame = (h: number) =>
+    `<div role="tablist" aria-label="תצוגה" style="box-sizing:border-box;height:${h}px;border:1px solid #1c1a17;display:flex"><button type="button" role="tab" style="min-height:0">רשימה</button><button type="button" role="tab" style="min-height:0">לוח שנה</button></div>`;
+
+  test("controls of different heights in one row are flagged, a framed switch as one box", async ({ page }) => {
+    await load(page, line(`${box(48, "עיר")}${box(48, "סינון")}${frame(56)}`));
+    const r = await screenChecks(page, "uneven");
+    expect(r.problems.join("\n")).toContain('Uneven heights in one row: "עיר" 48px, "סינון" 48px, "תצוגה" 56px');
+  });
+
+  test("even heights, another line, and a button laid over the row are not flagged", async ({ page }) => {
+    await load(page, line(`${box(48, "עיר")}${frame(48)}${box(56, "הבא", "position:absolute;inset-inline-end:0")}`).replace("</main>", `${box(60, "שמירה")}</main>`));
+    const r = await screenChecks(page, "even");
+    expect(r.problems.join("\n")).not.toContain("Uneven heights");
+  });
+
+  test("a clear button with a black border counts as a box", async ({ page }) => {
+    await load(page, line(["48", "56"].map((h) => box(Number(h), `כפתור ${h}`, "background:transparent;color:#1c1a17;border:1px solid #000")).join("")));
+    const r = await screenChecks(page, "black-border");
+    expect(r.problems.join("\n")).toContain("Uneven heights in one row");
+  });
+
+  test("two columns, and a button inside a search pill, are not one row", async ({ page }) => {
+    const col = (h: number, n: string) => `<div><p>טקסט</p><p>טקסט</p>${box(h, n)}</div>`;
+    const pill = `<div style="border:1px solid #1c1a17;padding:4px;display:flex"><input type="text" aria-label="כתובת" style="border:0">${box(48, "שליחה")}</div>`;
+    await load(page, line(`${col(48, "אחד")}${col(56, "שניים")}`).replace("</main>", `<div style="display:flex;align-items:center">${pill}${box(58, "ביטול")}</div></main>`));
+    const r = await screenChecks(page, "columns");
+    expect(r.problems.join("\n")).not.toContain("Uneven heights");
   });
 
   test("a still page measures CLS 0, not 'not measured'", async ({ page, browserName }) => {
@@ -360,6 +438,111 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     const { placement } = await screenChecks(page, "placement-unscrolled-sticky");
     expect(placement.metrics.keyActions.map((a) => a.kind)).toEqual(["contact"]);
     expect(placement.metrics.measured).toBe(true);
+  });
+
+  // The strip of 23/12: a label over one number is a line longer than its neighbours'.
+  const strip = (align: string) => `<div style="display:flex;align-items:${align}">
+    <div style="width:90px"><p style="margin:0">קליקים על טלפון ואתר</p><p style="margin:0;font-size:24px">28</p></div>
+    <div style="width:90px"><p style="margin:0">דירוג</p><div><p style="margin:0;font-size:24px">4.7</p></div></div></div>`;
+
+  test("numbers side by side at different heights are flagged; on one line they are not", async ({ page }) => {
+    await load(page, doc(`${CLEAN}${strip("flex-start")}`));
+    const bad = await screenChecks(page, "number-row-off");
+    expect(bad.numberRows.metrics.numbers).toBe(2);
+    expect(bad.problems.join("\n")).toContain("Numbers side by side not on one line");
+    await load(page, doc(`${CLEAN}${strip("flex-end")}`));
+    const good = await screenChecks(page, "number-row-on");
+    expect(good.numberRows.metrics.numbers).toBe(2);
+    expect(good.problems).toEqual([]);
+  });
+
+  // The search cards of 24/12: «הוספה» alone under a price line with room for it.
+  const cards = (priceRow: (i: number) => string) => `<div style="display:grid;gap:16px">${[1, 2]
+    .map((i) => `<article class="card" style="padding:12px;border:1px solid #ccc"><p style="margin:0">מוצר ${i}</p>${priceRow(i)}</article>`)
+    .join("")}</div>`;
+  const add = (i: number, width: string) => `<button aria-label="הוספה מוצר ${i}" style="width:${width};height:44px">הוספה</button>`;
+
+  test("a small button alone on a row, card after card, is flagged; beside the price, wide, in one card or in a page section it is not", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await load(page, doc(cards((i) => `<p style="margin:0">₪ 2${i}</p>${add(i, "65px")}`)));
+    const bad = await loneButtonChecks(page);
+    expect(bad.metrics).toEqual({ measured: true, controls: 2 });
+    expect(bad.out).toHaveLength(1);
+    expect(bad.out[0].detail).toContain("in 2 cards");
+    expect((await screenChecks(page, "lone-button")).problems.join("\n")).toContain("Small button alone on a row, card after card");
+
+    const clean = [
+      cards((i) => `<div style="display:flex;justify-content:space-between;align-items:center"><span>₪ 2${i}</span>${add(i, "65px")}</div>`),
+      cards((i) => `<p style="margin:0">₪ 2${i}</p>${add(i, "100%")}`),
+      cards((i) => `<p style="margin:0">₪ 2${i}</p>${i === 1 ? add(i, "65px") : ""}`),
+    ];
+    for (const html of clean) {
+      await load(page, doc(html));
+      const good = await loneButtonChecks(page);
+      expect(good.metrics.controls, html).toBeGreaterThan(0);
+      expect(good.out, html).toEqual([]);
+    }
+    // Two page sections with one class are not two cards, and a dialog is left out.
+    for (const html of [
+      cards((i) => `<p style="margin:0">₪ 2${i}</p>${add(i, "65px")}`).replaceAll("article", "section"),
+      `<div role="dialog">${cards((i) => `<p style="margin:0">₪ 2${i}</p>${add(i, "65px")}`)}</div>`,
+    ]) {
+      await load(page, doc(html));
+      expect(await loneButtonChecks(page), html).toEqual({ out: [], metrics: { measured: true, controls: 0 } });
+    }
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, doc(cards((i) => `<p style="margin:0">₪ 2${i}</p>${add(i, "65px")}`)));
+    expect((await loneButtonChecks(page)).metrics.measured).toBe(false);
+  });
+
+  // The order card of 25/12: a filled WhatsApp button over an outlined one, from two components.
+  const orderCard = (inner: string) => `<div style="border:1px solid #ccc;padding:16px;width:340px">${inner}</div>`;
+  const btn = (text: string, width: string, look: "filled" | "outlined", height = 48) =>
+    `<div style="margin-top:12px"><button style="width:${width};height:${height}px;border:1px solid #2e6853;${look === "filled" ? "background:#2e6853;color:#fff" : "background:#fff;color:#1a1a1a"}">${text}</button></div>`;
+
+  test("buttons one under the other in one card: different sizes or two filled ones are flagged, a matching pair is not", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const names = async (html: string) => {
+      await load(page, doc(html));
+      const r = await buttonGroupChecks(page);
+      expect(r.metrics.buttons, html).toBeGreaterThan(1);
+      return r.out.map((f) => f.checkName);
+    };
+    const SIZE = "Buttons one under the other, not one size";
+    const FILLED = "Two filled buttons in one card";
+    expect(await names(orderCard(btn("שליחת הודעה", "220px", "filled") + btn("קבלת עדכונים", "160px", "outlined")))).toEqual([SIZE]);
+    expect(await names(orderCard(btn("שליחת הודעה", "100%", "filled", 48) + btn("קבלת עדכונים", "100%", "outlined", 60)))).toEqual([SIZE]);
+    expect(await names(orderCard(btn("שליחת הודעה", "100%", "filled") + btn("קבלת עדכונים", "100%", "filled")))).toEqual([FILLED]);
+
+    expect(await names(orderCard(btn("שליחת הודעה", "100%", "outlined") + btn("קבלת עדכונים", "100%", "outlined")))).toEqual([]);
+    expect(await names(orderCard(btn("שמירה", "100%", "filled") + btn("ביטול", "100%", "outlined")))).toEqual([]);
+    // Two cards, each with its own filled button; and a button far under the first.
+    expect(await names(orderCard(btn("הזמנה", "220px", "filled") + "<p>טקסט</p>") + orderCard(btn("הרשמה", "160px", "filled") + "<p>טקסט</p>"))).toEqual([]);
+    expect(await names(orderCard(btn("שליחת הודעה", "220px", "filled") + `<div style="height:60px"></div>` + btn("עוד", "90px", "outlined")))).toEqual([]);
+
+    // The name request of 25/12: «נסו שוב» with a shape of its own above the send button; as text in the message it is not one of a pair.
+    expect(await names(orderCard(`<p>לא נטען</p>` + btn("נסו שוב", "80px", "outlined") + btn("שליחת בקשה", "190px", "filled")))).toEqual([SIZE]);
+    const inMessage = `<div style="border:1px solid #fcc"><p>לא נטען</p><button style="border:1px solid transparent;background:none;height:44px">נסו שוב</button></div>`;
+    expect(await names(orderCard(inMessage + btn("שליחת בקשה", "100%", "filled") + btn("ביטול", "100%", "outlined")))).toEqual([]);
+    // Suggestion chips that wrap, and a date field above its save button.
+    const chips = ["מתי פתוח?", "יש משלוחים?", "מה חדש?"].map((t, i) => `<button style="width:${250 - i * 50}px;height:44px;border:1px solid #ccc">${t}</button>`).join("");
+    expect(await names(orderCard(`<div style="display:flex;flex-wrap:wrap;gap:8px">${chips}</div>` + btn("שמירה", "100%", "filled") + btn("ביטול", "100%", "outlined")))).toEqual([]);
+    expect(await names(orderCard(`<button aria-haspopup="dialog" style="width:100%;height:44px;border:1px solid #ccc">בחירת תאריך</button>` + btn("שמירה", "90px", "filled") + `<div style="height:60px"></div>` + btn("עוד", "90px", "outlined")))).toEqual([]);
+
+    // On the page itself, with no card around: sizes are compared, two filled ones are not (a page may have two parts).
+    expect(await names(`<section>${btn("ביטול ההרשמה", "300px", "filled")}${btn("לדף האירוע", "140px", "outlined")}</section>`)).toEqual([SIZE]);
+    expect(await names(`<section>${btn("ביטול ההרשמה", "100%", "filled")}${btn("לדף האירוע", "100%", "filled")}</section>`)).toEqual([]);
+    // One button in each column, not one under the other.
+    expect(await names(`<div style="display:flex;gap:16px"><div>${btn("הזמנה", "120px", "filled")}</div><div style="padding-top:70px">${btn("עוד", "60px", "outlined")}</div></div>`)).toEqual([]);
+
+    // A round icon button over a wide one: its width is the icon's, not a word's.
+    const round = `<div style="margin-top:12px"><button style="width:44px;height:44px;border:1px solid #2e6853">עוד<svg width="20" height="20"></svg></button></div>`;
+    expect(await names(orderCard(btn("אישור", "220px", "filled") + btn("דחייה", "220px", "outlined") + round))).toEqual([]);
+    expect(await names(orderCard(btn("אישור", "220px", "filled") + btn("עוד", "44px", "outlined")))).toEqual([SIZE]);
+
+    await load(page, doc(orderCard(btn("שליחת הודעה", "220px", "filled") + btn("קבלת עדכונים", "160px", "outlined"))));
+    expect((await screenChecks(page, "button-group")).problems.join("\n")).toContain(SIZE);
   });
 
   test("a first screen with no control at all is flagged", async ({ page }) => {

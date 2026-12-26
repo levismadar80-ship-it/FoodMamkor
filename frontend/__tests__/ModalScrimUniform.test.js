@@ -15,11 +15,13 @@
  * not a `fixed inset-0` overlay (ADR-023) and is not seen here; blur is guarded
  * by the sibling ModalOverlayNoBlur.test.js.
  *
- * Three `fixed inset-0` surfaces are NOT scrims and are exempt by value:
+ * Four `fixed inset-0` surfaces are NOT scrims and are exempt by value:
  *   - components/Lightbox.jsx  bg-black/95 — the immersive photo viewer
  *   - components/MiniMap.jsx   bg-surface    — the full-screen map surface
  *   - components/RegistrationOverlays.jsx bg-surface — the full-screen phone
  *     sign-up sheet (MEH-3043); it covers the page, nothing shows through
+ *   - components/auth/SignInAgain.jsx bg-background — whoever sits at a shared
+ *     computer must not see the page behind «sign in again» (MEH-4467)
  * They double as the positive control: the walk must find all, so a regex
  * that sees nothing cannot pass as clean.
  */
@@ -33,6 +35,7 @@ const EXEMPT = {
   "components/Lightbox.jsx": "bg-black/95",
   "components/MiniMap.jsx": "bg-surface",
   "components/RegistrationOverlays.jsx": "bg-surface",
+  "components/auth/SignInAgain.jsx": "bg-background",
 };
 
 function walk(dir, out = []) {

@@ -24,6 +24,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
 import ShareMessageActions from "@/components/ShareMessageActions";
+import { SITE_URL } from "@/lib/env";
 import { errorMessage } from "@/lib/errors";
 import { addDestination } from "@/lib/order-destinations";
 import SHARED from "@/lib/server-constants.json";
@@ -55,7 +56,7 @@ export function NextStep({ started }) {
     return (
       <div role="status" className="space-y-2 rounded-md bg-background p-3" data-testid="destinations-next-whatsapp">
         <p className="text-sm text-text">{t("wa_after")}</p>
-        <ShareMessageActions text={t("forward_message", { link: started.verify_link })} phone={dest.address} testIdPrefix="destinations-share" />
+        <ShareMessageActions text={t("forward_message", { link: started.verify_link, privacy: `${SITE_URL}/privacy` })} phone={dest.address} testIdPrefix="destinations-share" />
       </div>
     );
   }
@@ -116,7 +117,7 @@ export default function OrderDestinationForm({ onAdded, onCancel }) {
       {error && <InlineMessage>{error}</InlineMessage>}
       <ActionRow>
         <Button type="submit" size="sm" loading={busy} data-testid="destinations-submit">{t("form.submit")}</Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>{tOrders("staff_leave_cancel")}</Button>
+        <Button type="button" variant="outlined" size="sm" onClick={onCancel}>{tOrders("staff_leave_cancel")}</Button>
       </ActionRow>
     </form>
   );

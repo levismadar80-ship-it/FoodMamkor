@@ -20,6 +20,7 @@
 
 import { useEffect, useRef } from "react";
 import { loadOrders, loadPendingPage } from "@/lib/product-orders";
+import { dialogOpen } from "@/lib/dialog-open"; // her typed note in a confirm or decline must not vanish
 import { isRingOn, playOrderRing } from "@/lib/order-ring";
 
 const CHECK_EVERY_MS = 60_000;
@@ -35,9 +36,6 @@ function pendingIds(orders) {
 function changed(page, known) {
   return page.total !== known.size || page.orders.some((o) => !known.has(o.id));
 }
-
-/** A confirm, decline or propose dialog is open: her typed note must not vanish. */
-const dialogOpen = () => document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open]') !== null;
 
 /**
  * @param {any[] | null} orders the board's orders; null until the first load

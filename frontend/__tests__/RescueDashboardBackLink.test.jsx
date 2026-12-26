@@ -7,6 +7,7 @@ import { render, screen } from "@testing-library/react";
 
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("next-intl/server", () => ({
+  setRequestLocale: () => {},
   getTranslations: async (scope) => (key) => `${scope}.${key}`,
 }));
 vi.mock("@/lib/rescue", () => ({ rescueBagsEnabled: () => true }));
@@ -19,7 +20,7 @@ import RescueDashboardPage from "@/app/[locale]/producer/dashboard/rescue/page";
 
 describe("MEH-2728 rescue dashboard back link", () => {
   it("links back to the tools tab with its own key", async () => {
-    render(await RescueDashboardPage());
+    render(await RescueDashboardPage({ params: Promise.resolve({ locale: "he" }) }));
     const back = screen.getByRole("link", { name: "rescue.dashboard.back" });
     expect(back.getAttribute("href")).toBe("/producer/dashboard/tools");
   });
@@ -29,7 +30,7 @@ describe("MEH-2728 rescue dashboard back link", () => {
 // screen-reader user's heading list started at level 2.
 describe("rescue dashboard heading", () => {
   it("has exactly one h1, and it is the page title", async () => {
-    render(await RescueDashboardPage());
+    render(await RescueDashboardPage({ params: Promise.resolve({ locale: "he" }) }));
     const h1s = screen.getAllByRole("heading", { level: 1 });
     expect(h1s).toHaveLength(1);
     expect(h1s[0].textContent).toBe("rescue.dashboard.title");

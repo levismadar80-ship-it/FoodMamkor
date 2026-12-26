@@ -50,8 +50,9 @@ test.describe("G2 — business with events and experiences", () => {
       try {
         const page = await context.newPage();
         await page.goto("/producer/dashboard/events");
-        // The seeded event plus the run's: at least two rows.
-        await expect(page.getByTestId("manage-event-row").nth(1)).toBeVisible();
+        // By its own tag: a seeded event whose date passed sits in the closed
+        // «הסתיימו» section, so counting visible rows would miss it.
+        await expect(page.getByTestId("manage-event-row").filter({ hasText: tag })).toBeVisible();
       } finally {
         await context.close();
       }

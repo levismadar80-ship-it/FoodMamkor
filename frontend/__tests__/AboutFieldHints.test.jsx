@@ -46,6 +46,10 @@ describe("aboutFieldHints (MEH-3953)", () => {
     expect(aboutFieldHints(HAVA)).toEqual([]);
     expect(aboutFieldHints(PITPUTIM)).toEqual(["kashrut"]);
     expect(aboutFieldHints({ ...PITPUTIM, kashrut_badges: ["mehadrin"] })).toEqual([]);
+    // MEH-2572: the badge of a lapsed certificate is off the page.
+    const badge = { ...PITPUTIM, kashrut_badges: ["mehadrin"], kashrut_verified_at: "2025-12-01T10:00:00Z" };
+    expect(aboutFieldHints({ ...badge, has_current_kashrut: true })).toEqual([]);
+    expect(aboutFieldHints({ ...badge, has_current_kashrut: false })).toEqual(["kashrut"]);
   });
 
   it("many: the live ליקה text names six text-only facts, in display order", () => {

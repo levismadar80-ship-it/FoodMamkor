@@ -15,7 +15,7 @@ import { fingerDrag } from "./_real-touch";
  *           checks the page's own handlers only (a `touchend` that opens the
  *           card would fail it). Native iPhone scrolling is the simulator
  *           gate's (ios-release-gate).
- * Control:  the drag starts on a card's photo (elementFromPoint is inside a
+ * Control:  the drag starts on a card's photo area (elementFromPoint is inside a
  *           card), and in Chromium the page scrolled more than 100 px, so a
  *           drag that never happened cannot pass by "not opening".
  * History:  MEH-4300 (creation).
@@ -38,8 +38,9 @@ async function firstCardPhoto(page: Page) {
   await card.scrollIntoViewIfNeeded();
   // Leave room below the card for the finger to travel up.
   await page.evaluate(() => window.scrollBy(0, -120));
-  const img = card.locator("img").first();
-  const box = (await img.boundingBox()) ?? (await card.boundingBox());
+  // The photo's place on the card, also on a business with no photo: which
+  // business is second changes every day (MEH-4467).
+  const box = await card.getByTestId("producer-card-media").boundingBox();
   expect(box, "the card has no box").not.toBeNull();
   const vh = page.viewportSize()!.height;
   const y = Math.min(box!.y + box!.height / 2, vh - 120);

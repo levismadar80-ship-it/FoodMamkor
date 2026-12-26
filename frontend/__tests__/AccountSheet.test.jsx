@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, queryAllByAttribute } from "@testing-library/react";
 import AccountSheet from "@/components/AccountSheet";
 
 // MEH-878: AccountSheet reads useTranslations() at the root (no namespace) —
@@ -40,6 +40,26 @@ describe("AccountSheet", () => {
   it("renders nothing when closed", () => {
     const { container } = render(<AccountSheet {...baseProps()} open={false} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("on an iPhone tab, the add-to-home-screen row sits in the menu (Sapir 23/12)", () => {
+    Object.defineProperty(navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" });
+    try {
+      render(<AccountSheet {...baseProps()} />);
+      expect(screen.getByRole("button", { name: "modals.install_prompt.title" })).toBeInTheDocument();
+    } finally {
+      delete navigator.userAgent;
+    }
+  });
+
+  // MEH-4821: a dir="rtl" of its own mirrored the whole sheet on /en.
+  it("takes its direction from the page, and points the business arrow outward there", () => {
+    render(<div dir="ltr" data-testid="page"><AccountSheet {...baseProps()} /></div>);
+    const sheet = screen.getByRole("dialog");
+    const nearestDir = queryAllByAttribute("dir", document.body, /^/).filter((el) => el.contains(sheet)).at(-1);
+    expect(nearestDir).toBe(screen.getByTestId("page"));
+    const business = screen.getByRole("link", { name: "account.sheet.biz_cta" });
+    expect(queryAllByAttribute("class", business, /(^| )ltr:-scale-x-100( |$)/)).toHaveLength(1);
   });
 
   it("guest state: shows the login row and hides logout", () => {
@@ -104,13 +124,12 @@ describe("AccountSheet", () => {
     ).toHaveAttribute("href", "/settings");
   });
 
-  it("MEH-2982: a guest sees login, the business CTA and language — no favorites, no settings", () => {
+  it("MEH-4785: a guest sees login, favorites, the business CTA and language — no settings", () => {
     render(<AccountSheet {...baseProps()} user={null} />);
     const hrefs = screen
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/login", "/register/producer"]);
-    expect(screen.queryByText("nav.favorites")).not.toBeInTheDocument();
+    expect(hrefs).toEqual(["/login", "/favorites", "/register/producer"]);
     expect(screen.queryByText("account.menu.settings")).not.toBeInTheDocument();
   });
 

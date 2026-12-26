@@ -34,7 +34,12 @@ permissions:
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
-    if: ${{ !github.event.repository.private }}
+    # MEH-4782 (Sapir 23/12): on a PR only on the Mergify batch (the code
+    # that is about to enter staging), not on every push to every PR (93 of
+    # 100 runs measured 23/12, three jobs each). Staging pushes, the weekly
+    # sweep and a manual run are unchanged. No ruleset requires a CodeQL
+    # result on a PR head (protect-staging: CI gate, Deploy gate, Staging health).
+    if: ${{ !github.event.repository.private && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'mergify/merge-queue/')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

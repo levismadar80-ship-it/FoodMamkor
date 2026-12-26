@@ -47,6 +47,7 @@ from app.schemas.form_fill import (
     PricingFillIn,
     PricingFillOut,
 )
+from app.services.human_check import require_human  # MEH-4467
 from app.services import form_filler, pricing_reader
 from app.utils.db_worker import run_db_read_snapshot, run_db_worker_anyio
 
@@ -124,8 +125,10 @@ async def _draft(
 
 
 @router.post("/producers/me/ai-fill/{form}", response_model=FormFillOut)
+# Shared: a plain limit counts per URL, so per form and not per business.
+# First in the list, so counted last: a press another limit refused does not spend it.
+@limiter.shared_limit(DAILY_CAP, scope="ai-fill-form", key_func=_business_key)
 @limiter.limit("10/hour")
-@limiter.limit(DAILY_CAP, key_func=_business_key)
 async def fill_my_form(
     request: Request,
     form: str,
@@ -225,6 +228,7 @@ async def fill_pricing_calculator(
     request: Request,  # required by slowapi
     body: PricingFillIn,
 ) -> PricingFillOut:
+    await asyncio.to_thread(require_human, request, "pricing_fill")
     now = body.now.model_dump() if body.now else None
     draft = await asyncio.to_thread(pricing_reader.read, body.text.strip(), now)
     if draft is None:
@@ -253,4 +257,5 @@ async def read_pricing_photo(
     request: Request,  # required by slowapi
     file: UploadFile = File(...),
 ) -> FormFillImageOut:
+    await asyncio.to_thread(require_human, request, "pricing_fill")
     return await _transcribe(file)

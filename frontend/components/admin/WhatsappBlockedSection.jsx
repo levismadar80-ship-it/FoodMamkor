@@ -6,69 +6,82 @@
  * (MEH-3402 follow-up). Reads GET /admin/whatsapp/blocked — every row says
  * what the message would have said, so a message to any recipient can be
  * checked on staging without being sent. Production never writes such rows,
- * so there the list is empty and this section renders nothing.
+ * so there the list is empty and this section renders nothing. A failed read
+ * shows an error, so «nothing was blocked» is never a guess.
  * Copy approved by Sapir 18/11 («מאשרת מה שתחליט»).
  */
 
-import { useEffect, useState } from "react";
-import { useTranslations, useLocale } from "next-intl";
-import { formatEventDate } from "@/lib/format-date";
+import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import api from "@/lib/api";
-
-/** @type {Intl.DateTimeFormatOptions} */
-const DATE_OPTS = {
-  day: "numeric",
-  month: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-};
+import { AdminPagedList } from "@/components/admin/AdminPaged";
+import AdminStamp from "@/components/admin/AdminStamp";
+import AdminLoadError from "@/components/admin/AdminLoadError";
+import { whatsappKindName } from "@/lib/whatsapp-kind";
+import DataTable from "@/components/ui/DataTable";
+import Heading from "@/components/ui/Heading";
 
 export default function WhatsappBlockedSection() {
   const t = useTranslations("admin");
-  const locale = useLocale();
   const [rows, setRows] = useState(/** @type {any[]} */ ([]));
 
-  useEffect(() => {
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const load = useCallback(() => {
     api
       .get("/admin/whatsapp/blocked")
       .then((r) => setRows(Array.isArray(r.data) ? r.data : []))
-      .catch(() => setRows([]));
+      .catch(() => setLoadFailed(true));
   }, []);
+  useEffect(load, [load]);
 
+  if (loadFailed) {
+    return (
+      <AdminLoadError
+        testId="whatsapp-blocked-error"
+        message={t("whatsapp_failures.load_error")}
+        onRetry={() => {
+          setLoadFailed(false);
+          load();
+        }}
+      />
+    );
+  }
   if (rows.length === 0) return null;
 
   return (
     <section className="space-y-3" data-testid="whatsapp-blocked">
       <div>
-        <h2 className="text-lg font-bold">{t("whatsapp_failures.blocked.title")}</h2>
+        <Heading level={2} size={3}>{t("whatsapp_failures.blocked.title")}</Heading>
         <p className="text-fg-muted text-sm mt-1">{t("whatsapp_failures.blocked.subtitle")}</p>
       </div>
-      <div className="bg-surface border border-border rounded-md overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-surface-card text-fg-muted text-xs">
-              <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.phone")}</th>
-              <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.kind")}</th>
-              <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.blocked.content")}</th>
-              <th className="px-5 py-2 text-start font-medium">{t("whatsapp_failures.columns.sent_at")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className="border-t border-border">
-                <td className="px-5 py-3 font-mono text-xs" data-label={t("whatsapp_failures.columns.phone")}>{row.to_phone}</td>
-                <td className="px-5 py-3 text-xs text-fg-muted [overflow-wrap:anywhere]" data-label={t("whatsapp_failures.columns.kind")}>{row.kind}</td>
-                <td className="px-5 py-3 text-xs whitespace-pre-line break-words" data-label={t("whatsapp_failures.blocked.content")}>
-                  {row.error_message || "—"}
-                </td>
-                <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.sent_at")}>
-                  {row.created_at ? formatEventDate(row.created_at, locale, DATE_OPTS) : "—"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <AdminPagedList rows={rows}>
+        {(shown) => (
+          <DataTable
+            columns={[
+              t("whatsapp_failures.columns.phone"),
+              t("whatsapp_failures.columns.kind"),
+              t("whatsapp_failures.blocked.content"),
+              t("whatsapp_failures.columns.sent_at"),
+            ]}
+          >
+              <tbody>
+                {shown.map((row) => (
+                  <tr key={row.id}>
+                    <td className="px-5 py-3 font-mono text-xs" data-label={t("whatsapp_failures.columns.phone")}><span dir="ltr">{row.to_phone}</span></td>
+                    <td className="px-5 py-3 text-xs text-fg-muted [overflow-wrap:anywhere]" data-label={t("whatsapp_failures.columns.kind")}>{whatsappKindName(t, row.kind)}</td>
+                    <td className="px-5 py-3 text-xs whitespace-pre-line break-words" data-label={t("whatsapp_failures.blocked.content")}>
+                      {row.error_message || "—"}
+                    </td>
+                    <td className="px-5 py-3 text-xs text-fg-muted" data-label={t("whatsapp_failures.columns.sent_at")}>
+                      <AdminStamp value={row.created_at} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+          </DataTable>
+        )}
+      </AdminPagedList>
     </section>
   );
 }

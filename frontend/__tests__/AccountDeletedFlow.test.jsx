@@ -11,6 +11,7 @@ import { render, screen, act, cleanup } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 import en from "@/messages/en.json";
+import { getGuestFavoriteIds } from "@/lib/guest-favorites";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => (
@@ -70,6 +71,7 @@ async function runDelete() {
     </NextIntlClientProvider>,
   );
   const btn = await screen.findByTestId("del");
+  localStorage.setItem("guest_favorites", '["left-behind"]');
   await act(async () => {
     btn.click();
   });
@@ -88,6 +90,7 @@ describe("deleteAccount leaves for the confirmation page", () => {
     await runDelete();
     expect(apiPost).toHaveBeenCalledWith("/auth/me/delete", { password: "example-pw-123" });
     expect(localStorage.getItem("token")).toBeNull();
+    expect(getGuestFavoriteIds()).toEqual([]); // MEH-4785
     expect(replace).toHaveBeenCalledWith("/account-deleted");
   });
 

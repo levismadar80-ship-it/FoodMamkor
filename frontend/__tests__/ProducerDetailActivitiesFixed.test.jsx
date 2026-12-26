@@ -10,7 +10,7 @@ const seen = [];
 const producer = { id: "draft-1", name: "משק השקדים", images: [], categories: [] };
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "p1" }) }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
+vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => "he" }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/components/ImageGallery", () => ({ default: () => null }));
 vi.mock("@/components/OwnerSectionEditLink", () => ({ default: () => null }));

@@ -142,21 +142,21 @@ describe("ProducerOAuthButtons — render gate (:133-152)", () => {
     mount();
     expect(screen.getByText(T("producer_quick_signup"))).toBeInTheDocument();
     expect(screen.getByTestId("producer-google-button")).toHaveTextContent(T("google_continue"));
-    expect(screen.queryByRole("button", { name: T("apple_continue_f") })).toBeNull();
+    expect(screen.queryByRole("button", { name: T("apple_continue") })).toBeNull();
     expect(gsi.clientId).toBe("test-google");
   });
 
   it("apple only: Apple button present, the Google hook receives an empty client id", () => {
     setEnv({ google: "" });
     mount();
-    expect(screen.getByRole("button", { name: T("apple_continue_f") })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: T("apple_continue") })).toBeInTheDocument();
     expect(gsi.clientId).toBe("");
   });
 
   it("both providers: heading, Apple button, divider copy", () => {
     mount();
     expect(screen.getByText(T("producer_quick_signup"))).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: T("apple_continue_f") })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: T("apple_continue") })).toBeInTheDocument();
     expect(screen.getByText(T("or"))).toBeInTheDocument();
     expect(screen.getByText(T("producer_only_email_name"))).toBeInTheDocument();
   });
@@ -177,7 +177,7 @@ describe("ProducerOAuthButtons — render gate (:133-152)", () => {
 
   it("the Apple button hands off to the SDK's signIn()", () => {
     mount();
-    fireEvent.click(screen.getByRole("button", { name: T("apple_continue_f") }));
+    fireEvent.click(screen.getByRole("button", { name: T("apple_continue") }));
     expect(window.AppleID.auth.signIn).toHaveBeenCalledTimes(1);
   });
 });
@@ -202,7 +202,7 @@ describe("ProducerOAuthButtons — finish(): success + loading (:34-43, :62-64)"
     const d = deferred();
     apiMock.post.mockReturnValueOnce(d.promise);
     const { container } = mount();
-    const apple = screen.getByRole("button", { name: T("apple_continue_f") });
+    const apple = screen.getByRole("button", { name: T("apple_continue") });
 
     expect(container.firstChild).toHaveAttribute("aria-busy", "false");
     expect(apple).not.toBeDisabled();
@@ -243,7 +243,7 @@ describe("ProducerOAuthButtons — finish(): error branches (:44-61)", () => {
     const { onSuccess, onError } = mount();
     await googleSignIn();
 
-    expect(toastMock.error).toHaveBeenCalledWith("כבר קיים חשבון עם המייל הזה", { duration: 5000 });
+    expect(toastMock.error).toHaveBeenCalledWith("כבר קיים חשבון עם המייל הזה");
     expect(onError).toHaveBeenCalledWith("כבר קיים חשבון עם המייל הזה", { redirectToLogin: true });
     expect(onSuccess).not.toHaveBeenCalled();
     expect(localStorage.getItem("token")).toBeNull();
@@ -254,7 +254,7 @@ describe("ProducerOAuthButtons — finish(): error branches (:44-61)", () => {
     const { onError } = mount();
     await googleSignIn();
 
-    expect(toastMock.error).toHaveBeenCalledWith(T("producer_already_account"), { duration: 5000 });
+    expect(toastMock.error).toHaveBeenCalledWith(T("producer_already_account"));
     expect(onError).toHaveBeenCalledWith(T("producer_already_account"), { redirectToLogin: true });
   });
 

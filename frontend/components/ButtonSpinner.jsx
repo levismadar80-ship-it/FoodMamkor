@@ -1,7 +1,5 @@
 // @ts-check
-"use client";
-
-import { CircleNotch } from "@phosphor-icons/react";
+import { SEED_PATH, SEED_ROTATIONS } from "@/lib/brand-seeds";
 
 /**
  * ButtonSpinner — the project's standard in-button loading indicator.
@@ -26,18 +24,29 @@ import { CircleNotch } from "@phosphor-icons/react";
  *     "בהתחברות", etc.) — ADR-014: UI loading/error = plural/gerund, not feminine
  *   - Reset loading state in `finally` / on error so the button recovers
  *
- * Size defaults to 16px which pairs well with text at the typical button
- * font-size (14-16px). Override with `size` prop if needed.
+ * It is the logo's five seeds in the button's own colour, lighting up one after
+ * the other like BrandLoader (Sapir 23/12/2026; a ring until then). They do not
+ * turn. The logo's colours are not used here: on the green and the red button
+ * some of them all but disappear. Under reduced motion all five are lit.
+ *
+ * Size defaults to 20px, for text of 14-16px. Override with `size` if needed.
  *
  * Form submit loading state.
  */
-export default function ButtonSpinner({ size = 16, className = "" }) {
+export default function ButtonSpinner({ size = 20, className = "" }) {
   return (
-    <CircleNotch
-      size={size}
-      weight="bold"
-      className={`animate-spin ${className}`}
+    <svg
+      width={size}
+      height={size}
+      viewBox="-48 -48 96 96"
+      fill="currentColor"
+      className={`button-spinner ${className}`}
       aria-hidden="true"
-    />
+      focusable="false"
+    >
+      {SEED_ROTATIONS.map((deg, i) => (
+        <path key={deg} transform={`rotate(${deg})`} d={SEED_PATH} style={{ animationDelay: `${(i - 5) * 0.22}s` }} />
+      ))}
+    </svg>
   );
 }

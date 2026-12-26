@@ -1,5 +1,5 @@
 // @ts-check
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { showToast } from "@/lib/toast";
@@ -7,6 +7,7 @@ import { GeoSearchSchema, GEO_SEARCH_ERROR_KEYS } from "@/lib/schemas";
 import { boundsToCenterRadius } from "@/lib/map-chips";
 import { PEEK } from "@/components/MapBottomSheet";
 import { trackEvent } from "@/lib/analytics";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 /**
  * Map ↔ list synchronization for /map. Owns Leaflet refs, marker /
@@ -50,6 +51,9 @@ import { trackEvent } from "@/lib/analytics";
  */
 const HOVER_DEBOUNCE_MS = 400;
 
+/** As long as an early tap is kept (lib/prehydration-tap-inline.js MAX_WAIT_MS). */
+const ASKED_KEPT_MS = 5_000;
+
 export function useMapSync({
   // from useMapFilters
   chipState,
@@ -68,6 +72,7 @@ export function useMapSync({
 }) {
   const t = useTranslations();
   const mapApiRef = useRef(null);
+  const askedBeforeMap = useRef(/** @type {{ run: (api: any) => void, at: number } | null} */ (null));
   // Direct ref to the Leaflet map instance. Both desktop + mobile MapComponents
   // set this via the `mapRef` prop, but the VISIBLE map always wins because the
   // hidden container (display:none, 0×0) produces degenerate bounds — we validate
@@ -102,6 +107,25 @@ export function useMapSync({
     mapApiRef.current = api;
     // Keep mapRef in sync with the same visible map instance.
     mapRef.current = api.getMap?.() ?? null;
+    const asked = askedBeforeMap.current;
+    askedBeforeMap.current = null;
+    // MapComponent registers just before it creates the Leaflet map, in the same
+    // pass of effects, so the request runs right after that pass.
+    if (asked && Date.now() - asked.at <= ASKED_KEPT_MS) queueMicrotask(() => asked.run(api));
+  }, []);
+
+  // MEH-4467: the page's buttons work before Leaflet has loaded. The last thing
+  // asked of the map in that gap runs when the map is there, instead of nothing.
+  const withMap = useCallback((/** @type {(api: any) => void} */ run) => {
+    if (mapApiRef.current) run(mapApiRef.current);
+    else askedBeforeMap.current = { run, at: Date.now() };
+  }, []);
+  // A later tap, anywhere, means the visitor moved on: forget the request.
+  // Capture runs before the tapped button's own handler, which may ask again.
+  useEffect(() => {
+    const forget = () => { askedBeforeMap.current = null; };
+    document.addEventListener("click", forget, true);
+    return () => document.removeEventListener("click", forget, true);
   }, []);
 
   const handleBoundsChange = useCallback((bounds) => {
@@ -179,7 +203,7 @@ export function useMapSync({
         if (n.offsetParent !== null) el = n;
       }
     }
-    if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 100);
+    if (el) setTimeout(() => el.scrollIntoView({ behavior: scrollBehavior(), block: "center" }), 100);
   }, [setActiveProducerId, setSelectedProducer, setSheetSnap]);
   // setSelectedLocation is a stable setState fn — omitted from deps intentionally.
 
@@ -308,6 +332,7 @@ export function useMapSync({
     mapRef,
     cardRefs,
     registerMapApi,
+    withMap,
     handleBoundsChange,
     handleCardClick,
     handleMarkerClick,

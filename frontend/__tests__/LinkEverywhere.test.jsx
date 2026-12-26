@@ -34,6 +34,14 @@ describe("LinkEverywhere", () => {
     }
   });
 
+  it("draws copying and «עשיתי» differently, before and after the tick (MEH-4467)", () => {
+    render(<LinkEverywhere producer={producer} />);
+    const look = (/** @type {string} */ id) => screen.getByTestId(id).className;
+    expect(look("link-done-instagram")).not.toBe(look("link-copy-instagram"));
+    fireEvent.click(screen.getByTestId("link-done-instagram"));
+    expect(look("link-done-instagram")).not.toBe(look("link-copy-instagram"));
+  });
+
   it("copies a link tagged with from=share and the row's place as utm_source", async () => {
     render(<LinkEverywhere producer={producer} />);
     fireEvent.click(screen.getByTestId("link-copy-google"));

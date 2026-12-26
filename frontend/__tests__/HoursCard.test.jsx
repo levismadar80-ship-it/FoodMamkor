@@ -50,8 +50,8 @@ function mount(over = {}) {
     onGoToLocations: vi.fn(),
     ...over,
   };
-  render(<HoursCard {...props} />);
-  return props;
+  const view = render(<HoursCard {...props} />);
+  return { ...props, update: (next) => view.rerender(<HoursCard {...props} {...next} />) };
 }
 
 beforeEach(() => {
@@ -114,8 +114,31 @@ describe("«שעות» card — saving one location's hours", () => {
     fireEvent.click(within(row).getByTestId("hours-field-change"));
     fireEvent.click(within(row).getByRole("button", { name: /save_cta/ }));
     await waitFor(() => expect(apiMock.put).toHaveBeenCalledTimes(1));
-    expect(apiMock.put).toHaveBeenCalledWith("/producers/me/locations/2", { opening_hours: "Sun 08:00-14:00" });
+    expect(apiMock.put).toHaveBeenCalledWith("/producers/me/locations/2", { opening_hours: "Sun 08:00-14:00", seen: expect.any(Object) });
     await waitFor(() => expect(props.onHoursSaved).toHaveBeenCalledTimes(1));
+  });
+
+  it("hours saved elsewhere mid-edit: the save still says which hours it started from (MEH-3625)", async () => {
+    const { update } = mount({ locations: [{ ...LOC_A, opening_hours: "Mon 09:00-12:00" }] });
+    fireEvent.click(within(screen.getByTestId("hours-location-1")).getByTestId("hours-field-change"));
+    update({ locations: [{ ...LOC_A, opening_hours: "Tue 10:00-11:00" }] });
+    fireEvent.click(within(screen.getByTestId("hours-location-1")).getByRole("button", { name: /save_cta/ }));
+    await waitFor(() => expect(apiMock.put).toHaveBeenCalledTimes(1));
+    // Not «Tue»: she never saw it, so the server has to refuse, not overwrite.
+    expect(apiMock.put.mock.calls[0][1].seen).toEqual({ opening_hours: "Mon 09:00-12:00" });
+  });
+
+  it("a second save starts from her own first one, before the re-read lands (MEH-3625)", async () => {
+    apiMock.put.mockImplementation(() => Promise.resolve({ data: { opening_hours: "stored form" } }));
+    mount({ locations: [{ ...LOC_A, opening_hours: "Mon 09:00-12:00" }] });
+    const row = screen.getByTestId("hours-location-1");
+    fireEvent.click(within(row).getByTestId("hours-field-change"));
+    const save = within(row).getByRole("button", { name: /save_cta/ });
+    fireEvent.click(save);
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(() => expect(apiMock.put).toHaveBeenCalledTimes(2));
+    expect(apiMock.put.mock.calls[1][1].seen).toEqual({ opening_hours: "stored form" });
   });
 
   it("a failed save says so in the row and asks for no re-read", async () => {

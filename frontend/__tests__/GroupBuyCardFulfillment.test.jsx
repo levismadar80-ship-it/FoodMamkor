@@ -17,6 +17,7 @@ vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key, vals) => (vals ? `${ns}.${key}:${JSON.stringify(vals)}` : `${ns}.${key}`),
 }));
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ children, href, ...rest }) => <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>,
 }));
 vi.mock("next/image", () => ({ default: (props) => <img alt="" {...props} /> }));

@@ -108,7 +108,7 @@ def test_oauth_account_without_token_is_told_to_sign_in_again(client, db):
     user = _oauth_user(db)
     r = client.post(URL, json={}, headers=auth_header(user))
     assert r.status_code == 403
-    assert detail_text(r.json()["detail"]) == "כדי לאשר את המחיקה, התחברי שוב עם Google."
+    assert detail_text(r.json()["detail"]) == "כדי לאשר את המחיקה, התחברו שוב עם Google."
     assert not _gone(db, user.id)
 
 

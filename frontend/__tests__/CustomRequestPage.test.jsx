@@ -15,16 +15,20 @@ vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 const auth = vi.hoisted(() => ({ value: /** @type {any} */ (null) }));
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
-vi.mock("next/dynamic", async () => {
-  const sheet = await import("@/components/public/CustomRequestSheet");
-  return { default: () => sheet.default };
-});
+vi.mock("next/dynamic", async () => ({
+  default: (await import("./helpers/real-dynamic")).realDynamic(),
+}));
 
+import { takeOrderSent } from "@/lib/order-sent-mark";
 import api from "@/lib/api";
 import CustomRequestRow from "@/components/public/CustomRequestRow";
 import { customDayBounds, customRequestBody } from "@/lib/custom-request";
 import { addDays } from "@/lib/order-date";
 import { statusView } from "@/lib/buyer-order";
+import { showReal } from "./helpers/real-dynamic";
+import CustomRequestSheet from "@/components/public/CustomRequestSheet";
+
+showReal({ CustomRequestSheet });
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const ORDER = "0c000000-0000-4000-8000-00000000000c";
@@ -109,6 +113,7 @@ describe("the custom request form", () => {
     fireEvent.change(await screen.findByTestId("order-sheet-code"), { target: { value: "123456" } });
     fireEvent.submit(screen.getByTestId("custom-request-sheet"));
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/order/${ORDER}#t=${TOKEN}`));
+    expect(takeOrderSent(ORDER)).toBe(true); // the order page opens its flower once
     const sent = vi.mocked(api.post).mock.calls.find(([url]) => url === "/product-orders/custom")?.[1];
     expect(sent).toMatchObject({ producer_id: PRODUCER, day, guests: 40, code: "123456", fulfilment: "pickup", customer_name: "דנה לוי", image_url: null });
   });
@@ -125,7 +130,7 @@ describe("the custom request form", () => {
   it("groups the form in three named parts: the request, then day and way, then contact", () => {
     open();
     const parts = ["what", "when", "contact"].map((part) => screen.getByTestId(`custom-request-section-${part}`));
-    expect(parts.map((part) => part.querySelector("legend")?.textContent)).toEqual(["1מה מבקשים", "2מתי ואיך מקבלים", "3איך חוזרים אליכם"]);
+    expect(parts.map((part) => part.querySelector("legend")?.textContent)).toEqual(["מה מבקשים", "מתי ואיך מקבלים", "איך חוזרים אליכם"]);
     expect(parts[0].contains(screen.getByTestId("custom-request-text"))).toBe(true);
     expect(parts[1].contains(screen.getByTestId("custom-request-day"))).toBe(true);
     expect(parts[2].contains(screen.getByTestId("custom-request-name"))).toBe(true);
@@ -142,12 +147,12 @@ describe("the custom request form", () => {
 
   it("a guest's tap keeps what she wrote and sends her to sign in, back to this page", () => {
     const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, pathname: "/he/producer/hagiva", search: "", assign });
+    vi.stubGlobal("location", { ...window.location, pathname: "/en/producer/hagiva", search: "", assign });
     try {
       open();
       fill({ "custom-request-text": "עוגת שוקולד ליום הולדת", "custom-request-guests": "12", "custom-request-name": "דנה" });
       fireEvent.click(screen.getByTestId("custom-request-photo-signin"));
-      expect(assign).toHaveBeenCalledWith(`/login?redirect=${encodeURIComponent("/producer/hagiva")}`);
+      expect(assign).toHaveBeenCalledWith(`/en/login?redirect=${encodeURIComponent("/en/producer/hagiva")}`);
       const stored = JSON.parse(sessionStorage.getItem("pending_action") ?? "null");
       expect(stored).toMatchObject({ type: "custom_request", producerId: PRODUCER, data: { text: "עוגת שוקולד ליום הולדת", guests: "12", name: "דנה" } });
       expect(stored.data).not.toHaveProperty("code");

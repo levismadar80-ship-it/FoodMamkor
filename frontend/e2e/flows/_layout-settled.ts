@@ -39,9 +39,21 @@ export async function layoutSettled(target: Locator, frames = 10): Promise<void>
       new Promise<void>((resolve, reject) => {
         let last = "";
         let same = 0;
-        // A timer, not a check inside tick: rAF stops on a hidden page, and the
-        // gate must then fail by name instead of waiting out the test timeout.
+        // A timer, not a check inside tick, so the gate fails by name instead of
+        // waiting out the test timeout.
         const timer = setTimeout(() => reject(new Error(`layout still moving after 10 s (last ${last})`)), 10_000);
+        // The next frame, or 100 ms when the browser draws none: on 26/12 (#7893)
+        // a page got no frame at all in 10 s, and the gate called it «moving».
+        const next = () => {
+          let done = false;
+          const once = () => {
+            if (done) return;
+            done = true;
+            tick();
+          };
+          requestAnimationFrame(once);
+          setTimeout(once, 100);
+        };
         const tick = () => {
           const r = el.getBoundingClientRect();
           const sig = `${r.top}|${r.left}|${r.height}|${r.width}|${window.scrollY}|${document.documentElement.scrollHeight}`;
@@ -51,9 +63,9 @@ export async function layoutSettled(target: Locator, frames = 10): Promise<void>
             clearTimeout(timer);
             return resolve();
           }
-          requestAnimationFrame(tick);
+          next();
         };
-        requestAnimationFrame(tick);
+        next();
       }),
     frames,
   );

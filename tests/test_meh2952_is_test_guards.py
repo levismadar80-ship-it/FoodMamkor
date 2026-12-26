@@ -41,7 +41,15 @@ REVISION = "b8cb5480552f"
 #: served with noindex) — since MEH-3559 its lookup lives in
 #: backend/app/services/producer_detail.py.
 #: Chunk 4 needed none (the admin screens read the ids, not the predicate).
-INCLUDE_TEST_ALLOWED: frozenset[str] = frozenset({"backend/app/services/producer_detail.py"})
+#: MEH-4467 (Sapir's card, 23/12/2026): the order menu, for a signed-in admin
+#: only, so a real order can be tested on a hidden business. Everyone else is
+#: refused there; tests/test_meh4467_test_business_order.py holds both sides.
+INCLUDE_TEST_ALLOWED: frozenset[str] = frozenset(
+    {
+        "backend/app/services/producer_detail.py",
+        "backend/app/services/product_order_menu.py",
+    }
+)
 
 _PREDICATES = {"is_business", "is_business_row"}
 
@@ -177,8 +185,13 @@ class TestIncludeTestAllowlist:
 INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
     "backend/app/services/producer_listing.py": (3, "the rule itself"),
     "backend/app/routers/events.py": (
-        2,
-        "feed + upcoming; both add not_test_producer()",
+        1,
+        "the feed; adds not_test_producer()",
+    ),
+    "backend/app/services/offer_supply.py": (
+        1,
+        "the events customers see (moved from routers/events.py); adds "
+        "not_test_producer()",
     ),
     "backend/app/routers/organizers.py": (1, "adds not_test_producer()"),
     "backend/app/routers/producer_claim.py": (
@@ -186,6 +199,11 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "MEH-3945: whether a /c/ link may hand over a consent-published page, "
         "and which mail the claim sends; MEH-3947: the preview's is_live line "
         "and the admin's new-link notice; not a public read",
+    ),
+    "backend/app/routers/producer_name_requests.py": (
+        1,
+        "MEH-4467: whether the mail to the owner about the new name links the "
+        "page; not a public read",
     ),
     "backend/app/routers/producer_owner_invite.py": (
         1,
@@ -233,8 +251,14 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         1,
         "licence-expiry list (moved from routers/admin.py, MEH-3562)",
     ),
-    "backend/app/routers/admin_decisions.py": (1, "admin screens and state transitions"),
-    "backend/app/routers/admin_kashrut.py": (1, "admin screens (set-ambassador deleted, MEH-3527)"),
+    "backend/app/routers/admin_decisions.py": (
+        1,
+        "admin screens and state transitions",
+    ),
+    "backend/app/routers/admin_kashrut.py": (
+        1,
+        "admin screens (set-ambassador deleted, MEH-3527)",
+    ),
     "backend/app/services/admin_user_writes.py": (
         1,
         "blocking the only owner hides a live business — a state transition, "
@@ -377,7 +401,7 @@ class TestInlineApprovedChecks:
 # ── guard 2 · no writer before chunk 4 ─────────────────────────────────────
 
 #: Repo-relative paths allowed to write is_test. Chunk 4 (MEH-2952): the
-#: admin toggle «עסק בדיקה — מוסתר מהאתר» and the seed script's opt-in flag
+#: admin toggle «עסק בדיקה, מוסתר מהאתר» and the seed script's opt-in flag
 #: (off by default — the staging demo businesses stay visible, MEH-2794).
 #: Nothing else; a new writer is a decision, not an allowlist line.
 WRITERS_ALLOWED: frozenset[str] = frozenset(

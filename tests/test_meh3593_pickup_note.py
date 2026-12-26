@@ -92,7 +92,7 @@ def test_the_reservation_email_carries_the_note(
     sent = []
     monkeypatch.setattr(
         "app.services.rescue_emails.send_email",
-        lambda to, subject, body, html=None, reply_to=None, test_cause=False: (
+        lambda to, subject, body, html=None, reply_to=None, test_cause=False, kind=None: (
             sent.append({"body": body, "html": html})
         ),
     )
@@ -118,7 +118,7 @@ def test_no_note_means_no_line_in_the_email(client, db, rescue_on, shop, monkeyp
     sent = []
     monkeypatch.setattr(
         "app.services.rescue_emails.send_email",
-        lambda to, subject, body, html=None, reply_to=None, test_cause=False: (
+        lambda to, subject, body, html=None, reply_to=None, test_cause=False, kind=None: (
             sent.append({"body": body, "html": html})
         ),
     )

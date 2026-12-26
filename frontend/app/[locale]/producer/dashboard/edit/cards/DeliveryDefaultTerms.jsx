@@ -13,6 +13,7 @@
  * History:  MEH-3511 (creation).
  */
 import { useTranslations } from "next-intl";
+import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import DeliveryTimeFields from "./DeliveryTimeFields";
 import SHARED from "@/lib/server-constants.json";
@@ -29,10 +30,7 @@ export default function DeliveryDefaultTerms({ minOrder, dmin, dmax, onChange })
   return (
     <>
       <div>
-        <label htmlFor="delivery-min-order" className="block text-sm text-muted mb-1">
-          {t("business_min_label")}
-        </label>
-        <p className="text-xs text-fg-muted mb-1">{t("business_min_hint")}</p>
+        <FieldHelpLabel htmlFor="delivery-min-order" label={t("business_min_label")} help={t("business_min_hint")} testId="delivery-min-order-help" />
         <Input
           inline
           size="sm"
@@ -45,7 +43,7 @@ export default function DeliveryDefaultTerms({ minOrder, dmin, dmax, onChange })
           value={minOrder}
           onChange={(e) => onChange({ minOrder: e.target.value })}
           data-testid="delivery-min-order"
-          className="w-32"
+          className="w-32 max-w-full"
         />
       </div>
       <DeliveryTimeFields min={dmin} max={dmax} testid="delivery-time" onChange={onChange} />

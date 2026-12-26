@@ -10,7 +10,9 @@
  * Related:  components/DeliveryTerms.jsx (how the page reads it).
  * History:  MEH-3511 (creation).
  */
+import { useId } from "react";
 import { useTranslations } from "next-intl";
+import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import SHARED from "@/lib/server-constants.json";
 
@@ -24,18 +26,18 @@ const MAX_DAYS = SHARED.delivery_max_business_days;
  */
 export default function DeliveryTimeFields({ min, max, testid, onChange }) {
   const t = useTranslations("dashboard.producer.delivery");
+  const labelId = useId();
   /** @type {Array<["dmin" | "dmax", string, string | number]>} */
   const ends = [
     ["dmin", t("time_from"), min],
     ["dmax", t("time_to"), max],
   ];
   return (
-    <fieldset>
-      <legend className="block text-sm text-muted mb-1">{t("time_label")}</legend>
-      <p className="text-xs text-fg-muted mb-1">{t("time_hint")}</p>
+    <div role="group" aria-labelledby={labelId}>
+      <FieldHelpLabel labelId={labelId} label={t("time_label")} help={t("time_hint")} testId={`${testid}-help`} />
       <div className="flex flex-wrap gap-3">
         {ends.map(([key, label, value]) => (
-          <label key={key} className="flex items-center gap-1.5 text-xs text-muted">
+          <label key={key} className="flex max-w-full items-center gap-1.5 text-xs text-muted">
             {label}
             <Input
               inline
@@ -48,11 +50,11 @@ export default function DeliveryTimeFields({ min, max, testid, onChange }) {
               value={value}
               onChange={(e) => onChange({ [key]: e.target.value })}
               data-testid={`${testid}-${key}`}
-              className="w-20"
+              className="w-20 min-w-0"
             />
           </label>
         ))}
       </div>
-    </fieldset>
+    </div>
   );
 }

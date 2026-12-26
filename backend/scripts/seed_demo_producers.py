@@ -51,7 +51,12 @@ from app.models import (  # noqa: E402
     ProducerCategory,
     Product,
 )
-from app.models.models import Event, ProducerReview, User  # noqa: E402
+from app.models.models import (  # noqa: E402
+    Event,
+    KashrutBadgeRequest,
+    ProducerReview,
+    User,
+)
 from app.services.producer_queries import create_primary_branch_location  # noqa: E402
 
 # ============================================================================
@@ -120,6 +125,7 @@ REVIEW_BODIES = [
 #   slug, name, contact_name, category (looked up by name), city, address,
 #   lat, lng, phone, short_description (magazine voice, feminine, 6-10 words),
 #   description, kosher, kashrut (VALID_BADGE_CODES code or None),
+#   supervisor (kashrut_supervisors.py code, optional),
 #   verified (tier-1 verified markers or not), review_stars (list — [] = none),
 #   image (Unsplash direct URL uploaded to Cloudinary demo/, or None = tests
 #   the leaf-placeholder path).
@@ -146,6 +152,7 @@ DEMO_BUSINESSES = [
         ),
         "kosher": "כשר",
         "kashrut": "badatz",
+        "supervisor": "sup-beit-yosef",
         "verified": True,
         "review_stars": [5, 5, 5, 5, 4, 5, 5, 4, 5, 5, 5, 4],  # 12 → 4.8
         "image": "https://images.unsplash.com/photo-1509440159596-0249088772ff",
@@ -168,6 +175,8 @@ DEMO_BUSINESSES = [
         ),
         "kosher": None,
         "kashrut": None,
+        # MEH-4467: a supervising body with no rabbinate certificate.
+        "supervisor": "sup-landa",
         "verified": False,
         "review_stars": [],  # none
         "image": None,  # tests leaf placeholder (1/2)
@@ -537,6 +546,7 @@ ARCHETYPE_BUSINESSES = [
         ),
         "kosher": "כשר",
         "kashrut": "badatz",
+        "supervisor": "sup-edah-charedit",
         "verified": True,
         "review_stars": [5, 4, 5, 5],
         "image": None,
@@ -872,7 +882,8 @@ def _seed_one(db, biz: dict, confirm: bool) -> tuple[str, bool]:
     # Kashrut (MEH-1260 model): badge code + verified/expiry stamps. A future
     # expiry keeps the "כשר" filter honest (MEH-1260 enforces expiry).
     if biz["kashrut"]:
-        producer.kashrut_badges = [biz["kashrut"]]
+        # MEH-4467: any other badge stands on the rabbinate's certificate.
+        producer.kashrut_badges = list(dict.fromkeys(["rabanut", biz["kashrut"]]))
         producer.kashrut_verified_at = now
         producer.kashrut_expires_at = now + timedelta(days=300)
     # Tier-1 verified markers (ADR-022) — NEVER for the cosmetics business.
@@ -893,6 +904,18 @@ def _seed_one(db, biz: dict, confirm: bool) -> tuple[str, bool]:
     # called it was deleted in MEH-2516)
     create_primary_branch_location(db, producer)
     db.add(ProducerCategory(producer_id=producer.id, category_id=category.id))
+
+    # MEH-4467 «מי משגיח»: with a rabbinate certificate and without one.
+    if biz.get("supervisor"):
+        db.add(
+            KashrutBadgeRequest(
+                producer_id=producer.id,
+                badge_code=biz["supervisor"],
+                cert_url=image_url,
+                status="approved",
+                expires_on=(now + timedelta(days=300)).date(),
+            )
+        )
 
     # MEH-2189: 2-3 products per archetype row so the catalog section on the
     # public page is not empty. DEMO_BUSINESSES rows carry no "products" key and
@@ -951,6 +974,49 @@ def _seed_one(db, biz: dict, confirm: bool) -> tuple[str, bool]:
     )
 
 
+# MEH-4467: the diet pages (/producers/diet/<slug>) answer 404 below five
+# matching businesses (DIET_PAGE_MIN, frontend/lib/diet-pages.js). No demo
+# product carried a diet tag beyond the two QA businesses, so not one of the
+# five pages could be opened on staging or in CI. Each product below is what
+# its own description says; honey is not vegan.
+_PLANT = ("is_vegan", "is_vegetarian", "is_lactose_free", "is_no_added_sugar")
+DIET_TAGS: dict[tuple[str, str], tuple[str, ...]] = {
+    ("sdot-zahav", "כיכר מחמצת כפרית"): _PLANT,
+    ("sdot-zahav", "לחם שיפון מלא"): _PLANT,
+    ("beit-habad-sivan", "שמן זית כתית מעולה"): (*_PLANT, "is_gluten_free"),
+    ("arugot-noam", "ארגז ירקות שבועי"): (*_PLANT, "is_gluten_free"),
+    ("kaveret-or-habosmat", "דבש פריחת הדר"): (
+        "is_vegetarian",
+        "is_lactose_free",
+        "is_gluten_free",
+        "is_no_added_sugar",
+    ),
+    ("machlevet-ramat-yotam", "קשקבל כבשים מיושן"): (
+        "is_gluten_free",
+        "is_no_added_sugar",
+    ),
+    ("yekev-karmei-alona", "קברנה סוביניון בציר קטן"): ("is_lactose_free",),
+}
+
+
+def _tag_diet_products(db) -> None:
+    """Set the tags on demo products by business and name. Runs on every seed,
+    so rows made before this existed get them too; it never clears a tag."""
+    for (slug, name), flags in DIET_TAGS.items():
+        product = (
+            db.query(Product)
+            .join(Producer, Producer.id == Product.producer_id)
+            .filter(Producer.slug == slug, Product.name == name)
+            .first()
+        )
+        if product is None:
+            print(f"  diet tags: /{slug} «{name}» missing, skipped")
+            continue
+        for flag in flags:
+            setattr(product, flag, True)
+    db.commit()
+
+
 def _seed(db, confirm: bool) -> None:
     """Seed both packs. Counts are DERIVED from the lists, never stated — a
     literal goes stale the moment a fixture is added (testing.md § "the artifact
@@ -1002,6 +1068,8 @@ def main() -> None:
             _reset(db, args.confirm)
             print()
         _seed(db, args.confirm)
+        if args.confirm:
+            _tag_diet_products(db)
     finally:
         db.close()
 

@@ -42,7 +42,7 @@ describe("EnSearchNotice", () => {
     const el = screen.getByTestId("en-search-notice");
     expect(el).toBeTruthy();
     expect(el.textContent).toContain(
-      "Business listings are in Hebrew — searching in English returns no results."
+      "Business and product names are in Hebrew. In English you can search for a town, or for words like honey or bread."
     );
     expect(screen.getByTestId("lang-toggle").textContent).toBe("Switch to Hebrew");
   });
@@ -70,7 +70,7 @@ describe("EnSearchNotice", () => {
 
   it("uses the copy verbatim from en.json, not a literal", () => {
     expect(en.search.en_notice.body).toBe(
-      "Business listings are in Hebrew — searching in English returns no results."
+      "Business and product names are in Hebrew. In English you can search for a town, or for words like honey or bread."
     );
     expect(en.search.en_notice.cta).toBe("Switch to Hebrew");
   });

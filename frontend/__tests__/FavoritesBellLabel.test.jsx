@@ -13,10 +13,6 @@ import en from "../messages/en.json";
  * visible label (WCAG 2.5.3 label-in-name).
  */
 
-vi.mock("next/navigation", () => {
-  const router = { push: vi.fn(), replace: vi.fn() };
-  return { useRouter: () => router };
-});
 // Stable identity: FavoritesClient's fetch effect depends on `user`.
 const stableUser = { id: "u1" };
 vi.mock("@/lib/auth-context", () => ({
@@ -53,12 +49,17 @@ vi.mock("@/components/AlertPrefsPanel", () => ({
 vi.mock("@/components/Breadcrumb", () => ({ default: () => <nav /> }));
 // MEH-2560: the page now imports EventEntryRow (saved events), whose
 // locale-aware Link pulls next-intl navigation in.
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
-}));
+vi.mock("@/i18n/navigation", () => {
+  const router = { push: vi.fn(), replace: vi.fn() };
+  return {
+    Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
+    useRouter: () => router,
+  };
+});
 
 import api from "@/lib/api";
 import { contractRow } from "./helpers/contract-row";
+import { expectBackCloses, screenWidth, standOnPage } from "./helpers/phone-back";
 import { GetFavoritesUsersMeFavoritesGetResponseItem as FAV } from "@/lib/generated/api.zod";
 import FavoritesClient from "@/app/[locale]/favorites/FavoritesClient";
 
@@ -188,5 +189,15 @@ describe("MEH-2844 · /favorites cards hold both top corners", () => {
     const cards = screen.getAllByTestId("card");
     expect(cards).toHaveLength(3);
     for (const c of cards) expect(c.getAttribute("data-start-corner-control")).toBe("true");
+  });
+});
+
+describe("the phone's Back (MEH-4467)", () => {
+  it("closes the alerts sheet and stays on the page", async () => {
+    screenWidth(375);
+    standOnPage();
+    await renderWith(1);
+    fireEvent.click(screen.getByTestId("favorites-bell"));
+    await expectBackCloses(() => screen.queryByTestId("alert-panel") !== null);
   });
 });

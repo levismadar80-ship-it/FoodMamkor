@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Module:   secret-scan-guard.sh
-# Purpose:  Fail when a change ADDS a line that looks like a live credential
-#           (private key, cloud or API token, a database URL with a real
+# Purpose:  Fail when a change ADDS a line that has the exact format of a live
+#           credential from a known provider (private key, cloud or API token, a database URL with a real
 #           password). The repo is public: a pushed key is a leaked key.
 # Touches:  nothing — reads `git diff`, prints findings as file:line with the
 #           value cut to its first 6 characters.
@@ -10,6 +10,9 @@
 #           push protection do that; Sapir switches them on in the repo's
 #           settings), download a scanner (Repo guards run with no network,
 #           README contract), or catch a secret with no fixed shape.
+# Not the same as secrets-scan-guard.sh, and neither replaces the other: this
+#           one knows the exact formats of 16 kinds of key; that one also
+#           catches a password or token typed as a plain string.
 # Related:  .claude/rules/security.md, docs/SECRETS.md, scripts/checks/README.md
 # History:  20/12/2026 — the standards comparison found no secret scanner.
 #

@@ -9,19 +9,19 @@ import { parseNaiveUtc } from "@/lib/dates";
 import { useNow } from "@/lib/use-israel-today";
 import { Link } from "@/i18n/navigation";
 import Pressable from "@/components/ui/Pressable";
+import { SupervisedBy } from "@/components/KashrutSupervision";
 import IconButton from "@/components/ui/IconButton";
 
 // Display-only metadata = none. Labels + tooltips resolve via
 // t(`kashrut.badges.${key}.label`/`tooltip`). The `code` axis is the
-// API contract from the backend (snake-cased in messages: `organic-kosher`
-// → `organic_kosher`). MEH-4352 removed `artisan-dairy`; a stored
-// unknown code is skipped by the filters below, never rendered.
+// API contract from the backend. MEH-4352 removed `artisan-dairy` and MEH-4159
+// `organic-kosher`; a stored unknown code is skipped by the filters below,
+// never rendered.
 export const CODE_TO_KEY = {
   rabanut: "rabanut",
   badatz: "badatz",
   chalak: "chalak",
   mehadrin: "mehadrin",
-  "organic-kosher": "organic_kosher",
   shmitta: "shmitta",
   kilayim: "kilayim",
 };
@@ -100,7 +100,7 @@ function CertModal({ src, expiryText, onClose, t }) {
           {/* MEH-4159: every other badge popover links to its group on
               /about/badges (BadgeRow); the certificate dialog did not. Reuses
               the footer's label, so no new copy. */}
-          <Link href="/about/badges#admin-verified" className="inline-block text-primary underline underline-offset-2">
+          <Link href="/about/badges#admin-verified" className="tap-area inline-block text-primary underline underline-offset-2">
             {tNav("footer.badges")}
           </Link>
         </div>
@@ -126,6 +126,9 @@ function CertModal({ src, expiryText, onClose, t }) {
  *   «המטבח שלכם» answer, appended to the quiet line («· חלבי»). The backend
  *   already nulls it unless kashrut is verified and current; the strip's own
  *   expiry gate hides it with the badges. Ignored by "chips".
+ * @param {import("@/components/KashrutSupervision").Supervision | null} [props.supervision] - MEH-4467:
+ *   the named bodies, «בהשגחת …», appended to the quiet line. The bare «בד״ץ» label then says less
+ *   than the name, so it stays only when it opens a certificate.
  * @param {string} [props.className] - MEH-2592: the quiet line's own size + colour
  *   classes, replacing the default `text-[12.5px] text-muted` (the header
  *   renders the line as an outlined chip in its tags row). REPLACES rather than
@@ -145,6 +148,7 @@ export default function KashrutBadgeStrip({
   certs = [],
   producerId = null,
   kitchen = null,
+  supervision = null,
   className = "",
 }) {
   const t = useTranslations("kashrut");
@@ -178,8 +182,11 @@ export default function KashrutBadgeStrip({
   const certSrc = (code) => `/api/producers/${producerId}/kashrut-cert/${encodeURIComponent(code)}`;
 
   if (variant === "quiet") {
-    const shown = badges.filter((code) => CODE_TO_KEY[code]);
-    if (shown.length === 0) return null;
+    const known = badges.filter((code) => CODE_TO_KEY[code]);
+    if (known.length === 0) return null;
+    const supervised = supervision?.kosher_shown ? supervision : null;
+    const named = supervised && known.length > 1;
+    const shown = named ? known.filter((code) => code !== "badatz" || certCodes.has(code)) : known;
     const tooltips = shown.map((code) => t(`badges.${CODE_TO_KEY[code]}.tooltip`));
     return (
       // MEH-1672 fix (adversarial review): CertModal renders a <div>, which is
@@ -209,7 +216,7 @@ export default function KashrutBadgeStrip({
                     onClick={() => setOpenCert(code)}
                     aria-haspopup="dialog"
                     data-testid={`kashrut-cert-trigger-${code}`}
-                    className="inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
+                    className="tap-area inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-primary transition focus-visible:ring-2 focus-visible:ring-primary rounded"
                   >
                     {label}
                     {/* MEH-4159: a phone has no hover, so the underline alone
@@ -226,6 +233,7 @@ export default function KashrutBadgeStrip({
           {KITCHENS.includes(kitchen) && (
             <span data-testid="kashrut-kitchen-mark">· {t(`kitchen.${kitchen}`)}</span>
           )}
+          {supervised && <SupervisedBy supervision={supervised} />}
           {nearExpiry && <span className="text-accent">· {t("expiry.near_expiry")}</span>}
         </p>
         {openCert && (
@@ -241,7 +249,7 @@ export default function KashrutBadgeStrip({
   }
 
   return (
-    <div className="flex flex-wrap gap-1.5 items-center" dir="rtl">
+    <div className="flex flex-wrap gap-1.5 items-center">
       {badges.map((code) => {
         const key = CODE_TO_KEY[code];
         if (!key) return null;

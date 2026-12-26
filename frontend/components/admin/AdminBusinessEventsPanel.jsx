@@ -31,10 +31,12 @@ import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
 import useIsraelToday from "@/lib/use-israel-today";
 import EventForm from "@/components/EventForm";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Badge from "@/components/ui/Badge";
-import InlineMessage from "@/components/ui/InlineMessage";
+import { SkeletonRows } from "@/components/Skeleton";
 
 /** @param {{ producerId: string, consentAtPublish?: boolean }} props */
 export default function AdminBusinessEventsPanel({ producerId, consentAtPublish = false }) {
@@ -61,17 +63,15 @@ export default function AdminBusinessEventsPanel({ producerId, consentAtPublish 
   };
 
   return (
-    <section className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-business-events">
+    <Card as="section" padding="wide" className="my-6" data-testid="admin-business-events">
       {/* Design sweep 21/12: the front-page heading size (32px) sat beside
           the 18px headings of every other panel on this admin screen. */}
       <Heading level={2} size={3} variant="sans" className="mb-2 text-primary">{t("title")}</Heading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
 
-      {isLoading && <p className="text-sm text-text-muted">{tCommon("loading")}</p>}
+      {isLoading && <SkeletonRows count={2} className="divide-y divide-border mb-4" label={tCommon("loading")} />}
       {error && !data && (
-        <InlineMessage as="div" variant="box" className="rounded-sm p-3 mb-4">
-          {t("load_error")}
-        </InlineMessage>
+        <ListLoadError inline className="mb-4" message={t("load_error")} onRetry={() => mutate()} testId="admin-business-events-load-error" />
       )}
 
       {!isLoading && !error && events.length === 0 && (
@@ -130,6 +130,6 @@ export default function AdminBusinessEventsPanel({ producerId, consentAtPublish 
           onCancel={() => setOpen(null)}
         />
       )}
-    </section>
+    </Card>
   );
 }

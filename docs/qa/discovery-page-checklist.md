@@ -30,7 +30,10 @@ machine measures.
    picks some), takes a full-page screenshot and runs
    `screenChecks` (`frontend/e2e/_screen-checks.mjs`). `--role owner|consumer|admin`
    sweeps staging signed-in pages with an existing demo account fixture; `--changed` only the page
-   files the branch changed; `--only /a,/b` named routes. It writes
+   files the branch changed; `--only /a,/b` named routes; `--stale` only pages with no current picture in
+   the shared set (`scripts/qa/screens.mjs`). An anonymous sweep of staging code adds its whole
+   390 and 1280 pictures to that set (`--commit` names the commit a deployed address runs;
+   `--no-save` turns it off). It writes
    `flagged.md` (screens with a finding, with their PNGs), `report.json` and
    `sweep-list.txt`, and prints the coverage line of
    `scripts/qa/sweep-coverage.mjs`. Then, on the same screen, it measures
@@ -77,8 +80,13 @@ Screenshots stay out of the repo (`qa-artifacts/` is ignored; testing.md
 ### Duplicates
 
 - **One search per screen.** Two visible search fields is a finding. *script*
-  (`Search shown twice`). Source: Nielsen #8 (minimalist design); the 15/12 home
-  page.
+  (`Search shown twice`; the header's search button counts as a field). Source:
+  Nielsen #8 (minimalist design); the 15/12 home page. **Which one stays** (Sapir
+  23/12, the /help page): the search that fits the page. A page with a field of
+  its own goes in `frontend/lib/page-search.js` and the header leaves its search
+  out (Airbnb's help center does this); a list or a business page keeps the
+  header's field and changes what it searches (`SEARCH_SCOPES`, as a Wolt
+  venue page).
 - **One label, one control.** The same words on two or three controls in the
   page body, less than a screen apart (not on every card of a list, and not a
   call to action repeated at the bottom of a long page). *script* (`Same label
@@ -139,8 +147,9 @@ band checks (above, «How it runs»).
 ### Reading and reaching
 
 - **Text at 200%** (WCAG 1.4.4) and **320px width** (WCAG 1.4.10 reflow): no
-  loss of content, no sideways scroll. *eyes* for 200%; the 390 run covers
-  reflow by *script*.
+  loss of content, no sideways scroll. `e2e/flows/94-every-page-big-text`
+  opens every page at 200% on a phone, a dialog or a closed row by *eyes*;
+  the 390 run covers reflow by *script*.
 - **Tap targets** 44px on a phone, 32px from 768px up (docs/DESIGN.md; Apple
   HIG 44pt, Material 3 48dp, WCAG 2.2 2.5.8 is the 24px floor). *script*.
 - **Keyboard and screen reader**: every control reachable by Tab in reading

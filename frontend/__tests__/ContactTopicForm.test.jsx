@@ -83,6 +83,18 @@ describe("/contact — topic select", () => {
     expect(body.topic).toBe("business");
   });
 
+  it("after sending, the page starts at its top and the thank-you takes focus", async () => {
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    at("");
+    renderContact();
+    await submit();
+    const done = await screen.findByTestId("contact-success");
+    // The message takes focus in an effect, which can run just after it is found.
+    await waitFor(() => expect(done).toHaveFocus());
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    scrollTo.mockRestore();
+  });
+
   it("?topic=bogus → general, silently (no error on the page)", async () => {
     at("?topic=bogus");
     renderContact();
@@ -114,6 +126,17 @@ describe("/contact — topic select", () => {
   });
 });
 
+describe("/contact — a failed send is announced (sweep 24/12, 03#6)", () => {
+  it("the error box is an alert", async () => {
+    post.mockClear();
+    post.mockRejectedValueOnce(new Error("down"));
+    at("");
+    renderContact();
+    await submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(he.contact.open_mail_fallback);
+  });
+});
+
 describe("one whitelist, one set of words", () => {
   it("mirrors the backend CONTACT_TOPIC_LABELS keys", () => {
     const py = fs.readFileSync(path.resolve(__dirname, "../../backend/app/schemas/site.py"), "utf8");
@@ -139,7 +162,7 @@ describe("one whitelist, one set of words", () => {
 });
 
 describe("/about section 08 — a signpost, not a form", () => {
-  it("no form, keeps #contact + heading + /messages link, and links to /contact", () => {
+  it("no form, keeps #contact + heading, and the ways on after /contact", () => {
     const { container } = render(
       <NextIntlClientProvider locale="he" messages={he}>
         <AboutClient />
@@ -150,7 +173,7 @@ describe("/about section 08 — a signpost, not a form", () => {
     expect(section.querySelector("form")).toBeNull();
     expect(container.querySelector("form")).toBeNull();
     expect(section.querySelector("h2").textContent).toBe(he.about.consumer.contact.heading);
-    expect(section.querySelector('a[href="/messages"]')).not.toBeNull();
+    expect([...section.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/contact", "/recommend", "/about/why-local"]);
     const link = section.querySelector('[data-testid="about-contact-link"]');
     expect(link.getAttribute("href")).toBe("/contact");
     expect(link.textContent).toBe(he.nav.footer.contact);

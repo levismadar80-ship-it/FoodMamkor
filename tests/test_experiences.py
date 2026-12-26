@@ -12,7 +12,7 @@ Coverage:
   - Admin moderation: approve / request-changes / reject with feedback
   - Full status cycle: pending → changes_requested → pending → approved
   - Owner-only edit/delete + /experiences/mine
-  - POST /experiences/validate — no auth, no DB write (real-time hint)
+  - POST /experiences/validate — signed in, no DB write (real-time hint)
 
 Claude calls are mocked via monkeypatch so tests are deterministic
 and don't need ANTHROPIC_API_KEY.

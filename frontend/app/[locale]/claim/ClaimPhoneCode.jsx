@@ -28,7 +28,7 @@ import { errorMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { OTP_LENGTH, RESEND_COOLDOWN_SECONDS } from "@/components/PhoneVerifyCard";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Input from "@/components/ui/Input";
+import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import UiLink from "@/components/ui/Link";
 
 // REUSES: components/PhoneVerifyCard.jsx — its timing constants and its
@@ -37,9 +37,9 @@ import UiLink from "@/components/ui/Link";
 /**
  * `onUnverified`: the account's email is not verified yet (403) — the parent
  * shows the same resend notice the claim button does.
- * @param {{ token: string, hint: string | null, code: string, onCode: (code: string) => void, onUnverified: () => void }} props
+ * @param {{ token: string, hint: string | null, code: string, codeRefused?: boolean, onCode: (code: string) => void, onUnverified: () => void }} props
  */
-export default function ClaimPhoneCode({ token, hint, code, onCode, onUnverified }) {
+export default function ClaimPhoneCode({ token, hint, code, codeRefused = false, onCode, onUnverified }) {
   const t = useTranslations("claim.phone");
   const tPhone = useTranslations("phone_verify");
   const tClaim = useTranslations("claim");
@@ -82,7 +82,6 @@ export default function ClaimPhoneCode({ token, hint, code, onCode, onUnverified
 
   let sendLabel = tPhone("send_cta");
   if (cooldown > 0) sendLabel = tPhone("resend_in", { seconds: cooldown });
-  else if (sending) sendLabel = tPhone("sending");
   else if (sent) sendLabel = tPhone("resend_cta");
 
   return (
@@ -93,7 +92,9 @@ export default function ClaimPhoneCode({ token, hint, code, onCode, onUnverified
       <Button
         type="button"
         onClick={send}
-        disabled={sending || cooldown > 0}
+        loading={sending}
+        loadingText={tPhone("sending")}
+        disabled={cooldown > 0}
         data-testid="claim-phone-send"
         variant="outlined"
         size="sm"
@@ -112,17 +113,14 @@ export default function ClaimPhoneCode({ token, hint, code, onCode, onUnverified
           <label htmlFor="claim-phone-code" className="block text-xs font-medium text-text mb-1">
             {tPhone("code_label")}
           </label>
-          <Input
+          <OneTimeCodeInput
             inline
             size="sm"
             id="claim-phone-code"
             data-testid="claim-phone-code"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            dir="ltr"
             value={code}
-            onChange={(e) => onCode(e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH))}
+            invalid={codeRefused}
+            onChange={onCode}
             placeholder={tPhone("code_placeholder")}
             className="w-40 text-center tracking-[0.3em] placeholder:tracking-normal"
           />
@@ -163,13 +161,13 @@ const LINK_LOOK =
  * business can type to Sapir at once (Sapir 06/12/2026). Without the number
  * configured it falls back to the contact page.
  * REUSES: components/SupportContactSheet.jsx — the same number and helper.
- * @param {{ label: string }} props
+ * @param {{ label: import("react").ReactNode, testid?: string }} props
  */
-function ContactUs({ label }) {
+export function ContactUs({ label, testid = "claim-phone-contact" }) {
   const support = env.NEXT_PUBLIC_SUPPORT_PHONE;
   if (!support) {
     return (
-      <Link href="/contact?topic=business" className={LINK_LOOK} data-testid="claim-phone-contact">
+      <Link href="/contact?topic=business" className={LINK_LOOK} data-testid={testid}>
         {label}
       </Link>
     );
@@ -180,7 +178,7 @@ function ContactUs({ label }) {
       target="_blank"
       rel="noopener noreferrer"
       className={LINK_LOOK}
-      data-testid="claim-phone-contact"
+      data-testid={testid}
     >
       {label}
     </UiLink>

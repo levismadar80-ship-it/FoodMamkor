@@ -34,10 +34,11 @@ function backendContactMethods(src) {
 }
 
 // What the frontend sends to /contact-click: every primary method except
-// WhatsApp (which has its own endpoint), plus the updates-link circle.
+// WhatsApp (which has its own endpoint), plus the two link-only circles.
 const frontendSends = [
   ...CONTACT_METHODS.map((c) => c.key).filter((k) => k !== "whatsapp"),
   "whatsapp_group",
+  "tiktok", // MEH-4564
 ].sort();
 
 describe("contact-click methods — frontend and backend list the same channels (MEH-2999)", () => {

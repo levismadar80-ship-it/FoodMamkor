@@ -70,6 +70,10 @@ describe("errorMessage", () => {
     expect(errorMessage(null, t)).toBeTruthy();
     expect(errorMessage(new Error("boom"), t)).toBeTruthy();
   });
+
+  it("a refusal by the browser itself is not a server that did not answer (MEH-4804)", () => {
+    expect(errorMessage(new DOMException("no", "NotAllowedError"), t)).toBe("generic");
+  });
 });
 
 describe("detailToMessage (MEH-957) — FastAPI detail → display string", () => {
@@ -139,5 +143,15 @@ describe("showErrorToast — semantic dispatch (MEH-685)", () => {
       showErrorToast({ response: { status: 500, data: {} } }, t, "warning"),
     ).not.toThrow();
     expect(showToast.info).toHaveBeenCalledWith(expect.any(String));
+  });
+});
+
+describe("a sign-in that is over (MEH-4467)", () => {
+  // The words of backend/app/auth.py; its test for a bad token holds them there.
+  it.each(["אסימון לא תקין", "Not authenticated"])("«%s» is never shown, the page says its own line", (detail) => {
+    expect(detailToMessage(detail)).toBeNull();
+  });
+  it("a refusal written for people still shows", () => {
+    expect(detailToMessage("ההזמנה כבר בוטלה")).toBe("ההזמנה כבר בוטלה");
   });
 });

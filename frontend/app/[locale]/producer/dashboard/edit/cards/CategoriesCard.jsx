@@ -16,17 +16,21 @@ import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import SHARED from "@/lib/server-constants.json";
 import CategorySelector from "@/components/CategorySelector";
 import CategoryRequestModal from "@/components/CategoryRequestModal";
 import { requiresFarmerDeclaration } from "@/lib/farmer-declaration";
 import FarmerDeclarationCheckbox from "@/components/FarmerDeclarationCheckbox";
-import Button from "@/components/ui/Button";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import CuisineStylesField from "./CuisineStylesField";
+import { useSeen } from "@/lib/use-seen";
 
-// MEH-4368: «סגנון מטבח» is asked only of a business saved in «מוצרים מוכנים»
-// (lib/category-taxonomy.js slug), the one category a cooking style describes.
-const CUISINE_CATEGORY_SLUG = "prepared";
+// MEH-4368: «סגנון מטבח» is asked only of a business saved in a category a
+// cooking style describes (backend app/cuisine_styles.py CUISINE_CATEGORY_SLUGS).
+/** @param {{ slug?: string | null }} c */
+const hasCuisine = (c) => SHARED.cuisine_category_slugs.includes(c.slug ?? "");
 
 // ============================================================
 // Edit-tab chunk A: producer-facing categories editor.
@@ -44,6 +48,7 @@ const CUISINE_CATEGORY_SLUG = "prepared";
 // directly — the default page export is unchanged.
 export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.categories");
+  const seen = useSeen(profile); // MEH-3625
   const [farmerConfirmed, setFarmerConfirmed] = useState(false);
   const [allCategories, setAllCategories] = useState([]);
   const seedIds = (profile?.categories || []).map((c) => c.id);
@@ -52,6 +57,7 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
   const [saved, setSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
   const [fetchError, setFetchError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   // MEH-1539 T3: CategorySelector's no-results CTA needs a destination — the
   // same request-a-category modal the register step opens
   // (RegisterProducerClient.jsx:775). Without it the CTA would be a dead link.
@@ -83,7 +89,7 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
     // per-render loop. (The earlier loop came from an ad-hoc test mock that
     // returned a fresh `t` each render; tests now use the real
     // NextIntlClientProvider, so the honest dependency is safe.)
-  }, [t]);
+  }, [t, attempt]);
 
   // Dirty when the selection differs from the seeded set (order-independent).
   const dirty =
@@ -113,16 +119,17 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
     setSaved(false);
     setErrorMsg(null);
     try {
-      await api.put("/producers/me", {
+      const payload = {
         category_ids: selected,
         ...(farmerAsk && { farmer_declaration_accepted: farmerConfirmed }),
-      });
+      };
+      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       // Keep the parent profile in sync so a re-render reseeds correctly.
       const nextCategories = allCategories.filter((c) => selected.includes(c.id));
       onSave({
         categories: nextCategories,
-        // MEH-4368: the server drops the styles with «מוצרים מוכנים».
-        ...(!nextCategories.some((c) => c.slug === CUISINE_CATEGORY_SLUG) && { cuisine_styles: [] }),
+        // MEH-4368: the server drops the styles with the last such category.
+        ...(!nextCategories.some(hasCuisine) && { cuisine_styles: [] }),
         // MEH-3137: the server just recorded the grower line, so stop asking.
         ...(farmerAsk && { farmer_declared_at: new Date().toISOString() }),
       });
@@ -143,10 +150,7 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
       <p className="text-xs text-fg-muted mb-4">{t("subtitle")}</p>
 
       {fetchError ? (
-        <InlineMessage size="xs" className="flex items-center gap-1.5">
-          <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {fetchError}
-        </InlineMessage>
+        <ListLoadError inline message={fetchError} onRetry={() => { setFetchError(null); setAttempt((n) => n + 1); }} testId="categories-load-error" />
       ) : (
         <CategorySelector
           categories={allCategories}
@@ -173,16 +177,10 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
         </InlineMessage>
       )}
 
-      <Button
-        onClick={handleSave}
-        disabled={saving || !dirty}
-        variant="primary" size="sm" className="mt-4"
-      >
-        {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-      </Button>
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty} className="mt-4" />
 
       {/* Reads the SAVED categories, so it appears after «שמירה», not on a tap. */}
-      {(profile?.categories || []).some((c) => c.slug === CUISINE_CATEGORY_SLUG) && (
+      {(profile?.categories || []).some(hasCuisine) && (
         <CuisineStylesField profile={profile} onSave={onSave} />
       )}
     </div>

@@ -168,11 +168,11 @@ const banner = (page: Page) => checklist(page).getByTestId("draft-submit-actions
 /** The pre-MEH-2883 list. A business never gets it; asserted absent, never read. */
 const missingList = (page: Page) => page.getByTestId("draft-missing-list");
 const cta = (page: Page) => page.getByTestId("draft-submit-cta");
-const checklistRows = (page: Page) => checklist(page).getByRole("list", { name: "התקדמות השלמת העמוד" }).getByRole("listitem");
+const checklistRows = (page: Page) => checklist(page).getByRole("list", { name: "התקדמות השלמת החנות שלכם" }).getByRole("listitem");
 /** Rows whose screen-reader status reads «עדיין חסר» (checklist_todo). */
 const missingRows = (page: Page) => checklistRows(page).filter({ hasText: "עדיין חסר" });
 
-const DRAFT_LABELS = ["פרטי העסק", "תמונה של העסק או המוצרים", "מוצר ראשון", "אימות מספר הוואטסאפ"];
+const DRAFT_LABELS = ["פרטי העסק", "תמונה של העסק או המוצרים", "מוצר ראשון או סדנה", "אימות מספר הוואטסאפ"];
 
 // ── the draft card's state matrix (MEH-3659) ─────────────
 
@@ -214,7 +214,7 @@ test.describe("draft card — matrix cells", () => {
     await expect(banner(page)).toHaveAttribute("data-state-ready", "true");
     await cta(page).click();
     await expect(page.getByTestId("draft-submit-confirm")).toHaveCount(0);
-    await expect(page.getByText("העמוד נשלח לבדיקה — נעדכן אתכם, בדרך כלל תוך 3 ימי עסקים.")).toBeVisible();
+    await expect(page.getByText("החנות שלכם נשלחה לבדיקה. נעדכן אתכם, בדרך כלל תוך 3 ימי עסקים.")).toBeVisible();
     await expect(page.getByTestId("status-pending-banner")).toBeVisible();
     expect(posts.filter((p) => p.url === "submit-for-review")).toHaveLength(1);
   });
@@ -254,10 +254,10 @@ test.describe("Email confirmation from the draft", () => {
     const row = checklist(page).getByTestId("completeness-open-email_verified");
     await expect(row).toContainText("אישור כתובת המייל");
     await expect(cta(page)).toHaveCount(0);
-    await expect(page.getByText("אמתו את כתובת המייל שלכם — כך נשמור על החשבון שלכם")).toHaveCount(0);
+    await expect(page.getByText("אמתו את כתובת המייל שלכם, כך נשמור על החשבון")).toHaveCount(0);
 
     await row.getByRole("button", { name: "שלחו לי שוב את מייל האישור" }).click();
-    await expect(row.getByTestId("completeness-email-sent")).toHaveText("✓ נשלח!");
+    await expect(row.getByTestId("completeness-email-sent")).toHaveText("✓ נשלח");
     expect(resends).toEqual(["POST"]);
   });
 });

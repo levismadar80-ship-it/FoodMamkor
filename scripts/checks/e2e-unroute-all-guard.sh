@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Fail when an E2E spec calls `unrouteAll`, which also removes the
+#           stubs the shared fixture installed (MEH-3880).
+#
 # e2e-unroute-all-guard.sh — BLOCKING guard (MEH-3880): no `unrouteAll` in an
 # E2E spec.
 #

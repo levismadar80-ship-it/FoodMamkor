@@ -17,17 +17,19 @@ import { useTranslations } from "next-intl";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
 
 /**
- * @param {{ item: string, onDismiss: () => void, testId: string }} props
+ * @param {{ item: string, onDismiss: () => void, testId: string, label?: string }} props
  *   item — the row's text, for the screen-reader name of the ⋮.
+ *   label — the menu item's words when «לא רלוונטי» is not the reason
+ *   (CommunityRow: «כבר הצטרפתי»).
  */
-export default function DismissHintMenu({ item, onDismiss, testId }) {
+export default function DismissHintMenu({ item, onDismiss, testId, label }) {
   const t = useTranslations("dashboard.producer.questions");
   return (
     <span data-testid={testId} className="shrink-0">
       <AdminRowMenu
         touch
         ariaLabel={t("menu_aria", { item })}
-        items={[{ key: "not_relevant", label: t("not_relevant"), onSelect: onDismiss }]}
+        items={[{ key: "not_relevant", label: label ?? t("not_relevant"), onSelect: onDismiss }]}
       />
     </span>
   );

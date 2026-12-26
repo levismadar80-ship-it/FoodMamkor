@@ -29,12 +29,13 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
+from app.models.utc_datetime import UpdatedAt
 
 STAFF_ROLES = ("orders",)
 STAFF_STATUSES = ("pending", "active", "revoked")
 
 
-class ProducerStaff(Base):
+class ProducerStaff(UpdatedAt, Base):
     """One invite to handle a business's orders.
 
     pending → active (the invited person accepted) → revoked (the owner

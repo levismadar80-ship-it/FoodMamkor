@@ -6,7 +6,8 @@
  *           seeds, a turning ring), one per save, in a fixed order.
  * Does NOT: save anything or decide when a save happened (components/CardHeart.jsx and
  *           components/FavoriteButton.jsx call
- *           it on a save only; an unsave stays quiet). Does not colour the
+ *           it on a save only; an unsave stays quiet; the order page plays the
+ *           flower once for an order just sent, app/[locale]/order/[id]/OrderStatusClient.jsx). Does not colour the
  *           heart: it stays green (MEH-643).
  * Related:  lib/brand-seeds.js (seed shape + logo colours) ·
  *           components/BrandLoader.jsx (the other seed animation).
@@ -15,6 +16,7 @@
  *           logo's seeds to turn and open here).
  */
 import { SEED_PATH, SEEDS_LIGHT, SEED_ROTATIONS } from "@/lib/brand-seeds";
+import { canAnimate, motionLayer } from "@/lib/motion-layer";
 
 export const SAVE_BLOOM_VARIANTS = ["sprout", "flower", "fountain", "ring"];
 
@@ -40,8 +42,6 @@ const FOUNTAIN_ORDER = [1, 2, 0, 4, 3];
 const MIDDLE = 2;
 
 let nextIndex = 0;
-/** @type {HTMLDivElement | null} */
-let layerEl = null;
 
 /** @param {string} tag @param {Record<string, string|number>} attrs @param {Element} [parent] */
 function svgEl(tag, attrs, parent) {
@@ -60,33 +60,6 @@ function drawSeed(parent, i) {
   return g;
 }
 
-function canAnimate() {
-  if (typeof window === "undefined" || typeof document === "undefined") return false;
-  if (typeof Element === "undefined" || typeof Element.prototype.animate !== "function") return false;
-  return !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-}
-
-/**
- * A fixed layer that clips. Absolute boxes at the edge of a phone screen would
- * otherwise widen the page and the browser zooms out (measured in the 07/12
- * mockup).
- */
-function layer() {
-  if (layerEl && layerEl.isConnected) return layerEl;
-  layerEl = document.createElement("div");
-  layerEl.setAttribute("aria-hidden", "true");
-  layerEl.setAttribute("data-save-bloom-layer", "");
-  Object.assign(layerEl.style, {
-    position: "fixed",
-    inset: "0",
-    overflow: "hidden",
-    pointerEvents: "none",
-    zIndex: "var(--z-save-bloom)",
-  });
-  document.body.appendChild(layerEl);
-  return layerEl;
-}
-
 /** @param {Element} target @param {number} size */
 function stage(target, size) {
   const r = target.getBoundingClientRect();
@@ -102,7 +75,7 @@ function stage(target, size) {
   });
   const half = (size * UNITS_PER_PX) / 2;
   const svg = svgEl("svg", { viewBox: `${-half} ${-half} ${half * 2} ${half * 2}`, width: size, height: size, overflow: "visible" }, box);
-  layer().appendChild(box);
+  motionLayer("save-bloom", "var(--z-save-bloom)").appendChild(box);
   return { box, svg };
 }
 

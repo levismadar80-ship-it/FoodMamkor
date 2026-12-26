@@ -205,14 +205,14 @@ class TestExperienceSubmission:
             headers=auth_header(user),
         )
         assert resp.status_code == 201
-        assert db.query(Experience).one().city == "תל אביב"
+        assert db.query(Experience).one().city == "תל אביב-יפו"
 
 
 # ---------- Real-time validate endpoint ----------
 
 
 class TestExperienceValidate:
-    def test_validate_is_public_and_returns_verdict(
+    def test_validate_returns_the_verdict(
         self, client, db, monkeypatch
     ):
         _mock_moderation(
@@ -224,6 +224,7 @@ class TestExperienceValidate:
         resp = client.post(
             "/experiences/validate",
             json={"title": "סדנה", "description": "תיאור", "category": "בישול"},
+            headers=auth_header(make_user(db, email="host@example.com")),
         )
         assert resp.status_code == 200
         body = resp.json()
@@ -233,10 +234,14 @@ class TestExperienceValidate:
 
     def test_validate_does_not_persist(self, client, db, monkeypatch):
         _mock_moderation(monkeypatch, status="APPROVED")
-        client.post(
+        refused = client.post("/experiences/validate", json={"title": "t"})
+        assert refused.status_code == 401  # MEH-4467: signed-in only
+        checked = client.post(
             "/experiences/validate",
             json={"title": "t", "description": "d"},
+            headers=auth_header(make_user(db, email="host@example.com")),
         )
+        assert checked.status_code == 200, checked.text
         assert db.query(Experience).count() == 0
 
 
@@ -555,7 +560,7 @@ class TestExperienceListing:
         resp = client.get("/experiences")
         body = resp.json()[0]
         # City is public; street address is not
-        assert body.get("city") == "תל אביב"
+        assert body.get("city") == "תל אביב-יפו"
         assert "address" not in body or body["address"] is None
 
     def test_spots_left_computed(self, client, db):

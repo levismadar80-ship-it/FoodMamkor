@@ -32,8 +32,8 @@ from app.models import InboundMessage
 from app.services.vacation_state import read_vacation_state
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import (
-    AfterHoursResponseHe,
-    VacationResponseHeV2,
+    AfterHoursResponseHeV2,
+    VacationResponseHeV3,
     WhatsAppTemplate,
 )
 from app.utils.clock import utc_now
@@ -44,10 +44,10 @@ logger = logging.getLogger(__name__)
 # Meta-approved template names (do NOT invent new ones). Both are
 # established as the spec'd outputs of this watchdog; PR2c webhook will
 # populate the messages this watchdog dispatches against.
-TEMPLATE_VACATION = "vacation_response_he_v2"
-# {{1}} of «הודעתך ל{{1}} התקבלה»: the inbox is the site's own number.
+TEMPLATE_VACATION = "vacation_response_he_v3"
+# {{1}} of «ההודעה שלכם ל{{1}} התקבלה»: the inbox is the site's own number.
 VACATION_RECIPIENT = "מהמקור"
-TEMPLATE_AFTER_HOURS = "after_hours_response_he"
+TEMPLATE_AFTER_HOURS = "after_hours_response_he_v2"
 
 
 # ---- Business hours (pure function) ----------------------------------------
@@ -107,9 +107,9 @@ def _decide_template(
         and vacation_return_date is not None
         and vacation_return_date >= today
     ):
-        return VacationResponseHeV2(recipient=VACATION_RECIPIENT)
+        return VacationResponseHeV3(recipient=VACATION_RECIPIENT)
     if not is_within_business_hours(now):
-        return AfterHoursResponseHe()
+        return AfterHoursResponseHeV2()
     return None
 
 

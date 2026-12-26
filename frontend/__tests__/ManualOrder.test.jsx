@@ -7,6 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 
 const push = vi.fn();
+const who = vi.hoisted(() => ({ staff: /** @type {any} */ (null) }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }), Link: ({ children, href, ...rest }) => <a href={String(href)} {...rest}>{children}</a> }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(async () => ({ data: { events: [] } })), post: vi.fn(), put: vi.fn() } }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
@@ -15,9 +16,10 @@ vi.mock("@/lib/auth-context", () => {
   // reach an order she adds for someone else. One object, as the real
   // context gives: a new one per render would loop the sheet's fill effect.
   const auth = { user: { name: "ספיר הבעלים", phone: "0509999999", phone_verified: true } };
-  return { useOptionalAuth: () => auth };
+  return { useOptionalAuth: () => who.staff ?? auth };
 });
 
+import { takeOrderSent } from "@/lib/order-sent-mark";
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
 import ManualOrderAdded from "@/components/dashboard/orders/ManualOrderAdded";
@@ -71,6 +73,7 @@ describe("OrderSheet when the owner adds an order", () => {
     expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
     // The returns line is for a buyer, not for the owner typing an order in.
     expect(screen.queryByTestId("order-sheet-refund")).toBeNull();
+    expect(screen.queryByTestId("order-sheet-privacy")).toBeNull();
     expect(screen.queryByTestId("order-sheet-handover-line")).toBeNull(); // MEH-4232
   });
 
@@ -102,6 +105,7 @@ describe("OrderSheet when the owner adds an order", () => {
     expect(body).not.toHaveProperty("repeat_weekly");
     // The token goes to the tab in memory, never into the address bar.
     expect(push).toHaveBeenCalledWith("/producer/dashboard/orders");
+    expect(takeOrderSent("orders")).toBe(false); // the flower is the buyer's
     expect(peekAddedOrder()).toEqual({ id: ORDER, token: TOKEN });
   });
 
@@ -183,6 +187,14 @@ describe("order dialogs on an added order", () => {
     expect(screen.getByText(a.no_show_lead_manual)).toBeInTheDocument();
     expect(screen.queryByText(a.no_show_lead)).toBeNull();
   });
+
+  it("the order staff read only that the order closes: their mark does not count (MEH-4467)", () => {
+    who.staff = { user: { role: "consumer", staff_of: { producer_id: PRODUCER, name: "מאפייה" } } };
+    open(NoShowDialog, "site");
+    who.staff = null;
+    expect(screen.getByText(a.no_show_lead_manual)).toBeInTheDocument();
+    expect(screen.queryByText(a.no_show_lead)).toBeNull();
+  });
 });
 
 describe("the board after an add", () => {
@@ -197,22 +209,22 @@ describe("the board after an add", () => {
   beforeEach(() => act(() => new Promise((r) => setTimeout(r, 5))));
 
   it("opens the list that holds the order just added", () => {
-    const waiting = row("0c000000-0000-4000-8000-00000000000c", "pending", "site");
+    const proposed = row("0c000000-0000-4000-8000-00000000000c", "change_proposed", "site");
     const { rerender } = render(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <OrdersBoard orders={[waiting]} onChanged={() => {}} />
+        <OrdersBoard orders={[proposed]} onChanged={() => {}} />
       </NextIntlClientProvider>,
     );
-    expect(screen.getByTestId("orders-tab-waiting")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("orders-tab-proposed")).toHaveAttribute("aria-selected", "true");
     act(() => rememberAddedOrder({ id: ORDER, token: TOKEN }));
     rerender(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <OrdersBoard orders={[waiting, row(ORDER, "confirmed", "owner")]} onChanged={() => {}} />
+        <OrdersBoard orders={[proposed, row(ORDER, "confirmed", "owner")]} onChanged={() => {}} />
       </NextIntlClientProvider>,
     );
     expect(screen.getByTestId("orders-tab-confirmed")).toHaveAttribute("aria-selected", "true");
     // She may move on: picking another list is not undone.
-    fireEvent.click(screen.getByTestId("orders-tab-waiting"));
-    expect(screen.getByTestId("orders-tab-waiting")).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByTestId("orders-tab-proposed"));
+    expect(screen.getByTestId("orders-tab-proposed")).toHaveAttribute("aria-selected", "true");
   });
 });

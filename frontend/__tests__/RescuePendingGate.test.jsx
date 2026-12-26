@@ -12,6 +12,7 @@ import heMessages from "../messages/he.json";
 
 const lookup = (key) => key.split(".").reduce((o, k) => (o == null ? o : o[k]), heMessages);
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: (ns) => (key, values = {}) => {
     const raw = lookup(ns ? `${ns}.${key}` : key);
     return typeof raw === "string" ? raw.replace(/\{(\w+)\}/g, (_m, k) => String(values[k] ?? `{${k}}`)) : raw;
@@ -56,9 +57,16 @@ describe("RescueTab — approval gate (MEH-2784)", () => {
 
   it("suspended: open orders stay workable, only publishing is gated", async () => {
     mockStatus("suspended");
+    const base = get.getMockImplementation();
+    const end = "2099-01-01T18:00:00.000Z";
+    get.mockImplementation((url) =>
+      url === "/producers/me/rescue/orders"
+        ? Promise.resolve({ data: [{ id: "o1", offer_id: "f1", status: "reserved", pickup_code: "1234", qty: 1, pickup_start: end, pickup_end: end }] })
+        : base(url),
+    );
     render(<RescueTab />);
     await screen.findByTestId("rescue-not-approved");
-    expect(screen.getByTestId("rescue-counters")).toBeTruthy();
+    expect(await screen.findByTestId("rescue-order-hand")).toBeTruthy();
     expect(screen.queryByTestId("rescue-publish-tomorrow")).toBeNull();
   });
 

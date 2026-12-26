@@ -17,6 +17,9 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import ListLoadError from "@/components/ui/ListLoadError";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import { PilotMetricsAdminRescueMetricsGetResponse as MetricsSchema } from "@/lib/generated/api.zod";
 
 const WINDOW_DAYS = 30;
@@ -46,7 +49,10 @@ function tiles(m) {
 
 export default function AdminRescueMetrics() {
   const t = useTranslations("admin.analytics.rescue");
+  // REUSES: rescue.dashboard — the button the business marks these bags with (MEH-4480).
+  const tBags = useTranslations("rescue.dashboard");
   const [state, setState] = useState(/** @type {{ kind: string, data?: any }} */ ({ kind: "loading" }));
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -62,31 +68,27 @@ export default function AdminRescueMetrics() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
 
   if (state.kind === "loading" || state.kind === "off") return null;
   if (state.kind === "error") {
-    return (
-      <p className="text-sm text-muted" data-testid="admin-rescue-metrics-error">
-        {t("error")}
-      </p>
-    );
+    return <ListLoadError inline message={t("error")} onRetry={() => { setState({ kind: "loading" }); setAttempt((n) => n + 1); }} testId="admin-rescue-metrics-error" />;
   }
 
   return (
-    <section data-testid="admin-rescue-metrics" className="bg-surface border border-border rounded-md p-5">
-      <h2 className="font-semibold">{t("heading")}</h2>
+    <Card as="section" padding="lg" data-testid="admin-rescue-metrics" className="[container:rescue-metrics/inline-size]">
+      <Heading level={2} size={4}>{t("heading")}</Heading>
       <p className="text-xs text-muted mt-0.5 mb-4">{t("subtitle", { days: WINDOW_DAYS })}</p>
-      <dl className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <dl className="grid grid-cols-2 md:grid-cols-4 [@container_rescue-metrics_(max-width:12rem)]:grid-cols-1 gap-3">
         {tiles(state.data).map(([key, value]) => (
           <div key={key} className="bg-bg-subtle border border-border rounded-md p-3">
-            <dt className="text-xs text-muted">{t(`tiles.${key}`)}</dt>
+            <dt className="text-xs text-muted">{key === "donated" ? tBags("leftover_donated") : t(`tiles.${key}`)}</dt>
             <dd className="text-xl font-bold mt-1" data-testid={`rescue-metric-${key}`}>
               {value}
             </dd>
           </div>
         ))}
       </dl>
-    </section>
+    </Card>
   );
 }

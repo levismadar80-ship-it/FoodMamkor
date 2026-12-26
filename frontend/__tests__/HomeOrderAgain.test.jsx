@@ -98,6 +98,13 @@ describe("HomeActiveOrderBar", () => {
     expect(screen.queryByTestId("home-active-order-bar")).toBeNull();
   });
 
+  it("a parcel says the day it goes out, not a pickup with hours (MEH-4293)", () => {
+    render(<HomeActiveOrderBar orders={[order({ status: "confirmed", fulfilment: "shipping" })]} />);
+    const bar = screen.getByTestId("home-active-order-bar").textContent;
+    expect(bar).toContain("order_status.when_shipping");
+    expect(bar).not.toContain("when_pickup");
+  });
+
   it("1 running order → label, business, status and hand-over, linking to its page", () => {
     render(<HomeActiveOrderBar orders={[order({ status: "confirmed" })]} />);
     const bar = screen.getByTestId("home-active-order-bar");
@@ -145,10 +152,11 @@ describe("HomeActiveOrderBar", () => {
     try {
       render(<HomeActiveOrderBar orders={[order({ status: "confirmed" })]} />);
       expect(screen.getByTestId("home-active-order-bar")).toBeTruthy();
-      act(() => fire?.([{ isIntersecting: true }]));
+      // A fast scroll queues two entries in one call; only the last is current (MEH-4711).
+      act(() => fire?.([{ isIntersecting: false }, { isIntersecting: true }]));
       expect(screen.queryByTestId("home-active-order-bar")).toBeNull();
       expect(document.documentElement.style.getPropertyValue(BAR_CLEARANCE_VAR)).toBe("");
-      act(() => fire?.([{ isIntersecting: false }]));
+      act(() => fire?.([{ isIntersecting: true }, { isIntersecting: false }]));
       expect(screen.getByTestId("home-active-order-bar")).toBeTruthy();
     } finally {
       footer.remove();

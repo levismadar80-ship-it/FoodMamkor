@@ -14,7 +14,7 @@ from app import limits
 from app.models import Product
 from app.routers import menu_import as route
 from app.schemas.menu_import import MenuRow
-from app.services import menu_reader
+from app.services import ai_client, menu_reader
 from tests.conftest import auth_header, make_producer, make_user
 
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
@@ -224,7 +224,7 @@ def test_rows_ignore_an_unknown_unit_and_unknown_flags():
 
 def test_reader_is_fail_open_without_a_key(monkeypatch):
     monkeypatch.setattr(menu_reader, "_client", None)
-    monkeypatch.setattr(menu_reader.settings, "anthropic_api_key", "")
+    monkeypatch.setattr(ai_client.settings, "anthropic_api_key", "")
     assert menu_reader.read_menu([("image/jpeg", JPEG)]) is None
 
 

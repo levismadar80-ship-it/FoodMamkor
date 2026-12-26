@@ -24,14 +24,14 @@ ISRAEL = ZoneInfo("Asia/Jerusalem")
 def test_bind_converts_an_israel_time_to_naive_utc_for_a_naive_column():
     # 10:00 in Israel on a winter day is 08:00 UTC.
     value = datetime(2026, 12, 15, 10, 0, tzinfo=ISRAEL)
-    stored = UtcDateTime().process_bind_param(value, DIALECT)
+    stored = UtcDateTime(timezone=False).process_bind_param(value, DIALECT)
     assert stored == datetime(2026, 12, 15, 8, 0)
     assert stored.tzinfo is None
 
 
 def test_bind_takes_a_naive_value_as_utc_unchanged():
     value = datetime(2026, 7, 1, 21, 30)
-    assert UtcDateTime().process_bind_param(value, DIALECT) == value
+    assert UtcDateTime(timezone=False).process_bind_param(value, DIALECT) == value
 
 
 def test_bind_keeps_the_zone_for_a_timezone_column():
@@ -49,7 +49,7 @@ def test_bind_leaves_none_and_a_plain_date_alone():
 
 
 def test_timezone_modes_have_distinct_compiled_cache_keys_without_changing_ddl():
-    naive = UtcDateTime()
+    naive = UtcDateTime(timezone=False)
     aware = UtcDateTime(timezone=True)
     naive_stmt = select(bindparam("stamp", type_=naive))
     aware_stmt = select(bindparam("stamp", type_=aware))

@@ -188,7 +188,7 @@ class TestSend:
         _business(db)
         assert hh.send_holiday_hours_emails(db, now=NOW)["sent"] == 1
         email = sent[0]
-        assert "לא לשלוח לי תזכורות לפני חג" in email["body"]
+        assert "להפסקת התזכורות לפני חג" in email["body"]
         assert (
             email["body"]
             .rstrip()

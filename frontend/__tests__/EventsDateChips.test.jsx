@@ -79,6 +79,7 @@ import { FreshSwr } from "./helpers/fresh-swr";
 import Pressable from "@/components/ui/Pressable";
 
 const chip = (k) => document.querySelector(`[data-key="${k}"]`);
+const keysIn = (testId) => [...screen.getByTestId(testId).querySelectorAll("[data-key]")].map((b) => b.dataset.key);
 const shown = () => ROWS.map((r) => r.id).filter((id) => screen.queryByText(`event ${id}`));
 const mount = async () => {
   render(<EventsClient />, { wrapper: FreshSwr });
@@ -145,13 +146,13 @@ const when = async (k) => { await openFilters(); return chip(k); };
 describe("the chips on the list", () => {
   it("«מתי» sits in «סינון»; the row holds the categories, «הכל» first", async () => {
     await mount();
-    const cats = [...screen.getByTestId("events-chips-category").querySelectorAll("[data-key]")].map((b) => b.dataset.key);
+    const cats = keysIn("events-chips-category");
     expect(cats[0]).toBe("all");
     expect(cats.length).toBeGreaterThan(1);
     expect(cats.some((k) => k.startsWith("when:"))).toBe(false);
     expect(chip("when:today")).toBeNull(); // not on the row
     await openFilters();
-    const keys = [...screen.getByTestId("events-sheet-when").querySelectorAll("[data-key]")].map((b) => b.dataset.key);
+    const keys = keysIn("events-sheet-when");
     expect(keys).toEqual(["when:today", "when:tomorrow", "when:weekend"]);
     expect(screen.queryByTestId("events-sheet-category")).toBeNull(); // the row has them; not twice
   });

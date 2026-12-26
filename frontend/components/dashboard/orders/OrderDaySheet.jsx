@@ -18,7 +18,7 @@ import { useTranslations } from "next-intl";
 
 import Link from "@/components/ui/Link";
 import Heading from "@/components/ui/Heading";
-import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { orderLineName } from "@/lib/product-variants";
 import { addOnsText } from "@/lib/daily-stock-owner"; // MEH-4572
 import { isolate } from "@/lib/bidi";
@@ -30,8 +30,8 @@ import PrepToolLines, { hasToolLines } from "./PrepToolLines"; // MEH-4462
  *  `!` because Heading's own `text-text` is emitted later in the CSS. */
 const SECTION_HEADING = "font-bold text-lg !text-primary border-b border-primary/30 pb-1 print:break-after-avoid";
 
-/** @param {{ lines: any[] | null, tools: any, failed: boolean }} props  tools: the prep day (group_buys, bags) */
-function PackList({ lines, tools, failed }) {
+/** @param {{ lines: any[] | null, tools: any, failed: boolean, onRetry: () => void }} props  tools: the prep day (group_buys, bags) */
+function PackList({ lines, tools, failed, onRetry }) {
   const t = useTranslations("dashboard.producer.orders");
   const weighed = useWeighedLine();
   // The day's own lines, confirmed only. Not prepRows: its «all kinds» sum row
@@ -40,10 +40,10 @@ function PackList({ lines, tools, failed }) {
   const withTools = hasToolLines({ day: tools });
   if (!failed && rows.length === 0 && !withTools) return null;
   return (
-    <section className="space-y-2 break-inside-avoid rounded-xl bg-background px-4 py-3" aria-labelledby="order-day-pack" data-testid="order-day-pack">
+    <section className="space-y-2 break-inside-avoid" aria-labelledby="order-day-pack" data-testid="order-day-pack">
       <Heading level={2} variant="sans" id="order-day-pack" className={SECTION_HEADING}>{t("day.pack")}</Heading>
       {failed ? (
-        <InlineMessage tone="error">{t("prep.load_error")}</InlineMessage>
+        <ListLoadError inline message={t("prep.load_error")} onRetry={onRetry} testId="order-day-pack-error" />
       ) : (
         <ul className="text-sm print:text-base space-y-1.5">
           {rows.map((line) => (
@@ -99,16 +99,16 @@ function PlaceSection({ id, title, groups, onlyHref = null }) {
 /**
  * @param {{
  *   groups: { pickups: { label: string, orders: any[] }[], deliveries: { label: string, orders: any[] }[] },
- *   packLines: any[] | null, packFailed: boolean, packTools?: any,
+ *   packLines: any[] | null, packFailed: boolean, onPackRetry: () => void, packTools?: any,
  *   pointHref?: ((label: string) => string) | null, zoneHref?: ((label: string) => string) | null,
  * }} props  packTools: the prep day's group buys and bags (MEH-4462);
  *   pointHref / zoneHref: a place's own-list link, null when the day has one place (MEH-4232)
  */
-export default function OrderDaySheet({ groups, packLines, packFailed, packTools = null, pointHref = null, zoneHref = null }) {
+export default function OrderDaySheet({ groups, packLines, packFailed, onPackRetry, packTools = null, pointHref = null, zoneHref = null }) {
   const t = useTranslations("dashboard.producer.orders.day");
   return (
     <div className="space-y-6" data-testid="order-day-sheet">
-      <PackList lines={packLines} tools={packTools} failed={packFailed} />
+      <PackList lines={packLines} tools={packTools} failed={packFailed} onRetry={onPackRetry} />
       <PlaceSection id="order-day-pickups" title={t("pickups")} groups={groups.pickups} onlyHref={pointHref} />
       <PlaceSection id="order-day-deliveries" title={t("deliveries")} groups={groups.deliveries} onlyHref={zoneHref} />
     </div>

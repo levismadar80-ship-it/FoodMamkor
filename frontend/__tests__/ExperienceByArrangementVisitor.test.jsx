@@ -139,7 +139,7 @@ describe("«אני רוצה להשתתף» by sign-up method", () => {
     expect(api.post.mock.calls[0][0]).toBe("/experiences/x1/registrations");
     expect(api.post.mock.calls[0][1].party_size).toBe(3);
     expect(screen.getByTestId("registration-success").textContent).toBe(
-      S.interest_success.replace("{name}", "קומבוצ'ה של נועה"),
+      S.interest_success_title + S.interest_success.replace("{name}", "קומבוצ'ה של נועה"),
     );
   });
 
@@ -149,7 +149,7 @@ describe("«אני רוצה להשתתף» by sign-up method", () => {
     fireEvent.click(screen.getByTestId("registration-open"));
     fill();
     fireEvent.click(screen.getByTestId("registration-submit"));
-    await waitFor(() => expect(screen.getByTestId("registration-success").textContent).toBe(S.interest_success_bare));
+    await waitFor(() => expect(screen.getByTestId("registration-success").textContent).toBe(S.interest_success_title + S.interest_success_bare));
   });
 
   it("WhatsApp: the same button, a message asking to arrange a date", () => {

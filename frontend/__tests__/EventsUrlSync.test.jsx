@@ -75,14 +75,16 @@ vi.mock("@phosphor-icons/react", () => {
   const Stub = () => null;
   return Object.fromEntries(
     [
-      "ArrowCounterClockwise", "ArrowRight", "Basket", "CalendarBlank",
+      "ArrowCounterClockwise", "ArrowRight", "Basket", "ShoppingBagOpen", "CalendarBlank",
       "CalendarX", "Faders", "CookingPot", "ChalkboardTeacher", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
-      "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck", "X",
+      "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck", "X", "UsersThree",
     ].map((name) => [name, Stub]),
   );
 });
 // The row's save heart reads the auth context; not the subject here.
 vi.mock("@/components/SaveButton", () => ({ default: () => null }));
+// Not under test here; it has its own file (EmptyPageBusinesses.test.jsx).
+vi.mock("@/components/EmptyPageBusinesses", () => ({ default: () => null }));
 vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: (u) => u }));
 // MEH-3626: one row per category, so the chip row is drawn once the list is
 // in (a loading list no longer draws every chip, then drops the empty ones).

@@ -1,8 +1,9 @@
 # guard-ok: backend/pyproject.toml is deny-listed for CC; the [tool.mypy].files line for this module rides in the Chrome commit of MEH-3305 chunk 2. It passes mypy --strict (PR body).
 """
 Module:    models/admin_passkeys
-Purpose:   Where an admin account's second factor lives: its registered
-           passkeys (WebAuthn credentials) and its one-time recovery codes.
+Purpose:   Where an account's registered passkeys (WebAuthn credentials) live:
+           an admin's second step, a business owner's sign-in (MEH-4467). And
+           an admin's one-time recovery codes.
 Touches:   admin_passkeys, admin_recovery_codes.
 Does NOT:  Verify a signature or a code (that is the passkey service, chunk 3),
            and never stores a recovery code in the clear — only its hash.
@@ -28,9 +29,10 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
+from app.models.utc_datetime import UpdatedAt
 
 
-class AdminPasskey(Base):
+class AdminPasskey(UpdatedAt, Base):
     """One registered passkey of an admin account.
 
     `credential_id` is the authenticator's own id and is unique across the
@@ -71,7 +73,7 @@ class AdminPasskey(Base):
     last_used_at = Column(DateTime(timezone=True), nullable=True)
 
 
-class AdminRecoveryCode(Base):
+class AdminRecoveryCode(UpdatedAt, Base):
     """One one-time recovery code, stored as a hash. `used_at` set = spent."""
 
     __tablename__ = "admin_recovery_codes"

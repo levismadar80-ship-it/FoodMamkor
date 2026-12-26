@@ -3,16 +3,19 @@ Module:   rescue_reads
 Purpose:  What the surprise-bag (rescue) screens read: today's public list,
           the buyer's own reservations, the business's orders and bags of the
           day, the business's «בדרך כלל» row, and the admin pilot numbers.
+          Also the pilot itself: is it on, and in which towns
+          (`rescue_bags_enabled`, `rescue_cities`, `city_in_pilot`), and the
+          404 every rescue route carries (`require_rescue_enabled`).
 Touches:  rescue_offers, rescue_orders, rescue_typical_items,
           producer_locations, producers (SELECT only).
-Does NOT: decide whether the pilot is on, which towns are in it, or what day
-          it is — the router reads those (`rescue_bags_enabled`,
-          `rescue_cities`, `israel_today`, all patched by the tests on the
-          router module) and passes them in. Does NOT write: reserve, cancel,
+Does NOT: decide what day it is — the router reads `israel_today` (patched by
+          the tests on the router module) and passes it in, with the open
+          towns. Does NOT write: reserve, cancel,
           hand over and no-show stay in routers/rescue.py.
 Related:  backend/app/routers/rescue.py (the handlers that call this)
 History:  MEH-3541 (moved here unchanged from routers/rescue.py);
-          MEH-3698 (`my_reservation_history` for the one «ההזמנות שלי» list)
+          MEH-3698 (`my_reservation_history` for the one «ההזמנות שלי» list);
+          MEH-4467 (the pilot's switch and towns, from routers/rescue.py)
 """
 
 import math
@@ -20,10 +23,15 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import true
+from fastapi import HTTPException, status
+from sqlalchemy import and_, or_, true
 from sqlalchemy.orm import Query as OrmQuery, Session, selectinload
 
-from app.schemas.payment_link import prepay_link
+from app import pricing
+from app.api_errors import api_error_detail
+from app.config import settings
+from app.schemas.payment_link import prepay_link, shown_timing
+from app.services.prepay_refunds import bag_may_have_paid
 from app.data.cities import canonical_city
 from app.models.utc_datetime import as_utc
 from app.models.models import (
@@ -33,6 +41,7 @@ from app.models.models import (
     RescueOrder,
     RescueTypicalItems,
 )
+from app.services.listing_delivery_filters import _city_matches
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_listing import not_test_producer  # MEH-2952
 from app.utils.clock import utc_now
@@ -98,6 +107,60 @@ def pilot_town_clause(column: Any, pilot: tuple[str, ...]) -> Any:
     return true() if ALL_TOWNS in pilot else column.in_(pilot)
 
 
+def rescue_bags_enabled() -> bool:
+    """Whether the pilot is switched on.
+
+    `getattr` with a False default, NOT `settings.rescue_bags_enabled`, and
+    that is deliberate: `backend/app/config.py` is denied to Claude Code
+    (`permissions.deny`), so the `rescue_bags_enabled` field is added by Sapir
+    — the verified patch is in PR #3963's description. Until it lands this
+    returns False and every route below answers 404, which is the safe
+    direction: the feature stays dark rather than opening without a switch.
+
+    Once the field exists this reads it normally. A test pins the default so
+    the absence of the field can never read as "enabled".
+    """
+    return bool(getattr(settings, "rescue_bags_enabled", False))
+
+
+def rescue_cities() -> tuple[str, ...]:
+    """The towns the pilot is open in.
+
+    `RESCUE_BAGS_CITIES` is a comma-separated list and **empty means no town**,
+    not every town. Only the explicit value `*` means every town (MEH-4160,
+    `ALL_TOWNS`). That default is the safe direction: the switch that opens
+    the pilot and the switch that chooses where are separate, and a missing
+    value must not silently open it everywhere.
+
+    Read through `getattr` for the same reason as the flag — `config.py` is
+    denied to Claude Code, so Sapir adds the field (patch in the PR body).
+    """
+    raw = getattr(settings, "rescue_bags_cities", "") or ""
+    return tuple(
+        canonical_city(part.strip()) or part.strip()
+        for part in raw.split(",")
+        if part.strip()
+    )
+
+
+def city_in_pilot(city: str | None) -> bool:
+    pilot = rescue_cities()
+    if not city:
+        return ALL_TOWNS in pilot  # MEH-4160: "*" opens a point with no town too
+    return town_in_pilot(canonical_city(city) or city, pilot)
+
+
+def require_rescue_enabled() -> None:
+    """Flag gate. A disabled pilot is indistinguishable from a route that was
+    never deployed — 404, not 403, so the feature's existence is not
+    advertised before launch."""
+    if not rescue_bags_enabled():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=api_error_detail("route_not_found", "לא נמצא"),
+        )
+
+
 def public_offers_query(
     db: Session, *, today: date, pilot: tuple[str, ...]
 ) -> OrmQuery[RescueOffer] | None:
@@ -124,6 +187,38 @@ def public_offers_query(
             pilot_town_clause(ProducerLocation.city, pilot),
         )
     )
+
+
+def _typical_by_producer(db: Session, producer_ids: set[Any]) -> dict[Any, Any]:
+    """producer id -> (what is usually in the bag, the declared allergens)."""
+    # MEH-2752: the row carries both «בדרך כלל» and the declared allergens, so
+    # one query serves both. `allergens` stays None when the business declared
+    # nothing — it is NOT coerced to [], because the card has to tell the buyer
+    # "not declared" rather than show an empty list that reads as "none".
+    return (
+        {
+            row.producer_id: (row.items or [], row.allergens)
+            for row in db.query(RescueTypicalItems)
+            .filter(RescueTypicalItems.producer_id.in_(producer_ids))
+            .all()
+        }
+        if producer_ids
+        else {}
+    )
+
+
+def _public_distance(
+    lat: float | None, lng: float | None, location: ProducerLocation
+) -> float | None:
+    """Kilometres from the visitor to the bag's public pickup point."""
+    if lat is None or lng is None or not location.lat or not location.lng:
+        return None
+    # MEH-4423: measured to the public (~1 km) point of an approximate
+    # location, or three distances from known spots find the door.
+    p_lat, p_lng = float(location.lat), float(location.lng)
+    if location.location_precision != "exact":
+        p_lat, p_lng = round(p_lat, 2), round(p_lng, 2)  # = round_coord
+    return round(haversine_km(lat, lng, p_lat, p_lng), 2)
 
 
 def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (MEH-3541)
@@ -157,25 +252,12 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
         canonical = canonical_city(city)
         if not town_in_pilot(canonical, pilot):
             return []
-        q = q.filter(ProducerLocation.city == canonical)
+        q = q.filter(_city_matches(ProducerLocation.city, city))
 
     offers = q.order_by(RescueOffer.pickup_start.asc()).all()
 
     producer_ids = {o.location.producer_id for o in offers if o.location is not None}
-    # MEH-2752: the row carries both «בדרך כלל» and the declared allergens, so
-    # one query serves both. `allergens` stays None when the business declared
-    # nothing — it is NOT coerced to [], because the card has to tell the buyer
-    # "not declared" rather than show an empty list that reads as "none".
-    typical: dict[Any, Any] = (
-        {
-            row.producer_id: (row.items or [], row.allergens)
-            for row in db.query(RescueTypicalItems)
-            .filter(RescueTypicalItems.producer_id.in_(producer_ids))
-            .all()
-        }
-        if producer_ids
-        else {}
-    )
+    typical = _typical_by_producer(db, producer_ids)
 
     out: list[dict[str, Any]] = []
     for offer in offers:
@@ -183,20 +265,12 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
         producer = location.producer if location else None
         if not location or not producer:
             continue
-        distance = None
-        if lat is not None and lng is not None and location.lat and location.lng:
-            # MEH-4423: measured to the public (~1 km) point of an approximate
-            # location, or three distances from known spots find the door.
-            p_lat, p_lng = float(location.lat), float(location.lng)
-            if location.location_precision != "exact":
-                p_lat, p_lng = round(p_lat, 2), round(p_lng, 2)  # = round_coord
-            distance = round(haversine_km(lat, lng, p_lat, p_lng), 2)
         row = _public_row(
             offer,
             location,
             producer,
             typical.get(producer.id) or ([], None),
-            distance,
+            _public_distance(lat, lng, location),
         )
         # The pickup pin, by the bag page's rule (exact point only). The list
         # route's schema has no lat/lng and drops them; the MCP map reads them.
@@ -371,13 +445,22 @@ def offer_detail(
     return out
 
 
+def order_timing(order: RescueOrder, producer: Producer | None) -> str | None:
+    """MEH-4467: how this reservation is paid ahead, by its own terms."""
+    return shown_timing(
+        order.prepay_timing,  # type: ignore[arg-type]
+        producer.payment_info if producer else None,
+        order.paid_at is not None,
+    )
+
+
 def my_reservations(db: Session, *, user_id: Any, today: date) -> list[dict[str, Any]]:
     """The caller's own live reservations on today's bags (MEH-2680).
 
     Only the caller's rows, only today's and tomorrow's offers (Israel date,
     MEH-3702), only
-    `reserved` / `handed` — a no-show or a buyer's own cancel has no code
-    left to say and nothing to review. Carries the same fields as the
+    `reserved` / `handed` / `no_show` (the page says the reservation is
+    closed); a buyer's own cancel has nothing left to say. Carries the same fields as the
     reservation response, so the confirmation renders from either without a
     second shape.
 
@@ -390,13 +473,15 @@ def my_reservations(db: Session, *, user_id: Any, today: date) -> list[dict[str,
         db.query(RescueOrder)
         .join(RescueOffer, RescueOrder.offer_id == RescueOffer.id)
         .options(
-            selectinload(RescueOrder.offer).selectinload(RescueOffer.location),
+            selectinload(RescueOrder.offer)
+            .selectinload(RescueOffer.location)
+            .selectinload(ProducerLocation.producer),
             selectinload(RescueOrder.review),
         )
         .filter(
             RescueOrder.user_id == user_id,
             RescueOffer.date.between(*reserve_days(today)),
-            (RescueOrder.status.in_(("reserved", "handed")))
+            (RescueOrder.status.in_(("reserved", "handed", "no_show")))
             | (
                 (RescueOrder.status == "cancelled")
                 & (RescueOffer.status == "cancelled")
@@ -421,6 +506,7 @@ def my_reservations(db: Session, *, user_id: Any, today: date) -> list[dict[str,
             "handed_at": o.handed_at,
             "cancelled_at": o.cancelled_at,
             "paid_at": o.paid_at,
+            "prepay_timing": order_timing(o, o.offer.location.producer),
             "created_at": o.created_at,
             "price_agorot": o.offer.price_agorot,
             "cancel_until": o.offer.cancel_until,
@@ -429,6 +515,7 @@ def my_reservations(db: Session, *, user_id: Any, today: date) -> list[dict[str,
             "reviewed": o.review is not None,
             "producer_id": o.offer.location.producer_id,
             "cancelled_by_business": o.id in by_business,
+            "may_have_paid": bag_may_have_paid(o, o.offer.location.producer),
         }
         for o in rows
     ]
@@ -522,6 +609,11 @@ def business_cancelled_ids(db: Session, offer_ids: set[Any]) -> set[Any]:
     return found
 
 
+# How long a past bag that nobody marked stays on the owner's list: until the
+# summary of its month is closed (a month, and the days to report it).
+UNMARKED_BAG_DAYS = 45
+
+
 def business_orders_today(
     db: Session, *, producer_id: Any, today: date
 ) -> list[dict[str, Any]]:
@@ -533,8 +625,22 @@ def business_orders_today(
     included — a business that sees four codes and three people should be able
     to tell which one cancelled rather than wonder.
 
+    MEH-3180: once an unmarked bag is counted for the commission, a past one
+    nobody marked is listed too, after today and tomorrow, so the business can
+    still say what happened with it.
+
     No buyer identity is returned; see RescueOwnerOrderOut for why.
     """
+    days: Any = RescueOffer.date.between(*reserve_days(today))
+    if pricing.UNMARKED_ORDERS_COUNT:
+        days = or_(
+            days,
+            and_(
+                RescueOrder.status == "reserved",
+                RescueOffer.date < today,
+                RescueOffer.date >= today - timedelta(days=UNMARKED_BAG_DAYS),
+            ),
+        )
     producer = db.get(Producer, producer_id)
     prepay = bool(producer and prepay_link(producer.payment_info))
     rows = (
@@ -546,9 +652,13 @@ def business_orders_today(
         )
         .filter(
             ProducerLocation.producer_id == producer_id,
-            RescueOffer.date.between(*reserve_days(today)),
+            days,
         )
-        .order_by(RescueOffer.date.asc(), RescueOrder.created_at.asc())
+        .order_by(
+            (RescueOffer.date < today).asc(),
+            RescueOffer.date.asc(),
+            RescueOrder.created_at.asc(),
+        )
         .all()
     )
     return [
@@ -568,6 +678,7 @@ def business_orders_today(
             # MEH-3897: the dashboard offers «סמן כשולם» only to a business
             # that asks buyers to pay ahead through its own link.
             "prepay": prepay,
+            "prepay_timing": order_timing(order, producer),
         }
         for order, offer in rows
     ]
@@ -692,6 +803,32 @@ def business_offer_history(
     return rows
 
 
+def _order_numbers(orders: list[RescueOrder]) -> dict[str, Any]:
+    """What became of the reservations, and how many buyers came back."""
+    orders_total = len(orders)
+    orders_cancelled = sum(1 for o in orders if o.status == "cancelled")
+    # The no-show rate is the prepay decision's input (>1/7 → deposit), so its
+    # denominator is the reservations that stood — a cancelled one could not
+    # have been a no-show, and counting it made the rate read low (MEH-2737).
+    stood = [o for o in orders if o.status != "cancelled"]
+    no_shows = sum(1 for o in stood if o.status == "no_show")
+
+    # "Repeat" means a buyer with more than one reservation in the window —
+    # the number the pilot is actually asking about (did anyone come back?).
+    # Cancelled reservations bought nothing and do not count.
+    per_buyer: dict[UUID, int] = {}
+    for order in stood:
+        per_buyer[order.user_id] = per_buyer.get(order.user_id, 0) + 1  # type: ignore[call-overload,index]
+    return {
+        "orders_total": orders_total,
+        "orders_cancelled": orders_cancelled,
+        "no_shows": no_shows,
+        "no_show_rate": round(no_shows / len(stood), 4) if stood else None,
+        "buyers_total": len(per_buyer),
+        "repeat_buyers": sum(1 for n in per_buyer.values() if n > 1),
+    }
+
+
 def pilot_numbers(db: Session, *, today: date, days: int) -> dict[str, Any]:
     """The pilot's four numbers, read-only.
 
@@ -718,20 +855,7 @@ def pilot_numbers(db: Session, *, today: date, days: int) -> dict[str, Any]:
         if offer_ids
         else []
     )
-    orders_total = len(orders)
-    orders_cancelled = sum(1 for o in orders if o.status == "cancelled")
-    # The no-show rate is the prepay decision's input (>1/7 → deposit), so its
-    # denominator is the reservations that stood — a cancelled one could not
-    # have been a no-show, and counting it made the rate read low (MEH-2737).
-    stood = [o for o in orders if o.status != "cancelled"]
-    no_shows = sum(1 for o in stood if o.status == "no_show")
-
-    # "Repeat" means a buyer with more than one reservation in the window —
-    # the number the pilot is actually asking about (did anyone come back?).
-    # Cancelled reservations bought nothing and do not count.
-    per_buyer: dict[UUID, int] = {}
-    for order in stood:
-        per_buyer[order.user_id] = per_buyer.get(order.user_id, 0) + 1  # type: ignore[call-overload,index]
+    reservations = _order_numbers(orders)
 
     return {
         "days": days,
@@ -742,13 +866,8 @@ def pilot_numbers(db: Session, *, today: date, days: int) -> dict[str, Any]:
         "sell_through": (
             round(bags_reserved / bags_offered, 4) if bags_offered else None
         ),
-        "orders_total": orders_total,
-        "orders_cancelled": orders_cancelled,
+        **reservations,
         "offers_cancelled": offers_total - len(sold),
-        "no_shows": no_shows,
-        "no_show_rate": round(no_shows / len(stood), 4) if stood else None,
-        "buyers_total": len(per_buyer),
-        "repeat_buyers": sum(1 for n in per_buyer.values() if n > 1),
         "bags_donated": sum(o.qty_donated or 0 for o in offers),
     }
 

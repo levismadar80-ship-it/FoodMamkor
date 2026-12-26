@@ -55,8 +55,8 @@ beforeEach(() => {
 });
 
 describe("/login reason line (MEH-3120)", () => {
-  it("copy row 10 is word for word", () => {
-    expect(he.auth.login.reason_favorites).toBe("כדי לראות את המועדפים, צריך להיכנס.");
+  it("says what signing in shows (guests can open /favorites since MEH-4785)", () => {
+    expect(he.auth.login.reason_favorites).toBe("אחרי הכניסה תראו את כל המועדפים שלכם.");
   });
 
   it.each(["/favorites", "/he/favorites", "/en/favorites", "/he/favorites?tab=events"])(

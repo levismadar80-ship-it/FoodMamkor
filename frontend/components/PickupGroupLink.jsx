@@ -17,6 +17,7 @@
 
 import { WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import ExternalLink from "@/components/ui/ExternalLink";
 import { trackContactClick } from "@/lib/contact-tracking";
 
 /** @param {{ href?: string | null, producerId?: string | null }} props */
@@ -25,11 +26,9 @@ export default function PickupGroupLink({ href, producerId = null }) {
   if (!href) return null;
   return (
     // REUSES: frontend/components/DeliveryBlock.jsx PickupRow tel link classes.
-    // eslint-disable-next-line design-system/no-html-anchor -- an outside WhatsApp invite in a new tab; ui/Link is the locale router's Link
-    <a
+    <ExternalLink
       href={href}
-      target="_blank"
-      rel="noopener noreferrer"
+      newTab
       data-testid="pickup-group-link"
       onClick={() => {
         if (producerId) trackContactClick(producerId, "whatsapp_group");
@@ -38,6 +37,6 @@ export default function PickupGroupLink({ href, producerId = null }) {
     >
       <WhatsappLogo size={14} weight="fill" className="text-whatsapp shrink-0" aria-hidden="true" />
       {tr(href.includes("/channel/") ? "whatsapp_channel" : "whatsapp_group_chat")}
-    </a>
+    </ExternalLink>
   );
 }

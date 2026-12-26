@@ -60,9 +60,9 @@ test.beforeEach(async ({ page }) => {
  *      pixel side.
  * D3 · (retired, MEH-3785) the `#offer` deep link — the offer left the edit
  *      page for /producer/dashboard/offer, reached from «כלים».
- * D4 · MT:MEH-992 opens the form via «+ קבוצת רכישה חדשה». That toggle renders
+ * D4 · MT:MEH-992 opens the form via «קבוצת רכישה חדשה». That toggle renders
  *      only when at least one group buy exists (page.js:340); with none, the
- *      empty state's «+ צרו קבוצה ראשונה» is the way in. The 0-items path is
+ *      empty state's «יצירת הקבוצה הראשונה» is the way in. The 0-items path is
  *      what this spec exercises.
  */
 
@@ -120,7 +120,7 @@ test.describe("offer card — the custom type", () => {
   const expires = (page: Page) => page.getByTestId("offer-expires-input");
   const save = (page: Page) => page.getByTestId("offer-save");
   const headlineError = (page: Page) => page.getByTestId("offer-headline-error");
-  const REQUIRED = "להטבה בניסוח חופשי חייבת להיות כותרת";
+  const REQUIRED = "כתבו את ההטבה";
 
   /** MEH-3785: the offer has its own page under «כלים» (it was a card in the edit page's products group). */
   async function openOffer(page: Page) {
@@ -222,6 +222,7 @@ test.describe("offer card — the custom type", () => {
     await expect.poll(() => writes.length, { message: "the PUT never left the browser" }).toBe(1);
     expect(writes[0].body).toEqual({
       active_offer: { offer_type: "custom", threshold_value: null, threshold_unit: null, headline: "קופון 10% על ההזמנה הבאה", expires_at: "2026-12-31" },
+      seen: { active_offer: null },
     });
   });
 });
@@ -234,7 +235,7 @@ test.describe("group-buy form — clarity", () => {
     await page.goto("/producer/dashboard/group-buys");
     // With zero group buys the toggle is not rendered (page.js:340); the empty state's own
     // CTA opens the form — which is the real 0-items path, so that is what is exercised.
-    const open = page.getByRole("button", { name: "+ צרו קבוצה ראשונה" });
+    const open = page.getByRole("button", { name: "יצירת הקבוצה הראשונה" });
     await expect(open, "control: the empty-state CTA never rendered — the page or its reads are broken").toBeVisible({ timeout: 15_000 });
     await open.click();
     await expect(page.getByRole("heading", { name: "קבוצת רכישה חדשה" })).toBeVisible();
@@ -268,7 +269,7 @@ test.describe("group-buy form — clarity", () => {
     await expect(helper(page)).toHaveClass(/text-fg-muted/);
     await regular(page).fill("20");
     await group(page).fill("25");
-    await expect(helper(page)).toHaveClass(/text-danger-500/);
+    await expect(helper(page)).toHaveClass(/text-error/);
     await group(page).fill("15");
     await expect(helper(page)).toHaveClass(/text-fg-muted/);
   });

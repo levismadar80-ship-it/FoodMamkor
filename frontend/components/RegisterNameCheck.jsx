@@ -20,6 +20,7 @@ import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { NameCheckResponseSchema } from "@/lib/api-responses";
 import { producerPath } from "@/lib/producer-path";
+import { useCityLabel } from "@/lib/place-names-context";
 
 const DEBOUNCE_MS = 600;
 const MIN_NAME_LEN = 3;
@@ -65,6 +66,7 @@ function useNameMatches(name) {
 /** @param {{ name: string }} props */
 export default function RegisterNameCheck({ name }) {
   const t = useTranslations("auth.register.producer.name_check");
+  const cityLabel = useCityLabel();
   const matches = useNameMatches(name);
   if (matches.length === 0) return null;
 
@@ -84,7 +86,7 @@ export default function RegisterNameCheck({ name }) {
               rel="noopener"
               className="inline-block py-1 underline focus-ring"
             >
-              {m.city ? t("match_with_city", { name: m.name, city: m.city }) : m.name}
+              {m.city ? t("match_with_city", { name: m.name, city: cityLabel(m.city) }) : m.name}
             </Link>
           </li>
         ))}

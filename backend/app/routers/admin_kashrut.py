@@ -1,13 +1,14 @@
 """MEH-51: Admin endpoints for kashrut badge review + ambassador toggle."""
 
 from typing import Any
-from datetime import timedelta
+from datetime import date, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
+from app.services.business_owner import owner_account
 from app.services.producer_queries import business_not_found
 from app.api_errors import api_error_detail
 from app.services.producer_queries import get_producer_or_404
@@ -37,10 +38,19 @@ from app.services.content_notifications import (
 )
 from app.services.image_ownership import assert_own_new_images
 from app.services.kashrut_cert_reader import fetch_cert_image, read_certificate
-from app.services.kashrut_grant import apply_badge
-from app.services.trust_tier import CERT_BADGE_CODES, REQUESTABLE_BADGE_CODES
+from app.services.kashrut_grant import (
+    apply_badge,
+    needs_rabbinate,
+    printed_expiries,
+    remove_badge,
+)
+from app.services.trust_tier import (
+    RABBINATE_CODE,
+    REQUESTABLE_BADGE_CODES,
+    STANDALONE_CODES,
+)
 from app.services.whatsapp import send_template
-from app.services.whatsapp_templates import KashrutExpiryReminderV1
+from app.services.whatsapp_templates import KashrutExpiryReminderV2
 from app.utils.pii import mask_phone
 from app.utils.phone import whatsapp_destination
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
@@ -132,6 +142,23 @@ def read_kashrut_cert(
     return KashrutCertReadOut(**reading, expired=expired, expiry_in_range=in_range)
 
 
+def _turn_on(
+    db: Session, producer: Producer, badge_code: str, expires_on: date
+) -> None:
+    """Turn a kashrut badge on, unless it lacks the rabbinate certificate."""
+    now = utc_now()
+    printed = printed_expiries(db, producer.id)  # type: ignore[arg-type]
+    if needs_rabbinate(producer, badge_code, printed, now):
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "kashrut_needs_rabbinate",
+                "קודם מאשרים את התג «כשר מרבנות». בלעדיו אסור להציג את בית העסק ככשר.",
+            ),
+        )
+    apply_badge(producer, badge_code, expires_on, printed, now)
+
+
 @router.post("/kashrut/{request_id}/approve", response_model=None)
 @limiter.limit("60/minute")
 def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injected (slowapi request, path id, body, BackgroundTasks, auth dep, db dep); MEH-2602 added the owner mail
@@ -164,15 +191,31 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
     if not producer:
         raise business_not_found()
 
-    now = utc_now()
-    is_cert = str(req.badge_code) in CERT_BADGE_CODES
-    if is_cert:
-        # MEH-4159: a certificate badge keeps its own printed expiry on its
-        # row and never touches the business's kashrut fields.
-        req.expires_on = body.expires_on  # type: ignore[assignment]
-    else:
-        # MEH-3081: shared with grant
-        apply_badge(producer, str(req.badge_code), body.expires_on, now)
+    if str(req.badge_code) not in REQUESTABLE_BADGE_CODES:
+        # A request filed before its code was retired can only be rejected.
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "badge_code_retired",
+                "התג הזה כבר לא קיים באתר. אפשר רק לדחות את הבקשה.",
+            ),
+        )
+    is_cert = str(req.badge_code) in STANDALONE_CODES
+    if not req.cert_url:
+        # Terms §4: the badge says a document was checked. MEH-4467: a kashrut
+        # badge too, the page says «הציג תעודת כשרות».
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "badge_approval_needs_photo",
+                "אין צילום של התעודה, אז אי אפשר לאשר את הבקשה. אפשר לדחות אותה ולבקש צילום.",
+            ),
+        )
+    # MEH-4159: a certificate badge never touches the business's kashrut fields.
+    if not is_cert:
+        _turn_on(db, producer, str(req.badge_code), body.expires_on)
+    # The printed expiry stays on the row, for both kinds (MEH-4467).
+    req.expires_on = body.expires_on  # type: ignore[assignment]
 
     req.status = "approved"  # type: ignore[assignment]
     req.reviewed_by = user.id
@@ -183,7 +226,7 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
         return {"detail": "badge אושר"}
 
     # MEH-2602: the owner learns her badge is live (and until when).
-    owner = db.query(User).filter(User.producer_id == producer.id).first()
+    owner = owner_account(db, producer.id)
     if owner and owner.email:
         path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
         background_tasks.add_task(
@@ -194,7 +237,7 @@ def approve_kashrut_request(  # noqa: PLR0913 — all 6 args are FastAPI-injecte
             # read back as the Israeli calendar day the public page shows.
             as_utc(producer.kashrut_expires_at)  # type: ignore[arg-type]  # legacy Column annotation
             .astimezone(ISRAEL_TZ)
-            .strftime("%d/%m/%Y"),
+            .strftime("%d.%m.%Y"),
             path,
             test_cause=bool(producer.is_test),  # MEH-2952
         )
@@ -238,14 +281,15 @@ def grant_kashrut_badge(
     # MEH-3247: the same ownership call every image-storing route makes (an
     # admin passes it; kept so the route walk needs no exemption).
     assert_own_new_images(user, body.cert_url)
-    is_cert = body.badge_code in CERT_BADGE_CODES
+    is_cert = body.badge_code in STANDALONE_CODES
     if not is_cert:  # MEH-4159: a certificate badge keeps its own expiry
-        apply_badge(producer, body.badge_code, body.expires_on, utc_now())
+        _turn_on(db, producer, body.badge_code, body.expires_on)
     req = KashrutBadgeRequest(
         producer_id=producer.id,
         badge_code=body.badge_code,
+        supervisor_name=body.supervisor_name,
         cert_url=body.cert_url,
-        expires_on=body.expires_on if is_cert else None,
+        expires_on=body.expires_on,
         status="approved",
         reviewed_by=user.id,
         notes="צורף על ידי אדמין",
@@ -290,11 +334,11 @@ def reject_kashrut_request(
     db.commit()
 
     # MEH-2602: the owner learns why, instead of finding out in the dashboard.
-    owner = db.query(User).filter(User.producer_id == req.producer_id).first()
+    owner = owner_account(db, req.producer_id)
     producer = db.query(Producer).filter(Producer.id == req.producer_id).first()
     # MEH-4159: a certificate badge has no rejection mail of its own yet; the
     # kashrut one would tell the owner her kashrut certificate was refused.
-    is_cert = req.badge_code in CERT_BADGE_CODES
+    is_cert = req.badge_code in STANDALONE_CODES
     if owner and owner.email and producer and not is_cert:
         background_tasks.add_task(
             notify_kashrut_rejected,
@@ -342,11 +386,40 @@ def revoke_kashrut_badge(
     if not producer:
         raise business_not_found()
 
+    others = [
+        code
+        for code in (producer.kashrut_badges or [])  # type: ignore[union-attr]
+        if code != RABBINATE_CODE
+    ]
+    if (
+        req.badge_code == RABBINATE_CODE
+        and db.query(KashrutBadgeRequest.id)
+        .filter(
+            KashrutBadgeRequest.producer_id == req.producer_id,
+            KashrutBadgeRequest.badge_code.in_(others),
+            KashrutBadgeRequest.status == "approved",
+        )
+        .first()
+    ):
+        # MEH-4467: the others stand on it, so they come down first. One with
+        # no approved row cannot be revoked; remove_badge takes it along.
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "kashrut_revoke_others_first",
+                "קודם מבטלים את שאר תגי הכשרות, ורק אז את «כשר מרבנות».",
+            ),
+        )
+
     for sibling in (
         db.query(KashrutBadgeRequest)
         .filter(
             KashrutBadgeRequest.producer_id == req.producer_id,
             KashrutBadgeRequest.badge_code == req.badge_code,
+            # Another body that is not on the list stays (MEH-4467).
+            KashrutBadgeRequest.supervisor_name.is_not_distinct_from(
+                req.supervisor_name
+            ),
             KashrutBadgeRequest.status == "approved",
         )
         .all()
@@ -357,16 +430,12 @@ def revoke_kashrut_badge(
 
     # MEH-4159: a certificate badge never entered producers.kashrut_*, so its
     # revoke must not touch them (it would clear a business's «כשר»).
-    if req.badge_code not in CERT_BADGE_CODES:
-        badges = [
-            code
-            for code in (producer.kashrut_badges or [])  # type: ignore[union-attr]
-            if code != req.badge_code
-        ]
-        producer.kashrut_badges = badges  # type: ignore[assignment]
-        if not badges:
-            producer.kashrut_verified_at = None  # type: ignore[assignment]
-            producer.kashrut_expires_at = None  # type: ignore[assignment]
+    if req.badge_code not in STANDALONE_CODES:
+        remove_badge(
+            producer,
+            str(req.badge_code),
+            printed_expiries(db, producer.id),  # type: ignore[arg-type]
+        )
     db.commit()
     return {"detail": "התג בוטל"}
 
@@ -447,9 +516,8 @@ def kashrut_expiry_reminders(
         try:
             ok = send_template(
                 _normalize_il_phone(producer.phone),  # type: ignore[arg-type]
-                KashrutExpiryReminderV1(
+                KashrutExpiryReminderV2(
                     owner_name=producer.contact_name or producer.name,
-                    producer_name=producer.name,
                     expires_at=producer.kashrut_expires_at.strftime("%d/%m/%Y"),
                 ),
                 test_cause=bool(producer.is_test),  # MEH-2952
@@ -476,8 +544,8 @@ def kashrut_expiry_reminders(
         else:
             # send_template is fail-open and returns False on a Meta error —
             # including 132001 (template not approved yet), which is the
-            # EXPECTED state until Meta approves `kashrut_expiry_reminder`.
-            row.error = "ההודעה לא נשלחה — ייתכן שה-template עדיין לא אושר"
+            # EXPECTED state until Meta approves `kashrut_expiry_reminder_v2`.
+            row.error = "ההודעה לא נשלחה. ייתכן שה-template עדיין לא אושר"
             failed_count += 1
         rows.append(row)
 

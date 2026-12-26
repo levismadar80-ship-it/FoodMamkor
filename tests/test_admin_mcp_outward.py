@@ -21,6 +21,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+from sqlalchemy import inspect as sa_inspect
 
 from app.models import Producer
 from app.models.admin_ops import AdminAuditLog, OutreachLead
@@ -73,7 +74,7 @@ def _row(db, producer):
     p = db.get(Producer, producer.id)
     return {
         column.name: getattr(p, column.name)
-        for column in Producer.__table__.columns
+        for column in sa_inspect(Producer).columns
         if column.name != "updated_at"
     }
 
@@ -123,7 +124,7 @@ def test_owner_invite_check_is_ready_writes_nothing_and_the_press_goes_through(
     out = _check(client, conn, INVITE, {"business_id": str(producer.id)})
     assert out["ready"] is True and out["problems"] == []
     assert out["open_url"].endswith(
-        f"/he/admin/producers/{producer.id}/edit#edit-owner"
+        f"/he/admin/producers/{producer.id}/edit?tab=owner"
     )
     assert "nothing is sent" in out["press_on_site"]
     assert out["email_given"] is False
@@ -255,7 +256,7 @@ def test_claim_link_check_is_ready_writes_nothing_and_the_press_goes_through(
     before, counts = _row(db, draft), _counts(db)
     out = _check(client, conn, CLAIM, {"business_id": str(draft.id)})
     assert out["ready"] is True and out["problems"] == []
-    assert out["open_url"].endswith("#edit-owner")
+    assert out["open_url"].endswith("?tab=owner")
     _nothing_written(db, before, counts, draft)
     r = client.post(
         f"/admin/producers/{draft.id}/claim-link", headers=_admin_headers(db)

@@ -132,6 +132,9 @@ export function contactHref(method, producer, waMessage = "") {
       return instagramUrl(producer.instagram);
     case "facebook":
       return httpUrl(producer.facebook);
+    // MEH-4564: a link only, not in CONTACT_METHODS (never the main button).
+    case "tiktok":
+      return httpUrl(producer.tiktok);
     case "external_order":
       return isMehamakorLink(producer.external_order_form) ? null : httpUrl(producer.external_order_form);
     // MEH-4564: the table-booking link; same loop guard as the order form.

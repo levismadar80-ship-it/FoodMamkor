@@ -9,8 +9,8 @@ import { render, screen, fireEvent } from "@testing-library/react";
 // failure). Mirrors __tests__/ShareClientEmailFallback.test.jsx.
 
 const { ADDR_COPIED, MAIL_COPY_FAILED } = vi.hoisted(() => ({
-  ADDR_COPIED: "לא הצלחנו לפתוח אפליקציית מייל — הכתובת הועתקה",
-  MAIL_COPY_FAILED: "לא הצלחנו לפתוח אפליקציית מייל ולא להעתיק — נסו שוב",
+  ADDR_COPIED: "לא הצלחנו לפתוח אפליקציית מייל, אז הכתובת הועתקה",
+  MAIL_COPY_FAILED: "לא הצלחנו לפתוח אפליקציית מייל ולא להעתיק. נסו שוב",
 }));
 
 vi.mock("next-intl", () => ({
@@ -48,7 +48,7 @@ vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
   return {
     DotsThree: Stub,
-    EnvelopeSimple: Stub, FacebookLogo: Stub, Globe: Stub,
+    EnvelopeSimple: Stub, FacebookLogo: Stub, TiktokLogo: Stub, Globe: Stub,
     InstagramLogo: Stub, Phone: Stub, Receipt: Stub, CalendarCheck: Stub, WhatsappLogo: Stub, ChatCircle: Stub, Megaphone: Stub, UsersThree: Stub,
   };
 });

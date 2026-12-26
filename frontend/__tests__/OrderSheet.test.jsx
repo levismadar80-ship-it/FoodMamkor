@@ -6,12 +6,14 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
 
+import { takeOrderSent } from "@/lib/order-sent-mark";
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
-import { cancelDeadline, fulfilmentsOffered, orderBody, slotsFor } from "@/lib/order-sheet";
+import { runSignOutCleanups } from "@/lib/sign-out-cleanup";
+import { cancelDeadline, cancelPassed, fulfilmentsOffered, orderBody, slotsFor } from "@/lib/order-sheet";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const BREAD = "0a000000-0000-4000-8000-00000000000a";
@@ -68,6 +70,12 @@ describe("order-sheet helpers", () => {
     expect(cancelDeadline("nope", 12)).toBeNull();
   });
 
+  it("knows when that deadline is already behind her", () => {
+    const deadline = "2026-11-19T22:00:00.000Z";
+    expect(cancelPassed(deadline, Date.parse(deadline) - 1)).toBe(false);
+    expect(cancelPassed(deadline, Date.parse(deadline))).toBe(true);
+  });
+
   it("sends the city and address only for a delivery, and no empty note", () => {
     const base = {
       producerId: PRODUCER, picks: { [BREAD]: 2 }, slotStart: "s", name: " דנה ", phone: "050", code: "123456",
@@ -95,11 +103,25 @@ function renderSheet(picks = { [BREAD]: 2 }, producer = { id: PRODUCER, payment_
   );
 }
 
+const DAY_MS = 86_400_000;
+/** The menu's first slot, moved to start `ms` from now. */
+const slotIn = (/** @type {number} */ ms) => ({
+  ...MENU.slots[0],
+  start: new Date(Date.now() + ms).toISOString(),
+  end: new Date(Date.now() + ms + 3_600_000).toISOString(),
+});
+
 describe("OrderSheet", () => {
   beforeEach(() => {
     vi.mocked(api.post).mockReset();
     push.mockReset();
     forgetOrderDrafts();
+  });
+
+  // MEH-4821: beside a long business name the 44px close shrank to 30px.
+  it("the close button keeps its width beside a long title", async () => {
+    renderSheet();
+    expect(await screen.findByTestId("order-sheet-x")).toHaveClass("w-11", "shrink-0");
   });
 
   it("shows the server's total and the disclosure lines before sending", async () => {
@@ -116,7 +138,7 @@ describe("OrderSheet", () => {
     expect(screen.getByTestId("order-sheet-seller").textContent).toContain(NOT_A_PARTY);
     // Baymard 20/12: the return policy before sending, inside the disclosures.
     const refund = screen.getByTestId("order-sheet-refund");
-    expect(refund.textContent).toBe("אחרי שקיבלתם את ההזמנה אי אפשר להחזיר מזון טרי. אם משהו הגיע פגום או שונה ממה שהזמנתם, פנו לבית העסק.");
+    expect(refund.textContent).toBe(he.producer.detail.order_sheet.refund_line);
     expect(screen.getByTestId("order-sheet-disclosures").contains(refund)).toBe(true);
     expect(screen.queryByTestId("order-sheet-age")).toBeNull();
   });
@@ -126,11 +148,11 @@ describe("OrderSheet", () => {
     const details = () => screen.getByTestId("order-sheet-seller-details").firstElementChild?.textContent;
     const { unmount } = renderSheet({ [BREAD]: 1 }, { id: PRODUCER, name: "המאפייה של רותי", city: "רחובות" });
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
-    expect(details()).toBe("המוכר: המאפייה של רותי · מס׳ עוסק / ת״ז 512345678 · רחובות.");
+    expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק / ת״ז 512345678רחובות");
     unmount();
     renderSheet({ [BREAD]: 1 }, { id: PRODUCER, name: "המאפייה של רותי", city: " " });
     fireEvent.click(screen.getByTestId("order-sheet-seller-toggle"));
-    expect(details()).toBe("המוכר: המאפייה של רותי · מס׳ עוסק / ת״ז 512345678.");
+    expect(details()).toBe("המוכר: המאפייה של רותימס׳ עוסק / ת״ז 512345678");
   });
 
   it("asks for the age declaration when a line is alcohol", () => {
@@ -156,6 +178,7 @@ describe("OrderSheet", () => {
     await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
     fireEvent.submit(screen.getByTestId("order-sheet"));
     await waitFor(() => expect(push).toHaveBeenCalledWith(`/order/${ORDER}#t=${TOKEN}`));
+    expect(takeOrderSent(ORDER)).toBe(true); // the order page opens its flower once
     expect(localStorage.getItem(`meh_cart_${PRODUCER}`)).toBeNull();
     const sent = vi.mocked(api.post).mock.calls.find(([url]) => url === "/product-orders")[1];
     expect(sent).toMatchObject({ slot_start: "2026-11-20T08:00:00Z", code: "123456", customer_name: "דנה לוי" });
@@ -276,11 +299,33 @@ describe("OrderSheet", () => {
     expect([...radios].map((b) => [b.textContent, b.getAttribute("aria-checked")])).toEqual([["איסוף עצמי", "true"], ["משלוח", "false"]]);
   });
 
+  it("does not name a cancel time that already passed", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet({ [BREAD]: 1 }, { id: PRODUCER }, () => {}, { ...MENU, cancel_cutoff_hours: 24, slots: [slotIn(DAY_MS / 2)] });
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
+    // Beside the send, not among the small print (MEH-4467).
+    expect(screen.queryByTestId("order-sheet-terms")).toBeNull();
+    expect(screen.getByTestId("order-sheet-cancel-passed").textContent).toBe(
+      "אחרי שההזמנה מאושרת אי אפשר לבטל או לשנות אותה באתר, רק מול בית העסק.",
+    );
+  });
+
+  it("says nothing of cancelling on a day order, whose hour is set later", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet({ [BREAD]: 1 }, { id: PRODUCER }, () => {}, { ...MENU, time_mode: "day", cancel_cutoff_hours: 24, slots: [slotIn(DAY_MS / 2)] });
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
+    expect(document.body.textContent).not.toContain("אי אפשר לבטל");
+    expect(document.body.textContent).not.toContain("אפשר לבטל או לשנות עד");
+  });
+
   it("picks the only slot for her, and waits for a tap when there are several", async () => {
+    // The slots are on 20/11/2026: freeze the day, or their cancel time is past.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-01T08:00:00Z"));
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     const { unmount } = render(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-        <OrderSheet producer={{ id: PRODUCER }} menu={{ ...MENU, slots: MENU.slots.slice(0, 1) }} picks={{ [BREAD]: 1 }} onClose={() => {}} />
+        <OrderSheet producer={{ id: PRODUCER }} menu={{ ...MENU, slots: [slotIn(5 * DAY_MS)] }} picks={{ [BREAD]: 1 }} onClose={() => {}} />
       </NextIntlClientProvider>,
     );
     const only = screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]");
@@ -289,6 +334,7 @@ describe("OrderSheet", () => {
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
     // The deadline follows the picked slot: the cancel sentence joins the line.
     expect(screen.getByTestId("order-sheet-terms").textContent).toMatch(/^אפשר לבטל או לשנות עד /);
+    vi.useRealTimers();
     unmount();
     renderSheet();
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toBe(SEND_56));
@@ -318,14 +364,14 @@ describe("OrderSheet", () => {
     expect(screen.getByTestId("order-sheet-slot").querySelectorAll("[role=radio]")).toHaveLength(2);
   });
 
-  it("keeps the note behind «+ הוספת הערה» until she opens it, and sends what she wrote", async () => {
+  it("keeps the note behind «+ הערה להזמנה» until she opens it, and sends what she wrote", async () => {
     vi.mocked(api.post).mockImplementation(async (url) => {
       if (url === "/product-orders/quote") return { data: QUOTE };
       return { data: { id: ORDER, status_token: TOKEN } };
     });
     renderSheet();
     expect(screen.queryByTestId("order-sheet-note")).toBeNull();
-    expect(screen.getByTestId("order-sheet-add-note").textContent).toBe("+ הוספת הערה");
+    expect(screen.getByTestId("order-sheet-add-note").textContent).toBe("+ הערה להזמנה");
     fireEvent.click(screen.getByTestId("order-sheet-add-note"));
     expect(screen.queryByTestId("order-sheet-add-note")).toBeNull();
     fireEvent.change(screen.getByTestId("order-sheet-note"), { target: { value: "בלי שומשום" } });
@@ -348,7 +394,7 @@ describe("OrderSheet", () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     renderSheet();
     fireEvent.click(screen.getByTestId("order-sheet-add-note"));
-    expect(document.activeElement).toBe(screen.getByTestId("order-sheet-note"));
+    expect(screen.getByTestId("order-sheet-note")).toHaveFocus();
   });
 
   it("gives the slot group one tab stop, and arrow keys pick the next slot", () => {
@@ -361,7 +407,7 @@ describe("OrderSheet", () => {
     expect(radios().map((b) => b.tabIndex)).toEqual([0, -1]);
     fireEvent.keyDown(radios()[0], { key: "ArrowDown" });
     expect(radios().map((b) => b.getAttribute("aria-checked"))).toEqual(["false", "true"]);
-    expect(document.activeElement).toBe(radios()[1]);
+    expect(radios()[1]).toHaveFocus();
     expect(radios().map((b) => b.tabIndex)).toEqual([-1, 0]);
     fireEvent.keyDown(radios()[1], { key: "ArrowDown" });
     expect(radios()[0].getAttribute("aria-checked")).toBe("true");
@@ -425,6 +471,19 @@ describe("OrderSheet", () => {
     expect(screen.getByTestId("order-sheet-address").value).toBe("הרצל 1");
     expect(screen.getByTestId("order-sheet-name").value).toBe("דנה לוי");
     expect(screen.getByTestId("order-sheet-phone").value).toBe("0501234567");
+  });
+
+  // 23/12: on a shared device the next person's order opened with them.
+  it("a sign-out forgets the name and phone", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    const { unmount } = renderSheet();
+    fireEvent.change(screen.getByTestId("order-sheet-name"), { target: { value: "דנה לוי" } });
+    fireEvent.change(screen.getByTestId("order-sheet-phone"), { target: { value: "0501234567" } });
+    unmount();
+    runSignOutCleanups();
+    renderSheet();
+    expect(screen.getByTestId("order-sheet-name").value).toBe("");
+    expect(screen.getByTestId("order-sheet-phone").value).toBe("");
   });
 
   it("starts empty for another business", async () => {

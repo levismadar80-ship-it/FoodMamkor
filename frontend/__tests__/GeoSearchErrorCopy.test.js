@@ -24,7 +24,7 @@ describe("GeoSearchSchema error copy comes from messages, gender-neutral", () =>
 
   it("the Hebrew copy is the plural imperative, not the old feminine strings", () => {
     expect(he.map.errors.radius_too_small).toBe("הזיזו את המפה לפני החיפוש");
-    expect(he.map.errors.radius_too_large).toBe("האזור גדול מדי — הקטינו את מרחק החיפוש");
+    expect(he.map.errors.radius_too_large).toBe("האזור גדול מדי. הקטינו את מרחק החיפוש");
   });
 
   it("every key the hook accepts has copy in both locales", () => {

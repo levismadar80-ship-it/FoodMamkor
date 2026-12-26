@@ -2,7 +2,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { Check } from "@phosphor-icons/react";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import { useFocusAfterPress, usePressedWhile } from "@/lib/use-press-job";
+import { buttonLook } from "./button-look";
+
+export { buttonLook };
 
 /**
  * Button — pill action primitive (MEH-602).
@@ -16,62 +21,38 @@ import ButtonSpinner from "@/components/ButtonSpinner";
  *           (.focus-ring, .duration-fast, .ease-quart).
  * History:  MEH-602 (creation).
  *
- * Variants : primary | secondary | ghost | outlined | text | danger
+ * Variants : primary | secondary | ghost | outlined | text | danger |
+ *            dangerOutlined
  * Sizes    : sm | md | lg  (all keep a ≥44px touch target — WCAG 2.5.5)
- * States   : default | hover | active | disabled | loading
+ * States   : default | hover | active | disabled | loading | saved
  * Slots    : leadingIcon / trailingIcon (logical start/end — RTL-correct by
  *            flex order; pass a pre-mirrored glyph for directional arrows).
  *
- * Loading swaps the leading slot for a spinner, sets aria-busy and the gerund
- * aria-label a11y.button_loading («בטעינה…», MEH-3158), and blocks pointer
- * events.
+ * Press (Sapir 23/12/2026): the button shrinks to 97% under the finger
+ * (`.press`, app/globals.css), not under reduced motion.
+ *
+ * Loading draws a spinner over the label, which keeps its place unseen, so the
+ * button has one width before, during and after. It sets aria-busy and a
+ * gerund name (`loadingLabel`, or a11y.button_loading «בטעינה…», MEH-3158) and
+ * blocks pointer events. A long job that tells the reader what is happening
+ * («קוראים את התפריט…») passes `loadingText`: spinner and text, both seen.
+ *
+ * Busy: when one state greys several buttons (a row, a list), pass `busy` to
+ * each instead of `disabled`: they all stop taking presses, and only the one
+ * whose press started the job draws the spinner. A press that opens a question
+ * draws none: the question's own button does (MEH-4467). For a request that
+ * runs, not for «a form is open», and never next to a `loading` on one state.
+ *
+ * Saved: `savedText` («נשמר») with `saved` shows a check and the text, in a
+ * width that was held for it from the start. For a text-only button. The
+ * caller owns the timer that takes `saved` back to false. A status line next to
+ * the button says `loadingLabel` and then `savedText` to a screen reader: a
+ * button's own content is not read out when it changes.
  *
  * @example
  * <Button variant="primary" size="lg" leadingIcon={<MagnifyingGlass />}>חיפוש</Button>
- * <Button variant="outlined" loading>שמירה</Button>
+ * <Button loading={saving} saved={saved} savedText="נשמר">שמירה</Button>
  */
-const VARIANT_CLASSES = {
-  primary:
-    "bg-action-primary hover:bg-action-primary-hover active:bg-action-primary-hover text-white border border-transparent",
-  secondary:
-    "bg-primary/10 hover:bg-primary/20 active:bg-primary/25 text-primary border border-transparent",
-  outlined:
-    "bg-transparent hover:bg-primary/5 active:bg-primary/10 text-action-primary border border-action-primary",
-  ghost:
-    "bg-transparent hover:bg-primary/5 active:bg-primary/10 text-text border border-transparent",
-  text:
-    "bg-transparent text-primary hover:text-primary-dark active:text-primary-dark border border-transparent",
-  // 22/12/2026: a filled cream pill on a brand-green band (home «היכרות»).
-  onDark:
-    "bg-background hover:bg-background/90 active:bg-background/80 text-primary border border-transparent",
-  // MEH-1687 phase 6: destructive actions (delete, reject, block). ADR-038 tokens.
-  danger:
-    "bg-danger-600 hover:bg-danger-700 active:bg-danger-700 text-white border border-transparent",
-};
-
-const SIZE_CLASSES = {
-  // MEH-1103: md is primary interactive text → 16px default per DESIGN.md
-  // "Interactive sizing minimums"; sm stays text-sm (14px floor for compact
-  // controls). Geometry (min-h/px/radius) untouched — MEH-1073 T2 overlap.
-  sm: "min-h-touch px-3 text-sm gap-1.5",
-  md: "min-h-touch px-5 text-base gap-2",
-  lg: "min-h-[48px] px-6 text-base gap-2",
-};
-
-/**
- * The pill look, for a control that has to be an <a> to an outside page and
- * so cannot be a <button> (MEH-3895 ui/PrepayButton). One owner of the classes.
- * @param {string} [variant]
- * @param {string} [size]
- */
-export function buttonLook(variant = "primary", size = "md") {
-  return [
-    "inline-flex items-center justify-center rounded-full font-medium",
-    "transition-colors duration-fast ease-quart focus-ring",
-    VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary,
-    SIZE_CLASSES[size] || SIZE_CLASSES.md,
-  ].join(" ");
-}
 
 /**
  * Props typed so a `// @ts-check` caller may leave the icons out (they are
@@ -81,6 +62,11 @@ export function buttonLook(variant = "primary", size = "md") {
  *   size?: string,
  *   type?: "button" | "submit" | "reset",
  *   loading?: boolean,
+ *   busy?: boolean,
+ *   loadingLabel?: string,
+ *   loadingText?: string,
+ *   saved?: boolean,
+ *   savedText?: string,
  *   disabled?: boolean,
  *   leadingIcon?: any,
  *   trailingIcon?: any,
@@ -93,45 +79,135 @@ export default function Button({
   variant = "primary",
   size = "md",
   type = "button",
-  loading = false,
+  loading: loadingProp = false,
+  busy,
+  loadingLabel,
+  loadingText,
+  saved = false,
+  savedText,
   disabled = false,
   leadingIcon,
   trailingIcon,
   className = "",
   children,
+  onClick,
   ...rest
 }) {
   const t = useTranslations("a11y");
-  const isDisabled = disabled || loading;
+  const [working, startWorking] = usePressedWhile(busy);
+  const loading = loadingProp || working;
+  const isDisabled = disabled || loading || Boolean(busy);
+  const showSaved = saved && !loading && !!savedText;
+  const focusBack = useFocusAfterPress(isDisabled);
+  // The spinner covers the label only when there is no text of its own to show.
+  const covered = loading && !loadingText;
 
-  return (
+  const content = (
+    <>
+      <Affix>{leadingIcon}</Affix>
+      {savedText ? <HeldLabel text={savedText} shown={showSaved}>{children}</HeldLabel> : children}
+      <Affix>{trailingIcon}</Affix>
+    </>
+  );
+
+  const button = (
     <button
       type={type}
       disabled={isDisabled}
       aria-busy={loading || undefined}
-      aria-label={loading ? t("button_loading") : undefined}
+      aria-label={covered ? loadingLabel || t("button_loading") : undefined}
       className={[
         buttonLook(variant, size),
-        "disabled:opacity-50 disabled:pointer-events-none",
+        covered ? "press-covered" : "",
+        // A button that is working or has just saved is not dimmed: the
+        // spinner and the check are the message.
+        loading || showSaved ? "" : "disabled:opacity-50",
+        "disabled:pointer-events-none",
         className,
-      ].join(" ")}
+      ]
+        .filter(Boolean)
+        .join(" ")}
       {...rest}
+      onClick={(e) => {
+        focusBack.onPress(e);
+        if (busy !== undefined) startWorking();
+        onClick?.(e);
+      }}
+      onBlur={(e) => {
+        focusBack.onBlur(e);
+        rest.onBlur?.(e);
+      }}
     >
-      {loading ? (
-        <ButtonSpinner size={18} />
-      ) : (
-        leadingIcon && (
-          <span className="inline-flex shrink-0" aria-hidden="true">
-            {leadingIcon}
-          </span>
-        )
-      )}
+      <Face loading={loading} loadingText={loadingText} wrapped={Boolean(savedText)}>{content}</Face>
+    </button>
+  );
+
+  if (!savedText) return button;
+  const savedNow = showSaved ? savedText : "";
+  return (
+    <>
+      {button}
+      <span role="status" className="sr-only">
+        {covered ? loadingLabel : savedNow}
+      </span>
+    </>
+  );
+}
+
+/** An icon beside the label. @param {{ children?: any }} props */
+function Affix({ children }) {
+  if (!children) return null;
+  return (
+    <span className="inline-flex shrink-0" aria-hidden="true">
       {children}
-      {!loading && trailingIcon && (
-        <span className="inline-flex shrink-0" aria-hidden="true">
-          {trailingIcon}
+    </span>
+  );
+}
+
+/** The label that turns into `text` («נשמר») in a width held for both.
+ * @param {{ text: string, shown: boolean, children?: any }} props */
+function HeldLabel({ text, shown, children }) {
+  const label = typeof children === "string" ? children : undefined;
+  return (
+    <span
+      className="hold-width"
+      data-hold={shown ? label : text}
+      data-hold-icon={shown ? undefined : ""}
+    >
+      {shown ? (
+        <span className="inline-flex items-center gap-1.5">
+          <Check size={18} weight="bold" aria-hidden="true" />
+          {text}
+        </span>
+      ) : (
+        children
+      )}
+    </span>
+  );
+}
+
+/** What the button shows: its content, or the work it is doing.
+ * @param {{ loading: boolean, loadingText?: string, wrapped: boolean, children: any }} props */
+function Face({ loading, loadingText, wrapped, children }) {
+  if (loading && loadingText) {
+    return (
+      <>
+        <ButtonSpinner size={22} className="shrink-0" />
+        {loadingText}
+      </>
+    );
+  }
+  if (!loading && !wrapped) return children;
+  return (
+    <>
+      {/* `contents` keeps the icon and the label as the button's own flex
+          items; `invisible` is inherited through it, so nothing moves. */}
+      <span className={loading ? "contents invisible" : "contents"}>{children}</span>
+      {loading && (
+        <span className="absolute inset-0 flex items-center justify-center">
+          <ButtonSpinner size={22} />
         </span>
       )}
-    </button>
+    </>
   );
 }

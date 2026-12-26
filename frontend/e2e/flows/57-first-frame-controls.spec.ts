@@ -109,6 +109,9 @@ async function watchFirstFrame(page: import("@playwright/test").Page) {
       const chips = '[data-testid*="chip"], [role="toolbar"] button, [role="radiogroup"] [role="radio"]';
       for (const el of document.querySelectorAll(chips)) {
         if (el.closest('[data-testid="producer-card"], article')) continue;
+        // An aria-hidden placeholder is not a control: the Google rating's empty
+        // line (GoogleRatingChipSlot) leaves by design when there is no rating.
+        if (el.closest('[aria-hidden="true"]')) continue;
         if (seen(el)) out.add(`chip ${el.getAttribute("data-testid") || (el.textContent || "").trim().slice(0, 30)}`);
       }
       return [...out].sort();

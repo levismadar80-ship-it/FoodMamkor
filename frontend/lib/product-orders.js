@@ -34,6 +34,11 @@ import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { localMobile } from "@/lib/phone";  // MEH-4465
 import { dateTimeFormat } from "@/lib/intl-cache";
 import { addDays } from "@/lib/order-date";
+import { israelDay, isWeighedUnit } from "@/lib/order-basics";
+import { sumDigits } from "@/lib/utils";
+import { withSeen } from "@/lib/use-seen";
+
+export { israelDay };
 
 const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
@@ -47,12 +52,14 @@ const MAX_OPEN_PAGES = 10;
 const RANGE_PAGES = 100;
 const NOT_FOUND = 404;
 
-// The four lists of the tab (approved copy: מחכות לטיפול / מאושרות / היום /
-// הסתיימו). `today` is a time filter over the open statuses, not a status.
-export const LIST_KEYS = /** @type {const} */ (["waiting", "confirmed", "today", "done"]);
+// The board's lists. `proposed` waits for the customer's answer and is shown
+// only while it holds an order; `today` is a time filter over the open
+// statuses, not a status. `waiting` (the business has to answer) is not a list
+// of the board: it is the section above it (OrdersWaiting.jsx, Sapir 23/12).
+export const LIST_KEYS = /** @type {const} */ (["proposed", "confirmed", "today", "done"]);
 const GROUP_OF = {
   pending: "waiting",
-  change_proposed: "waiting",
+  change_proposed: "proposed",
   confirmed: "confirmed",
   ready: "confirmed",
   handed: "done",
@@ -62,31 +69,32 @@ const GROUP_OF = {
   no_show: "done",
 };
 
-/** "YYYY-MM-DD" of an instant on the Israel clock. */
-export function israelDay(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return dateTimeFormat("en-CA", { timeZone: TZ }).format(d);
+/** When an order is cancelled unless answered; one with no deadline is last. @param {any} order */
+function answerBy(order) {
+  return order.expires_at ? new Date(order.expires_at).getTime() : Number.MAX_SAFE_INTEGER;
 }
 
 /**
- * Split orders into the four lists. Each list keeps the API's order
- * (soonest slot first); «הסתיימו» is newest first.
+ * Split orders into «מחכות לטיפול» and the board's lists. Each list keeps the
+ * API's order (soonest slot first), except: `waiting` is by the time left to
+ * answer, the nearest first; «הסתיימו» is newest first. A waiting order is not
+ * in `today` too: its section stays on screen beside that list.
  * @param {any[]} orders
  * @param {Date} [now]
  * @returns {Record<string, any[]>}
  */
 export function groupOrders(orders, now = new Date()) {
   /** @type {Record<string, any[]>} */
-  const lists = { waiting: [], confirmed: [], today: [], done: [] };
+  const lists = { waiting: [], proposed: [], confirmed: [], today: [], done: [] };
   const today = israelDay(now.toISOString());
   for (const order of orders ?? []) {
     const group = GROUP_OF[/** @type {keyof typeof GROUP_OF} */ (order.status)];
     if (!group) continue;
     lists[group].push(order);
-    if (group !== "done" && israelDay(order.slot_start) === today) lists.today.push(order);
+    if (group !== "done" && group !== "waiting" && israelDay(order.slot_start) === today) lists.today.push(order);
   }
   lists.done.reverse();
+  lists.waiting.sort((a, b) => answerBy(a) - answerBy(b));
   return lists;
 }
 
@@ -106,20 +114,21 @@ export function pastDueOrders(orders, now = new Date()) {
   );
 }
 
-/** Whole shekels when round, else two decimals. */
+/** A sum as people read it: «1,840», «40.50». A field or a file: `shekelsPlain`. */
 export function shekelsText(agorot) {
+  if (typeof agorot !== "number" || !Number.isFinite(agorot)) return "";
+  return sumDigits(agorotToShekels(agorot));
+}
+
+/** The same sum for a money field or a spreadsheet: no comma, so it reads back as a number. */
+export function shekelsPlain(agorot) {
   if (typeof agorot !== "number" || !Number.isFinite(agorot)) return "";
   const value = agorotToShekels(agorot);
   return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 
-/** Price units whose amount is known only once the order is weighed (backend WEIGHED_PRICE_UNITS). */
-const WEIGHED_UNITS = new Set(["kg", "100g"]);
-
-/** @param {string | null | undefined} unit */
-export function isWeighedUnit(unit) {
-  return WEIGHED_UNITS.has(unit ?? "");
-}
+/** «12.50» and the currency sign: shekelsText with the market's sign, for a sum outside a message. */
+export const orderSumText = (/** @type {number} */ agorot) => `${shekelsText(agorot)}\u00A0${MARKET.currencySymbol}`;
 
 const GRAMS_PER_STEP = 100;
 const GRAMS_PER_KG = 1000;
@@ -179,6 +188,18 @@ export function toPayAgorot(order) {
   return goods + (order.delivery_fee_agorot ?? 0);
 }
 
+const NO_DEAL = new Set(["declined", "cancelled", "expired"]);
+
+/** The order fell through with nothing paid, so no amount is shown (MEH-4467). */
+export function nothingOwed(order) {
+  return NO_DEAL.has(order.status) && !order.paid_at && !order.paid_agorot;
+}
+
+/** «סה״כ» and not «לתשלום»: paid, not collected, or fallen through (MEH-4467). */
+export function totalKey(order) {
+  return order.paid_at || order.status === "no_show" || NO_DEAL.has(order.status) ? "total_paid" : "total";
+}
+
 /** HH:MM on the Israel clock. */
 export function hhmm(iso) {
   const d = new Date(iso);
@@ -221,6 +242,13 @@ export function handoverOf(order) {
     open: Boolean(order.time_coordinated && !order.handover_start),
   };
 }
+
+/**
+ * An order that has a day and no hour to show: a parcel (MEH-4293; its slot is
+ * the whole working day) or a day order whose hour is not agreed yet (MEH-4012).
+ * @param {{ fulfilment?: string, slot_start: string, slot_end: string, time_coordinated?: boolean, handover_start?: string | null }} order
+ */
+export const hasNoHour = (order) => order.fulfilment === "shipping" || handoverOf(order).open;
 
 /** «יום שישי 20.11» — the day of a slot, on the Israel clock. */
 export function dayLabel(iso, locale = "he") {
@@ -331,9 +359,9 @@ export async function loadWindows() {
   };
 }
 
-/** @param {any[]} windows the whole week */
-export async function saveWindows(windows) {
-  const { data } = await api.put("/producers/me/order-windows", { windows });
+/** @param {any[]} windows the whole week @param {any[]} [opened] the week the form was opened with (MEH-3625) */
+export async function saveWindows(windows, opened) {
+  const { data } = await api.put("/producers/me/order-windows", withSeen({ windows }, { windows: opened }));
   return GetMyOrderWindowsProducersMeOrderWindowsGetResponse.parse(data).windows;
 }
 
@@ -446,8 +474,25 @@ export async function loadOrderHistory(orderId) {
   return GetOrderHistoryProducersMeProductOrdersOrderIdHistoryGetResponse.parse(data).events;
 }
 
-/** The slots a proposed change may move to (the business's own windows). */
+/**
+ * The slots a proposed change may move to (the business's own windows).
+ * Refs MEH-4467: the public menu of a hidden test business is a 404 to its
+ * owner, so a refused read asks the owner's own preview (the same slots).
+ */
 export async function offeredSlots(producerId) {
-  const { data } = await api.get(`/producers/${producerId}/order-menu`);
+  const { data } = await api
+    .get(`/producers/${producerId}/order-menu`)
+    .catch(() => api.get("/producers/me/order-menu/preview"));
   return GetOrderMenuProducersProducerIdOrderMenuGetResponse.parse(data).slots ?? [];
+}
+
+/**
+ * A list read on its own (the calendar's range, a search), with every order
+ * answered since on the page's board in its new state: one approved in
+ * «מחכות לטיפול» must not stay below it as waiting, with a live «לאשר».
+ * @param {any[]} loaded @param {any[]} board
+ */
+export function withAnswers(loaded, board) {
+  const answered = new Map(board.filter((o) => o.status !== "pending").map((o) => [o.id, o]));
+  return loaded.map((o) => (o.status === "pending" && answered.get(o.id)) || o);
 }

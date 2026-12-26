@@ -13,6 +13,7 @@
  */
 
 import { useTranslations } from "next-intl";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import MenuReviewRow, { rowProblem } from "@/components/MenuReviewRow";
@@ -86,17 +87,17 @@ export default function MenuReview({ rows, read, productCount, publishing, error
         {rows.map((r) => <MenuReviewRow key={r.key} row={r} onChange={onRow} onRemove={onRemove} />)}
       </ul>
       {error && <InlineMessage size="sm">{error}</InlineMessage>}
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         {!nothing && (
           <Button type="button" onClick={onPublish} loading={publishing}
             disabled={rows.length === 0 || overCap || waiting || publishing}>
             {publishLabel(t, added, updated)}
           </Button>
         )}
-        <Button type="button" variant={nothing ? "outlined" : "ghost"} onClick={onClose}>
+        <Button type="button" variant="outlined" onClick={onClose}>
           {nothing ? tCommon("date_field.cancel") : tp("cancel_edit_cta")}
         </Button>
-      </div>
+      </ActionRow>
     </section>
   );
 }

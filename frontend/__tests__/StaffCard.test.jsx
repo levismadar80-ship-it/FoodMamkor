@@ -8,6 +8,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import StaffCard from "@/components/dashboard/staff/StaffCard";
+import { confirmAsked } from "./helpers/ask-first";
 
 const loadSettings = vi.fn();
 vi.mock("@/lib/product-orders", () => ({ loadSettings: (...a) => loadSettings(...a) }));
@@ -21,12 +22,12 @@ vi.mock("@/lib/staff", () => ({
 }));
 
 const row = (n, extra = {}) => ({ id: `id-${n}`, email: `p${n}@example.com`, status: "active", expired: false, created_at: "2026-11-24T10:00:00Z", ...extra });
-const renderCard = () =>
-  render(
-    <NextIntlClientProvider locale="he" messages={he}>
-      <StaffCard />
-    </NextIntlClientProvider>,
-  );
+const card = (
+  <NextIntlClientProvider locale="he" messages={he}>
+    <StaffCard />
+  </NextIntlClientProvider>
+);
+const renderCard = () => render(card);
 
 beforeEach(() => {
   loadSettings.mockReset().mockResolvedValue({});
@@ -42,6 +43,22 @@ describe("MEH-3526 StaffCard", () => {
     await waitFor(() => expect(loadSettings).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
     expect(listStaff).not.toHaveBeenCalled();
+  });
+
+  it.each([["#staff", 1], ["", 0]])("address hash %j: scrolls to the card %i times once it mounts", async (hash, times) => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    window.location.hash = hash;
+    listStaff.mockResolvedValue({ staff: [], max_staff: 5 });
+    const { rerender } = renderCard();
+    expect(await screen.findByTestId("tools-group-staff")).toHaveAttribute("id", "staff");
+    // The card is in the DOM before React runs the effect that scrolls to it;
+    // on a loaded runner the query answers in between. React runs a waiting
+    // effect before it renders again, so after this line it has run.
+    rerender(card);
+    expect(scroll).toHaveBeenCalledTimes(times);
+    window.location.hash = "";
+    delete Element.prototype.scrollIntoView;
   });
 
   // MEH-4031: its own «צוות» group, so it no longer reads as part of «תוכן».
@@ -74,6 +91,8 @@ describe("MEH-3526 StaffCard", () => {
     expect(await screen.findByText("p1@example.com")).toBeInTheDocument();
     expect(screen.getByTestId("staff-row-status")).toHaveTextContent("בצוות");
     fireEvent.click(screen.getByTestId("staff-remove"));
+    expect(screen.getByTestId("ask-first")).toHaveTextContent("p1@example.com");
+    confirmAsked(removeStaff);
     await waitFor(() => expect(removeStaff).toHaveBeenCalledWith("id-1"));
     expect(await screen.findByTestId("staff-empty")).toBeInTheDocument();
   });

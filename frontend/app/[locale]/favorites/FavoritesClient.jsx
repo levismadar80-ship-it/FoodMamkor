@@ -2,12 +2,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Bell, Heart, HeartStraight } from "@phosphor-icons/react";
+import { Bell, HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
-import { loginHrefBackHere } from "@/lib/safe-redirect";
+import { mergeGuestFavorites } from "@/lib/guest-favorites-merge";
 import { FavoriteWithProducerSchema } from "@/lib/api-responses";
 import {
   ensureFavoritesLoaded,
@@ -24,10 +23,15 @@ import { SkeletonProducerGrid } from "@/components/Skeleton";
 import EventEntryRow, { toEventEntry } from "@/components/EventEntryRow";
 import RecipeCard from "@/components/public/RecipeCard";
 import SaveButton from "@/components/SaveButton";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
+import GuestFavorites from "./GuestFavorites";
+import FavoritesShare from "./FavoritesShare";
+import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
+import EmptyState from "@/components/ui/EmptyState";
 import { EMPTY_SAVED, loadSavedItems, splitByTime } from "./savedItems";
-import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import useIsraelToday from "@/lib/use-israel-today";
+import { useBackClosesBelow } from "@/lib/use-back-closes";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 
@@ -64,6 +68,9 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
       window.removeEventListener("keydown", handleKey);
     };
   }, [open, onClose]);
+  // MEH-4467: below sm the panel is a sheet over the page, so the phone's Back
+  // closes it. From sm it is a menu under its bell.
+  useBackClosesBelow(640, open, onClose);
 
   return (
     // MEH-1142: h-full + flex-col so the card fills the grid cell (equal row
@@ -85,7 +92,7 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
         // alerts_aria copy stays as the hover title.
         // MEH-2535: no name → the label alone, not «label —».
         aria-label={
-          fav.producer?.name ? `${t("bell_label")} — ${fav.producer.name}` : t("bell_label")
+          fav.producer?.name ? `${t("bell_label")}: ${fav.producer.name}` : t("bell_label")
         }
         title={t("alerts_aria")}
         aria-haspopup="dialog"
@@ -105,7 +112,7 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
         // heart: card − start inset − heart − end inset − 8px gap = 100% − 58px
         // on a phone (8+34+8+8), 100% − 76px from sm (12+44+12+8). Below that
         // width the label truncates; the accessible name keeps the full text.
-        className="absolute top-2 start-2 sm:top-3 sm:start-3 max-w-[calc(100%-58px)] sm:max-w-[calc(100%-76px)] h-[34px] sm:h-11 px-2.5 sm:px-3 gap-1 flex items-center justify-center rounded-full bg-background/90 hover:bg-background text-primary transition z-10"
+        className="tap-area absolute top-2 start-2 sm:top-3 sm:start-3 max-w-[calc(100%-58px)] sm:max-w-[calc(100%-76px)] h-[34px] sm:h-11 px-2.5 sm:px-3 gap-1 flex items-center justify-center rounded-full bg-background/90 hover:bg-background text-primary transition z-10"
       >
         <Bell size={18} weight={open ? "fill" : "regular"} aria-hidden="true" className="shrink-0" />
         <span className="text-xs font-medium min-w-0 truncate">{t("bell_label")}</span>
@@ -127,7 +134,7 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
         // below, and Tailwind arbitrary values take no spaces.
         <div
           ref={panelRef}
-          className="vv-pin fixed inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-alerts-sheet sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-14 sm:start-0 sm:w-72"
+          className="vv-pin enter-popover origin-bottom ltr:sm:origin-top-left rtl:sm:origin-top-right fixed inset-x-3 bottom-[calc(var(--bottom-nav-clearance,calc(4.5rem+env(safe-area-inset-bottom,0px)))+8px)] z-alerts-sheet sm:absolute sm:inset-x-auto sm:bottom-auto sm:top-14 sm:start-0 sm:w-72"
         >
           <AlertPrefsPanel
             producerId={fav.producer_id}
@@ -148,7 +155,7 @@ function SavedRecipeCard({ recipe }) {
     <div className="relative h-full" data-testid="saved-recipe">
       <RecipeCard slug={recipe.producer_slug} recipe={recipe} />
       <div className="absolute top-1 start-1 z-10">
-        <SaveButton itemType="recipe" itemId={recipe.id} variant="row" />
+        <SaveButton itemType="recipe" itemId={recipe.id} itemName={recipe.title} variant="row" />
       </div>
     </div>
   );
@@ -174,8 +181,7 @@ export default function FavoritesClient() {
   const today = useIsraelToday();
   // MEH-996: shared generic error copy for the failed-fetch state.
   const tError = useTranslations("error");
-  const { user, loading: authLoading } = useAuth();
-  const router = useRouter();
+  const { user, loading: authLoading, authUnreachable } = useAuth();
   const [favorites, setFavorites] = useState([]);
   // MEH-1359: one panel open at a time (EditAccordionCard precedent) — keeps two
   // floating bottom-sheets from overlapping on mobile.
@@ -198,14 +204,11 @@ export default function FavoritesClient() {
   const [filter, setFilter] = useState("all");
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      // MEH-2982: come back to /favorites after signing in, not to "/".
-      router.push(loginHrefBackHere());
-      return;
-    }
     if (user) {
-      api
-        .get("/users/me/favorites")
+      // MEH-4785: after what a guest saved here has reached the account, so
+      // the list read below includes it. Resolves at once with nothing to move.
+      mergeGuestFavorites(user)
+        .then(() => api.get("/users/me/favorites"))
         .then((r) => {
           // MEH-1713: Rule-19 gap — this response went straight to render
           // with no Zod parse at all, so a structurally broken payload
@@ -239,7 +242,7 @@ export default function FavoritesClient() {
         .catch(() => setLoadError(true))
         .finally(() => setLoading(false));
     }
-  }, [user, authLoading, router, attempt]);
+  }, [user, attempt]);
 
   useEffect(() => {
     if (!user) return;
@@ -383,7 +386,7 @@ export default function FavoritesClient() {
               REUSES: frontend/app/[locale]/admin/help/page.jsx:86 (t.rich).
               Block (not flex) so the sentence wraps around the icon at 375px —
               flex would make the two text runs unbreakable siblings. */}
-          <p className="text-xs text-fg-muted mb-4" dir="rtl">
+          <p className="text-xs text-fg-muted mb-4">
             {t.rich("list_alerts_hint", {
               icon: () => (
                 <Bell size={14} aria-hidden="true" className="inline align-text-bottom" />
@@ -413,30 +416,9 @@ export default function FavoritesClient() {
   // «בתי עסק» with no businesses: the pre-MEH-2560 empty state, unchanged.
   function renderBusinessesEmpty() {
     return (
-      <div className="text-center py-20">
-        <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-green-50 mb-6">
-          {/* MEH-1628: HeartStraight, not the generic Leaf — the glyph must
-              echo the control empty_subtitle tells the user to press
-              (MEH-685 precedent: the favorites toast picked the same icon). */}
-          <HeartStraight size={40} weight="regular" className="text-primary" aria-hidden="true" />
-        </div>
-        <SectionHeading size="content" className="mb-2">
-          {t("empty_title")}
-        </SectionHeading>
-        {/* MEH-1628: exactly ONE helper paragraph. The isFirstVisit tip block
-            that used to sit below said the same thing as empty_subtitle —
-            two helper paragraphs on one screen. Deleted, key removed. */}
-        <p className="text-fg-muted mb-6 max-w-md mx-auto">
-          {t("empty_subtitle")}
-        </p>
-        <div>
-          <Button
-            onClick={() => router.push("/")}
-            variant="primary" size="lg"
-          >
-            {t("empty_cta")}
-          </Button>
-        </div>
+      <div data-testid="favorites-empty-businesses">
+        <EmptyState quiet headingLevel={2} title={t("empty_title")} description={t("empty_subtitle")} />
+        <EmptyPageBusinesses kind="season" />
       </div>
     );
   }
@@ -466,7 +448,7 @@ export default function FavoritesClient() {
     if (items.length === 0) return null;
     return (
       <section aria-labelledby="favorites-h-past" data-testid="favorites-section-past">
-        <SectionHeading id="favorites-h-past" size="content" className="text-fg-muted mb-4">
+        <SectionHeading id="favorites-h-past" size="tool" className="text-fg-muted mb-4">
           {t("past_heading")}
         </SectionHeading>
         <div className="border-t border-border opacity-80">
@@ -488,7 +470,7 @@ export default function FavoritesClient() {
           type="button"
           onClick={handleSavedRetry}
           data-testid="favorites-saved-retry"
-          className="mt-4 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className="tap-area mt-4 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         >
           {tError("retry")}
         </Pressable>
@@ -496,7 +478,12 @@ export default function FavoritesClient() {
     );
   }
 
-  if (authLoading || !user) return null;
+  // MEH-4785: signed out is a list of its own, kept in this browser. A session
+  // the server could not confirm is not «signed out»: her saves are in the
+  // account, so she gets a retry and not an empty guest list.
+  if (!authLoading && !user) {
+    return authUnreachable ? <AuthUnreachableState /> : <GuestFavorites />;
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
@@ -504,12 +491,13 @@ export default function FavoritesClient() {
         items={[{ label: t("breadcrumb_favorites") }]}
         className="mb-4"
       />
-      <PageTitle kind="page" className="mb-8 inline-flex items-center gap-2">
-        <Heart size={24} weight="fill" className="text-primary" aria-hidden="true" />
-        {t("title")}
-      </PageTitle>
+      {/* MEH-4783: min-h-touch keeps the row's height when «שיתוף» appears. */}
+      <div className="mb-6 flex min-h-touch items-center justify-between gap-3">
+        <PageTitle kind="tool">{t("title")}</PageTitle>
+        {!loading && <FavoritesShare count={visibleFavorites.length} />}
+      </div>
 
-      {loading || savedLoading ? (
+      {authLoading || loading || savedLoading ? (
         <SkeletonProducerGrid count={6} />
       ) : loadError ? (
         // MEH-1479: quiet error state (no red wash) + retry button under the
@@ -520,7 +508,7 @@ export default function FavoritesClient() {
             type="button"
             onClick={handleRetry}
             data-testid="favorites-retry"
-            className="mt-4 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className="tap-area mt-4 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             {tError("retry")}
           </Pressable>
@@ -528,22 +516,10 @@ export default function FavoritesClient() {
       ) : counts.all === 0 && !savedError ? (
         // MEH-2560: nothing saved of any type. Same block as the businesses
         // empty state below, with the approved «הכל» copy.
-        <div className="text-center py-20" data-testid="favorites-empty-all">
-          <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-green-50 mb-6">
-            <HeartStraight size={40} weight="regular" className="text-primary" aria-hidden="true" />
-          </div>
-          <SectionHeading size="content" className="mb-2">
-            {t("empty_all_title")}
-          </SectionHeading>
-          <p className="text-fg-muted mb-6 max-w-md mx-auto">{t("empty_all_subtitle")}</p>
-          <div>
-            <Button
-              onClick={() => router.push("/")}
-              variant="primary" size="lg"
-            >
-              {t("empty_cta")}
-            </Button>
-          </div>
+        // 24/12/2026: two lines, then businesses whose heart can be tapped here.
+        <div data-testid="favorites-empty-all">
+          <EmptyState quiet headingLevel={2} title={t("empty_all_title")} description={t("empty_all_subtitle")} />
+          <EmptyPageBusinesses kind="season" />
         </div>
       ) : (
         <>
@@ -556,7 +532,7 @@ export default function FavoritesClient() {
             chips={shownFilters.map((key) => ({
               key,
               label: (
-                <>
+                <span className="inline-flex items-baseline gap-1.5">
                   {t(`filter_${key}`)}
                   {/* A count the saved half could not load would read as a false
                       «0» — hide it until a retry succeeds. */}
@@ -565,7 +541,7 @@ export default function FavoritesClient() {
                       {counts[key]}
                     </span>
                   )}
-                </>
+                </span>
               ),
             }))}
             activeKey={filter}
@@ -582,7 +558,7 @@ export default function FavoritesClient() {
                 .filter(([, body]) => body)
                 .map(([key, body]) => (
                   <section key={key} aria-labelledby={`favorites-h-${key}`} data-testid={`favorites-section-${key}`}>
-                    <SectionHeading id={`favorites-h-${key}`} size="content" className="mb-4">
+                    <SectionHeading id={`favorites-h-${key}`} size="tool" className="mb-4">
                       {t(`filter_${key}`)}
                     </SectionHeading>
                     {body}

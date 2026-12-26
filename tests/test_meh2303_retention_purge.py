@@ -7,7 +7,7 @@ Touches:  The test DB via `db` and the owner dashboard endpoint via `client`.
 Does NOT: re-test the roll-up itself (tests/test_meh2283_analytics_rollup.py).
 Related:  backend/app/services/retention_purge.py;
           backend/app/startup.py::_run_retention_purge_job.
-History:  MEH-2303 (creation, 22/10).
+History:  MEH-2303 (creation, 22/10); MEH-4841 (people with no account).
 
 WHAT DISCRIMINATES WHAT
 -----------------------
@@ -20,21 +20,35 @@ and the alert-log 29/31 cases pin the 30-day window.
 from __future__ import annotations
 
 import inspect
+import uuid
 from datetime import date, datetime, timedelta, timezone
 
+import pytest
 from conftest import auth_header, make_producer, make_user
 
 from app.models.models import (
     AlertLog,
     ContactClick,
+    InboundMessage,
+    OutreachLead,
     ProducerAnalyticsDaily,
     ProducerPageView,
     ProducerWhatsAppClick,
 )
+from app.models.product_order_notes import ProducerCustomerNote
+from app.models.product_orders import (
+    ProductOrder,
+    ProductOrderEvent,
+    ProductOrderItem,
+)
+from app.routers.business_suggestions import _update_existing_for_own_request
+from app.schemas.schemas import BusinessSuggestionCreate
 from app.services import retention_purge
 from app.services.analytics import israel_day_of
 from app.services.analytics_rollup import rollup_watermark, run_rollup
 from app.services.retention_purge import run_purge
+from app.services.product_order_state import DELETED_BUYER_NAME
+from app.services.user_phone_verify import is_opted_out
 from app.utils.clock import ISRAEL_TZ
 
 ANCHOR = date(2026, 9, 6)
@@ -307,3 +321,197 @@ def _assert_registered_fires_like(startup, job_id, expected):
         )
         assert got == want, (job_id, got, want)
         t = got
+
+
+# ── MEH-4841: people and businesses with no account ──────────────────────────
+
+
+def _guest_order(db, shop, *, closed_days_ago=None, **over):
+    """An order as the site stores one. `closed_days_ago=None` = still open."""
+    start = NOW - timedelta(days=(closed_days_ago or 0) + 1)
+    fields = {
+        "producer_id": shop.id,
+        "customer_name": "דנה כהן",
+        "customer_phone": "972501234567",
+        "fulfilment": "delivery",
+        "delivery_city": "חיפה",
+        "delivery_address": "הגפן 3",
+        "note": "בלי אגוזים",
+        "owner_note": "אלרגית",
+        "status_token_hash": uuid.uuid4().hex * 2,
+        "pickup_code": "1234",
+        "slot_start": start,
+        "slot_end": start + timedelta(hours=2),
+        "estimated_total_agorot": 8000,
+        "status": "pending" if closed_days_ago is None else "handed",
+        "closed_at": None
+        if closed_days_ago is None
+        else NOW - timedelta(days=closed_days_ago),
+        **over,
+    }
+    order = ProductOrder(**fields)
+    order.items.append(
+        ProductOrderItem(name="חלה", qty=2, unit_price_agorot=4000, note="בלי שומשום")
+    )
+    db.add(order)
+    db.commit()
+    return order
+
+
+def _customer_note(db, shop, phone="972501234567"):
+    db.add(ProducerCustomerNote(producer_id=shop.id, phone=phone, note="אלרגית"))
+    db.commit()
+
+
+def test_an_old_guest_order_loses_the_person_and_keeps_the_sale(db):
+    order = _guest_order(
+        db,
+        make_producer(db),
+        closed_days_ago=731,
+        proposal_note="דנה, אפשר בחמישי?",
+        idempotency_key="k" * 32,
+        inspiration_image_url="https://images.example.com/a.webp",
+    )
+    for actor, note in (
+        ("customer", "דנה: כבר לא צריך"),
+        ("business", "דנה ביקשה לבטל"),
+        ("system", "expired"),
+    ):
+        order.events.append(
+            ProductOrderEvent(to_status="cancelled", actor=actor, note=note)
+        )
+    db.commit()
+
+    result = run_purge(db, today=ANCHOR, now=NOW)
+
+    db.expire_all()
+    assert result.guest_orders_erased == 1
+    assert {e.actor: e.note for e in order.events} == {
+        "customer": None,
+        "business": None,
+        "system": "expired",
+    }
+    assert (order.customer_name, order.customer_phone) == (DELETED_BUYER_NAME, "")
+    for column in (
+        "delivery_address",
+        "note",
+        "owner_note",
+        "status_token_hash",
+        "pickup_code",
+        "proposal_note",
+        "idempotency_key",
+        "inspiration_image_url",
+    ):
+        assert getattr(order, column) is None, column
+    [line] = order.items
+    assert (line.name, line.qty, line.note) == ("חלה", 2, None)
+    assert (order.status, order.estimated_total_agorot) == ("handed", 8000)
+    # The second night finds nothing: an erased order is not taken again.
+    assert run_purge(db, today=ANCHOR, now=NOW).guest_orders_erased == 0
+
+
+def test_a_recent_an_open_and_an_account_order_keep_their_details(db):
+    shop = make_producer(db)
+    user = make_user(db)
+    kept = [
+        _guest_order(db, shop, closed_days_ago=729),
+        _guest_order(db, shop, created_at=NOW - timedelta(days=900)),
+        _guest_order(db, shop, closed_days_ago=800, user_id=user.id),
+    ]
+
+    result = run_purge(db, today=ANCHOR, now=NOW)
+
+    db.expire_all()
+    assert result.guest_orders_erased == 0
+    assert {o.customer_phone for o in kept} == {"972501234567"}
+
+
+def test_more_old_guest_orders_than_one_batch_are_all_erased(db, monkeypatch):
+    monkeypatch.setattr(retention_purge, "ORDER_BATCH_SIZE", 2)
+    shop = make_producer(db)
+    for n in range(5):
+        _guest_order(db, shop, closed_days_ago=740 + n)
+    assert run_purge(db, today=ANCHOR, now=NOW).guest_orders_erased == 5
+
+
+def test_the_note_on_a_customer_goes_with_the_last_order_that_names_her(db):
+    left, returns = make_producer(db), make_producer(db)
+    for shop in (left, returns):
+        _guest_order(db, shop, closed_days_ago=731)
+        _customer_note(db, shop)
+    _guest_order(db, returns, closed_days_ago=10)  # she still buys there
+    _customer_note(db, left, phone="972507654321")  # someone else
+
+    run_purge(db, today=ANCHOR, now=NOW)
+
+    notes = db.query(ProducerCustomerNote.producer_id, ProducerCustomerNote.phone)
+    assert set(notes) == {
+        (returns.id, "972501234567"),
+        (left.id, "972507654321"),
+    }
+
+
+@pytest.mark.parametrize(
+    "bodies, still_out",
+    [
+        (["היי", "הסר\n"], True),
+        (["STOP"], True),
+        (["הסר", "אפשר להזמין?"], False),
+    ],
+)
+def test_a_request_to_stop_outlives_the_purge(db, bodies, still_out):
+    """The row is the only record of it; one she took back must not return."""
+    for n, body in enumerate(bodies):
+        at = NOW - timedelta(days=500 - n)
+        db.add(InboundMessage(from_phone="972501234567", body=body, received_at=at))
+    db.commit()
+    assert is_opted_out(db, "972501234567") is still_out
+
+    run_purge(db, today=ANCHOR, now=NOW)
+
+    assert is_opted_out(db, "972501234567") is still_out
+    assert db.query(InboundMessage).count() == int(still_out)
+
+
+def test_a_business_that_asks_again_is_not_purged_as_an_old_lead(db):
+    long_ago = datetime.now(timezone.utc) - timedelta(days=900)
+    lead = OutreachLead(
+        name="מאפייה", status="new", created_at=long_ago, updated_at=long_ago
+    )
+    db.add(lead)
+    db.commit()
+    _update_existing_for_own_request(
+        lead, BusinessSuggestionCreate.model_construct(phone=None)
+    )
+    db.commit()
+
+    assert run_purge(db).leads_deleted == 0
+
+
+def test_a_lead_that_never_joined_goes_two_years_after_the_last_update(db):
+    old, recent = NOW - timedelta(days=731), NOW - timedelta(days=729)
+    for name, status, created, updated in (
+        ("new, never touched", "new", old, old),
+        ("contacted long ago", "contacted", old, old),
+        ("no status recorded", None, old, old),
+        ("handled since", "replied", old, recent),
+        ("found recently", "new", recent, recent),
+        ("asked us to stop", "declined", old, old),
+        ("joined", "registered", old, old),
+    ):
+        db.add(
+            OutreachLead(
+                name=name, status=status, created_at=created, updated_at=updated
+            )
+        )
+    db.commit()
+
+    result = run_purge(db, today=ANCHOR, now=NOW)
+
+    assert result.leads_deleted == 3
+    assert {n for (n,) in db.query(OutreachLead.name)} == {
+        "handled since",
+        "found recently",
+        "asked us to stop",
+        "joined",
+    }

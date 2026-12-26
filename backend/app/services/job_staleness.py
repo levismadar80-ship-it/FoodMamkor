@@ -213,6 +213,7 @@ def _alert(db: Any, slug: str, today: str, last_ok: str | None) -> None:
         f"המשימה {slug} לא הסתיימה בהצלחה בזמן שנקבע לה.\n"
         f"ריצה מוצלחת אחרונה: {last_ok or 'לא נרשמה'}.\n\n"
         "כדאי לבדוק את הלוגים ב-Railway. המייל הזה נשלח פעם אחת ביום לכל משימה.",
+        kind="admin_ops_alert",
     )
     _write(db, ALERTED_KEY.format(slug=slug), today)
     logger.warning("[JOB-STALENESS] %s overdue — admin emailed", slug)

@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * MEH-3013: the content width every «מה קורה» hub tab uses below the shared
- * head (components/HubShell.jsx) — the same width the tab row and hero text
+ * head (components/HubShell.jsx) — the same width the tab row and head text
  * use. Plain module (not "use client") so the server page /rescue can read
  * the string itself rather than a client reference.
  */

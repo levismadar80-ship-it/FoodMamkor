@@ -6,14 +6,13 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import { clearOwnerInviteToken } from "@/lib/claim-token";
 import Button from "@/components/ui/Button";
-import Input from "@/components/ui/Input";
+import OneTimeCodeInput from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import Pressable from "@/components/ui/Pressable";
-import SHARED from "@/lib/server-constants.json";
 
 /**
  * Module:   OwnerInviteExistingAccount
@@ -90,7 +89,7 @@ export default function OwnerInviteExistingAccount({
       onInvalid();
       return;
     }
-    setMessage(detailToMessage(error?.response?.data?.detail) || fallback);
+    setMessage(formErrorMessage(error, tErr, fallback));
   };
 
   const sendCode = async () => {
@@ -110,7 +109,10 @@ export default function OwnerInviteExistingAccount({
   /** @param {import("react").FormEvent} e */
   const submit = async (e) => {
     e.preventDefault();
-    if (!proofReady) return setMessage(t("code_required"));
+    if (!proofReady) {
+      document.getElementById("owner-invite-existing-code")?.focus();
+      return setMessage(t("code_required"));
+    }
     if (!consented) return setMessage(tReg("validation.terms_required"));
     if (farmerRequired && !farmer)
       return setMessage(tReg("validation.farmer_required"));
@@ -166,7 +168,7 @@ export default function OwnerInviteExistingAccount({
           type="button"
           onClick={logout}
           data-testid="owner-invite-existing-sign-out"
-          className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+          className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
         >
           {t("existing.sign_out")}
         </Pressable>
@@ -200,17 +202,12 @@ export default function OwnerInviteExistingAccount({
       )}
 
       {!viaGoogle && (
-        <Input
+        <OneTimeCodeInput
           label={t("code_label")}
           id="owner-invite-existing-code"
           data-testid="owner-invite-existing-code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          // 6-digit code; the server (OwnerInviteExistingAccept.code) takes up to 12 so a pasted spaced code still arrives.
-          maxLength={SHARED.one_time_code_digits}
-          dir="ltr"
           value={code}
-          onChange={(e) => setCode(e.target.value)}
+          onChange={setCode}
           className="tracking-[0.3em]"
         />
       )}
@@ -232,7 +229,7 @@ export default function OwnerInviteExistingAccount({
       <Button
         type="submit"
         data-testid="owner-invite-existing-submit"
-        disabled={submitting || !proofReady}
+        disabled={submitting}
         variant="primary"
         size="lg"
         className="w-full"

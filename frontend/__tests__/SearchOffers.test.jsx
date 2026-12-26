@@ -9,8 +9,8 @@ import HeroSearch from "@/components/HeroSearch";
 import SearchOfferRow, { offersOf } from "@/components/SearchOffers";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, prefetch: vi.fn() }) }));
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push, prefetch: vi.fn() }),
   // eslint-disable-next-line design-system/no-html-anchor -- test stand-in for next-intl's Link
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
@@ -53,6 +53,7 @@ it("the dropdown offers them, the keyboard reaches them, and a lone event is not
   // The server sends offers only to a client that says it draws them.
   expect(api.get.mock.calls.find(([path]) => path === "/search")[1].params).toMatchObject({ q: "שוק", offers: true });
   expect(screen.queryByText(new RegExp(he.search.hero.no_results_for))).toBeNull();
+  fireEvent.keyDown(input, { key: "ArrowDown" }); // the «search for …» row
   fireEvent.keyDown(input, { key: "ArrowDown" });
   fireEvent.keyDown(input, { key: "Enter" });
   await waitFor(() => expect(push).toHaveBeenCalledWith("/events/e1"));

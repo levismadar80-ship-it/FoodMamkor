@@ -18,7 +18,6 @@ import { pageUpdated } from "./page-dates";
 
 /** @typedef {(key: string, values?: Record<string, string>) => string} T */
 
-const BENEFITS = ["local", "trust", "community"];
 const VALUES = ["transparency", "proximity", "quality", "safety"];
 
 /**
@@ -51,15 +50,15 @@ export function buildAboutMd(t, tAbout, locale) {
     ...story.flatMap((p) => [p, ""]),
     `${tAbout("signature.name")}, ${tAbout("signature.role")}`,
     "",
-    `## ${t("benefits.heading")}`,
-    "",
-    ...BENEFITS.map((k) => `- **${t(`benefits.${k}.title`)}**: ${t(`benefits.${k}.body`)}`),
-    "",
     `## ${t("values.heading")}`,
     "",
     t("values.intro"),
     "",
     ...VALUES.map((k) => `- **${t(`values.${k}.title`)}**: ${t(`values.${k}.body`)}`),
+    "",
+    t("values.licence"),
+    "",
+    t("values.not_for_sale"),
     "",
     `## ${t("verification.heading")}`,
     "",
@@ -92,7 +91,7 @@ export function buildAboutMd(t, tAbout, locale) {
     "",
     `## ${t("contact.heading")}`,
     "",
-    `${t("contact.subtitle")} ${pageUrl(locale, "contact")}`,
+    `- ${pageUrl(locale, "contact")}`,
     "",
     tAbout("updated_at", { date: pageUpdated("about", locale) }),
   ]);

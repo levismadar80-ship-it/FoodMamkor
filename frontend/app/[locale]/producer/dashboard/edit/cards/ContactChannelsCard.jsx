@@ -14,13 +14,15 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
+import { CHANNEL_ICONS } from "@/lib/channel-icons";
 import api from "@/lib/api";
 import WhatsThis from "@/components/WhatsThis";
+import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 import { detailToMessage } from "@/lib/errors";
 import { ViewOnPageLink } from "../cards";
-import Button from "@/components/ui/Button";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import SHARED from "@/lib/server-constants.json";
@@ -28,6 +30,7 @@ import { isMehamakorLink } from "@/lib/own-page-link"; // MEH-3999
 import ContactPreview from "./ContactPreview"; // MEH-3999
 import ContactChannelFields from "@/components/ContactChannelFields"; // MEH-4399
 import SocialConsentToggle from "@/components/SocialConsentToggle"; // MEH-3326
+import { useSeen } from "@/lib/use-seen";
 
 // Which value field backs each primary method (empty-on-save guard). Shared
 // by the contact preview above and ContactChannelsCard below. MEH-1165 item 5
@@ -89,6 +92,7 @@ export function ContactChannelsCard({
   productsCount = null,
 }) {
   const t = useTranslations("dashboard.producer.contact_channels");
+  const seen = useSeen(profile); // MEH-3625
   // MEH-1115: point-of-decision explainers (top-level whats_this namespace).
   const tWhat = useTranslations("whats_this");
   // MEH-3999: a bare channel name already has a key (messages-hygiene).
@@ -105,6 +109,7 @@ export function ContactChannelsCard({
     whatsapp_group: profile?.whatsapp_group || "",
     contact_email: profile?.contact_email || "",
     facebook: profile?.facebook || "",
+    tiktok: profile?.tiktok || "", // MEH-4564
     external_order_form: profile?.external_order_form || "",
     reservation_url: profile?.reservation_url || "",
     primary_contact_method: profile?.primary_contact_method || "whatsapp",
@@ -164,11 +169,13 @@ export function ContactChannelsCard({
         whatsapp_group: form.whatsapp_group.trim() || null,
         contact_email: form.contact_email.trim() || null,
         facebook: form.facebook.trim() || null,
+        tiktok: form.tiktok.trim() || null,
         external_order_form: form.external_order_form.trim() || null,
         reservation_url: form.reservation_url.trim() || null,
         primary_contact_method: form.primary_contact_method,
       };
-      const res = await api.put("/producers/me", payload);
+      const res = await api.put("/producers/me", seen.add(payload));
+      seen.saved(payload, res);
       // Grill B8: a changed number comes back unverified; carry that up so
       // the verify box below opens without a reload.
       const verified = res?.data?.phone_verified;
@@ -205,7 +212,7 @@ export function ContactChannelsCard({
       <ContactPreview producer={{ ...profile, ...form }} productsCount={productsCount} />
 
       <div className="space-y-3">
-        <Input type="tel" inputMode="tel" dir="ltr" label={t("field_phone")} helperText={t("phone_field_helper")} value={form.phone}
+        <Input type="tel" inputMode="tel" dir="ltr" startAdornment={<CHANNEL_ICONS.phone size={20} className="text-fg-muted" />} label={t("field_phone")} helperText={t("phone_field_helper")} value={form.phone}
           onChange={(e) => upd("phone", e.target.value)} error={fieldError("phone")} />
         {/* Grill B8 (Sapir 14/11, «שניהם»): a draft verifies in its submit
             banner; a live business whose new number is unverified does it here,
@@ -217,14 +224,14 @@ export function ContactChannelsCard({
             and the sticky bar stay on the main number above. */}
         {/* MEH-4467: a second number is often another person's (a partner, a shop), not the one saved in her browser. */}
         <AutofillScope>
-        <Input type="tel" inputMode="tel" dir="ltr" label={t("field_secondary_phone")} value={form.secondary_phone}
+        <Input type="tel" inputMode="tel" dir="ltr" startAdornment={<CHANNEL_ICONS.phone size={20} className="text-fg-muted" />} label={t("field_secondary_phone")} value={form.secondary_phone}
           placeholder={t("secondary_phone_placeholder")} helperText={t("secondary_phone_where")}
           onChange={(e) => upd("secondary_phone", e.target.value)} error={fieldError("secondary_phone")} />
         </AutofillScope>
         <Input type="text" label={t("field_secondary_phone_label")} value={form.secondary_phone_label} {...serverTextLimit(SHARED.field_max.ProducerUpdate.secondary_phone_label)}
           onChange={(e) => upd("secondary_phone_label", e.target.value)} />
         {/* MEH-4399: the channel value fields live in one component, shared
-            with the «הכינו לי עמוד» form (MEH-1597 placeholders, MEH-2626
+            with the «הכינו לי אתר» form (MEH-1597 placeholders, MEH-2626
             updates link, MEH-1115 order-form explainer are there now). */}
         {/* MEH-3326: the brand-post switch sits under the Instagram field and
             saves on its own tap. */}
@@ -235,7 +242,7 @@ export function ContactChannelsCard({
       <fieldset className="mt-5">
         <legend className="text-sm font-medium text-text">{t("primary_legend")}</legend>
         {/* MEH-1115: what the primary channel means, at the point of choice. */}
-        <WhatsThis content={tWhat("primary_channel")} className="mb-1" testId="whats-this-primary-channel" />
+        <WhatsThis content={tWhat("primary_channel")} label={t("primary_legend")} className="mb-1" testId="whats-this-primary-channel" />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {PRIMARY_METHODS.map((m) => {
             // MEH-1093 F5: disable a method whose backing field is empty up-front
@@ -246,28 +253,23 @@ export function ContactChannelsCard({
             const backingEmpty = backing && !form[backing].trim();
             const disabled = backingEmpty && form.primary_contact_method !== m;
             return (
-              <label
+              <Checkbox
                 key={m}
+                radio
                 title={disabled ? t("hint_empty") : undefined}
-                className={`flex items-start gap-2 text-sm ${
-                  disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
-                }`}
+                name="primary_contact_method"
+                value={m}
+                checked={form.primary_contact_method === m}
+                disabled={disabled}
+                onChange={() => upd("primary_contact_method", m)}
+                className="flex items-start text-sm"
               >
-                <input
-                  type="radio"
-                  name="primary_contact_method"
-                  value={m}
-                  checked={form.primary_contact_method === m}
-                  disabled={disabled}
-                  onChange={() => upd("primary_contact_method", m)}
-                  className="accent-primary mt-1"
-                />
                 {/* MEH-3999: where the big button takes the customer, per option. */}
                 <span className="flex flex-col">
                   <span>{SHARED_NAME[m] ? tAcc(SHARED_NAME[m]) : t(`primary_${m}`)}</span>
                   <span className="text-xs text-fg-muted">{t(`primary_${m}_desc`)}</span>
                 </span>
-              </label>
+              </Checkbox>
             );
           })}
         </div>
@@ -284,13 +286,7 @@ export function ContactChannelsCard({
         </InlineMessage>
       )}
 
-      <Button
-        onClick={handleSave}
-        disabled={saving || !dirty}
-        variant="primary" size="sm" className="mt-4"
-      >
-        {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-      </Button>
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty} className="mt-4" />
     </div>
   );
 }

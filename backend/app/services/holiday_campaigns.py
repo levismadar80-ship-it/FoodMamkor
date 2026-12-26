@@ -1,7 +1,7 @@
 """
 Module:   holiday_campaigns
 Purpose:  Send an approved holiday campaign (MEH-4210) by email to every
-          newsletter subscriber whose consent is recorded, once, at its time,
+          newsletter subscriber who agreed to advertising, once, at its time,
           never on Shabbat or a festival, and at most twice in 30 days.
 Touches:  holiday_campaigns (status, sent_at, recipients_count), Resend via
           services/email.send_email_result. Reads newsletter_subscribers.
@@ -17,6 +17,7 @@ History:  MEH-4210 (creation, 04/12/2026)
 
 import html
 import logging
+import os
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
@@ -25,6 +26,13 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.engagement import NewsletterSubscriber
 from app.models.holiday_campaigns import HolidayCampaign
+from app.services.advertising_mail import (
+    ADVERTISING_PREFIX,
+    ADVERTISING_REPLY_TO,
+    NEWSLETTER_ADVERTISING_VERSIONS,
+    SENDER_LINE,
+    sender_line_html,
+)
 from app.services.email import send_email_result
 from app.services.email_layout import frame
 from app.services.product_order_clock import rest_end_if_inside
@@ -32,9 +40,6 @@ from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
 
-# s.30A(e): a commercial message says «פרסומת» at the start of its subject.
-# DO NOT make this optional — the subject column holds the text after it.
-ADVERTISING_PREFIX = "פרסומת: "
 MAX_SENT_PER_30_DAYS = 2
 EMAIL_KIND = "campaign"
 # A campaign still unsent this long after its time is about a holiday that
@@ -63,10 +68,13 @@ def in_rest_window(when_utc: datetime) -> bool:
 
 
 def recipients(db: Session) -> list[str]:
-    """Only rows whose consent is proven (MEH-4210 part A)."""
+    """Only rows whose consent is proven (MEH-4210 part A) and was given to a
+    wording that says «פרסומת» (MEH-4467)."""
     rows = (
         db.query(NewsletterSubscriber.email)
-        .filter(NewsletterSubscriber.consent_version.isnot(None))
+        .filter(
+            NewsletterSubscriber.consent_version.in_(NEWSLETTER_ADVERTISING_VERSIONS)
+        )
         .order_by(NewsletterSubscriber.email)
         .all()
     )
@@ -113,8 +121,9 @@ def render(campaign: HolidayCampaign, unsubscribe_url: str) -> tuple[str, str]:
     )
     rows += f'<p style="margin:0 0 16px;"><a href="{html.escape(link)}">{html.escape(link)}</a></p>'
     footer = (
-        "מהמקור — אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.<br>"
-        f'<a href="{html.escape(unsubscribe_url)}" style="color:#5C584F;text-decoration:underline;">לבטל הרשמה</a>'
+        "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.<br>"
+        f"{sender_line_html()}<br>"
+        f'<a href="{html.escape(unsubscribe_url)}" style="color:#4B4840;text-decoration:underline;">לבטל הרשמה</a>'
     )
     html_body = frame(html.escape(str(campaign.subject)), rows, footer_html=footer)
     plain = "\n\n".join(
@@ -122,7 +131,8 @@ def render(campaign: HolidayCampaign, unsubscribe_url: str) -> tuple[str, str]:
             full_subject(campaign),
             *paragraphs,
             link,
-            "מהמקור — אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.",
+            "מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.",
+            SENDER_LINE,
             f"לבטל הרשמה: {unsubscribe_url}",
         ]
     )
@@ -141,7 +151,21 @@ def campaign_unsubscribe_headers(token: str) -> dict[str, str]:
     }
 
 
-def _send_one(campaign: HolidayCampaign, email: str) -> str:
+def campaign_sender() -> str | None:
+    """The address campaigns go out from (Refs MEH-4467), or None for the
+    site's usual one. Bulk mail has its own subdomain («news.»), so
+    spam complaints about it do not reach the mail about orders and passwords.
+
+    Set the variable only once the domain is Verified in Resend: a send from
+    an unverified domain is refused. A campaign is never re-sent, so
+    _send_campaign falls back to the usual address when the first one fails.
+    """
+    # Read from the environment, not Settings: one optional value with one
+    # reader, like services/page_revalidate.py _secret.
+    return os.getenv("EMAIL_MARKETING_FROM_ADDRESS", "").strip() or None
+
+
+def _send_one(campaign: HolidayCampaign, email: str, sender: str | None = None) -> str:
     """Resend's outcome for one address ("sent", "failed", "skipped", …)."""
     from app.routers.marketing import create_unsubscribe_token
 
@@ -155,6 +179,8 @@ def _send_one(campaign: HolidayCampaign, email: str) -> str:
         html=html_body,
         kind=EMAIL_KIND,
         headers=campaign_unsubscribe_headers(token),
+        sender=sender,
+        reply_to=ADVERTISING_REPLY_TO,
     )
 
 
@@ -208,6 +234,7 @@ def _send_campaign(db: Session, campaign: HolidayCampaign) -> int:
     """Send to every proven subscriber; always finish the row, even when a
     send raises. Returns how many Resend accepted."""
     delivered = 0
+    sender = campaign_sender()
     emails = recipients(db)
     campaign_id = campaign.id
     # MEH-4443: no DB transaction stays open across the sends (each can take
@@ -219,7 +246,13 @@ def _send_campaign(db: Session, campaign: HolidayCampaign) -> int:
     try:
         for email in emails:
             try:
-                if _send_one(campaign, email) == "sent":
+                outcome = _send_one(campaign, email, sender)
+                if outcome == "failed" and sender and not delivered:
+                    # A mistyped or unverified address refuses every send.
+                    log.error("[CAMPAIGN] separate sender failed, using the usual one")
+                    sender = None
+                    outcome = _send_one(campaign, email)
+                if outcome == "sent":
                     delivered += 1
             except Exception:  # noqa: BLE001 — one address never stops the rest
                 log.exception("[CAMPAIGN] %s: one send raised", campaign.id)

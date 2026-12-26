@@ -709,7 +709,7 @@ class TestContact:
         assert row.message.startswith("נושא: פנייה של בית עסק\n\n")
         assert "להוסיף יצרן חדש" in row.message
         _to, subject, _body = mock_send.call_args[0]
-        assert subject == "מהמקור — פנייה חדשה (פנייה של בית עסק) מ-רות כהן"
+        assert subject == "מהמקור: פנייה חדשה (פנייה של בית עסק) מ-רות כהן"
 
     def test_submit_contact_invalid_topic_returns_422(self, client, db):
         """An off-whitelist topic is rejected with a Hebrew 422 detail."""

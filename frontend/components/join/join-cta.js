@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * The look of the one «מצטרפים» button on the pages that ask a business to
+ * The look of the one «פותחים חנות» button on the pages that ask a business to
  * join (/join, its type pages, /join/pricing, /about/for-businesses). A server
  * page cannot call ui/Button's buttonLook (a client module), so each page had
  * written its own classes, and the button had three shapes (sweep, 22/12).

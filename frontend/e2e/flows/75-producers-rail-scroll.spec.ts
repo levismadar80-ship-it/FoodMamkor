@@ -1,5 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import { hydrated } from "./_hydrated";
+import { scrollPage } from "./_scroll-page";
 
 /**
  * MEH-3080 (Sapir 15/12, card «נעלמת למטה, חוזרת למעלה»): on the phone the
@@ -19,11 +20,11 @@ test.describe("/producers phone category rail", () => {
     const listTop = () => card.evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
     const before = await listTop();
 
-    await page.mouse.wheel(0, 700);
+    await scrollPage(page, 700);
     await expect.poll(offset, { message: "the rail moves up out of view" }).toBeLessThan(-20);
     expect(await listTop(), "the list did not move").toBe(before);
 
-    await page.mouse.wheel(0, -200);
+    await scrollPage(page, -200);
     await expect.poll(offset, { message: "the rail comes back on a scroll up" }).toBe(0);
   });
 });

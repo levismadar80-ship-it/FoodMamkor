@@ -16,6 +16,7 @@
  *           `producer.opening_hours` (MEH-1938).
  * History:  MEH-3483 (creation)
  */
+import { marketNational } from "@/lib/phone";
 
 /** Plain string fields, written as-is to PUT /producers/me. */
 const TEXT_FIELDS = [
@@ -42,9 +43,10 @@ const METHOD_CHANNEL = /** @type {Record<string, string>} */ ({
   instagram: "instagram", facebook: "facebook", external_order: "external_order_form",
 });
 
-/** Phones compare by digits: «050-1234567» is «0501234567». */
+/** Phones compare by the national number: «050-1234567», «0501234567» and «+972501234567» are one. */ // guard-ok: an example of an Israeli number
+const phoneKey = (/** @type {any} */ value) => marketNational(value) ?? String(value ?? "").replace(/\D/g, "");
 const same = (/** @type {string} */ key, /** @type {any} */ a, /** @type {any} */ b) =>
-  key === "phone" ? String(a ?? "").replace(/\D/g, "") === String(b ?? "").replace(/\D/g, "") : a === b;
+  key === "phone" ? phoneKey(a) === phoneKey(b) : a === b;
 
 /** @param {any} profile */
 function primaryLocation(profile) {
@@ -52,14 +54,8 @@ function primaryLocation(profile) {
   return locs.find((l) => l?.is_primary) ?? null;
 }
 
-/**
- * @param {any} draft   PageDraft from the read route
- * @param {any} profile the business as GET /producers/me returns it
- * @param {{ hours?: boolean }} [opts] hours: false on the admin page (no
- *   location route there)
- * @returns {FillRow[]} only the fields the draft holds
- */
-export function buildRows(draft, profile, opts = {}) {
+/** The text fields that differ from what the page already shows. */
+function textRows(/** @type {any} */ draft, /** @type {any} */ profile) {
   /** @type {FillRow[]} */
   const rows = [];
   for (const key of TEXT_FIELDS) {
@@ -72,31 +68,57 @@ export function buildRows(draft, profile, opts = {}) {
     if (channel && !filled(draft?.[channel]) && !filled(profile?.[channel])) continue;
     rows.push({ key, value, current, replaces: filled(current) });
   }
+  return rows;
+}
+
+/** @returns {FillRow[]} */
+function categoryRows(/** @type {any} */ draft, /** @type {any} */ profile) {
   const haveIds = new Set((profile?.categories ?? []).map((/** @type {any} */ c) => c.id));
   const newIds = (draft?.category_ids ?? []).filter((/** @type {number} */ id) => !haveIds.has(id));
-  if (newIds.length) rows.push({ key: "categories", value: newIds, current: null, replaces: false, adds: haveIds.size > 0 });
+  if (!newIds.length) return [];
+  return [{ key: "categories", value: newIds, current: null, replaces: false, adds: haveIds.size > 0 }];
+}
+
+/** @returns {FillRow[]} */
+function deliveryRows(/** @type {any} */ draft, /** @type {any} */ profile) {
   const cities = draft?.delivery_cities ?? [];
-  if (cities.length) {
-    const hasAreas = (profile?.delivery_areas ?? []).length > 0;
-    // Nationwide has no city rows; adding some would leave both on.
-    const note = profile?.delivery_nationwide ? "delivery_nationwide" : hasAreas ? "delivery_exists" : null;
-    rows.push({
-      key: "delivery", value: cities, current: null, replaces: false,
-      ...(note && { note: /** @type {"delivery_exists" | "delivery_nationwide"} */ (note) }),
-    });
-  }
+  if (!cities.length) return [];
+  const hasAreas = (profile?.delivery_areas ?? []).length > 0;
+  // Nationwide has no city rows; adding some would leave both on.
+  const note = profile?.delivery_nationwide ? "delivery_nationwide" : hasAreas ? "delivery_exists" : null;
+  return [{
+    key: "delivery", value: cities, current: null, replaces: false,
+    ...(note && { note: /** @type {"delivery_exists" | "delivery_nationwide"} */ (note) }),
+  }];
+}
+
+/** @returns {FillRow[]} */
+function hoursRows(/** @type {any} */ draft, /** @type {any} */ profile, /** @type {{ hours?: boolean }} */ opts) {
   const hours = draft?.opening_hours;
-  if (filled(hours)) {
-    const loc = opts.hours === false ? null : primaryLocation(profile);
-    const current = loc?.opening_hours ?? null;
-    if (current !== hours) {
-      rows.push({
-        key: "hours", value: hours, current, replaces: filled(current),
-        ...(!loc && { note: /** @type {const} */ ("hours_no_location") }),
-      });
-    }
-  }
-  return rows;
+  if (!filled(hours)) return [];
+  const loc = opts.hours === false ? null : primaryLocation(profile);
+  const current = loc?.opening_hours ?? null;
+  if (current === hours) return [];
+  return [{
+    key: "hours", value: hours, current, replaces: filled(current),
+    ...(!loc && { note: /** @type {const} */ ("hours_no_location") }),
+  }];
+}
+
+/**
+ * @param {any} draft   PageDraft from the read route
+ * @param {any} profile the business as GET /producers/me returns it
+ * @param {{ hours?: boolean }} [opts] hours: false on the admin page (no
+ *   location route there)
+ * @returns {FillRow[]} only the fields the draft holds
+ */
+export function buildRows(draft, profile, opts = {}) {
+  return [
+    ...textRows(draft, profile),
+    ...categoryRows(draft, profile),
+    ...deliveryRows(draft, profile),
+    ...hoursRows(draft, profile, opts),
+  ];
 }
 
 /** A row that can be saved: one with a note only points elsewhere. */

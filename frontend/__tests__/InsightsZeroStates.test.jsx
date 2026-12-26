@@ -72,8 +72,8 @@ describe("Insights zero-states (MEH-1101)", () => {
     expect(screen.getByTestId("top-cities-list")).toBeInTheDocument();
     // KPI cards still render beneath the banner (value 0, not hidden).
     expect(
-      screen.getByText(he.dashboard.producer.analytics.windowed.profile_views),
-    ).toBeInTheDocument();
+      screen.getAllByTestId("windowed-card").map((card) => card.textContent).join(" "),
+    ).toContain(he.dashboard.producer.analytics.windowed.profile_views);
   });
 
   it("approved producer with data: no banner, numeric followers, bars at n=3", async () => {

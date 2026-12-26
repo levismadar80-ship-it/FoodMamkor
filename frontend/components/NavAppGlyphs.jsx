@@ -63,7 +63,7 @@ export function GoogleMapsGlyph() {
 export function AddressNavLinks({ links, testId }) {
   const t = useTranslations("map.mini");
   const btn =
-    "flex-1 inline-flex items-center justify-center gap-2 min-h-touch rounded-full bg-green-50 text-sm font-semibold text-primary hover:bg-green-100 transition focus-ring";
+    "flex-1 inline-flex items-center justify-center gap-2 min-h-touch rounded-full bg-green-50 text-sm font-semibold text-primary-dark hover:bg-green-100 transition focus-ring";
   return (
     <div className="flex gap-2 px-4 pb-3" data-testid={testId}>
       <ExternalLink href={links.waze} newTab aria-label={t("open_in_waze_aria")} className={btn}>

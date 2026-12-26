@@ -36,10 +36,12 @@ import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
 import useIsraelToday from "@/lib/use-israel-today";
 import ExperienceForm from "@/components/ExperienceForm";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Badge from "@/components/ui/Badge";
-import InlineMessage from "@/components/ui/InlineMessage";
+import { SkeletonRows } from "@/components/Skeleton";
 
 /** @typedef {null | { kind: "new" | "edit" | "copy", ex?: Record<string, any> }} OpenState */
 
@@ -51,8 +53,8 @@ function seedFor(open) {
   return null;
 }
 
-/** @param {{ ex: Record<string, any>, busy: boolean, onOpen: (open: OpenState) => void }} props */
-function BusinessExperienceRow({ ex, busy, onOpen }) {
+/** @param {{ ex: Record<string, any>, formOpen: boolean, onOpen: (open: OpenState) => void }} props */
+function BusinessExperienceRow({ ex, formOpen, onOpen }) {
   const t = useTranslations("dashboard.producer.manage_experiences");
   const tCommon = useTranslations("admin.common");
   const locale = useLocale();
@@ -71,10 +73,10 @@ function BusinessExperienceRow({ ex, busy, onOpen }) {
       {ex.is_active === false && <Badge>{t("badge_inactive")}</Badge>}
       {ex.is_active !== false && past && <Badge>{t("badge_past")}</Badge>}
       <span className="ms-auto flex gap-2">
-        <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => onOpen({ kind: "copy", ex })} data-testid="admin-business-experience-copy">
+        <Button type="button" variant="outlined" size="sm" disabled={formOpen} onClick={() => onOpen({ kind: "copy", ex })} data-testid="admin-business-experience-copy">
           {t("action_duplicate")}
         </Button>
-        <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => onOpen({ kind: "edit", ex })} data-testid="admin-business-experience-edit">
+        <Button type="button" variant="outlined" size="sm" disabled={formOpen} onClick={() => onOpen({ kind: "edit", ex })} data-testid="admin-business-experience-edit">
           {tCommon("edit")}
         </Button>
       </span>
@@ -86,6 +88,7 @@ function BusinessExperienceRow({ ex, busy, onOpen }) {
 export default function AdminBusinessExperiencesPanel({ producerId, hasOwner = null }) {
   const t = useTranslations("admin.business_experiences");
   const tEvents = useTranslations("admin.business_events");
+  const tQueue = useTranslations("admin.experiences");
   const tCommon = useTranslations("admin.common");
   const { data, error, isLoading, mutate } = useUserApi(`/admin/producers/${producerId}/experiences`);
   const [open, setOpen] = useState(/** @type {OpenState} */ (null));
@@ -104,15 +107,13 @@ export default function AdminBusinessExperiencesPanel({ producerId, hasOwner = n
   };
 
   return (
-    <section className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-business-experiences">
+    <Card as="section" padding="wide" className="my-6" data-testid="admin-business-experiences">
       {/* Panel heading at 18px, like the events panel above it (design sweep 21/12). */}
       <Heading level={2} size={3} variant="sans" className="mb-2 text-primary">{t("title")}</Heading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
-      {isLoading && <p className="text-sm text-text-muted">{tCommon("loading")}</p>}
+      {isLoading && <SkeletonRows count={2} className="divide-y divide-border mb-4" label={tCommon("loading")} />}
       {error && !data && (
-        <InlineMessage as="div" variant="box" className="rounded-sm p-3 mb-4">
-          {t("load_error")}
-        </InlineMessage>
+        <ListLoadError inline className="mb-4" message={tQueue("error_loading")} onRetry={() => mutate()} testId="admin-business-experiences-load-error" />
       )}
       {!isLoading && !error && experiences.length === 0 && hasOwner === true && (
         <p className="text-sm mb-4" data-testid="admin-business-experiences-empty">{t("empty")}</p>
@@ -120,12 +121,12 @@ export default function AdminBusinessExperiencesPanel({ producerId, hasOwner = n
       {experiences.length > 0 && (
         <ul className="divide-y divide-border mb-4" data-testid="admin-business-experiences-list">
           {experiences.map((ex) => (
-            <BusinessExperienceRow key={ex.id} ex={ex} busy={open !== null} onOpen={setOpen} />
+            <BusinessExperienceRow key={ex.id} ex={ex} formOpen={open !== null} onOpen={setOpen} />
           ))}
         </ul>
       )}
       <PanelAction producerId={producerId} hasOwner={hasOwner} open={open} setOpen={setOpen} onSaved={onSaved} />
-    </section>
+    </Card>
   );
 }
 

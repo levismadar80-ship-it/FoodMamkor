@@ -36,6 +36,17 @@ export function priceErrors(f, tErr) {
 }
 
 /**
+ * After a refused save: put the cursor in the first wrong field, so a screen
+ * reader says its message and a phone scrolls to it.
+ * @param {Record<string, string>} errors
+ * @param {Array<[string, string]>} fields [error key, input id], in screen order
+ */
+export function focusFirstError(errors, fields) {
+  const first = fields.find(([key]) => errors[key]);
+  if (first) document.getElementById(first[1])?.focus();
+}
+
+/**
  * The body PUT …/price takes: both bounds as numbers or null.
  * @param {{ price_min: string, price_max: string }} f
  */

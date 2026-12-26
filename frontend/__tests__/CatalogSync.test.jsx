@@ -70,6 +70,8 @@ describe("CatalogSync — not connected", () => {
     await openPanel();
     fireEvent.click(screen.getByTestId("catalog-submit"));
     expect(await screen.findByText(C.url_required)).toBeInTheDocument();
+    // MEH-4467: the reason is read out because the focus moved to its field.
+    expect(screen.getByLabelText(C.url_label)).toHaveFocus();
     fireEvent.change(screen.getByLabelText(C.url_label), { target: { value: "https://docs.google.com/spreadsheets/d/x" } });
     fireEvent.click(screen.getByTestId("catalog-submit"));
     expect(await screen.findByText(C.consent_required)).toBeInTheDocument();

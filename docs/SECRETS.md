@@ -61,6 +61,7 @@
 | `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_CLOUD_NAME` | Cloudinary | Railway | לא נבדק | |
 | `R2_ACCOUNT_ID`, `R2_IMAGES_ACCESS_KEY_ID`, `R2_IMAGES_SECRET_ACCESS_KEY`, `R2_IMAGES_BUCKET` | Cloudflare R2 (token מוגבל לדלי `mehamakor-images`, Object Read & Write) | Railway, אותו דלי ל-staging ול-production (MEH-4190) | לא נבדק | חסר → אין עותק ב-R2, התמונות נשארות ב-Cloudinary |
 | `BACKEND_SENTRY_DSN`, `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | Sentry | Railway + Vercel | לא נבדק | DSN אינו סוד במלוא מובן המילה, אבל לא מפרסמים |
+| `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare Turnstile | Railway production (הסוד) + Vercel (ציבורי), לא ב-staging | חשבון Cloudflare של ספיר | לא הוגדרו עדיין (23/12). הסוד נכנס אחרון ויוצא ראשון (MEH-4467) |
 | `NEXT_PUBLIC_POSTHOG_KEY` | PostHog | Vercel | לא נבדק | ציבורי (נשלח לדפדפן) |
 | `NEXT_PUBLIC_CLARITY_PROJECT_ID` | Microsoft Clarity | Vercel | לא נבדק | ציבורי |
 | `APPLE_CLIENT_ID`, `NEXT_PUBLIC_APPLE_CLIENT_ID` | Apple | Railway + Vercel | לא נבדק | |
@@ -68,7 +69,7 @@
 | `DEMO_OWNER_PASSWORD`, `DEMO_CONSUMER_PASSWORD`, `DEMO_ADMIN_PASSWORD` | — | Railway staging + סביבת הסשן | — | חשבונות QA של staging בלבד (testing.md) |
 | `OTP_TEST_CODE` | — | Railway staging | — | staging בלבד |
 | `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`, `R2_BACKUP_BUCKET` (השמות הישנים `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` נקראים כגיבוי עד סוף שינוי השם), `R2_ENDPOINT`, `R2_ACCOUNT_ID` | Cloudflare R2 | backup-cron production (ונמצאים גם על api, ראו ENVIRONMENT.md ממצא 2) | חשבון Cloudflare של ספיר, דלי `mehamakor-backups` | מפתח **הגיבוי** בלבד. תמונות משתמשות ב-`R2_IMAGES_*` (MEH-4234). בדיקה: ריצת backup-cron מתוזמנת עם check-in ב-Sentry |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | Vercel | GitHub secrets + סביבת הסשן | פרויקט Vercel | לא לכתוב לקובץ, ללוג או ל-PR. גם עוגיית `_vercel_jwt` מכילה את הסוד עצמו; הקלטות ודוחות Playwright ב-CI מנוקים ממנו לפני העלאה, חוץ מצילומי מסך ווידאו (`frontend/e2e/_redact-reporter.ts`, MEH-3607) |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | Vercel | GitHub secrets + סביבת הסשן + Railway staging (השרת, MEH-4758; הוגדר 26/12) | פרויקט Vercel | לא לכתוב לקובץ, ללוג או ל-PR. גם עוגיית `_vercel_jwt` מכילה את הסוד עצמו; הקלטות ודוחות Playwright ב-CI מנוקים ממנו לפני העלאה, חוץ מצילומי מסך ווידאו (`frontend/e2e/_redact-reporter.ts`, MEH-3607) |
 
 ---
 

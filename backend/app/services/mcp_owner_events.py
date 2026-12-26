@@ -48,6 +48,7 @@ _EVENTS_URL = "producer/dashboard/events"
 # The fields an assistant may write. No image_url: photos stay in the
 # dashboard (Sapir 13/12).
 _FIELDS = tuple(_EVENT_PROPS)  # the same fields as the admin's draft events
+_ON_EDIT_ONLY = ("participants_count", "is_active")
 _CLEARABLE = (
     "description",
     "event_time",
@@ -60,9 +61,11 @@ _VIEW = (
     "id",
     *_FIELDS,
     "registered_count",
+    "participants_count",
     "spots_left",
     "is_active",
 )
+_TALLIES = ("registered_count", "participants_count", "spots_left")
 
 
 def _event_views(db: Session, events: list[Event]) -> list[dict[str, Any]]:
@@ -116,10 +119,8 @@ def _event_fields(arguments: dict[str, Any], keys: tuple[str, ...]) -> dict[str,
 
 def _bound(view: dict[str, Any]) -> dict[str, Any]:
     """What the token binds: the event as she saw it, minus the sign-up
-    tally, which moves on its own between the preview and her yes."""
-    return {
-        k: v for k, v in view.items() if k not in ("registered_count", "spots_left")
-    }
+    tallies, which move on their own between the preview and her yes."""
+    return {k: v for k, v in view.items() if k not in _TALLIES}
 
 
 def _event_saved(action: str, view: dict[str, Any]) -> dict[str, Any]:
@@ -133,11 +134,11 @@ def _event_saved(action: str, view: dict[str, Any]) -> dict[str, Any]:
 
 
 def tool_update_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _known_page_args(arguments, {"event_id", *_FIELDS, "is_active", "clear"})
+    _known_page_args(arguments, {"event_id", *_FIELDS, *_ON_EDIT_ONLY, "clear"})
     _require_write(ctx)
     db: Session = ctx.db
     event = _own_event(ctx, arguments.get("event_id"))
-    data = _event_fields(arguments, (*_FIELDS, "is_active"))
+    data = _event_fields(arguments, (*_FIELDS, *_ON_EDIT_ONLY))
     if not data:
         raise ToolInputError("Nothing to change: give at least one field.")
     validated: EventUpdate = _page_validated(EventUpdate, data)
@@ -280,7 +281,9 @@ EVENT_TOOLS: list[dict[str, Any]] = [
         "description": (
             "Change one of her events (event_id from list_my_events): send only "
             "the fields that change. is_active=false cancels it and tells the "
-            "people who signed up; true brings it back. clear lists fields to "
+            "people who signed up; true brings it back. participants_count is her "
+            "own count of people who signed up off the site (WhatsApp, phone); "
+            "it takes places from max_participants. clear lists fields to "
             "empty." + _HOW + " Preview first, then confirm."
         ),
         "inputSchema": {
@@ -288,6 +291,11 @@ EVENT_TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "event_id": {"type": "string", "maxLength": 40},
                 **_PROPERTIES,
+                "participants_count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000,
+                },
                 "is_active": {"type": "boolean"},
                 "clear": {
                     "type": "array",

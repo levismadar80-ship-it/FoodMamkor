@@ -157,6 +157,7 @@ describe("MEH-2476 — experience details", () => {
   ])("category %s → chip links to /experiences?category=%s", async (category, key) => {
     await renderWith({ category });
     const chip = screen.getByTestId("experience-category");
+    expect(chip.classList.contains("tap-area")).toBe(true);
     expect(chip.tagName).toBe("A");
     expect(chip.getAttribute("href")).toBe(`/experiences?category=${encodeURIComponent(key)}`);
   });

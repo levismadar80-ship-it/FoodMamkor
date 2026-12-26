@@ -3,7 +3,7 @@
 
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { notFound } from "next/navigation";
-import { MagnifyingGlass, Heart, ArrowRight, Leaf } from "@phosphor-icons/react";
+import { MagnifyingGlass, ArrowRight } from "@phosphor-icons/react";
 import { Button, Input, Card, Badge, Heading, Link } from "@/components/ui";
 import ShowMore from "@/components/ui/ShowMore";
 import PasswordField from "@/components/ui/PasswordField";
@@ -50,6 +50,23 @@ function Swatch({ label, children }) {
     <div className="flex flex-col items-start gap-2">
       <span className="text-2xs text-fg-muted">{label}</span>
       {children}
+    </div>
+  );
+}
+
+const SAVE_STEPS = ["idle", "working", "saved"];
+
+function DevSave() {
+  const [step, setStep] = useState(0);
+  const next = () => setStep((step + 1) % SAVE_STEPS.length);
+  return (
+    <div className="flex flex-wrap items-center gap-3" data-testid="dev-save" data-step={SAVE_STEPS[step]}>
+      <Button variant="ghost" size="sm" onClick={next}>next</Button>
+      {["Save", "Save contact details"].map((label) => (
+        <Button key={label} size="sm" loading={step === 1} saved={step === 2} savedText="Saved">{label}</Button>
+      ))}
+      <Button variant="outlined" loading={step === 1} leadingIcon={<MagnifyingGlass size={16} />}>Find</Button>
+      <Button variant="outlined" size="sm" loading={step === 1} loadingText="Reading the menu…">Choose a file</Button>
     </div>
   );
 }
@@ -102,6 +119,10 @@ export default function DevComponentsPage() {
               </Button>
             </div>
           </Swatch>
+          {/* Sapir 23/12/2026: one width through idle, working and saved. Click to run it. */}
+          <Swatch label="save: idle → working → saved">
+            <DevSave />
+          </Swatch>
         </div>
       </Section>
 
@@ -109,7 +130,7 @@ export default function DevComponentsPage() {
       <Section title="ShowMore">
         <div className="flex flex-col gap-6">
           <Swatch label='size: block'>
-            <ShowMore onClick={() => {}} label={t("reviews.show_more")} />
+            <ShowMore onClick={() => {}} label={t("reviews.show_all", { count: 12 })} />
           </Swatch>
           <Swatch label="size: inline (closed / open)">
             <div className="flex flex-wrap items-center gap-6">
@@ -141,6 +162,15 @@ export default function DevComponentsPage() {
             <option value="north">North</option>
             <option value="center">Centre</option>
           </Select>
+          <div className="flex items-center gap-2">
+            <Select inline size="xs" aria-label="Quantity" defaultValue="3">
+              <option value="3">3</option>
+              <option value="12">12</option>
+            </Select>
+            <Select inline size="xs" aria-label="English field" dir="ltr" defaultValue="a">
+              <option value="a">English</option>
+            </Select>
+          </div>
           {/* MEH-3141: current / repeat password with the eye toggle. */}
           <PasswordField label="Current password" required showLabel="Show password" hideLabel="Hide password" />
           <PasswordField label="Repeat password" defaultValue="abc" error="Passwords do not match" showLabel="Show password" hideLabel="Hide password" />
@@ -179,42 +209,11 @@ export default function DevComponentsPage() {
       </Section>
 
       <Section title="Card">
-        <div className="grid gap-5 sm:grid-cols-3">
-          {[
-            { variant: "default", active: false, label: "default" },
-            { variant: "flat", active: false, label: "flat" },
-            { variant: "default", active: true, label: "active" },
-          ].map((c) => (
-            <Card
-              key={c.label}
-              variant={c.variant}
-              active={c.active}
-              href="/dev/components"
-              media={
-                <div className="relative w-full aspect-[4/3] bg-background flex items-center justify-center">
-                  <Leaf size={32} weight="regular" className="text-primary/70" aria-hidden="true" />
-                </div>
-              }
-              overlay={
-                <div className="absolute bottom-3 start-3 z-dev-badge">
-                  <Badge variant="primary" size="sm">
-                    {c.label}
-                  </Badge>
-                </div>
-              }
-              footer={
-                <>
-                  {/* MEH-1140: keeps the gallery honest to the price canon (amount then ₪) */}
-                  <span className="text-sm font-semibold text-accent">{"45\u00A0"}{MARKET.currencySymbol}</span>
-                  <Heart size={18} weight="regular" className="text-primary" aria-hidden="true" />
-                </>
-              }
-            >
-              <p className="text-2xs text-fg-muted">קטגוריה</p>
-              <Heading level={3} variant="editorial" className="text-xl hover:text-primary">
-                שם בית העסק
-              </Heading>
-              <p className="text-sm text-text/85 line-clamp-1">תיאור קצר של מה שהעסק מציע.</p>
+        <div className="grid gap-5 sm:grid-cols-2">
+          {/** @type {const} */ (["default", "highlight"]).map((tone) => (
+            <Card key={tone} tone={tone}>
+              <Heading level={3} size={3} className="mb-1">כותרת הקופסה</Heading>
+              <p className="text-sm text-fg-muted">tone=&quot;{tone}&quot;</p>
             </Card>
           ))}
         </div>

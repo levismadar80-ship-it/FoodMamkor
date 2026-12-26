@@ -2,12 +2,15 @@
 "use client";
 
 import { Fragment, useState, useCallback, useEffect, useEffectEvent, useRef } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { MagnifyingGlass, Faders } from "@phosphor-icons/react";
+import { useNoteChosenWay } from "@/lib/chosen-way";
 import { producersToMapQuery, readDiscoveryScope, discoveryApiScope, discoveryFulfillmentMode, discoveryFulfillmentChips } from "@/lib/filter-url";
 import { useTranslations } from "next-intl";
 import { FilterEmptyState } from "@/components/ProducersFilterEmptyState";
 import Breadcrumb from "@/components/Breadcrumb";
+import BusinessListHeading from "@/components/BusinessListHeading";
 import ProducerCard from "@/components/ProducerCard";
 import SearchProductRow, { useSearchProducts } from "@/components/SearchProductRow"; // 14/12/2026 product results
 import SearchOfferRow, { useSearchOffers } from "@/components/SearchOffers";
@@ -45,17 +48,19 @@ import {
 import { applyAxisToggle, normalizeAxisState } from "@/lib/filter-taxonomy"; // MEH-4379
 import FilterSheet from "@/components/FilterSheet";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
-import PersonalMatchSheet from "@/components/PersonalMatchSheet"; // MEH-4360
+import { optionalChunk } from "@/lib/optional-chunk";
 import usePersonalMatch from "@/lib/use-personal-match";
 import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
 import { withChipIcons } from "@/lib/chip-icons";
-// eslint-disable-next-line structural/saved-city-render -- painted only inside the location dialog and the filter sheet, both closed until she taps
+// eslint-disable-next-line structural/saved-city-render -- painted inside the location dialog and the filter sheet, closed until she taps, and in the city button, which offers it from the first frame (spec 49)
 import { readUserCity, useUserCity, useUserCityInRender } from "@/lib/use-user-city";
 import { useUserLocation } from "@/lib/user-location";
 import { canLocate, getDeviceFix } from "@/lib/locate-city";
+import { cityMatchKey } from "@/lib/order-delivery-days";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useSeededState } from "@/lib/use-seeded-state";
 import { useOrderReset } from "@/lib/use-order-reset";
+import { joinPages, nextListPage } from "@/lib/next-list-page";
 import { showToast } from "@/lib/toast";
 import { trackEvent } from "@/lib/analytics";
 import CatalogEmptyState from "@/components/ProducersCatalogEmptyState";
@@ -68,10 +73,12 @@ import { readCorrectedQuery, readSearchRelated } from "@/lib/corrected-query"; /
 import SearchResultsTitle from "@/components/SearchResultsTitle";
 import { CategoriesResponseSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
+import ListLoadError from "@/components/ui/ListLoadError";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
-import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
+import DiscoveryAppliedFilters, { AppliedFiltersNote } from "@/components/DiscoveryAppliedFilters";
+import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import { useHydrated, useMountMoment } from "@/lib/use-client-store";
@@ -86,6 +93,10 @@ import { ArrangementHeading, WhenPill, useWhenLabel } from "@/components/WhenFil
 import { byDateMatch, startsArrangement } from "@/lib/date-match";
 import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { restoreTypedBeforeSubmit, typedBeforeHydration } from "@/lib/replay-prehydration-input"; // MEH-4710
+import { useCityLabel } from "@/lib/place-names-context";
+
+// MEH-4360: opens only after a tap, so its code loads then (spec 60, first-load budget).
+const PersonalMatchSheet = dynamic(optionalChunk(() => import("@/components/PersonalMatchSheet"), "PersonalMatchSheet"), { ssr: false });
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -112,6 +123,10 @@ const askCatalogEarly = () => {
   fetchCatalogSnapshot().catch(() => {});
 };
 
+// MEH-4467: the list's title, so the cards' h3 have an h2 above them. A role,
+// not a tag: with no count the line is empty and is no heading.
+const countHeadingProps = (text) => (text ? { role: "heading", "aria-level": 2 } : {});
+
 export default function ProducersClient({
   initialItems,
   initialTotal,
@@ -127,8 +142,10 @@ export default function ProducersClient({
   initialChipGate = null,
 }) {
   const t = useTranslations("producers");
+  const cityLabel = useCityLabel();
   const stickyControlsRef = useRef(null); // MEH-3080: phone rail leaves on scroll down
   const railHidden = useHideOnScrollDown({ containerRef: stickyControlsRef });
+  const tLoad = useTranslations("map.errors"); // shared with /map's list
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
   const searchParams = useSearchParams();
   const queryString = searchParams.toString();
@@ -174,6 +191,10 @@ export default function ProducersClient({
   const [orderDate, setOrderDate] = useState(() => initOrderDate(searchParams, today));
   const orderDateRef = useRef(orderDate); const [orderDateEpoch, bumpOrderDate] = useState(0); // remounts the row on clear / Back
   const [filteredItems, setFilteredItems] = useState(null);
+  // A failed request is an error with a retry, never an empty list (ListLoadError).
+  const [filterFailed, setFilterFailed] = useState(false);
+  const [sortedPage, setSortedPage] = useState({ status: "ok", attempt: 0 }); // "ok" | "waiting" (new order, first page on its way) | "failed" | "retrying"
+  const [moreFailed, setMoreFailed] = useState(false);
   // MEH-1483: sort axis. `sortOrderRef` mirrors it so the stable-identity
   // callbacks (syncUrl / fetchFiltered / loadNextPage, all useCallback([])) can
   // read the current value without being recreated on every sort change; the
@@ -276,10 +297,11 @@ export default function ProducersClient({
     Object.values(chips).some(Boolean) || !!cityFilter || !!searchQ || categoryFilter.length > 0 || !!orderDate;
   // Filters with no list yet (a shared link before its fetch) is loading too:
   // the first frame is the skeleton, not «נמצאו 0» (rule 44).
-  const listLoading = loading || (hasActiveChips && filteredItems === null);
+  const listLoading = loading || (hasActiveChips ? filteredItems === null && !filterFailed : sortedPage.status === "retrying");
+  const listFailed = !listLoading && (hasActiveChips ? filterFailed : sortedPage.status === "failed");
   const displayItems = hasActiveChips
     ? (filteredItems ?? [])
-    : [...baseItems, ...appendItems];
+    : joinPages(baseItems, appendItems);
   // MEH-4360: «התאמה אישית» — the matching businesses first, none hidden.
   // MEH-4360 (Sapir 7/12): the quiz waits for a large enough catalogue. The
   // server's whole-catalogue total, so the chip never appears after load.
@@ -304,8 +326,10 @@ export default function ProducersClient({
   }), []);
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   const restoredOnReturn = useRef(false);
+  const rereadingPages = useRef(false); // lib/next-list-page.js
+  const orderChanges = useRef(0); // which order a request in flight was sent for
   useListReturn({ key: "producers",
-    enabled: !loading || displayItems.length > 0,
+    enabled: !listFailed && (!loading || displayItems.length > 0),
     rememberFirstPage: true,
     pages: { items: hasActiveChips ? (filteredItems ?? []) : appendItems, nextPage, hasMore, total: liveTotal },
     restore: (p) => {
@@ -387,7 +411,7 @@ export default function ProducersClient({
     setListParams({ ...params });
     if (Object.keys(params).length === 0) {
       filterReqRef.current += 1; // drop any fetch still in flight
-      setFilteredItems(null);
+      setFilteredItems(null); setFilterFailed(false);
       setSearchMeta({ corrected: null, related: false });
       setLoading(false);
       return;
@@ -402,7 +426,7 @@ export default function ProducersClient({
     // overwrite the list the URL and chips now describe.
     const reqId = ++filterReqRef.current;
     const isLatest = () => reqId === filterReqRef.current;
-    setLoading(true);
+    setLoading(true); setFilterFailed(false);
     setSearchMeta({ corrected: null, related: false }); // MEH-4562: never the previous query's note
     api
       .get("/producers", { params: { ...params, limit: FILTER_LIMIT, offset: 0 } })
@@ -413,7 +437,7 @@ export default function ProducersClient({
         setSearchMeta({ corrected: readCorrectedQuery(r.headers), related: readSearchRelated(r.headers) });
         trackEvent("producers_filter_results", { count: items.length });
       })
-      .catch(() => { if (isLatest()) setFilteredItems([]); })
+      .catch(() => { if (isLatest()) { setFilteredItems(null); setFilterFailed(true); } })
       .finally(() => { if (isLatest()) setLoading(false); });
   }, [listParamsOf]);
 
@@ -449,6 +473,15 @@ export default function ProducersClient({
     if (observedQuery.current === queryString) return;
     observedQuery.current = queryString; restoreFromUrl();
   }, [queryString, restoreFromUrl]);
+  // MEH-4100: the first draw judges ?order_date= by the server's day, which a cached page can keep past
+  // midnight. When the visitor's own day answers differently, the URL is read again, as on Back.
+  const judgedDay = useRef(today);
+  useEffect(() => {
+    if (judgedDay.current === today) return;
+    judgedDay.current = today;
+    if (initOrderDate(new URLSearchParams(window.location.search), today) === orderDateRef.current) return;
+    appliedQuery.current = null; restoreFromUrl();
+  }, [today, restoreFromUrl]);
   useEffect(() => {
     window.addEventListener("popstate", restoreFromUrl);
     return () => window.removeEventListener("popstate", restoreFromUrl);
@@ -456,7 +489,10 @@ export default function ProducersClient({
 
   const loadNextPage = useCallback(() => {
     if (loadingMore || !hasMore) return;
-    setLoadingMore(true);
+    setLoadingMore(true); setMoreFailed(false);
+    // An answer that lands after the order changed belongs to the old list.
+    const sentFor = orderChanges.current;
+    const isCurrent = () => sentFor === orderChanges.current;
     api
       .get("/producers", {
         params: {
@@ -469,24 +505,35 @@ export default function ProducersClient({
         },
       })
       .then((r) => {
+        if (!isCurrent()) return;
         const items = Array.isArray(r.data) ? r.data : [];
         // MEH-3810: by id, so a page that lands twice (an observer from before a
-        // Back restore) is not drawn twice.
-        setAppendItems((prev) => [...prev, ...items.filter((it) => !prev.some((p) => p.id === it.id))]);
+        // Back restore, or a day's order that changed under the list) is not drawn twice.
+        const shownIds = new Set([...baseItems, ...appendItems].map((p) => p.id));
+        const fresh = items.filter((it) => !shownIds.has(it.id));
+        setAppendItems((prev) => [...prev, ...fresh.filter((it) => !prev.some((p) => p.id === it.id))]);
         // MEH-159: sync total from fresh header on every page load.
         const freshTotal = Number(r.headers["x-total-count"]);
         if (!Number.isNaN(freshTotal) && freshTotal >= 0) setLiveTotal(freshTotal);
-        if (items.length < PAGE_SIZE) setHasMore(false);
-        else setNextPage((p) => p + 1);
+        const next = nextListPage({
+          page: nextPage, got: items.length, pageSize: PAGE_SIZE, shown: shownIds.size + fresh.length,
+          // A list opened at ?page=2 is short of page 1 on purpose.
+          total: initialPage === 1 ? freshTotal || 0 : 0, rereading: rereadingPages.current,
+        });
+        rereadingPages.current = Boolean(next?.rereading);
+        if (next) setNextPage(next.page);
+        else setHasMore(false);
       })
-      .catch(() => setHasMore(false))
+      .catch(() => { if (isCurrent()) setMoreFailed(true); }) // there are more; asking again is the visitor's tap
       .finally(() => setLoadingMore(false));
-  }, [loadingMore, hasMore, nextPage]);
+  }, [loadingMore, hasMore, nextPage, baseItems, appendItems, initialPage]);
 
+  // Paging before the new order's first page lands would skip businesses.
+  const awaitingFirstPage = sortedPage.status === "waiting";
   // IntersectionObserver — fires when the sentinel enters the viewport.
   useEffect(() => {
     const el = sentinelRef.current;
-    if (!el || !hasMore || hasActiveChips) return;
+    if (!el || !hasMore || hasActiveChips || moreFailed || listFailed || listLoading || awaitingFirstPage) return;
     const observer = new IntersectionObserver(
       // The LAST entry is the current state: a busy phone delivers «not yet» and
       // «now» in one call, and the first of the two left the list stuck at 24.
@@ -495,7 +542,7 @@ export default function ProducersClient({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [hasMore, hasActiveChips, loadNextPage]);
+  }, [hasMore, hasActiveChips, moreFailed, listFailed, listLoading, awaitingFirstPage, loadNextPage]);
 
   // Effect event: the effects below read the filters, not keyed on them.
   const refetchActiveFilters = useEffectEvent(() => {
@@ -527,7 +574,8 @@ export default function ProducersClient({
   useOrderReset(
     { sort: effectiveSort, origin: distanceOrigin, items: initialItems, page: initialPage, pages: totalPages, isDefault: effectiveSort === SORT_DEFAULT },
     (restoreServerPage) => {
-      setAppendItems([]);
+      setAppendItems([]); setMoreFailed(false);
+      setSortedPage((s) => ({ ...s, status: restoreServerPage ? "ok" : "waiting" }));
       if (!restoreServerPage) return;
       setBaseItems(initialItems); // the exact SSR order + pagination
       setNextPage(initialPage + 1);
@@ -541,7 +589,12 @@ export default function ProducersClient({
       prevSortRef.current !== effectiveSort || prevOriginRef.current !== distanceOrigin;
     prevSortRef.current = effectiveSort;
     prevOriginRef.current = distanceOrigin;
-    const keepPages = !changed && restoredOnReturn.current;
+    if (changed) {
+      restoredOnReturn.current = false; // the restored pages went with the old order
+      orderChanges.current += 1;
+      rereadingPages.current = false;
+    }
+    const keepPages = restoredOnReturn.current;
     if (changed) refetchActiveFilters();
     if (effectiveSort === SORT_DEFAULT) return; // the render above restored the SSR page
     // No global `loading` flip here — keep the current grid + the sort select
@@ -556,6 +609,7 @@ export default function ProducersClient({
         if (cancelled) return;
         const items = Array.isArray(r.data) ? r.data : [];
         setBaseItems(items);
+        setSortedPage((s) => ({ ...s, status: "ok" }));
         const freshTotal = Number(r.headers["x-total-count"]);
         if (!Number.isNaN(freshTotal) && freshTotal >= 0) setLiveTotal(freshTotal);
         if (keepPages) return;
@@ -563,13 +617,17 @@ export default function ProducersClient({
         setNextPage(2);
       })
       .catch(() => {
-        if (!cancelled) { setBaseItems([]); setHasMore(false); }
+        if (!cancelled) setSortedPage((s) => ({ ...s, status: "failed" }));
       });
     return () => { cancelled = true; };
     // Filter state is read (refetchActiveFilters), not keyed: a filter toggle
     // must never reset the infinite-scroll base (MEH-1483). A new server page
     // refetches the sorted page 1 too.
-  }, [effectiveSort, distanceOrigin, initialItems, initialPage, totalPages]);
+  }, [effectiveSort, distanceOrigin, initialItems, initialPage, totalPages, sortedPage.attempt]);
+
+  const retryList = () => (hasActiveChips
+    ? fetchFiltered(chips, cityFilter, searchQ, categoryFilter)
+    : setSortedPage((s) => ({ status: "retrying", attempt: s.attempt + 1 })));
 
   // MEH-1081: load the DB categories for the radio row. Rule-19: shape
   // validated; on parse/network failure the row self-hides (categories=[]).
@@ -853,7 +911,7 @@ export default function ProducersClient({
     if (typeof window !== "undefined") window.scrollTo({ top: 0 });
   };
 
-  const cityChip = cityFilter ? { ...cityChipDef, label: cityFilter } : cityChipDef;
+  const cityChip = cityFilter ? { ...cityChipDef, label: cityLabel(cityFilter) } : cityChipDef;
   // MEH-1418: Phosphor leading icons on the attribute chips; the city chip has
   // no icon entry, so it passes through text-only (byte-identical).
   const activeKeys = { ...chips, city: !!cityFilter };
@@ -949,9 +1007,11 @@ export default function ProducersClient({
   })}`;
   // On phones the same header as home opens this route's one existing sheet.
   // Keep the anchored trigger on larger screens and as a standalone fallback.
+  const savedCityOffered = useSavedCityOffer(savedUserCity, (city) => handleCitySelected(city, { fromAreaPicker: true }));
+  useNoteChosenWay(discoveryFulfillmentMode(chips));
   const headerConnected = useMobileDiscoveryToolbar({
     route: "/producers", searchQuery: searchQ, onSearch: submitListingSearch, mapHref: mapHref !== "/map" ? mapHref : undefined,
-    locationLabel: cityFilter || null, onLocation: () => setLocationModalOpen(true),
+    locationLabel: cityLabel(cityFilter) || null, onLocation: () => setLocationModalOpen(true), savedCity: savedCityOffered,
     scopeLabel: dayFilters.length ? dayFilters.join(" · ") : undefined,
     filterLabel: t("filters.filter_label"),
     onOpen: () => setSheetOpen(true),
@@ -967,9 +1027,9 @@ export default function ProducersClient({
   const showFilterEmpty =
     hasActiveChips && !listLoading && filteredItems !== null && filteredItems.length === 0;
   const showPageOverflow =
-    !hasActiveChips && baseItems.length === 0 && liveTotal > 0;
-  const showCatalogEmpty = !hasActiveChips && liveTotal === 0;
-  const showGrid = !listLoading && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
+    !hasActiveChips && !listFailed && baseItems.length === 0 && liveTotal > 0;
+  const showCatalogEmpty = !hasActiveChips && !listFailed && liveTotal === 0;
+  const showGrid = !listLoading && !listFailed && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
   const renderSort = (testId, inSheet = false) => (
     <DiscoverySort testId={testId} inSheet={inSheet} value={effectiveSort} onChange={handleSortChange}
@@ -1011,7 +1071,7 @@ export default function ProducersClient({
   const whenLabel = useWhenLabel(orderDate);
   const appliedFilters = [
     searchQ && activeRefinements > 1 && { key: "search", label: searchQ },
-    cityFilter && { key: "city", label: cityFilter },
+    cityFilter && { key: "city", label: cityLabel(cityFilter) },
     categoryPill,
     dayFilters.length > 0 && { key: "days", label: dayFilters.join(" · ") },
     orderDate && { key: "date", label: whenLabel },
@@ -1021,7 +1081,7 @@ export default function ProducersClient({
   const emptyNamesFilters = showFilterEmpty && appliedFilters.length > 0;
   // The city narrows the offers too; the other filters (kosher, category…) say
   // nothing about an event or a group, so with one of them the row is not drawn.
-  const shownOffers = activeRefinements > (cityFilter ? 2 : 1) ? [] : offers.offers.filter((offer) => !cityFilter || offer.city === cityFilter);
+  const shownOffers = activeRefinements > (cityFilter ? 2 : 1) ? [] : offers.offers.filter((offer) => !cityFilter || cityMatchKey(offer.city) === cityMatchKey(cityFilter));
   const showFilterSummary = !emptyNamesFilters && (activeChipDefs.length > 0 || Boolean(searchQ) || showReset || Boolean(orderDate) || dayFilters.length > 0);
 
   return (
@@ -1059,7 +1119,7 @@ export default function ProducersClient({
         <label htmlFor="producers-search-input" className="sr-only">
           {t("search_input.label")}
         </label>
-        <div className="flex-1 min-w-0 flex items-center gap-2 border border-border rounded-full px-4 min-h-touch bg-surface focus-within:ring-2 focus-within:ring-primary">
+        <div className="flex-1 min-w-0 flex items-center gap-2 border border-control rounded-full px-4 min-h-touch bg-surface focus-within:ring-2 focus-within:ring-primary">
           <MagnifyingGlass size={18} weight="regular" aria-hidden="true" className="text-fg-muted" />
           <input
             id="producers-search-input"
@@ -1072,7 +1132,7 @@ export default function ProducersClient({
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder={t("search_input.placeholder")}
-            className="flex-1 min-w-0 bg-transparent outline-none text-text placeholder:text-fg-muted text-sm"
+            className="flex-1 min-w-0 -my-3 py-3 md:my-0 md:py-0 bg-transparent outline-none text-text placeholder:text-muted text-sm"
           />
         </div>
         <Button
@@ -1141,6 +1201,7 @@ export default function ProducersClient({
                   {t("filters.clear_all")}
                 </Pressable>
               )}
+              <AppliedFiltersNote applied={activeChipDefs} />
             </div>
           )}
 
@@ -1181,13 +1242,14 @@ export default function ProducersClient({
       {/* On phones the search and category rows pin directly below Header;
           the count line and the cards scroll under them. Above the phone breakpoint keep the original layout and
           tablet-only sticky filter bar. */}
-      <div ref={stickyControlsRef} data-scroll-hidden={railHidden ? "true" : undefined} className="max-md:sticky max-md:top-[var(--chrome-top,60px)] max-md:z-30 max-md:bg-background max-md:transition-transform max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full md:contents" data-testid="producers-sticky-controls">
+      <div ref={stickyControlsRef} data-top-bar="below-lg" data-scroll-hidden={railHidden ? "true" : undefined} className="max-md:sticky max-md:top-[var(--chrome-top,60px)] max-md:z-30 max-md:bg-background max-md:transition-transform max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full md:contents" data-testid="producers-sticky-controls">
       <div
+        data-top-bar="below-lg"
         className="-mx-4 px-4 mb-3 bg-background md:max-lg:sticky md:max-lg:top-[var(--chrome-top,82px)] md:max-lg:z-30 max-lg:pt-1 lg:mx-0 lg:px-0"
         data-testid="producers-filter-bar"
       >
       <div
-        className="-mx-4 -mt-1 flex items-center gap-2 min-w-0 overflow-x-auto overscroll-x-none px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:-mx-1 lg:px-1 lg:overflow-visible lg:flex-wrap"
+        className="relative -mx-4 -mt-1 flex items-center gap-2 min-w-0 overflow-x-auto overscroll-x-none px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:-mx-1 lg:px-1 lg:overflow-visible lg:flex-wrap"
         data-testid="producers-filter-row"
         // MEH-3080: read as a discovery bar by e2e spec 76 (same slots as
         // components/DiscoveryBar.jsx), so its city and «סינון» are held to
@@ -1211,7 +1273,7 @@ export default function ProducersClient({
         </Pressable>
         )}
         {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
-        {headerConnected && <div data-discovery-slot="city" className="hidden md:flex shrink-0 md:max-w-64"><DiscoveryEntryRow city={cityFilter} fulfillment={discoveryFulfillmentMode(chips)} onPick={() => setLocationModalOpen(true)} testId="producers-bar-location" chip /></div>}
+        {headerConnected && <div data-discovery-slot="city" className="hidden md:flex shrink-0 md:max-w-64"><DiscoveryEntryRow city={cityFilter} fulfillment={discoveryFulfillmentMode(chips)} onPick={() => setLocationModalOpen(true)} testId="producers-bar-location" savedCity={savedCityOffered} chip /></div>}
         {/* The phone sheet is portaled; when Header owns the mobile trigger
             this wrapper consumes no rail space. On desktop it anchors the panel. */}
         <div data-discovery-fallback="producers" data-discovery-slot="filter" className={`${headerConnected ? "hidden md:block" : ""} sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0`}>
@@ -1240,7 +1302,7 @@ export default function ProducersClient({
             chips={sheetChips}
             chipState={chips}
             onToggleChip={toggleChip}
-            resultCount={hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
+            resultCount={listFailed ? null : hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
             optionCounts={optionCounts}
             leading={headerConnected && <div className="lg:hidden">{renderSort("producers-sort-sheet", true)}</div>}
             onClearAll={() => clearAttributeChips()}
@@ -1290,16 +1352,26 @@ export default function ProducersClient({
           the cards (Etsy, Wolt); only search and categories stay pinned. */}
       </div>
 
-      {/* One mount of each action, below the pinned rows. MEH-3080
+      {/* MEH-3080 (Sapir 15/12): the map floats at the bottom centre on
+          desktop instead of sitting beside the sort. */}
+      <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" floating />
+      {/* 14/12/2026: matching products from several businesses, above them; nothing if none match. */}
+      {searchQ && !showFilterEmpty && !listLoading && !products.pending && !offers.pending && <SearchProductRow cards={products.cards} />}
+      {/* Sapir 22/12: also when no business matches, a workshop may be all there is. */}
+      {searchQ && !listLoading && !products.pending && !offers.pending && <SearchOfferRow offers={shownOffers} />}
+
+      {/* One mount of each action, below the pinned rows and, on a search, below
+          the product and offer rows, so the count sits on the businesses it counts. MEH-3080
           (Sapir 15/12, «להסיר את השורה»): with the header connected the phone
           drops this row like Airbnb / Wolt: the count rides «סינון»'s show
           button and is the list's title line with the category (card 15/12 17:17), sort moves into the
           sheet, and the map is in the bottom nav. */}
-      {(counterText || hasActiveChips) && (
-        <div className={`mb-3 text-sm ${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
+      {(counterText || hasActiveChips || sortedPage.status !== "ok") && (
+        <div className={`mb-3 text-sm ${searchQ && (products.pending || offers.pending) ? "invisible " : ""}${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
           <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
             {/* MEH-4709: holds the count's place while a filtered list loads. */}
-            <span className={`min-w-0 flex-1 line-clamp-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:text-base max-md:font-semibold max-md:text-text" : ""}`} aria-live="polite">
+            <span className={`min-w-0 flex-1 line-clamp-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:text-base max-md:font-semibold max-md:text-text" : ""}`} aria-live="polite"
+              {...countHeadingProps(counterText)}>
               <ProducersResultsCount text={counterText} loading={hasActiveChips && listLoading} withDot={false} />
             </span>
             <div className={headerConnected ? "contents max-lg:hidden" : "contents"}>
@@ -1309,17 +1381,11 @@ export default function ProducersClient({
         </div>
       )}
 
-      {/* MEH-3080 (Sapir 15/12): the map floats at the bottom centre on
-          desktop instead of sitting beside the sort. */}
-      <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" floating />
-      {/* 14/12/2026: matching products from several businesses, above them; nothing if none match. */}
-      {searchQ && !showFilterEmpty && !listLoading && !products.pending && !offers.pending && <SearchProductRow cards={products.cards} />}
-      {/* Sapir 22/12: also when no business matches, a workshop may be all there is. */}
-      {searchQ && !listLoading && !products.pending && !offers.pending && <SearchOfferRow offers={shownOffers} />}
-
       {/* Content area */}
       {listLoading || products.pending || offers.pending ? (
         <SkeletonProducerGrid count={8} />
+      ) : listFailed ? (
+        <ListLoadError message={tLoad("load_failed")} onRetry={retryList} testId="producers-load-error" />
       ) : showFilterEmpty ? (
         <FilterEmptyState
           onClear={clearAll}
@@ -1341,7 +1407,9 @@ export default function ProducersClient({
         // and jumped down (CLS 0.15, slow phone). Padding, not a spacer block:
         // this box's top never moves, while a spacer would itself be pushed
         // down by every page, and an empty block that moves counts as a shift.
-        <div className={!hasActiveChips && hasMore ? "pb-[100svh]" : undefined} data-testid="producers-list" data-footer-anchor={!hasActiveChips || undefined}>
+        // A failed page drops the room, or a fast scroll ends on a blank screen below the retry.
+        <div className={!hasActiveChips && hasMore && !moreFailed ? "pb-[100svh]" : undefined} data-testid="producers-list" data-footer-anchor={!hasActiveChips || undefined}>
+          <BusinessListHeading />
           <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="producers-grid">
             {shownItems.map((p, i) => (
               <Fragment key={p.id}>
@@ -1353,7 +1421,7 @@ export default function ProducersClient({
                 />
                 {/* MEH-4360: after the card in the DOM, so it paints above it with no z-index. */}
                 {match.matchIds.has(p.id) && (
-                  <span className="absolute -top-2 start-2 rounded-full bg-primary px-2 py-0.5 text-2xs font-medium text-background" data-testid="personal-match-label">
+                  <span className="absolute -top-2 start-2 rounded-full bg-primary px-2 py-0.5 text-compact font-medium text-background" data-testid="personal-match-label">
                     {t("personal_match.label")}
                   </span>
                 )}
@@ -1382,6 +1450,9 @@ export default function ProducersClient({
                     <ButtonSpinner size={32} />
                   </span>
                 </div>
+              )}
+              {moreFailed && (
+                <ListLoadError message={tLoad("load_failed")} onRetry={loadNextPage} testId="producers-more-error" className="py-8" />
               )}
               {!hasMore && appendItems.length > 0 && (
                 <p className="text-center text-fg-muted text-sm py-8">

@@ -1,5 +1,5 @@
-// MEH-4407 prefill (Sapir 23/12): the opening question, and the website link or
-// screenshot it leads to, mark some answers in advance; a read that fails, or
+// MEH-4407 prefill (Sapir 23/12): the opening question, and the website link
+// it leads to, mark some answers in advance; a read that fails, or
 // nothing picked, leaves the check as it was.
 import { Activity } from "react";
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -7,6 +7,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import { renderHe } from "./helpers/render-with-he";
 import PresenceCheck from "@/components/join/PresenceCheck";
 import api from "@/lib/api";
+import { trackEvent } from "@/lib/analytics";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
@@ -31,7 +32,6 @@ const giveSite = (url) => {
   place("site");
   fireEvent.change(screen.getByTestId("presence-url"), { target: { value: url } });
 };
-const giveShot = () => fireEvent.change(screen.getByTestId("presence-shot-file"), { target: { files: [new File(["x"], "menu.png", { type: "image/png" })] } });
 const answer = (id) => fireEvent.click(screen.getByTestId(`presence-answer-${id}`));
 
 it("no link: the check starts as before and nothing is fetched", () => {
@@ -62,7 +62,9 @@ it("her website: the found answers are pre-selected and she can pick another", a
   expect(pressed()).toEqual([]); // type: nothing says it
   answer("bakery");
   answer("unsure"); // maps
-  expect(question().dataset.question).toBe("details"); // the website was already answered
+  expect(question().dataset.question).toBe("website"); // how it reads on a phone is hers to say
+  expect(pressed()).toEqual([]);
+  answer("yes");
   answer("yes");
   answer("unknown"); // ai
   expect(pressed()).toEqual(["presence-answer-with_prices"]);
@@ -81,7 +83,7 @@ it("a scan that fails marks nothing from the site and says so", async () => {
   fireEvent.click(screen.getByTestId("presence-owner"));
   start();
   expect(await screen.findByTestId("presence-scan-failed")).toBeInTheDocument();
-  for (const id of ["bakery", "unsure", "yes", "unknown"]) answer(id);
+  for (const id of ["bakery", "unsure", "yes", "yes", "unknown"]) answer(id);
   expect(screen.queryByTestId("presence-scan-failed")).toBeNull();
   expect(question().dataset.question).toBe("products");
   expect(pressed()).toEqual([]);
@@ -109,7 +111,7 @@ it("Back to the opening screen keeps the link, and starting again reads nothing 
   expect(screen.getByTestId("presence-url")).toHaveValue("bakery.example.co.il");
   start();
   await screen.findByTestId("presence-question");
-  for (const id of ["bakery", "unsure", "yes", "unknown"]) answer(id);
+  for (const id of ["bakery", "unsure", "yes", "yes", "unknown"]) answer(id);
   expect(pressed()).toEqual(["presence-answer-with_prices"]);
   expect(api.post).toHaveBeenCalledTimes(1);
 });
@@ -146,13 +148,11 @@ it("the link is asked only of a business that has a website", () => {
   expect(screen.queryByTestId("presence-url")).toBeNull();
   place("social");
   expect(screen.queryByTestId("presence-url")).toBeNull();
-  expect(screen.getByTestId("presence-shot")).toBeInTheDocument();
   place("site");
   expect(screen.getByTestId("presence-url")).toBeInTheDocument();
-  expect(screen.queryByTestId("presence-shot")).toBeNull();
 });
 
-it("no website, no Google: the website is marked, and the photos on Google are not asked", () => {
+it("Instagram and WhatsApp, not on Google: only what is still open is asked", () => {
   renderHe(<PresenceCheck />);
   place("social");
   place("whatsapp");
@@ -161,32 +161,46 @@ it("no website, no Google: the website is marked, and the photos on Google are n
   // Maps is open: customers may not come from there and she is still listed.
   expect(pressed()).toEqual([]);
   answer("no");
-  expect(pressed()).toEqual(["presence-answer-social_only"]);
-  expect(screen.getByTestId("presence-suggested")).toBeInTheDocument();
-  fireEvent.click(screen.getByTestId("presence-next"));
   const asked = [];
   /** @type {Record<string, unknown>} */
   const marked = {};
   while (screen.queryByTestId("presence-question")) {
     asked.push(question().dataset.question);
     marked[question().dataset.question] = pressed();
-    expect(screen.getByTestId("presence-progress")).toHaveTextContent("מתוך 11");
-    fireEvent.click(within(question()).getAllByRole("button").find((b) => b.dataset.testid?.startsWith("presence-answer-")));
+    answer(question().dataset.question === "reviews" ? "almost_none" : within(question()).getAllByRole("button").find((b) => b.dataset.testid?.startsWith("presence-answer-")).dataset.testid.slice("presence-answer-".length));
   }
-  expect(asked).toEqual(["details", "ai", "products", "ordering", "hours", "reviews", "replies", "mentions"]);
+  expect(asked).toEqual(["ai", "products", "ordering", "hours", "faq", "updates", "reviews", "mentions"]);
   expect(marked.ordering).toEqual(["presence-answer-whatsapp"]);
   expect(screen.getByTestId("presence-result")).toBeInTheDocument();
 });
 
-it("not online yet: the website is not asked and the rest is marked", () => {
+it("not online yet: five questions, maps marked, and a score at the end", () => {
+  renderHe(<PresenceCheck />);
+  place("none");
+  start();
+  expect(screen.getByTestId("presence-progress")).toHaveTextContent("מתוך 5");
+  answer("cooking");
+  expect(pressed()).toEqual(["presence-answer-no"]);
+  fireEvent.click(screen.getByTestId("presence-next"));
+  for (const id of ["phone", "no"]) answer(id);
+  expect(question().dataset.question).toBe("mentions");
+  answer("none");
+  expect(screen.getByTestId("presence-result")).toBeInTheDocument();
+});
+
+it("counts the start and each question once, and never sends an answer", () => {
+  trackEvent.mockClear();
   renderHe(<PresenceCheck />);
   place("none");
   start();
   answer("cooking");
-  expect(pressed()).toEqual(["presence-answer-no"]);
-  fireEvent.click(screen.getByTestId("presence-next"));
-  expect(question().dataset.question).toBe("details");
-  expect(screen.getByTestId("presence-progress")).toHaveTextContent("מתוך 10");
+  fireEvent.click(screen.getByTestId("presence-back"));
+  answer("cooking");
+  expect(trackEvent.mock.calls).toEqual([
+    ["presence_check_started", { places: "none" }],
+    ["presence_check_question", { question: "type" }],
+    ["presence_check_question", { question: "maps" }],
+  ]);
 });
 
 it("leaving during a read and coming back finds the opening screen usable", async () => {
@@ -204,36 +218,6 @@ it("leaving during a read and coming back finds the opening screen usable", asyn
   expect(screen.queryByTestId("presence-question")).toBeNull();
 });
 
-it("a screenshot is read only after the tick, and marks whether prices are shown", async () => {
-  api.post.mockResolvedValue({ data: { rows: [{ name: "חלה", price_min: "22" }] } });
-  renderHe(<PresenceCheck />);
-  place("social");
-  giveShot();
-  start();
-  expect(api.post).not.toHaveBeenCalled();
-  expect(screen.getByTestId("presence-link-error")).toBeInTheDocument();
-  fireEvent.click(screen.getByTestId("presence-owner"));
-  start();
-  await screen.findByTestId("presence-question");
-  expect(api.post).toHaveBeenCalledWith("/register/producer/import/read", expect.any(FormData), expect.anything());
-  for (const id of ["cooking", "no", "social_only", "yes", "unknown"]) answer(id);
-  expect(pressed()).toEqual(["presence-answer-with_prices"]);
-  expect(screen.getByTestId("presence-suggested")).toHaveTextContent("התמונה");
-});
-
-it("a screenshot that cannot be read says so and leaves the products open", async () => {
-  api.post.mockRejectedValue(new Error("503"));
-  renderHe(<PresenceCheck />);
-  place("social");
-  giveShot();
-  fireEvent.click(screen.getByTestId("presence-owner"));
-  start();
-  expect(await screen.findByTestId("presence-scan-failed")).toHaveTextContent("התמונה");
-  for (const id of ["cooking", "no", "social_only", "yes", "unknown"]) answer(id);
-  expect(question().dataset.question).toBe("products");
-  expect(pressed()).toEqual([]);
-});
-
 it("the Google Maps question opens a search for the name she typed, and sends nothing", () => {
   renderHe(<PresenceCheck />);
   start();
@@ -243,4 +227,49 @@ it("the Google Maps question opens a search for the name she typed, and sends no
   fireEvent.change(screen.getByTestId("presence-maps-name"), { target: { value: "מאפיית השכונה, חיפה" } });
   expect(link().searchParams.get("query")).toBe("מאפיית השכונה, חיפה");
   expect(api.post).not.toHaveBeenCalled();
+});
+
+it("the ChatGPT question opens there with her town in it, and sends us nothing", () => {
+  renderHe(<PresenceCheck />);
+  place("social");
+  start();
+  answer("bakery");
+  answer("no");
+  expect(question().dataset.question).toBe("ai");
+  const link = () => new URL(screen.getByTestId("presence-ask-ai-open").getAttribute("href"));
+  expect(link().origin).toBe("https://chatgpt.com");
+  expect(link().searchParams.get("q")).toBe("איפה יש מאפייה טובה באזור שלי?");
+  fireEvent.change(screen.getByTestId("presence-ask-ai-city"), { target: { value: " צפת " } });
+  expect(link().searchParams.get("q")).toBe("איפה יש מאפייה טובה בצפת?");
+  expect(api.post).not.toHaveBeenCalled();
+});
+
+it("a website that is hard to read on a phone: the result says that, not that there is no page", () => {
+  renderHe(<PresenceCheck />);
+  place("site");
+  start();
+  while (screen.queryByTestId("presence-question")) {
+    const first = within(question()).getAllByRole("button").find((b) => b.dataset.testid?.startsWith("presence-answer-"));
+    answer(question().dataset.question === "website" ? "yes_not_mobile" : first.dataset.testid.slice("presence-answer-".length));
+  }
+  expect(screen.getAllByTestId("presence-gap")).toHaveLength(1);
+  expect(screen.getByTestId("presence-gap")).toHaveTextContent("האתר לא נוח לקריאה בטלפון");
+  expect(screen.getByTestId("presence-gap")).not.toHaveTextContent("אין עמוד אחד");
+});
+
+it("the ChatGPT gap opens our Ora score, the mentions gap offers a post, and no other card has a second line", () => {
+  renderHe(<PresenceCheck />);
+  start();
+  while (screen.queryByTestId("presence-question")) {
+    const buttons = within(question()).getAllByRole("button").filter((b) => b.dataset.testid?.startsWith("presence-answer-"));
+    answer(buttons.at(-1).dataset.testid.slice("presence-answer-".length));
+  }
+  fireEvent.click(screen.getByTestId("presence-gaps-more"));
+  const ora = screen.getByTestId("presence-ora");
+  expect(ora).toHaveAttribute("href", "https://ora.ai/score/mehamakor.co.il");
+  expect(ora).toHaveTextContent("דירוג A");
+  expect(ora.closest("[data-fill]").dataset.fill).toBe("ai");
+  const post = screen.getByTestId("presence-shared-post");
+  expect(post).toHaveTextContent("אם תסכימו");
+  expect(post.closest("[data-fill]").dataset.fill).toBe("mentions");
 });

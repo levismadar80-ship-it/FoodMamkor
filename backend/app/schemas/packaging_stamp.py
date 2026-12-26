@@ -31,7 +31,9 @@ _KOSHER_WORDS = frozenset({"כשר", "כשרה", "כשרים", "kosher"})
 NO_KOSHER_WORD_DETAIL = "כתבו רק את שם הגוף המשגיח כמו שמודפס, בלי המילה «כשר»."
 
 
-def _no_kosher_word(value: str) -> str:
+def _no_kosher_word(value: str | None) -> str:
+    if value is None:  # sanitize_text turns a blank name into None
+        raise ValueError("כתבו את שם הגוף המשגיח כמו שמודפס על האריזה.")
     tokens = re.split(r"[^0-9a-z\u05d0-\u05ea]+", value.casefold())
     if any(t in _KOSHER_WORDS for t in tokens):
         raise ValueError(NO_KOSHER_WORD_DETAIL)

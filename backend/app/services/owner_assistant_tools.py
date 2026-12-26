@@ -31,6 +31,7 @@ from typing import Any, cast
 from sqlalchemy.orm import Session
 
 from app.models import Producer, User
+from app.services.ai_text import clean_for_reader
 from app.services.mcp_owner_tools import OWNER_SERVER, TOOLS, OwnerContext
 from app.services.mcp_protocol import ToolCrash, call_tool
 
@@ -149,6 +150,23 @@ def _call_tool(
         }, True
 
 
+# What the model words for the page. Names, ids, hours and links go through as
+# she gave them.
+_PROSE_KEYS = {
+    "title", "description", "short_description", "owner_bio", "storage_info",
+    "requirements", "instructions", "ingredients", "item_description", "reason",
+    "fulfillment_note", "pickup_note", "delivery_note", "note", "reply",
+}  # fmt: skip
+
+
+def _clean_prose(key: str, value: Any) -> Any:
+    """MEH-3652: her page never reads as written by AI. Before the preview, so
+    the confirm token and the button carry the same words."""
+    if key in _PROSE_KEYS and isinstance(value, str):
+        return clean_for_reader(value)
+    return value
+
+
 def run_for_model(
     ctx: OwnerContext, name: str, arguments: Any
 ) -> tuple[str, bool, PendingChange | None]:
@@ -157,7 +175,7 @@ def run_for_model(
     if name not in READ_TOOLS and name not in WRITE_TOOLS:
         return json.dumps({"error": f"unknown tool {name}"}), True, None
     args = {
-        k: v
+        k: _clean_prose(k, v)
         for k, v in (arguments if isinstance(arguments, dict) else {}).items()
         if k not in _CONFIRM_KEYS
     }

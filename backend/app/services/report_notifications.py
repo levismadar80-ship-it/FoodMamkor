@@ -57,6 +57,12 @@ def notify_admin_new_report(
         f"לטיפול: {settings.frontend_url}/admin/reports"
     )
     try:
-        send_email(settings.admin_email, subject, body, test_cause=test_cause)
+        send_email(
+            settings.admin_email,
+            subject,
+            body,
+            test_cause=test_cause,
+            kind="admin_report",
+        )
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error("[NOTIFY] Admin new-report email FAILED for '%s': %s", name, e)

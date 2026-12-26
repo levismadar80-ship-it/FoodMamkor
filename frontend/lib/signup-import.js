@@ -162,7 +162,7 @@ export function formFromScan(prev, scan) {
     phone: pick(scan.phone, prev.phone),
     city,
     // CitySearch re-checks a town it did not pick itself.
-    city_known: city === prev.city ? prev.city_known : false,
+    city_known: city === prev.city ? prev.city_known : false, // guard-ok: did she change the typed text
     address: pick(scan.address, prev.address),
     website: url.length > MAX_WEBSITE ? url.split(/[?#]/)[0].slice(0, MAX_WEBSITE) : url,
     instagram: pick(scan.instagram, prev.instagram ?? ""),

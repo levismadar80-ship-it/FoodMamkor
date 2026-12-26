@@ -17,7 +17,14 @@ from app import pricing
 
 ROOT = Path(__file__).resolve().parents[1]
 BLOCKER = "launch-copy-still-promises-launch"
-LAUNCH_RE = re.compile(r"תקופת ההשקה|בהשקה|(?i:during (the )?launch|launch period)")
+# 24/12: «for now it is all free» and «we make no money yet» are the same promise
+# without the word «launch», and they turn false on the same day (MEH-4407).
+LAUNCH_RE = re.compile(
+    r"תקופת ההשקה|בהשקה|(?i:during (the )?launch|launch period)"
+    r"|כרגע (גם )?(כל הכלים|הכול בחינם|הכל בחינם|לא מרוויחה)"
+    r"|\{nowFee\}"  # the price page's «עכשיו: 0 ₪» (MEH-3180), true only during the launch
+    r"|(?i:for now so is every tool|right now it doesn't\. mehamakor|everything is free right now)"
+)
 # Product copy only: messages, backend code, frontend code. Comments in code
 # can match too; a match there still holds the switch, which errs safe.
 SCAN_DIRS = ("frontend/messages", "frontend/app", "frontend/components", "frontend/lib", "backend/app")
@@ -53,10 +60,16 @@ def test_the_pattern_covers_each_phrasing_and_skips_plain_text(tmp_path):
         "c.json": "כרגע, בהשקה, הכול בחינם",
         "d.json": "For now, during launch, businesses are not charged",
         "e.json": "after the launch period ends",
+        "f.json": "ההצטרפות והחנות חינם, וכרגע גם כל הכלים.",
+        "g.json": "כרגע לא מרוויחה. מהמקור הוא פרויקט צעיר",
+        "h.json": "כרגע הכול בחינם, בלי עמלה",
+        "i.json": "Joining and your shop are free, and for now so is every tool.",
+        "j.json": "Right now it doesn't. Mehamakor is a young project",
+        "k.json": "עכשיו: {nowFee} ₪",
     }
     for name, text in cases.items():
         (tmp_path / name).write_text(text, encoding="utf-8")
-    (tmp_path / "plain.json").write_text('{"a": "בלי הבטחה"}', encoding="utf-8")
+    (tmp_path / "plain.json").write_text('{"a": "בלי הבטחה", "b": "כרגע אין קידום בתשלום"}', encoding="utf-8")
     assert _files_with_launch_copy([*cases, "plain.json"], tmp_path) == sorted(cases)
 
 

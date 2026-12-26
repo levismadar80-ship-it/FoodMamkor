@@ -1,7 +1,7 @@
 """
 Public + authenticated routes for the experiences (community workshops) feature.
 
-  POST /experiences/validate   — real-time Claude check, no auth, no persistence
+  POST /experiences/validate   — real-time Claude check, signed in, no persistence
   GET  /experiences            — public: only approved + upcoming
   GET  /experiences/count      — public: how many the listing would return
   GET  /experiences/mine       — current user's submissions (any status)
@@ -19,8 +19,6 @@ from typing import Any, cast
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
-from sqlalchemy import func
-from sqlalchemy.orm import Query as OrmQuery
 from sqlalchemy.orm import joinedload, object_session, Session
 
 from app.limits import enforce_cap
@@ -30,10 +28,15 @@ from app.auth import (
     require_verified_producer,
 )
 from app.database import get_db
+from app.services.listing_delivery_filters import _city_matches  # MEH-2602
+from app.services.offer_supply import (
+    listed_experiences_query,
+    visible_experiences_query,
+)
 from app.services.producer_images import first_image  # MEH-3894
-from app.services.producer_listing import is_business, is_business_row  # MEH-2459
+from app.services.producer_listing import is_business_row  # MEH-2459
 from app.models import Experience, Producer, User
-from app.rate_limit import limiter
+from app.rate_limit import limiter, public_read_key
 from app.schemas.schemas import (
     EXPERIENCE_CATEGORIES,
     ExperienceCountOut,
@@ -60,6 +63,7 @@ from app.services.booking_cancellations import (  # MEH-3227
     is_test_item,
     item_state,
 )
+from app.services.edit_conflict import EXPERIENCE_LINKED, merge_row_edit  # MEH-3625
 from app.services.date_rules import refuse_past_date  # MEH-3224
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
 from app.services.experience_moderation import validate_experience
@@ -70,6 +74,7 @@ from app.services.experience_notifications import (
     notify_admin_new_submission,
 )
 from app.services.registrations import (
+    lock_item,
     refuse_too_few_places,  # MEH-2871
     method_problem,
     registered_counts,
@@ -202,7 +207,7 @@ def _serialize_detail(ex: Experience, registered: int | None = None) -> dict[str
     }
 
 
-# ---------- Real-time validate (no auth, no persistence) ----------
+# ---------- Real-time validate (signed in, no persistence) ----------
 
 
 # MEH-4457: this route's share of the daily "fast" ceiling (3,000).
@@ -214,11 +219,13 @@ VALIDATE_DAILY_SHARE = 500
 def validate_endpoint(
     request: Request,  # required by slowapi per app/rate_limit.py
     data: ExperienceValidateRequest,
+    _user: User = Depends(get_current_user),
 ) -> ExperienceValidateResult:
     """
     Hot-path moderation check used by the submission form while the
-    user is still typing. No DB write, no auth — callers are rate-
-    limited to 30/hour per IP to cap Anthropic spend.
+    user is still typing. No DB write. Signed-in only (MEH-4467): the form is
+    in the dashboard and in the admin, and an open route let a robot spend
+    the AI budget. Rate-limited to 30/hour per IP.
     """
     # MEH-4457: every call also spends the site-wide daily "fast" AI ceiling.
     # This is not a save, so the save moderation's exemption (MEH-3498) does
@@ -238,80 +245,8 @@ def validate_endpoint(
 # ---------- Public visibility gate (MEH-1749) ----------
 
 
-def _publicly_visible_query(db: Session) -> OrmQuery[Experience]:
-    """The ONE definition of "this experience is public". Both public read
-    paths build on it — the listing below and the detail route's stranger
-    branch.
-
-    Two conditions, and the second is what MEH-1749 added:
-
-    1. ``Experience.status == "approved"`` — admin moderation passed.
-    2. **The host's business is approved.** LOCK (בעלי עסק מורשים בלבד):
-       content reaches the public only from an approved business. Experiences
-       were the only surface without this — events (``events.py:167``),
-       recipes (``producer_recipes.py:335-345``) were already gated; group
-       buys gained the same gate later (``group_buys._public_group_buys``,
-       MEH-2484 — before it, only creation required an approved business).
-
-    The walk is two hops because an Experience is keyed on a **User**, not a
-    Producer: ``Experience.host_user_id`` (``models.py:1051``) →
-    ``User.producer`` (``models.py:451``) → ``Producer.status``. Both joins are
-    INNER, so a host with no business at all (``producer_id IS NULL``) is
-    excluded by the join itself rather than by a second condition.
-
-    DO NOT re-express this predicate inline in a route — MEH-1740 is the
-    precedent: the click route grew its own copy of the BOLA gate, the copy
-    drifted, and the surface leaked. One definition, two callers.
-
-    Deliberately NOT included here, because both are route-specific and
-    predate this gate:
-      * ``event_date >= today`` — the listing hides past experiences (a
-        recurring one stays listed, MEH-3250); the detail route still serves
-        them by direct link.
-      * ``is_active`` — MEH-1419 drops host-cancelled ones from the feed only.
-    """
-    return (
-        db.query(Experience)
-        .options(joinedload(Experience.host).joinedload(User.producer))
-        .join(User, Experience.host_user_id == User.id)
-        .join(Producer, User.producer_id == Producer.id)
-        .filter(
-            Experience.status == "approved",
-            is_business(),  # MEH-2459
-        )
-    )
-
-
-def _public_listing_query(db: Session) -> OrmQuery[Experience]:
-    """``_publicly_visible_query`` plus the two filters that define the public
-    FEED specifically, as opposed to a directly-linked detail page.
-
-    MEH-1918 extracted this. The two filters below used to sit inline in
-    ``list_experiences``, which was fine while the listing was their only
-    caller; the nav-visibility count is a second caller, and a count that
-    disagrees with the list it advertises is worse than no count at all — the
-    nav would promise a page that renders empty.
-
-    Same reasoning, one level down, as the ``DO NOT re-express this predicate
-    inline`` note on ``_publicly_visible_query`` above (MEH-1740): one
-    definition, two callers.
-    """
-    return _publicly_visible_query(db).filter(
-        # MEH-1883: Israel calendar day — same reasoning as events.py. A UTC
-        # "today" drops an experience from the public feed at 21:00 the
-        # evening before it happens.
-        # MEH-3219 B12: a recurring experience's event_date is its FIRST
-        # occasion, so it stays listed after it — the same rule the host cap
-        # below (create) already applies.
-        (Experience.event_date >= israel_today()) | Experience.is_recurring.is_(True),
-        # MEH-1419: a host-cancelled experience drops from the public feed
-        # (mirrors events.py:73). It stays visible on GET /experiences/mine.
-        Experience.is_active.is_(True),
-    )
-
-
 def _is_public(ex: Experience) -> bool:
-    """MEH-2852: ``_publicly_visible_query`` as a predicate on one loaded row —
+    """MEH-2852: ``visible_experiences_query`` as a predicate on one loaded row —
     the detail page a search engine indexes. ``is_active`` and the date are
     listing-only filters (see that docstring), so they are not part of it."""
     host = ex.host
@@ -324,7 +259,7 @@ def _is_public(ex: Experience) -> bool:
 
 
 @router.get("", response_model=list[ExperienceListOut])
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def list_experiences(
     request: Request,
     # MEH-2847: several categories → OR. Repeated ?category=A&category=B, the
@@ -339,7 +274,7 @@ def list_experiences(
     """Only approved + upcoming (event_date >= today, or recurring —
     MEH-3250), and only from an approved business (MEH-1749). Past one-off
     experiences drop out of the public feed automatically."""
-    q = _public_listing_query(db)
+    q = listed_experiences_query(db)
     if producer_id:
         q = q.filter(Producer.id == producer_id)
     # Blank values are dropped, so a bare ?category= still means "no filter".
@@ -351,7 +286,7 @@ def list_experiences(
         known = [c for c in dict.fromkeys(given) if c in EXPERIENCE_CATEGORIES]
         q = q.filter(Experience.category.in_(known))
     if city:
-        q = q.filter(func.lower(Experience.city) == city.lower())
+        q = q.filter(_city_matches(Experience.city, city))
     # MEH-4019: «בתיאום מראש» after the dated ones (its date is a placeholder).
     # Keep identical ordering for the server's first paint and client refresh,
     # even when two experiences share the same date or time.
@@ -376,7 +311,7 @@ def list_experiences(
 # /group-buys). The nav reads this on every page load, and the whole E2E
 # suite runs from one IP: at 60/minute it answered hundreds of 429s in one
 # shard (#5363, shard 3). It returns a number only.
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def count_experiences(
     request: Request, db: Session = Depends(get_db)
 ) -> ExperienceCountOut:
@@ -387,12 +322,12 @@ def count_experiences(
     returns a number only — no titles, no ids, nothing that could leak a
     non-public row.
 
-    It counts through ``_public_listing_query``, the SAME query
+    It counts through ``listed_experiences_query``, the SAME query
     ``list_experiences`` returns rows from, so the two can never disagree. A
     ``COUNT`` at the database, not ``len()`` over fetched rows: the caller
     wants a number and the rows would be discarded.
     """
-    return ExperienceCountOut(count=_public_listing_query(db).count())
+    return ExperienceCountOut(count=listed_experiences_query(db).count())
 
 
 # ---------- Owner's submissions ----------
@@ -419,7 +354,7 @@ def list_my_experiences(
 
 
 @router.get("/{experience_id}", response_model=ExperienceDetailOut)
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def get_experience(
     request: Request,
     experience_id: UUID,
@@ -442,7 +377,7 @@ def get_experience(
     # 403, so we don't leak existence of pending submissions.
     #
     # MEH-1749: the same 404 now also covers "the host's business is not
-    # approved". The check reuses _publicly_visible_query rather than
+    # approved". The check reuses visible_experiences_query rather than
     # re-testing ex.host.producer inline, so there is exactly one definition
     # of public visibility (see that helper on why — MEH-1740).
     #
@@ -452,7 +387,7 @@ def get_experience(
     # response — so gating here keeps a pending business's title out of <head>.
     if not (is_owner or is_admin):
         visible = (
-            _publicly_visible_query(db).filter(Experience.id == experience_id).first()
+            visible_experiences_query(db).filter(Experience.id == experience_id).first()
         )
         if visible is None:
             raise HTTPException(status_code=404, detail="החוויה לא נמצאה")
@@ -533,7 +468,12 @@ def submit_experience_for(
     _by_arrangement_create(data)  # MEH-4019
     if data.price_on_request:  # MEH-4423: «מחיר בפנייה» holds no price
         data.price_per_person = None
-    refuse_past_date(data.event_date)  # MEH-3224 (D6)
+    # MEH-3224 (D6). A recurring one goes on after today's hour, and a course's
+    # meetings are checked one by one (course_meetings.normalise_meetings).
+    refuse_past_date(
+        data.event_date,
+        at=None if data.is_recurring or data.course_meetings else data.event_time,
+    )
     assert_own_new_images(actor, data.image_url)  # MEH-3247
     # MEH-2763: the method's prerequisite (mobile / phone / URL).
     problem = method_problem(
@@ -801,20 +741,6 @@ def _by_arrangement_edit(ex: Experience, payload: dict[str, Any]) -> set[str]:
     return set_here
 
 
-def _experience_for_edit(
-    db: Session, experience_id: UUID, data: ExperienceUpdate
-) -> Experience | None:
-    """MEH-3441: an edit of the dates locks the row, as the sign-up path does
-    before it counts a date (registrations.py::_experience_for_signup), so a
-    sign-up cannot land on a date this edit is removing."""
-    query = db.query(Experience).filter(Experience.id == experience_id)
-    # MEH-4019: by_arrangement too — the date-opened email reads the
-    # interested rows a concurrent sign-up could be adding.
-    if {"sessions", "is_recurring", "by_arrangement"} & data.model_fields_set:
-        query = query.with_for_update()
-    return query.first()
-
-
 @router.put("/{experience_id}", response_model=ExperienceDetailOut)
 @limiter.limit("60/hour")  # MEH-3022
 def update_experience(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3022 added the slowapi request
@@ -825,7 +751,7 @@ def update_experience(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ExperienceDetailOut | dict[str, Any]:
-    ex = _experience_for_edit(db, experience_id, data)
+    ex = db.query(Experience).filter(Experience.id == experience_id).first()
     if not ex:
         raise HTTPException(status_code=404, detail="החוויה לא נמצאה")
     if ex.host_user_id != user.id:
@@ -838,6 +764,63 @@ def update_experience(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3
     )
 
 
+def _refuse_inverted_range(ex: Experience, payload: dict[str, Any]) -> None:
+    # Only an edit that touches min or max is checked, so a stored pair that
+    # is somehow already inverted never blocks an unrelated edit.
+    touches_range = "min_participants" in payload or "max_participants" in payload
+    new_min = payload.get("min_participants", ex.min_participants)
+    new_max = payload.get("max_participants", ex.max_participants)
+    if touches_range and _min_above_max(new_min, new_max):
+        raise HTTPException(status_code=422, detail=_MIN_ABOVE_MAX_DETAIL)
+
+
+def _clamp_tally(ex: Experience, payload: dict[str, Any]) -> None:
+    # MEH-2663: the sign-up tally is a counter, never NULL, and never above
+    # the cap — the dashboard clamps, and a direct PUT is clamped the same way.
+    if "participants_count" not in payload and "max_participants" not in payload:
+        return
+    if ex.participants_count is None:
+        ex.participants_count = 0
+    if ex.max_participants is not None and ex.participants_count > ex.max_participants:
+        ex.participants_count = ex.max_participants
+
+
+def _moderate_again(ex: Experience) -> bool:
+    """Send an edited experience back to moderation. True: the model approved
+    the new content of a page that was up, so it goes straight back up."""
+    # MEH-4150: only a page that was already up may go straight back up.
+    # An admin's «נדרשים שינויים» or rejection is hers to lift, whatever
+    # the model says about the new text.
+    was_approved = bool(ex.status == "approved")
+    ex.status = "pending"  # type: ignore[assignment]
+    ex.admin_feedback = None  # type: ignore[assignment]
+    ex.rejection_reason = None  # type: ignore[assignment]
+    verdict = validate_experience(
+        {
+            "title": ex.title,
+            "description": ex.description,
+            "category": ex.category,
+            "city": ex.city,
+            "location_type": ex.location_type,
+            "price_per_person": (
+                str(ex.price_per_person) if ex.price_per_person else None
+            ),
+            "price_on_request": bool(ex.price_on_request),  # MEH-4423
+            "max_participants": ex.max_participants,
+            "registration_url": ex.registration_url,
+            # MEH-4150: free text the page shows, now that a verdict
+            # can publish without the admin reading it.
+            "requirements": ex.requirements,
+            "recurring_schedule": ex.recurring_schedule,
+            "address": ex.address,
+        }
+    )
+    ex.moderation_status = verdict["status"]
+    ex.moderation_reason = verdict.get("reason")  # type: ignore[assignment]
+    ex.moderation_suggestion = verdict.get("suggestion")  # type: ignore[assignment]
+    return was_approved and auto_publishable(verdict)  # MEH-4150
+
+
 def update_experience_row(
     db: Session,
     ex: Experience,
@@ -847,27 +830,38 @@ def update_experience_row(
     background_tasks: BackgroundTasks,
 ) -> dict[str, Any]:
     """MEH-3873: the ONE update path — the owner's PUT /experiences/{id} and
-    the admin's PUT /admin/experiences/{id} both land here. `ex` must have
-    been read with `_experience_for_edit` (the row lock). The caller has
-    already decided that `actor` may edit it."""
+    the admin's PUT /admin/experiences/{id} both land here. The caller
+    has already decided that `actor` may edit it."""
 
+    lock_item(db, ex)
     # MEH-2852: read BEFORE the edit — a content edit resets an approved
     # experience to pending, which takes its public page down.
     was_public = _is_public(ex)
+    data = merge_row_edit(  # MEH-3625
+        db,
+        ex,
+        data,
+        ExperienceDetailOut,
+        linked=EXPERIENCE_LINKED,
+        read=_serialize_detail,
+    )
     payload = data.model_dump(exclude_unset=True)
     price_on_request.reconcile(payload, "price_per_person", None)  # MEH-4423
     scheduling = _by_arrangement_edit(ex, payload)  # MEH-4019: before the course rule
     _course_edit(ex, payload)  # MEH-3898: before the date rules read it
     # MEH-3224 (D6): same rule as events.update_event.
-    refuse_past_date(payload.get("event_date"), ex.event_date)  # type: ignore[arg-type]
+    at: Any = payload.get("event_time", ex.event_time)
+    old_at: Any = ex.event_time
+    if payload.get("is_recurring", ex.is_recurring):
+        at = old_at = None
+    refuse_past_date(
+        payload.get("event_date", ex.event_date),
+        ex.event_date,  # type: ignore[arg-type]
+        at=at,
+        old_at=old_at,
+    )
     assert_own_new_images(actor, payload.get("image_url"), ex.image_url)  # MEH-3247
-    # Only an edit that touches min or max is checked, so a stored pair that
-    # is somehow already inverted never blocks an unrelated edit.
-    touches_range = "min_participants" in payload or "max_participants" in payload
-    new_min = payload.get("min_participants", ex.min_participants)
-    new_max = payload.get("max_participants", ex.max_participants)
-    if touches_range and _min_above_max(new_min, new_max):
-        raise HTTPException(status_code=422, detail=_MIN_ABOVE_MAX_DETAIL)
+    _refuse_inverted_range(ex, payload)
     refuse_too_few_places(  # MEH-2871
         db,
         payload,
@@ -894,6 +888,7 @@ def update_experience_row(
         was_date=ex.event_date,
     )
     gone = _sessions_edit(ex, payload)  # MEH-3441
+    sessions_svc.refuse_uncounted_tally(ex, payload)  # MEH-4799
     before = item_state(ex)
     old_meetings = ex.course_meetings  # MEH-3898
     for field, value in payload.items():
@@ -901,7 +896,14 @@ def update_experience_row(
     # MEH-3441: a removed date's sign-ups are cancelled and mailed.
     cancel_session_signups(db, ex, gone, background_tasks, is_test_item(ex))
     # MEH-3227: cancelled → sign-ups cancelled; moved → registrants told.
-    if not after_item_edit(db, ex, before, background_tasks, is_test_item(ex)):
+    if not after_item_edit(
+        db,
+        ex,
+        before,
+        background_tasks,
+        is_test_item(ex),
+        old_meetings,  # type: ignore[arg-type]
+    ):
         # MEH-3898: a later meeting of a course changed → registrants told.
         notify_course_changed(
             db,
@@ -911,16 +913,7 @@ def update_experience_row(
             is_test_item(ex),
         )
 
-    # MEH-2663: the sign-up tally is a counter, never NULL, and never above
-    # the cap — the dashboard clamps, and a direct PUT is clamped the same way.
-    if "participants_count" in payload or "max_participants" in payload:
-        if ex.participants_count is None:
-            ex.participants_count = 0
-        if (
-            ex.max_participants is not None
-            and ex.participants_count > ex.max_participants
-        ):
-            ex.participants_count = ex.max_participants
+    _clamp_tally(ex, payload)
 
     # MEH-1419: a pure cancel/reactivate toggle (is_active only) must NOT
     # re-trigger moderation or reset the experience to `pending` —
@@ -938,43 +931,14 @@ def update_experience_row(
         field not in _NON_CONTENT_FIELDS and field not in scheduling
         for field in payload
     )
-    publish_now = False  # MEH-4150: the model approved the new content
-
     # Any content edit after a negative moderation verdict sends the
     # experience back to `pending` and clears the admin-written feedback so
     # the admin queue shows a fresh card. Claude re-runs on the new content.
-    if content_changed and ex.status in ("changes_requested", "rejected", "approved"):
-        # MEH-4150: only a page that was already up may go straight back up.
-        # An admin's «נדרשים שינויים» or rejection is hers to lift, whatever
-        # the model says about the new text.
-        was_approved = bool(ex.status == "approved")
-        ex.status = "pending"  # type: ignore[assignment]
-        ex.admin_feedback = None  # type: ignore[assignment]
-        ex.rejection_reason = None  # type: ignore[assignment]
-        verdict = validate_experience(
-            {
-                "title": ex.title,
-                "description": ex.description,
-                "category": ex.category,
-                "city": ex.city,
-                "location_type": ex.location_type,
-                "price_per_person": (
-                    str(ex.price_per_person) if ex.price_per_person else None
-                ),
-                "price_on_request": bool(ex.price_on_request),  # MEH-4423
-                "max_participants": ex.max_participants,
-                "registration_url": ex.registration_url,
-                # MEH-4150: free text the page shows, now that a verdict
-                # can publish without the admin reading it.
-                "requirements": ex.requirements,
-                "recurring_schedule": ex.recurring_schedule,
-                "address": ex.address,
-            }
-        )
-        ex.moderation_status = verdict["status"]
-        ex.moderation_reason = verdict.get("reason")  # type: ignore[assignment]
-        ex.moderation_suggestion = verdict.get("suggestion")  # type: ignore[assignment]
-        publish_now = was_approved and auto_publishable(verdict)  # MEH-4150
+    publish_now = (  # MEH-4150: the model approved the new content
+        content_changed
+        and ex.status in ("changes_requested", "rejected", "approved")
+        and _moderate_again(ex)
+    )
 
     # MEH-4019: an open date on a public page emails the interested (once).
     interest_svc.notify_date_opened(db, ex)
@@ -1020,6 +984,7 @@ def delete_experience(
     # experience's existence isn't leaked. Admin-override preserved above.
     if not (is_owner or is_admin):
         raise HTTPException(status_code=404, detail="החוויה לא נמצאה")
+    lock_item(db, ex)
     # MEH-2852: only a page that was public has anything to take down.
     removed_urls = indexnow.experience_urls(ex.id) if _is_public(ex) else []
     # MEH-3227: registrants are told before the cascade removes their rows.

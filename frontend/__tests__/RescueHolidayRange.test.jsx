@@ -22,7 +22,8 @@ vi.mock("@/lib/api", () => ({
   default: { get: (...a) => get(...a), put: (...a) => put(...a), post: vi.fn(), delete: vi.fn() },
 }));
 
-const { default: Form, skippedRuns } = await import("@/components/dashboard/RescueScheduleForm");
+const { default: Form } = await import("@/components/dashboard/RescueScheduleForm");
+const { skippedRuns } = await import("@/lib/rescue-routine");
 
 const s = he.rescue.schedule;
 const THU = "2026-12-10";
@@ -42,18 +43,26 @@ beforeEach(() => {
   put.mockReset();
 });
 
+/** The block is closed until its row is pressed. */
+async function openHoliday() {
+  const toggle = await screen.findByTestId("rescue-holiday-toggle");
+  expect(screen.queryByTestId("rescue-holiday")).toBeNull();
+  fireEvent.click(toggle);
+  return screen.getByTestId("rescue-holiday");
+}
+
 describe("«חג או חופשה» block", () => {
   it("is hidden when no point has a routine", async () => {
     get.mockResolvedValue({ data: [point({ schedule: null })] });
     render(<Form today={THU} />);
-    await screen.findAllByTestId("rescue-schedule-point");
-    expect(screen.queryByTestId("rescue-holiday")).toBeNull();
+    await screen.findByTestId("rescue-schedule-save");
+    expect(screen.queryByTestId("rescue-holiday-toggle")).toBeNull();
   });
 
   it("one point: single-point help, no list, save off until both dates are in", async () => {
     get.mockResolvedValue({ data: [point()] });
     render(<Form today={THU} />);
-    const block = await screen.findByTestId("rescue-holiday");
+    const block = await openHoliday();
     expect(within(block).getByText(s.holiday_help)).toBeTruthy();
     expect(within(block).queryByTestId("rescue-holiday-list")).toBeNull();
     expect(within(block).getByTestId("rescue-holiday-save").disabled).toBe(true);
@@ -66,7 +75,7 @@ describe("«חג או חופשה» block", () => {
     const after = (id) => point({ producer_location_id: id, schedule: sched({ skip_dates: ["2026-12-20", "2026-12-21"] }) });
     put.mockResolvedValue({ data: [after(L1), after(L2)] });
     render(<Form today={THU} />);
-    const block = await screen.findByTestId("rescue-holiday");
+    const block = await openHoliday();
     expect(within(block).getByText(s.holiday_help_many)).toBeTruthy();
     pickDate(within(block).getByTestId("rescue-holiday-from"), "2026-12-20");
     pickDate(within(block).getByTestId("rescue-holiday-to"), "2026-12-21");
@@ -81,7 +90,7 @@ describe("«חג או חופשה» block", () => {
     get.mockResolvedValue({ data: [point({ schedule: sched({ skip_dates: ["2026-12-20", "2026-12-30"] }) })] });
     put.mockResolvedValue({ data: [point({ schedule: sched({ skip_dates: ["2026-12-30"] }) })] });
     render(<Form today={THU} />);
-    const block = await screen.findByTestId("rescue-holiday");
+    const block = await openHoliday();
     expect(within(block).getAllByTestId("rescue-holiday-run")).toHaveLength(2);
     fireEvent.click(within(block).getAllByTestId("rescue-holiday-bring-back")[0]);
     await waitFor(() => expect(within(block).getAllByTestId("rescue-holiday-run")).toHaveLength(1));
@@ -92,7 +101,7 @@ describe("«חג או חופשה» block", () => {
     get.mockResolvedValue({ data: [point()] });
     put.mockRejectedValue({ response: { data: { detail: "אפשר לקבוע חג או חופשה עד ארבעה חודשים קדימה" } } });
     render(<Form today={THU} />);
-    const block = await screen.findByTestId("rescue-holiday");
+    const block = await openHoliday();
     pickDate(within(block).getByTestId("rescue-holiday-from"), "2026-12-20");
     pickDate(within(block).getByTestId("rescue-holiday-to"), "2026-12-21");
     fireEvent.click(within(block).getByTestId("rescue-holiday-save"));

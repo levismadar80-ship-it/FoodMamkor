@@ -14,6 +14,7 @@ from datetime import timedelta
 import pytest
 
 from app.models import DeliveryArea, Producer, ProducerLocation, Product, User
+from app.models.admin_passkeys import AdminPasskey
 from app.models.producer_staff import ProducerStaff
 from conftest import auth_header, make_submit_ready_producer, make_user
 
@@ -90,6 +91,22 @@ def _merge(client, admin, keep, other):
         json={"other_producer_id": str(other.id)},
         headers=auth_header(admin),
     )
+
+
+def test_the_owner_who_lost_the_page_loses_the_passkeys(client, db, emails):
+    admin = make_user(db, role="admin")
+    keep, keep_owner, other, other_owner = _pair(db)
+    for owner in (keep_owner, other_owner):
+        db.add(
+            AdminPasskey(
+                user_id=owner.id, credential_id=owner.id.bytes, public_key=b"k"
+            )
+        )
+    db.commit()
+    keep_owner_id = keep_owner.id
+    r = _merge(client, admin, keep, other)
+    assert r.status_code == 200, r.text
+    assert [p.user_id for p in db.query(AdminPasskey)] == [keep_owner_id]
 
 
 class TestMerge:

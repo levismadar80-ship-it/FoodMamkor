@@ -68,7 +68,7 @@ import { ADMIN_ORDER_SETTINGS_DEFAULTS } from "../_admin-order-settings";
  *      form's toggle DOES read «יש לי רישיון יצרן ↓» — two surfaces, two strings.
  * D3 · MT:MEH-530:5 calls the format warning "orange". On the register form it
  *      is `text-fg-muted` (gray, deliberately softer than the red blocking
- *      error — card 952); the admin form's is `text-warning-600`. Both asserted
+ *      error — card 952); the admin form's is `text-warning-800`. Both asserted
  *      by text; the register colour is asserted as measured.
  * D4 · MT:MEH-213:4 says ticking «משלוחים לכל הארץ» makes "CitiesAutocomplete
  *      disappear". The DELIVERY-CITIES one does; card 1255 then renders a second
@@ -300,7 +300,7 @@ async function openNewProducer(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "הוסיפו בית עסק חדש" }), "control: the new-producer page never rendered").toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("checkbox", { name: "לחמים ואפייה" })).toBeVisible();
 }
-const saveBtn = (page: Page) => page.getByRole("button", { name: "צור עסק" });
+const saveBtn = (page: Page) => page.getByRole("button", { name: "צרי עסק" });
 const typeSection = (page: Page) => page.getByTestId("business-type-section");
 const physical = (page: Page) => page.getByTestId("admin-place-onsite"); // MEH-4006: «קנייה או איסוף במקום»
 const delivery = (page: Page) => page.getByRole("checkbox", { name: "משלוחים", exact: true });
@@ -362,7 +362,7 @@ test.describe("/admin/producers — the licence field on the admin form", () => 
     const field = licenceInput(page);
     await expect(field).toBeVisible();
     await expect(page.getByText("מספר רישיון ייצור (מומלץ)")).toBeVisible();
-    await expect(page.getByText("ייצור מזון בקטגוריה זו דורש רישיון ייצור ממשרד הבריאות")).toBeVisible();
+    await expect(page.getByText("ייצור מזון בקטגוריה זו דורש בדרך כלל רישיון ייצור ממשרד הבריאות")).toBeVisible();
     await expect(page.getByRole("button", { name: "יש לי רישיון ייצור ↓" })).toHaveCount(0);
     await page.getByLabel("שם העסק").fill("קצביית הכפר");
     await saveBtn(page).click();
@@ -379,7 +379,7 @@ test.describe("/admin/producers — the licence field on the admin form", () => 
     await openNewProducer(page);
     await setChecked(page.getByRole("checkbox", { name: "בשר" }), true);
     await licenceInput(page).fill("abc");
-    await expect(page.getByText("מספר רישיון ייצור הוא 7-10 ספרות")).toHaveClass(/text-warning-600/);
+    await expect(page.getByText("מספר רישיון ייצור הוא 7-10 ספרות")).toHaveClass(/text-warning-800/);
     await licenceInput(page).fill("1234567");
     await expect(page.getByText("מספר רישיון ייצור הוא 7-10 ספרות")).toHaveCount(0);
     await page.getByLabel("שם העסק").fill("קצביית הכפר");
@@ -458,7 +458,7 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await expect(page.getByText("ערים שמשלוחים אליהן")).toHaveCount(0);
     await expect(saveBtn(page)).toBeEnabled();
     await expect(page.getByText("חוץ מ:")).toBeVisible();
-    await expect(page.getByText("לא חובה. ערים שלא משלחים אליהן")).toBeVisible();
+    await expect(page.getByText("לא חובה", { exact: true }).filter({ visible: true }).first()).toBeVisible();
     await expect(typeSection(page).getByRole("combobox"), "exactly one combobox — the exclusion one").toHaveCount(1);
   });
 
@@ -469,7 +469,7 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await deliveryOnly(page);
     await setChecked(nationwide(page), true);
     await setChecked(nationwide(page), false);
-    const hint = page.getByText("אפשר לשמור בלי ערים. בעמוד העסק יופיע «משלוחים בתיאום מראש».");
+    const hint = page.getByText("אפשר לשמור בלי ערים. בחנות שלכם יופיע «משלוחים בתיאום מראש».");
     await expect(hint).toBeVisible();
     await expect(hint).not.toHaveClass(/text-danger-600/);
     await expect(saveBtn(page)).toBeEnabled();
@@ -491,11 +491,11 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await expect(citiesBlock(page).getByText("תל אביב-יפו")).toBeVisible();
     await expect(listbox).toHaveCount(0);
     await expect(cityInput(page)).toHaveValue("");
-    await expect(page.getByText("אפשר לשמור בלי ערים. בעמוד העסק יופיע «משלוחים בתיאום מראש».")).toHaveCount(0);
+    await expect(page.getByText("אפשר לשמור בלי ערים. בחנות שלכם יופיע «משלוחים בתיאום מראש».")).toHaveCount(0);
     await expect(saveBtn(page)).toBeEnabled();
     // MT:MEH-213:7
     await removeChip(page, "תל אביב-יפו");
-    await expect(page.getByText("אפשר לשמור בלי ערים. בעמוד העסק יופיע «משלוחים בתיאום מראש».")).toBeVisible();
+    await expect(page.getByText("אפשר לשמור בלי ערים. בחנות שלכם יופיע «משלוחים בתיאום מראש».")).toBeVisible();
   });
 
   // MT:MEH-213:8 — keyboard: arrows move, Enter adds, Backspace on an empty input removes the last chip.
@@ -579,7 +579,7 @@ test.describe("/admin/producers — completeness dot for delivery-only businesse
     const yellow = dot(r, "חסרים פרטים");
     await expect(yellow).toBeVisible();
     await expect(yellow).toHaveAttribute("title", "חסרים פרטים: אזורי משלוח");
-    await expect(yellow.locator("svg")).toHaveClass(/text-warning-500/);
+    await expect(yellow.locator("svg")).toHaveClass(/text-warning-700/);
     await expect(dot(r, "שלם")).toHaveCount(0);
     // Control on the same page: the nationwide sibling is green.
     await expect(dot(page.getByRole("row", { name: /משלוחים ארציים/ }), "שלם")).toBeVisible();

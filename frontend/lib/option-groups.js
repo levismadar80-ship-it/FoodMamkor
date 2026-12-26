@@ -24,6 +24,7 @@ import {
 } from "@/lib/generated/api.zod";
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
 import SHARED from "@/lib/server-constants.json";
+import { withSeen } from "@/lib/use-seen";
 
 export const MAX_GROUPS = SHARED.max_option_groups_per_business;
 export const MAX_GROUPS_PER_DISH = SHARED.max_option_groups_per_product;
@@ -190,9 +191,9 @@ export async function saveGroup(id, body) {
   return /** @type {Group} */ (CreateOptionGroupProducersMeOptionGroupsPostResponse.parse(data));
 }
 
-/** The dishes that show a group, the whole list. @param {string} id @param {string[]} productIds @returns {Promise<Group>} */
-export async function linkGroup(id, productIds) {
-  const { data } = await api.put(`${BASE}/${id}/products`, { product_ids: productIds });
+/** The dishes that show a group, the whole list. @param {string} id @param {string[]} productIds @param {string[]} [opened] the list the form was opened with (MEH-3625) @returns {Promise<Group>} */
+export async function linkGroup(id, productIds, opened) {
+  const { data } = await api.put(`${BASE}/${id}/products`, withSeen({ product_ids: productIds }, { product_ids: opened }));
   return /** @type {Group} */ (SetOptionGroupProductsProducersMeOptionGroupsGroupIdProductsPutResponse.parse(data));
 }
 
@@ -207,8 +208,8 @@ export async function setOptionStock(groupId, optionId, inStock) {
   return /** @type {Group} */ (PutOptionStockProducersMeOptionGroupsGroupIdOptionsOptionIdStockPutResponse.parse(data));
 }
 
-/** The groups one dish uses, in order. @param {string} productId @param {string[]} groupIds */
-export async function setDishGroups(productId, groupIds) {
-  const { data } = await api.put(`/products/${productId}/option-groups`, { group_ids: groupIds });
+/** The groups one dish uses, in order. @param {string} productId @param {string[]} groupIds @param {string[]} [opened] as in linkGroup */
+export async function setDishGroups(productId, groupIds, opened) {
+  const { data } = await api.put(`/products/${productId}/option-groups`, withSeen({ group_ids: groupIds }, { group_ids: opened }));
   return SetProductOptionGroupsProductsProductIdOptionGroupsPutResponse.parse(data);
 }

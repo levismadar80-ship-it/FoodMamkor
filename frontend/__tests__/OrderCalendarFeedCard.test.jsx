@@ -23,6 +23,7 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi
 import api from "@/lib/api";
 import OrderCalendarFeedCard from "@/components/dashboard/orders/OrderCalendarFeedCard";
 import { googleHref, webcalHref } from "@/lib/order-feed";
+import { confirmAsked } from "./helpers/ask-first";
 
 const LINK = "https://mehamakor.co.il/api/calendar/orders/abc_DEF-123.ics";
 
@@ -58,9 +59,10 @@ describe("OrderCalendarFeedCard", () => {
     vi.mocked(api.get).mockResolvedValue({ data: { active: true, created_at: "2026-12-09T10:00:00" } });
     vi.mocked(api.delete).mockResolvedValue({ data: null });
     renderCard();
-    expect(await screen.findByTestId("orders-feed-active")).toHaveTextContent("הקישור הקודם יפסיק לעבוד");
+    expect(await screen.findByTestId("orders-feed-active")).toHaveTextContent("והקודם יפסיק לעבוד");
     expect(screen.queryByTestId("orders-feed-url")).toBeNull();
     fireEvent.click(screen.getByTestId("orders-feed-stop"));
+    confirmAsked(api.delete);
     expect(await screen.findByTestId("orders-feed-make")).toBeInTheDocument();
     expect(api.delete).toHaveBeenCalledWith("/producers/me/orders-calendar");
   });

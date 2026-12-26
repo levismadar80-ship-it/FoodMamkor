@@ -9,6 +9,9 @@
  * 13/11: 13 dialogs let Tab walk out to the page behind, 5 ignored Escape.
  * MEH-3096: a <Dialog> from components/ui carries 2 and 3 itself, so a use of
  * it only has to name the dialog (labelledBy or label).
+ * MEH-4467: a <Dialog> someone types in opens from the bottom on a phone
+ * (mobileSheet), next to the keyboard and the thumb; a yes/no question stays in
+ * the middle. Blind spot: a field inside a component this list does not name.
  * A file-level check for 2 and 3 is deliberate: the handler sits in an effect
  * or on the element, never at a fixed AST spot.
  */
@@ -20,8 +23,8 @@ import traverseMod from "@babel/traverse";
 
 const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
-// The products thread (MEH-3021) owns these; lift when its PRs land.
-const EXEMPT = new Set(["components/public/ProductSheet.jsx", "components/ProductsSection.jsx"]);
+// The products thread (MEH-3021) owns this one; lift when its PR lands.
+const EXEMPT = new Set(["components/public/ProductSheet.jsx"]);
 
 export function dialogIssues(src) {
   if (!src.includes("aria-modal") && !src.includes("<Dialog")) return [];
@@ -45,6 +48,27 @@ export function dialogIssues(src) {
       if (!attrs.some((a) => a.name.name === "aria-label" || a.name.name === "aria-labelledby")) hits.push(`name@${line}`);
       if (!trap) hits.push(`focus@${line}`);
       if (!esc) hits.push(`escape@${line}`);
+    },
+  });
+  return hits;
+}
+
+const FIELDS = new Set(["Input", "Textarea", "Select", "DateField", "NoteField", "CitySearch", "DecisionForm", "PasswordInput", "input", "textarea", "select"]);
+
+/** Lines of a <Dialog> that holds a field (or whatever its caller hands it) and is no phone sheet. */
+export function typedDialogsNotSheets(src) {
+  if (!src.includes("<Dialog")) return [];
+  const hits = [];
+  traverse(parse(src, { sourceType: "module", plugins: ["jsx"] }), {
+    JSXElement(p) {
+      const { name, attributes } = p.node.openingElement;
+      if (name.name !== "Dialog" || attributes.some((a) => a.name?.name === "mobileSheet")) return;
+      let typed = false;
+      p.traverse({
+        JSXOpeningElement(c) { if (FIELDS.has(c.node.name.name)) typed = true; },
+        JSXExpressionContainer(c) { if (c.node.expression.name === "children") typed = true; },
+      });
+      if (typed) hits.push(p.node.loc.start.line);
     },
   });
   return hits;
@@ -82,6 +106,16 @@ describe("MEH-3093 — modal dialog contract", () => {
     expect(dialogIssues(stripped).map((h) => h.split("@")[0])).toEqual(["focus", "escape"]);
   });
 
+  it("a dialog with a field is a phone sheet; a question is not", () => {
+    expect(typedDialogsNotSheets('const a = <Dialog label="x"><Textarea /></Dialog>;')).toEqual([1]);
+    expect(typedDialogsNotSheets('const a = <Dialog label="x"><p>{children}</p></Dialog>;')).toEqual([1]);
+    expect(typedDialogsNotSheets('const a = <Dialog mobileSheet label="x"><Textarea /></Dialog>;')).toEqual([]);
+    expect(typedDialogsNotSheets('const a = <Dialog label="x"><ActionRow /></Dialog>;')).toEqual([]);
+    const files = ["app", "components"].flatMap((d) => walk(path.join(ROOT, d))).filter((f) => !f.endsWith(path.join("ui", "Dialog.jsx")));
+    const offenders = files.flatMap((f) => typedDialogsNotSheets(fs.readFileSync(f, "utf8")).map((line) => `${path.relative(ROOT, f)}:${line}`));
+    expect(offenders).toEqual([]);
+  });
+
   it("every modal dialog in app/ and components/ keeps the contract", () => {
     const files = ["app", "components"].flatMap((d) => walk(path.join(ROOT, d)));
     let dialogs = 0;
@@ -104,9 +138,7 @@ describe("MEH-3093 — modal dialog contract", () => {
 // phone bottom sheet) outside the shell is a second copy of it.
 const OVERLAY_OWNERS = new Map([
   ["components/ui/Dialog.jsx", "the shell itself"],
-  ["components/LoginPromptModal.jsx", "interrupt tier, stacks above ordinary modals"],
   ["components/Lightbox.jsx", "full-bleed image viewer, bg-black/95"],
-  ["components/ProductsSection.jsx", "products thread (MEH-3021) owns it; lift when it lands"],
 ]);
 
 export function centredOverlays(src) {

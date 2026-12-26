@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+#
+# Purpose:  Prove that the two required aggregators still refuse a job that
+#           did not run, against the text of the real workflow files
+#           (MEH-1742).
+#
 # e2e-gate-selftest.sh — MEH-1742 item 6
 #
 # Asserts that the two required aggregators still REFUSE a job that did not
@@ -143,6 +148,20 @@ if [ -n "$GUARD_LINE" ]; then
   else
     note "e2e.yml: no constant short-circuit folded into that condition."
   fi
+fi
+
+echo
+echo "== e2e.yml: a label's run publishes no «E2E gate» =="
+# 24/12/2026: draft #7584 merged with its suite red, because the run started by
+# adding a label skipped the suite and posted a newer green under this name.
+GATE_JOB="$(sed 's/#.*$//' "$WF_E2E" | sed -n '/^  e2e-gate:/,/^    needs:/p')"
+LABEL_RUN="github.event.action == 'labeled' && github.event.label.name != 'run-e2e'"
+if printf '%s' "$GATE_JOB" | grep '^    name: E2E gate' | grep -qF "$LABEL_RUN" &&
+  printf '%s' "$GATE_JOB" | grep -qF "!($LABEL_RUN) &&"; then
+  note "e2e.yml: another label's run skips the gate, under another name."
+else
+  bad "e2e.yml: the run of a label other than run-e2e posts «E2E gate» again —"
+  echo "             its green (suite skipped) replaces the real run's red." >&2
 fi
 
 echo

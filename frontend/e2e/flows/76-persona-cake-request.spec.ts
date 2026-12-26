@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { test, expect } from "./_cloudinary-stub";
 import { LOCAL_BACKEND, NO_LOCAL_BACKEND, israelDayPlus, ownerContext } from "./_delivery-days-shared";
-import { BOARD, orderCardOf as cardOf } from "./_manual-order";
+import { BOARD, orderCardOf as cardOf, waitingCardOf } from "./_manual-order";
 import { CAKE, CAKE_BUYERS, buyerFor, buyerOrder, type Buyer } from "./_persona-shared";
 
 /**
@@ -41,21 +41,23 @@ test.describe("a cake maker that takes custom requests (MEH-3962)", () => {
 
       const board = await owner.newPage();
       await board.goto(BOARD);
-      await board.getByTestId("orders-tab-waiting").click();
+      const waiting = await waitingCardOf(board, name);
       const card = cardOf(board, name);
-      await expect(card).toHaveCount(1, { timeout: 20_000 });
-      await expect(card.getByTestId("order-custom")).toContainText("בקשה אישית ל-12 מוזמנים");
-      await expect(card.getByTestId("order-custom-note")).toContainText("מזל טוב נועה");
-      await expect(card.getByTestId("order-total")).toContainText("מחכה למחיר שלכם");
+      await expect(waiting.getByTestId("order-custom")).toContainText("בקשה אישית ל-12 מוזמנים");
+      await expect(waiting.getByTestId("order-custom-note")).toContainText("מזל טוב נועה");
+      await expect(waiting.getByTestId("order-total")).toContainText("מחכה למחיר שלכם");
 
       // Her answer: the price, what it includes, and the hour to collect it.
-      await card.getByTestId("order-action-price").click();
+      await waiting.getByTestId("order-action-price").click();
       const dialog = board.getByTestId("order-propose-dialog");
       await dialog.getByTestId("order-propose-handover-time-hour").selectOption("12");
       await dialog.getByTestId("order-propose-total").fill(PRICE);
       await dialog.getByLabel("מה כולל המחיר").fill("עוגת שכבות ל-12, כולל הכיתוב וקופסה");
       await dialog.getByRole("button", { name: "שליחה" }).click();
       await expect(dialog).toBeHidden({ timeout: 15_000 });
+      // The price is out: it moved to the list that waits for the customer.
+      await expect(waiting).toHaveCount(0);
+      await board.getByTestId("orders-tab-proposed").click();
       await expect(card).toHaveAttribute("data-status", "change_proposed", { timeout: 15_000 });
       await expect(card.getByTestId("order-total")).toContainText(PRICE);
 

@@ -5,9 +5,8 @@ name: squawk on new migrations
 # CREATE INDEX, a column type change, a NOT NULL column without a default) is
 # caught before merge. The logic and the rule lists are in
 # scripts/ci/squawk-new-revisions.sh; its --self-test runs first as a control.
-# Advisory: this workflow is not part of `CI gate`, so a red does not block a
-# merge by itself. docs/MIGRATIONS.md «נעילות» asks whoever merges a PR with a
-# new revision to read it first.
+# Blocking for a PR with a revision: it is not part of `CI gate`, but the merge
+# queue waits for it (.mergify.yml, MEH-4467).
 # No database and no secret: each revision is rendered offline (--sql).
 
 "on":
@@ -16,7 +15,9 @@ name: squawk on new migrations
       - "backend/alembic/versions/**"
       - "backend/alembic/env.py"
       - "scripts/ci/squawk-new-revisions.sh"
+      - "scripts/ci/sql_removes_rows.py"
       - "scripts/ci/squawk/**"
+      - ".github/workflows/squawk.yml"
 
 permissions:
   contents: read
@@ -37,7 +38,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
@@ -48,7 +49,7 @@ jobs:
         working-directory: backend
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
 

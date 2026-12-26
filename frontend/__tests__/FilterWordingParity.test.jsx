@@ -39,7 +39,7 @@ describe("the panel's button", () => {
 
 it("«clear all» has one wording", () => {
   const { producers, filters } = he;
-  expect(new Set([producers.filters.clear_all, filters.sheet.clear])).toEqual(new Set(["ניקוי הכל"]));
+  expect(new Set([producers.filters.clear_all, filters.sheet.clear])).toEqual(new Set(["ניקוי הכול"]));
   // Every string of the discovery screens, not a list kept by hand.
   const strings = (/** @type {any} */ node) => (typeof node === "string" ? [node] : Object.values(node).flatMap(strings));
   const said = [he.producers, he.home.producers, he.events, he.group_buys, he.experiences, he.map, he.search, he.filters].flatMap(strings);

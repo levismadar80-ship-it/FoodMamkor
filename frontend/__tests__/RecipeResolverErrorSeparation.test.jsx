@@ -98,6 +98,12 @@ describe("MEH-1754 (recipes) — only a real 404 becomes notFound()", () => {
     expect(notFound).toHaveBeenCalled();
   });
 
+  it("recipe 422 -> notFound() (the address holds no recipe id)", async () => {
+    mockLegs({ producer: response(404), recipe: response(422) });
+    const err = await thrownBy(() => PublicRecipePage({ params }));
+    expect(err.message).toBe("NEXT_NOT_FOUND");
+  });
+
   it("producer 404 -> notFound() (unknown business)", async () => {
     mockLegs({
       producer: response(404),

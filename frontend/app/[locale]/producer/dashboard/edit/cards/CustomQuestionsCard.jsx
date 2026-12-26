@@ -18,12 +18,14 @@ import api from "@/lib/api";
 // (CustomQuestionsCard save-error) — toast idiom matches dashboard/page.js:167
 // (MEH-1092) + recipes/page.js (MEH-959/1192 conversions).
 import { showToast } from "@/lib/toast";
-import InfoTooltip from "@/components/InfoTooltip";
+import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import { ViewOnPageLink } from "../cards";
 import { resolveProducerQuestions } from "@/lib/resolved-questions";
-import Button from "@/components/ui/Button";
+import CardSaveButton from "./CardSaveButton";
 import SHARED from "@/lib/server-constants.json";
+import { useSeen } from "@/lib/use-seen";
+import { detailToMessage } from "@/lib/errors";
 
 // ============================================================
 // MEH-210 Phase 2: custom WhatsApp question chips
@@ -61,8 +63,8 @@ function LiveQuestionsPreview({ items, t }) {
           <span>{item.label}</span>{" "}
           <span className="text-xs text-fg-muted">
             {item.answered
-              ? `— ${t("live_answered")}`
-              : `— ${t("live_via", { channel: t(`live_channel.${item.channel}`) })}`}
+              ? t(item.source === "faq" ? "live_faq" : "live_answered")
+              : t("live_via", { channel: t(`live_channel.${item.channel}`) })}
           </span>
         </li>
       ))}
@@ -77,8 +79,13 @@ export function CustomQuestionsCard({
   // MEH-2207: the LIVE channel from the contact card's form, not profile's
   // saved value — see the state that feeds it on the page component.
   primaryMethod = "whatsapp",
+  // MEH-3506: the owner's own questions and answers (FaqCard), between the live
+  // list and the WhatsApp questions. Absent for an organizer.
+  children = null,
 }) {
   const t = useTranslations("dashboard.producer.custom_questions");
+  const seen = useSeen(profile); // MEH-3625
+  const tChrome = useTranslations("dashboard.producer.pricing"); // the shared «נשמר»
   const tRoot = useTranslations("dashboard.producer");
   // Same namespace the public renderer reads, so the labels fed to the resolver
   // are the exact strings WhatsAppQuestionChips resolves — see
@@ -125,12 +132,13 @@ export function CustomQuestionsCard({
     setSaved(false);
     try {
       const payload = questions.filter((q) => q.trim());
-      await api.put("/producers/me", { custom_questions: payload });
+      const body = { custom_questions: payload };
+      seen.saved(body, await api.put("/producers/me", seen.add(body)));
       onSave(payload);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
-    } catch {
-      showToast.error(tRoot("error_questions_save"));
+    } catch (err) {
+      showToast.error(detailToMessage(err?.response?.data?.detail) || tRoot("error_questions_save"));
     } finally {
       setSaving(false);
     }
@@ -147,7 +155,9 @@ export function CustomQuestionsCard({
         status={profile?.status}
         kind={profile?.kind}
         slug={profile?.slug}
-        anchor="section-contact"
+        // The questions are their own section since MEH-3460; with none, the
+        // section is not on the page and the contact card is the nearest place.
+        anchor={live.items.length > 0 ? "section-faq" : "section-contact"}
         testId="view-on-page-questions"
       />
       <div className="mb-4 rounded-md border border-border bg-background-alt px-3 py-2.5">
@@ -155,10 +165,9 @@ export function CustomQuestionsCard({
         <p className="text-xs text-fg-muted mb-2">{t("live_hint")}</p>
         <LiveQuestionsPreview items={live.items} t={t} />
       </div>
-      <p className="text-xs text-fg-muted mb-4">
-        {t("subtitle")}
-        <InfoTooltip content={t("tooltip")} position="bottom" />
-      </p>
+      {children}
+      <Heading level={3} size={4} className="mb-1">{t("wa_heading")}</Heading>
+      <p className="text-xs text-fg-muted mb-4">{t("subtitle", { max: MAX_QUESTIONS })}</p>
       {/* MEH-1477: content guidance — nudges owners toward the questions
           customers actually ask before buying (stock / delivery / ordering),
           reusing the MEH-1116 helper-text idiom. */}
@@ -190,20 +199,13 @@ export function CustomQuestionsCard({
             }}
             placeholder={t(`placeholder_${i + 1}`)}
             // Numbered so the three fields are told apart by a screen reader.
-            aria-label={`${t("heading")} ${i + 1}`}
+            aria-label={`${t("wa_heading")} ${i + 1}`}
             className="text-sm"
             dir="rtl"
           />
         ))}
       </div>
-      <Button
-        onClick={handleSave}
-        disabled={saving || nothingToSave}
-        data-testid="questions-save"
-        variant="primary" size="sm" className="mt-4"
-      >
-        {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-      </Button>
+      <CardSaveButton t={t} saving={saving} saved={saved} savedText={tChrome("saved")} onClick={handleSave} disabled={nothingToSave} data-testid="questions-save" className="mt-4" />
     </div>
   );
 }

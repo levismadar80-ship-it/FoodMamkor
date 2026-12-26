@@ -79,7 +79,7 @@ export const REGIONS = {
     // Friday and Saturday. Business days, «this weekend» and the no-send days follow it.
     weekend: [5, 6],
     // MEH-932 producer band for /map; the home page's mini map keeps its own Tel Aviv frame (MEH-939).
-    map: { center: [32.4, 34.95], zoom: 8, homeCenter: [32.0853, 34.7818] },
+    map: { center: [32.28, 35.02], zoom: 8, homeCenter: [32.0853, 34.7818] },
     siteDomain: "mehamakor.co.il",
   },
 };
@@ -97,6 +97,14 @@ export const MARKET = REGIONS[SITE_REGION];
 
 /** The market's IANA time zone, for `Intl.DateTimeFormat({ timeZone })`. */
 export const MARKET_TIME_ZONE = MARKET.timeZone;
+
+/**
+ * A host under the market's domain: siteHost("admin").
+ * Not an `admin.` template at the caller: messages-hygiene-guard reads that
+ * as a message key family and stops finding unused `admin.*` texts.
+ * @param {string} name
+ */
+export const siteHost = (name) => `${name}.${MARKET.siteDomain}`;
 
 /**
  * The IANA time zone of a region, or null for an unknown code.

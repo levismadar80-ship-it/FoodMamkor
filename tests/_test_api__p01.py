@@ -6,6 +6,8 @@ their node ids stay `tests/test_api.py::...`. Run them with
 `pytest tests/test_api.py` (add `-k <ClassName>` to narrow).
 """
 
+from sqlalchemy import text
+
 from app.models.models import Producer
 from app.models.models import User
 from conftest import auth_header
@@ -456,7 +458,7 @@ class TestAuth:
         assert "token_type" not in body
         # And neither refresh_token nor __Secure-Fgp cookies are set.
         cookies = resp.headers.get_list("set-cookie")
-        assert not any(c.startswith("refresh_token=") for c in cookies)
+        assert not any(c.startswith("__Secure-Refresh=") for c in cookies)
         assert not any(c.startswith("__Secure-Fgp=") for c in cookies)
 
     def test_register_three_branches_have_identical_response_bytes(
@@ -537,7 +539,7 @@ class TestAuth:
         # cookie, same name, same attributes, same value length.
         shapes = [_signup_cookie_shape(r) for r in (r_new, r_pw, r_g, r_a)]
         assert shapes[0] == shapes[1] == shapes[2] == shapes[3]
-        assert shapes[0][0] == "signup_marker"
+        assert shapes[0][0] == "__Secure-SignupMarker"
 
     def test_login_returns_jwt(self, client, db):
         make_user(db, email="bob@test.com", password="Zx7Yp9Mq2Lr4")  # guard-ok: test-fixture password, moved verbatim from tests/test_api.py (MEH-3540)
@@ -699,7 +701,11 @@ class TestAuth:
         assert producer.offers_delivery is True
         assert producer.delivery_nationwide is False
         # The dead column stays empty — proves the write did NOT go there.
-        assert producer.delivery_cities == []
+        old = db.scalar(
+            text("SELECT delivery_cities FROM producers WHERE id = :id"),
+            {"id": producer.id},
+        )
+        assert old == []
         assert {da.city for da in producer.delivery_areas} == {"חיפה", "ירושלים"}
 
     def test_register_producer_nationwide_and_city_list_both_set_422(self, client):
@@ -884,7 +890,7 @@ class TestAuth:
         assert "token_type" not in body
         assert "whatsapp_sent" not in body
         cookies = resp.headers.get_list("set-cookie")
-        assert not any(c.startswith("refresh_token=") for c in cookies)
+        assert not any(c.startswith("__Secure-Refresh=") for c in cookies)
         assert not any(c.startswith("__Secure-Fgp=") for c in cookies)
 
     def test_register_producer_three_branches_identical_response_bytes(
@@ -977,7 +983,7 @@ class TestAuth:
         # cookie, same name, same attributes, same value length.
         shapes = [_signup_cookie_shape(r) for r in (r_new, r_pw, r_g, r_a)]
         assert shapes[0] == shapes[1] == shapes[2] == shapes[3]
-        assert shapes[0][0] == "signup_marker"
+        assert shapes[0][0] == "__Secure-SignupMarker"
 
     def test_register_producer_collision_creates_no_producer_row(
         self, client, db, monkeypatch

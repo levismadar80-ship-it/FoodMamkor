@@ -1,0 +1,28 @@
+in business registration, ask how customers' orders arrive and show what the card will display	signup-flow-cro,form-cro
+a custom-request form for buyers (cake to order), few fields, photo upload	form-cro,business-type-check
+a business signs up in three steps, not five	signup-flow-cro
+a business page names its events and workshops in JSON-LD	schema-markup
+תנסח שורה על הזמנות להודעה הראשונה לבתי עסק בלי מערכת הזמנות	mehamakor-daily-outreach
+require a business number before a business can take orders, by consumer law	israeli-ecommerce-compliance
+update the terms for refunds and surprise bags	israeli-ecommerce-compliance
+Hebrew names and addresses flip their order on the English order screen	hebrew-rtl-best-practices,hebrew-i18n
+a string reads «2 יום» instead of «יומיים»	hebrew-i18n
+private pages should be noindex, sitemap and titles are wrong	seo-audit
+תעני לבית עסק שענה לנו בוואטסאפ, הם שואלים כמה זה עולה	mehamakor-daily-outreach
+הם אמרו כן, תפרסם את העמוד	mehamakor-business-page
+מה מעלים השבוע לאינסטגרם?	mehamakor-instagram-posts
+מה להגיד בסרטון על שוק האיכרים?	hebrew-spoken-script
+שלחתי לך הקלטה של טופז, תעשה ממנה סרטון עם כתוביות	mehamakor-voice-reel
+יש פוסט של מאפייה בתל אביב, מה לכתוב לה בתגובה?	hebrew-human-comments
+Send an email to 10 bakeries that are not on Mehamakor yet and offer them a ready page	mehamakor-daily-outreach
+Rewrite the Hebrew heading and paragraph at the top of /join	hebrew-content-writer
+Why does ChatGPT not mention Mehamakor when asked for farms near Tel Aviv?	ai-seo
+Businesses finish registration but never fill their page	onboarding-cro
+What percent commission should group buys carry?	pricing-strategy
+The screen where an owner hits the product limit and is offered the paid plan	paywall-upgrade-cro
+Do we need a page per city and category, 200 pages from data?	programmatic-seo
+Reorganize the owner dashboard menu and the links between pages	site-architecture
+A new table stores customers' phone numbers for 12 months	israeli-privacy-shield
+Ad texts for a Facebook campaign to food businesses, 10 variations	ad-creative
+How much should the Facebook campaign budget be and whom to target	paid-ads
+The cookie banner covers the order button, redesign the banner	popup-cro

@@ -2,11 +2,12 @@
 """
 Module:   memory_rules_sweep
 Purpose:  List standing rules that live only in one account's project memory,
-          so they can move into the repo where both accounts read them.
+          so they can move into the repo where both accounts read them, and
+          fail when the memory index is close to the size where it is cut.
 Touches:  nothing — reads an exported folder and this checkout.
 Does NOT: export memory (a thread does that with memory_list + memory_read)
           or move rules (a docs-only PR does, docs/STANDING_RULES.md).
-History:  MEH-4604 (creation, 16/12/2026).
+History:  MEH-4604 (creation, 16/12/2026; index size, 24/12/2026).
 
 
 Sapir works from two Claude accounts. Project memory belongs to one account,
@@ -15,7 +16,13 @@ so a rule saved only there is lost on the other. Her rules live in the repo
 
 Input: a folder of memory documents exported by a thread (memory_list +
 memory_read, one .md file per document, MEMORY.md included).
-Output: one line per rule-like entry that has no pointer to the repo.
+Output: one line per rule-like entry that has no pointer to the repo, and one
+line when MEMORY.md is over INDEX_MAX_BYTES. A new session loads only the first
+25 KB of it (code.claude.com/docs/en/memory); on 24/12/2026 it was 32 KB and
+its end reached no session. Details belong in area-*.md documents. Those are
+lists, so each bullet (with its continuation lines) is judged on its own; one
+bullet's `Repo:` pointer does not cover its neighbours, and a [[link]] does not
+excuse a rule written beside it.
 
 A memory entry is rule-like when it names Sapir (or ספיר) and carries a rule
 word (rule, standing, always, never, from now on, תמיד, מעכשיו, ...).
@@ -53,16 +60,23 @@ def _rule_like(text: str) -> bool:
     return bool(WHO.search(text) and RULE.search(text))
 
 
+# Half of the 25 KB that load, so a few weeks of new lines still fit.
+INDEX_MAX_BYTES = 12_000
+
 BULLET = re.compile(r"^\s*(?:[-*]|\d+[.)])\s")
 
 
 def _units(path: Path, text: str) -> list[tuple[int, str]]:
-    """MEMORY.md is judged line by line; any other document paragraph by paragraph."""
+    """The index: by line. Area lists: by bullet, other text by paragraph. The rest: by paragraph."""
     lines = text.splitlines()
     if path.name == "MEMORY.md":
         return [(n, l) for n, l in enumerate(lines, 1) if BULLET.match(l) and not LINK.search(l)]
+    per_bullet = path.name.startswith("area-")
     units, start, buf = [], 1, []
     for n, line in enumerate(lines + [""], 1):
+        if per_bullet and buf and BULLET.match(line):
+            units.append((start, "\n".join(buf)))
+            buf = []
         if line.strip():
             if not buf:
                 start = n
@@ -77,6 +91,12 @@ def sweep(folder: Path) -> list[str]:
     findings: list[str] = []
     for path in sorted(folder.glob("*.md")):
         text = path.read_text(encoding="utf-8")
+        size = len(text.encode("utf-8"))
+        if path.name == "MEMORY.md" and size > INDEX_MAX_BYTES:
+            findings.append(
+                f"{path.name}:0: index is {size} bytes, over {INDEX_MAX_BYTES}: "
+                "move its oldest lines, word for word, into their area-*.md document"
+            )
         for n, unit in _units(path, text):
             if _rule_like(unit) and not _has_live_pointer(unit):
                 first = unit.strip().splitlines()[0][:120]
@@ -99,17 +119,34 @@ def self_test() -> int:
         "rule-only.md": "---\nname: x\n---\n15/12 Sapir standing rule: compare phone and desktop.\n",
         "rule-moved.md": f"---\nname: y\n---\nSapir rule. Repo: {real}.\n\nPR #1 is open.\n",
         "mixed.md": f"---\nname: w\n---\nSmadar rules: X. Repo: {real}\n\nSapir: never do Y.\n",
+        "area-x.md": (
+            "---\nname: area-x\n---\n"
+            f"- 8/12 Sapir standing rule, moved. Repo: {real}\n"                # pointer, ok
+            "- 9/12 Sapir: always do Z.\n"                                      # flagged alone
+            "- [[some-doc]] 9/12 Sapir: never do W.\n"                          # a link is no excuse
+            "- 10/12 Sapir said:\n"                                             # flagged with
+            "  never do V.\n"                                                   # its continuation
+            "- PR #2 is open.\n"
+            "\nSapir: never do U.\n"                                            # prose, flagged
+        ),
         "state.md": "---\nname: z\n---\nPR #6600 waits for CI.\n",
     }
     with tempfile.TemporaryDirectory() as d:
         for name, body in cases.items():
             Path(d, name).write_text(body, encoding="utf-8")
         got = sweep(Path(d))
-    want = {"MEMORY.md:1", "MEMORY.md:5", "rule-only.md:1", "mixed.md:6"}
+    want = {"MEMORY.md:1", "MEMORY.md:5", "rule-only.md:1", "mixed.md:6", "area-x.md:5", "area-x.md:6", "area-x.md:7", "area-x.md:11"}
     seen = {f.split(": ", 1)[0] for f in got}
     if seen != want:
         print(f"self-test FAILED: want {sorted(want)}, got {sorted(seen)}")
         return 1
+    # Hebrew letters are two bytes: the limit is in bytes, not characters.
+    for body, over in (("א" * (INDEX_MAX_BYTES // 2), False), ("א" * (INDEX_MAX_BYTES // 2 + 1), True)):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "MEMORY.md").write_text(body, encoding="utf-8")
+            if bool(sweep(Path(d))) != over:
+                print(f"self-test FAILED: index size, expected over={over}")
+                return 1
     print(f"self-test ok: {len(got)} findings, as expected")
     return 0
 
@@ -127,7 +164,7 @@ def main(argv: list[str]) -> int:
     found = sweep(folder)
     for f in found:
         print(f)
-    print(f"memory documents read: {len(list(folder.glob('*.md')))} · rules only in memory: {len(found)}")
+    print(f"memory documents read: {len(list(folder.glob('*.md')))} · findings: {len(found)}")
     return 1 if found else 0
 
 

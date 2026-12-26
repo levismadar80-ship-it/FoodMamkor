@@ -141,6 +141,16 @@ function vercelRequestCount(base, requestCount) {
   return LOCAL_HOSTS.has(host) ? 0 : requestCount;
 }
 
+// A list page (/producers/region/south) that is not in the cache makes the
+// site's server read the API some 26 times, and the API allows it a fixed number
+// a minute. Past it the page answers 500 to visitors too (25/12/2026, MEH-4467).
+// DO NOT drop the wait on a hosted site; a local `next start` has no visitors.
+const LIST_PAGE_PAUSE_MS = 3000;
+function listPagePause(base, path) {
+  const isListPage = /^(\/en)?\/producers\//.test(path);
+  return isListPage && !LOCAL_HOSTS.has(new URL(base).hostname) ? LIST_PAGE_PAUSE_MS : 0;
+}
+
 // --smoke: the post-deploy check against the live site. No crawl — a fixed
 // list of the pages a visitor lands on, plus the 404 control. The card's cap
 // is 10 URLs per run; the business page is discovered (one API call) because
@@ -516,6 +526,9 @@ if (args.includes("--self-test")) {
     { name: "seo: a noindex page is not asked for a canonical", got: () => seoFindings('<meta name="robots" content="noindex, follow"><link rel="canonical" href="/">', "https://x.test/rescue").length, want: 0 },
     { name: "seo: an indexable page with no canonical is listed", got: () => seoFindings("<main></main>", "https://x.test/a").map((f) => f.kind).join(), want: "no-canonical" },
     { name: "seo: no-canonical does not fail the run", got: () => SEO_FAILING.has("no-canonical"), want: false },
+    { name: "a list page on the live site is waited for", got: () => listPagePause("https://mehamakor.co.il", "/en/producers/region/south") > 0, want: true },
+    { name: "a business page is not", got: () => listPagePause("https://mehamakor.co.il", "/gindi-farm"), want: 0 },
+    { name: "nor a list page on this machine", got: () => listPagePause("http://localhost:3000", "/producers/fruit"), want: 0 },
     { name: `smoke: a run with a business fetches <= ${SMOKE_MAX_URLS} URLs`, got: () => smokeTargets("x").length <= SMOKE_MAX_URLS, want: true },
     { name: "smoke: home, list, map, health and a business page are all in it", got: () => ["/", "/producers", "/map", "/api/health/liveness", "/x"].every((p) => smokeTargets("x").some(([, q]) => q === p)), want: true },
     { name: "smoke: no business found → no business page fetched", got: () => smokeTargets(null).some(([k]) => k === "business page"), want: false },
@@ -909,7 +922,8 @@ while (queue.length) {
   // --delay-ms=N (MEH-2864): pace the crawl. The E2E crawl renders against
   // the shared staging backend, whose per-IP limits (120/min on /producers
   // and by-slug) a full-speed crawl would hit — reds for the wrong reason.
-  if (DELAY_MS && fetchedPages.length > 0) await new Promise((r) => setTimeout(r, DELAY_MS));
+  const pause = Math.max(DELAY_MS, listPagePause(BASE, path));
+  if (pause && fetchedPages.length > 0) await new Promise((r) => setTimeout(r, pause));
   const result = await head(`${BASE}${path}`);
   fetchedPages.push(path);
   seen.set(path, result);

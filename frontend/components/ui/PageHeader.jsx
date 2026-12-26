@@ -36,8 +36,8 @@ export default function PageHeader({ back = null, title, description, action, li
   return (
     <header className={`mb-6 ${className}`} data-testid={testId}>
       {back && <BackLink href={back.href} label={back.label} />}
-      <div className="flex items-center justify-between gap-3 mt-1 min-h-touch">
-        <PageTitle kind="tool">{title}</PageTitle>
+      <div className="flex flex-wrap items-center justify-between gap-3 mt-1 min-h-touch">
+        <PageTitle kind="tool" className="flex-1 min-w-24">{title}</PageTitle>
         {action ? <div className="shrink-0">{action}</div> : null}
       </div>
       {description ? <p className="mt-1 text-sm text-fg-muted">{description}</p> : null}

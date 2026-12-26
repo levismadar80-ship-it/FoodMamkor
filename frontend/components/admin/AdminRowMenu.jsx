@@ -300,7 +300,7 @@ export default function AdminRowMenu({ items = [], ariaLabel, touch = false }) {
             triggerRef.current?.focus({ preventScroll: true });
             it.onSelect();
           }}
-          className={`block w-full text-start px-3 py-2 text-sm transition ${
+          className={`flex w-full min-h-touch items-center text-start px-3 py-2 text-sm transition md:min-h-8 ${
             it.disabled ? "opacity-50 cursor-not-allowed" : "hover:bg-background-alt"
           } ${
             it.tone === "danger"

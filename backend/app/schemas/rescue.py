@@ -37,6 +37,7 @@ from app.schemas.schemas import (
     _min_letters_validator,
     reject_emoji,
 )
+from app.schemas.seen import SeenMixin
 from app.services.sanitization import sanitize_text
 from app.models.utc_datetime import as_utc
 
@@ -249,7 +250,7 @@ class RescueReviewOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class RescueTypicalItemsIn(BaseModel):
+class RescueTypicalItemsIn(SeenMixin):  # MEH-3625
     """«בדרך כלל: …» — the list a business edits once. Bounded so the line
     stays one line on a phone."""
 
@@ -438,6 +439,12 @@ class RescueMyOrderOut(RescueOrderCreatedOut):
     # it. Only a cancelled row can carry True; the page says so in words.
     # Required (no default) so the generated zod adds no default export.
     cancelled_by_business: bool
+    # MEH-4467: this reservation's own terms; the business's settings may have
+    # changed since. A paid deposit still leaves the balance for pickup.
+    prepay_timing: Literal["advance", "deposit"] | None = None
+    # She may have paid the business ahead (marked, stored terms or today's
+    # link): once it is cancelled the page says whom to ask about the money.
+    may_have_paid: bool = False
 
 
 class RescueHistoryOut(BaseModel):
@@ -506,6 +513,9 @@ class RescueOwnerOrderOut(BaseModel):
     # MEH-3897: the business shows buyers a prepay link (MEH-3895), so the
     # row offers «סמן כשולם». Same value on every row of the list.
     prepay: bool = False
+    # MEH-4467: this reservation's own terms. On a deposit the mark says the
+    # deposit arrived, and the business still collects the balance.
+    prepay_timing: Literal["advance", "deposit"] | None = None
 
     model_config = {"from_attributes": True}
 

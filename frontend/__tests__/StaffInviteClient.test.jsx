@@ -84,7 +84,10 @@ describe("MEH-3526 /staff-invite", () => {
     api.post.mockRejectedValue({ response: { status: 403, data: { detail: "ההזמנה נשלחה לכתובת מייל אחרת." } } });
     renderPage();
     fireEvent.click(await screen.findByTestId("staff-invite-accept"));
-    expect(await screen.findByTestId("staff-invite-error")).toHaveTextContent("ההזמנה נשלחה לכתובת מייל אחרת.");
+    expect(await screen.findByTestId("staff-invite-other-account")).toHaveTextContent("ההזמנה נשלחה לכתובת מייל אחרת.");
+    // The button that just failed gives its place to the way out.
+    expect(screen.queryByTestId("staff-invite-accept")).toBeNull();
+    expect(screen.getByTestId("staff-invite-switch")).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
     expect(readStaffInviteToken()).toBe(TOKEN);
   });

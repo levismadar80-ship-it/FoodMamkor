@@ -30,6 +30,7 @@ from app.models.product_orders import (
     CUSTOM_REQUEST_DEFAULT_LEAD_DAYS,
     CUSTOM_REQUEST_MAX_LEAD_DAYS,
 )
+from app.schemas.seen import SeenMixin  # MEH-3625
 
 # Upper bounds that exist only so a typo cannot store nonsense: 500 orders in
 # one pickup window, or a 100,000 ₪ minimum order.
@@ -78,7 +79,7 @@ def normalize_business_id(value: str | None) -> str | None:
     return digits.zfill(BUSINESS_ID_DIGITS)
 
 
-class ProducerOrderSettingsIn(BaseModel):
+class ProducerOrderSettingsIn(SeenMixin):
     """What the owner may change. Every field is required: the settings screen
     saves the whole form, so a missing field is a client bug, not "leave it"."""
 
@@ -110,6 +111,9 @@ class ProducerOrderSettingsIn(BaseModel):
     custom_lead_days: int = Field(
         CUSTOM_REQUEST_DEFAULT_LEAD_DAYS, ge=1, le=CUSTOM_REQUEST_MAX_LEAD_DAYS
     )
+    # Refs MEH-4467: only weekly orders she approved once. Optional like the
+    # ones above: a form from before it leaves it as saved.
+    auto_confirm_repeats: bool = False
     # MEH-3216: «מספר עוסק או ח״פ». Required in the body like the rest, so an
     # older client cannot clear it by leaving it out; null or blank = none.
     business_id_number: str | None = Field(..., max_length=20)
@@ -170,6 +174,7 @@ class ProducerOrderSettingsOut(BaseModel):
     enabled: bool
     auto_confirm: bool
     auto_confirm_slot_cap: int | None
+    auto_confirm_repeats: bool = False
     cancel_cutoff_hours: int
     shabbat_observant: bool
     min_order_agorot: int | None

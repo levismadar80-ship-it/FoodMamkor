@@ -157,24 +157,14 @@ describe("MEH-2728 the tab bar sits under the sticky header", () => {
   });
 });
 
-// MEH-4037: «מה תרצו לעשות?» sits on the dashboard home of a business only.
-describe("MEH-4037 dashboard search mount", () => {
-  it("business owner on the home: the search is there", () => {
+// MEH-4467: «מה תרצו לעשות?» is the home's own row, under what waits for the
+// owner (DashboardHomeOrder.test.jsx). In the layout it sat above everything,
+// so a second one here would show it twice.
+describe("MEH-4467 the layout mounts no search of its own", () => {
+  it("business owner on the home: none from the layout", () => {
     authState.user = { role: "producer", producer_id: "p-1", producer_kind: "producer" };
-    render(<DashboardLayout><div /></DashboardLayout>);
-    expect(screen.getByTestId("dashboard-search")).toBeInTheDocument();
-  });
-
-  it("another tab: no search", () => {
-    authState.user = { role: "producer", producer_id: "p-1", producer_kind: "producer" };
-    nav.pathname = "/producer/dashboard/edit";
-    render(<DashboardLayout><div /></DashboardLayout>);
-    expect(screen.queryByTestId("dashboard-search")).not.toBeInTheDocument();
-  });
-
-  it("organizer on the home: no search (no tools to find)", () => {
-    authState.user = { role: "producer", producer_id: "p-2", producer_kind: "organizer" };
-    render(<DashboardLayout><div /></DashboardLayout>);
+    render(<DashboardLayout><div data-testid="page" /></DashboardLayout>);
+    expect(screen.getByTestId("page")).toBeInTheDocument();
     expect(screen.queryByTestId("dashboard-search")).not.toBeInTheDocument();
   });
 });

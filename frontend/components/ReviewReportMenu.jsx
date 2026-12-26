@@ -24,14 +24,20 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import Dialog from "@/components/ui/Dialog";
-import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
+import InlineMessage from "@/components/ui/InlineMessage";
+import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check";
 import { showToast } from "@/lib/toast";
 import { useAuth } from "@/lib/auth-context";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import SHARED from "@/lib/server-constants.json";
+import { useKeptDraft } from "@/lib/use-kept-draft";
+import { useMissingFields } from "@/lib/use-missing-fields";
+import { validateEmail } from "@/lib/validators";
 
 const REASONS = ["fake", "abusive", "personal", "irrelevant", "other"];
 
@@ -41,19 +47,29 @@ const REASONS = ["fake", "abusive", "personal", "irrelevant", "other"];
 function ReviewReportDialog({ reviewId, producerId, onClose }) {
   const t = useTranslations("reviews.report");
   const tInfo = useTranslations("modals.report_info");
-  const [reason, setReason] = useState("");
-  const [details, setDetails] = useState("");
-  const [email, setEmail] = useState("");
+  const tMissing = useTranslations("forms.missing");
+  const [form, setForm, forgetForm] = useKeptDraft(`review-report:${reviewId}`, { reason: "", details: "", email: "" });
+  const { reason, details, email } = form;
+  /** @param {(old: string) => string} change */
+  const setEmail = (change) => setForm((old) => ({ ...old, email: change(old.email) }));
   useAccountPrefillValue(setEmail, "email");
   const [loading, setLoading] = useState(false);
 
   const needsDetails = reason === "other";
-  const canSubmit = reason !== "" && (!needsDetails || details.trim().length > 0);
+  const reasonId = `review-report-reason-${reviewId}`;
+  const detailsId = `review-report-details-${reviewId}`;
+  const emailId = `review-report-email-${reviewId}`;
+  const missing = useMissingFields([
+    { id: reasonId, problem: reason === "" && tMissing("reason") },
+    { id: detailsId, problem: needsDetails && !details.trim() && tMissing("details") },
+    { id: emailId, problem: email.trim() !== "" && !validateEmail(email) && tMissing("email_invalid") },
+  ]);
 
   /** @param {any} e */
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!canSubmit || loading) return;
+    if (loading || missing.stop()) return;
+    const host = e.currentTarget;
     setLoading(true);
     try {
       await api.post("/reports/review", {
@@ -62,11 +78,12 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
         reason,
         details: details.trim() || null,
         reporter_email: email.trim() || null,
-      });
+      }, ...(await humanCheck("report", host)));
       showToast.success(t("success_toast"), { duration: 4000 });
+      forgetForm();
       onClose();
-    } catch {
-      showToast.error(tInfo("toasts.error"));
+    } catch (err) {
+      showToast.error(robotRefusal(err) || tInfo("toasts.error"));
     } finally {
       setLoading(false);
     }
@@ -74,12 +91,12 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
 
   const titleId = `review-report-title-${reviewId}`;
   return (
-    <Dialog labelledBy={titleId} size="sm" onClose={onClose} dismissible={!loading}>
-      <h2 id={titleId} className="font-headline-md text-lg font-bold text-text mb-2">
+    <Dialog labelledBy={titleId} size="sm" mobileSheet onClose={onClose}>
+      <Heading level={2} size={3} id={titleId} className="mb-2">
         {t("dialog_title")}
-      </h2>
+      </Heading>
       <p className="text-sm text-fg-muted mb-4">{t("dialog_intro")}</p>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         <fieldset className="space-y-1">
           <legend className="sr-only">{t("dialog_title")}</legend>
           {REASONS.map((r, i) => (
@@ -88,56 +105,49 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
               className="flex items-center gap-3 min-h-11 text-sm text-text cursor-pointer"
             >
               <input
+                id={i === 0 ? reasonId : undefined}
                 type="radio"
-                name={`review-report-reason-${reviewId}`}
+                name={reasonId}
                 value={r}
                 checked={reason === r}
-                onChange={() => setReason(r)}
+                onChange={() => setForm((old) => ({ ...old, reason: r }))}
                 data-autofocus={i === 0 ? true : undefined}
                 className="accent-primary size-4"
               />
               {t(`reason_${r}`)}
             </label>
           ))}
+          {missing.of(reasonId) && (
+            <InlineMessage size="xs">{missing.of(reasonId)}</InlineMessage>
+          )}
         </fieldset>
 
         <Textarea
-          id={`review-report-details-${reviewId}`}
+          id={detailsId}
+          error={missing.of(detailsId)}
           label={needsDetails ? t("details_required") : t("details_label")}
           required={needsDetails}
           {...serverTextLimit(SHARED.field_max.ReviewReportCreate.details)}
           rows={3}
           value={details}
-          onChange={(/** @type {any} */ e) => setDetails(e.target.value)}
+          onChange={(/** @type {any} */ e) => setForm((old) => ({ ...old, details: e.target.value }))}
           className="text-start resize-none"
         />
 
         <Input
           size="sm"
-          id={`review-report-email-${reviewId}`}
+          id={emailId}
+          error={missing.of(emailId)}
           type="email"
           label={tInfo("email_label")}
           autoComplete="email"
           maxLength={SHARED.field_max.ReviewReportCreate.reporter_email}
           value={email}
-          onChange={(/** @type {any} */ e) => setEmail(e.target.value)}
+          onChange={(/** @type {any} */ e) => setEmail(() => e.target.value)}
           className="text-start"
         />
 
-        <div className="flex gap-3 pt-1">
-          <Button
-            type="submit"
-            disabled={loading || !canSubmit}
-            variant="primary"
-            size="sm"
-            className="flex-1"
-          >
-            {loading ? tInfo("submit_loading") : tInfo("submit")}
-          </Button>
-          <Button type="button" onClick={onClose} variant="outlined" size="sm" disabled={loading}>
-            {tInfo("close")}
-          </Button>
-        </div>
+        <ModalSendRow t={tInfo} loading={loading} onClose={onClose} />
       </form>
     </Dialog>
   );

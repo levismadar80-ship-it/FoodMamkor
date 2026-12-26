@@ -77,7 +77,6 @@ function withFontVariables(tokenFontFamily) {
 // __tests__/ZTokenLedgerSync.test.js.
 const Z_INDEX = {
   decor: "1", // decorative overlay (about pages, photo shade), or one step above a photo
-  "dev-badge": "2", // dev playground card badge
   "sticky-bar": "598", // producer contact bar · event sign-up bar
   "map-picked-card": "598", // phone map: picked-business card, under the sheet
   "map-sheet": "600", // /map bottom sheet
@@ -93,13 +92,16 @@ const Z_INDEX = {
   "map-attribution": "1001", // Leaflet attribution (globals.css)
   autocomplete: "1010", // address / city suggestion lists
   header: "1050", // global sticky header
-  "chat-launcher-mobile": "1050", // ChatWidget launcher below lg (inline style)
+  "chat-launcher": "1050", // ChatWidget desktop launcher (inline style)
   "reading-progress": "1054", // ReadingProgress line on articles: above the header, under the navigation bar
+  "cart-fly": "1054", // lib/fly-to-cart.js product photo on its way to the bag: over the header it lands on, under every sheet
   "nav-progress": "1055", // top bar while the next page loads (NavigationProgress)
-  "account-scrim": "1056", // AccountSheet overlay — above the chat launcher
-  "account-sheet": "1057", // AccountSheet panel
-  "product-sheet": "1060", // public product sheet
   "cookie-banner": "1100", // cookie banner
+  // A sheet the visitor opened sits above the cookie banner, which otherwise
+  // covers its last button until she answers.
+  "account-scrim": "1110", // AccountSheet overlay
+  "account-sheet": "1111", // AccountSheet panel
+  "product-sheet": "1120", // public product sheet
   "alerts-sheet": "1150", // /favorites + business-page alerts sheet and scrim
   "minimap-fullscreen": "1150", // MiniMap fullscreen overlay
   "filter-sheet": "1200", // FilterSheet scrim + sheet
@@ -108,9 +110,9 @@ const Z_INDEX = {
   toast: "2000", // Toaster stack, below both modal tiers
   modal: "9000", // ordinary modals
   "modal-interrupt": "9500", // interrupt modals, above an ordinary modal
-  "install-prompt": "9997", // PWA install prompt
   tooltip: "9999", // tooltips
-  chat: "9999", // ChatWidget panel + desktop launcher (inline style)
+  chat: "9999", // ChatWidget panel (inline style)
+  "sign-in-again": "10000", // SignInAgain: covers the whole page, the chat included, once a session ended
   "skip-link": "10000", // skip-to-content link, on focus
   cursor: "10001", // custom cursor dot, top of the scale (MEH-2300)
 };
@@ -165,8 +167,23 @@ module.exports = {
       height: { screen: "100svh" },
       minHeight: { screen: "100svh" },
       maxHeight: { screen: "100svh" },
+      // Running text stays under 75 characters a line (docs/DESIGN.md «Line
+      // length»). In em, so it holds at any text size; `ch` is the width of a
+      // zero and gives Hebrew lines a third longer than their number.
+      // `read-page` is the column of a page that is all text.
+      maxWidth: { read: "31em", "read-page": "38rem" },
       // ── Canonical tokens (generated; additive, no legacy collision) ──
-      fontSize: tokens.theme.extend.fontSize,
+      // MEH-4467 (Sapir 24/12): the small step is 14px on a phone and 12px from
+      // md up. The size lives in globals.css (--text-xs), so every `text-xs`
+      // on the site moves together. `text-compact` is the 12px that does not
+      // grow: status pills, counters, step and tab labels, table headers.
+      // Here and not in tailwind.tokens.json: the design.md exporter has no
+      // per-width sizes.
+      fontSize: {
+        ...tokens.theme.extend.fontSize,
+        xs: ["var(--text-xs)", { lineHeight: "var(--text-xs-leading)" }],
+        compact: ["0.75rem", { lineHeight: "1rem" }],
+      },
       spacing: tokens.theme.extend.spacing,
       // MEH-4350: FILL for backgrounds and gradient stops (Tailwind derives
       // ring-offset, box-shadow and accent colours from `colors` too).
@@ -177,7 +194,10 @@ module.exports = {
       // from its fill (docs/DESIGN.md «Dark mode palette»). divideColor follows
       // borderColor by Tailwind's default.
       textColor: inkColors,
-      borderColor: edgeColors,
+      // DEFAULT: a `border` or `divide-y` with no colour is the border token, so
+      // it turns dark with the page. Tailwind's own default is a fixed gray-200,
+      // near white on the night ground (MEH-4467).
+      borderColor: { ...edgeColors, DEFAULT: edgeColors.border },
       ringColor: edgeColors,
       outlineColor: edgeColors,
       fill: inkColors,

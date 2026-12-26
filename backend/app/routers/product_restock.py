@@ -23,7 +23,7 @@ from app.models.catalog import Product
 from app.models.models import User
 from app.models.product_restock import ProductRestockRequest
 from app.rate_limit import limiter
-from app.routers.product_orders import require_product_orders_enabled
+from app.services.product_order_guards import require_product_orders_enabled
 from app.schemas.product_restock import MyRestockRequestsOut
 from app.services import product_restock
 
@@ -60,7 +60,7 @@ def get_my_restock_requests(
     db: Session = Depends(get_db),
 ) -> Any:
     """The products of this business the caller waits for (for the button's
-    «נשלח מייל כשיחזור» state). Only the caller's own rows."""
+    «נשלח לכם מייל כשיחזור» state). Only the caller's own rows."""
     return {"product_ids": product_restock.mine_for_producer(db, user.id, producer_id)}
 
 

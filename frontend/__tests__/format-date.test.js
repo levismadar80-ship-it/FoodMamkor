@@ -3,9 +3,24 @@ import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { formatEventDate } from "@/lib/format-date";
+import { formatDate, formatEventDate } from "@/lib/format-date";
 
 const formatDateModule = pathToFileURL(path.resolve(__dirname, "../lib/format-date.js")).href;
+
+describe("a date in digits is day first in English too (MEH-4467)", () => {
+  // 9 March: en-US prints 3/9, which a reader in Israel takes for 3 September.
+  const at = "2026-03-09T10:00:00Z";
+  it.each(["numeric", "dateTime", "dayMonthShort"])("formatDate «%s»", (style) => {
+    expect(formatDate(at, "en", style)).toMatch(/^0?9\D+0?3/);
+    expect(formatDate(at, "he", style)).toMatch(/^0?9\D+0?3/);
+  });
+  it("formatEventDate with a month in digits", () => {
+    expect(formatEventDate(at, "en", { day: "numeric", month: "2-digit" })).toMatch(/^0?9\D+0?3/);
+  });
+  it("a month in words keeps its order", () => {
+    expect(formatEventDate(at, "en", { day: "numeric", month: "long" })).toBe("March 9");
+  });
+});
 
 describe("formatEventDate", () => {
   it("returns '' for nullish / empty input", () => {

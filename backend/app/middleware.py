@@ -3,7 +3,7 @@ import time as _time
 
 import structlog
 from asgi_correlation_id import CorrelationIdMiddleware, correlation_id
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, Response
@@ -15,7 +15,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import problem_details
-from app.db_errors import data_error
+from app.api_errors import api_error_detail
+from app.db_errors import data_error, nul_in_value
 from app.config import settings
 from app.body_limit import BodySizeLimitMiddleware
 from app.db_bulkhead import DbBulkheadMiddleware
@@ -344,6 +345,8 @@ def install_middlewares(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, problem_details.validation_error)
     # MEH-4443: a value longer than its varchar(n) column answers 422, not 500.
     app.add_exception_handler(DataError, data_error)
+    # MEH-4467: a NUL character in a value answers 422, not 500.
+    app.add_exception_handler(ValueError, nul_in_value)
     # MEH-2761: Starlette hands an `Exception` handler to ServerErrorMiddleware
     # (outermost), so this is the only way the 500 gets the security headers.
     app.add_exception_handler(Exception, server_error_with_headers)
@@ -422,3 +425,30 @@ def install_middlewares(app: FastAPI) -> None:
 
     app.middleware("http")(add_security_headers)
     app.middleware("http")(record_request_metrics)
+
+
+# ---------------------------------------------------------------------------
+# Requests another site starts (MEH-4467, OWASP ASVS 5.0 V3.5.1 and V3.5.3).
+# Route dependencies, for the few routes that change something without a
+# bearer token: logout and verify-email in routers/auth.py. Every other
+# write to someone's data needs a bearer token or a JSON body, which another
+# site cannot send without a CORS preflight. They never replace a route's own checks.
+# ---------------------------------------------------------------------------
+def refuse_other_sites(request: Request) -> None:
+    """403 when the browser says another site started the request. A caller
+    that sends no Sec-Fetch-Site (an old browser, a script) passes: the header
+    is set by the browser and no page can change it."""
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        raise HTTPException(
+            status_code=403, detail=api_error_detail("forbidden", "אין הרשאה")
+        )
+
+
+def refuse_page_opens(request: Request) -> None:
+    """As above, and also 403 when the address itself was opened (a link, the
+    address bar): only the site's own code may call it."""
+    refuse_other_sites(request)
+    if request.headers.get("sec-fetch-mode") == "navigate":
+        raise HTTPException(
+            status_code=403, detail=api_error_detail("forbidden", "אין הרשאה")
+        )

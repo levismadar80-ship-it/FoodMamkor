@@ -48,7 +48,19 @@ export function seedCityFromProfile(profileCity) {
   } catch {
     return;
   }
+  followFlag();
   window.dispatchEvent(new CustomEvent(EVENT_NAME));
+}
+
+/** The inline script's flag (lib/prehydration-flags-inline.js) paints the saved
+ *  city until a page is ready. After another pick, the next page of the same
+ *  visit must not start on the old one (MEH-3080). */
+function followFlag() {
+  const root = document.documentElement;
+  const city = readUserCity();
+  if (!city || city.length > 60) { root.removeAttribute("data-saved-city"); return; }
+  root.style.setProperty("--saved-city", JSON.stringify(city));
+  root.setAttribute("data-saved-city", "");
 }
 
 /** @param {() => void} onChange */
@@ -82,6 +94,7 @@ export function useUserCity() {
     } catch {}
     // Storage took it → follow storage; blocked → hold the choice in memory.
     held = read() === (newCity || null) ? null : { city: newCity || null };
+    followFlag();
     window.dispatchEvent(new CustomEvent(EVENT_NAME));
   }, []);
 

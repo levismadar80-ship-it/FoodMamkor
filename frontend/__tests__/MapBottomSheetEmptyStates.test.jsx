@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { PlainLink } from "./helpers/plain-link";
 import { render, screen, cleanup } from "@testing-library/react";
 
 /**
@@ -21,7 +22,7 @@ vi.mock("@/components/SheetListSkeleton", () => ({
   default: () => <div data-testid="sheet-skeleton" />,
 }));
 
-import MapBottomSheet from "@/components/MapBottomSheet";
+import MapBottomSheet, { HALF, PEEK } from "@/components/MapBottomSheet";
 
 const base = { snap: 50, onSnapChange: () => {}, count: 0, children: <div data-testid="rows" /> };
 
@@ -101,5 +102,25 @@ describe("MapBottomSheet peek row — failed load (MEH-3198)", () => {
     render(<MapBottomSheet {...base} count={4} loadError onRetry={vi.fn()} />);
     expect(screen.queryByTestId("sheet-load-error")).toBeNull();
     expect(screen.getByTestId("sheet-count")).toBeInTheDocument();
+  });
+});
+
+// MEH-4467 (WCAG 2.4.11): PEEK shows no part of the list, so Tab used to move
+// through businesses nobody could see.
+describe("MapBottomSheet: keyboard focus opens the list", () => {
+  const withSheet = (snap) => {
+    const onSnapChange = vi.fn();
+    render(<MapBottomSheet {...base} snap={snap} onSnapChange={onSnapChange} count={1}><PlainLink href="/x">row</PlainLink></MapBottomSheet>);
+    const row = screen.getByRole("link", { name: "row" });
+    // jsdom does not track keyboard modality; the browser answers this.
+    vi.spyOn(row, "matches").mockImplementation((q) => q === ":focus-visible");
+    row.focus();
+    return onSnapChange;
+  };
+  it("closed → opens to half", () => {
+    expect(withSheet(PEEK)).toHaveBeenCalledWith(HALF);
+  });
+  it("already open → stays", () => {
+    expect(withSheet(HALF)).not.toHaveBeenCalled();
   });
 });

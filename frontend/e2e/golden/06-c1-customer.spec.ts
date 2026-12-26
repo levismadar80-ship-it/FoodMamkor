@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { expectStatus, goldenSession } from "./session";
-import { expectOnPublicPage } from "./public-page";
 
 /**
  * Spec:     golden/06-c1-customer — persona C1, a customer who signed up with
@@ -90,10 +89,8 @@ test.describe("C1 — customer (email)", () => {
   });
 
   test("review on G1 via its review link; A1 hides and unhides it; C1 deletes it", async ({
-    browser,
     baseURL,
   }) => {
-    test.setTimeout(240_000); // + PUBLIC_PAGE_FRESHNESS_MS
     const g1 = await goldenSession("g1", baseURL!);
     const c1 = await goldenSession("c1", baseURL!);
     const a1 = await goldenSession("a1", baseURL!);
@@ -145,16 +142,8 @@ test.describe("C1 — customer (email)", () => {
       await expectStatus(publicList, 200, "GET /producers/{id}/reviews");
       expect(JSON.stringify(await publicList.json())).toContain(reviewId!);
 
-      const context = await c1.newContext(browser);
-      try {
-        const page = await context.newPage();
-        // Cached for 60 s like any public page (golden/public-page.ts).
-        await expectOnPublicPage(page, `/producer/${producerId}`, (p) =>
-          p.getByTestId("reviews-summary"),
-        );
-      } finally {
-        await context.close();
-      }
+      // The page itself is not awaited: staging's cached pages refresh within
+      // an hour, not on a save (see 01-g1-products.spec.ts).
       // C1 deletes her own review — the last action of her walk.
       const removed = await c1.api.delete(`/reviews/${reviewId}`);
       await expectStatus(removed, [200, 204], "DELETE /reviews/{id} (C1)");

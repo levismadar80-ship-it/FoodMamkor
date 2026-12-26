@@ -69,7 +69,7 @@ changed_files() {
   if [ -n "${REQ_SKILLS_FILES+x}" ]; then printf '%s\n' "$REQ_SKILLS_FILES"; return 0; fi
   [ -n "${GITHUB_BASE_REF:-}" ] || return 1
   git fetch --no-tags --quiet --depth=100 origin "$GITHUB_BASE_REF" 2>/dev/null || true
-  git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
+  git merge-base "origin/$GITHUB_BASE_REF" HEAD >/dev/null 2>&1 || git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
   git diff --name-only --diff-filter=ACMR "origin/$GITHUB_BASE_REF...HEAD" 2>/dev/null || return 2
 }
 
@@ -181,7 +181,7 @@ EOF
   CASE_TODAY="2026-12-22" run_case "before BLOCK_FROM warns only" PASS $'Skills: none\n' "$ui"
   CASE_HEAD="dependabot/npm/x" run_case "dependabot skipped" PASS $'x\n' "$ui"
   # Anchored to the real table: a real component path must need critique.
-  if printf 'frontend/components/ProducerCard.jsx\n' | TABLE="$REPO/.claude/required-skills.json" needed | grep -q '^critique'; then
+  if printf 'frontend/components/ProducerCard.jsx\n' | TABLE="$REPO/.claude/required-skills.json" needed | grep '^critique' >/dev/null; then
     echo "  [ok] real table: ProducerCard.jsx needs critique"
   else echo "  [XX] real table: ProducerCard.jsx does not need critique"; status=1; fi
   rm -f "$tbl"

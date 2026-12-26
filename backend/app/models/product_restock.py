@@ -16,12 +16,12 @@ import uuid
 from sqlalchemy import Column, ForeignKey, Index, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
 
-class ProductRestockRequest(Base):
+class ProductRestockRequest(UpdatedAt, Base):
     """One buyer waiting for one product. Both FKs cascade: a deleted account
     or product takes its requests with it."""
 

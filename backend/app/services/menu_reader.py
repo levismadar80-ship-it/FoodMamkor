@@ -34,7 +34,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from app.config import AI_MENU_MODEL, settings
+from app.config import AI_HTTP_TIMEOUT_S, AI_MENU_MODEL
 from pydantic import ValidationError
 
 from app.limits import MAX_VARIANTS_PER_PRODUCT
@@ -42,6 +42,7 @@ from app.models.catalog import VARIANT_NAME_MAX
 from app.schemas.menu_import import MenuRow, MenuSize
 from app.schemas.schemas import strip_emoji_from_name
 from app.services import ai_budget
+from app.services.ai_client import FAST_MAX_RETRIES, FAST_TIMEOUT_S, build_client
 from app.services.product_import import _name_key
 
 logger = logging.getLogger(__name__)
@@ -165,36 +166,17 @@ _client: Any = None
 
 def _get_client() -> Any:
     global _client
-    if _client is not None:
-        return _client
-    if not settings.anthropic_api_key:
-        logger.debug("[menu] ANTHROPIC_API_KEY not set — menu reading disabled")
-        return None
-    try:
-        import anthropic
-
-        # CLAUDE.md lock: always the SDK's DefaultHttpxClient (httpx2). A menu with several
-        # pages takes ~5–15 s; 60 s and no retry stay under the browser's
-        # 120 s upload timeout (lib/api.js), so a slow read ends as a 503 the
-        # screen can show, not as a request the browser gave up on.
-        _client = anthropic.Anthropic(
-            api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(timeout=60.0),
-            max_retries=0,
-        )
-    except Exception as exc:  # pragma: no cover - import failure only
-        logger.warning("[menu] client init failed: %s", exc)
-        return None
+    if _client is None:
+        # A menu with several pages takes ~5–15 s; 60 s and no retry stay under
+        # the browser's 120 s upload timeout (lib/api.js), so a slow read ends
+        # as a 503 the screen can show, not as a request the browser gave up on.
+        _client = build_client("[menu]", timeout_s=AI_HTTP_TIMEOUT_S, max_retries=0)
     return _client
 
 
 # MEH-4717: shorten the fast tier's per-phase transport timeouts and allow
 # one retry on transient failures. Retries, backoff and other hops still
 # affect total elapsed time. Opus reads keep their existing client options.
-FAST_TIMEOUT_S = 20.0
-FAST_MAX_RETRIES = 1
-
-
 def as_fast(client: Any) -> Any:
     """`client` with the fast tier's 20 s and one retry, for this call site.
 
@@ -316,50 +298,51 @@ def _once(rows: list[MenuRow]) -> list[MenuRow]:
     return list(by_name.values())
 
 
+def _row_from_reading(item: dict[str, Any]) -> MenuRow | None:
+    """One dish, or None when it has no name."""
+    # MEH-3671: the model may decorate a dish name; the product schema
+    # refuses emoji in names, so it is dropped here, before review.
+    name = strip_emoji_from_name(_text(item.get("name"), _NAME_MAX) or "")
+    if not name:
+        return None
+    uncertain = {f for f in item.get("uncertain_fields") or [] if f in _UNCERTAIN}
+    price_min = _price(item.get("price_min"))
+    price_max = _price(item.get("price_max"))
+    sizes = _sizes(item.get("sizes"), uncertain)
+    if item.get("price_min") is not None and price_min is None and not sizes:
+        uncertain.add("price")
+    price_min, price_max = _span(sizes, price_min, price_max)
+    if price_min is None:
+        price_max = None
+        uncertain.add("price")
+    elif price_max is not None and price_max <= price_min:
+        price_max = None
+        uncertain.add("price")
+    unit = _row_unit(item.get("unit"), name, sizes)
+    diet = list(dict.fromkeys(d for d in item.get("diet") or [] if d in _DIET))
+    return MenuRow(
+        name=name,
+        description=_text(item.get("description"), _DESC_MAX),
+        section=_text(item.get("section"), _NAME_MAX),
+        price_min=price_min,
+        price_max=price_max,
+        price_unit=unit,
+        uncertain=sorted(uncertain),
+        variants=sizes,
+        diet=diet,
+    )
+
+
 def to_rows(items: list[dict[str, Any]]) -> list[MenuRow]:
     """Model output → rows the review screen can trust the shape of.
 
     A price outside 1–10,000 is dropped and flagged rather than clamped, and a
     max below the min is dropped: a wrong price must reach the owner as a
     question, never as a number."""
-    rows: list[MenuRow] = []
-    for item in items[:MAX_ROWS]:
-        if not isinstance(item, dict):
-            continue
-        # MEH-3671: the model may decorate a dish name; the product schema
-        # refuses emoji in names, so it is dropped here, before review.
-        name = strip_emoji_from_name(_text(item.get("name"), _NAME_MAX) or "")
-        if not name:
-            continue
-        uncertain = {f for f in item.get("uncertain_fields") or [] if f in _UNCERTAIN}
-        price_min = _price(item.get("price_min"))
-        price_max = _price(item.get("price_max"))
-        sizes = _sizes(item.get("sizes"), uncertain)
-        if item.get("price_min") is not None and price_min is None and not sizes:
-            uncertain.add("price")
-        price_min, price_max = _span(sizes, price_min, price_max)
-        if price_min is None:
-            price_max = None
-            uncertain.add("price")
-        elif price_max is not None and price_max <= price_min:
-            price_max = None
-            uncertain.add("price")
-        unit = _row_unit(item.get("unit"), name, sizes)
-        diet = list(dict.fromkeys(d for d in item.get("diet") or [] if d in _DIET))
-        rows.append(
-            MenuRow(
-                name=name,
-                description=_text(item.get("description"), _DESC_MAX),
-                section=_text(item.get("section"), _NAME_MAX),
-                price_min=price_min,
-                price_max=price_max,
-                price_unit=unit,
-                uncertain=sorted(uncertain),
-                variants=sizes,
-                diet=diet,
-            )
-        )
-    return _once(rows)
+    read = (
+        _row_from_reading(item) for item in items[:MAX_ROWS] if isinstance(item, dict)
+    )
+    return _once([row for row in read if row is not None])
 
 
 def read_menu(

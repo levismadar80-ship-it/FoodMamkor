@@ -29,6 +29,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { showToast } from "@/lib/toast";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
@@ -41,6 +42,7 @@ const PLACE_ID_RE = /^ChI[A-Za-z0-9_-]{10,}$/;
 
 export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
   const t = useTranslations("admin.producers.review.google_place");
+  const tCommon = useTranslations("admin.common");
   const [linkedId, setLinkedId] = useState(placeId || null);
   const [replacing, setReplacing] = useState(false);
   const [candidates, setCandidates] = useState(null);
@@ -79,6 +81,7 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
       onLinked?.(id);
       setReplacing(false);
       setCandidates(null);
+      showToast.success(tCommon("saved_check"));
     } catch {
       setSaveError(true);
     } finally {
@@ -125,7 +128,7 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
             type="button"
             onClick={() => search()}
             disabled={searching}
-            className="rounded-lg border border-border px-3 py-1.5 text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="rounded-lg border border-border min-h-touch md:min-h-0 px-3 py-1.5 text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {searching ? t("searching") : t("search_google")}
           </Pressable>
@@ -156,8 +159,8 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
               />
               <Pressable
                 type="submit"
-                disabled={searching || saving || !manual.trim()}
-                className="rounded-lg border border-border px-3 py-1.5 text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                busy={searching || saving} disabled={!manual.trim()}
+                className="rounded-lg border border-border min-h-touch md:min-h-0 px-3 py-1.5 text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {t("manual_submit")}
               </Pressable>
@@ -171,7 +174,7 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
                   <Pressable
                     type="button"
                     onClick={() => pick(c.place_id)}
-                    disabled={saving}
+                    busy={saving}
                     className="w-full rounded-lg border border-border p-2.5 text-start hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <span className="block font-medium text-text">{c.display_name}</span>

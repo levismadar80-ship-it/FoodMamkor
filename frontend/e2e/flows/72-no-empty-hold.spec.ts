@@ -12,7 +12,7 @@ import { EMPTY_HOLD_PX, findEmptyHolds, quietPage, walkPage } from "./_empty-hol
  * WHAT IT CATCHES. A box whose min-height ends 24px or more below the last
  * thing drawn in it, once the page is quiet. The case that started it: the
  * desktop footer's «גלו» held seven rows and drew four, a 96px band on every
- * page of production (MEH-3847's hold, fixed in Footer.jsx discoverReserve).
+ * page of production (MEH-3847's hold, removed with the side-by-side footer groups).
  * Space is held so that late content does not push the page (CLS); this spec
  * is the other half of that trade: the hold must end where the content ends.
  * Neither the CLS guard (nothing moves) nor spec 57 (the links are right)
@@ -25,7 +25,7 @@ import { EMPTY_HOLD_PX, findEmptyHolds, quietPage, walkPage } from "./_empty-hol
  *
  * NOT COVERED: a hold that is right for the CI seed's data and wrong for
  * production's (the seed has every hub, so the footer case could not have
- * failed here; FooterDiscoverReserve.test.jsx holds the empty-hubs footer);
+ * failed here; FooterLinkColumns.test.jsx holds the empty-hubs footer);
  * a gap made by margin or a fixed height (only min-height is read); a
  * signed-in visitor; pages outside PAGES and the three record pages below.
  */

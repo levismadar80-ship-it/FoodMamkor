@@ -108,7 +108,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
           { id: 1, city: "זכרון יעקב", min_order: 100, delivery_day: "שישי" },
           { id: 2, city: "עתלית", min_order: 120, delivery_day: "שישי" },
         ]}
-        pickup={false}
         producer={producer}
       />,
     );
@@ -127,7 +126,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
           { id: 1, city: "חיפה", min_order: 100, delivery_day: "שישי" },
           { id: 2, city: "עכו", min_order: 80, delivery_day: "שלישי" },
         ]}
-        pickup={false}
         producer={producer}
       />,
     );
@@ -136,51 +134,35 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     expect(screen.getByText("חיפה")).toBeInTheDocument();
     expect(screen.getByText("עכו")).toBeInTheDocument();
     // MEH-3028 (supersedes MEH-2592's truck per day): headings are text only —
-    // no icon on the section heading or on either day label.
-    expect(screen.getByRole("heading", { level: 2 }).querySelector("svg")).toBeNull();
+    // no icon on either day label.
     expect(screen.getByText("ימי שישי").querySelector("svg")).toBeNull();
     expect(screen.getByText("ימי שלישי").querySelector("svg")).toBeNull();
   });
 
-  it("shows the self-pickup line only when pickup_points is set", () => {
-    const { rerender } = render(
-      <DeliveryBlock nationwide={false} areas={[]} pickup={false} producer={producer} />,
-    );
-    expect(screen.queryByText("איסוף עצמי")).not.toBeInTheDocument();
-    rerender(
-      <DeliveryBlock nationwide={false} areas={[]} pickup={true} producer={producer} />,
-    );
-    expect(screen.getByText("איסוף עצמי")).toBeInTheDocument();
+  // Sapir 23/12: delivery and pickup are two rows of the page's facts card
+  // (BusinessInfo.jsx owns the titles and «חינם»), so each part draws its own.
+  it("the delivery part draws no pickup points, the pickup part no delivery", () => {
+    const both = { ...producer, locations: [{ kind: "pickup", label: "החווה", city: "עתלית", lat: 32.7, lng: 34.9 }] };
+    const { rerender } = render(<DeliveryBlock part="delivery" nationwide areas={[]} producer={both} />);
+    expect(screen.getByText("משלוחים לכל הארץ")).toBeInTheDocument();
+    expect(screen.queryByText("החווה")).not.toBeInTheDocument();
+    rerender(<DeliveryBlock part="pickup" nationwide areas={[]} producer={both} />);
+    expect(screen.getByText("החווה")).toBeInTheDocument();
+    expect(screen.queryByText("משלוחים לכל הארץ")).not.toBeInTheDocument();
   });
 
-  it("MEH-2438: a pickup-only business gets no 'arranged delivery' line", () => {
-    // The section mounts for pickup_points alone (ProducerSections.jsx), so the
-    // no-areas fallback must not promise delivery to a business that has none.
+  it("MEH-2438: a business that delivers with no towns listed says so", () => {
     const { rerender } = render(
-      <DeliveryBlock
-        nationwide={false}
-        areas={[]}
-        pickup={true}
-        producer={{ ...producer, offers_delivery: false }}
-      />,
+      <DeliveryBlock nationwide={false} areas={[]} producer={{ ...producer, offers_delivery: false }} />,
     );
-    expect(screen.getByText("איסוף עצמי")).toBeInTheDocument();
     expect(screen.queryByText("בתיאום מראש")).not.toBeInTheDocument();
-    // Control: a business that DOES deliver, with no cities listed, keeps it.
-    rerender(
-      <DeliveryBlock
-        nationwide={false}
-        areas={[]}
-        pickup={true}
-        producer={{ ...producer, offers_delivery: true }}
-      />,
-    );
+    rerender(<DeliveryBlock nationwide={false} areas={[]} producer={{ ...producer, offers_delivery: true }} />);
     expect(screen.getByText("בתיאום מראש")).toBeInTheDocument();
   });
 
   it("shows the plain nationwide badge when there are no exclusions", () => {
     render(
-      <DeliveryBlock nationwide={true} excluded={[]} areas={[]} pickup={false} producer={producer} />,
+      <DeliveryBlock nationwide={true} excluded={[]} areas={[]} producer={producer} />,
     );
     expect(screen.getByText("משלוחים לכל הארץ")).toBeInTheDocument();
     expect(screen.queryByText(/למעט/)).not.toBeInTheDocument();
@@ -192,7 +174,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
         nationwide={true}
         excluded={["זכרון יעקב", "עתלית"]}
         areas={[]}
-        pickup={false}
         producer={producer}
       />,
     );
@@ -207,7 +188,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
         nationwide={false}
         excluded={["זכרון יעקב"]}
         areas={[{ id: 1, city: "חיפה", min_order: 0, delivery_day: "" }]}
-        pickup={false}
         producer={producer}
       />,
     );
@@ -217,7 +197,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
 
   it("MEH-1466: no WhatsApp order CTA is rendered inside the delivery section", () => {
     render(
-      <DeliveryBlock nationwide={true} areas={[]} pickup={false} producer={producer} />,
+      <DeliveryBlock nationwide={true} areas={[]} producer={producer} />,
     );
     expect(screen.queryByTestId("whatsapp-cta")).not.toBeInTheDocument();
   });
@@ -231,7 +211,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
           { id: 2, city: "אשדוד" },
           { id: 3, city: "חיפה" },
         ]}
-        pickup={false}
         producer={producer}
       />,
     );
@@ -254,7 +233,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
       city: `עיר ${String(i + 1).padStart(2, "0")}`,
     }));
     render(
-      <DeliveryBlock nationwide={false} areas={areas} pickup={false} producer={producer} />,
+      <DeliveryBlock nationwide={false} areas={areas} producer={producer} />,
     );
     // Preview: first 15, 16th hidden; toggle names the 3 hidden.
     expect(screen.getByText("עיר 15")).toBeInTheDocument();
@@ -277,7 +256,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
       <DeliveryBlock
         nationwide={false}
         areas={[]}
-        pickup={true}
+        part="pickup"
         producer={{
           ...producer,
           locations: [
@@ -288,8 +267,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
         }}
       />,
     );
-    // Pickup heading (locked string), both pickup/market rows, branch excluded.
-    expect(screen.getByText("איסוף עצמי")).toBeInTheDocument();
+    // Both pickup/market rows, branch excluded.
     expect(screen.getByText("דוכן השוק")).toBeInTheDocument();
     expect(screen.getByText("יריד אורגני")).toBeInTheDocument();
     // City beside the label, muted (Sapir 20/11), only when a label owns the line.
@@ -310,7 +288,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
       <DeliveryBlock
         nationwide={false}
         areas={[]}
-        pickup={true}
+        part="pickup"
         producer={{
           ...producer,
           locations: [
@@ -335,7 +313,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
       <DeliveryBlock
         nationwide={false}
         areas={[]}
-        pickup={true}
+        part="pickup"
         producer={{
           ...producer,
           locations: [
@@ -360,7 +338,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
       <DeliveryBlock
         nationwide={false}
         areas={[]}
-        pickup={true}
+        part="pickup"
         producer={{ ...producer, locations: [{ kind: "pickup", label: null, city: "מודיעין", lat: 31.9, lng: 35.0 }] }}
       />,
     );
@@ -380,7 +358,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
       lng: 35,
     }));
     render(
-      <DeliveryBlock nationwide={false} areas={[]} pickup={true} producer={{ ...producer, locations }} />,
+      <DeliveryBlock nationwide={false} areas={[]} part="pickup" producer={{ ...producer, locations }} />,
     );
     // First 3 shown (sorted city→label), the 4th hidden behind the reused toggle.
     expect(screen.getByText("נקודה 03")).toBeInTheDocument();
@@ -400,7 +378,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
       lng: 35,
     }));
     render(
-      <DeliveryBlock nationwide={false} areas={[]} pickup={true} producer={{ ...producer, locations }} />,
+      <DeliveryBlock nationwide={false} areas={[]} part="pickup" producer={{ ...producer, locations }} />,
     );
     expect(screen.getByText("נקודה 03")).toBeInTheDocument();
     expect(screen.queryByText("נקודה 04")).not.toBeInTheDocument();
@@ -408,19 +386,16 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     expect(screen.getByText("נקודה 04")).toBeInTheDocument();
   });
 
-  it("MEH-1512: fallback — pickup=true with zero pickup rows still renders the generic line", () => {
-    render(
+  it("the pickup part is empty when the business named no point", () => {
+    const { container } = render(
       <DeliveryBlock
+        part="pickup"
         nationwide={false}
         areas={[]}
-        pickup={true}
         producer={{ ...producer, locations: [{ kind: "branch", label: "סניף", city: "חיפה", lat: 32.8, lng: 35 }] }}
       />,
     );
-    // Only a branch row exists → no pickup rows → the generic "איסוף עצמי" line.
-    expect(screen.getByText("איסוף עצמי")).toBeInTheDocument();
-    // No Waze nav link is rendered for the generic fallback line.
-    expect(screen.queryByRole("link", { name: "פתיחה ב-Waze" })).not.toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
   });
 
   // MEH-1646 (a) — order-cutoff line, three states. Cutoff renders ONLY when
@@ -437,7 +412,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
       <DeliveryBlock
         nationwide={false}
         areas={hoistAreas}
-        pickup={false}
         producer={{ ...producer, order_window: singleDayWindow }}
       />,
     );
@@ -456,7 +430,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
           { id: 1, city: "חיפה", min_order: 100, delivery_day: "שישי" },
           { id: 2, city: "עכו", min_order: 80, delivery_day: "שלישי" },
         ]}
-        pickup={false}
         producer={{ ...producer, order_window: singleDayWindow }}
       />,
     );
@@ -466,7 +439,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
 
   it("MEH-1646 state 3: no order_window → dispatch_days unchanged, no cutoff claim", () => {
     render(
-      <DeliveryBlock nationwide={false} areas={hoistAreas} pickup={false} producer={producer} />,
+      <DeliveryBlock nationwide={false} areas={hoistAreas} producer={producer} />,
     );
     expect(screen.getByText("המשלוחים יוצאים בימי שישי")).toBeInTheDocument();
     expect(screen.queryByText(/מקבלים הזמנות עד/)).not.toBeInTheDocument();
@@ -480,7 +453,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
       <DeliveryBlock
         nationwide={false}
         areas={hoistAreas}
-        pickup={false}
         producer={{
           ...producer,
           order_window: {
@@ -494,14 +466,14 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     expect(screen.queryByText(/מקבלים הזמנות עד/)).not.toBeInTheDocument();
   });
 
-  // MEH-1646 (b) — every pickup shape says "חינם". MEH-2592 C: the rows say it
-  // ONCE, as a tag beside the "איסוף עצמי" heading, not on every row.
-  it("MEH-1646: pickup location rows and the generic fallback line both carry חינם", () => {
-    const { rerender } = render(
+  // MEH-1646 (b): «חינם» is said once, in the row's own line
+  // (BusinessInfo.test.jsx), not on every point.
+  it("MEH-2592 C: each stop with coordinates gets Waze and Google Maps", () => {
+    render(
       <DeliveryBlock
+        part="pickup"
         nationwide={false}
         areas={[]}
-        pickup={false}
         producer={{
           ...producer,
           locations: [
@@ -511,21 +483,11 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
         }}
       />,
     );
-    expect(screen.getAllByText("חינם")).toHaveLength(1); // once, for two rows
-    // MEH-2592 box icon beside «איסוף עצמי», once — via FactLine (MEH-3028).
-    expect(screen.getAllByTestId("pickup-heading")).toHaveLength(1);
-    expect(screen.getByTestId("pickup-heading").querySelectorAll("[data-fact-icon]")).toHaveLength(1);
-    // MEH-2592 C: each stop with coordinates gets Waze AND Google Maps.
+    expect(screen.queryByText("חינם")).not.toBeInTheDocument();
     expect(screen.getAllByTestId("pickup-nav-waze")).toHaveLength(2);
     const google = screen.getAllByTestId("pickup-nav-google");
     expect(google).toHaveLength(2);
     expect(google[0].getAttribute("href")).toContain("google.com/maps/dir/?api=1&destination=");
-    rerender(
-      <DeliveryBlock nationwide={false} areas={[]} pickup={true} producer={producer} />,
-    );
-    expect(screen.getByText("איסוף עצמי")).toBeInTheDocument();
-    expect(screen.getAllByText("חינם")).toHaveLength(1); // fallback line
-    expect(screen.getAllByTestId("pickup-heading")).toHaveLength(1);
   });
 
   // ---------- MEH-1577: structured delivery cost ----------
@@ -543,7 +505,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
 
   it("MEH-1577 (1/6) both values → one combined line", () => {
     render(
-      <DeliveryBlock nationwide areas={[]} pickup={false} producer={withCost(35, 250)} />,
+      <DeliveryBlock nationwide areas={[]} producer={withCost(35, 250)} />,
     );
     expect(feeLine()).toHaveTextContent("משלוח: 35 ₪");
     expect(feeLine()).toHaveTextContent("מעל 250 ₪ — חינם");
@@ -551,7 +513,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
 
   it("MEH-3028 nationwide + a stated fee → one truck, on the fee line only", () => {
     const { container } = render(
-      <DeliveryBlock nationwide areas={[]} pickup={false} producer={withCost(35, 250)} />,
+      <DeliveryBlock nationwide areas={[]} producer={withCost(35, 250)} />,
     );
     expect(screen.getByText("משלוחים לכל הארץ")).toBeInTheDocument();
     // Before MEH-3028 this screen drew three trucks (heading, fee line, chip).
@@ -561,7 +523,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
 
   it("MEH-1577 (2/6) fee only → no threshold clause", () => {
     render(
-      <DeliveryBlock nationwide areas={[]} pickup={false} producer={withCost(35, null)} />,
+      <DeliveryBlock nationwide areas={[]} producer={withCost(35, null)} />,
     );
     expect(feeLine()).toHaveTextContent("משלוח: 35 ₪");
     expect(feeLine()).not.toHaveTextContent("מעל");
@@ -569,7 +531,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
 
   it("MEH-1577 (3/6) threshold ALONE is a legal state and renders on its own", () => {
     render(
-      <DeliveryBlock nationwide areas={[]} pickup={false} producer={withCost(null, 200)} />,
+      <DeliveryBlock nationwide areas={[]} producer={withCost(null, 200)} />,
     );
     expect(feeLine()).toHaveTextContent("מעל 200 ₪ — חינם");
     expect(feeLine()).not.toHaveTextContent("משלוח:");
@@ -577,7 +539,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
 
   it("MEH-1577 (4/6) fee=0 renders 'משלוח חינם', never 'משלוח: 0₪'", () => {
     render(
-      <DeliveryBlock nationwide areas={[]} pickup={false} producer={withCost(0, null)} />,
+      <DeliveryBlock nationwide areas={[]} producer={withCost(0, null)} />,
     );
     expect(feeLine()).toHaveTextContent("משלוח חינם");
     expect(feeLine()).not.toHaveTextContent("0₪");
@@ -585,34 +547,14 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
 
   it("MEH-1577 (5/6) neither value → the line is absent from the DOM", () => {
     render(
-      <DeliveryBlock nationwide areas={[]} pickup={false} producer={withCost(null, null)} />,
+      <DeliveryBlock nationwide areas={[]} producer={withCost(null, null)} />,
     );
     expect(feeLine()).not.toBeInTheDocument();
   });
 
-  // The state neither MEH-1577 nor MEH-1646 could see alone: 1646 put a bare
-  // "חינם" tag on pickup rows, and fee=0 puts "חינם" in the cost line. Both are
-  // true and they mean DIFFERENT things (delivery is free / pickup is free).
-  // The disambiguator is that the cost line names its subject — "משלוח חינם" —
-  // while the pickup tag sits inside a row already headed "איסוף עצמי". This
-  // test pins exactly that: the two must not both be the bare word.
-  it("MEH-1577 (6/6) fee=0 WITH pickup rows — each 'חינם' names its own subject", () => {
-    render(
-      <DeliveryBlock
-        nationwide
-        areas={[]}
-        pickup={false}
-        producer={withCost(0, null, {
-          locations: [{ kind: "pickup", label: "החווה", city: "עתלית", lat: 32.7, lng: 34.9 }],
-        })}
-      />,
-    );
-    // The cost line is subject-bearing, so it does NOT join the bare-"חינם" set.
+  it("MEH-1577 (6/6) fee=0 names its subject: «משלוח חינם», never the bare word", () => {
+    render(<DeliveryBlock nationwide areas={[]} producer={withCost(0, null)} />);
     expect(feeLine()).toHaveTextContent("משלוח חינם");
-    expect(screen.getAllByText("חינם")).toHaveLength(1); // pickup row only
-    expect(screen.getByText("איסוף עצמי")).toBeInTheDocument();
-    // Regression lock: if the fee line were ever reduced to the bare word, the
-    // block would show "חינם" twice with nothing saying which is which.
     expect(feeLine()).not.toHaveTextContent(/^חינם$/);
   });
 
@@ -639,7 +581,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
   // exactly the limit. At 6 the markup must be what it was before the ticket.
   it("MEH-1903 boundary: exactly 6 rows render in full with ZERO toggles in the area section", () => {
     const { container } = render(
-      <DeliveryBlock nationwide={false} areas={areaRows(6)} pickup={false} producer={producer} />,
+      <DeliveryBlock nationwide={false} areas={areaRows(6)} producer={producer} />,
     );
     expect(screen.getByText("עיר 06")).toBeInTheDocument();
     expect(container.querySelectorAll("li").length).toBe(6);
@@ -650,7 +592,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
 
   it("MEH-1903 hoist: 7 rows preview 6 + a toggle that expands to all 7 and collapses back", () => {
     render(
-      <DeliveryBlock nationwide={false} areas={areaRows(7)} pickup={false} producer={producer} />,
+      <DeliveryBlock nationwide={false} areas={areaRows(7)} producer={producer} />,
     );
     expect(screen.getByText("עיר 06")).toBeInTheDocument();
     expect(screen.queryByText("עיר 07")).not.toBeInTheDocument();
@@ -669,7 +611,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
   it("MEH-1903 flat: 8 dayless rows with minimums preview 6 + toggle", () => {
     const areas = areaRows(8).map(({ delivery_day, ...rest }) => rest);
     render(
-      <DeliveryBlock nationwide={false} areas={areas} pickup={false} producer={producer} />,
+      <DeliveryBlock nationwide={false} areas={areas} producer={producer} />,
     );
     expect(screen.getByText("עיר 06")).toBeInTheDocument();
     expect(screen.queryByText("עיר 07")).not.toBeInTheDocument();
@@ -689,7 +631,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
           ...areaRows(4, { day: "שני", from: 5 }),
           ...areaRows(2, { day: "שלישי", from: 9 }),
         ]}
-        pickup={false}
         producer={producer}
       />,
     );
@@ -724,7 +665,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
           { id: 8, city: "עיר 08", min_order: 108 },
           { id: 9, city: "עיר 09", min_order: 109 },
         ]}
-        pickup={false}
         producer={producer}
       />,
     );
@@ -747,7 +687,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
           id: i + 1,
           city: `עיר ${String(i + 1).padStart(2, "0")}`,
         }))}
-        pickup={false}
         producer={producer}
       />,
     );
@@ -777,7 +716,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
           { id: 1, city: "תל אביב", delivery_day: "חמישי", delivery_fee: 20 },
           { id: 2, city: "חיפה", delivery_day: "חמישי", delivery_fee: 40 },
         ]}
-        pickup={false}
         producer={withCost(35, null)}
       />,
     );
@@ -796,7 +734,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
           // no delivery_fee key at all → inherits 25
           { id: 2, city: "ירושלים", delivery_day: "חמישי" },
         ]}
-        pickup={false}
         producer={withCost(25, null)}
       />,
     );
@@ -813,7 +750,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
           { id: 1, city: "תל אביב", min_order: 100, delivery_day: "חמישי", delivery_fee: 30 },
           { id: 2, city: "חיפה", min_order: 120, delivery_day: "חמישי", delivery_fee: 30 },
         ]}
-        pickup={false}
         producer={withCost(30, null)}
       />,
     );
@@ -834,7 +770,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
           { id: 1, city: "עתלית", delivery_day: "שישי", delivery_fee: 0 },
           { id: 2, city: "חיפה", delivery_day: "שישי", delivery_fee: 30 },
         ]}
-        pickup={false}
         producer={withCost(30, null)}
       />,
     );
@@ -851,7 +786,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
           { id: 1, city: "עתלית", delivery_day: "שישי", delivery_fee: 0 },
           { id: 2, city: "חיפה", delivery_day: "שישי", delivery_fee: 30 },
         ]}
-        pickup={false}
         producer={withCost(30, null)}
       />,
     );
@@ -873,7 +807,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
           { id: 1, city: "תל אביב", delivery_fee: 20 },
           { id: 2, city: "חיפה", delivery_fee: 40 },
         ]}
-        pickup={false}
         producer={withCost(null, null)}
       />,
     );
@@ -895,7 +828,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
           { id: 2, city: "חיפה", delivery_fee: null },
           { id: 3, city: "נשר" },
         ]}
-        pickup={false}
         producer={withCost(null, null)}
       />,
     );
@@ -913,7 +845,6 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
           { id: 1, city: "עתלית", delivery_fee: 20 },
           { id: 2, city: "חיפה" },
         ]}
-        pickup={false}
         producer={withCost(null, 250)}
       />,
     );
@@ -932,7 +863,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     Array.from({ length: n }, (_, i) => ({ id: i + 1, city: `עיר ${String(i + 1).padStart(2, "0")}` }));
 
   it.each([1, 2, 48])("MEH-3473: %i cities → one aria-hidden leading separator per visible city", (n) => {
-    render(<DeliveryBlock nationwide={false} areas={cityAreas(n)} pickup={false} producer={producer} />);
+    render(<DeliveryBlock nationwide={false} areas={cityAreas(n)} producer={producer} />);
     const visibleCount = Math.min(n, 15);
     const items = screen.getByTestId("delivery-cities").querySelectorAll("li");
     expect(items).toHaveLength(visibleCount);
@@ -951,7 +882,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
   });
 
   it("MEH-3473: 48 cities open — still one separator per city, none trailing", () => {
-    render(<DeliveryBlock nationwide={false} areas={cityAreas(48)} pickup={false} producer={producer} />);
+    render(<DeliveryBlock nationwide={false} areas={cityAreas(48)} producer={producer} />);
     fireEvent.click(screen.getByRole("button", { name: "show_all_cities|33" }));
     const items = screen.getByTestId("delivery-cities").querySelectorAll("li");
     expect(items).toHaveLength(48);
@@ -962,7 +893,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
   });
 
   it("MEH-3473: 0 city areas → no city list", () => {
-    render(<DeliveryBlock nationwide={false} areas={[]} pickup={false} producer={producer} />);
+    render(<DeliveryBlock nationwide={false} areas={[]} producer={producer} />);
     expect(screen.queryByTestId("delivery-cities")).not.toBeInTheDocument();
   });
 });

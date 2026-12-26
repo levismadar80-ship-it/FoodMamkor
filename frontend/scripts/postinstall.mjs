@@ -15,7 +15,7 @@
  *           committed, so two PRs can no longer conflict on it.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -46,6 +46,12 @@ if (!existsSync(spec)) {
   skip("orval is not installed");
 } else {
   run([orval, "--config", "orval.config.js"]);
+  // orval logs a failed hook and still exits 0; an unsplit file builds, but every
+  // page then downloads every schema (scripts/split-generated.mjs, MEH-4467).
+  if (!readFileSync(join(root, "lib/generated/api.zod.js"), "utf8").includes('from "./operations/')) {
+    console.error("postinstall: scripts/split-generated.mjs did not split lib/generated/api.zod.js");
+    process.exit(1);
+  }
 }
 
 // 11/12/2026: on a Windows PC without Developer Mode, git writes every symlink

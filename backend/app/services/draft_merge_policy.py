@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 from app.database import Base
 from app.limits import MAX_GALLERY_IMAGES
 from app.models import DeliveryArea, Producer, ProducerLocation, Product
+from app.schemas.partner_stores import has_location_way  # MEH-4467
 from app.services.business_name_key import name_key
 from app.services.kashrut_status import kashrut_current
 from app.services.producer_duplicates import phone_key
@@ -52,6 +53,7 @@ OWNER_WINS = (
     "whatsapp_group",
     "contact_email",
     "facebook",
+    "tiktok",
     "external_order_form",
     "reservation_url",
     "established_year",
@@ -89,8 +91,6 @@ OWNER_WINS = (
     # the kashrut WhatsApp last went: hers, like the weekly-summary switch.
     "email_opt_outs",
     "kashrut_reminder_sent_at",
-    "is_available_today",
-    "availability_status",
     "availability_state",
     "availability_confirmed_at",
     "vacation_until",
@@ -136,7 +136,6 @@ DELIVERY_COLUMNS = (
     "has_delivery",
     "offers_delivery",
     "delivery_nationwide",
-    "delivery_cities",
     "delivery_excluded_cities",
     "delivery_zones",
     "delivery_days_min",
@@ -240,10 +239,17 @@ APPEND_TABLES = frozenset(
         "group_buys",
         "producer_recipes",
         "producer_posts",  # MEH-4569: her page updates join the draft's
+        "producer_faqs",  # MEH-3506: her questions and answers, the same
         "kashrut_badge_requests",
         "producer_name_change_requests",
         "category_requests",
         "billable_events",
+        # MEH-3180: what billing wrote about her, kept like the ledger.
+        "billing_notices",
+        "billing_statements",
+        "billing_adjustments",
+        "billing_receipts",
+        "billing_state_changes",
         # MEH-4572: her add-on groups follow her dishes, which move to the
         # draft linked to them; the draft's own groups stay with its dishes.
         "product_option_groups",
@@ -264,6 +270,8 @@ REPLACE_TABLES = frozenset(
         "producer_order_settings",
         "producer_order_windows",
         "business_billing",
+        "billing_tracks",  # MEH-3180: one running track per business
+        "billing_receipt_details",  # MEH-3180: one row in force per business
         "producer_review_checks",
         "product_orders",
         "product_order_repeats",
@@ -285,6 +293,7 @@ REPLACE_TABLES = frozenset(
         "producer_agent_daily",
         "producer_item_clicks_daily",
         "producer_search_terms_monthly",
+        "producer_unanswered_topics_monthly",  # MEH-3506: counts, the same
         # AI-visibility test: her page's results, like her analytics rows.
         "ai_visibility_runs",
         "producer_page_views",
@@ -375,12 +384,7 @@ def _copy_partner_stores(
     # MEH-3977: the two groups move independently, so her «no place» can land
     # beside the draft's «no delivery» with no store either — CHECK
     # producer_location_mode would 500 the merge. Keep the draft's place then.
-    if not (
-        draft.has_physical_location
-        or draft.offers_delivery
-        or draft.partner_stores
-        or draft.sells_at_markets
-    ):
+    if not has_location_way(draft):
         draft.has_physical_location = draft_physical  # type: ignore[assignment]
 
 

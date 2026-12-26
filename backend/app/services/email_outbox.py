@@ -32,6 +32,7 @@ per tick, not 25; `should_stop` lets the worker end between rows.
 
 import logging
 import threading
+import uuid
 from collections.abc import Callable
 from datetime import datetime, timedelta
 
@@ -39,6 +40,7 @@ from sqlalchemy.orm import Session
 
 from app.models.email_outbox import EmailOutbox
 from app.services import email as email_service
+from app.services import email_quota_wait
 from app.services.outbound_guard import scheduled_send_blocked
 from app.utils.clock import utc_now
 
@@ -73,8 +75,12 @@ def enqueue_email(  # noqa: PLR0913 — the same fields send_email takes, + kind
     html: str | None = None,
     reply_to: str | None = None,
     test_cause: bool = False,
+    row_id: uuid.UUID | None = None,
 ) -> None:
     """Owe one email. Adds the row to the caller's transaction; never commits.
+
+    `row_id`: an id the caller derives from the cause, so the primary key
+    itself refuses a second email about it (product_order_unreached_alert.py).
 
     MEH-2952: an email caused by a test row is not queued at all — the same
     "nothing is sent" as `send_email(test_cause=True)`, logged the same way.
@@ -104,6 +110,7 @@ def enqueue_email(  # noqa: PLR0913 — the same fields send_email takes, + kind
             html=html,
             reply_to=reply_to,
             send_after=utc_now(),
+            **({"id": row_id} if row_id is not None else {}),
         )
     )
 
@@ -151,6 +158,8 @@ def _handle(row: EmailOutbox, now: datetime) -> str:
         reply_to=str(row.reply_to) if row.reply_to else None,
         kind=str(row.kind),
     )
+    if outcome == _RETRY and email_quota_wait.hold(row, now):
+        return outcome
     if outcome != _WAIT:
         _finish(row, outcome, now)
     return outcome

@@ -15,7 +15,8 @@ import { BADGE_CONFIG } from "@/lib/badges";
 // renders, plus ICU interpolation/plural for review/favorites counts.
 vi.mock("@/lib/use-badge-copy", async () => (await import("./helpers/he-badge-copy")).badgeCopyMock);
 vi.mock("next-intl", () => ({
-  useTranslations: () => (key, values = {}) => {
+  // `has`: categoryLabel asks for a translated category name; the test keeps the given one.
+  useTranslations: () => Object.assign((key, values = {}) => {
     const flat = {
       "producer.card.favorites.saved_login_prompt": "שמרתי — התחברי לראות את כל המועדפים שלך",
       "producers.distance_approx": `כ-${values.n} ק״מ`,
@@ -50,14 +51,13 @@ vi.mock("next-intl", () => ({
       aria_declared: "בית עסק מוצהר",
     };
     if (flat[key]) return flat[key];
-    if (key === "producer.card.aria.image_missing") return `${values.name} — תמונה חסרה`;
     // MEH-3080: the business page header's review count, reused on the card.
     if (key === "producer.detail.header.review_count") {
       return values.count === 1 ? "ביקורת אחת" : values.count === 2 ? "שתי ביקורות" : `${values.count} ביקורות`;
     }
     if (key === "producer.card.favorites_count_short") {
-      // Match the HE plural rendering for `{count} שמרו` (one/two/other).
-      return `${values.count} שמרו`;
+      // Match the HE plural rendering for «נשמר # פעמים».
+      return `נשמר ${values.count} פעמים`;
     }
     // MEH-1678: mirrors the real he.json shape ("משלוח: {amount}") so the
     // component's AMOUNT_SENTINEL split behaves identically under test —
@@ -70,7 +70,7 @@ vi.mock("next-intl", () => ({
     if (key === "producer.offer.card_delivery_sr") return "משלוח";
     if (key === "producer.offer.unit_amount.kg") return `${values.count} ק״ג`;
     return key;
-  },
+  }, { has: () => false }),
   // MEH-1301: ProducerCard reads useLocale() to pick the distance unit
   // ('ק״מ' on the Hebrew card). The experience-card test set the precedent
   // for this mock shape before MEH-2248 deleted it.
@@ -109,15 +109,13 @@ vi.mock("next/navigation", () => ({
 }));
 
 // ---- Heart / auth wiring: mock-all-the-things so each test can set state ----
-const { authState, apiMock, toastSpy, enqueueSpy, cancelSpy, favCache } = vi.hoisted(() => ({
+const { authState, apiMock, toastSpy, favCache } = vi.hoisted(() => ({
   authState: { user: null },
   apiMock: {
     post: vi.fn(),
     delete: vi.fn(),
   },
   toastSpy: vi.fn(),
-  enqueueSpy: vi.fn(),
-  cancelSpy: vi.fn(),
   favCache: { ids: new Set() },
 }));
 
@@ -138,10 +136,6 @@ vi.mock("@/lib/toast", () => ({
   },
 }));
 
-vi.mock("@/lib/post-login-action", () => ({
-  enqueueFavoriteOnLogin: (...args) => enqueueSpy(...args),
-  cancelFavoriteOnLogin: (...args) => cancelSpy(...args),
-}));
 
 vi.mock("@/components/LoginPromptModal", async () => {
   const { default: Pressable } = await import("@/components/ui/Pressable");
@@ -212,57 +206,41 @@ beforeEach(() => {
   apiMock.post.mockReset().mockResolvedValue({ data: {} });
   apiMock.delete.mockReset().mockResolvedValue({ data: {} });
   toastSpy.mockClear();
-  enqueueSpy.mockClear();
   favCache.ids = new Set();
   window.sessionStorage.clear();
   window.localStorage.clear();
 });
 
 describe("ProducerCard — Phase B anatomy", () => {
-  it("uses the same 4:3 slot for a photo and a no-photo card on every width", () => {
+  it("uses the same tall slot for a photo and a no-photo card on every width", () => {
     const { rerender } = render(<ProducerCard producer={fullProducer} />);
-    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[4/3]");
-    expect(screen.getByTestId("producer-card-media")).not.toHaveClass("aspect-square");
+    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[25/27]", "sm:aspect-square");
     rerender(<ProducerCard producer={minimalProducer} />);
-    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[4/3]");
-    expect(screen.getByTestId("card-name-plate")).toBeVisible();
+    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[25/27]", "sm:aspect-square");
+    expect(screen.getByTestId("card-no-photo")).toBeVisible();
   });
 
-  // MEH-2440: the no-photo state is a typographic name plate (the business's
-  // own name, set large), not the leaf + brand wordmark tile.
-  it("renders the name plate when images array is empty", () => {
-    render(<ProducerCard producer={minimalProducer} />);
-    const plate = screen.getByTestId("card-name-plate");
-    expect(plate.textContent).toBe("חנות פשוטה");
-    expect(screen.queryByTestId("leaf-icon")).not.toBeInTheDocument();
+  // 25/12 (was MEH-2440's name plate): no photo → the category's icon. The name
+  // is said once, in the title, not a second time on the empty photo.
+  it("no photo: the category's icon stands in, and the name is written once", () => {
+    render(<ProducerCard producer={{ ...minimalProducer, categories: [{ name: "לחמים", slug: "bread" }] }} />);
+    expect(screen.getByTestId("card-no-photo")).toContainElement(screen.getByTestId("card-category-glyph"));
+    expect(screen.getAllByText("חנות פשוטה")).toHaveLength(1);
     expect(screen.queryByText("מהמקור")).not.toBeInTheDocument();
   });
 
-  // MEH-3894 (Sapir 26/11): no photo but a logo → the logo in the seed's
-  // corner, no seed; the name stays on the plate. No logo → the seed (above).
-  it("no photo + a logo: the logo replaces the seed on the name plate", () => {
-    render(<ProducerCard producer={{ ...minimalProducer, logo_url: "https://res.cloudinary.com/x/logo.png" }} />);
-    const logo = screen.getByTestId("card-logo");
-    expect(logo.querySelector("img").getAttribute("src")).toContain("logo.png");
-    expect(screen.getByTestId("card-name-plate").textContent).toBe("חנות פשוטה");
-    expect(document.querySelector("[data-seed-color]")).toBeNull();
+  it("no photo and an unknown category: no stand-in icon", () => {
+    render(<ProducerCard producer={{ ...minimalProducer, categories: [{ name: "חדש", slug: "no-such-category" }] }} />);
+    expect(screen.getByTestId("card-no-photo")).toBeVisible();
+    expect(screen.queryByTestId("card-category-glyph")).toBeNull();
   });
 
-  // Moved from ScanSmallFixes (source text) as a render check: the plate's top
-  // padding clears the heart (34px at 8px → 42; 44px at 12px → 56), and the
-  // 56px logo at top-3 (12 + 56 = 68 → pt-20, 80px) when there is one.
-  it("the no-photo plate's top padding clears the heart, and the logo when shown", () => {
-    const { unmount } = render(<ProducerCard producer={minimalProducer} />);
-    const plain = screen.getByTestId("card-name-plate").parentElement.className;
-    expect(plain).toMatch(/\bpt-12\b/);
-    expect(plain).toMatch(/\bsm:pt-16\b/);
-    expect(plain).not.toContain("pb-12");
-    expect(screen.getByTestId("card-name-plate")).toHaveClass("line-clamp-1", "shrink-0");
-    unmount();
-    render(<ProducerCard producer={{ ...minimalProducer, logo_url: "https://res.cloudinary.com/x/logo.png" }} />);
-    const withLogo = screen.getByTestId("card-name-plate").parentElement.className;
-    expect(withLogo).toMatch(/\bpt-20\b/);
-    expect(withLogo).toMatch(/\bsm:pt-20\b/);
+  // MEH-3894 (Sapir 26/11): no photo but a logo → the logo, no seed and no icon.
+  it("no photo + a logo: the logo stands alone", () => {
+    render(<ProducerCard producer={{ ...minimalProducer, categories: [{ name: "לחמים", slug: "bread" }], logo_url: "https://res.cloudinary.com/x/logo.png" }} />);
+    expect(screen.getByTestId("card-logo").querySelector("img").getAttribute("src")).toContain("logo.png");
+    expect(screen.queryByTestId("card-category-glyph")).toBeNull();
+    expect(document.querySelector("[data-seed-color]")).toBeNull();
   });
 
   it("a logo that fails to load gives the seed back, not a broken image", () => {
@@ -281,7 +259,6 @@ describe("ProducerCard — Phase B anatomy", () => {
       act(() => made.forEach((i) => i.onerror?.()));
       expect(screen.queryByTestId("card-logo")).toBeNull();
       expect(document.querySelector("[data-seed-color]")).not.toBeNull();
-      expect(screen.getByTestId("card-name-plate").parentElement.className).toMatch(/\bpt-12\b/);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -293,45 +270,41 @@ describe("ProducerCard — Phase B anatomy", () => {
   });
 
   // MEH-2833 (seed layer, board 7): the plate gains one seed in the business's
-  // own colour, 70 wide, rotated −36°; the name stays above it in paint order.
+  // own colour, 70 wide, rotated −36°.
   // MEH-2844: the seed sits in the START-top corner, opposite the heart.
-  it("the name plate carries one seed in the business's fixed colour", async () => {
+  it("the no-photo tile carries one seed in the business's fixed colour", async () => {
     const { seedColorFor } = await import("@/lib/brand-seeds");
     render(<ProducerCard producer={minimalProducer} />);
-    const plate = screen.getByTestId("card-name-plate");
-    const seed = plate.parentElement.querySelector(":scope > svg[data-seed-color]");
+    const plate = screen.getByTestId("card-no-photo");
+    const seed = plate.querySelector(":scope > svg[data-seed-color]");
     expect(seed.getAttribute("data-seed-color")).toBe(seedColorFor(minimalProducer.id).fill);
     expect(seed.getAttribute("width")).toBe("70");
     expect(seed.querySelector("g").getAttribute("transform")).toMatch(/^rotate\(-36 /);
-    expect(plate.className).toMatch(/^relative /);
   });
 
   // MEH-2844 (Sapir 08/11): the heart stays at top-end; the seed moves to the
-  // opposite top corner, same size, so it is never under the heart. Below sm
-  // it is cropped higher (−60px) so a 3-line name — which starts in that
-  // corner — keeps clear of it.
+  // opposite top corner, same size, so it is never under the heart.
   // MEH-2844 (Sapir 08/11): the controls win. A caller that puts its own
   // control in the top-start corner (/favorites' «עדכונים» bell) leaves no
-  // free corner, so the no-photo plate shows no seed; the name plate stays.
+  // free corner, so the no-photo tile shows no seed.
   it("no seed when the caller holds the start corner too (startCornerControl)", () => {
     render(<ProducerCard producer={minimalProducer} startCornerControl />);
-    const plate = screen.getByTestId("card-name-plate");
-    expect(plate.textContent).toBe("חנות פשוטה");
-    expect(plate.parentElement.querySelector("svg[data-seed-color]")).toBeNull();
+    const plate = screen.getByTestId("card-no-photo");
+    expect(plate.querySelector("svg[data-seed-color]")).toBeNull();
     // the heart is still there, at top-end
     expect(screen.getAllByRole("button").some((b) => /end-2/.test(b.className))).toBe(true);
   });
 
   it("default (no start-corner control): the seed is drawn", () => {
     render(<ProducerCard producer={minimalProducer} />);
-    const plate = screen.getByTestId("card-name-plate");
-    expect(plate.parentElement.querySelector(":scope > svg[data-seed-color]")).not.toBeNull();
+    const plate = screen.getByTestId("card-no-photo");
+    expect(plate.querySelector(":scope > svg[data-seed-color]")).not.toBeNull();
   });
 
   it("the seed sits in the top-START corner, opposite the heart (same size)", () => {
     render(<ProducerCard producer={minimalProducer} />);
-    const plate = screen.getByTestId("card-name-plate");
-    const seed = plate.parentElement.querySelector(":scope > svg[data-seed-color]");
+    const plate = screen.getByTestId("card-no-photo");
+    const seed = plate.querySelector(":scope > svg[data-seed-color]");
     const seedCls = seed.getAttribute("class").split(/\s+/);
     expect(seedCls).toEqual(expect.arrayContaining(["-start-[30px]", "-top-[60px]", "sm:-top-[46px]"]));
     expect(seedCls.filter((c) => /(^|:)-?end-/.test(c))).toEqual([]);
@@ -348,12 +321,12 @@ describe("ProducerCard — Phase B anatomy", () => {
   // no-photo placeholder instead of the browser broken-glyph + alt overflow.
   it("renders fallback when the image errors (present-but-dead URL)", () => {
     render(<ProducerCard producer={fullProducer} />);
-    // Image is present at first paint — no name plate yet.
-    expect(screen.queryByTestId("card-name-plate")).not.toBeInTheDocument();
+    // Image is present at first paint — no stand-in yet.
+    expect(screen.queryByTestId("card-no-photo")).not.toBeInTheDocument();
     const img = screen.getByAltText("חוות השקמה");
     fireEvent.error(img);
-    // After the load failure the canonical placeholder (MEH-2440 name plate) shows.
-    expect(screen.getByTestId("card-name-plate").textContent).toBe("חוות השקמה");
+    // After the load failure the no-photo tile shows.
+    expect(screen.getByTestId("card-no-photo")).toBeVisible();
     expect(screen.queryByAltText("חוות השקמה")).not.toBeInTheDocument();
   });
 
@@ -539,7 +512,7 @@ describe("ProducerCard — Phase B anatomy", () => {
         }}
       />,
     );
-    expect(screen.getByTestId("location-line")).toContainElement(screen.getByTestId("distance-pill"));
+    expect(screen.getByTestId("card-context")).toContainElement(screen.getByTestId("distance-pill"));
   });
 
   it("renders no place line when the business has no city", () => {
@@ -562,11 +535,6 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(screen.queryByTestId("card-place")).not.toBeInTheDocument();
     expect(screen.queryByTestId("location-line")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 3, name: "חוות השקמה" })).toBeInTheDocument();
-  });
-
-  it("the name plate can break a single over-long token instead of overflowing", () => {
-    render(<ProducerCard producer={{ ...fullProducer, images: [] }} />);
-    expect(screen.getByTestId("card-name-plate").className).toContain("[overflow-wrap:anywhere]");
   });
 
   it("does NOT render distance when user has no geolocation", () => {
@@ -632,27 +600,46 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(desc.textContent).toMatch(/גבינות עיזים/);
   });
 
-  it("reuses the existing mobile context row for the short description and keeps the place", () => {
+  it("says what the business makes under the name, then the place, at every width", () => {
     render(<ProducerCard producer={fullProducer} />);
-    const context = screen.getByTestId("card-context");
-    const tagline = screen.getByTestId("card-mobile-tagline");
-    expect(context).toContainElement(tagline);
-    expect(tagline).toHaveTextContent(fullProducer.short_description);
-    expect(tagline).toHaveClass("sm:hidden");
-    expect(tagline).not.toHaveClass("truncate");
+    const desc = screen.getByTestId("card-description");
+    const place = screen.getByTestId("card-place");
+    expect(desc).toHaveTextContent(fullProducer.short_description);
+    expect(desc.className).not.toMatch(/(^|\s)(max-sm:)?hidden(\s|$)/);
+    expect(desc.compareDocumentPosition(place) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The category joins the place line only where there is room for it.
     expect(screen.getByTestId("location-line")).toHaveClass("max-sm:hidden");
-    expect(context).toContainElement(screen.getByTestId("card-place"));
   });
 
-  it.each([null, "   ", "חוות השקמה", "חלב וגבינות", "חלב וגבינות · רחובות!", "לחמי מחמצת מקמח מקומי וסדנאות אפייה למשפחות"])(
-    "keeps the category and place when the short description is absent or repeats %s",
+  it.each(["חוות השקמה", "חלב וגבינות", "חלב וגבינות · רחובות!"])(
+    "shows the category instead of a description that only repeats the card: %s",
     (short_description) => {
       render(<ProducerCard producer={{ ...fullProducer, short_description }} />);
-      expect(screen.queryByTestId("card-mobile-tagline")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("card-description")).not.toBeInTheDocument();
+      expect(screen.getByTestId("location-line")).toHaveTextContent("חלב וגבינות");
       expect(screen.getByTestId("location-line")).not.toHaveClass("max-sm:hidden");
       expect(screen.getByTestId("card-place")).toHaveTextContent(fullProducer.city);
     },
   );
+
+  it.each([null, "   "])("with no description (%j) and no leading product, the category takes its place", (short_description) => {
+    render(<ProducerCard producer={{ ...fullProducer, short_description, top_product_name: null }} />);
+    expect(screen.queryByTestId("card-description")).not.toBeInTheDocument();
+    expect(screen.getByTestId("location-line")).toHaveTextContent("חלב וגבינות");
+    expect(screen.getByTestId("card-place")).toHaveTextContent(fullProducer.city);
+  });
+
+  it("with neither a description nor a category, the place alone", () => {
+    render(<ProducerCard producer={{ ...fullProducer, short_description: null, top_product_name: null, categories: [], category: null }} />);
+    expect(screen.queryByTestId("card-description")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("location-line")).not.toBeInTheDocument();
+    expect(screen.getByTestId("card-place")).toHaveTextContent(fullProducer.city);
+  });
+
+  it("with no city and no distance, the category-only line shows from sm", () => {
+    render(<ProducerCard producer={{ ...fullProducer, city: null }} />);
+    expect(screen.getByTestId("card-context")).toHaveClass("hidden", "sm:flex");
+  });
 
   it("falls back to top_product_name when short_description is null", () => {
     render(
@@ -675,14 +662,12 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(desc.textContent.length).toBeLessThanOrEqual(81);
   });
 
-  it("the description clamps to two lines on desktop — no display utility overrides the clamp (MEH-2487)", () => {
+  it("the description clamps to two lines — no display utility overrides the clamp (MEH-2487)", () => {
     render(<ProducerCard producer={fullProducer} />);
     const cls = screen.getByTestId("card-description").className.split(/\s+/);
     // line-clamp works only on display:-webkit-box. A `sm:block` (or any
     // display utility at sm+) replaces it and the text wraps without limit.
     expect(cls).toContain("line-clamp-2");
-    expect(cls).toContain("hidden");
-    expect(cls).toContain("sm:[display:-webkit-box]");
     expect(cls.filter((c) => /^sm:(block|flex|grid|inline)/.test(c))).toEqual([]);
   });
 
@@ -735,10 +720,25 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(mainLink).toBeTruthy();
   });
 
+  // 25/12: a real screen reader read the business twice on every card, once for
+  // the photo and once for the name, and Tab stopped twice.
+  it.each([
+    ["a photo", () => fullProducer],
+    ["no photo", () => minimalProducer],
+  ])("a card with %s is one link for a screen reader and the keyboard", (_label, producer) => {
+    render(<ProducerCard producer={producer()} />);
+    const heard = screen.getAllByRole("link");
+    expect(heard).toHaveLength(1);
+    expect(heard[0]).toContainElement(screen.getByRole("heading", { level: 3 }));
+    const photo = screen.getByTestId("producer-card-media").closest("a");
+    expect(photo).toHaveAttribute("href", heard[0].getAttribute("href"));
+    expect(photo).toHaveAttribute("tabindex", "-1");
+  });
+
   it("appends ?from=referrer to both image and title links", () => {
     render(<ProducerCard producer={fullProducer} referrer="home" />);
     const tagged = screen
-      .getAllByRole("link")
+      .getAllByRole("link", { hidden: true })
       .filter((l) => l.getAttribute("href")?.includes("?from=home"));
     expect(tagged.length).toBeGreaterThanOrEqual(2);
   });
@@ -785,7 +785,12 @@ describe("ProducerCard — Phase B anatomy", () => {
         producer={{ ...minimalProducer, delivers: true, offers_pickup: true, sells_on_site: true, delivery_fee: 29, takes_site_orders: true }}
       />,
     );
-    expect(screen.getByTestId("card-fulfillment")).toHaveTextContent("משלוח: 29 ₪ · איסוף עצמי · חנות");
+    const line = screen.getByTestId("card-fulfillment");
+    expect(line).toHaveTextContent("משלוח: 29 ₪ איסוף עצמי חנות");
+    // MEH-4467: each fact draws its dot before it, and the box clips the first
+    // dot of every row, so no row starts or ends with one.
+    expect(line.parentElement.className).toContain("overflow-x-clip");
+    expect([...line.children].map((fact) => fact.className.includes("before:content-['·']"))).toEqual([true, true, true]);
     const orders = screen.getByTestId("card-site-orders");
     expect(orders).toHaveTextContent("הזמנה במהמקור");
     expect(orders.className).toMatch(/text-primary/);
@@ -801,8 +806,9 @@ describe("ProducerCard — Phase B anatomy", () => {
   it.each([
     ["הזמנה בוואטסאפ", { primary_contact_method: "whatsapp", phone: "0501234567" }],
     ["הזמנה באתר העסק", { primary_contact_method: "external_order", website: "https://example.com", external_order_form: "https://example.com/order" }],
-  ])("labels the home card: %s", (label, fields) => {
-    render(<ProducerCard producer={{ ...minimalProducer, ...fields }} referrer="home" />);
+  ])("labels the card on every list: %s", (label, fields) => {
+    // The same card on home and in every list: no referrer is needed (25/12).
+    render(<ProducerCard producer={{ ...minimalProducer, ...fields }} />);
     expect(screen.getByTestId("card-external-orders")).toHaveTextContent(label);
     expect(screen.getByTestId("card-fulfillment")).toHaveTextContent("בתיאום מראש");
   });
@@ -822,7 +828,6 @@ describe("ProducerCard — Phase B anatomy", () => {
     [{ primary_contact_method: "website", website: "https://example.com" }, "home"],
     [{ primary_contact_method: "external_order", website: "https://example.com", external_order_form: "https://forms.example.org/form" }, "home"],
     [{ primary_contact_method: "external_order", website: "https://mehamakor.co.il", external_order_form: "https://mehamakor.co.il/form" }, "home"],
-    [{ primary_contact_method: "whatsapp", phone: "0501234567" }, "favorites"],
     [{ primary_contact_method: "whatsapp", phone: "0501234567", takes_site_orders: true }, "home"],
   ])("omits unsupported or duplicate external labels (%j, %s)", (fields, referrer) => {
     render(<ProducerCard producer={{ ...minimalProducer, ...fields }} referrer={referrer} />);
@@ -961,7 +966,7 @@ describe("ProducerCard — state that follows props and auth (MEH-4467)", () => 
     await waitFor(() => expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "true"));
     authState.user = null;
     view.rerender(<ProducerCard producer={fullProducer} />);
-    expect(screen.getByTestId("card-heart")).not.toHaveAttribute("aria-pressed");
+    expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByTestId("card-heart-glyph").querySelector("[data-ink]")).toHaveAttribute("fill", "none");
   });
 
@@ -969,13 +974,13 @@ describe("ProducerCard — state that follows props and auth (MEH-4467)", () => 
     authState.user = { id: "u1", producer_id: null };
     const at = (n) => <ProducerCard producer={{ ...fullProducer, favorites_count: n }} />;
     const view = render(at(7));
-    expect(screen.getByText("7 שמרו")).toBeInTheDocument();
+    expect(screen.getByText("נשמר 7 פעמים")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("card-heart"));
-    expect(await screen.findByText("8 שמרו")).toBeInTheDocument();
+    expect(await screen.findByText("נשמר 8 פעמים")).toBeInTheDocument();
     view.rerender(at(8));
-    expect(screen.getByText("8 שמרו")).toBeInTheDocument();
+    expect(screen.getByText("נשמר 8 פעמים")).toBeInTheDocument();
     view.rerender(at(7));
-    expect(screen.getByText("7 שמרו")).toBeInTheDocument();
+    expect(screen.getByText("נשמר 7 פעמים")).toBeInTheDocument();
   });
 });
 
@@ -983,8 +988,7 @@ describe("ProducerCard — heart (Phase C)", () => {
   it("renders an unfilled heart for guests", () => {
     render(<ProducerCard producer={fullProducer} />);
     const heart = screen.getByTestId("card-heart");
-    expect(heart).not.toHaveAttribute("aria-pressed");
-    expect(heart).toHaveAttribute("aria-haspopup", "dialog");
+    expect(heart).toHaveAttribute("aria-pressed", "false");
     // MEH-2671: the inline-END corner (top-left in RTL), both densities.
     expect(heart.className).toMatch(/\bend-2\b/);
     expect(heart.className).toMatch(/\bsm:end-3\b/);
@@ -1007,15 +1011,15 @@ describe("ProducerCard — heart (Phase C)", () => {
     expect(glyph.querySelector("[data-ink]")).toHaveAttribute("fill", "currentColor");
   });
 
-  it("guest tap opens sign-in without filling; dismissal cancels the intended save", () => {
+  it("guest tap opens sign-in without filling when the browser keeps nothing; it closes again", async () => {
+    const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
     render(<ProducerCard producer={fullProducer} />);
     const heart = screen.getByTestId("card-heart");
     fireEvent.click(heart);
-    expect(heart).not.toHaveAttribute("aria-pressed");
-    expect(screen.getByRole("dialog", { name: "התחברות" })).toBeVisible();
-    expect(enqueueSpy).toHaveBeenCalledWith("producer-1");
+    blocked.mockRestore();
+    expect(heart).toHaveAttribute("aria-pressed", "false");
+    expect(await screen.findByRole("dialog", { name: "התחברות" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
-    expect(cancelSpy).toHaveBeenCalledWith("producer-1");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -1455,8 +1459,7 @@ describe("Hebrew mobile producer-card edge cases", () => {
     const title = screen.getByRole("heading", { name });
     expect(title).toHaveAttribute("dir", "auto");
     expect(title).toHaveClass("line-clamp-2", "[overflow-wrap:anywhere]");
-    expect(screen.getByRole("img", { name: `${name} — תמונה חסרה` })).toBeInTheDocument();
-    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[4/3]");
+    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[25/27]", "sm:aspect-square");
     expect(screen.queryByTestId("card-rating")).not.toBeInTheDocument();
     expect(screen.queryByTestId("card-review-count")).not.toBeInTheDocument();
   });

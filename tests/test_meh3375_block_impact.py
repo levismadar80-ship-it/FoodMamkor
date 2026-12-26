@@ -64,6 +64,8 @@ class TestBlockImpact:
         assert _impact(client, db, owner) == {
             "business_name": producer.name,
             "open_bookings": 0,
+            "own_orders": 0,
+            "own_repeats": 0,
         }
 
     def test_one_open_booking(self, client, db):
@@ -138,6 +140,8 @@ class TestBlockImpact:
         assert _impact(client, db, shopper) == {
             "business_name": None,
             "open_bookings": 0,
+            "own_orders": 0,
+            "own_repeats": 0,
         }
 
     def test_a_co_owner_who_can_sign_in_keeps_it_up(self, client, db):
@@ -149,6 +153,8 @@ class TestBlockImpact:
         assert _impact(client, db, owner) == {
             "business_name": None,
             "open_bookings": 0,
+            "own_orders": 0,
+            "own_repeats": 0,
         }
 
     def test_an_already_blocked_user_shows_nothing(self, client, db):

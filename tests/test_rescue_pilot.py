@@ -14,16 +14,17 @@ from datetime import timedelta
 import pytest
 from conftest import auth_header, make_producer, make_user
 
+from app.config import settings
 from app.models.models import ProducerLocation, RescueOffer, RescueOrder
-from app.routers import rescue as rescue_module
+from app.services import rescue_reads
 from app.utils.clock import israel_today, utc_now
 from app.api_errors import detail_text
 
 
 @pytest.fixture
 def rescue_on(monkeypatch):
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
     return True
 
 
@@ -88,7 +89,7 @@ class TestTownGate:
         self, client, db, shop, monkeypatch, rescue_on
     ):
         """The safe default, and the one a missing env var produces."""
-        monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ())
+        monkeypatch.setattr(settings, "rescue_bags_cities", "", raising=False)
         r = client.post(
             "/rescue/offers",
             json=_payload(shop["location"]),
@@ -100,7 +101,7 @@ class TestTownGate:
     def test_a_business_outside_the_pilot_towns_cannot_publish(
         self, client, db, shop, monkeypatch, rescue_on
     ):
-        monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("אילת",))
+        monkeypatch.setattr(settings, "rescue_bags_cities", "אילת", raising=False)
         r = client.post(
             "/rescue/offers",
             json=_payload(shop["location"]),
@@ -121,7 +122,7 @@ class TestTownGate:
         _seed_offer(db, shop["location"])
         assert len(client.get("/rescue/offers").json()) == 1  # control: it IS listed
 
-        monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("אילת",))
+        monkeypatch.setattr(settings, "rescue_bags_cities", "אילת", raising=False)
         assert client.get("/rescue/offers").json() == []
 
     def test_asking_for_a_town_outside_the_pilot_returns_empty(
@@ -142,20 +143,20 @@ class TestTownGate:
         class Fake:
             rescue_bags_cities = " חיפה , תל אביב ,, "
 
-        monkeypatch.setattr(rescue_module, "settings", Fake())
-        assert rescue_module.rescue_cities() == ("חיפה", "תל אביב-יפו")
-        assert rescue_module.city_in_pilot("תל אביב") is True
-        assert rescue_module.city_in_pilot("תל אביב-יפו") is True
-        assert rescue_module.city_in_pilot("חיפה") is True
-        assert rescue_module.city_in_pilot("אילת") is False
-        assert rescue_module.city_in_pilot(None) is False
+        monkeypatch.setattr(rescue_reads, "settings", Fake())
+        assert rescue_reads.rescue_cities() == ("חיפה", "תל אביב-יפו")
+        assert rescue_reads.city_in_pilot("תל אביב") is True
+        assert rescue_reads.city_in_pilot("תל אביב-יפו") is True
+        assert rescue_reads.city_in_pilot("חיפה") is True
+        assert rescue_reads.city_in_pilot("אילת") is False
+        assert rescue_reads.city_in_pilot(None) is False
 
         class Empty:
             pass
 
-        monkeypatch.setattr(rescue_module, "settings", Empty())
-        assert rescue_module.rescue_cities() == ()
-        assert rescue_module.city_in_pilot("חיפה") is False
+        monkeypatch.setattr(rescue_reads, "settings", Empty())
+        assert rescue_reads.rescue_cities() == ()
+        assert rescue_reads.city_in_pilot("חיפה") is False
 
 
 class TestOwnerOrderList:

@@ -14,6 +14,8 @@ import api from "@/lib/api";
  *   plus search error, saving, save error.
  */
 
+const toastMock = vi.hoisted(() => ({ success: vi.fn() }));
+vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), put: vi.fn() },
 }));
@@ -84,7 +86,7 @@ describe("GooglePlaceLink (MEH-2582)", () => {
     render(<GooglePlaceLink producerId="p1" placeId={null} />);
     expect(screen.getByText("פרופיל Google")).toBeInTheDocument();
     expect(
-      screen.getByText("לא מקושר — בלי קישור, הדירוג מגוגל לא יופיע בדף העסק."),
+      screen.getByText("לא מקושר. בלי קישור, הדירוג מגוגל לא יופיע בדף העסק."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "חפשי בגוגל" })).toBeInTheDocument();
     expect(api.get).not.toHaveBeenCalled();
@@ -121,7 +123,7 @@ describe("GooglePlaceLink (MEH-2582)", () => {
     fireEvent.click(screen.getByRole("button", { name: "חפשי בגוגל" }));
     await screen.findByText("כפר אחר");
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
-    expect(screen.getAllByText("פחות מ-10 ביקורות — השורה לא תוצג")).toHaveLength(1);
+    expect(screen.getAllByText("פחות מ-10 ביקורות, אז השורה לא תוצג")).toHaveLength(1);
   });
 
   it("search error says try again", async () => {
@@ -142,6 +144,7 @@ describe("GooglePlaceLink (MEH-2582)", () => {
     expect(api.put).toHaveBeenCalledWith("/admin/producers/p1/google-place-id", { google_place_id: "ChIJ_a" });
     resolvePut({ data: {} });
     expect(await screen.findByText("מקושר ✓")).toBeInTheDocument();
+    expect(toastMock.success).toHaveBeenCalledTimes(1); // MEH-4467: «מקושר» alone is not announced
     expect(screen.queryByRole("listitem")).toBeNull();
   });
 

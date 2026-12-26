@@ -62,6 +62,8 @@ export default function SearchProductRow({ query = "", asTyped = false, cards: g
   const cards = given ?? own.cards;
   // 0 products: nothing at all, the business list stays where it was.
   if (cards.length === 0) return null;
+  // Photo tiles only when every product has one; otherwise text cards.
+  const textRow = cards.some((card) => !card.image_url);
   return (
     <section aria-labelledby="search-products-heading" className="mb-6" data-testid="search-product-row">
       <SectionHeading id="search-products-heading" size="content" className="mb-3">
@@ -70,12 +72,12 @@ export default function SearchProductRow({ query = "", asTyped = false, cards: g
       {/* `relative`: the buttons' sr-only text is absolutely positioned; without a
           positioned scroller it escapes the clip and a 390 phone lays the page out at 784. */}
       <ul
-        className="relative flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 md:mx-0 md:px-0"
+        className="relative flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 scroll-px-4 md:mx-0 md:px-0 md:scroll-px-0"
         data-testid="search-product-list"
       >
         {cards.map((card) => (
-          <li key={card.id} className="snap-start shrink-0 w-40 md:w-48">
-            <SearchProductCard card={card} />
+          <li key={card.id} className={`snap-start shrink-0 ${textRow ? "w-64 md:w-72" : "w-48"}`}>
+            <SearchProductCard card={card} textRow={textRow} />
           </li>
         ))}
       </ul>

@@ -24,6 +24,11 @@ tests/conftest.py (pytest exits 4, "ImportError while loading conftest") is
 caught by every test it touches, so it is written as 1: killed. Any other 4
 (a usage error, such as a test id that does not exist) stays 4, which
 report.py counts as suspicious.
+
+A dead database also makes pytest exit 1, so every mutant after it would read
+as killed and the report would be clean. After the last mutant the driver runs
+one test with no mutant on, on each worker's database; if one fails, the exit
+is 2 and the run is void.
 """
 
 from __future__ import annotations
@@ -79,6 +84,45 @@ def pending(
             if c is None and (only is None or k in only)
         ]
     return metas, todo
+
+
+def control_fails(
+    python: str,
+    mutants: Path,
+    root: Path,
+    tests_by_fn: dict[str, list[str]],
+    urls: list[str],
+) -> list[str]:
+    """The databases on which a test fails with no mutant switched on."""
+    tests = min(
+        ((len(t), fn, t) for fn, t in tests_by_fn.items() if t), default=(0, "", [])
+    )[2]
+    bad = []
+    for url in urls:
+        env = dict(
+            os.environ,
+            MUTANT_UNDER_TEST="",
+            TEST_DATABASE_URL=url,
+            PYTHONPATH=f"{mutants}{os.pathsep}{root}",
+        )
+        cmd = [python, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider", *tests]
+        try:
+            ok = (
+                bool(tests)
+                and not subprocess.run(
+                    cmd,
+                    cwd=mutants,
+                    env=env,
+                    timeout=600,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.STDOUT,
+                ).returncode
+            )
+        except subprocess.TimeoutExpired:
+            ok = False
+        if not ok:
+            bad.append(url.rpartition("/")[2])
+    return bad
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -163,6 +207,12 @@ def main(argv: list[str] | None = None) -> int:
             ran += 1
     left = len(pending(mutants, only)[1])
     print(f"mutation drive: ran {ran}, left {left}")
+    if ran and (bad := control_fails(python, mutants, root, tests_by_fn, urls)):
+        print(
+            f"mutation drive: VOID, tests fail with no mutant on ({', '.join(bad)}). "
+            "The kills above may be the environment; start again without --resume."
+        )
+        return 2
     return 0 if left == 0 else 3
 
 

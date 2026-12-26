@@ -52,7 +52,7 @@ describe("AlertPrefsPanel — WhatsApp paused until the phone is verified (MEH-3
     const box = await screen.findByTestId("whatsapp-paused");
     expect(box.textContent).toContain("העדכונים בוואטסאפ מושהים עד שתאמתו את המספר.");
     expect(box.textContent).toContain(
-      "נשלח קוד בן 6 ספרות לוואטסאפ של המספר הזה. אחרי האימות נשלח לשם עדכונים מבתי העסק ששמרתם. אפשר להפסיק בכל רגע: משיבים «הסר».",
+      "נשלח קוד בן 6 ספרות לוואטסאפ של המספר הזה. אחרי האימות יגיעו אליו עדכונים מבתי העסק ששמרתם. להפסקה משיבים «הסר».",
     );
     fireEvent.click(screen.getByText(he.phone_verify.send_cta));
     await waitFor(() => expect(post).toHaveBeenCalledWith("/users/me/verify-phone"));

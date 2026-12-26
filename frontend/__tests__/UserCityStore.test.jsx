@@ -32,6 +32,17 @@ describe("saved city store", () => {
     expect(result.current.city).toBe("רעננה");
   });
 
+  // MEH-3080: the next page of the visit paints this flag until it is ready.
+  it("the first-frame flag follows a pick, and goes when the city is cleared", () => {
+    const root = document.documentElement;
+    const { result } = renderHook(() => useUserCity());
+    act(() => result.current.setCity("רעננה"));
+    expect(root).toHaveAttribute("data-saved-city");
+    expect(root.style.getPropertyValue("--saved-city")).toBe('"רעננה"');
+    act(() => result.current.clearCity());
+    expect(root).not.toHaveAttribute("data-saved-city");
+  });
+
   it("a pick with storage blocked is held, and clearing it lets go", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("blocked");

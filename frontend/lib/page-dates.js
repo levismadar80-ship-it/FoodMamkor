@@ -12,7 +12,7 @@ import DATES from "./page-dates.json";
 import { formatDate } from "./format-date";
 
 /**
- * @param {"about"|"privacy"|"terms"|"accessibility"} page
+ * @param {"about"|"privacy"|"terms"|"terms_business"|"accessibility"} page
  * @param {string} locale
  * @returns {string} e.g. «דצמבר 2026»
  */

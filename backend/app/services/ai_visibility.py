@@ -23,7 +23,7 @@ History:  AI-visibility test for 10 businesses (Sapir, 13/12/2026: «לפתוח�
 from __future__ import annotations
 
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from typing import Any, Iterable
 from urllib.parse import urlparse
 
@@ -54,6 +54,44 @@ def _where(city: str) -> str:
     return f"ב{city}" if city else "בישראל"
 
 
+def _category_names(producer: Any) -> list[str]:
+    cats = [
+        _short_text(getattr(c, "name", ""), 40)
+        for c in getattr(producer, "categories", None) or []
+    ]
+    return [c for c in cats if c] or ["אוכל ביתי"]
+
+
+def _product_names(producer: Any) -> list[str]:
+    # The name before a comma: «דבש פרחי קיץ, צנצנת 1 ק״ג» is asked as «דבש
+    # פרחי קיץ», the way a customer says it (real page, 15/12).
+    products = [
+        _short_text(str(getattr(p, "name", "") or "").split(",")[0], 40)
+        for p in list(getattr(producer, "products", None) or [])[:5]
+    ]
+    return [p for p in products if p]
+
+
+def _pick_questions(out: list[tuple[str, str, str]]) -> list[dict[str, str]]:
+    """At most MAX_QUESTIONS of `out` (id, text, kind), no text twice."""
+    # Discovery first, then gaps, then the two brand questions; cut at the
+    # cap so a long gap list never pushes out the brand check entirely.
+    order = {"discovery": 0, "gap": 1, "brand": 2}
+    seen: set[str] = set()
+    picked: list[dict[str, str]] = []
+    discovery_and_gaps = [q for q in out if q[2] != "brand"]
+    brand = [q for q in out if q[2] == "brand"]
+    budget = MAX_QUESTIONS - len(brand)
+    for qid, text, kind in (
+        sorted(discovery_and_gaps, key=lambda q: order[q[2]])[:budget] + brand
+    ):
+        if text in seen:
+            continue
+        seen.add(text)
+        picked.append({"id": qid, "text": text, "kind": kind})
+    return picked[:MAX_QUESTIONS]
+
+
 def build_questions(producer: Any) -> list[dict[str, str]]:
     """Up to MAX_QUESTIONS Hebrew questions for one business, each
     {id, text, kind}: kind "discovery" does not name the business (would an
@@ -63,19 +101,9 @@ def build_questions(producer: Any) -> list[dict[str, str]]:
     name = _short_text(getattr(producer, "name", ""), 80)
     city = _short_text(getattr(producer, "city", ""), 40)
     where = _where(city)
-    cats = [
-        _short_text(getattr(c, "name", ""), 40)
-        for c in getattr(producer, "categories", None) or []
-    ]
-    cats = [c for c in cats if c] or ["אוכל ביתי"]
+    cats = _category_names(producer)
     cat = cats[0]
-    # The name before a comma: «דבש פרחי קיץ, צנצנת 1 ק״ג» is asked as «דבש
-    # פרחי קיץ», the way a customer says it (real page, 15/12).
-    products = [
-        _short_text(str(getattr(p, "name", "") or "").split(",")[0], 40)
-        for p in list(getattr(producer, "products", None) or [])[:5]
-    ]
-    products = [p for p in products if p]
+    products = _product_names(producer)
     item = products[0] if products else cat
 
     out: list[tuple[str, str, str]] = [
@@ -98,22 +126,7 @@ def build_questions(producer: Any) -> list[dict[str, str]]:
         if tpl:
             out.append((f"g_{gap}", tpl.format(cat=cat, item=item, where=where), "gap"))
 
-    # Discovery first, then gaps, then the two brand questions; cut at the
-    # cap so a long gap list never pushes out the brand check entirely.
-    order = {"discovery": 0, "gap": 1, "brand": 2}
-    seen: set[str] = set()
-    picked: list[dict[str, str]] = []
-    discovery_and_gaps = [q for q in out if q[2] != "brand"]
-    brand = [q for q in out if q[2] == "brand"]
-    budget = MAX_QUESTIONS - len(brand)
-    for qid, text, kind in (
-        sorted(discovery_and_gaps, key=lambda q: order[q[2]])[:budget] + brand
-    ):
-        if text in seen:
-            continue
-        seen.add(text)
-        picked.append({"id": qid, "text": text, "kind": kind})
-    return picked[:MAX_QUESTIONS]
+    return _pick_questions(out)
 
 
 # ── Reading one answer ─────────────────────────────────────────────────────
@@ -189,6 +202,35 @@ def _snippet(text: str, name_norm: str) -> str:
     return ""
 
 
+def _cites_business(src: list[dict[str, str]], markers: dict[str, Any]) -> bool:
+    """One of the sources is the business's own web address."""
+    for s in src:
+        url = s["url"].lower()
+        host = _host(url)
+        if host in markers["hosts"] or any(p in url for p in markers["paths"]):
+            return True
+        # Grounding often hides the real address behind a redirect and puts
+        # the site in the title instead.
+        if any(h and h in s["title"].lower() for h in markers["hosts"]):
+            return True
+    return False
+
+
+def _place_in_list(text: str, name: str) -> tuple[int | None, list[str]]:
+    """(the business's place in the answer's list, the other names in it)."""
+    items = _list_items(text)
+    position = None
+    competitors: list[str] = []
+    for i, item in enumerate(items, start=1):
+        if name and name in _fold_name(item):
+            position = position or i
+            continue
+        lead = _lead_name(item)
+        if lead and lead not in competitors:
+            competitors.append(lead)
+    return position, competitors
+
+
 def analyze_answer(
     text: str, sources: Iterable[dict[str, str]], markers: dict[str, Any]
 ) -> dict[str, Any]:
@@ -208,28 +250,8 @@ def analyze_answer(
     # A short name («דבש») matches ordinary words: then only the business's
     # own web address among the sources counts.
     named = len(name) >= _MIN_NAME and name in text_norm
-    cited = False
-    for s in src:
-        url = s["url"].lower()
-        host = _host(url)
-        if host in markers["hosts"] or any(p in url for p in markers["paths"]):
-            cited = True
-        # Grounding often hides the real address behind a redirect and puts
-        # the site in the title instead.
-        if any(h and h in s["title"].lower() for h in markers["hosts"]):
-            cited = True
-
-    items = _list_items(text)
-    position = None
-    competitors: list[str] = []
-    for i, item in enumerate(items, start=1):
-        if name and name in _fold_name(item):
-            position = position or i
-            continue
-        lead = _lead_name(item)
-        if lead and lead not in competitors:
-            competitors.append(lead)
-
+    cited = _cites_business(src, markers)
+    position, competitors = _place_in_list(text, name)
     return {
         "mentioned": named or cited,
         "position": position,
@@ -259,82 +281,105 @@ def _source_domain(source: dict[str, str]) -> str:
 MODELS = ("gemini", "claude")
 
 
+def _model_numbers(rows: list[dict[str, Any]], uncounted: set[str]) -> dict[str, Any]:
+    """One model's numbers over its answered questions (`rows`, never empty)."""
+    hits = [r for r in rows if r.get("mentioned")]
+    positions = [r["position"] for r in hits if r.get("position")]
+    return {
+        "answers": len(rows),
+        "mentioned": len(hits),
+        # Questions (not answers) this model named the business in at
+        # least once: the card shows «X מתוך N», N = questions asked.
+        "questions_hit": len({r.get("question_id") for r in hits} - uncounted),
+        "questions": len({r.get("question_id") for r in rows} - uncounted),
+        "rate_pct": round(100 * len(hits) / len(rows)),
+        "avg_position": round(sum(positions) / len(positions), 1)
+        if positions
+        else None,
+    }
+
+
+def _question_numbers(q: dict[str, str], rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """One question's numbers over the models that answered it."""
+    return {
+        "id": q["id"],
+        "text": q["text"],
+        "kind": q["kind"],
+        "mentioned": sum(1 for r in rows if r.get("mentioned")),
+        "answers": len(rows),
+        "said": next((r["said"] for r in rows if r.get("said")), ""),
+    }
+
+
+def _top(names: Iterable[str]) -> list[str]:
+    """The five most common names."""
+    return [name for name, _ in Counter(names).most_common(5)]
+
+
+def _by(rows: list[dict[str, Any]], field: str) -> dict[Any, list[dict[str, Any]]]:
+    groups: dict[Any, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        groups[row.get(field)].append(row)
+    return groups
+
+
+def _top_competitors(answered: list[dict[str, Any]], uncounted: set[str]) -> list[str]:
+    """Recommended instead: only from discovery answers that left the business
+    out. A brand answer («איך מזמינים מ...») lists its own products."""
+    return _top(
+        name
+        for r in answered
+        if not r.get("mentioned") and r.get("question_id") not in uncounted
+        for name in r.get("competitors") or []
+    )
+
+
+def _top_sources(answered: list[dict[str, Any]]) -> list[str]:
+    return _top(
+        domain
+        for r in answered
+        for source in r.get("sources") or []
+        if (domain := _source_domain(source))
+    )
+
+
+def _asked_questions(
+    questions: list[dict[str, str]], per_question: dict[str, list[dict[str, Any]]]
+) -> list[dict[str, Any]]:
+    """The numbers of every question that got at least one answer."""
+    return [
+        _question_numbers(q, per_question[q["id"]])
+        for q in questions
+        if q["id"] in per_question
+    ]
+
+
 def summarize_answers(
     questions: list[dict[str, str]], results: list[dict[str, Any]]
 ) -> dict[str, Any]:
     """Fold per-answer records ({question_id, model, ok, mentioned, position,
     said, competitors, sources, mehamakor_cited}) into the card's numbers.
     A failed call (ok False) counts in no rate."""
-    per_model: dict[str, dict[str, Any]] = {}
+    answered = [r for r in results if r.get("ok")]
     # Only discovery questions count in «X מתוך N»: a brand question names
     # the business in the prompt, and a gap question («... ללא גלוטן») may ask
     # for something the business does not make.
     uncounted = {q["id"] for q in questions if q["kind"] != "discovery"}
-    for model in MODELS:
-        rows = [r for r in results if r.get("model") == model and r.get("ok")]
-        if not rows:
-            continue
-        hits = [r for r in rows if r.get("mentioned")]
-        positions = [r["position"] for r in hits if r.get("position")]
-        per_model[model] = {
-            "answers": len(rows),
-            "mentioned": len(hits),
-            # Questions (not answers) this model named the business in at
-            # least once: the card shows «X מתוך N», N = questions asked.
-            "questions_hit": len({r.get("question_id") for r in hits} - uncounted),
-            "questions": len({r.get("question_id") for r in rows} - uncounted),
-            "rate_pct": round(100 * len(hits) / len(rows)),
-            "avg_position": round(sum(positions) / len(positions), 1)
-            if positions
-            else None,
-        }
-
-    by_q: list[dict[str, Any]] = []
-    for q in questions:
-        rows = [r for r in results if r.get("question_id") == q["id"] and r.get("ok")]
-        if not rows:
-            continue
-        said = next((r["said"] for r in rows if r.get("said")), "")
-        by_q.append(
-            {
-                "id": q["id"],
-                "text": q["text"],
-                "kind": q["kind"],
-                "mentioned": sum(1 for r in rows if r.get("mentioned")),
-                "answers": len(rows),
-                "said": said,
-            }
-        )
-
-    # Recommended instead: only from discovery answers that left the business
-    # out. A brand answer («איך מזמינים מ...») lists its own products.
-    competitors = Counter(
-        c
-        for r in results
-        if r.get("ok")
-        and not r.get("mentioned")
-        and r.get("question_id") not in uncounted
-        for c in r.get("competitors") or []
-    )
-    domains = Counter(
-        _source_domain(s)
-        for r in results
-        if r.get("ok")
-        for s in r.get("sources") or []
-    )
-    domains.pop("", None)
-    ok_rows = [r for r in results if r.get("ok")]
+    per_model = _by(answered, "model")
+    per_question = _by(answered, "question_id")
+    by_q = _asked_questions(questions, per_question)
+    discovery = [q for q in by_q if q["kind"] == "discovery"]
     return {
-        "models": per_model,
+        "models": {
+            m: _model_numbers(per_model[m], uncounted) for m in MODELS if m in per_model
+        },
         "questions": by_q,
-        "top_competitors": [n for n, _ in competitors.most_common(5)],
-        "top_sources": [d for d, _ in domains.most_common(5)],
-        "mehamakor_cited": sum(1 for r in ok_rows if r.get("mehamakor_cited")),
-        "answers": len(ok_rows),
+        "top_competitors": _top_competitors(answered, uncounted),
+        "top_sources": _top_sources(answered),
+        "mehamakor_cited": sum(1 for r in answered if r.get("mehamakor_cited")),
+        "answers": len(answered),
         # Discovery questions only (see `uncounted` above).
-        "questions_hit": sum(
-            1 for q in by_q if q["kind"] == "discovery" and q["mentioned"] > 0
-        ),
-        "questions_counted": sum(1 for q in by_q if q["kind"] == "discovery"),
+        "questions_hit": sum(1 for q in discovery if q["mentioned"] > 0),
+        "questions_counted": len(discovery),
         "gaps": [q["id"][2:] for q in questions if q["kind"] == "gap"],
     }

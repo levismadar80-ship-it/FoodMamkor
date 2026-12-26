@@ -168,7 +168,7 @@ test.describe("manual › GPS fix persists → «מרחק» + distance labels (M
     await grantGps(context, GPS_NEAR);
     const { shell, tiles } = await gotoWithCatalog(page, info);
     const select = shell.getByTestId("map-sort-select");
-    await expect(select).toHaveValue("newest");
+    await expect(select).toHaveValue("daily");
     await expect(shell.getByTestId("map-distance-pill")).toHaveCount(0);
     await page.evaluate(() => ((window as unknown as { __noReload: number }).__noReload = 1));
 
@@ -187,19 +187,20 @@ test.describe("manual › GPS fix persists → «מרחק» + distance labels (M
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › real sort on the /map list, desktop (map-quality PR 2)", () => {
-  // MT:PR2:1 — no GPS: «מיון:» + the newest option selected; the list in server
+  // MT:PR2:1 — no GPS: «מיון:» + the daily order selected; the list in server
   //   order. DRIFT ×2: the row expects «מרחק» disabled — MEH-2014 made it a
   //   trigger that is never disabled (asserted as rendered); the newest option
   //   reads «הצטרפו לאחרונה» (he.json producers.sort.newest), not «חדש בשוק».
   // MT:PR2:6 — the sort option is «מרחק»; every rendered «קרוב אליי» carries two
   //   yods (the single-yod form appears nowhere in the shell's text).
-  test("default without GPS: «מיון:» + newest selected, «מרחק» offered (never disabled), server order kept", async ({ page }, info) => {
+  test("default without GPS: «מיון:» + the daily order selected, «מרחק» offered (never disabled), server order kept", async ({ page }, info) => {
     desktopOnly(info, "the sort <select> lives in the desktop sidebar only");
     const { shell } = await gotoWithCatalog(page, info);
     await expect(shell.getByText(SORT.label, { exact: true })).toBeVisible();
     const select = shell.getByTestId("map-sort-select");
-    await expect(select).toHaveValue("newest");
+    await expect(select).toHaveValue("daily");
     await expect(select.getByRole("option", { name: SORT.distance, exact: true })).toBeEnabled();
+    await expect(select.getByRole("option", { name: SORT.daily, exact: true })).toHaveCount(1);
     await expect(select.getByRole("option", { name: SORT.newest, exact: true })).toHaveCount(1);
     await expect.poll(() => cardNames(shell)).toEqual(FEED_ORDER);
     expect(await shell.textContent()).not.toMatch(/קרוב אלי(?!י)/);
@@ -218,15 +219,15 @@ test.describe("manual › real sort on the /map list, desktop (map-quality PR 2)
   });
 
   // MT:PR2:3 — «הכי מדורגות»: rating DESC, reviews DESC on a tie, unrated last.
-  // MT:PR2:4 — back to newest → server order again.
-  test("«הכי מדורגות» orders by rating then reviews with the unrated last; newest restores the server order", async ({ page }, info) => {
+  // MT:PR2:4 — back to the daily order → server order again.
+  test("«הכי מדורגות» orders by rating then reviews with the unrated last; the daily order restores the server order", async ({ page }, info) => {
     desktopOnly(info, "the sort <select> lives in the desktop sidebar only");
     const { shell } = await gotoWithCatalog(page, info);
     const select = shell.getByTestId("map-sort-select");
     await expect(select.getByRole("option", { name: SORT.top_rated, exact: true })).toHaveCount(1);
     await select.selectOption("rating");
     await expect.poll(() => cardNames(shell)).toEqual(RATING_ORDER);
-    await select.selectOption("newest");
+    await select.selectOption("daily");
     await expect.poll(() => cardNames(shell)).toEqual(FEED_ORDER);
   });
 });

@@ -26,14 +26,19 @@ import { Reorder, useDragControls } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, DotsSixVertical, Trash } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { rangePair } from "@/lib/bidi";
+import { withSeen } from "@/lib/use-seen";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { orderProducts } from "@/lib/product-display-order";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import Input from "@/components/ui/Input";
 import ActionRow from "@/components/ui/ActionRow";
+import HoursText from "@/components/HoursText";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
+import { SkeletonList } from "@/components/Skeleton";
 import ProductGroupSuggest from "@/components/ProductGroupSuggest";
 import Checkbox from "@/components/ui/Checkbox";
 import Select from "@/components/ui/Select";
@@ -45,6 +50,7 @@ import SHARED from "@/lib/server-constants.json";
 /** @typedef {{ id: string, name: string, position?: number|null, group_id?: string|null, image_url?: string|null }} Product */
 /** @typedef {{ id: string, name: string, hours?: { start: string, end: string } | null }} Group */
 
+const PANEL = "mb-4 max-w-2xl border border-border rounded-md p-4 space-y-6 bg-surface-card";
 const ICON_BTN =
   "inline-flex items-center justify-center w-11 h-11 rounded-sm text-fg-muted hover:text-text hover:bg-black/5 disabled:opacity-50 disabled:pointer-events-none focus-visible:ring-2 focus-visible:ring-primary";
 
@@ -89,16 +95,25 @@ const regroup = (list, groups) => sectionsOf(list, groups).flatMap((s) => s.item
  * (backend/app/services/product_organize.py) with drafts in scope.
  * `onGroupsChange` (optional) is told after a group list is saved, so a
  * sibling that shows group names (the admin import panel) can re-read them.
- * @param {{ products: Product[], onProductsChange: (next: Product[]) => void, basePath?: string, onGroupsChange?: () => void }} props
+ * @param {{ products: Product[], onProductsChange: (next: Product[]) => void, basePath?: string, onGroupsChange?: () => void, beforeOrder?: () => Promise<void> | null }} props
+ *   beforeOrder: awaited before the order is saved: the server wants exactly the rows it has
  */
-export default function ProductOrganizer({ products, onProductsChange, basePath = "/producers/me", onGroupsChange }) {
+export default function ProductOrganizer({ products, onProductsChange, basePath = "/producers/me", onGroupsChange, beforeOrder }) {
   const t = useTranslations("settings.products.organize");
+  const tList = useTranslations("registration.list");
+  const tA11y = useTranslations("a11y");
   const [open, setOpen] = useState(false);
   /** @type {[Group[], (g: Group[]) => void]} */
   const [groups, setGroups] = useState(/** @type {Group[]} */ ([]));
+  // Unknown groups are never shown as none: each save sends the whole list and
+  // the server deletes the groups missing from it.
+  const [groupsRead, setGroupsRead] = useState(/** @type {"loading" | "ok" | "failed"} */ ("loading"));
+  const [groupsAttempt, setGroupsAttempt] = useState(0);
   /** @type {[Product[], (p: Product[]) => void]} */
   const [order, setOrder] = useState(/** @type {Product[]} */ ([]));
   const orderRef = useRef(/** @type {Product[]} */ ([]));
+  const groupsRef = useRef(/** @type {Group[]} */ ([])); // the list as last read or saved, for the next save
+  const groupSaves = useRef(/** @type {Promise<any>} */ (Promise.resolve()));
   // The last order the server accepted: what a failed save rolls back to.
   const confirmedRef = useRef(/** @type {Product[]} */ ([]));
   // One order PUT in flight at a time; clicks made meanwhile collapse into
@@ -130,11 +145,23 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
   // open, and saving the old list would delete them.
   useEffect(() => {
     if (!open) return;
+    let cancelled = false; // a late answer never replaces a newer one
     api
       .get(`${basePath}/product-groups`)
-      .then((r) => setGroups(Array.isArray(r.data) ? r.data : []))
-      .catch(() => setGroups([]));
-  }, [open, basePath, idKey]);
+      .then((r) => {
+        if (cancelled) return;
+        const read = Array.isArray(r.data) ? r.data : [];
+        groupsRef.current = read; // with the state, not in an effect: a tap can come before it
+        setGroups(read);
+        setGroupsRead("ok");
+      })
+      .catch(() => {
+        if (!cancelled) setGroupsRead("failed");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, basePath, idKey, groupsAttempt]);
 
   // MEH-3477: a new group list (loaded, added, renamed, deleted) re-lays the
   // list out by group. Display only — positions are saved on the next move.
@@ -165,6 +192,8 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
     }
     inFlightRef.current = true;
     try {
+      const waiting = beforeOrder?.();
+      if (waiting) await waiting;
       await api.put(`${basePath}/product-order`, { product_ids: next.map((p) => p.id) });
       confirmedRef.current = next;
       const pos = new Map(next.map((p, i) => [p.id, i]));
@@ -206,13 +235,24 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
    * The whole list goes on every write. A group's serving hours (MEH-4572)
    * go only for `hoursFor`: the server keeps hours a group is sent without,
    * so a rename from a stale tab never clears hours set elsewhere.
-   * @param {{ id?: string, name: string, hours?: Group["hours"] }[]} next
+   * Saves run one after the other and `change` gets the list the last one
+   * left, so two quick clicks (or a rename that a click ends) both land.
+   * @param {(now: Group[]) => { id?: string, name: string, hours?: Group["hours"] }[]} change
    * @param {string | null} [hoursFor]
+   * @param {Group[]} [opened] the list it changes, when not the one on screen (MEH-3625)
    */
-  const saveGroups = async (next, hoursFor = null) => {
-    const groups = next.map(({ hours, ...g }) => (hoursFor && g.id === hoursFor ? { ...g, hours: hours ?? null } : g));
+  const saveGroups = (change, hoursFor = null, opened = undefined) => {
+    const done = groupSaves.current.then(() => putGroups(change, hoursFor, opened ?? groupsRef.current));
+    groupSaves.current = done.catch(() => null);
+    return done;
+  };
+
+  /** @param {(now: Group[]) => { id?: string, name: string, hours?: Group["hours"] }[]} change @param {string | null} hoursFor @param {Group[]} opened */
+  const putGroups = async (change, hoursFor, opened) => {
+    const sent = change(opened).map(({ hours, ...g }) => (hoursFor && g.id === hoursFor ? { ...g, hours: hours ?? null } : g));
     try {
-      const r = await api.put(`${basePath}/product-groups`, { groups });
+      const r = await api.put(`${basePath}/product-groups`, withSeen({ groups: sent }, { groups: opened }));
+      groupsRef.current = r.data;
       setGroups(r.data);
       onGroupsChange?.();
       return /** @type {Group[]} */ (r.data);
@@ -241,7 +281,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
 
   /** @param {string} id */
   const deleteGroup = async (id) => {
-    const saved = await saveGroups(groups.filter((g) => g.id !== id));
+    const saved = await saveGroups((now) => now.filter((g) => g.id !== id));
     if (!saved) return;
     setUndo(null);
     const clear = (/** @type {Product} */ p) => (p.group_id === id ? { ...p, group_id: null } : p);
@@ -324,12 +364,13 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
     try {
       const r = await api.get(`${basePath}/product-groups`);
       if (Array.isArray(r.data)) current = r.data;
-    } catch {
-      // keep the loaded list; the PUT below still answers for it
+    } catch (err) {
+      fail(err); // saving the page's older list could delete a newer group
+      return false;
     }
     const known = new Set(current.map((g) => nameKey(g.name)));
     const added = list.filter((g) => !g.id && !known.has(nameKey(g.name)));
-    const saved = added.length ? await saveGroups([...current, ...added.map((g) => ({ name: g.name.trim() }))]) : current;
+    const saved = added.length ? await saveGroups((now) => [...now, ...added.map((g) => ({ name: g.name.trim() }))], null, current) : current;
     if (!saved) return false;
     const created = saved.filter((g) => !current.some((c) => c.id === g.id)).map((g) => g.id);
     const idOf = (/** @type {{ id: string|null, name: string }} */ g) =>
@@ -343,12 +384,18 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
     } catch (err) {
       fail(err);
       // The moves did not land: take back the empty groups this step created.
-      if (created.length) await saveGroups(saved.filter((g) => !created.includes(g.id)));
+      if (created.length) await saveGroups((now) => now.filter((g) => !created.includes(g.id)), null, saved);
       return false;
     }
   };
 
+  const [undoing, setUndoing] = useState(false);
   const undoSuggestion = async () => {
+    setUndoing(true);
+    await putSuggestionBack();
+    setUndoing(false);
+  };
+  const putSuggestionBack = async () => {
     if (!undo) return;
     const live = new Set(productsRef.current.map((p) => p.id));
     const ids = undo.ids.filter((id) => live.has(id));
@@ -359,7 +406,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
       return;
     }
     const rest = groups.filter((g) => !undo.created.includes(g.id));
-    if (rest.length !== groups.length && !(await saveGroups(rest))) return;
+    if (rest.length !== groups.length && !(await saveGroups((now) => now.filter((g) => !undo.created.includes(g.id))))) return;
     setUndo(null);
   };
 
@@ -383,13 +430,52 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
     );
   }
 
+  const doneButton = (
+    // MEH-4606: the same action as «סגירת התוספות» in the add-ons panel,
+    // in the same shape (a pill, full width on a phone).
+    <ActionRow>
+      <Button
+        type="button"
+        variant="outlined"
+        size="sm"
+        data-testid="product-organizer-done"
+        aria-expanded="true"
+        aria-controls="product-organizer-panel"
+        onClick={() => setOpen(false)}
+      >
+        {t("done_cta")}
+      </Button>
+    </ActionRow>
+  );
+
+  if (groupsRead !== "ok") {
+    return (
+      <div id="product-organizer-panel" className={PANEL} data-testid="product-organizer">
+        {groupsRead === "failed" ? (
+          <ListLoadError
+            message={tList("load_error")}
+            onRetry={() => {
+              setGroupsRead("loading");
+              setGroupsAttempt((n) => n + 1);
+            }}
+            testId="product-groups-error"
+            className="py-4"
+          />
+        ) : (
+          <SkeletonList count={3} label={tA11y("loading")} />
+        )}
+        {doneButton}
+      </div>
+    );
+  }
+
   return (
     <div
       id="product-organizer-panel"
-      className="mb-4 max-w-2xl border border-border rounded-md p-4 space-y-6 bg-surface-card"
+      className={PANEL}
       data-testid="product-organizer"
     >
-      <GroupsEditor groups={groups} onSave={(next, hoursFor) => { setUndo(null); return saveGroups(next, hoursFor); }} onDelete={deleteGroup} t={t} />
+      <GroupsEditor groups={groups} onSave={(change, hoursFor) => { setUndo(null); return saveGroups(change, hoursFor); }} onDelete={deleteGroup} t={t} />
 
       <ProductGroupSuggest
         basePath={basePath}
@@ -400,7 +486,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
       {undo && (
         <div className="flex items-center gap-3" data-testid="group-suggestion-saved">
           <InlineMessage tone="success">{t("suggest_saved")}</InlineMessage>
-          <Button type="button" size="sm" variant="text" onClick={undoSuggestion}>
+          <Button type="button" size="sm" variant="text" loading={undoing} onClick={undoSuggestion}>
             {t("suggest_undo")}
           </Button>
         </div>
@@ -458,21 +544,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
         </div>
       </section>
 
-      {/* MEH-4606: the same action as «סגירת התוספות» in the add-ons panel,
-          in the same shape (a pill, full width on a phone). */}
-      <ActionRow>
-        <Button
-          type="button"
-          variant="outlined"
-          size="sm"
-          data-testid="product-organizer-done"
-          aria-expanded="true"
-          aria-controls="product-organizer-panel"
-          onClick={() => setOpen(false)}
-        >
-          {t("done_cta")}
-        </Button>
-      </ActionRow>
+      {doneButton}
     </div>
   );
 }
@@ -611,7 +683,7 @@ function SelectionBar({ count, groups, onMove, onEdge, onClear, t }) {
             id="move-selected-group"
             value="__"
             onChange={(e) => onMove(e.target.value)}
-            className="min-h-touch max-w-[12rem] truncate"
+            className="min-h-touch max-w-[min(12rem,75vw)] truncate"
           >
             <option value="__" disabled>{t("move_to_group")}</option>
             {groups.map((g) => (
@@ -631,7 +703,7 @@ function SelectionBar({ count, groups, onMove, onEdge, onClear, t }) {
 /**
  * @param {{
  *   groups: Group[],
- *   onSave: (next: { id?: string, name: string, hours?: Group["hours"] }[], hoursFor?: string) => Promise<Group[] | null>,
+ *   onSave: (change: (now: Group[]) => { id?: string, name: string, hours?: Group["hours"] }[], hoursFor?: string) => Promise<Group[] | null>,
  *   onDelete: (id: string) => void,
  *   t: (k: string, v?: any) => string,
  * }} props
@@ -645,21 +717,28 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
     e.preventDefault();
     const name = draft.trim();
     if (!name) return;
-    const saved = await onSave([...groups, { name }]);
-    if (saved) setDraft("");
+    const saved = await onSave((now) => [...now, { name }]);
+    if (!saved) return;
+    setDraft("");
+    showToast.success(t("saved"));
   };
   /** @param {string} id @param {string} name */
   const rename = async (id, name) => {
     const clean = name.trim();
     const current = groups.find((g) => g.id === id);
     if (!current || current.name === clean) return;
-    const saved = clean ? await onSave(groups.map((g) => (g.id === id ? { ...g, name: clean } : g))) : null;
-    if (!saved) setRev((r) => r + 1);
+    const saved = clean ? await onSave((now) => now.map((g) => (g.id === id ? { ...g, name: clean } : g))) : null;
+    if (saved) showToast.success(t("saved"));
+    else setRev((r) => r + 1);
   };
-  /** @param {number} from @param {number} to */
-  const reorder = (from, to) => onSave(move(groups, from, to));
+  /** @param {string} id @param {number} by */
+  const reorder = (id, by) =>
+    onSave((now) => {
+      const from = now.findIndex((g) => g.id === id);
+      return now[from] && now[from + by] ? move(now, from, from + by) : now;
+    });
   /** MEH-4572 chunk D @param {string} id @param {Group["hours"]} hours */
-  const setHours = (id, hours) => onSave(groups.map((g) => (g.id === id ? { ...g, hours } : g)), id);
+  const setHours = (id, hours) => onSave((now) => now.map((g) => (g.id === id ? { ...g, hours } : g)), id);
 
   return (
     <section aria-labelledby="product-groups-heading" data-testid="product-groups-editor">
@@ -675,7 +754,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
         <ul className="divide-y divide-border border-y border-border mb-3">
           {groups.map((g, i) => (
             <li key={g.id} className="py-2" data-testid="product-group-row">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
               <Input inline size="xs"
                 key={`${g.name}:${rev}`}
                 data-testid="product-group-name"
@@ -683,13 +762,13 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
                 {...serverTextLimit(SHARED.product_group_name_max)}
                 aria-label={t("group_rename_aria", { name: g.name })}
                 onBlur={(e) => rename(g.id, e.target.value)}
-                className="flex-1 min-w-0 min-h-touch"
+                className="flex-1 min-w-0 basis-24 min-h-touch"
               />
               <IconButton
                 type="button"
                 label={t("move_up_aria", { name: g.name })}
                 disabled={i === 0}
-                onClick={() => reorder(i, i - 1)}
+                onClick={() => reorder(g.id, -1)}
                 className={ICON_BTN}
               >
                 <ArrowUp size={18} aria-hidden="true" />
@@ -698,7 +777,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
                 type="button"
                 label={t("move_down_aria", { name: g.name })}
                 disabled={i === groups.length - 1}
-                onClick={() => reorder(i, i + 1)}
+                onClick={() => reorder(g.id, 1)}
                 className={ICON_BTN}
               >
                 <ArrowDown size={18} aria-hidden="true" />
@@ -718,8 +797,8 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
           ))}
         </ul>
       )}
-      <form onSubmit={add} className="flex items-end gap-2">
-        <span className="flex-1 min-w-0">
+      <form onSubmit={add} className="flex flex-wrap items-end gap-2">
+        <span className="flex-1 min-w-0 basis-32">
           <label htmlFor="new-product-group" className="block text-xs text-fg-muted mb-1">
             {t("group_add_label")}
           </label>
@@ -754,6 +833,12 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
  * inside them. Closed, it is one line that says the hours or «כל היום».
  * @param {{ group: Group, onSave: (hours: Group["hours"]) => Promise<Group[] | null>, t: (k: string, v?: any) => string }} props
  */
+/** «שעות הגשה: 08:00–12:00», the hours as one left-to-right run. @param {any} t @param {{ start: string, end: string }} hours */
+function groupHoursText(t, hours) {
+  const [start, end] = rangePair(hours.start, hours.end);
+  return t("group_hours_set", { start, end });
+}
+
 function GroupHours({ group, onSave, t }) {
   const [open, setOpen] = useState(false);
   const [start, setStart] = useState("");
@@ -787,7 +872,7 @@ function GroupHours({ group, onSave, t }) {
         className="min-h-touch text-xs text-fg-muted hover:text-primary"
         data-testid="product-group-hours-open"
       >
-        {group.hours ? t("group_hours_set", { start: group.hours.start, end: group.hours.end }) : t("group_hours_none")}
+          {group.hours ? <HoursText text={groupHoursText(t, group.hours)} /> : t("group_hours_none")}
       </Pressable>
       {open && (
         <div id={panelId} className="flex flex-col gap-2 pt-1" data-testid="product-group-hours">
@@ -802,11 +887,11 @@ function GroupHours({ group, onSave, t }) {
               {t("group_hours_save")}
             </Button>
             {group.hours && (
-              <Button type="button" size="sm" variant="ghost" onClick={() => save(null)} data-testid="product-group-hours-clear">
+              <Button type="button" size="sm" variant="outlined" onClick={() => save(null)} data-testid="product-group-hours-clear">
                 {t("group_hours_clear")}
               </Button>
             )}
-            <Button type="button" size="sm" variant="ghost" onClick={close}>
+            <Button type="button" size="sm" variant="outlined" onClick={close}>
               {t("group_hours_cancel")}
             </Button>
           </ActionRow>

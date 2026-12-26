@@ -57,7 +57,8 @@ def group_buys_by_day(
     wanted = set(days)
     for gb in rows:
         day = israel_day(gb.pickup_starts_at)  # type: ignore[arg-type]
-        units = sum(c.quantity or 0 for c in gb.commits)
+        # MEH-4802: units the business sold off the site are prepared too.
+        units = sum(c.quantity or 0 for c in gb.commits) + (gb.outside_units or 0)
         # Nobody joined: nothing to prepare, so no «0 ×» line.
         if day not in wanted or units == 0:
             continue

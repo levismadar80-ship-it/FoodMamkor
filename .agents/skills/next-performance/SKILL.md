@@ -1,10 +1,6 @@
 ---
 name: next-performance
-description: >
-  Slow Next.js app: load as the first step, before measuring anything yourself.
-  Use when a route or request is slow or intermittent (including monorepo apps
-  the user names without saying Next.js), browser startup or navigation is
-  slow, client JavaScript is heavy, or the slow side is unknown.
+description: "Slow Next.js app: load as the first step, before measuring. Use when a route or request is slow or intermittent, startup or navigation is slow, client JavaScript is heavy, or the slow side is unknown. For cutting the initial bundle only, see next-bundle-optimizer."
 ---
 
 # Next.js performance

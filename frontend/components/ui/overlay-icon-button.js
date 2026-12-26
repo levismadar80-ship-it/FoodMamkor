@@ -16,9 +16,9 @@
 // invisible 44px box would float off the circle. The ring-border hairline
 // keeps the white face's edge visible on a white photo.
 //
-// Not covered on purpose: ProductSheet's carousel chevrons and close button
-// (navigation controls, not actions on the item) and ProducerCard's card heart
-// (central component, its own 34px bordered style, MEH-1028).
+// ProductSheet's arrows and close button share the face (MEH-4467) but not the
+// button class. Not covered on purpose: ProducerCard's card heart (central
+// component, its own 34px bordered style, MEH-1028).
 export const OVERLAY_ICON_BUTTON =
   "group/ovl w-11 h-11 grid place-items-center rounded-full transition disabled:opacity-50 focus-visible:outline-none";
 export const OVERLAY_ICON_FACE =
@@ -36,6 +36,14 @@ export const BUSINESS_ACTION_BUTTON = "business-action isolate grid size-touch s
 export const BUSINESS_ACTION_ICON = "business-action-ink pointer-events-none shrink-0";
 export const BUSINESS_ACTION_SIZE = 22;
 
+// «+» on a product's photo (ProductPhotoGrid.jsx, Sapir 23/12): the whole 44px
+// is drawn, unlike the 32px faces above, because it is the main action of the
+// card and not a quiet extra. px, not rem, for the same reason as above.
+// PHOTO_CHIP is the light ground under a line of words on the photo.
+export const PHOTO_ADD =
+  "size-touch shrink-0 grid place-items-center rounded-full bg-surface text-action-primary shadow-sm ring-1 ring-border focus-ring disabled:opacity-50";
+export const PHOTO_CHIP = "rounded-full bg-surface px-2.5 py-0.5 shadow-sm";
+
 // The map's picked card: ONE row of actions under the card (Sapir 20/12: the
 // heart's white floating circle looked odd on a plain card, and three rows of
 // buttons were too many). Sapir 21/12 asked how other sites do it: Google
@@ -48,4 +56,6 @@ export const ACTION_TILE =
   "group/act flex-1 min-w-0 flex flex-col items-center gap-1 rounded-xl py-1 text-xs font-medium text-text transition disabled:opacity-50 focus-ring";
 export const ACTION_TILE_FACE =
   "w-11 h-11 grid place-items-center rounded-full bg-green-50 text-primary transition group-hover/act:bg-green-100";
-export const ACTION_TILE_LABEL = "max-w-full truncate";
+// Two lines, not a cut word: with five columns (MEH-4784) «מפות Google» is
+// wider than its column on a phone.
+export const ACTION_TILE_LABEL = "max-w-full line-clamp-2 break-words text-center leading-tight";

@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 /**
+ * Purpose:  Fail when frontend test coverage drops below the frozen numbers;
+ *           they may only go up (MEH-1980).
+ *
  * coverage-ratchet — a frontend coverage gate that can only tighten.
  *
  * WHY THIS EXISTS (MEH-1980)

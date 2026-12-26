@@ -757,8 +757,5 @@ def test_the_city_email_html_signs_once():
     """MEH-3594: the frame footer signs; the body must not sign a second time."""
     from uuid import uuid4
 
-    from app.services.email_layout import text_to_html
-
-    subject, body = svc._email_copy("מאפיית הכפר", "חיפה", uuid4(), uuid4())
-    html = text_to_html(subject, body)
+    _subject, _body, html = svc._email_copy("מאפיית הכפר", "חיפה", uuid4(), uuid4())
     assert html.count("צוות מהמקור") == 1, html

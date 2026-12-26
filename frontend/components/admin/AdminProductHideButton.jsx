@@ -53,7 +53,7 @@ export default function AdminProductHideButton({ producerId, productId, name, hi
         size="sm"
         data-testid={hidden ? "admin-product-show" : "admin-product-hide"}
         aria-label={t(hidden ? "show_aria" : "hide_aria", { name })}
-        disabled={saving}
+        busy={saving}
         onClick={toggle}
       >
         {t(hidden ? "show" : "hide")}

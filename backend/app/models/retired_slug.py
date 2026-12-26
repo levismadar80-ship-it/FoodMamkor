@@ -10,12 +10,12 @@ the 1,500-line ratchet; `from app.models.models import RetiredSlug` still works.
 from sqlalchemy import Column, ForeignKey, String
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
 
-class RetiredSlug(Base):
+class RetiredSlug(CreatedAt, UpdatedAt, Base):
     """MEH-2528 — a public business URL that must never pass to another row.
 
     `producers.slug` is UNIQUE, but deletion is a hard delete, so the moment a

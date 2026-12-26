@@ -15,8 +15,8 @@
  */
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
+import { sendImage } from "@/lib/image-upload";
 
 const RATE_LIMITED = 429;
 
@@ -43,16 +43,13 @@ export default function useGalleryUpload(addImage) {
     let reason = null;
     try {
       for (let i = 0; i < files.length; i += 1) {
-        const fd = new FormData();
-        fd.append("file", files[i]);
         try {
-          const r = await api.post("/upload/image", fd, {
-            headers: { "Content-Type": "multipart/form-data" },
-          });
+          const url = await sendImage(files[i]);
           // Added at once, not after the loop: a later failure keeps this one.
-          addImage(r.data.url);
+          addImage(url);
         } catch (err) {
-          reason ??= errorMessage(err, tError);
+          // An answer without a photo is not a network problem: the general line.
+          if (/** @type {any} */ (err)?.reason !== "no-url") reason ??= errorMessage(err, tError);
           // Past the limit every remaining file would get the same answer.
           if (/** @type {any} */ (err)?.response?.status === RATE_LIMITED) {
             failed += files.length - i;

@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 /**
+ * Purpose:  Fail when Knip finds more unused files, exports or dependencies
+ *           than the frozen baseline (MEH-1868).
+ *
  * lint-ratchet — a Knip gate that can only tighten.
  *
  * WHY THIS EXISTS (MEH-1868)

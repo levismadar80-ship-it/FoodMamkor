@@ -1,5 +1,6 @@
 import logging
 import secrets
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 from app.market import MARKET  # MEH-4444
@@ -13,7 +14,7 @@ logger = logging.getLogger(__name__)
 #     isn't set, so local dev still works without config but each restart
 #     invalidates tokens (which is fine locally).
 #   - Prod: if ENV=production is set AND no JWT_SECRET_KEY was provided,
-#     the app refuses to start. See `_validate_production_secrets`.
+#     the app refuses to start. See `_require_secret_key`.
 _DEV_SECRET_SENTINEL = "__ephemeral_dev_secret__"
 
 
@@ -257,20 +258,31 @@ class Settings(BaseSettings):
         # pydantic-settings reads both SECRET_KEY and JWT_SECRET_KEY via env
         # aliases below.
 
+    # MEH-4467: a value of only spaces counts as empty, for every setting. Every
+    # secret is checked with `if not secret`, and "   " used to pass that check.
+    # DO NOT strip real values here: a changed SECRET_KEY signs everyone out.
+    @field_validator("*", mode="before")
+    @classmethod
+    def _blank_is_empty(cls, value: object) -> object:
+        return "" if isinstance(value, str) and not value.strip() else value
+
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
 
-def _load_settings() -> Settings:
-    """Initialize Settings with a generated dev secret if needed."""
-    import os
+def _default_env_from_railway(s: Settings) -> None:
+    """ENV missing on Railway → take Railway's own name for the environment.
 
-    # Let JWT_SECRET_KEY override SECRET_KEY too (both names accepted)
-    if not os.environ.get("SECRET_KEY") and os.environ.get("JWT_SECRET_KEY"):
-        os.environ["SECRET_KEY"] = os.environ["JWT_SECRET_KEY"]
+    MEH-4467: the database choice and the start-up checks read `env` alone, so
+    a forgotten ENV made production behave like a developer's machine."""
+    named = s.railway_environment.strip().lower()
+    if named in ("production", "staging") and (
+        "env" not in s.model_fields_set or not s.env
+    ):
+        s.env = named
 
-    s = Settings()
 
+def _choose_database_url(s: Settings) -> None:
     # MEH-408 Phase 3: resolve database_url based on ENV.
     # Priority: DATABASE_URL_<ENV> → DATABASE_URL (deprecated fallback).
     _env = s.env.lower()
@@ -287,8 +299,10 @@ def _load_settings() -> Settings:
         )
     # dev / test: s.database_url already carries DATABASE_URL (or localhost default).
 
-    if s.secret_key == _DEV_SECRET_SENTINEL:
-        if s.env.lower() == "production":
+
+def _require_secret_key(s: Settings) -> None:
+    if s.secret_key in ("", _DEV_SECRET_SENTINEL):
+        if _is_production(s):
             # SECURITY FIX #1: fail-fast in production with no secret set
             raise RuntimeError(
                 "SECURITY: JWT_SECRET_KEY (or SECRET_KEY) must be set in "
@@ -304,20 +318,25 @@ def _load_settings() -> Settings:
             "JWT_SECRET_KEY in the environment."
         )
 
+
+def _is_production(s: Settings) -> bool:
+    """ENV=production OR Railway's own RAILWAY_ENVIRONMENT, which Railway sets
+    itself and cannot be forgotten."""
+    return (
+        s.env.strip().lower() == "production"
+        or s.railway_environment.strip().lower() == "production"
+    )
+
+
+def _require_super_admin_email(s: Settings, is_production: bool) -> None:
     # MEH-2890: EXACT match, not case-insensitive. Registration stores the
     # local part as typed and email uniqueness is case-sensitive, so a
     # case-insensitive match would let anyone register «Owner@…» and inherit
     # the owner's protection (fresh reviewer on #4280). Only whitespace and
     # surrounding quotes (a common paste mistake in a dashboard) are stripped.
     s.super_admin_email = s.super_admin_email.strip().strip("\"'").strip()
-    # Production is ENV=production OR Railway's own RAILWAY_ENVIRONMENT, which
-    # Railway sets itself and cannot be forgotten.
-    _is_production = (
-        s.env.strip().lower() == "production"
-        or s.railway_environment.strip().lower() == "production"
-    )
     if not _looks_like_email(s.super_admin_email):
-        if _is_production:
+        if is_production:
             # FAIL CLOSED (Sapir 10/11). Railway keeps the previous deployment
             # serving when a new one fails its healthcheck, so this blocks the
             # bad deploy rather than taking the site down.
@@ -331,8 +350,10 @@ def _load_settings() -> Settings:
         )
         s.super_admin_email = ""
 
+
+def _require_public_frontend_url(s: Settings, is_production: bool) -> None:
     _frontend_url = s.frontend_url.strip()
-    if _is_production and (
+    if is_production and (
         not _frontend_url
         or "localhost" in _frontend_url
         or "127.0.0.1" in _frontend_url
@@ -345,6 +366,22 @@ def _load_settings() -> Settings:
             "there. Set it on the Railway production environment."
         )
 
+
+def _load_settings() -> Settings:
+    """Read the environment, then refuse to boot on a value production must have."""
+    import os
+
+    # Let JWT_SECRET_KEY override SECRET_KEY too (both names accepted)
+    if not os.environ.get("SECRET_KEY") and os.environ.get("JWT_SECRET_KEY"):
+        os.environ["SECRET_KEY"] = os.environ["JWT_SECRET_KEY"]
+
+    s = Settings()
+    _default_env_from_railway(s)
+    _choose_database_url(s)
+    _require_secret_key(s)
+    is_production = _is_production(s)
+    _require_super_admin_email(s, is_production)
+    _require_public_frontend_url(s, is_production)
     return s
 
 

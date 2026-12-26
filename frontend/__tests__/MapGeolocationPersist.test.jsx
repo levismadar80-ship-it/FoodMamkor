@@ -24,6 +24,7 @@ import MapComponent from "@/components/MapComponent";
 import { STORAGE_KEY, EVENT_NAME } from "@/lib/user-location";
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: () => (k) => k,
 }));
 

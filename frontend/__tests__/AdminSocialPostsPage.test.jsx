@@ -79,6 +79,15 @@ describe("admin social posts", () => {
     expect(apiMock.get).toHaveBeenCalledWith("/admin/social-posts", { params: { view: "open" } });
   });
 
+  it("the chosen tab points at the list, and the list names its tab (axe aria-valid-attr-value)", async () => {
+    renderPage();
+    await screen.findByText(he.admin.social_posts.empty_open);
+    const tab = screen.getByRole("tab", { selected: true });
+    const panel = screen.getByRole("tabpanel");
+    expect(tab.getAttribute("aria-controls")).toBe(panel.id);
+    expect(panel.getAttribute("aria-labelledby")).toBe(tab.id);
+  });
+
   it("1 queued, form closed → caption, handle and the three actions", async () => {
     apiMock.lists.open = [post()];
     renderPage();
@@ -134,7 +143,7 @@ describe("admin social posts", () => {
   it("a failed load says so, never «no posts»", async () => {
     apiMock.failLoad = true;
     renderPage();
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", he.admin.social_posts.load_error);
+    expect(await screen.findByRole("alert")).toHaveTextContent(he.admin.social_posts.load_error);
     expect(screen.queryByText(he.admin.social_posts.empty_open)).toBeNull();
   });
 
@@ -190,7 +199,7 @@ describe("admin social posts", () => {
 
   it("a refused approve shows the server's reason and keeps the button", async () => {
     apiMock.lists.open = [post()];
-    apiMock.post.mockRejectedValue({ response: { status: 409, data: { detail: "הפוסט כבר לא בתור — רעננו את הרשימה" } } });
+    apiMock.post.mockRejectedValue({ response: { status: 409, data: { detail: "הפוסט כבר לא בתור. רעננו את הרשימה" } } });
     renderPage();
     const row = await screen.findByTestId("social-post-row");
     fireEvent.click(within(row).getByRole("button", { name: he.admin.social_posts.actions.approve }));
@@ -204,5 +213,12 @@ describe("admin social posts", () => {
     await screen.findByText(he.admin.social_posts.empty_open);
     fireEvent.click(screen.getByRole("tab", { name: he.admin.social_posts.tabs.done }));
     expect(await screen.findByText("פייסבוק: denied")).toBeTruthy();
+  });
+
+  it("the photo's link has a name", async () => {
+    apiMock.lists.open = [post()];
+    renderPage();
+    const row = await screen.findByTestId("social-post-row");
+    expect(within(row).getByRole("link", { name: he.admin.social_posts.columns.photo })).toHaveAttribute("target", "_blank");
   });
 });

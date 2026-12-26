@@ -38,7 +38,7 @@ function openWolt() {
 beforeEach(() => vi.clearAllMocks());
 
 describe("«ייבוא מוולט» entry", () => {
-  it("closed: one button beside «העלו תפריט», no panel, on the strip and on the button row", () => {
+  it("closed: one button beside «העלאת תפריט», no panel, on the strip and on the button row", () => {
     mount(0);
     const btn = screen.getByRole("button", { name: M.wolt_button });
     expect(btn).toHaveAttribute("aria-expanded", "false");

@@ -10,8 +10,8 @@ Does NOT: create or change an order (stage 2b of MEH-3216). Does NOT accept a
           price: products.price_min / price_max stay owned by the product
           routes in producer_me.py. Does NOT show a product that contains
           alcohol unless an admin marked the business as licensed.
-Related:  app/routers/product_orders.py (the flag gate and the settings
-          routes), app/services/product_order_slots.py (the slots),
+Related:  app/services/product_order_guards.py (the flag gate, the settings
+          row), app/services/product_order_slots.py (the slots),
           app/schemas/product_order_offer.py (the shapes)
 History:  MEH-3262 (creation; stage 2a of MEH-3216); MEH-3263 (the two
           shared reads moved to services/product_order_menu.py); MEH-3216
@@ -31,7 +31,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
-from app.auth import require_producer
+from app.auth import get_current_user_optional, require_producer
 from app.database import get_db
 from app.api_errors import api_error_detail
 from app.models.catalog import ProducerLocation, ProductVariant
@@ -41,9 +41,10 @@ from app.models.product_orders import (
     ProducerOrderWindow,
 )
 from app.rate_limit import limiter
-from app.routers.product_orders import (
+from app.services.product_order_guards import (
     NO_BUSINESS_DETAIL,
-    _defaults,
+    default_order_settings,
+    order_settings,
     require_product_orders_enabled,
 )
 from app.schemas.product_order_offer import (
@@ -62,7 +63,8 @@ from app.services import order_places  # MEH-4180
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 from app.services import product_order_delivery as delivery  # MEH-3970
-from app.services.delivery_zones import zone_names  # MEH-4157
+from app.services.delivery_zones import follow_order_hours, zone_names  # MEH-4157
+from app.services.edit_conflict import merge_with_newer  # MEH-3625
 from app.services.order_access import OrderAccess, require_order_access
 from app.services.product_order_menu_view import (
     menu_body as _menu_body,
@@ -141,12 +143,22 @@ def replace_week(db: Session, producer_id: Any, body: OrderWindowsIn) -> None:
     producer = (
         db.query(Producer).filter(Producer.id == producer_id).with_for_update().one()
     )
+    if body.seen:  # MEH-3625: under the lock, against the week being replaced
+        stored = OrderWindowsOut(windows=windows(db, producer_id))
+        body = merge_with_newer(
+            body,
+            {"windows": stored.model_dump(mode="json")["windows"]},
+            unordered=("windows",),
+        )
+        if "windows" not in body.model_fields_set:
+            return  # untouched here, changed in another window: that one stays
     body = _check_places(db, producer, body)
     db.query(ProducerOrderWindow).filter(
         ProducerOrderWindow.producer_id == producer_id
     ).delete(synchronize_session=False)
     for window in body.windows:
         db.add(ProducerOrderWindow(producer_id=producer_id, **window.model_dump()))
+    follow_order_hours(db, producer)  # Refs MEH-4467: the page's days per zone
 
 
 def _check_places(
@@ -377,20 +389,18 @@ def _set_variant_limits(product: Product, body: ProductOrderingIn) -> None:
 def get_order_menu(
     request: Request,
     producer_id: UUID,
+    user: User | None = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> Any:
     """What can be ordered from this business, and when.
 
     One 404 for every "no": unknown business, a business not shown on the
-    site, a seeded test row, ordering never switched on, or switched off.
+    site, a test business (except to an admin), ordering never switched on,
+    or switched off.
     """
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == producer_id)
-        .first()
-    )
-    if not takes_orders(producer, row):
+    row = order_settings(db, producer_id)
+    if not takes_orders(producer, row, user):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
         )
@@ -421,14 +431,10 @@ def get_my_order_menu_preview(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
         )
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == producer_id)
-        .first()
-    )
+    row = order_settings(db, producer_id)
     if row is None:
         # Transient, never added to the session: nothing is written.
-        row = ProducerOrderSettings(**_defaults(db, producer_id))
+        row = ProducerOrderSettings(**default_order_settings(db, producer_id))
     body = _menu_body(db, producer, row, utc_now())
     # The buyer's shape requires a business number; before she typed one the
     # preview shows the seller line without it, which is what is missing.

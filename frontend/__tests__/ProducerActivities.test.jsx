@@ -125,7 +125,7 @@ describe("ProducerActivities", () => {
     rows[1] = { ...rows[1], image_url: "https://x/own.jpg" };
     rows[2] = { ...rows[2], owner_image_url: "https://x/c.jpg" };
     render(<ProducerActivities producerId="p-1" events={rows} experiences={[]} groupBuys={[]} />);
-    await screen.findByText("אירוע 3");
+    fireEvent.click(await screen.findByRole("button")); // two rows, then the rest
     const thumbs = screen.getAllByTestId("event-row-image");
     expect(thumbs.map((el) => el.getAttribute("data-kind"))).toEqual(["owner", "event", "owner"]);
     expect(thumbs[0].style.backgroundImage).toContain("b.jpg");
@@ -161,12 +161,12 @@ describe("ProducerActivities", () => {
     expect(screen.queryByTestId("event-row-owner-initial")).toBeNull();
   });
 
-  it("many: shows 3, then the existing show-all button reveals the rest", async () => {
+  it("many: shows 2, then the existing show-all button reveals the rest", async () => {
     const many = [1, 2, 3, 4].map((n) => ({ ...EV, id: `ev${n}`, title: `אירוע ${n}`, event_date: `2099-02-0${n}` }));
     answer({});
     render(<ProducerActivities producerId="p-1" events={many} />);
-    expect(await screen.findByText("אירוע 3")).toBeInTheDocument();
-    expect(screen.queryByText("אירוע 4")).toBeNull();
+    expect(await screen.findByText("אירוע 2")).toBeInTheDocument();
+    expect(screen.queryByText("אירוע 3")).toBeNull();
     fireEvent.click(screen.getByRole("button"));
     expect(screen.getByText("אירוע 4")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();

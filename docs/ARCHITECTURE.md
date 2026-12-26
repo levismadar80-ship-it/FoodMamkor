@@ -51,6 +51,7 @@ mehamakor/
 | Check past decisions | `docs/decisions/README.md` (ADR index) |
 | See every scheduled job and when it runs (generated from code) | `docs/JOBS.md` |
 | See every automated check (CI workflow): what it checks, when it runs, whether it blocks a merge, who acts on a red | `docs/CI_CATALOG.md` |
+| Measure what our reviewers catch on past bugs, before changing their brief or model | `docs/evals/reviewer.md` |
 | See every status and who can move it | `docs/STATE_MACHINES.md` |
 | See every message the site sends, by channel | `docs/NOTIFICATIONS.md` |
 | See what talks to what, where data lives, what breaks first under load | `docs/SYSTEM_MAP.md` |
@@ -88,6 +89,7 @@ Current set: `MapClient.jsx`, `MapComponent.jsx`, `producers/page.jsx`,
 - Sapir's standing working rules, for every Claude account → [`docs/STANDING_RULES.md`](./STANDING_RULES.md)
 - Apex project context (DNA, stack, working model) → [`docs/CONTEXT.md`](./CONTEXT.md) · brand → [`docs/BRAND.md`](./BRAND.md)
 - Tests + release checklist + E2E locators → [`docs/TESTING.md`](./TESTING.md) · [`docs/RELEASE_CHECKLIST.md`](./RELEASE_CHECKLIST.md) · [`docs/E2E-LOCATORS.md`](./E2E-LOCATORS.md)
+- Reliability target, speed in visitors' browsers, error budget, slowness alerts → [`docs/SLO.md`](./SLO.md)
 - Whole-site page checks (sweep script + checklist) → [`docs/qa/discovery-page-checklist.md`](./qa/discovery-page-checklist.md)
 - Moderation + admin pages → [`docs/MODERATION.md`](./MODERATION.md) · [`docs/ADMIN.md`](./ADMIN.md)
 - Feature status + session log → [`docs/FEATURES.md`](./FEATURES.md) · [`docs/CHANGELOG.md`](./CHANGELOG.md)
@@ -134,7 +136,7 @@ cause was that the existing thing could not be found.
 | External service, store, what breaks first | `docs/SYSTEM_MAP.md` | — (reviewer question, `.claude/rules/system-map.md`) |
 | Place that says what Mehamakor is (site, AI, emails, outreach) | `docs/MAP.md` §2 | — (kept by hand; the sentences themselves: `frontend/__tests__/adr011-tagline.test.js`) |
 | Permanent decision | `docs/decisions/README.md` | `scripts/checks/adr-citation-guard.sh` |
-| Repo guard | `scripts/checks/README.md` | — (`scripts/checks/run-all.sh` runs every executable `*.sh`) |
+| Repo guard | `docs/CI_CATALOG.md` «כל שומרי הקוד» — generated from each script's `Purpose:` header; how to write one: `scripts/checks/README.md` | `scripts/checks/ci-catalog-guard.sh` |
 | Workflow / domain rule | `.claude/rules/` | `scripts/checks/rules-inventory-guard.sh` (no rule silently dropped) |
 
 **Where each code folder is listed.** `tests/test_meh3604_map_of_maps.py` fails

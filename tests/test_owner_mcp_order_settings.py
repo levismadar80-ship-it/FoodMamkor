@@ -7,7 +7,15 @@ keeps its saved value; the read says why customers cannot order when they
 cannot.
 """
 
-from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
+from datetime import time
+
+from app.models.product_orders import (
+    CUSTOM_REQUEST_DEFAULT_LEAD_DAYS,
+    ProducerOrderSettings,
+    ProducerOrderWindow,
+)
+from app.services.product_order_guards import default_order_settings
+from app.services.mcp_owner_order_settings import _COLUMNS
 from _test_meh3263_order_route__common import Shop
 from test_owner_mcp_oauth import _call, _connect
 from test_owner_mcp_orders import _error, _ok, flag_on  # noqa: F401
@@ -219,3 +227,45 @@ def test_a_new_notice_shows_and_moves_the_days_on_the_page(client, db, flag_on):
     assert shop.producer.order_lead_days == 2
     same = _ok(_call(client, token, "update_order_settings", {"slot_minutes": 30}))
     assert "page_change" not in same
+
+
+def test_the_first_save_of_a_new_business_works(client, db, flag_on):  # noqa: F811
+    """Refs MEH-4467 (23/12/2026, on production): a business that never saved
+    order settings has no row, and the defaults left out the two
+    custom-request fields, so every first save failed."""
+    shop, token = _token(client, db)
+    db.query(ProducerOrderSettings).filter_by(producer_id=shop.producer.id).delete()
+    db.commit()
+    _ok(_confirm(client, token, {"business_id_number": "512345678"}))
+    row = _row(db, shop)
+    assert row.enabled is False and row.business_id_number == "512345678"
+    assert row.custom_requests is False
+    assert row.custom_lead_days == CUSTOM_REQUEST_DEFAULT_LEAD_DAYS
+
+
+def test_the_defaults_cover_every_setting_the_tool_can_change(db, flag_on):  # noqa: F811
+    """The next setting added to the tool fails here, not on a business."""
+    defaults = default_order_settings(db, Shop(db).producer.id)
+    assert set(_COLUMNS) - defaults.keys() == set()
+
+
+def test_switching_on_brings_the_hours_days_to_the_page(client, db, flag_on):  # noqa: F811
+    """The dashboard's switch does this (test_delivery_one_place.py); the app's
+    save had its own copy of the steps and missed it (refs MEH-4467)."""
+    shop, token = _token(client, db, enabled=False, business_id_number="512345678")
+    shop.producer.offers_delivery = True
+    shop.producer.delivery_zones = [{"name": "השרון", "delivery_days": ["שלישי"]}]
+    db.add(
+        ProducerOrderWindow(
+            producer_id=shop.producer.id,
+            weekday=4,
+            start_time=time(9),
+            end_time=time(12),
+            fulfilment="delivery",
+            zone_name="השרון",
+        )
+    )
+    db.commit()
+    _ok(_confirm(client, token, {"enabled": True}))
+    db.expire_all()
+    assert shop.producer.delivery_zones[0]["delivery_days"] == ["חמישי"]

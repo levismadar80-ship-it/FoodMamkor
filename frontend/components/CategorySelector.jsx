@@ -169,7 +169,8 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
       ? ordered
       : popularCats;
 
-  const sectionLabel = q ? t("section_results") : t("section_popular");
+  // Open, the groups below carry their own titles («מזון», …): «פופולריות» above them would name every category popular.
+  const sectionLabel = q ? t("section_results") : expanded ? null : t("section_popular");
 
   // B1: in the expanded (non-search) state, split the full grid into
   // food / home-and-care groups with presentational subheaders. Every other
@@ -212,7 +213,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
         </span>
       </div>
       {/* MEH-1297: primary-first + cap hint */}
-      <p className="text-2xs text-fg-muted mb-2">{t("cap_hint")}</p>
+      <p className="text-xs text-fg-muted mb-2">{t("cap_hint")}</p>
 
       {/* Search — magnifier on the start side, 16px font to avoid iOS zoom. */}
       <div className="mb-3">
@@ -226,7 +227,6 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
           placeholder={t("search_placeholder")}
           startAdornment={<MagnifyingGlass size={18} aria-hidden="true" />}
           className="text-base"
-          dir="rtl"
         />
       </div>
 
@@ -245,15 +245,15 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
         </p>
       ) : (
         <>
-          <p className="text-xs text-fg-muted mb-2">{sectionLabel}</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {sectionLabel && <p className="text-xs text-fg-muted mb-2">{sectionLabel}</p>}
+          <div className="grid grid-cols-2 gap-2 md:gap-3">
             {gridItems.map((item) => {
               if (item.header) {
                 return (
                   <p
                     key={item.key}
                     role="presentation"
-                    className="col-span-1 md:col-span-2 text-xs font-semibold text-fg-muted mt-3 first:mt-0 mb-1"
+                    className="col-span-2 text-xs font-semibold text-fg-muted mt-3 first:mt-0 mb-1"
                   >
                     {item.header}
                   </p>
@@ -283,8 +283,10 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
                   disabled={capDisabled}
                   onClick={() => onChange(cat.id)}
                   className={[
-                    "relative grid grid-cols-[46px_1fr] items-center gap-[14px] text-start",
-                    "rounded-full border p-4 md:p-[18px] min-h-[78px] transition",
+                    // MEH-4467: two a row on a phone, glyph over the text, so 18
+                    // categories no longer push «הצטרפו» far below the fold.
+                    "relative flex flex-col items-start justify-start gap-2 text-start md:grid md:grid-cols-[46px_1fr] md:items-center md:gap-[14px]",
+                    "rounded-lg md:rounded-full border p-3 md:p-[18px] min-h-[78px] transition",
                     selected
                       ? "border-primary bg-green-50"
                       : capDisabled
@@ -296,7 +298,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
                   ].join(" ")}
                 >
                   <span
-                    className={`flex items-center justify-center ${selected ? "text-primary" : "text-primary-dark"}`}
+                    className={`flex items-center justify-center [&>svg]:size-8 md:[&>svg]:size-12 ${selected ? "text-primary" : "text-primary-dark"}`}
                     aria-hidden="true"
                   >
                     {/* MEH-2163: same two renderings as before — the mapped
@@ -305,13 +307,13 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
                     {isFallback ? <Glyph size={48} weight="regular" /> : <Glyph size={48} />}
                   </span>
                   <span className="min-w-0">
-                    <span className="block font-headline-display font-bold text-xl leading-tight text-text">
+                    <span className="block font-headline-display font-bold text-base md:text-xl leading-tight text-text">
                       {categoryLabel(tRoot, cat)}
                       {/* MEH-1297: "ראשית" pill on the first-selected category */}
                       {isPrimary && (
                         <span
                           data-testid="primary-badge"
-                          className="ms-2 align-middle inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-medium text-primary"
+                          className="ms-2 align-middle inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-compact font-medium text-primary-dark"
                         >
                           {t("primary_badge")}
                         </span>

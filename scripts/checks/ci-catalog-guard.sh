@@ -3,7 +3,9 @@
 # Module:   ci-catalog-guard.sh
 # Purpose:  Fail when docs/CI_CATALOG.md no longer matches .github/workflows/
 #           plus docs/ci/catalog.tsv: a workflow with no row, a row for a file
-#           that is gone, or a stale generated block (MEH-4226).
+#           that is gone, or a stale generated table; and when a script in
+#           scripts/checks/ has no `Purpose:` line or is not executable
+#           (MEH-4226).
 # Does NOT: check the `state` column against GitHub (that needs the network:
 #           python scripts/ci/ci_catalog.py --live), or that the hand-written
 #           Hebrew is true. tests/test_ci_catalog.py holds the parser itself;

@@ -2,9 +2,9 @@
 
 /**
  * Module:   reviews-page
- * Purpose:  One read of a business's reviews page 1 shared by the two parts of
- *           the business page that need it: the quote under the header
- *           (ReviewExcerpt) and the reviews list (ReviewsSection).
+ * Purpose:  One read of a business's reviews page 1, shared by whatever on the
+ *           page needs it: the reviews list (ReviewsSection) and, on a rescue
+ *           bag's page, the quote (ReviewExcerpt).
  * Touches:  GET /producers/{id}/reviews?page=1.
  * Does NOT: cache an answer. The entry is dropped once the read settles, so
  *           it only joins the two callers of the same first render, and a

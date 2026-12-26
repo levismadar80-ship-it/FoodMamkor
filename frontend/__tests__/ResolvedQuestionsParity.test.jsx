@@ -304,3 +304,74 @@ describe("the annotations the dashboard renders", () => {
     expect(items.some((i) => i.source === "category")).toBe(false);
   });
 });
+
+// MEH-3506 — the questions the business answered itself.
+const FAQ = (id, question, answer = `תשובה ${id}`) => ({ id: String(id), question, answer });
+
+describe("the owner's own questions and answers (MEH-3506)", () => {
+  const base = {
+    id: 40,
+    name: "מאפיית השקמה",
+    city: "זכרון יעקב",
+    phone: "0501234567",
+    primary_contact_method: "whatsapp",
+    delivery_nationwide: true,
+    payment_info: { methods: ["bit"], timing: null, note: null },
+    custom_questions: ["יש חלה לשבת?", "יש חניה?"],
+  };
+  const both = (producer) => {
+    const { container, unmount } = render(<WhatsAppQuestionChips producer={producer} />);
+    const pageLabels = [...renderedLabels(container)];
+    unmount();
+    const items = resolveProducerQuestions(producer, labelsFor()).items;
+    expect(items.map((i) => i.label)).toEqual(pageLabels);
+    return items;
+  };
+
+  it("sit after the automatic answers and before the WhatsApp questions", () => {
+    const items = both({ ...base, faqs: [FAQ(1, "כמה זמן מראש מזמינים?")] });
+    expect(items.map((i) => i.source)).toEqual(["delivery", "payment", "faq", "custom", "custom"]);
+    expect(items[2]).toMatchObject({ answered: true, channel: null });
+  });
+
+  it("win over a WhatsApp question and an automatic row that ask the same", () => {
+    const items = both({ ...base, faqs: [FAQ(1, "יש  חניה"), FAQ(2, chips.payment_q), FAQ(3, chips.delivery_to_my_area)] });
+    expect(items.map((i) => i.source)).toEqual(["faq", "faq", "faq", "custom"]);
+    expect(items[3].label).toBe("יש חלה לשבת?");
+  });
+
+  it("show on a business whose channel is not WhatsApp, and skip a row with no answer", () => {
+    const items = both({
+      id: 41, name: "חווה", primary_contact_method: "email", contact_email: "a@b.example.com",
+      faqs: [FAQ(1, "יש חניה?"), FAQ(2, "ריקה?", "")],
+    });
+    expect(items.map((i) => i.label)).toEqual(["יש חניה?"]);
+  });
+});
+
+describe("the answer on the page (MEH-3506)", () => {
+  const farm = (faqs) => ({ id: 42, name: "חווה", primary_contact_method: "email", faqs });
+
+  it("one question: starts open, and closes on a tap", () => {
+    render(<WhatsAppQuestionChips producer={farm([FAQ(1, "יש חניה?", "כן.\nליד השער")])} />);
+    expect(screen.getByTestId("owner-faq-answer").textContent).toBe("כן.\nליד השער");
+    fireEvent.click(screen.getByTestId("quick-answer-toggle"));
+    expect(screen.queryByTestId("owner-faq-answer")).toBeNull();
+  });
+
+  it("ten questions: all closed, three shown, the rest behind «עוד שאלות»", () => {
+    render(<WhatsAppQuestionChips producer={farm(Array.from({ length: 10 }, (_, i) => FAQ(i, `שאלה ${i}?`)))} />);
+    expect(screen.queryByTestId("owner-faq-answer")).toBeNull();
+    fireEvent.click(screen.getByTestId("more-questions"));
+    const toggles = screen.getAllByTestId("quick-answer-toggle");
+    expect(toggles).toHaveLength(10);
+    fireEvent.click(toggles[9]);
+    expect(screen.getByTestId("owner-faq-answer").textContent).toBe("תשובה 9");
+  });
+
+  it("HTML in an answer stays text", () => {
+    render(<WhatsAppQuestionChips producer={farm([FAQ(1, "ש?", "<img src=x onerror=alert(1)>")])} />);
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getByTestId("owner-faq-answer").textContent).toContain("<img");
+  });
+});

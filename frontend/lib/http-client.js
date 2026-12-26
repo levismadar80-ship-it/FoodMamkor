@@ -25,7 +25,7 @@
  * @typedef {Record<string, any> & {
  *   url?: string, method?: string, baseURL?: string, params?: Record<string, any>,
  *   data?: any, headers?: Record<string, any>, timeout?: number, signal?: AbortSignal,
- *   withCredentials?: boolean, adapter?: (config: any) => Promise<any>,
+ *   withCredentials?: boolean, keepalive?: boolean, adapter?: (config: any) => Promise<any>,
  * }} RequestConfig
  */
 
@@ -180,6 +180,8 @@ async function fetchAdapter(config) {
         body,
         credentials: config.withCredentials ? "include" : "same-origin",
         signal: controller.signal,
+        // A write that must reach the server although the page is closing.
+        ...(config.keepalive ? { keepalive: true } : {}),
       });
     } catch {
       if (timedOut) throw httpError(`timeout of ${config.timeout}ms exceeded`, "ECONNABORTED", config);

@@ -33,17 +33,15 @@ const ORIGIN = "/meshek-hadugma?tab=products";
 const assign = vi.fn();
 let realLocation;
 
-const withSession = (me) =>
-  apiGet.mockImplementation((url) =>
-    url === "/auth/verify-email"
-      ? Promise.resolve({ data: { detail: "ok", access_token: "acc-1" } })
-      : Promise.resolve({ data: me }),
-  );
+const withSession = (me) => {
+  apiPost.mockResolvedValue({ data: { detail: "ok", access_token: "acc-1" } });
+  apiGet.mockResolvedValue({ data: me });
+};
 
 beforeEach(() => {
   localStorage.clear();
-  apiGet.mockReset().mockResolvedValue({ data: { ok: true } });
-  apiPost.mockReset().mockResolvedValue({});
+  apiGet.mockReset().mockResolvedValue({});
+  apiPost.mockReset().mockResolvedValue({ data: { ok: true } });
   assign.mockReset();
   realLocation = window.location;
   Object.defineProperty(window, "location", { configurable: true, value: { assign } });

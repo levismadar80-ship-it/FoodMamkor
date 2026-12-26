@@ -23,6 +23,7 @@ from app.routers import chat, chat_owner
 from app.schemas.menu_import import MenuRow
 from app.schemas.owner_chat import OwnerChatRequest
 from app.schemas.page_fill import PageDraft
+from app.services.owner_assistant import PROMPT
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "frontend"
@@ -396,6 +397,14 @@ def test_the_widget_has_the_same_screens_and_cards():
     assert pages == {path: key for key, path, _, _ in owner_sections.SECTIONS}
     anchors = _js_object(FRONT / "lib" / "owner-pages.js", "OWNER_ANCHORS")
     assert anchors == {a: a for a, _ in owner_sections.EDIT_ANCHORS}
+
+
+def test_every_card_the_prompt_names_becomes_a_link():
+    # MEH-4407: the prompt sent her to #faq, which the widget did not know, so
+    # the answer held a dead address instead of a link.
+    named = set(re.findall(r"/producer/dashboard/edit#([a-z-]+)", PROMPT))
+    assert "products" in named  # control: the search found the addresses
+    assert named - {anchor for anchor, _ in owner_sections.EDIT_ANCHORS} == set()
 
 
 def test_every_card_anchor_is_a_real_edit_card():

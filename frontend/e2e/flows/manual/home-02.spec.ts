@@ -510,6 +510,12 @@ test.describe("manual › category tiles — photo, caption, result page (MEH-12
       const body = PRODUCERS.map((p, i) => ({ ...p, categories: [{ ...((p.categories as object[] | undefined)?.[0] ?? {}), id: drawn[i % drawn.length] }] }));
       return route.fulfill({ json: body, headers: { "x-total-count": String(body.length) } });
     });
+    // The same mismatch in the category names: the server drew /producers with
+    // its own categories, then the browser asked again and got the fixture's,
+    // which hold none of the ids in the address. The trail above the list was
+    // taken away and the list jumped 40px (a load-guard failure only when the
+    // answer came more than 500ms after the click). One source for both.
+    await page.route("**/api/categories**", (route) => route.continue());
     await tile.click();
     await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/producers$/);
     await expect.poll(() => new URL(page.url()).searchParams.getAll("category")).toEqual(categoryIds);
@@ -635,9 +641,10 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
     await expect(long.locator("img").first()).toHaveCSS("object-fit", "cover");
     const line = long.getByTestId("card-context");
     await expect(line.getByTestId("card-place")).toContainText(String(P5.city));
-    // One line, like Wolt and Airbnb cards (15/12): a long city ends in «…»
-    // inside its own box instead of wrapping.
-    await expect(line.getByTestId("card-place")).toHaveCSS("text-overflow", "ellipsis");
+    // On a phone a long city wraps, so it can be read whole (MEH-4467). From
+    // 640px it ends in «…» inside its own box, on one line.
+    const wide = (page.viewportSize()?.width ?? 0) >= 640;
+    await expect(line.getByTestId("card-place")).toHaveCSS("text-overflow", wide ? "ellipsis" : "clip");
     const [scrollW, clientW] = await line.evaluate((el) => [el.scrollWidth, (el as HTMLElement).clientWidth]);
     expect(scrollW, "the long city line does not spill sideways").toBeLessThanOrEqual(clientW + 1);
     const [lineBox, cardBox] = [await box(line), await box(long)];
@@ -645,20 +652,16 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
     expect(lineBox.x + lineBox.width, "…and ends inside the card").toBeLessThanOrEqual(cardBox.x + cardBox.width + 1);
   });
 
-  // MEH-2487 — the description under the card is at most two lines on desktop.
+  // MEH-2487 — the description under the card is at most two lines, on a phone too (23/12).
   //   `sm:block` used to replace line-clamp's display:-webkit-box, so the clamp
-  //   never applied and the text wrapped without limit. Mobile hides the row.
-  test("the card description is clamped to two lines on desktop and hidden on mobile", async ({ page }, testInfo) => {
+  //   never applied and the text wrapped without limit.
+  test("the card description is clamped to two lines", async ({ page }) => {
     await gotoFixtureFeed(page);
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     const long = cards(page).filter({ has: page.getByRole("heading", { level: 3, name: P5.name, exact: true }) });
     await expect(long).toHaveCount(1);
     const desc = long.getByTestId("card-description");
     await expect(desc).toHaveCount(1);
-    if (!isDesktop(testInfo)) {
-      await expect(desc).toBeHidden();
-      return;
-    }
     await desc.scrollIntoViewIfNeeded();
     const m = await desc.evaluate((el) => {
       const cs = getComputedStyle(el);

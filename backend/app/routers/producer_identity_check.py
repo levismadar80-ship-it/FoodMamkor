@@ -38,6 +38,7 @@ from app.schemas.identity_check import (
     IdentityCheckMatch,
     IdentityCheckOut,
 )
+from app.services.human_check import require_human  # MEH-4467
 from app.services.business_identity import mask_email, signup_match
 
 router = APIRouter(tags=["producers"])
@@ -54,6 +55,7 @@ def producer_identity_check(
     current_user: "User | None" = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> IdentityCheckOut:
+    require_human(request, "identity_check")
     best = signup_match(db, body.phone, current_user)
     if best is None:
         return IdentityCheckOut(match=None)

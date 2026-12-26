@@ -2,6 +2,9 @@
 """Launch data-readiness report — how many approved businesses actually render
 a complete page (MEH-1967).
 
+Purpose:  Report how many approved businesses have everything a full page needs,
+          read from the public API (MEH-1967).
+
 READ-ONLY. Every request is a GET against the **public** API; nothing here
 writes to the database, to the API, or to any file outside ``--out``.
 

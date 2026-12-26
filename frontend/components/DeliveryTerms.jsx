@@ -47,8 +47,8 @@ export default function DeliveryTerms({
       {time && <p data-testid={`${testid}-time`}>{time}</p>}
       {minOrder ? (
         <p data-testid={`${testid}-min`}>
-          {/* MEH-1168 P1 (bidi): isolate the ₪ amount so RTL keeps "150₪". */}
-          {t("min_order")} <span dir="ltr">{formatPrice(minOrder)}</span>
+          {/* No forced direction: ₪ sits where it does in every price (24/12). */}
+          {t("min_order")} <span>{formatPrice(minOrder)}</span>
         </p>
       ) : null}
       {cutoff && <p data-testid={`${testid}-cutoff`}>{cutoff}</p>}

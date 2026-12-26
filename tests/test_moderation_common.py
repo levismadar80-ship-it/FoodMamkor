@@ -9,6 +9,7 @@ import json
 
 import pytest
 
+from app.config import settings
 from app.services import moderation_common as mc
 
 
@@ -117,7 +118,7 @@ def test_a_prompt_that_breaks_fails_open() -> None:
 
 
 def test_no_key_means_no_client(monkeypatch) -> None:
-    monkeypatch.setattr(mc.settings, "anthropic_api_key", "", raising=False)
+    monkeypatch.setattr(settings, "anthropic_api_key", "", raising=False)
     assert mc.make_anthropic_client("[t]") is None
 
 

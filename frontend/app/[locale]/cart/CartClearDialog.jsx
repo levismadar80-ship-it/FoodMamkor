@@ -17,6 +17,7 @@
 
 import { useTranslations } from "next-intl";
 
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 
@@ -34,14 +35,14 @@ export default function CartClearDialog({ name, onConfirm, onClose }) {
         <p id="cart-clear-title" className="font-medium text-base text-text">{t("clear_confirm_title", { name: `${FSI}${name}${PDI}` })}</p>
         <p className="text-sm text-fg-muted">{t("clear_confirm_body")}</p>
       </div>
-      <div className="flex gap-3 justify-start">
+      <ActionRow>
         <Button variant="danger" onClick={onConfirm} data-testid="cart-clear-confirm">
           {t("clear_confirm_yes")}
         </Button>
-        <Button variant="ghost" data-autofocus onClick={onClose}>
+        <Button variant="outlined" data-autofocus onClick={onClose}>
           {t("clear_confirm_no")}
         </Button>
-      </div>
+      </ActionRow>
     </Dialog>
   );
 }

@@ -58,22 +58,37 @@ const show = async (over) => {
   render(<GroupBuyDetailClient id="gb-1" />);
   await screen.findByText("קבוצת רכישה לדוגמה", { selector: "h1" });
 };
+
+describe("MEH-4802: people who joined off the site", () => {
+  it("counts them with everyone, and says how many they are", async () => {
+    await show({ status: "funded", commits_count: 1, outside_participants: 3, max_participants: 6 });
+    expect(screen.getByText("progress_joined 4")).toBeInTheDocument();
+    expect(screen.getByTestId("group-buy-outside-note").textContent).toBe("outside_note 3");
+    expect(screen.getByTestId("group-buy-spots-left").textContent).toBe("spots_left 2");
+  });
+  it("says nothing when there are none", async () => {
+    await show({ outside_participants: 0 });
+    expect(screen.queryByTestId("group-buy-outside-note")).toBeNull();
+  });
+});
 const text = (id) => screen.queryByTestId(id)?.textContent ?? null;
 
 describe("join form: units left and line total", () => {
   it("no units cap: line total only, no «left» line", async () => {
     await show({});
+    expect(screen.getByTestId("group-buy-how")).toBeTruthy();
+    // The unit is Hebrew on the English page too: isolated, so the price after it keeps its place.
     expect(text("group-buy-units-left")).toBeNull();
-    expect(text("group-buy-line-total")).toBe('line_total 1 ק"ג 13\u00A0₪ 13\u00A0₪');
+    expect(text("group-buy-line-total")).toBe('line_total 1 \u2068ק"ג\u2069 13\u00A0₪ 13\u00A0₪');
   });
 
   it("units cap: «left» line, total follows the quantity, input max = left", async () => {
     await show({ max_units: 10, units_left: 4 });
-    expect(text("group-buy-units-left")).toBe('units_left 4 ק"ג');
+    expect(text("group-buy-units-left")).toBe('units_left 4 \u2068ק"ג\u2069');
     const input = screen.getByRole("spinbutton");
     expect(input.getAttribute("max")).toBe("4");
     fireEvent.change(input, { target: { value: "3" } });
-    expect(text("group-buy-line-total")).toBe('line_total 3 ק"ג 13\u00A0₪ 39\u00A0₪');
+    expect(text("group-buy-line-total")).toBe('line_total 3 \u2068ק"ג\u2069 13\u00A0₪ 39\u00A0₪');
   });
 
   it("units run out: no form, the waitlist instead", async () => {
@@ -104,6 +119,8 @@ describe("waitlist (full group)", () => {
 describe("business stopped joins", () => {
   it("visitor: the stop message, no form, no waitlist", async () => {
     await show({ joins_closed: true });
+    // Nothing to sign up for: no «how it works», which starts with signing up.
+    expect(screen.queryByTestId("group-buy-how")).toBeNull();
     expect(text("group-buy-joins-closed")).toBe("joins_closed");
     expect(screen.queryByRole("spinbutton")).toBeNull();
     expect(screen.queryByTestId("group-buy-waitlist")).toBeNull();
@@ -200,7 +217,7 @@ describe("owner settings", () => {
     );
     fireEvent.click(screen.getByTestId("group-buy-settings-toggle"));
     const select = await screen.findByTestId("gb-gb-1-place");
-    expect(select.textContent).toContain("הסניף בכרמל — הרצל 5, חיפה");
+    expect(select.textContent).toContain("הסניף בכרמל, הרצל 5, חיפה");
     fireEvent.change(select, { target: { value: "loc-1" } });
     fireEvent.click(screen.getByTestId("group-buy-settings-save"));
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/group-buys/gb-1/settings", { pickup_location_id: "loc-1" }));

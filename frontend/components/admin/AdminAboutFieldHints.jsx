@@ -8,13 +8,13 @@
  * Touches:  nothing — reads the producer the page already loaded.
  * Does NOT: decide what counts as a hint (lib/about-field-hints.js) or edit
  *           anything. Renders nothing when there is no hint.
- * Placement: above «ספרו לנו על העסק», the panel that turns free text into
- *           fields, so the admin reads the list and fixes it right below.
+ * Placement: at the top of the «פרטים» tab, above the fields it names.
  * History:  MEH-3953 (creation).
  */
 import { useTranslations } from "next-intl";
 import { ListChecks } from "@phosphor-icons/react";
 import Heading from "@/components/ui/Heading";
+import Card from "@/components/ui/Card";
 import { aboutFieldHints } from "@/lib/about-field-hints";
 
 /** @param {{ producer: any }} props */
@@ -23,9 +23,9 @@ export default function AdminAboutFieldHints({ producer }) {
   const codes = aboutFieldHints(producer);
   if (codes.length === 0) return null;
   return (
-    <section
+    <Card as="section" padding="wide"
       data-testid="about-field-hints"
-      className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl"
+      className="mb-6 max-w-4xl"
     >
       <Heading level={2} className="mb-2 text-primary flex items-center gap-2">
         <ListChecks size={20} weight="regular" aria-hidden="true" />
@@ -37,6 +37,6 @@ export default function AdminAboutFieldHints({ producer }) {
           <li key={code} data-hint={code}>{t(code)}</li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

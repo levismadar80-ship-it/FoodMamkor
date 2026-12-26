@@ -19,7 +19,10 @@ from _test_group_buys_api__common import _contact_details_in  # noqa: F401
 from _test_group_buys_api__common import _make_group_buy  # noqa: F401
 from _test_group_buys_api__common import _producer_user  # noqa: F401
 from app.api_errors import detail_text
-JOIN_SUBJECT_PREFIX = "מהמקור — ההצטרפות לקבוצה"
+from app.config import settings
+
+_OPEN_GROUPS = f"{settings.frontend_url}/group-buys"
+JOIN_SUBJECT_PREFIX = "מהמקור: ההצטרפות לקבוצה"
 
 
 class TestFundedNotificationDispatch:
@@ -140,20 +143,27 @@ class TestFundedNotificationDispatch:
         assert rejoin.json()["status"] == "funded"
 
         # MEH-3311: the flap is told once each way — b1 (who stayed) hears it
-        # dropped, then both participants hear it is back. Never the business,
-        # never the funded email's own latch (MEH-1651) re-armed.
+        # dropped, then both participants hear it is back. The business hears
+        # both ways in its own words (MEH-4467). The funded email's own latch
+        # (MEH-1651) is never re-armed.
         extra = sends[first_round:]
-        below = 'מהמקור — הקבוצה "רכש קמח מלא" ירדה מתחת ליעד'
+        below = "מהמקור: הקבוצה «רכש קמח מלא» ירדה מתחת ליעד"
+        to_business = [
+            ("gbowner_flap@test.com", f'מהמקור: קבוצת הרכישה "רכש קמח מלא" {news}')
+            for news in ("ירדה מתחת ליעד", "חזרה ליעד")
+        ]
         back = next(m["subject"] for m in sends if m["to"] == "flap_b1@test.com")
         assert sorted((m["to"], m["subject"]) for m in extra) == sorted(
             [
                 ("flap_b1@test.com", below),
                 ("flap_b1@test.com", back),
                 ("flap_b2@test.com", back),
+                *to_business,
             ]
         )
 
-        # A second flap sends nothing at all: every stamp is one-way.
+        # A second flap: nothing to the participants (every stamp is one-way),
+        # and the business, which prepares by the count, hears both ways again.
         after_one_flap = len(sends)
         client.delete(f"/group-buys/{gb.id}/commit", headers=auth_header(b2))
         again = client.post(
@@ -162,7 +172,7 @@ class TestFundedNotificationDispatch:
             headers=auth_header(b2),
         )
         assert again.json()["status"] == "funded"
-        assert len(sends) == after_one_flap
+        assert [(m["to"], m["subject"]) for m in sends[after_one_flap:]] == to_business
 
         db.expire_all()
         refreshed = db.query(GroupBuy).filter(GroupBuy.id == gb.id).first()
@@ -567,11 +577,12 @@ class TestCancelNotification:
             notify_participant_cancelled("buyer@test.com", "רכש קמח מלא", "מאפיית הגליל")
 
         assert sent["to"] == "buyer@test.com"
-        assert sent["subject"] == 'מהמקור — הקבוצה "רכש קמח מלא" בוטלה'
+        assert sent["subject"] == "מהמקור: הקבוצה «רכש קמח מלא» בוטלה"
         assert sent["body"] == (
             "שלום,\n\n"
-            'הקבוצה שהצטרפתם אליה, "רכש קמח מלא", בוטלה על ידי מאפיית הגליל.\n'
+            "הקבוצה שהצטרפתם אליה, «רכש קמח מלא», בוטלה על ידי מאפיית הגליל.\n"
             "לשאלות צרו קשר עם מאפיית הגליל.\n\n"
+            f"לקבוצות רכישה פתוחות: {_OPEN_GROUPS}\n\n"
             "בברכה,\nצוות מהמקור"
         )
         assert _contact_details_in(sent["body"]) == []

@@ -43,6 +43,7 @@ vi.mock("@phosphor-icons/react", () => {
     return Icon;
   };
   return {
+    TiktokLogo: make("TiktokLogo"),
     Bell: make("Bell"),
     CaretUp: make("CaretUp"),
     CaretDown: make("CaretDown"),

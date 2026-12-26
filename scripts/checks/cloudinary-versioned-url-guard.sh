@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Fail when a photo written into frontend code has a Cloudinary URL
+#           without its version, so it is served by Cloudinary instead of our
+#           own copy (MEH-4190).
+#
 # cloudinary-versioned-url-guard.sh — BLOCKING guard (MEH-4190).
 #
 # WHY THIS EXISTS

@@ -34,7 +34,7 @@ export default function GuideHelpLine({ text, linkText, newWindow }) {
 export function GuideExternalLink({ href, text, newWindow }) {
   return (
     <p className="mb-3 text-base sm:text-lg leading-[1.8]">
-      <Link href={href} target="_blank" rel="noopener noreferrer">
+      <Link className="tap-area" href={href} target="_blank" rel="noopener noreferrer">
         {text}
         <span className="sr-only"> ({newWindow})</span>
       </Link>

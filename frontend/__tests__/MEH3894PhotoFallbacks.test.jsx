@@ -104,12 +104,11 @@ describe("a photo that fails to load", () => {
     expect(thumb.style.backgroundImage).toContain("owner.jpg");
   });
 
-  it("cover: dead URL → the band", () => {
+  it("cover: dead URL → no cover", () => {
     const fire = failImages(["dead.jpg"]);
     render(<EntityCover imageUrl="https://res.cloudinary.com/x/image/upload/dead.jpg" alt="" testIdPrefix="ex" />);
     expect(screen.getByTestId("ex-cover")).toBeInTheDocument();
     fire();
     expect(screen.queryByTestId("ex-cover")).toBeNull();
-    expect(screen.getByTestId("ex-cover-band")).toBeInTheDocument();
   });
 });

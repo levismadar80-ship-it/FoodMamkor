@@ -1,7 +1,7 @@
 // Product results on the search page (14/12/2026): the row above the
 // businesses on /producers?q=, and «הוספה» then a − n + counter on the business's saved cart.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 import he from "../messages/he.json";
@@ -77,8 +77,24 @@ describe("SearchProductRow", () => {
     renderRow([card()]);
     expect(await screen.findByRole("heading", { name: T.heading })).toBeTruthy();
     expect(screen.getAllByTestId("search-product-card")).toHaveLength(1);
+    // The photo flies to the bag from this card (lib/fly-to-cart.js).
+    const flyRow = within(screen.getByTestId("search-product-card"));
+    expect(screen.getByTestId("search-product-card").dataset.cartFly).toBe("");
+    expect(flyRow.getByTestId("order-add")).toBeTruthy();
+    // No photo: a text card, never a square with the product's first letter.
+    expect(flyRow.queryByTestId("product-thumb")).toBeNull();
     expect(screen.getByTestId("search-product-business").textContent).toBe("חוות הגדי · מצפה רמון");
     expect(linkNamed("גבינת עיזים רכה").getAttribute("href")).toBe("/havat-hagdi");
+  });
+
+  it("some photos: text cards, a small photo only where there is one", async () => {
+    renderRow([
+      card(),
+      card({ id: "55555555-5555-4555-8555-555555555555", image_url: "https://res.cloudinary.com/demo/image/upload/a.jpg" }),
+    ]);
+    const cards = await screen.findAllByTestId("search-product-card");
+    // Only the card with a photo draws one; no letter square for the others.
+    expect(cards.map((one) => Boolean(within(one).queryByTestId("product-thumb")))).toEqual([false, true]);
   });
 
   it("many products from several businesses: one card each", async () => {

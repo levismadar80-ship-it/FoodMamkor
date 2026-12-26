@@ -2,13 +2,14 @@
 MEH-903 / MEH-2273 — the three old producer columns are on their way out.
 
 A deploy runs the migration while the previous server still answers. If that
-server's SELECT names a dropped column, every business page and list fails until
-it is replaced. So the columns are deferred first (this change) and dropped only
-in a later release. This file goes away with the columns.
+server's SELECT or INSERT names a dropped column, every business page, list and
+signup fails until it is replaced. So the ORM first stops naming them (this
+change) and they are dropped only in a later release. This file goes away with
+the columns.
 """
 
 import pytest
-from sqlalchemy import event, select
+from sqlalchemy import event, select, text
 
 from app.models.models import Producer
 from tests.conftest import auth_header, make_producer, make_user
@@ -50,3 +51,29 @@ def test_the_main_reads_never_load_an_old_column(client, db, path):
     assert any("producers.name" in s for s in selects), "no business was loaded"
     for column in OLD:
         assert not [s for s in selects if f"producers.{column}" in s]
+
+
+def test_a_new_business_does_not_name_an_old_column(db):
+    inserts = []
+
+    def seen(_conn, _cursor, statement, *_rest):
+        if statement.startswith("INSERT INTO producers "):
+            inserts.append(statement)
+
+    engine = db.get_bind()
+    event.listen(engine, "before_cursor_execute", seen)
+    try:
+        producer = make_producer(db)
+    finally:
+        event.remove(engine, "before_cursor_execute", seen)
+    assert inserts, "no business was written"
+    # RETURNING included: SQLAlchemy asks for a mapped column's server default.
+    for column in OLD:
+        assert not [s for s in inserts if column in s]
+    row = db.execute(
+        text(
+            "SELECT delivery_cities, is_available_today FROM producers WHERE id = :id"
+        ),
+        {"id": producer.id},
+    ).one()
+    assert tuple(row) == ([], False)

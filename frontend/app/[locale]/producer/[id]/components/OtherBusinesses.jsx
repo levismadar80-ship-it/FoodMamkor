@@ -4,6 +4,7 @@
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
+import { useCityLabel } from "@/lib/place-names-context";
 
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import ProducerCard from "@/components/ProducerCard";
@@ -33,9 +34,11 @@ const RAIL_MAX = 6;
  */
 export default function OtherBusinesses({ producer, similarProducers = [], nearbyProducers = [] }) {
   const t = useTranslations();
+  const cityLabel = useCityLabel();
   // Design pass 10/12 (Sapir: «רצועה אחת במקום שתיים»): ONE row. Similar
   // businesses first (same category), then businesses in the area that the
-  // similar ones did not already show, up to RAIL_MAX cards. The two
+  // similar ones did not already show, up to RAIL_MAX cards, the
+  // same ones on a phone and a desktop (MEH-4547). The two
   // thresholds stay: three similar, or four in the area, or no row at all.
   const showSimilar = similarProducers.length >= MIN_SIMILAR_BUSINESSES;
   const similar = showSimilar ? similarProducers : [];
@@ -46,6 +49,7 @@ export default function OtherBusinesses({ producer, similarProducers = [], nearb
   const fill = showSimilar
     ? nearbyOnly.slice(0, Math.max(0, RAIL_MAX - similar.length))
     : nearbyOnly.slice(0, RAIL_MAX);
+  const category = categoryLabel(t, producer.categories?.[0]);
   const cards = [
     ...similar.map((p) => ({ p, referrer: "similar" })),
     ...fill.map((p) => ({ p, referrer: "nearby" })),
@@ -62,7 +66,12 @@ export default function OtherBusinesses({ producer, similarProducers = [], nearb
             <SectionHeading size="content" className="mb-1">{t("producer.detail.sections.similar.heading")}</SectionHeading>
             {producer.categories?.[0]?.name && (
               <p className="text-sm text-fg-muted mb-4">
-                {t("producer.detail.sections.similar.in_area", { category: categoryLabel(t, producer.categories[0]) })}
+                {/* Says only what the row holds: similar is by category, anywhere
+                    in the country; the fill is the same town. No distance check,
+                    so no «בסביבה». */}
+                {fill.length > 0 && producer.city
+                  ? t("producer.detail.sections.similar.category_and_city", { category, city: cityLabel(producer.city) })
+                  : category}
               </p>
             )}
           </>

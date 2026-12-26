@@ -41,10 +41,10 @@ COVERED: dict[str, str] = {
     "recipes": "**איפה יש מתכונים?**",
     "offer": "**יש הטבות?**",
     "delivery_areas": "**יש משלוחים?**",
-    "delivery_checker": "«יש משלוח אליי?»",
+    "delivery_checker": "«בדיקת משלוח לפי עיר»",
     "waitlist": "אפשר להצטרף לרשימת המתנה ולקבל מייל",
     "save_share": "**איך שומרים בית עסק ומקבלים עדכונים?**",
-    "follower_updates": "שם אפשר גם לבחור לקבל עדכונים",
+    "follower_updates": "אפשר גם לבחור שם לקבל עדכונים",
     "reviews_contacted": "**מי יכול לכתוב ביקורת?**",
     "verified_badge": "«מאומת» אומר שמישהי מהצוות בדקה",
     "kashrut_verified": "«כשרות מאומתת» אומר",
@@ -112,4 +112,8 @@ NOT_FOR_CHAT: dict[str, str] = {
     "standing_orders": _ON_THE_PAGE,
     "restock_alerts": _ON_THE_PAGE,
     "weekly_summary": "automatic emails to the owner",
+    # MEH-4159: the badge carries its own explanation where it appears.
+    "certificate_badges": _ON_THE_PAGE,
+    # MEH-4467: the line on the page says who supervises and what is missing.
+    "kashrut_supervisor": _ON_THE_PAGE,
 }

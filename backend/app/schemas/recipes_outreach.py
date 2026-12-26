@@ -24,6 +24,7 @@ from app.services.request_photos import (
     NOT_OURS_DETAIL as REQUEST_PHOTO_NOT_OURS,
     is_request_photo,
 )
+from app.schemas.seen import SeenMixin
 from app.services.sanitization import sanitize_text
 from app.schemas.schemas import (
     PhoneNumberField,
@@ -98,7 +99,7 @@ class ProducerRecipeCreate(ProducerRecipeBase):
     pass
 
 
-class ProducerRecipeUpdate(BaseModel):
+class ProducerRecipeUpdate(SeenMixin):  # MEH-3625
     """PATCH body — every field Optional so partial updates work
     (REUSES: ExperienceUpdate pattern schemas.py:885-922)."""
 
@@ -176,12 +177,14 @@ class SeasonalRecipeOut(BaseModel):
 class ProducerRecipeModerationAction(BaseModel):
     """Admin action payload for /admin/recipes/{id}/{action}.
 
-    REUSES: schemas.py:925-928 ExperienceModerationAction shape — single
-    optional `feedback` field. The action verb (approve / request-changes
+    REUSES: schemas.py:925-928 ExperienceModerationAction shape — optional
+    `feedback` and `expected_status`. The action verb (approve / request-changes
     / reject) lives in the URL path, not the body.
     """
 
     feedback: str | None = Field(None, max_length=2000)
+    # MEH-4467: the status the admin's screen showed (app/api_errors.py).
+    expected_status: str | None = Field(None, max_length=20)
 
 
 # --- MEH-22 Outreach leads ---
@@ -429,7 +432,7 @@ class BusinessSuggestionCreate(BaseModel):
     def _normalize_business_email(cls, v: Any) -> Any:
         # REUSES: _normalize_suggester_email below — same normalizer, same cap.
         normalized = _normalize_contact_email(v)
-        if normalized is not None and len(normalized) > 254:
+        if isinstance(normalized, str) and len(normalized) > 254:
             raise ValueError("כתובת מייל לא תקינה")
         return normalized
 
@@ -502,7 +505,7 @@ class BusinessSuggestionCreate(BaseModel):
         normalized = _normalize_contact_email(v)
         # The length cap lives here, not in Field(...) — see the docstring.
         # 254 is the column width and the RFC 5321 maximum for an address.
-        if normalized is not None and len(normalized) > 254:
+        if isinstance(normalized, str) and len(normalized) > 254:
             raise ValueError("כתובת מייל לא תקינה")
         return normalized
 

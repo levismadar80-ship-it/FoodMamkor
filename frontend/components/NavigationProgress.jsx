@@ -17,11 +17,12 @@
  *           click that a handler cancelled (useUnsavedGuard) never does.
  * Related:  app/[locale]/layout.js (mounted once) · app/globals.css
  *           (`.nav-progress`, the growth and the reduced-motion form).
- * History:  MEH-2109.
+ * History:  MEH-2109; MEH-4467 (focus moves to the new page on arrival).
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { focusNewPage } from "@/lib/focus-new-page";
 import { navigationSettled, pendingTarget, serverPendingTarget, subscribeNavProgress } from "@/lib/nav-progress";
 
 // A navigation that never commits (a server error, a redirect elsewhere) must
@@ -36,7 +37,10 @@ export default function NavigationProgress() {
 
   // Arrived (or the router ended up elsewhere and the page changed anyway):
   // forget the target, so Back to the old page does not show the bar again.
+  // A pending target here means a link or a push brought her (never Back, never
+  // the first load), so the new page also gets the focus.
   useEffect(() => {
+    if (pendingTarget() !== null) focusNewPage();
     navigationSettled();
   }, [pathname]);
 

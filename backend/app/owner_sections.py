@@ -40,26 +40,26 @@ SECTIONS: Final[tuple[tuple[str, str, str, str], ...]] = (
     (
         "edit",
         f"{_D}/edit",
-        "עריכת העמוד",
-        "כל מה שמופיע בעמוד של העסק: תמונות ולוגו, תיאור העסק, קטגוריות, "
+        "עריכת החנות שלכם",
+        "כל מה שמופיע בחנות שלכם: תמונות ולוגו, תיאור העסק, קטגוריות, "
         "מיקומים ונקודות איסוף, מוצרים עם מחירים, שעות פתיחה ושעות להזמנות, "
         "משלוחים, דרכי יצירת קשר, תגים (טבעוני, ללא גלוטן, מילואימניקים), "
-        "רישיון עסק, כשרות, «מאחורי העסק» ושאלות נפוצות. כשהעמוד עוד ריק יש "
-        "בראשו «ספרו לנו על העסק» שממלא שדות מטקסט, וקריאת תפריט מתמונה "
+        "רישיון עסק, כשרות, «מאחורי העסק» ושאלות נפוצות. כשהחנות שלכם עוד ריקה יש "
+        "בראשה «ספרו לנו על העסק» שממלא שדות מטקסט, וקריאת תפריט מתמונה "
         "שמוסיפה מוצרים.",
     ),
     (
         "insights",
         f"{_D}/insights",
         "תובנות",
-        "כמה אנשים ראו את העמוד, לחצו על יצירת קשר, ועוקבים אחרי העסק.",
+        "כמה אנשים ראו את החנות שלכם, לחצו על יצירת קשר, ועוקבים אחרי העסק.",
     ),
     (
         "tools",
         f"{_D}/tools",
         "כלים",
-        "כל הכלים במקום אחד: אירועים, חוויות, קבוצות רכישה, מתכונים, ביקורות, "
-        "הטבה, שיתוף העמוד וקוד QR.",
+        "כל הכלים במקום אחד: אירועים, סדנאות וחוויות, קבוצות רכישה, מתכונים, ביקורות, "
+        "הטבה, שיתוף החנות שלכם וקוד QR.",
     ),
     (
         "orders",
@@ -72,7 +72,7 @@ SECTIONS: Final[tuple[tuple[str, str, str, str], ...]] = (
     (
         "experiences",
         f"{_D}/experiences",
-        "חוויות",
+        "הסדנאות והחוויות שלי",
         "סדנאות, סיורים וטעימות עם תאריך, מחיר ומספר מקומות.",
     ),
     (
@@ -95,14 +95,19 @@ SECTIONS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "פרופיל בגוגל",
         "חיבור לפרופיל העסק בגוגל ומשיכת הדירוג משם.",
     ),
-    ("share", f"{_D}/share", "שיתוף העמוד", "קישור לשיתוף, קוד QR ושלט להדפסה."),
+    ("share", f"{_D}/share", "שיתוף החנות שלכם", "קישור לשיתוף, קוד QR ושלט להדפסה."),
     (
         "offer",
         f"{_D}/offer",
         "הטבה",
         "הטבה ללקוחות, למשל בהזמנה הראשונה, עם תאריך סיום.",
     ),
-    ("followers", f"{_D}/followers", "עוקבים", "מי עוקב אחרי העסק ומקבל עדכונים."),
+    (
+        "followers",
+        f"{_D}/followers",
+        "עוקבים",
+        "מספר האנשים ששמרו את העסק ומקבלים ממנו עדכונים.",
+    ),
     ("whats_new", f"{_D}/whats-new", "מה חדש", "כלים חדשים שנוספו ללוח הבקרה."),
 )
 
@@ -113,13 +118,15 @@ RESCUE_KEY: Final = "rescue"
 # Sub-pages that are a step inside a screen above (the widget sends the
 # parent, frontend/lib/business-features.js DASHBOARD_SUBPAGES).
 NOT_A_SECTION: Final[dict[str, str]] = {
+    f"{_D}/billing": "opens only while a written billing notice runs, and none is "
+    "sent yet (MEH-3180); when notices open it becomes a section",
     f"{_D}/events/new": "a form inside «אירועים»",
-    f"{_D}/experiences/new": "a form inside «חוויות»",
+    f"{_D}/experiences/new": "a form inside «הסדנאות והחוויות שלי»",
     f"{_D}/orders/preview": "a preview inside «הזמנות»",
     f"{_D}/orders/day": "a print view inside «הזמנות» (MEH-4201, one order day)",
     f"{_D}/orders/new": "a form inside «הזמנות» (MEH-4200, the owner adds an order)",
     f"{_D}/preview": "the owner's own page preview, reached from the tabs",
-    f"{_D}/qr-card": "a print view inside «שיתוף העמוד»",
+    f"{_D}/qr-card": "a print view inside «שיתוף החנות שלכם»",
     f"{_D}/rescue/counter-card": "a print view inside «סלי הפתעה»",
     f"{_D}/rescue/schedule": "a form inside «סלי הפתעה»",
 }
@@ -141,6 +148,7 @@ EDIT_ANCHORS: Final[tuple[tuple[str, str], ...]] = (
     ("kashrut", "כשרות"),
     ("owner-story", "מאחורי העסק"),
     ("questions", "שאלות נפוצות"),
+    ("faq", "שאלות ותשובות שלכם"),  # a section inside «שאלות נפוצות»
 )
 
 PATHS: Final = frozenset(path for _, path, _, _ in SECTIONS)

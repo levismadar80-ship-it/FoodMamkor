@@ -25,13 +25,16 @@ import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import Button from "@/components/ui/Button";
+import DoneMessage from "@/components/ui/DoneMessage";
 import CitySearch from "@/components/CitySearch";
 import ContactChannelFields from "@/components/ContactChannelFields";
 import ReviewPhotoPicker from "@/components/ReviewPhotoPicker";
 import InlineMessage from "@/components/ui/InlineMessage";
-import SeedBurst from "@/components/brand/SeedBurst";
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check"; // MEH-4467
+import { tooLongRefusal } from "@/lib/errors";
 import { trackEvent } from "@/lib/analytics";
+import { useResetAfterSend } from "@/lib/use-reset-after-send";
 import serverConstants from "@/lib/server-constants.json";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
 
@@ -54,11 +57,19 @@ const EMPTY = {
 export default function OwnBusinessRequestClient() {
   const t = useTranslations("recommend");
   const tContact = useTranslations("contact");
+  const tHome = useTranslations("errors.not_found");
   const [form, setForm] = useState(EMPTY);
   const [status, setStatus] = useState("idle");
-  // «הכינו לי עמוד» waits while a photo is still uploading.
+  const [refusal, setRefusal] = useState(/** @type {string | null} */ (null)); // MEH-4467
+  // «הכינו לי אתר» waits while a photo is still uploading.
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photos, setPhotos] = useState(/** @type {string[]} */ ([]));
+  // The page is kept alive on the way out: next visit opens on an empty form.
+  const sentRef = useResetAfterSend(() => {
+    setStatus("idle");
+    setForm(EMPTY);
+    setPhotos([]);
+  });
 
   const setField = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
   const set = (field) => (e) => setField(field, e.target.value);
@@ -67,12 +78,14 @@ export default function OwnBusinessRequestClient() {
     e.preventDefault();
     setStatus("submitting");
     try {
-      await api.post("/business-suggestions", { ...form, photo_urls: photos, own_business: true });
+      await api.post("/business-suggestions", { ...form, photo_urls: photos, own_business: true }, ...(await humanCheck("business_suggestion", e.currentTarget)));
       // MEH-4406 item 4: the /join funnel's second exit (a sample page on
       // request, MEH-4399). No form content, only that it was sent.
       trackEvent("own_page_requested");
+      sentRef.current = true;
       setStatus("success");
-    } catch {
+    } catch (err) {
+      setRefusal(robotRefusal(err) || tooLongRefusal(err));
       setStatus("error");
     }
   };
@@ -80,11 +93,14 @@ export default function OwnBusinessRequestClient() {
   if (status === "success") {
     return (
       <section>
-        <div className="max-w-2xl mx-auto px-4 py-16 text-center" data-testid="own-request-success">
-          <SeedBurst variant="light" className="mb-2" />
-          <p className="text-fg-muted" role="status">
-            {t("own.success")}
-          </p>
+        <div className="max-w-2xl mx-auto px-4 py-16">
+          <DoneMessage
+            heading="page"
+            testId="own-request-success"
+            title={t("own.success_title")}
+            body={t("own.success")}
+            secondary={{ href: "/", label: tHome("home") }}
+          />
         </div>
       </section>
     );
@@ -187,7 +203,7 @@ export default function OwnBusinessRequestClient() {
 
             {status === "error" && (
               <InlineMessage className="mt-4" data-testid="own-request-error">
-                {t("error_generic")}
+                {refusal || t("error_generic")}
               </InlineMessage>
             )}
 

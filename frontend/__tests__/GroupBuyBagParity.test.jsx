@@ -120,6 +120,15 @@ beforeEach(() => {
 
 const PLACE = { id: uuidFor("loc-1"), label: "הסניף בכרמל", city: "חיפה", address: "הרצל 5", lat: 32.81, lng: 34.99 };
 
+describe("MEH-3816 — the price is the price, not a rounded one", () => {
+  it("38.40 stays 38.40", async () => {
+    fixture.gb = { price_per_unit_group: "38.40", price_per_unit_regular: "1240.00" };
+    await renderPage();
+    expect(document.body).toHaveTextContent("38.40 ₪");
+    expect(document.body).toHaveTextContent("1,240 ₪");
+  });
+});
+
 describe("MEH-3610 — one white card, in the bag page's order", () => {
   it("where, allergens, how and cancel are sections of one card", async () => {
     fixture.gb = { fulfillment_note: null, pickup_note: "איסוף", delivery_note: null };
@@ -172,7 +181,7 @@ describe("MEH-3610 — the pickup branch", () => {
     expect(map.getAttribute("data-name")).toBe("הסניף בכרמל");
     const row = screen.getByTestId("group-buy-pickup-place");
     expect(row.textContent).toContain("group_buys.detail.pickup_place_label");
-    expect(row.textContent).toContain("הסניף בכרמל — הרצל 5, חיפה");
+    expect(row.textContent).toContain("הסניף בכרמל, הרצל 5, חיפה");
     expect(row.compareDocumentPosition(screen.getByTestId("group-buy-pickup-note")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -182,7 +191,7 @@ describe("MEH-3610 — the pickup branch", () => {
     await renderPage();
     const map = await screen.findByTestId("mini-map");
     expect(map.getAttribute("data-lat")).toBe("32.43");
-    expect(screen.getByTestId("group-buy-pickup-place").textContent).toContain("הסניף בכרמל — חיפה");
+    expect(screen.getByTestId("group-buy-pickup-place").textContent).toContain("הסניף בכרמל, חיפה");
   });
 
   it("delivery only: no branch row and no map, even with one saved", async () => {

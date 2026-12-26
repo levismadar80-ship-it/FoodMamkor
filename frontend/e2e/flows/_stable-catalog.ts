@@ -22,10 +22,16 @@
  *           contact button, which a spec picking "a business with WhatsApp"
  *           does not expect. MEH-4186: the two delivery-days businesses
  *           (backend/scripts/seed_delivery_days_demo.py), for the same reason.
+ *           24/12: `stableCards` is the same rule for a spec that taps a card
+ *           it sees instead of a row it read. Two specs of 58-back-keeps-the-list
+ *           tapped the newest card, flows/46's «dead-link» business, after it
+ *           was deleted (staging run 51483381091): «בית העסק הזה כבר לא במהמקור».
  */
 
+import type { Locator } from "@playwright/test";
+
 /** The tags the self-cleaning specs write into the business name. */
-const RUN_FIXTURE_NAME = /\bE2E-MEH\d+-\d+\b|\be2e-[0-9a-z]{6,}-[0-9a-z]{3,}\b/;
+export const RUN_FIXTURE_NAME = /\bE2E-MEH\d+-\d+\b|\be2e-[0-9a-z]{6,}-[0-9a-z]{3,}\b/;
 
 /** Businesses seeded for one spec only (slug), kept out of every "any business" pick. */
 export const SPEC_ONLY_SLUGS: readonly string[] = ["order-journey-demo", "delivery-days-demo", "delivery-one-point-demo", "farm-by-weight-demo", "cake-order-demo"];
@@ -40,4 +46,9 @@ export function stableCatalog<T extends object>(list: T[]): T[] {
       !SPEC_ONLY_SLUGS.includes(String(row.slug ?? ""))
     );
   });
+}
+
+/** The business cards inside `grid`, without other runs' temporary businesses. */
+export function stableCards(grid: Locator): Locator {
+  return grid.getByTestId("producer-card").filter({ hasNotText: RUN_FIXTURE_NAME });
 }

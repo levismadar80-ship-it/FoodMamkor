@@ -498,7 +498,7 @@ class TestJourney7AuthSession:
         assert login.status_code == 200
         token = login.json()["access_token"]
         fp = self._cookie_value(login, "__Secure-Fgp")
-        refresh_cookie = self._cookie_value(login, "refresh_token")
+        refresh_cookie = self._cookie_value(login, "__Secure-Refresh")
         assert fp and refresh_cookie
 
         me = client.get(
@@ -514,7 +514,7 @@ class TestJourney7AuthSession:
         # browser twin lives in the Playwright suite).
         refreshed = client.post(
             "/auth/refresh",
-            cookies={"refresh_token": refresh_cookie, "__Secure-Fgp": fp},
+            cookies={"__Secure-Refresh": refresh_cookie, "__Secure-Fgp": fp},
         )
         assert refreshed.status_code == 200
         new_token = refreshed.json()["access_token"]

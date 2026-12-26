@@ -1,5 +1,5 @@
 /**
- * MEH-3751 follow-up (04/12) — «יש לכם מודעה על החוויה?» on the experience
+ * MEH-3751 follow-up (04/12) — «יש לכם מודעה על הסדנה או החוויה?» on the experience
  * form. The box is a matrix: closed / open × a draft with no field / one
  * field / many fields; plus not offered on edit or to an admin.
  *
@@ -98,17 +98,25 @@ beforeEach(() => {
   apiMock.post.mockClear();
 });
 
-describe("«יש לכם מודעה על החוויה?»", () => {
+describe("«יש לכם מודעה על הסדנה או החוויה?»", () => {
   it("has its title and intro in he and en", () => {
-    expect(T.fill.title).toBe("יש לכם מודעה על החוויה?");
+    expect(T.fill.title).toBe("יש לכם מודעה על הסדנה או החוויה?");
     expect(en.experiences.new.fill.title).toBe("Have a post about the experience?");
   });
 
   it("is closed when a new experience opens", () => {
     renderForm();
     expect(screen.getByText(T.fill.title)).toBeInTheDocument();
-    expect(screen.getByText(he.events.form.fill.intro)).toBeInTheDocument(); // the event's approved line
+    // MEH-4467: closed, the box says one short line; the full one comes with the box.
+    expect(screen.getByText(he.events.form.fill.short)).toBeInTheDocument();
+    expect(screen.queryByText(he.events.form.fill.intro)).not.toBeInTheDocument();
     expect(screen.getByTestId("form-fill-experience-text")).not.toBeVisible();
+  });
+
+  it("says the full line once it is open (MEH-4467)", () => {
+    renderForm();
+    fireEvent.click(screen.getByTestId("form-fill-experience-toggle"));
+    expect(screen.getByText(he.events.form.fill.intro)).toBeInTheDocument();
   });
 
   it("is not offered when editing", () => {

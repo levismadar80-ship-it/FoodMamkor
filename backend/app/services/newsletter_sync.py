@@ -2,7 +2,10 @@
 
 `newsletter_subscribers` stays the site's own record; Resend is where the
 list is managed and sent from (Broadcasts editor + per-contact unsubscribe
-footer). Before this module the table had no reader at all — addresses were
+footer). The segment holds everyone who asked for updates, also those who never
+agreed to advertising, so a Broadcast from there must not advertise:
+advertising goes through services/holiday_campaigns.py (MEH-4467). Before this
+module the table had no reader at all — addresses were
 collected and never reachable.
 
 Contacts are created GLOBAL (no audience_id — Resend's Audiences API is

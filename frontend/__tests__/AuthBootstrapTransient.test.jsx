@@ -6,20 +6,26 @@
  * user out with nothing in the server logs — the 28.10 admin logouts.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { useState } from "react";
 import { render, screen, cleanup, fireEvent, act, waitFor } from "@testing-library/react";
 import { AuthProvider, useAuth } from "../lib/auth-context.js";
 import { ORDER_AGAIN_HINT_KEY } from "../lib/order-again-hint.js";
+import { getGuestFavoriteIds } from "../lib/guest-favorites.js";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
 }));
 
+// What Vercel answers when it challenges a request: an HTML page, not our JSON.
+const CHALLENGE_PAGE = "<!DOCTYPE html><html><title>Vercel Security Checkpoint</title></html>";
+
 const apiGet = vi.fn();
+const apiPost = vi.fn(() => Promise.resolve({ data: {} }));
 vi.mock("../lib/api.js", () => ({
   default: {
     get: (...a) => apiGet(...a),
     patch: vi.fn(),
-    post: vi.fn(() => Promise.resolve({ data: {} })),
+    post: (...a) => apiPost(...a),
     interceptors: { request: { use: vi.fn() }, response: { use: vi.fn() } },
   },
 }));
@@ -30,10 +36,6 @@ vi.mock("../lib/favorites-cache.js", () => ({
   setFavoritedLocal: vi.fn(),
 }));
 
-vi.mock("../lib/post-login-action.js", () => ({
-  readPendingAction: vi.fn(() => null),
-  clearPendingAction: vi.fn(),
-}));
 
 vi.mock("../lib/toast.js", () => {
   const showToast = vi.fn();
@@ -49,9 +51,11 @@ function Probe() {
   return <p data-testid="user">{user ? user.name : "null"}</p>;
 }
 
-function axiosError(status) {
+// The backend's own 401/403 always carries `detail`; `data` overrides it with
+// what something in front of the backend answers.
+function axiosError(status, data = { detail: "לא מחובר" }) {
   const err = new Error(status ? `Request failed with status code ${status}` : "Network Error");
-  if (status) err.response = { status, data: {} };
+  if (status) err.response = { status, data };
   else err.code = "ERR_NETWORK";
   return err;
 }
@@ -93,9 +97,18 @@ describe("AuthProvider bootstrap — transient /auth/me failure (MEH-2467)", () 
     expect(localStorage.getItem("user")).toBeNull();
   });
 
-  it("403: the token is removed", async () => {
-    await bootWith(axiosError(403));
+  it("403 from our server (blocked account): the token is removed", async () => {
+    await bootWith(axiosError(403, { detail: "חשבון חסום" }));
     expect(localStorage.getItem("token")).toBeNull();
+  });
+
+  // MEH-2467: the request never reached our server, so nothing was decided.
+  it.each([403, 401])("%i from Vercel's own page: the token and user stay", async (status) => {
+    await bootWith(axiosError(status, CHALLENGE_PAGE));
+    // eslint-disable-next-line no-restricted-syntax -- a test reading what the provider left in storage, nothing on screen
+    expect(localStorage.getItem("token")).toBe("jwt");
+    // eslint-disable-next-line no-restricted-syntax -- a test reading what the provider left in storage, nothing on screen
+    expect(localStorage.getItem("user")).not.toBeNull();
   });
 });
 
@@ -126,6 +139,10 @@ describe("AuthProvider — authUnreachable (MEH-3172)", () => {
 
   it("502 → unreachable", async () => {
     await expectFlagAfter(axiosError(502), "true");
+  });
+
+  it("403 from Vercel's own page → unreachable, with a retry (MEH-2467)", async () => {
+    await expectFlagAfter(axiosError(403, CHALLENGE_PAGE), "true");
   });
 
   it("401 → not unreachable (a real sign-out)", async () => {
@@ -193,9 +210,12 @@ describe("AuthProvider — retrySession and clearing the flag (MEH-3172)", () =>
   it("flag true → logout(): flag cleared, token removed", async () => {
     await bootUnreachable();
     localStorage.setItem(ORDER_AGAIN_HINT_KEY, "1");
+    localStorage.setItem("guest_favorites", '["left-behind"]');
     const removeItem = vi.spyOn(Storage.prototype, "removeItem");
     try {
       fireEvent.click(screen.getByText("logout"));
+      // MEH-4785: a save that never reached this account must not reach the next.
+      expect(getGuestFavoriteIds()).toEqual([]);
       expect(screen.getByTestId("state").textContent).toBe("null|false");
       expect(localStorage.getItem("token")).toBeNull();
       const removedLocalHint = removeItem.mock.calls.some(
@@ -209,7 +229,54 @@ describe("AuthProvider — retrySession and clearing the flag (MEH-3172)", () =>
 
   it("flag true → auth:expired event: flag cleared", async () => {
     await bootUnreachable();
+    localStorage.setItem("guest_favorites", '["still-hers"]');
     act(() => { window.dispatchEvent(new Event("auth:expired")); });
     expect(screen.getByTestId("state").textContent).toBe("null|false");
+    expect(getGuestFavoriteIds()).toEqual(["still-hers"]);
+  });
+});
+
+// MEH-4467: «יציאה מכל המכשירים האחרים» happens on the POST. The profile read
+// after it is a refresh; its failure used to reach the card as «it failed».
+function LogoutAllProbe() {
+  const { loading, logoutAllDevices } = useAuth();
+  const [result, setResult] = useState("");
+  if (loading) return <p>loading</p>;
+  return (
+    <button
+      type="button"
+      onClick={() => logoutAllDevices().then(() => setResult("done"), () => setResult("failed"))}
+    >
+      out {result}
+    </button>
+  );
+}
+
+describe("AuthProvider — logoutAllDevices (MEH-4467)", () => {
+  async function pressAfter(post) {
+    localStorage.setItem("token", "jwt");
+    apiGet.mockResolvedValueOnce({ data: { id: "u1", name: "דנה" } });
+    apiPost.mockImplementation(post);
+    render(
+      <AuthProvider>
+        <LogoutAllProbe />
+      </AuthProvider>,
+    );
+    const button = await screen.findByRole("button");
+    apiGet.mockRejectedValueOnce(axiosError(null));
+    fireEvent.click(button);
+    return button;
+  }
+
+  it("the devices are out and only the profile re-read fails: reported as done, new token kept", async () => {
+    const button = await pressAfter(() => Promise.resolve({ data: { access_token: "jwt-2" } }));
+    await waitFor(() => expect(button).toHaveTextContent("out done"));
+    // eslint-disable-next-line no-restricted-syntax -- a test reading what the provider left in storage, nothing on screen
+    expect(localStorage.getItem("token")).toBe("jwt-2");
+  });
+
+  it("the request itself fails: reported as failed", async () => {
+    const button = await pressAfter(() => Promise.reject(axiosError(503)));
+    await waitFor(() => expect(button).toHaveTextContent("out failed"));
   });
 });

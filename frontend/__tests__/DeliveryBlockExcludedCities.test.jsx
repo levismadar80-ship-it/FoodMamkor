@@ -23,7 +23,7 @@ vi.mock("@phosphor-icons/react", () => {
 });
 
 import DeliveryBlock from "@/components/DeliveryBlock";
-import { labelNamesCity } from "@/lib/address-line";
+import { labelNamesCity } from "@/lib/label-names-city";
 
 const producer = { id: 1, name: "חוות", phone: "0501234567" };
 const cityNames = (n) => Array.from({ length: n }, (_, i) => `עיר${i + 1}`);
@@ -31,7 +31,7 @@ const cityNames = (n) => Array.from({ length: n }, (_, i) => `עיר${i + 1}`);
 function renderBlock(props) {
   return render(
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-      <DeliveryBlock pickup={false} areas={[]} producer={producer} {...props} />
+      <DeliveryBlock areas={[]} producer={producer} {...props} />
     </NextIntlClientProvider>,
   );
 }
@@ -76,7 +76,7 @@ describe("nationwide «למעט» list (MEH-4016)", () => {
 
 describe("pickup row city (MEH-4016)", () => {
   const withPickup = (loc) =>
-    renderBlock({ nationwide: false, pickup: true, producer: { ...producer, locations: [{ kind: "pickup", lat: 31.2, lng: 34.8, ...loc }] } });
+    renderBlock({ nationwide: false, part: "pickup", producer: { ...producer, locations: [{ kind: "pickup", lat: 31.2, lng: 34.8, ...loc }] } });
 
   it("label that already names the city: the city is not repeated", () => {
     withPickup({ label: "באר שבע · איסוף בתיאום מראש", city: "באר שבע" });

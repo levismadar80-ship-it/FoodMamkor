@@ -3,7 +3,7 @@
 
 /**
  * Module:   OrdersBulkSelect
- * Purpose:  «בחירת כמה הזמנות» in the «מחכות לטיפול» and «מאושרות» lists
+ * Purpose:  «בחירת כמה הזמנות» in «מחכות לטיפול» and in the «מאושרות» list
  *           (MEH-4296): tick several orders, then «לאשר» or «מוכנה לאיסוף»
  *           for all of them at once. While it is on, each order is a short
  *           row (name, time, total) with a box; the full cards come back
@@ -14,7 +14,7 @@
  *           order, with the same messages as each card's own button). A row
  *           the move is never open to here (BULK_MOVES.fits) is not offered;
  *           one the server still refuses stays ticked and is counted.
- * Related:  OrdersBoard.jsx, ProductsBulkBar.jsx (the products card's bar),
+ * Related:  OrdersWaiting.jsx, OrdersBoard.jsx, ProductsBulkBar.jsx (the products card's bar),
  *           backend/app/routers/product_order_business.py (bulk_action)
  * History:  MEH-4296 (creation, 16/12/2026)
  */
@@ -22,11 +22,13 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
+import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
-import { actMany, dayLabel, handoverOf, hhmm, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { isOwed } from "@/lib/order-paid";
+import { actMany, dayLabel, handoverOf, hasNoHour, hhmm, shekelsText, toPayAgorot, totalKey } from "@/lib/product-orders";
 
 /**
  * The list each move is for, and which orders it is open to. «לאשר» in bulk
@@ -54,7 +56,7 @@ function BulkOrderRow({ order, on, toggle }) {
   const t = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
   const hand = handoverOf(order);
-  const when = hand.open ? dayLabel(order.slot_start, locale) : `${dayLabel(order.slot_start, locale)} ${hhmm(hand.start)}`;
+  const when = hasNoHour(order) ? dayLabel(order.slot_start, locale) : `${dayLabel(order.slot_start, locale)}, ${hhmm(hand.start)}`;
   return (
     <li className="rounded-md border border-border bg-surface px-3" data-testid="orders-bulk-row">
       <Checkbox
@@ -67,8 +69,9 @@ function BulkOrderRow({ order, on, toggle }) {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium text-text">{order.customer_name}</span>
           <span className="block text-sm text-fg-muted">{when}</span>
+          {isOwed(order) && <span className="mt-1 inline-flex" data-testid="orders-bulk-unpaid"><Badge>{t("paid.unpaid")}</Badge></span>}
         </span>
-        <span className="shrink-0 font-bold text-text">{t("card.total", { total: shekelsText(toPayAgorot(order)) })}</span>
+        <span className="shrink-0 font-bold text-text">{t(`card.${totalKey(order)}`, { total: shekelsText(toPayAgorot(order)) })}</span>
       </Checkbox>
     </li>
   );
@@ -117,7 +120,7 @@ function BulkBar({ list, orders, selected, setSelected, onChanged }) {
           {allOn ? tOrganize("clear_selection") : tPay("select_all")}
         </Button>
       </div>
-      <Button size="sm" disabled={none || Boolean(state.busy)} onClick={run} data-testid={`orders-bulk-${move.action}`}>
+      <Button size="sm" busy={Boolean(state.busy)} disabled={none} onClick={run} data-testid={`orders-bulk-${move.action}`}>
         {t(move.label)}
       </Button>
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
@@ -141,22 +144,21 @@ function BulkSwitch({ list, orders, on, setOn }) {
   const tOrganize = useTranslations("settings.products.organize");
   if (!on && movableOrders(list, orders).length < 2) return null;
   return (
-    <div className="flex justify-end">
-      <Button size="sm" variant={on ? "primary" : "outlined"} onClick={() => setOn(!on)} data-testid="orders-bulk-mode">
-        {on ? tOrganize("done_cta") : t("bulk.select_many")}
-      </Button>
-    </div>
+    <Button size="sm" variant={on ? "primary" : "outlined"} onClick={() => setOn(!on)} data-testid="orders-bulk-mode">
+      {on ? tOrganize("done_cta") : t("bulk.select_many")}
+    </Button>
   );
 }
 
 /**
  * The open list as ticked rows plus the bar.
- * @param {{ list: string, orders: any[], onChanged: (order: any) => void }} props
+ * @param {{ list: string, orders: any[], others: number, onChanged: (order: any) => void }} props
  */
-function BulkRows({ list, orders, onChanged }) {
+function BulkRows({ list, orders, others, onChanged }) {
   const t = useTranslations("dashboard.producer.orders");
   const [selected, setSelected] = useState(/** @type {string[]} */ ([]));
   const rows = movableOrders(list, orders);
+  const rest = orders.length + others - rows.length;
   // A ticked order that moved list (or left) is no longer sent.
   const shownIds = new Set(rows.map((o) => String(o.id)));
   const selectedShown = selected.filter((id) => shownIds.has(id));
@@ -165,6 +167,10 @@ function BulkRows({ list, orders, onChanged }) {
   return (
     <div className="space-y-3" data-testid="orders-bulk">
       <BulkBar list={list} orders={rows} selected={selectedShown} setSelected={setSelected} onChanged={onChanged} />
+      {/* MEH-4467: the heading counts them all, so say where the rest went. */}
+      {rows.length > 0 && rest > 0 && (
+        <p className="px-3 text-sm text-fg-muted" data-testid="orders-bulk-rest">{t("bulk.left_out", { n: rest })}</p>
+      )}
       {rows.length === 0 ? (
         <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-bulk-empty">{t("bulk.none_left")}</p>
       ) : (
@@ -181,15 +187,21 @@ function BulkRows({ list, orders, onChanged }) {
 /**
  * The board's open list with «בחירת כמה הזמנות» above it: off, the list as
  * the board draws it (children); on, the ticked rows and the bar. Give it
- * `key={list}` so another tab starts with the switch off.
- * @param {{ list: string, orders: any[], onChanged: (order: any) => void, children: any }} props
+ * `key={list}` so another tab starts with the switch off. `heading`: the
+ * list's own title, on one row with the switch («מחכות לטיפול»).
+ * `others`: what the heading counts and these rows never hold (rescue bags,
+ * group buys).
+ * @param {{ list: string, orders: any[], others?: number, onChanged: (order: any) => void, heading?: any, children: any }} props
  */
-export default function OrdersBulkSelect({ list, orders, onChanged, children }) {
+export default function OrdersBulkSelect({ list, orders, others = 0, onChanged, heading = null, children }) {
   const [on, setOn] = useState(false);
   return (
     <>
-      <BulkSwitch list={list} orders={orders} on={on} setOn={setOn} />
-      {on ? <BulkRows list={list} orders={orders} onChanged={onChanged} /> : children}
+      <div className={`flex flex-wrap items-center gap-2 empty:hidden ${heading ? "justify-between" : "justify-end"}`}>
+        {heading}
+        <BulkSwitch list={list} orders={orders} on={on} setOn={setOn} />
+      </div>
+      {on ? <BulkRows list={list} orders={orders} others={others} onChanged={onChanged} /> : children}
     </>
   );
 }

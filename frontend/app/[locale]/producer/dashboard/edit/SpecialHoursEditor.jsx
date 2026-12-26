@@ -41,6 +41,7 @@ import {
   specialHoursIssues,
   canAddSpecialRange,
 } from "@/lib/special-hours";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
@@ -50,6 +51,7 @@ import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { useMountMoment } from "@/lib/use-client-store";
 import { useSeededState } from "@/lib/use-seeded-state";
+import { useSeen } from "@/lib/use-seen";
 import Pressable from "@/components/ui/Pressable";
 
 /** @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void }} props */
@@ -62,6 +64,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
   // same nouns, same verbs, and one place to fix them.
   const tRange = useTranslations("dashboard.producer.order_window");
   const seed = profile?.special_hours ?? null;
+  const seen = useSeen(profile, seed); // MEH-3625
 
   // "Today" is read once per mount, after mount: the editor is client-only
   // (the dashboard fetches the profile in the browser), and a stable value
@@ -186,8 +189,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
     setErrorMsg(null);
     try {
       const payload = { special_hours: current };
-      await api.put("/producers/me", payload);
-      onSave(payload);
+      onSave(seen.saved(payload, await api.put("/producers/me", seen.add(payload))));
       setSaved(true);
       // MEH-3770: orders she already accepted on a date she just closed.
       // Only dates newly closed in this save, from today on: a note edit does
@@ -228,10 +230,10 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
               key={chip.key}
               type="button"
               onClick={() => applyChip(chip)}
-              disabled={chip.added || saving}
+              busy={saving} disabled={chip.added}
               aria-pressed={chip.added}
               data-testid={`special-hours-chip-${chip.key}`}
-              className="rounded-full border border-border px-3 py-1 text-xs text-text transition hover:border-primary disabled:cursor-default disabled:border-primary/40 disabled:bg-primary/10 disabled:text-primary-dark"
+              className="inline-flex min-h-touch items-center rounded-full border border-border px-3 py-1 text-xs text-text transition hover:border-primary md:min-h-8 disabled:cursor-default disabled:border-primary/40 disabled:bg-primary/10 disabled:text-primary-dark"
             >
               {chip.name}
             </Pressable>
@@ -239,7 +241,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
         </div>
       )}
 
-      <div className="space-y-3">
+      <div className="[container:hours/inline-size] space-y-3">
         {rows.map((row, i) => {
           const issueReason = issueByRow.get(i);
           return (
@@ -270,7 +272,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
                 </Checkbox>
                 <IconButton
                   onClick={() => removeRow(i)}
-                  label={`${row.date || t("date_label")} — ${t("remove_date")}`}
+                  label={`${row.date || t("date_label")}: ${t("remove_date")}`}
                   data-testid={`special-hours-remove-${i}`}
                   className="ms-auto text-fg-muted hover:text-error transition p-1"
                 >
@@ -283,7 +285,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
                   {row.ranges.map((range, rangeIdx) => (
                     <div key={rangeIdx} className="flex items-center gap-2">
                       {/* Time range is inherently LTR numeric (HH:MM–HH:MM). rtl-ok */}
-                      <div className="flex items-center gap-2" dir="ltr">
+                      <div className="flex [@container_hours_(max-width:12rem)]:flex-wrap items-center gap-2" dir="ltr">
                         <TimeOfDaySelect
                           value={range.from}
                           onChange={(v) => patchRange(i, rangeIdx, { from: v })}
@@ -299,7 +301,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
                       {row.ranges.length > 1 && (
                         <IconButton
                           onClick={() => removeRange(i, rangeIdx)}
-                          label={`${row.date} — ${tRange("remove_range")}`}
+                          label={`${row.date}: ${tRange("remove_range")}`}
                           data-testid={`special-hours-remove-range-${i}-${rangeIdx}`}
                           className="text-fg-muted hover:text-error transition p-1"
                         >
@@ -313,7 +315,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
                       type="button"
                       onClick={() => addRange(i)}
                       data-testid={`special-hours-add-range-${i}`}
-                      className="inline-flex items-center gap-1 self-start text-xs font-medium text-primary hover:text-primary-dark transition"
+                      className="inline-flex min-h-touch items-center gap-1 self-start text-xs font-medium text-primary transition hover:text-primary-dark md:min-h-8"
                     >
                       <Plus size={12} weight="bold" aria-hidden="true" />
                       {tRange("add_range")}
@@ -348,7 +350,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
           type="button"
           onClick={addRow}
           data-testid="special-hours-add-date"
-          className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-dark transition"
+          className="tap-area mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-dark transition"
         >
           <Plus size={12} weight="bold" aria-hidden="true" />
           {t("add_date")}
@@ -362,7 +364,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
         </InlineMessage>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <ActionRow className="mt-4">
         <Button
           onClick={handleSave}
           disabled={!canSave}
@@ -372,17 +374,17 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
           {saving ? tRange("saving") : tRange("save_cta")}
         </Button>
         {dirty && (
-          <Pressable
+          <Button
             type="button"
             onClick={revertChanges}
-            disabled={saving}
+            busy={saving}
             data-testid="special-hours-revert"
-            className="border border-border text-fg-muted px-4 py-2 rounded-full text-sm font-medium hover:border-primary hover:text-text transition disabled:opacity-50"
+            variant="outlined" size="sm"
           >
             {tRange("revert_cta")}
-          </Pressable>
+          </Button>
         )}
-      </div>
+      </ActionRow>
 
       {saved && !errorMsg && (
         <p

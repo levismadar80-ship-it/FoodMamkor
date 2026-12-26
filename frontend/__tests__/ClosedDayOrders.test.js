@@ -37,6 +37,11 @@ describe("onClosedDays", () => {
     expect(onClosedDays(today, { dates: ["2026-12-10"] }).map((o) => o.id)).toEqual([9]);
   });
 
+  it("keeps today's parcel: its slot is the whole working day, not an hour that passed", () => {
+    const parcel = { ...order(8, "2026-12-10T06:00:00Z"), slot_end: "2026-12-10T18:00:00Z", fulfilment: "shipping" };
+    expect(onClosedDays([parcel], { dates: ["2026-12-10"] }).map((o) => o.id)).toEqual([8]);
+  });
+
   it("takes both ends of a vacation as closed", () => {
     const hit = onClosedDays(orders, { from: "2026-12-10", until: "2026-12-11" });
     expect(hit.map((o) => o.id)).toEqual([1, 2]);

@@ -97,6 +97,8 @@ def test_finish_is_bound_to_the_explicit_current_release(monkeypatch, case, erro
             return "v1.5.49"
         if args == ("git", "rev-parse", "refs/tags/v1.5.49^{commit}"):
             return "b" * 40 if case == "wrong_tag" else sha
+        if args == ("git", "rev-parse", f"{sha}^1"):
+            return "c" * 40
         if args == ("git", "rev-list", "--count", "origin/staging..origin/main"):
             return "0"
         pytest.fail(f"unexpected command: {args}")
@@ -113,6 +115,7 @@ def test_finish_is_bound_to_the_explicit_current_release(monkeypatch, case, erro
 
 
 def test_prepare_keeps_stale_pr_intact(monkeypatch):
+    monkeypatch.setattr(release, "pictures_note", lambda: None)
     monkeypatch.setattr(release, "sh", lambda *args: "b" * 40)
     monkeypatch.setattr(release, "open_release_pr", lambda: {"body": release.MARK + "old"})
     monkeypatch.setattr(release, "gh", lambda *args: pytest.fail("unexpected write"))
@@ -120,7 +123,15 @@ def test_prepare_keeps_stale_pr_intact(monkeypatch):
         release.prepare(False, False)
 
 
+@pytest.mark.parametrize("waiting", [[], [{"html_url": "https://github.com/x/pull/9"}]])
+def test_prepare_says_when_product_pictures_wait(monkeypatch, capsys, waiting):
+    monkeypatch.setattr(release, "gh", lambda path: waiting)
+    release.pictures_note()
+    assert ("pull/9" in capsys.readouterr().out) is bool(waiting)
+
+
 def test_prepare_checks_the_rollback_target(monkeypatch):
+    monkeypatch.setattr(release, "pictures_note", lambda: None)
     sha = "b" * 40
     body = release.MARK + f"\nPromotes staging (`{sha}`) to main.\n`main` is at `old`"
     monkeypatch.setattr(release, "sh", lambda *args: sha)

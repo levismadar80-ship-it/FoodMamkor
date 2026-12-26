@@ -37,13 +37,13 @@ import { useMountMoment } from "@/lib/use-client-store";
  *     disabled without GPS); with a null userLoc it degrades to feed order.
  *   - "rating":  weightedRating DESC (Bayesian, MEH-2617), tiebreak
  *     reviews_count DESC; unreviewed / null-rating producers last.
- *   - "newest":  the feed's original index order. `created_at` is NOT in the
- *     serialized list payload (ProducerListOut, schemas/schemas.py:702) and
- *     the Zod ProducerDetailSchema would strip it anyway — but GET /producers's
- *     default order IS created_at DESC (producer_listing.py:127), so feed
- *     order == newest-first. (The id-desc alternative is meaningless on
- *     UUID4 ids.) Caveat: after a geo re-query ("חפשו באזור זה") the feed
- *     arrives distance-ordered, and "newest" then reflects that order.
+ *   - "newest":  days_since_created ASC (the list payload has no created_at);
+ *     a tie keeps feed order, a row without the number goes last.
+ *   - "daily" (default, and any unknown key): the feed's own order. GET
+ *     /producers without a sort answers in an order that changes each Israel
+ *     day (producer_listing.py SORT_DAILY). Caveat: after a geo re-query
+ *     ("חפשו באזור זה") the feed arrives distance-ordered, and "daily" then
+ *     reflects that order.
  */
 export function sortProducers(list, sortBy, userLoc) {
   if (!Array.isArray(list) || list.length < 2) return list ?? [];
@@ -74,7 +74,12 @@ export function sortProducers(list, sortBy, userLoc) {
       );
     });
   }
-  // "newest" (and any unknown key): feed order — see docblock.
+  if (sortBy === "newest") {
+    const age = (p) => (Number.isFinite(p.days_since_created) ? p.days_since_created : Infinity);
+    // Two missing ages: Infinity - Infinity is NaN, which `||` reads as a tie.
+    return [...list].sort((a, b) => age(a) - age(b) || 0);
+  }
+  // "daily" (and any unknown key): feed order — see docblock.
   return list;
 }
 

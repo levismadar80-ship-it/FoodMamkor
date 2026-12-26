@@ -8,11 +8,15 @@ Split out of schemas/schemas.py (MEH-3270); the code is moved verbatim and
 every name is still importable from app.schemas.schemas.
 """
 
+import re
+import unicodedata
 from datetime import date, datetime, timedelta
 from typing import Literal
 from uuid import UUID
-from pydantic import BaseModel, Field, StrictBool, field_validator
+from pydantic import BaseModel, Field, StrictBool, field_validator, model_validator
+from app.kashrut_supervisors import MAX_SUPERVISOR_NAME, OTHER_SUPERVISOR
 from app.limits import MAX_ADMIN_LIST
+from app.schemas.seen import SeenMixin
 from app.utils.clock import israel_today
 from app.validation_messages import BAD_LINK
 from app.schemas.schemas import (
@@ -32,8 +36,45 @@ class KashrutNoneOut(BaseModel):
 
 
 # --- MEH-51: Kashrut badge requests ---
-class KashrutRequestCreate(BaseModel):
+# «כשר» alone is the claim only a rabbinate certificate allows; «ועד הכשרות» and
+# «בד״ץ מהדרין» are names of real bodies and pass. A link is not a name either.
+_NOT_A_BODY = re.compile(
+    r"(?<![א-ת])[ושבהל]?כשר(?:ה|ים)?(?![א-ת])|https?:|www\.|[/@]|\.co", re.IGNORECASE
+)
+_GERSHAYIM = re.compile(r"(?<=[א-ת])(?:[\"“”]|'')(?=[א-ת])")
+
+
+def _clean_body_name(raw: str | None) -> str:
+    """One spelling per body (straight quotes, odd spaces and hidden direction
+    marks go), so a renewal and its older document meet under one name."""
+    seen = "".join(
+        c for c in raw or "" if c.isspace() or unicodedata.category(c)[0] != "C"
+    )
+    return _GERSHAYIM.sub("״", " ".join(seen.split()))
+
+
+class SupervisorNamed(BaseModel):
+    """MEH-4467 «מי משגיח»: a badge code, and the name of a supervising body
+    that is not on the list. Any other code drops the name."""
+
     badge_code: str
+    supervisor_name: str | None = Field(None, max_length=MAX_SUPERVISOR_NAME)
+
+    @model_validator(mode="after")
+    def _name_for_other_only(self) -> "SupervisorNamed":
+        if self.badge_code != OTHER_SUPERVISOR:
+            self.supervisor_name = None
+            return self
+        name = _clean_body_name(self.supervisor_name)
+        if len(re.findall(r"[א-תa-zA-Z]", name)) < 3:
+            raise ValueError("צריך לכתוב את שם הגוף המשגיח")
+        if _NOT_A_BODY.search(name):
+            raise ValueError("כותבים כאן רק את שם הגוף, בלי «כשר» ובלי קישור")
+        self.supervisor_name = name
+        return self
+
+
+class KashrutRequestCreate(SupervisorNamed):
     cert_url: str | None = None
 
     @field_validator("cert_url")
@@ -48,9 +89,13 @@ class KashrutRequestOut(BaseModel):
     id: UUID
     producer_id: UUID
     badge_code: str
+    supervisor_name: str | None = None
     cert_url: str | None = None
     status: str
     notes: str | None = None
+    # MEH-4159: the expiry printed on an approved certificate badge; null for a
+    # kashrut code, whose one expiry is producers.kashrut_expires_at.
+    expires_on: date | None = None
     created_at: datetime
     producer_name: str | None = None
 
@@ -148,7 +193,7 @@ class AdminChecklistItemIn(BaseModel):
         return stripped or None
 
 
-class AdminChecklistItemsIn(BaseModel):
+class AdminChecklistItemsIn(SeenMixin):  # MEH-3625
     """Full-list replace. Order in the array IS the order on screen — `position`
     is assigned from the index server-side rather than sent by the client, so
     two items can never claim the same slot."""
@@ -241,7 +286,7 @@ class KashrutApproveIn(BaseModel):
         if v <= today:
             raise ValueError("תאריך התוקף של התעודה חייב להיות אחרי היום")
         if v > today + timedelta(days=KASHRUT_EXPIRY_MAX_DAYS):
-            raise ValueError("תאריך התוקף רחוק מדי — בדקי את התאריך שמודפס על התעודה")
+            raise ValueError("תאריך התוקף רחוק מדי. בדקי את התאריך שמודפס על התעודה")
         return v
 
 
@@ -270,7 +315,7 @@ class KashrutCertReadOut(BaseModel):
     expiry_in_range: bool
 
 
-class AdminKashrutGrantIn(KashrutApproveIn):
+class AdminKashrutGrantIn(SupervisorNamed, KashrutApproveIn):
     """MEH-3081: the admin attaches a certificate the business sent her and
     turns the badge on in one step (a business with no account cannot file
     the request herself). Same printed-expiry rules as approve."""
@@ -341,6 +386,8 @@ class ProducerRejectIn(BaseModel):
 
     preset_key: str | None = None
     reason: str | None = Field(None, max_length=2000)
+    # MEH-4467: the status the admin's screen showed (app/api_errors.py).
+    expected_status: str | None = Field(None, max_length=20)
 
 
 class RejectionPresetOut(BaseModel):

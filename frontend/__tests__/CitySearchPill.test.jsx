@@ -32,4 +32,9 @@ describe("CitySearch pill (MEH-2592 C)", () => {
     expect(f.className).toContain("rounded-sm");
     expect(f.className).not.toContain("rounded-full");
   });
+
+  it("the × that empties the field has a 44px hit area", () => {
+    field({ value: "חיפה" });
+    expect(screen.getByRole("button", { name: he.search.city_search.clear_aria })).toHaveClass("tap-area");
+  });
 });

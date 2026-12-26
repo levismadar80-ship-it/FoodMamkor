@@ -28,7 +28,6 @@ from sqlalchemy import event
 from app.models import Experience, Favorite, FavoriteAlert, ProducerRecipe
 from app.config import settings
 from app.models.models import Event, GroupBuy, Product, ProducerLocation, RescueOffer
-from app.routers import rescue as rescue_module
 from app.routers.alerts import fire_alerts
 from app.data.cities import canonical_city
 from app.schemas.schemas import AlertContent
@@ -508,10 +507,10 @@ class TestOwnedLists:
         assert client.get(f"/producers/{TEST_SLUG}/recipes").status_code == 404
 
     def test_rescue_offers(self, client, db, pair, monkeypatch):
-        monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
+        monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
         # The location row stores the canonical city (models._canonical_city).
         monkeypatch.setattr(
-            rescue_module, "rescue_cities", lambda: (canonical_city(CITY),)
+            settings, "rescue_bags_cities", canonical_city(CITY), raising=False
         )
         now = utc_now()
         ids = {}

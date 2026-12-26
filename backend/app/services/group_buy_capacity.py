@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session, object_session
 
 from app.models.models import GroupBuy, GroupBuyCommit, GroupBuyWaitlist, User
 from app.services import own_business  # MEH-3691
+from app.services.business_owner import owner_email
 from app.services.group_buy_notifications import (
     send_late_joiner_to_producer,
     send_waitlist_place,
@@ -75,15 +76,35 @@ def counts(db: Session, gb_id: Any) -> tuple[int, int]:
     return int(people or 0), int(units or 0)
 
 
+# MEH-4802: below, `people` and `units` are always the site's joins (counts());
+# what the business took off the site is added here and nowhere else, so no
+# caller can count it twice or price by it.
+
+
+def outside(gb: GroupBuy) -> tuple[int, int]:
+    """(people, units) the business wrote down as taken off the site."""
+    return int(gb.outside_participants or 0), int(gb.outside_units or 0)
+
+
+def all_people(gb: GroupBuy, people: int) -> int:
+    """Everyone in the group: on the site and off it."""
+    return people + outside(gb)[0]
+
+
+def at_goal(gb: GroupBuy, people: int) -> bool:
+    """MEH-4802 (Sapir 24/12): people who joined off the site count too."""
+    return all_people(gb, people) >= int(gb.min_participants)
+
+
 def units_left(gb: GroupBuy, units: int) -> int | None:
     if gb.max_units is None:
         return None
-    return max(0, int(gb.max_units) - units)
+    return max(0, int(gb.max_units) - units - outside(gb)[1])
 
 
 def is_full(gb: GroupBuy, people: int, units: int) -> bool:
     """No room for one more participant with one unit."""
-    if gb.max_participants and people >= gb.max_participants:
+    if gb.max_participants and all_people(gb, people) >= gb.max_participants:
         return True
     left = units_left(gb, units)
     return left is not None and left < 1
@@ -98,7 +119,11 @@ def refuse_unless_room(
             status_code=400,
             detail=api_error_detail("group_buy_joining_paused", JOINS_CLOSED),
         )
-    if add_people and gb.max_participants and people + add_people > gb.max_participants:
+    if (
+        add_people
+        and gb.max_participants
+        and all_people(gb, people) + add_people > gb.max_participants
+    ):
         raise HTTPException(
             status_code=400, detail=api_error_detail("group_buy_full", FULL)
         )
@@ -123,7 +148,7 @@ def refuse_last_call_drop(gb: GroupBuy, remaining_people: int) -> None:
     its goal."""
     if (
         gb.status == "funded"
-        and remaining_people < gb.min_participants
+        and not at_goal(gb, remaining_people)
         and gb.deadline - utc_now() < LAST_CALL
     ):
         raise HTTPException(
@@ -177,6 +202,10 @@ def _next_in_line(
             GroupBuyWaitlist.offered_at.is_(None),
             GroupBuyWaitlist.offered_at < utc_now() - REOFFER_AFTER,
         ),
+        # MEH-4467: a blocked account cannot sign in to take the place.
+        GroupBuyWaitlist.user_id.in_(
+            db.query(User.id).filter(User.is_blocked.isnot(True))
+        ),
     )
     if skip:
         q = q.filter(GroupBuyWaitlist.id.notin_(skip))
@@ -199,7 +228,11 @@ def offer_freed_place(
     if gb.deadline < utc_now():
         return 0
     people, units = counts(db, gb.id)
-    free_people = (gb.max_participants - people) if gb.max_participants else OFFER_BATCH
+    free_people = (
+        gb.max_participants - all_people(gb, people)
+        if gb.max_participants
+        else OFFER_BATCH
+    )
     left = units_left(gb, units)
     told = 0
     skip: set[Any] = set()
@@ -229,14 +262,15 @@ def tell_owner_of_late_join(
     db: Session, gb: GroupBuy, background_tasks: BackgroundTasks
 ) -> None:
     """MEH-3592: a join to a funded group — the business hears it."""
-    owner = db.query(User.email).filter(User.producer_id == gb.producer_id).first()
+    owner = owner_email(db, gb.producer_id)
     people, units = counts(db, gb.id)
+    out_people, out_units = outside(gb)  # MEH-4802: the owner's own totals
     background_tasks.add_task(
         send_late_joiner_to_producer,
-        owner[0] if owner else None,
+        owner,
         str(gb.title),
-        people,
-        units,
+        people + out_people,
+        units + out_units,
         str(gb.id),
         test_cause=bool(gb.producer and gb.producer.is_test),
     )

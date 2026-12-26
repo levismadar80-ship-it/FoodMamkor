@@ -36,7 +36,8 @@ from dataclasses import dataclass
 CHECKS = ("ai_text", "ai_read", "admin_review", "private", "not_content", "gap")
 
 # Field names that are never content anywhere in the app: secrets, tokens,
-# one-time codes, phone numbers and external ids. Dropped before the walk.
+# one-time codes, phone numbers, external ids and the opening values of an edit
+# form. Dropped before the walk.
 NOT_CONTENT_FIELDS = frozenset(
     {
         "token",
@@ -57,6 +58,9 @@ NOT_CONTENT_FIELDS = frozenset(
         "secondary_phone",
         "business_id_number",
         "group_id",
+        # MEH-3625: the values a form was opened with (schemas/seen.py SeenMixin):
+        # only compared, excluded from every dump, never stored or shown.
+        "seen",
     }
 )
 
@@ -128,7 +132,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "delivery_zones.order_cutoff_time delivery_zones.previous_name "
             "primary_contact_method vegan_scope vegetarian_scope "
             "gluten_free_facility lactose_free_facility order_window extra_hours images "
-            "logo_url owner_photo_url website instagram facebook whatsapp_group "
+            "logo_url owner_photo_url website instagram facebook tiktok whatsapp_group "
             "external_order_form reservation_url producer_license_number contact_name",
             "fixed values, cities, times, URLs (a swapped link pings the admin: "
             "SENSITIVE_FIELDS) and the owner's own name (prints on her page — known "
@@ -147,7 +151,8 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "admin_review",
             "producer_name description short_description address instagram "
             "website external_order_form import_source_url referral_source "
-            "referral_source_other producer_license_number market_stands.label market_stands.opening_hours",
+            "referral_source_other producer_license_number market_stands.label market_stands.opening_hours "
+            "partner_stores",
             "a new business is pending until the admin approves it (LOCK)",
         ),
         d(
@@ -157,6 +162,9 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "market_stands.city",
             f"{PERSON_NAME}; {CITY_ETC}",
         ),
+    ),
+    "POST /producers/me/billing/receipt-details": (  # MEH-3180
+        d("not_content", "consent_version", "the id of the wording that was ticked"),
     ),
     "POST /producers/me/name-change-requests": (
         d(
@@ -171,7 +179,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producers/me/kashrut-request": (
         d(
             "admin_review",
-            "badge_code cert_url",
+            "badge_code cert_url supervisor_name",
             "the badge shows only after the admin approves the certificate "
             "(the AI read of the certificate is MEH-4238)",
         ),
@@ -499,6 +507,24 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         ),
         d("not_content", "image_url", "the image URL"),
     ),
+    # MEH-3506: every business, approved or not, like an update; an edit sends
+    # both texts again.
+    "POST /producers/me/faqs": (
+        d(
+            "ai_text",
+            "question answer",
+            "a question and answer on the business page and in the chat",
+            f"{_APPROVED_EDIT}.check_or_reject",
+        ),
+    ),
+    "PUT /producers/me/faqs/{faq_id}": (
+        d(
+            "ai_text",
+            "question answer",
+            "a question and answer on the business page and in the chat",
+            f"{_APPROVED_EDIT}.check_or_reject",
+        ),
+    ),
     "POST /group-buys": (
         d(
             "ai_text",
@@ -587,6 +613,10 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d("not_content", "name city", f"{PERSON_NAME}; {CITY_ETC}"),
     ),
     "POST /auth/apple": (d("not_content", "name", PERSON_NAME),),
+    # The name of a device on its owner's own list: no one else is shown it.
+    "POST /auth/owner-passkey/register/verify": (
+        d("not_content", "name", "the name of a device, shown only to its owner"),
+    ),
     "POST /auth/register/producer/oauth": (d("not_content", "name", PERSON_NAME),),
     "POST /producer-access-request": (
         d("admin_review", "name", "an access request reaches only the admin"),

@@ -75,7 +75,8 @@ export async function runLayoutChecks(page, viewportName) {
       const clipped = s.clip === "rect(0px, 0px, 0px, 0px)" || /inset\(50%\)|circle\(0/.test(s.clipPath);
       const tiny = r.width <= 2 && r.height <= 2;
       const cls = typeof el.className === "string" ? el.className : "";
-      return clipped || tiny || /\bsr-only\b/.test(cls);
+      // A link inside a sr-only block keeps its own size (/map's business list).
+      return clipped || tiny || /\bsr-only\b/.test(cls) || !!el.closest(".sr-only");
     };
     // Leaflet map panes are intentionally larger than their clipping container
     // (tiles extend past the viewport by design) — not a layout defect.
@@ -180,7 +181,26 @@ export async function runLayoutChecks(page, viewportName) {
     // meant for the card's photo (MEH-4162, MEH-4300). Under 24 is still a fault.
     const floorFor = (el) => (el.matches("button") && el.closest('[data-testid="card-badge-strip"]') ? 24 : FLOOR);
     const px = (v) => (/^-?[\d.]+px$/.test(v) ? parseFloat(v) : null);
+    // Also skipped, both in DESIGN.md «Documented exceptions»: a business name on
+    // its card (the photo and the card body open the same page) and map pins
+    // (their size is the map's, and the same businesses are listed beside it).
+    const isExempt = (el) =>
+      (el.tagName === "A" && !!el.closest('[data-testid="card-identity"]')) || !!el.closest(".leaflet-marker-icon");
     const hitSize = (el, r) => {
+      // One of them must be big enough both ways: a wide label over a tall box
+      // is not a 44×44 target.
+      let best = ownHitSize(el, r);
+      // A checkbox or radio takes the tap of its whole label row, and a trigger
+      // the tap of the `.tap-area` drawn on its child.
+      const label = /^(checkbox|radio|file)$/.test(el.type || "") ? el.labels?.[0] : null;
+      for (const other of [label, ...el.querySelectorAll(".tap-area")]) {
+        if (!other) continue;
+        const o = ownHitSize(other, other.getBoundingClientRect());
+        if (Math.min(o.w, o.h) > Math.min(best.w, best.h)) best = o;
+      }
+      return best;
+    };
+    const ownHitSize = (el, r) => {
       let w = r.width, h = r.height;
       for (const pseudo of ["::before", "::after"]) {
         const ps = getComputedStyle(el, pseudo);
@@ -196,18 +216,30 @@ export async function runLayoutChecks(page, viewportName) {
     };
     const isInlineTextLink = (el) => {
       if (el.tagName !== "A") return false;
-      const p = el.parentElement;
+      const hasOwnWords = (n) => [...n.childNodes].some((c) => c.nodeType === 3 && (c.textContent || "").trim() !== "");
+      let p = el.parentElement;
+      let words = !!p && hasOwnWords(p);
+      // The sentence is the block around it: a link wrapped in its own <span>
+      // (a term with its explanation beside it) is still inside that sentence.
+      while (p && ["SPAN", "STRONG", "EM"].includes(p.tagName) && p.parentElement) {
+        if ((p.textContent || "").trim().length > (el.textContent || "").trim().length + 15) break;
+        p = p.parentElement;
+        words ||= hasOwnWords(p);
+      }
       if (!p || !["P", "LI", "SPAN", "LABEL", "TD", "DD"].includes(p.tagName)) return false;
+      // Climbed past boxes that hold only the link: a row's name beside a
+      // second <span> of details, not a sentence.
+      if (p !== el.parentElement && !words) return false;
       const own = (el.textContent || "").trim().length;
       return (p.textContent || "").trim().length > own + 15;
     };
     const small = [];
     let smallCount = 0;
     const interactive = document.querySelectorAll(
-      'a,button,input,select,textarea,[role="button"],[role="link"],[role="tab"],[onclick]'
+      'a,button,input,select,textarea,summary,[role="button"],[role="link"],[role="tab"],[onclick]'
     );
     interactive.forEach((el) => {
-      if (!isVisible(el)) return;
+      if (!isVisible(el) || isExempt(el)) return;
       if (isScreenReaderOnly(el)) return;
       if (isInlineTextLink(el)) return;
       if (el.closest(".leaflet-control-attribution")) return;
@@ -406,6 +438,8 @@ export async function axeChecks(page) {
  *   WARN only at 0: the first screen offers nothing to do. No upper line:
  *   the header and nav alone are 15–25 controls (staging, 15/12), so a
  *   count line would flag every page and mean nothing.
+ * - Uneven heights in one row (WARN): boxed controls of up to 64px on one
+ *   line of a flex row in <main> that differ by more than 2px.
  * @param {import("@playwright/test").Page} page
  */
 export async function discoveryChecks(page) {
@@ -439,6 +473,8 @@ export async function discoveryChecks(page) {
     // a search field, so a combobox counts only with "search" in its test id
     // or a search word in its name or placeholder.
     const SEARCH_WORD = /search|חיפוש|חפש|מחפש/i;
+    // «חפשו עיר…» in a form (/recommend) picks a place; it searches nothing.
+    const PLACE_WORD = /עיר|יישוב|כתובת|\bcity\b|\btown\b|\baddress\b/i;
     const TEXTLIKE = ':is(input:not([type]),input[type="text"],input[type="search"])';
     const searches = Array.from(
       document.querySelectorAll(
@@ -446,9 +482,20 @@ export async function discoveryChecks(page) {
       ),
     )
       .filter((el) => el.getAttribute("role") !== "combobox" || el.closest('[role="search"]') ||
-        SEARCH_WORD.test(`${el.getAttribute("data-testid") || ""} ${label(el)}`))
+        (SEARCH_WORD.test(`${el.getAttribute("data-testid") || ""} ${label(el)}`) && !PLACE_WORD.test(label(el))))
       .filter(isVisible);
-    const uniqueSearches = [...new Set(searches)];
+    // The header's search is a button that looks like a field and opens a
+    // sheet, so a page with its own field next to it showed two searches and
+    // this check saw one (the /help page, 23/12/2026). Not while a dialog is
+    // open: the sheet covers the button that opened it.
+    const dialogOpen = [...document.querySelectorAll('[aria-modal="true"]')].some(isVisible);
+    const pills = dialogOpen ? [] : [...document.querySelectorAll('header button[data-testid^="header-search"]')].filter(isVisible);
+    // A filter over a list already on the page (a long menu, the orders, the
+    // category picker) does not compete with the site search: Wolt keeps both.
+    // Two of the page's own fields still count.
+    const LIST_FILTERS = '[data-testid="product-search"],[data-testid="orders-search"],[data-testid="order-products-search"],[data-testid="category-search"]';
+    const besidePill = searches.filter((el) => !el.matches(LIST_FILTERS));
+    const uniqueSearches = [...new Set(besidePill.length ? [...pills, ...searches] : searches)];
     if (uniqueSearches.length > 1) {
       out.push({
         severity: "HIGH",
@@ -558,6 +605,46 @@ export async function discoveryChecks(page) {
       out.push({ severity: "WARN", checkName: "Nothing to do in the first screen", detail: `0 controls above y=${H}` });
     }
 
+    // 6 — controls drawn as boxes in one row, at different heights (Sapir
+    // 23/12: a 46px switch beside 38px chips on /events). A switch (tablist,
+    // radiogroup, group) with its own frame is one box. Flex rows only.
+    const FRAME = '[role="tablist"],[role="radiogroup"],[role="group"]';
+    const isBox = (el) => {
+      const s = getComputedStyle(el);
+      const clear = (c) => c === "transparent" || /^rgba\(.*, 0\)$/.test(c);
+      return (parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== "none" && !clear(s.borderTopColor)) || !clear(s.backgroundColor);
+    };
+    // Not standing in the row itself: laid over it, inside a column (a wrapper
+    // taller than a control) or inside another frame (a search pill's button).
+    const apart = (el, row) => {
+      for (let n = el; n && n !== row; n = n.parentElement) {
+        if (/absolute|fixed/.test(getComputedStyle(n).position)) return true;
+        if (n !== el && (n.getBoundingClientRect().height > 64 || isBox(n))) return true;
+      }
+      return false;
+    };
+    const uneven = new Set();
+    main.querySelectorAll("*").forEach((row) => {
+      const s = getComputedStyle(row);
+      if (!s.display.includes("flex") || s.flexDirection.startsWith("column")) return;
+      const boxes = Array.from(row.querySelectorAll(`a[href],button,select,input:not([type=checkbox]):not([type=radio]):not([type=hidden]),${FRAME}`))
+        .filter((el) => isVisible(el) && isBox(el) && !apart(el, row));
+      const own = boxes.filter((el) => !boxes.some((b) => b !== el && b.contains(el)));
+      // Over 64px it is a card or a tile, not a control.
+      const sizes = own.map((el) => ({ el, r: el.getBoundingClientRect() })).filter(({ r }) => r.height <= 64);
+      for (const first of sizes) {
+        const mid = first.r.top + first.r.height / 2;
+        const line = sizes.filter(({ r }) => Math.abs(r.top + r.height / 2 - mid) < 12);
+        const hs = line.map(({ r }) => r.height);
+        if (line.length > 1 && Math.max(...hs) - Math.min(...hs) > 2) {
+          uneven.add(line.slice(0, 6).map(({ el, r }) => `"${label(el).slice(0, 20)}" ${Math.round(r.height)}px`).join(", "));
+        }
+      }
+    });
+    if (uneven.size) {
+      out.push({ severity: "WARN", checkName: "Uneven heights in one row", detail: [...uneven].slice(0, 4).join(" | ") });
+    }
+
     return { out, metrics: { cls, firstScreenControls: firstScreen, searchFields: uniqueSearches.length } };
   });
 }
@@ -613,7 +700,7 @@ export async function placementChecks(page) {
       ["join", '[data-testid="join-cta"]'],
     ];
     const KEY_ACTION_LABEL =
-      /^(להזמנה|הזמנה ב|להזמנת מקום|להרשמה|הרשמה ל|הרשמה בוואטסאפ|אני רוצה להצטרף|כניסה להצטרפות|להצטרף לרשימת|לשריין|מצטרפים|הצטרפו|שליחת הודעה בוואטסאפ|התקשרו|לשאול את)/;
+      /^(להזמנה|הזמנה ב|להזמנת מקום|להרשמה|הרשמה ל|הרשמה בוואטסאפ|אני רוצה להצטרף|כניסה להצטרפות|להצטרף לרשימת|לשריין|פותחים חנות|הצטרפו|שליחת הודעה בוואטסאפ|התקשרו|לשאול את)/;
     const CONTROLS = 'a[href],button,[role="button"]';
     const REPEATED = 'li,tr,[role="listitem"],[role="row"],[role="option"]';
     const EXCLUDED = 'nav,[role="navigation"],[inert],[hidden],[aria-hidden="true"],[role="dialog"],dialog';
@@ -745,6 +832,303 @@ export async function placementChecks(page) {
 }
 
 /**
+ * Numbers that sit side by side but not on one line (Sapir 23/12, MEH-4467).
+ *
+ * The dashboard's «7 הימים האחרונים» strip drew its rating 14 px above the
+ * three counters beside it, because a label over one number took one more
+ * line than its neighbours. It overflows nothing and overlaps nothing, so no
+ * other check here sees it. This one reads every big number (STAT_MIN_FONT px
+ * and up, digits only: a count, a price, a percent, «—») and compares it with
+ * the next one beside it: same size, boxes side by side, their middles less than one and a
+ * half number heights apart, and off by more than STAT_TOLERANCE px.
+ *
+ * Skipped: numbers inside a repeated item (cards in a list may differ in
+ * height by design) and numbers more than STAT_NEAR px apart sideways.
+ * It does not judge labels that start at different heights over aligned
+ * numbers; that is for the eye (screenshot-review, item 2).
+ * @param {import("@playwright/test").Page} page
+ */
+export async function numberRowChecks(page) {
+  return page.evaluate(() => {
+    const STAT_MIN_FONT = 18;
+    const STAT_TOLERANCE = 3;
+    const STAT_NEAR = 320;
+    const NUMBER = /^[\s\u200e\u200f\u2066-\u2069]*(?:[₪$€+−-]?\s*\d[\d,.]*\s*[%₪$€+]?|—)[\s\u200e\u200f\u2066-\u2069]*$/;
+    const REPEATED = 'li,tr,article,[role="listitem"],[role="row"]';
+    const out = [];
+    const main = document.querySelector("main") || document.body;
+    const seen = [];
+    main.querySelectorAll("*").forEach((el) => {
+      // The outermost element that holds nothing but the number.
+      if (!NUMBER.test(el.textContent || "") || el.closest(REPEATED) || el.closest('[aria-hidden="true"],svg')) return;
+      if (el.parentElement && el.parentElement !== main && NUMBER.test(el.parentElement.textContent || "")) return;
+      // Its size is that of the innermost wrapper: <div><p class="text-2xl">28</p></div>.
+      let inner = el;
+      while (inner.children.length === 1) inner = inner.children[0];
+      const s = getComputedStyle(inner);
+      if (s.visibility !== "visible" || parseFloat(s.fontSize) < STAT_MIN_FONT) return;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const r = range.getBoundingClientRect();
+      if (r.width <= 1 || r.height <= 1) return;
+      seen.push({ text: (el.textContent || "").trim(), size: s.fontSize, r });
+    });
+    const pairs = [];
+    for (let i = 0; i < seen.length; i++) {
+      for (let j = i + 1; j < seen.length; j++) {
+        const a = seen[i];
+        const b = seen[j];
+        if (a.size !== b.size) continue;
+        const gap = Math.max(a.r.left - b.r.right, b.r.left - a.r.right);
+        const off = Math.abs((a.r.top + a.r.bottom) / 2 - (b.r.top + b.r.bottom) / 2);
+        if (gap < 0 || gap > STAT_NEAR) continue;
+        if (off > STAT_TOLERANCE && off < Math.max(a.r.height, b.r.height) * 1.5) {
+          pairs.push(`"${a.text}" and "${b.text}" ${Math.round(off)}px apart at y=${Math.round(Math.min(a.r.top, b.r.top) + scrollY)}`);
+        }
+      }
+    }
+    if (pairs.length) {
+      out.push({ severity: "WARN", checkName: "Numbers side by side not on one line", detail: pairs.slice(0, 3).join(" | ") });
+    }
+    return { out, metrics: { numbers: seen.length } };
+  });
+}
+
+/**
+ * A small button that takes a whole row of every card (Sapir 24/12, MEH-4467).
+ *
+ * The «הוספה» button of the search results sat alone on a row of its own, in
+ * card after card, beside a price line with room for it. It overflows nothing
+ * and is big enough to tap, so no other check here sees it. This one reads
+ * every button and boxed or underlined link inside a repeated item (a sibling with the
+ * same tag and classes), and reports one that is narrower than
+ * LONE_MAX_SHARE of the item and has nothing beside it, when two items or
+ * more of the same list have one.
+ *
+ * Phone widths only (under 768). A WARN: a row of its own can be the right
+ * choice (a reply link under a review), so the eye decides.
+ * Not seen: a card shown once or under LONE_MIN_ITEM px high, cards whose
+ * classes differ by state, a wide button, a control inside a dialog or the
+ * card's own header or footer, and a button beside a photo as tall as the card.
+ * @param {import("@playwright/test").Page} page
+ */
+export async function loneButtonChecks(page) {
+  return page.evaluate(() => {
+    const PHONE_MAX = 768;
+    const LONE_MAX_SHARE = 0.6;
+    const LONE_MIN_ITEM = 60;
+    const LONE_MAX_HEIGHT = 70;
+    if (window.innerWidth >= PHONE_MAX) return { out: [], metrics: { measured: false, controls: 0 } };
+    const shown = (el) => {
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      return r.width > 4 && r.height > 4 && s.visibility === "visible" && s.opacity !== "0";
+    };
+    const looksLikeControl = (el) => {
+      if (el.tagName === "BUTTON") return true;
+      const s = getComputedStyle(el);
+      return s.backgroundColor !== "rgba(0, 0, 0, 0)" || parseFloat(s.borderTopWidth) > 0 || s.textDecorationLine.includes("underline");
+    };
+    const main = document.querySelector("main") || document.body;
+    // Sections and forms that share a class are parts of a page, not cards.
+    const canBeCard = (el) => !/^(SECTION|FORM|FIELDSET)$/.test(el.tagName);
+    // Counted once per parent, so a list of thousands stays linear.
+    const twinsByParent = new Map();
+    const twinsOf = (el) => {
+      const parent = el.parentElement;
+      if (!twinsByParent.has(parent)) {
+        const counts = new Map();
+        for (const x of parent.children) {
+          if (!shown(x)) continue;
+          const kind = `${x.tagName}|${x.className}`;
+          counts.set(kind, (counts.get(kind) || 0) + 1);
+        }
+        twinsByParent.set(parent, counts);
+      }
+      return twinsByParent.get(parent).get(`${el.tagName}|${el.className}`) || 0;
+    };
+    const itemOf = (el) => {
+      for (let p = el.parentElement; p && p !== main && p.parentElement; p = p.parentElement) {
+        if (canBeCard(p) && p.getBoundingClientRect().height > LONE_MIN_ITEM && twinsOf(p) >= 2) return p;
+      }
+      return null;
+    };
+    // Every line of text, picture and control of the item that is not the button.
+    const othersIn = (item, el) => {
+      const rects = [];
+      const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (el.contains(n) || !n.data.trim() || !shown(n.parentElement)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        rects.push(...range.getClientRects());
+      }
+      item.querySelectorAll("img,svg,input,select,textarea,button,a").forEach((m) => {
+        if (!el.contains(m) && !m.contains(el) && shown(m)) rects.push(m.getBoundingClientRect());
+      });
+      return rects;
+    };
+    let controls = 0;
+    const found = new Map();
+    main.querySelectorAll('button,a[href],[role="button"]').forEach((el) => {
+      if (!shown(el) || !looksLikeControl(el) || el.closest('nav,header,footer,[role="dialog"],[aria-hidden="true"]')) return;
+      const item = itemOf(el);
+      if (!item) return;
+      controls++;
+      const r = el.getBoundingClientRect();
+      const box = item.getBoundingClientRect();
+      if (r.height > LONE_MAX_HEIGHT || r.width > box.width * LONE_MAX_SHARE) return;
+      const others = othersIn(item, el);
+      const beside = others.some((o) => Math.min(o.bottom, r.bottom) - Math.max(o.top, r.top) > Math.min(o.height, r.height) * 0.4);
+      if (!others.length || beside) return;
+      const text = (el.innerText || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 40);
+      // One list is one finding, whatever its buttons say: «סגירת הקבוצה» in one card, «הגדרות» in the next.
+      const key = item.parentElement;
+      const hit = found.get(key) || { text, items: new Set(), w: Math.round(r.width), card: Math.round(box.width), h: Math.round(r.height), y: Math.round(r.top + scrollY) };
+      hit.items.add(item);
+      found.set(key, hit);
+    });
+    const hits = [...found.values()].filter((f) => f.items.size >= 2);
+    const out = hits.length
+      ? [{
+          severity: "WARN",
+          checkName: "Small button alone on a row, card after card",
+          detail: hits.slice(0, 3).map((f) => `"${f.text}" ${f.w}px of ${f.card}px, ${f.h}px high, in ${f.items.size} cards from y=${f.y}`).join(" | "),
+        }]
+      : [];
+    return { out, metrics: { measured: true, controls } };
+  });
+}
+
+/**
+ * Buttons of one card that do not look like a set (Sapir 25/12, MEH-4467).
+ *
+ * On the finished order page the green «שליחת הודעה בוואטסאפ» and the outlined
+ * «קבלת עדכונים» stood one under the other in one card, each as wide as its own
+ * words. The code guard (ButtonRowGuard.test.js) reads one component at a time
+ * and the two came from two components, so only the drawn page shows it.
+ *
+ * Reads every button and button-like link with words, by the card that holds
+ * it (the nearest ancestor with its own edge or fill, or a dialog), and reports:
+ *  1. two that stand one right under the other and differ in width or height;
+ *  2. two filled (dark, light words) ones with different words in one card.
+ * Side by side at different heights is discoveryChecks' «Uneven heights in one
+ * row». A WARN: the eye decides.
+ * A «נסו שוב» with a shape of its own right above a form's send button is
+ * case 1 too (Sapir 25/12); inside the message, as text, it has no shape.
+ * Outside a card (a message page, a form drawn on the page) only case 1 is
+ * measured, by the nearest section, form, article or list item.
+ * Not seen: icon-only buttons, tabs, switches, a field
+ * that opens a picker, chips (three or more on a wrapping line), and a row that holds two buttons above or below one.
+ * @param {import("@playwright/test").Page} page
+ */
+export async function buttonGroupChecks(page) {
+  return page.evaluate(() => {
+    const NEAR = 24; // px between two buttons that read as one set
+    const SAME_WIDTH = 4;
+    const SAME_HEIGHT = 2;
+    const CARD_MIN_WIDTH = 200;
+    const MAX_HEIGHT = 80; // taller is a tile, not a button
+    const MIN_HEIGHT = 28; // lower is a badge pill (24px, DESIGN.md «Documented exceptions»)
+    const CHIPS = 3; // a wrapping line of three or more is a set of choices, each as wide as its words
+    const DARK = 0.4;
+    const ICON = 48;
+    const parse = (/** @type {string} */ c) => {
+      const v = (c.match(/[\d.]+/g) || []).map(Number);
+      return { rgb: v.slice(0, 3), a: v.length > 3 ? v[3] : 1 };
+    };
+    // Chromium hands back oklab()/color() for some fills; a canvas turns any into rgb.
+    const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    const rgbOf = (/** @type {string} */ color) => {
+      if (!pen || /^rgb/.test(color)) return parse(color);
+      pen.clearRect(0, 0, 1, 1);
+      pen.fillStyle = color;
+      pen.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = pen.getImageData(0, 0, 1, 1).data;
+      return { rgb: [r, g, b], a: a / 255 };
+    };
+    const light = (/** @type {string} */ color) => {
+      const { rgb: [r, g, b] } = rgbOf(color);
+      return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    };
+    const shown = (/** @type {Element} */ el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 4 && r.height > 4 && el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    };
+    const hasEdge = (/** @type {CSSStyleDeclaration} */ s) =>
+      parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== "none" && rgbOf(s.borderTopColor).a > 0;
+    const isBox = (/** @type {Element} */ el) => {
+      const s = getComputedStyle(el);
+      return hasEdge(s) || rgbOf(s.backgroundColor).a > 0;
+    };
+    const main = document.querySelector("main") || document.body;
+    const cardOf = (/** @type {Element} */ el) => {
+      for (let p = el.parentElement; p && p !== document.body && p !== main; p = p.parentElement) {
+        if (p.matches('[role="dialog"],dialog')) return p;
+        const r = p.getBoundingClientRect();
+        if (r.width >= CARD_MIN_WIDTH && r.height > MAX_HEIGHT && isBox(p)) return p;
+      }
+      return null;
+    };
+    const PICK = '[role="tablist"],[role="radiogroup"],[role="listbox"],[role="menu"],[role="toolbar"],nav,header,footer,[aria-hidden="true"]';
+    const words = (/** @type {HTMLElement} */ el) => (el.innerText || "").trim().replace(/\s+/g, " ").slice(0, 40);
+    /** @type {Map<Element, { text: string, r: DOMRect, filled: boolean }[]>} */
+    const byCard = new Map();
+    /** @type {Set<Element>} */
+    const loose = new Set();
+    let buttons = 0;
+    document.querySelectorAll('main button,main a[href],main [role="button"],[role="dialog"] button,[role="dialog"] a[href]').forEach((node) => {
+      const el = /** @type {HTMLElement} */ (node);
+      if (!shown(el) || !isBox(el) || !words(el)) return;
+      if (el.closest(PICK) || el.matches('[aria-pressed],[aria-selected],[role="switch"],[role="radio"],[role="checkbox"],[aria-haspopup="dialog"]')) return;
+      const line = el.parentElement;
+      const items = line && line.matches("ul,ol,li") ? line.closest("ul,ol") : line;
+      if (items && items.childElementCount >= CHIPS && getComputedStyle(items).flexWrap === "wrap") return;
+      const r = el.getBoundingClientRect();
+      if (r.height > MAX_HEIGHT || r.height < MIN_HEIGHT) return;
+      if (r.width <= ICON && r.height <= ICON && el.querySelector("svg")) return; // a round icon button; its words are for a screen reader
+      const card = cardOf(el);
+      // On the page itself there is no card: the nearest block of the page stands in, for sizes only.
+      const set = card || el.closest("section,form,article,li") || main;
+      if (!card) loose.add(set);
+      buttons++;
+      const s = getComputedStyle(el);
+      const filled = rgbOf(s.backgroundColor).a > 0.9 && light(s.backgroundColor) < DARK && light(s.color) > light(s.backgroundColor);
+      byCard.set(set, [...(byCard.get(set) || []), { text: words(el), r, filled }]);
+    });
+    const uneven = [];
+    const twoFilled = [];
+    for (const [holder, set] of byCard) {
+      const inRow = (/** @type {DOMRect} */ r) => set.filter((b) => Math.min(b.r.bottom, r.bottom) - Math.max(b.r.top, r.top) > 4).length;
+      const single = set.filter((b) => inRow(b.r) === 1).sort((a, b) => a.r.top - b.r.top);
+      for (let i = 1; i < single.length; i++) {
+        const a = single[i - 1];
+        const b = single[i];
+        const gap = b.r.top - a.r.bottom;
+        if (gap < 0 || gap > NEAR || a.r.right <= b.r.left || b.r.right <= a.r.left) continue;
+        const dw = Math.abs(a.r.width - b.r.width);
+        const dh = Math.abs(a.r.height - b.r.height);
+        if (dw > SAME_WIDTH || dh > SAME_HEIGHT) {
+          const size = (/** @type {DOMRect} */ r) => `${Math.round(r.width)}×${Math.round(r.height)}`;
+          uneven.push(`"${a.text}" ${size(a.r)} above "${b.text}" ${size(b.r)} at y=${Math.round(a.r.top + scrollY)}`);
+        }
+      }
+      if (loose.has(holder)) continue;
+      const filled = [...new Set(set.filter((b) => b.filled).map((b) => b.text))];
+      if (filled.length > 1) twoFilled.push(filled.slice(0, 3).map((t) => `"${t}"`).join(" and "));
+    }
+    const out = [];
+    if (uneven.length) {
+      out.push({ severity: "WARN", checkName: "Buttons one under the other, not one size", detail: uneven.slice(0, 3).join(" | ") });
+    }
+    if (twoFilled.length) {
+      out.push({ severity: "WARN", checkName: "Two filled buttons in one card", detail: twoFilled.slice(0, 3).join(" | ") });
+    }
+    return { out, metrics: { buttons } };
+  });
+}
+
+/**
  * Everything a screenshot review measures, in one call.
  * `problems` is the list to read; an empty list means the measurable half
  * passed, not that the screen is right (the checklist is the other half).
@@ -757,6 +1141,9 @@ export async function screenChecks(page, label = "") {
   const axe = await axeChecks(page);
   const discovery = await discoveryChecks(page);
   const placement = await placementChecks(page);
+  const numberRows = await numberRowChecks(page);
+  const loneButtons = await loneButtonChecks(page);
+  const buttonGroups = await buttonGroupChecks(page);
   const problems = [
     ...layout.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...images.broken.map((s) => `[HIGH] Broken image: ${s}`),
@@ -764,6 +1151,9 @@ export async function screenChecks(page, label = "") {
     ...axe.map((v) => `[${v.impact}] axe ${v.id} ×${v.count}: ${v.sample.join(" | ")}`),
     ...discovery.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...placement.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...numberRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...loneButtons.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...buttonGroups.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
   ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement };
+  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, buttonGroups };
 }

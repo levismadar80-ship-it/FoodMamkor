@@ -19,6 +19,7 @@ import { showToast } from "@/lib/toast";
 import HandoverLinkCard from "@/components/dashboard/orders/HandoverLinkCard";
 import { dayPlace } from "@/lib/order-day";
 import { handoverListOf } from "@/lib/order-handover";
+import { confirmAsked } from "./helpers/ask-first";
 
 const LINK = "https://mehamakor.co.il/he/order/handover#t=abc_DEF-123";
 const UNTIL = "2026-12-05T10:00:00Z";
@@ -62,6 +63,7 @@ describe("HandoverLinkCard", () => {
     expect(screen.queryByTestId("handover-link-url")).toBeNull();
     expect(screen.getByTestId("handover-link-remake")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("handover-link-stop"));
+    confirmAsked(api.delete);
     expect(await screen.findByTestId("handover-link-make")).toBeInTheDocument();
     expect(api.delete).toHaveBeenCalledWith("/producers/me/orders/handover-link", { params: PICKUP });
   });
@@ -77,6 +79,7 @@ describe("HandoverLinkCard", () => {
     await waitFor(() => expect(failed).toHaveBeenCalledWith(he.dashboard.producer.share_message.copy_failed));
     screen.getByTestId("handover-link-stop").focus();
     fireEvent.click(screen.getByTestId("handover-link-stop"));
+    confirmAsked();
     await waitFor(() => expect(screen.getByTestId("handover-link")).toHaveFocus());
     failed.mockRestore();
   });

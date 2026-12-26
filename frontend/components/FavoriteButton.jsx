@@ -5,25 +5,13 @@ import { useEffect, useState } from "react";
 import { HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
-import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
-import {
-  ensureFavoritesLoaded,
-  isFavorited as isFavoritedCache,
-  setFavoritedLocal,
-} from "@/lib/favorites-cache";
+import { setFavorite, takeFirstSaveHint } from "@/lib/favorite-save";
 import { watchFavorited } from "@/lib/watch-favorited";
-// MEH-1334: post-login auto-complete — a guest's save intent survives the
-// login round-trip and finishes automatically (revision-2 #7).
-import {
-  clearPendingAction,
-  consumePendingAction,
-  setPendingAction,
-} from "@/lib/pending-action";
+import { useGuestHeart } from "@/lib/use-guest-heart";
 import LoginPromptModal from "./LoginPromptModal";
 import AlertPrefsPanel from "./AlertPrefsPanel";
-import { useLatestRef } from "@/lib/use-latest-ref";
-import { labelInName } from "@/lib/label-in-name";
+import { labelInName, labelWithItem } from "@/lib/label-in-name";
 import { playSaveBloom } from "@/lib/save-bloom";
 import {
   BUSINESS_ACTION_BUTTON,
@@ -40,8 +28,9 @@ import BusinessHeartGlyph from "@/components/ui/BusinessHeartGlyph";
 
 /**
  * FavoriteButton — save button for a producer. Visible to guests too
- * (per MEH-8 guest-browsing spec): a guest tap opens a login-prompt
- * modal instead of silently no-op'ing or hiding the button.
+ * (per MEH-8 guest-browsing spec): a guest's save stays in the browser
+ * (MEH-4785, lib/use-guest-heart.js) and moves to the account on sign-in.
+ * The login prompt opens only when the browser could not keep it.
  *
  * Variants:
  *   - "default" (sidebar pair with ShareButton)    — emoji heart in a 44×44 tap target
@@ -72,7 +61,7 @@ import BusinessHeartGlyph from "@/components/ui/BusinessHeartGlyph";
  */
 /** @param {Parameters<typeof ProducerFavoriteButton>[0]} props */
 export default function FavoriteButton(props) {
-  // A map pin can change while the previous pin's sign-in replay is running.
+  // A map pin can change while the previous pin's save is still on its way.
   return <ProducerFavoriteButton key={props.producerId} {...props} />;
 }
 
@@ -88,7 +77,9 @@ function ProducerFavoriteButton({
   // MEH-848: shared generic error copy (collapsed from favorites.button.error_generic).
   const tError = useTranslations("error");
   const { user } = useAuth();
-  const [favorited, setFavorited] = useState(false);
+  const [accountFavorited, setFavorited] = useState(false);
+  const guest = useGuestHeart(producerId);
+  const favorited = user ? accountFavorited : guest.saved;
   const [loading, setLoading] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showAlertPanel, setShowAlertPanel] = useState(false);
@@ -101,92 +92,49 @@ function ProducerFavoriteButton({
     return watchFavorited(producerId, setFavorited);
   }, [user, producerId]);
 
-  // `e` is absent when the save is replayed after login: no seeds then.
-  const toggle = async (e, replaySave = false) => {
-    // Guest: open the login modal and stop — don't hit the API. The intent is
-    // stored so the save completes automatically after sign-in (MEH-1334).
+  const toggle = async (e) => {
+    // `onFavorited` stays quiet for a guest: it opens the updates dialog,
+    // which needs an account.
     if (!user) {
-      setPendingAction("favorite", producerId);
-      setShowLoginModal(true);
+      if (!guest.toggle(e?.currentTarget)) setShowLoginModal(true);
       return;
     }
-    const next = replaySave || !favorited;
+    const next = !favorited;
     // Seeds open from the heart on a save only; an unsave stays quiet.
     if (next) playSaveBloom(e?.currentTarget);
     setLoading(true);
-    // MEH-1325: optimistic — flip local state AND the shared cache before the
-    // network round-trip so subscribed card hearts update immediately; revert
-    // both on failure. Mirrors CardHeart (ProducerCard.jsx).
-    setFavorited(next);
-    setFavoritedLocal(producerId, next);
-    try {
-      if (next) {
-        await api.post(`/users/me/favorites/${producerId}`);
-        // MEH-1334: quiet (header actions row) suppresses the inline panel
-        // like gallery — a block panel inside the flex row breaks the layout,
-        // and this page never showed it before (its only mount was gallery).
-        if (variant !== "gallery" && variant !== "quiet" && variant !== "action") setShowAlertPanel(true);
-        // MEH-1693: page-level handoff. Fires for EVERY variant — the two
-        // suppressed above are precisely the ones that need it, and a surface
-        // that passes no callback is unaffected. Placed after the await so it
-        // only fires on a save the server accepted.
-        onFavorited?.();
-        // MEH-2535: a page that handles the save itself (onFavorited opens the
-        // business page's «קבלת עדכונים» dialog) gets no toast on top of it —
-        // two confirmations for one tap, and on a phone the toast covers the
-        // dialog. The first-time hint is not burned here: its flag is only
-        // written when the hint is actually shown.
-        if (onFavorited) {
-          // The page's own feedback stands in for the toast.
-        // eslint-disable-next-line no-restricted-syntax -- read inside a click or submit handler, after the page is on screen
-        } else if (!localStorage.getItem("favorite_hint_shown")) {
-          localStorage.setItem("favorite_hint_shown", "1");
-          showToast.success(t("saved_toast_first_time"), {
-            icon: <HeartStraight size={18} weight="fill" />,
-            duration: 4000,
-          });
-        } else {
-          showToast.success(t("saved_toast"), {
-            icon: <HeartStraight size={18} weight="fill" />,
-          });
-        }
-      } else {
-        await api.delete(`/users/me/favorites/${producerId}`);
-        setShowAlertPanel(false);
-        showToast.success(t("removed_toast"));
-      }
-    } catch (err) {
-      // MEH-730 idempotent DELETE-404: the favorite was already gone
-      // server-side — keep the heart un-filled (don't revert), matching
-      // CardHeart's handling.
-      if (!next && err?.response?.status === 404) {
-        setShowAlertPanel(false);
-        setLoading(false);
-        return;
-      }
-      setFavorited(!next);
-      setFavoritedLocal(producerId, !next);
-      showToast.error(tError("generic"));
-    }
+    const result = await setFavorite(producerId, next, setFavorited);
     setLoading(false);
+    if (result === "failed") {
+      showToast.error(tError("generic"));
+      return;
+    }
+    if (!next) {
+      setShowAlertPanel(false);
+      if (result === "done") showToast.success(t("removed_toast"));
+      return;
+    }
+    // MEH-1334: quiet (header actions row) suppresses the inline panel
+    // like gallery — a block panel inside the flex row breaks the layout,
+    // and this page never showed it before (its only mount was gallery).
+    if (variant !== "gallery" && variant !== "quiet" && variant !== "action") setShowAlertPanel(true);
+    // MEH-1693: page-level handoff. Fires for EVERY variant — the two
+    // suppressed above are precisely the ones that need it, and only on a
+    // save the server accepted.
+    onFavorited?.();
+    // MEH-2535: a page that handles the save itself (onFavorited opens the
+    // business page's «קבלת עדכונים» dialog) gets no toast on top of it —
+    // two confirmations for one tap, and on a phone the toast covers the
+    // dialog. The first-time hint is not spent here.
+    if (onFavorited) return;
+    const first = takeFirstSaveHint();
+    showToast.success(t(first ? "saved_toast_first_time" : "saved_toast"), {
+      icon: <HeartStraight size={18} weight="fill" />,
+      ...(first ? { duration: 4000 } : {}),
+    });
   };
 
-  // MEH-1334 (revision-2 #7): finish a guest's save intent after sign-in.
-  // consumePendingAction is one-shot (key removed on first match), so a
-  // StrictMode double-effect or re-mount can't save twice; scroll restores
-  // to where the guest tapped — no dead-end at the login screen.
-  const toggleRef = useLatestRef(toggle);
-  useEffect(() => {
-    if (!user) return;
-    const intent = consumePendingAction("favorite", producerId);
-    if (!intent) return;
-    ensureFavoritesLoaded().then(() => {
-      if (!isFavoritedCache(producerId)) toggleRef.current(undefined, true);
-    });
-    window.scrollTo({ top: intent.scrollY });
-  }, [user, producerId, toggleRef]);
-
-  const label = favorited ? t("remove_aria") : t("add_aria");
+  const label = labelWithItem(favorited ? t("remove_aria") : t("add_aria"), producerName);
   const commonProps = {
     onClick: toggle,
     disabled: loading,
@@ -280,7 +228,7 @@ function ProducerFavoriteButton({
         aria-label={labelInName(t("inline_label"), label)}
         className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium min-h-[32px] border transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary ${
           favorited
-            ? "bg-primary/10 text-primary border-primary/30 hover:bg-primary/15"
+            ? "bg-primary/10 text-primary-dark border-primary/30 hover:bg-primary/15"
             : "bg-surface text-text border-border hover:bg-green-50"
         }`}
       >
@@ -324,12 +272,9 @@ function ProducerFavoriteButton({
       <LoginPromptModal
         open={showLoginModal}
         reason="favorite"
-        // MEH-3661: signed in inside the modal — keep the intent, it saves itself.
         onSignedIn={() => setShowLoginModal(false)}
         onClose={() => {
-          // Dismissed without signing in — drop the stored intent so a later
-          // unrelated login doesn't surprise-save (MEH-1334).
-          clearPendingAction();
+          guest.dismiss();
           setShowLoginModal(false);
         }}
         message={t("login_prompt_message")}

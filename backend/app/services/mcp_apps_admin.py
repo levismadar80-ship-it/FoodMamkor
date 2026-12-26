@@ -57,7 +57,7 @@ LABELS: dict[str, str] = {
     "missing": "חסר: {items}",
     "edit": "עריכה",
     "missing_image": "תמונה אחת של העסק או המוצרים",
-    "missing_product": "מוצר ראשון בקטלוג",
+    "missing_product": "מוצר ראשון או סדנה",
     "missing_category": "קטגוריה אחת לפחות",
     "missing_location": "מיקום או אזורי משלוח",
     "missing_phone_verified": "אימות מספר הוואטסאפ",

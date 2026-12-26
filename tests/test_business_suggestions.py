@@ -780,7 +780,7 @@ class TestThankSuggester:
         assert r.status_code == 200
         _, subject, body = send.call_args.args
         assert "\n" not in subject
-        assert "\n" not in body
+        assert body.count("\n") == 1  # only the link has its own line
 
     def test_404_for_an_unknown_lead(self, client, db, monkeypatch):
         _mock_send_email(monkeypatch)

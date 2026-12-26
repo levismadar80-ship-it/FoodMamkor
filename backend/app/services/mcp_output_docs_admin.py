@@ -17,12 +17,11 @@ from __future__ import annotations
 
 from app.market import MARKET
 from app.services.mcp_output_docs import (
-    _PAGE_STATE,
-    _PRODUCT_FIELDS,
     _WRITE_ENVELOPE,
     Docs,
     _under,
 )
+from app.services.mcp_output_docs_owner import _PAGE_STATE, _PRODUCT_FIELDS
 
 # The site's currency symbol, read here rather than imported from
 # mcp_output_docs (that module is still loading when this one runs).
@@ -80,6 +79,7 @@ ADMIN_DOCS: dict[str, Docs] = {
         "instagram": "Instagram handle or URL.",
         "website": "Website URL.",
         "facebook": "Facebook URL.",
+        "tiktok": "TikTok page URL.",
         "producer_license_number": "Food licence number (admin-only).",
         "license_expires_at": "When the licence expires.",
         "verified_at": "When the admin checked the licence («מאומת»); null if not verified.",
@@ -96,6 +96,7 @@ ADMIN_DOCS: dict[str, Docs] = {
         "claim_link_sent_at": "When the claim link was last sent.",
         "last_confirmed_at": "When the owner last confirmed the page is up to date.",
         "products_count": "How many products the page has.",
+        "page_contradictions": "Places where the page says two different things, or a place to visit has no hours, one line each; empty = none found. Fix each before showing the page to the business.",
         "logo_url": "The logo picture.",
         "images": "The gallery pictures (the links admin_set_draft_images removes by).",
         "products": "The page's products, by name (at most 200).",
@@ -217,6 +218,7 @@ _ADMIN_DRAFT_FIELDS: Docs = {
     "instagram": "Instagram handle.",
     "website": "Website.",
     "facebook": "Facebook page.",
+    "tiktok": "TikTok page.",
     "contact_email": "Contact email.",
     "primary_contact_method": "How customers reach it first.",
     "whatsapp_group": "WhatsApp group link.",

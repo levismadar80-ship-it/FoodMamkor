@@ -12,7 +12,7 @@
 #   must be green there, including the guard job itself: a cancelled Repo
 #   guards job once produced a green summary (#6691), and the body guards
 #   (evidence lines) can only be read on the PR that has the body.
-# - merge_conditions are read on the batch: up to 5 queued PRs tested
+# - merge_conditions are read on the batch: up to 10 queued PRs tested
 #   together, once, on one draft PR from a mergify/merge-queue/* branch. The
 #   full E2E runs there (rule 40), so nothing reaches staging without it. A
 #   red batch is split until the PR that broke it is found; that PR leaves
@@ -56,12 +56,32 @@ queue_rules:
       - check-success=Deploy gate (required)
       - check-success=Staging health
       - check-success=@github-actions/Repo guards
+      # MEH-4782 (Sapir 23/12/2026, «2»): a push to a PR without `merge-queue`
+      # runs only the light legs, and its CI gate is green on those. `Full
+      # checks` (pr-checks.yml) is green only from a run that ran the heavy
+      # legs (build, pytest, vitest, seed coverage, AI scan): the run the
+      # `merge-queue` label starts, or any later push of a labelled PR. A
+      # docs-only PR has no heavy leg and gets it from its own run. Skipped is
+      # not success, so a PR is never queued on the light run's green.
+      - check-success=Full checks
       # MEH-4467 (Sapir 21/12/2026): a PR that changes a workflow or a local
       # action needs `Workflow lint` (actionlint + zizmor, new findings only).
       # Agents push those changes as ordinary PRs; this is their gate.
       - or:
           - '-files~=^(\.github/(workflows|actions)/|\.mergify\.yml$)'
           - check-success=Workflow lint
+      # MEH-4467 (Sapir 23/12/2026: a check in her place on every database
+      # change): each new revision ran forward, back and forward again on a copy
+      # of staging and the schema matched, and squawk found no blocking lock and
+      # no DROP or DELETE without a written way back. Neither compares rows or
+      # sees an UPDATE that overwrites values: the rule-5a reviewer reads those.
+      # Both run by themselves on a PR that touches these paths; a PR with no
+      # revision does not wait for them.
+      - or:
+          - '-files~=^backend/alembic/versions/'
+          - and:
+              - check-success=Migrations on a copy of staging
+              - check-success=squawk on new migrations
       # MEH-3816 follow-up (20/12/2026, Sapir «מאשרת הכל»): PR #6413 merged a broken map
       # card that only its author had looked at. Both statuses come from
       # .github/workflows/pr-screenshots.yml (piloted on every ready PR since
@@ -80,12 +100,24 @@ queue_rules:
       - check-success=Deploy gate (required)
       - check-success=E2E gate
       - check-success=@github-actions/Repo guards
+      # Again on the batch: two PRs can each bring a revision that is fine alone.
+      - or:
+          - '-files~=^backend/alembic/versions/'
+          - and:
+              - check-success=Migrations on a copy of staging
+              - check-success=squawk on new migrations
+      # MEH-4782: every heavy leg succeeded on the batch (a cancelled one does
+      # not fail CI gate, it fails this).
+      - check-success=Full checks
     merge_method: squash
     # Sapir 19/12: batches grow with the queue (Mergify's dynamic batching):
-    # 2 PRs when it is quiet, so a red batch splits fast; up to 5 when it backs up.
+    # 2 PRs when it is quiet, so a red batch splits fast; up to 10 when it backs up
+    # (25/12; was 5). That night ~90 finished PRs waited behind a 20-job runner
+    # cap: a batch costs one full run whatever its size, so 10 a batch lands them
+    # with half the runs. Every check of a batch is unchanged.
     batch_size:
       min: 2
-      max: 5
+      max: 10
     batch_max_wait_time: 5 min
     max_checks_retries: 0
 

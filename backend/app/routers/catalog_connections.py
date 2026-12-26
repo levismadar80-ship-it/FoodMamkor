@@ -104,7 +104,7 @@ CATALOG_BAD_FILE = api_error_detail(
 
 CATALOG_NO_NAME_COLUMN = api_error_detail(
     "catalog_no_name_column",
-    "לא מצאנו עמודה של שם המוצר. בשורה הראשונה צריכה להיות הכותרת «שם». אפשר להוסיף גם «מחיר», «יחידה», «במלאי», «תיאור» ו«מק״ט».",
+    "לא מצאנו עמודה של שם המוצר. כתבו בשורה הראשונה «שם», ואם רוצים גם «מחיר», «יחידה», «במלאי», «תיאור» ו«מק״ט».",
 )
 
 CATALOG_SHEET_TOO_BIG = api_error_detail(

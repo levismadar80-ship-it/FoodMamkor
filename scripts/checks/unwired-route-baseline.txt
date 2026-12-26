@@ -4,7 +4,6 @@
 # gets a caller (or is deleted) must leave it, and a new unwired route fails.
 #
 # --- the scanner misses a call built from a variable; DETAIL is the real caller
-GET	/producers/by-slug/{_}	scanner-miss	frontend/app/[locale]/[slug]/page.js
 GET	/openapi-public.json	scanner-miss	frontend/app/openapi.json/route.js
 POST	/delivery-waitlist/unsubscribe	scanner-miss	frontend/app/[locale]/delivery-waitlist/unsubscribe/UnsubscribeClient.jsx
 GET	/search/products	scanner-miss	frontend/components/SearchProductRow.jsx
@@ -107,6 +106,11 @@ POST	/producers/me/option-groups	pending-ui	MEH-4572
 PUT	/producers/me/option-groups/{_}	pending-ui	MEH-4572
 PUT	/producers/me/option-groups/{_}/options/{_}/stock	pending-ui	MEH-4572
 PUT	/producers/me/option-groups/{_}/products	pending-ui	MEH-4572
+GET	/shared-favorites/{_}	scanner-miss	frontend/app/[locale]/favorites/shared/[token]/page.js
 #
 # --- old spellings kept through a release, each with the card that removes it
 POST	/rescue/orders/{_}/no_show	unused	MEH-3711
+GET	/admin/pages/{_}	unused	MEH-4467
+PUT	/admin/pages/{_}	unused	MEH-4467
+#
+# --- the owners' passkeys: the server ships first, off by OWNER_PASSKEYS_ON; the settings card and login button wire them

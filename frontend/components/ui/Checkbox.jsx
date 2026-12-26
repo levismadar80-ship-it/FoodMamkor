@@ -24,6 +24,8 @@
  *
  * className    : on the <label> row — text size and colour, alignment, width.
  * boxClassName : extra classes on the box itself (rare; e.g. a top offset).
+ * invalid      : a red outline on the box and aria-invalid, as on ui/Input. The
+ *                caller renders the message and points aria-describedby at it.
  * radio        : a radio button instead (give rows of one group the same `name`).
  * Every other prop (checked, onChange, required, name, value, id,
  * data-testid, aria-*) goes to the native input.
@@ -40,24 +42,30 @@
  *   className?: string,
  *   boxClassName?: string,
  *   radio?: boolean,
+ *   invalid?: boolean,
  *   [rest: string]: any,
  * }} props
  */
-export default function Checkbox({ children, className = "", boxClassName = "", radio = false, ...rest }) {
+export default function Checkbox({ children, className = "", boxClassName = "", radio = false, invalid = false, ...rest }) {
   // The caller's unprefixed display / alignment / gap replace the defaults:
   // two display utilities on one element resolve by stylesheet order, not by
   // class order. A prefixed one (md:flex) needs nothing: it already comes
   // later in the stylesheet and wins at its breakpoint.
   const display = /(^|\s)(inline-)?(flex|grid)(\s|$)/.test(className) ? "" : "inline-flex";
   const align = /(^|\s)items-/.test(className) ? "" : "items-center";
+  // With a message under it, the row is as tall as its text, so the message sits
+  // as close as under a field; tap-area keeps the 44px for a finger. Its hit
+  // area lies over the row, so a link in the text (the terms) is lifted above it.
+  const height = invalid ? "tap-area [&_a]:relative" : "min-h-touch md:min-h-8";
   const gap = /(^|\s)gap-/.test(className) ? "" : "gap-2";
   return (
     <label
-      className={`${display} ${align} ${gap} min-h-touch md:min-h-8 cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 ${className}`}
+      className={`${display} ${align} ${gap} ${height} cursor-pointer has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 ${className}`}
     >
       <input
         type={radio ? "radio" : "checkbox"}
-        className={`w-5 h-5 shrink-0 accent-primary cursor-[inherit] focus-ring ${radio ? "rounded-full" : "rounded-sm"} ${boxClassName}`}
+        className={`w-5 h-5 shrink-0 accent-primary cursor-[inherit] focus-ring ${radio ? "rounded-full" : "rounded-sm"}${invalid ? " outline outline-1 outline-error" : ""} ${boxClassName}`}
+        aria-invalid={invalid || undefined}
         {...rest}
       />
       {children}

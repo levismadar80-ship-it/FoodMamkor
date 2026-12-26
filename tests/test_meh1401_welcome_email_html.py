@@ -25,7 +25,7 @@ def capture(monkeypatch):
     early-return guard doesn't short-circuit before the send."""
     rec = {}
 
-    def fake_send(email, subject, body, html=None, test_cause=False):
+    def fake_send(email, subject, body, html=None, test_cause=False, kind=None):
         rec.update(email=email, subject=subject, body=body, html=html)
 
     monkeypatch.setattr("app.services.auth_emails.send_email", fake_send)
@@ -75,7 +75,7 @@ def test_welcome_producer_variant(capture):
     send_welcome_email("biz@example.com", "דנה כהן", "producer")
     html = capture["html"]
     assert html is not None and 'dir="rtl"' in html
-    assert "עכשיו משלימים את עמוד העסק בלוח הבקרה" in html
+    assert "עכשיו משלימים את החנות שלכם בלוח הבקרה" in html
     # Producer CTA → dashboard.
     assert "ללוח הבקרה" in html
     assert f'href="{FRONTEND}/producer/dashboard"' in html
@@ -89,7 +89,7 @@ def test_welcome_empty_name_is_guarded(capture):
     ok = send_welcome_email("u@example.com", "", "consumer")
     assert ok is True
     assert capture["html"] is not None
-    assert "שלום ," in capture["html"]
+    assert "שלום," in capture["html"]
 
 
 def test_welcome_skips_without_resend_key(monkeypatch):

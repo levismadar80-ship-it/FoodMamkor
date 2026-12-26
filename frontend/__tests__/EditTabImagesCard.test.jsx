@@ -96,7 +96,7 @@ describe("Edit-tab ImagesCard (isolation)", () => {
     const { container } = renderCard(["https://cdn/dup.jpg", "https://cdn/dup.jpg"]);
     expect(container.querySelectorAll("img")).toHaveLength(2);
 
-    fireEvent.click(screen.getAllByRole("button", { name: I.remove_aria })[0]);
+    fireEvent.click(screen.getByRole("button", { name: `${I.remove_aria} 1` }));
     expect(container.querySelectorAll("img")).toHaveLength(1);
   });
 
@@ -111,6 +111,7 @@ describe("Edit-tab ImagesCard (isolation)", () => {
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         images: ["https://cdn/a.jpg", "https://cdn/new.jpg"],
+        seen: expect.any(Object),
       }),
     );
     expect(onSave).toHaveBeenCalledWith({
@@ -122,12 +123,13 @@ describe("Edit-tab ImagesCard (isolation)", () => {
   // mis-click silently wiping a photo. api.put fires only on the Save click.
   it("does not auto-save on remove — only on the explicit Save click", async () => {
     renderCard(["https://cdn/a.jpg", "https://cdn/b.jpg"]);
-    fireEvent.click(screen.getAllByRole("button", { name: I.remove_aria })[1]);
+    fireEvent.click(screen.getByRole("button", { name: `${I.remove_aria} 2` }));
     expect(api.put).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: I.save_cta }));
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         images: ["https://cdn/a.jpg"],
+        seen: expect.any(Object),
       }),
     );
   });
@@ -135,11 +137,12 @@ describe("Edit-tab ImagesCard (isolation)", () => {
   it("saves the current image list via PUT /producers/me", async () => {
     const { onSave } = renderCard(["https://cdn/a.jpg", "https://cdn/b.jpg"]);
     // Make the list dirty (remove one) so Save enables.
-    fireEvent.click(screen.getAllByRole("button", { name: I.remove_aria })[1]);
+    fireEvent.click(screen.getByRole("button", { name: `${I.remove_aria} 2` }));
     fireEvent.click(screen.getByRole("button", { name: I.save_cta }));
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         images: ["https://cdn/a.jpg"],
+        seen: expect.any(Object),
       }),
     );
     expect(onSave).toHaveBeenCalledWith({ images: ["https://cdn/a.jpg"] });
@@ -158,7 +161,7 @@ describe("Edit-tab ImagesCard (isolation)", () => {
     expect(line).toHaveAttribute("role", "status");
     await new Promise((r) => setTimeout(r, 3200));
     expect(screen.getByTestId("images-saved")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: I.remove_aria })[1]);
+    fireEvent.click(screen.getByRole("button", { name: `${I.remove_aria} 2` }));
     expect(screen.queryByTestId("images-saved")).toBeNull();
   }, 8000);
 
@@ -170,6 +173,19 @@ describe("Edit-tab ImagesCard (isolation)", () => {
     });
     await screen.findByText(I.save_error);
     expect(screen.queryByTestId("images-saved")).toBeNull();
+  });
+
+  it("MEH-4467: a photo that was refused brings its reason into view (it stands below the ideas, off a phone's screen)", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    api.post.mockRejectedValueOnce({ response: { status: 500 } });
+    const { container } = renderCard(["https://cdn/a.jpg"]);
+    fireEvent.change(container.querySelector('input[type="file"]'), {
+      target: { files: [new File(["x"], "b.png", { type: "image/png" })] },
+    });
+    const line = await screen.findByText(I.upload_error);
+    expect(scroll.mock.contexts).toContain(line.closest('[role="alert"]'));
+    delete Element.prototype.scrollIntoView;
   });
 });
 

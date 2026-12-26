@@ -17,11 +17,6 @@ import { buildGuideMetadata } from "@/lib/guide-metadata";
 import { buildGuideBlocks } from "@/lib/guide-blocks";
 import { BUSINESS_GUIDES, guidePath } from "@/lib/owner-guides";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 export async function generateMetadata({ params }) {
   const { locale } = await params;
   return buildGuideMetadata(locale, {
@@ -38,11 +33,11 @@ const BLOCKS_STRUCTURE = [
   // 9/12/2026: steps first, depth in closed sections (Google / Mozilla / Zendesk help-article shape).
   { type: "ol", key: "s0", count: 5 },
   { type: "h3", key: "s1" },
-  { type: "blockquote", key: "s2" },
+  { type: "message", key: "s2" },
   { type: "h3", key: "s3" },
-  { type: "blockquote", key: "s4" },
+  { type: "message", key: "s4" },
   { type: "h3", key: "s5" },
-  { type: "ul", key: "s6", count: 7 },
+  { type: "ul", key: "s6", count: 8 },
   { type: "details", key: "s7", list: { type: "p", key: "s8" } },
   { type: "p", key: "s9" },
   { type: "link", key: "s10", href: WA_HELP_QUICK_REPLIES },

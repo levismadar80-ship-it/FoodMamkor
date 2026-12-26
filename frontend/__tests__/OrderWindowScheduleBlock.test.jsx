@@ -394,9 +394,9 @@ describe("OrderWindowScheduleBlock — today marker (MEH-1917)", () => {
    * So the honest statement of why SSR is safe is not "the highlight is
    * guarded" — it is "the panel that contains the highlight is closed on the
    * server". That is what this asserts, and it is discriminating: flip the
-   * default to open and it reds immediately. The mounted guard in the
-   * component stays as defence for exactly that day, and is documented there
-   * as such rather than as the thing currently doing the work.
+   * default to open and it reds immediately. Since MEH-4467 the day itself
+   * comes from the render moment (useNow), so an open panel on the server
+   * would mark the right day too, with no mismatch.
    */
   it("the server pass renders the panel CLOSED, which is what keeps the clock out of it", () => {
     pinTo("2026-08-05T12:00:00Z"); // Wednesday — a marker would appear if it could

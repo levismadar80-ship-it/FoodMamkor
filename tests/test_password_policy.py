@@ -492,7 +492,7 @@ class TestJWTPasswordChangedAtCheck:
         db = _FakeSession(user)
 
         request = MagicMock()
-        request.cookies = {"refresh_token": token}
+        request.cookies = {"__Secure-Refresh": token}
         response = MagicMock()
 
         with pytest.raises(HTTPException) as excinfo:

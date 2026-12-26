@@ -76,9 +76,11 @@ const pair = () => [
 ];
 const notices = () => screen.queryAllByTestId("draft-twin");
 
+const QUESTION = "להעביר את הטיוטה «מאפיית ארז» לחשבון של «ארז אופה בבית»?";
+
 async function openAndConfirm(notice) {
   fireEvent.click(within(notice).getByRole("button", { name: T.merge }));
-  const group = within(notice).getByRole("group", { name: T.merge });
+  const group = screen.getByRole("dialog", { name: QUESTION });
   fireEvent.click(within(group).getByRole("button", { name: T.confirm_yes }));
 }
 
@@ -115,14 +117,21 @@ describe("DraftTwinNotice", () => {
   it("asks before merging, and cancel closes the question without a request", () => {
     renderTable(pair());
     const notice = notices()[0];
-    expect(within(notice).queryByRole("group")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(within(notice).getByRole("button", { name: T.merge }));
-    const group = within(notice).getByRole("group", { name: T.merge });
-    expect(group).toHaveTextContent("מאפיית ארז");
-    expect(group).toHaveTextContent("ארז אופה בבית");
+    const group = screen.getByRole("dialog", { name: QUESTION });
+    expect(group).toHaveTextContent(T.confirm);
     fireEvent.click(within(group).getByRole("button", { name: he.admin.common.cancel }));
-    expect(within(notice).queryByRole("group")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("names the business once when both rows carry the same name", () => {
+    const twin = { ...TWIN, draft_name: "מאפיית ארז", target_name: "מאפיית ארז" };
+    renderTable([row(DRAFT_ID, "מאפיית ארז", "draft", twin), row(OWNED_ID, "מאפיית ארז", "pending", twin)]);
+    fireEvent.click(within(notices()[0]).getByRole("button", { name: T.merge }));
+    const dialog = screen.getByRole("dialog", { name: "להעביר את הטיוטה לחשבון של «מאפיית ארז»?" });
+    expect(dialog.textContent?.match(/מאפיית ארז/g)).toHaveLength(1);
   });
 
   it("merges the draft into the owner's page, toasts and reloads", async () => {

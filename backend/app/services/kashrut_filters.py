@@ -16,9 +16,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import ColumnElement, and_
+from sqlalchemy import ColumnElement, and_, or_
 
+from app.kashrut_supervisors import STRICT_SUPERVISOR_CODES
 from app.models import Producer
+from app.services.kashrut_supervision import supervisor_condition
 from app.services.trust_tier import MEHADRIN_AND_ABOVE
 
 
@@ -28,7 +30,7 @@ def kashrut_detail_condition(
     """MEH-4367: «מהדרין ומעלה» and «חלבי · בשרי · פרווה». Both narrow
     VERIFIED kashrut only — each carries _kosher_condition(True), so an
     unverified or expired business never matches, whatever it declares.
-    The level reads only admin-granted badges (kashrut_badges), never text.
+    The level reads only what an admin approved, never text.
     """
     if kosher_level is None and kashrut_dairy is None:
         return None
@@ -36,7 +38,10 @@ def kashrut_detail_condition(
 
     conds = [_kosher_condition(True)]
     if kosher_level is not None:
-        conds.append(Producer.kashrut_badges.overlap(sorted(MEHADRIN_AND_ABOVE)))
+        # MEH-4467: or a named badatz («מי משגיח») beside the checked kashrut.
+        badge = Producer.kashrut_badges.overlap(sorted(MEHADRIN_AND_ABOVE))
+        named = supervisor_condition(STRICT_SUPERVISOR_CODES)
+        conds.append(badge if named is None else or_(badge, named))
     if kashrut_dairy is not None:
         conds.append(Producer.kashrut_dairy == kashrut_dairy)
     return and_(*conds)

@@ -7,7 +7,7 @@
 import { describe, it, expect } from "vitest";
 import he from "../messages/he.json";
 
-const APPROVED = "חנות או טופס הזמנות באתר שלכם (קישור)";
+const APPROVED = "חנות או טופס הזמנות באתר אחר (קישור)";
 
 describe("store-link label (MEH-2938)", () => {
   it("dashboard contact card", () => {

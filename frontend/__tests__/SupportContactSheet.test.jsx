@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import { useState } from "react";
+import { expectBackCloses, standOnPage } from "./helpers/phone-back";
 
 /**
  * MEH-3720 — one «צרו קשר» pattern: the dashboard sheet offers WhatsApp ·
@@ -91,5 +93,18 @@ describe("the dashboard help row promises the same reply time as /contact", () =
     for (const line of Object.values(he.dashboard.producer.help_row)) {
       for (const n of days(line)) expect(n).toBe(contact[0]);
     }
+  });
+});
+
+describe("the phone's Back (MEH-4467)", () => {
+  function Host() {
+    const [open, setOpen] = useState(true);
+    return open ? <SupportContactSheet onClose={() => setOpen(false)} /> : null;
+  }
+
+  it("closes the sheet and stays on the page", async () => {
+    standOnPage();
+    wrap(<Host />);
+    await expectBackCloses(() => screen.queryByTestId("support-contact-sheet") !== null);
   });
 });

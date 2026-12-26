@@ -24,12 +24,8 @@ const walk = (dir) =>
     return /\.(jsx?|tsx?)$/.test(e.name) ? [rel] : [];
   });
 const SOURCE_FILES = ["components", "app", "lib"].flatMap(walk);
-// The three tile layers known today (anchors: the scan below must find them).
-const TILE_LAYER_FILES = [
-  "components/MapComponent.jsx",
-  "components/MiniMap.jsx",
-  "components/HomepageMiniMap.jsx",
-];
+// MEH-953: one owner of the map background; the maps themselves name no host.
+const TILE_LAYER_FILES = ["lib/basemap.js"];
 const SINGLE_HOST = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const SHARD = /(\{s\}|\b[abc])\.tile\.openstreetmap\.org/;
 
@@ -85,7 +81,8 @@ describe("OSM tile host (MEH-3077)", () => {
     expect(layoutCode).not.toContain("openstreetmap.org");
   });
 
-  it("CSP img-src admits the bare tile host", () => {
+  it("CSP img-src admits our own tiles and the bare OSM host", () => {
+    expect(imgSrc()).toContain("https://img.mehamakor.co.il");
     expect(imgSrc()).toContain("https://tile.openstreetmap.org");
   });
 

@@ -161,7 +161,7 @@ describe("expiry is an instant: sent + 14 × 24 h", () => {
     expect(screen.queryByTestId("draft-link-expired")).not.toBeInTheDocument();
   });
 
-  it("at the instant: «הקישור פג — צרו חדש» replaces the valid-until line", () => {
+  it("at the instant: «הקישור פג. צרי חדש» replaces the valid-until line", () => {
     at("2026-10-24T09:00:00Z");
     renderTable([row({ claim_link_sent_at: SENT })]);
     expect(screen.getByTestId("draft-link-expired")).toHaveTextContent(D.link_expired);
@@ -255,7 +255,7 @@ describe("copy keys", () => {
   it("the Hebrew copy is the card's, verbatim", () => {
     expect(D.link_sent).toBe("קישור נשלח ב-{date}");
     expect(D.link_valid_until).toBe("בתוקף עד {date}");
-    expect(D.link_expired).toBe("הקישור פג — צרו חדש");
+    expect(D.link_expired).toBe("הקישור פג. צרי חדש");
     expect(D.waiting_7_days).toBe("ממתין 7+ ימים");
   });
 });

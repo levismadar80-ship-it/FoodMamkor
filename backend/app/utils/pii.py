@@ -16,6 +16,15 @@ def mask_phone(phone: str | None) -> str:
     return f"***{digits[-4:]}"
 
 
+def mask_email_for_log(email: str | None) -> str:
+    """An address for a log line: its domain only (MEH-1613). The part before
+    the @ is often a person's full name, so it is never shown."""
+    if not email:
+        return "<no-recipient>"
+    _, at, domain = email.rpartition("@")
+    return f"***@{domain}" if at and domain else "***"
+
+
 # ---------------------------------------------------------------------------
 # MEH-2974 — bearer tokens that travel in a URL path
 # ---------------------------------------------------------------------------
@@ -71,6 +80,18 @@ _URL_TOKEN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     # MEH-3962: the owner's private calendar feed, /calendar/orders/<token>.ics.
     # It never expires, so it must never reach Sentry.
     (re.compile(r"(/calendar/orders)/[\w-]{40,}"), r"\1/[token]"),
+    # MEH-4783: a shared favourites link, /shared-favorites/<token_urlsafe(16)>
+    # (API) and /favorites/shared/<…> (the page, seen in Referer). Exactly 22
+    # characters, so a build artifact's name stays.
+    (
+        re.compile(r"(/shared-favorites|/favorites/shared)/[\w-]{22}(?![\w-])"),
+        r"\1/[token]",
+    ),
+    # The same, percent-encoded inside a `redirect=` value (a Referer).
+    (
+        re.compile(r"(%2Ffavorites%2Fshared)%2F[\w-]{22}(?![\w-])", re.IGNORECASE),
+        r"\1%2F[token]",
+    ),
     # MEH-3526: /staff-invite/<token_urlsafe(32)> — the order-staff invite page.
     (re.compile(r"/staff-invite/[\w-]{40,}"), "/staff-invite/[token]"),
     # /registration(s)/<token_urlsafe(32)> — the sign-up cancel link.
@@ -84,6 +105,25 @@ _URL_TOKEN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (
         re.compile(r"((?:^|[?&])[\w-]*token=)[^&#\s]*", re.IGNORECASE),
         r"\1[token]",
+    ),
+    # MEH-4467: ?rt=<token>, the owner's review-invite link (30 days), and
+    # ?prefill=<token>, the sign-up link that returns a lead's name and phone.
+    (re.compile(r"((?:^|[?&])(?:rt|prefill)=)[^&#\s]*"), r"\1[token]"),
+    # MEH-4467: ?q=<what someone searched for>. Not a token, but /privacy says
+    # search words are deleted after 90 days, and Sentry keeps its own time.
+    # Same names in the browser: SEARCH_QUERY in frontend/lib/claim-token.js.
+    # sentry-sdk hands over the query already decoded, with real spaces and a
+    # typed «&», so a value runs until the next `&key=`.
+    (
+        re.compile(r"((?:^|[?&])(?:q|st|name)=)(?:(?!&[\w-]+=).)+", re.DOTALL),
+        r"\1[search]",
+    ),
+    # The same, percent-encoded inside a `redirect=` value (a Referer).
+    (
+        re.compile(
+            r"((?:%3F|%26)(?:q|st|name)%3D)(?:(?!%26|%23)[^&#\s])+", re.IGNORECASE
+        ),
+        r"\1[search]",
     ),
 )
 

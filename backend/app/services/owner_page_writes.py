@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 
 from app.limits import enforce_cap
 from app.models import Producer, Product, User
+from app.schemas.catalog import OwnerProductOut
 from app.schemas.schemas import (
     WRITABLE_AVAILABILITY_STATES,
     AvailabilityStateUpdate,
@@ -41,6 +42,7 @@ from app.services.availability_validation import (
     resolve_vacation_until,
     validate_transition,
 )
+from app.services.edit_conflict import PRODUCT_LINKED, merge_row_edit  # MEH-3625
 from app.services.image_ownership import assert_own_new_images, assert_own_upload
 from app.services.owner_products import (
     apply_product_update,
@@ -116,6 +118,9 @@ def update_owner_product(
     # MEH-4237: lock the row, so two saves at once (a double tap) cannot both
     # insert the same product_tags row and 500 on its unique constraint.
     db.refresh(product, with_for_update=True)
+    data = merge_row_edit(  # MEH-3625
+        db, product, data, OwnerProductOut, linked=PRODUCT_LINKED
+    )
     tags_before = tag_columns(product)
     payload = data.model_dump(exclude_unset=True)
     assert_own_new_images(user, payload.get("image_url"), product.image_url)  # MEH-3247

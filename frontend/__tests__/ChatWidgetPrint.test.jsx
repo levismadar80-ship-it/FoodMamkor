@@ -95,7 +95,8 @@ describe("MEH-2793 — the chat widget is hidden in print", () => {
     // unrelated components off the page in print — a wrong fix that would
     // still make the first two cases pass if they only checked "nothing
     // renders in print".
-    const css = read("app/globals.css");
+    // Rules only: a comment further down may name the class.
+    const css = read("app/globals.css").replace(/\/\*[\s\S]*?\*\//g, "");
     const printBlock = css.slice(css.indexOf("@media print"));
     expect(printBlock).not.toMatch(/\.vv-pin\b/);
   });

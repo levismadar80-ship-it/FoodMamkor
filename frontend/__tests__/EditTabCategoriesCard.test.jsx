@@ -62,7 +62,7 @@ describe("Edit-tab CategoriesCard (isolation)", () => {
     fireEvent.click(chip(2));
     fireEvent.click(screen.getByRole("button", { name: C.save_cta }));
     await waitFor(() =>
-      expect(api.put).toHaveBeenCalledWith("/producers/me", { category_ids: [1, 2] }),
+      expect(api.put).toHaveBeenCalledWith("/producers/me", { category_ids: [1, 2], seen: expect.any(Object) }),
     );
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith(
@@ -125,6 +125,7 @@ describe("CategoriesCard — grower declaration (MEH-3137)", () => {
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         category_ids: [2, 1],
         farmer_declaration_accepted: true,
+        seen: expect.any(Object),
       }),
     );
     // …and the parent learns the line is now recorded, so the card stops asking.
@@ -142,7 +143,7 @@ describe("CategoriesCard — grower declaration (MEH-3137)", () => {
     expect(screen.queryByTestId("categories-farmer")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: C.save_cta }));
     await waitFor(() =>
-      expect(api.put).toHaveBeenCalledWith("/producers/me", { category_ids: [2, 1] }),
+      expect(api.put).toHaveBeenCalledWith("/producers/me", { category_ids: [2, 1], seen: expect.any(Object) }),
     );
   });
 

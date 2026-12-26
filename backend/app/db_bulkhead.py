@@ -135,6 +135,10 @@ def gate_limit(pool_total: int, thread_tokens: int) -> int:
     return max(1, min(pool_total - POOL_HEADROOM, thread_tokens))
 
 
+# nginx's code for a client that left before the answer; not a server error.
+CLIENT_CLOSED_REQUEST = 499
+
+
 class DbBulkheadMiddleware:
     """Pure ASGI (no BaseHTTPMiddleware): waiting costs a coroutine, not a
     thread.
@@ -208,6 +212,9 @@ class DbBulkheadMiddleware:
                     await _send_busy(send, close=True)
                     return
                 if messages is None:  # client disconnected mid-body
+                    # Nobody reads this, but a BaseHTTPMiddleware outside the
+                    # gate turns silence into «No response returned.», a 500.
+                    await _send_error(send, CLIENT_CLOSED_REQUEST, "")
                     return
                 receive = _replay(messages, receive)
             await self._admit(scope, receive, send)

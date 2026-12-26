@@ -74,6 +74,9 @@ describe("buildRows / buildWrites", () => {
 
   it("the same phone written another way is not a change", () => {
     expect(buildRows(draft({ phone: "0541234567" }), { ...fresh, phone: "054-1234567" })).toEqual([]);
+    expect(buildRows(draft({ phone: "0541234567" }), { ...fresh, phone: "+972541234567" })).toEqual([]);
+    expect(buildRows(draft({ phone: "+972 54-123-4567" }), { ...fresh, phone: "054-1234567" })).toEqual([]);
+    expect(buildRows(draft({ phone: "+44 20 7946 0958" }), { ...fresh, phone: "054-1234567" })).toHaveLength(1);
   });
 
   it("hours go to the primary location, never to producer.opening_hours", () => {
@@ -118,11 +121,13 @@ describe("PageFillPanel", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it("open: the read button waits for 20 characters; the menu part sits on the same screen", () => {
+  it("open: under 20 characters the read button says so and sends nothing; the menu part sits on the same screen", () => {
     renderPanel();
     fireEvent.click(screen.getByTestId("page-fill-open"));
     fireEvent.change(screen.getByTestId("page-fill-text"), { target: { value: "קצר" } });
-    expect(screen.getByTestId("page-fill-read")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("page-fill-read"));
+    expect(screen.getByText(he.forms.missing.text.replace("{min}", "20"))).toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
     expect(screen.getByTestId("menu-import-stub")).toBeInTheDocument();
   });
 

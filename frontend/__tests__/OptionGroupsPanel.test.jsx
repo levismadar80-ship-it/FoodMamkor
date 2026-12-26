@@ -211,7 +211,7 @@ describe("ProductOptionGroupsField", () => {
     fireEvent.click(boxes[0]);
     fireEvent.click(screen.getByTestId("product-option-groups-save"));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(api.put).toHaveBeenCalledWith(`/products/${P1}/option-groups`, { group_ids: [G1, G2] });
+    expect(api.put).toHaveBeenCalledWith(`/products/${P1}/option-groups`, { group_ids: [G1, G2], seen: { group_ids: [G2] } });
   });
 
   it("orderedIds follows the library, not the click order", () => {

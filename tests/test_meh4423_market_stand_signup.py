@@ -550,3 +550,37 @@ def test_owned_merge_a_flag_with_no_stand_row_is_dropped(client, db, emails):  #
     assert resp.status_code == 200, resp.text
     db.expire_all()
     assert db.get(Producer, keep_id).sells_at_markets is False
+
+
+# ── MEH-4467: «נמכר דרך חנויות אחרות», the fifth way, at sign-up ─────────────
+STORES_ONLY = {
+    "has_physical_location": False,
+    "offers_delivery": False,
+    "partner_stores": [" פארמרים ", "פארמרים", "עלה הביתה"],
+}
+
+
+@pytest.mark.parametrize("signed_in", [False, True])
+def test_a_business_sold_only_by_other_stores_can_register(client, db, signed_in):
+    body, headers = _register_body(**STORES_ONLY), {}
+    if signed_in:
+        headers = auth_header(make_user(db, email="stores-up@example.com", role="consumer"))
+        for field in ("email", "name", "password"):
+            body.pop(field, None)
+    resp = client.post("/auth/register/producer", json=body, headers=headers)
+    assert resp.status_code == 200, resp.text
+    producer, rows = _stands_of(db, "גבינות השוק")
+    assert producer.partner_stores == ["פארמרים", "עלה הביתה"]
+    assert (producer.has_physical_location, producer.offers_delivery) == (False, False)
+    assert rows == []
+    assert MISSING_LOCATION not in submission_missing_items(producer)
+
+
+def test_a_store_list_of_blanks_is_no_answer(client, db):
+    body = _register_body(**(STORES_ONLY | {"partner_stores": [" ", ""]}))
+    assert client.post("/auth/register/producer", json=body).status_code == 422
+
+
+def test_an_organizer_keeps_no_store_names():
+    data = ProducerRegister(**_register_body(kind="organizer", partner_stores=["פארמרים"]))
+    assert data.partner_stores == []

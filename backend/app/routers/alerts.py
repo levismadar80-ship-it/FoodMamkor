@@ -24,12 +24,11 @@ from datetime import datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.rate_limit import limiter
 from app.auth import get_current_user
-from app.data.cities import city_key
+from app.data.cities import town_key
 from app.database import end_transaction, get_db
 from app.models import AlertLog, Favorite, FavoriteAlert, Producer, User
 from app.services.producer_listing import is_business
@@ -202,12 +201,6 @@ _ALERT_COL = {
     "new_post": "notify_new_post",
 }
 
-# MEH-2828 (Sapir 08/11): for this column a NULL row reads as ON — the
-# migration's server_default opts existing rows in, and a row that somehow
-# carries NULL must not silently drop out of the alert. The four older
-# columns keep their existing behaviour (only TRUE fires; NULL reads as off).
-_NULL_IS_ON = frozenset({"notify_new_group_buy", "notify_new_rescue"})
-
 
 def _pref_on(value: bool | None) -> bool:
     """A NULL-is-ON preference read: only an explicit False is off."""
@@ -289,10 +282,10 @@ def _record_alert_send(
 def _normalize_city(value: str | None) -> str:
     """Collapse a city string to a comparison form; "" when unusable.
 
-    MEH-2456: the rule lives in app.data.cities.city_key, shared with
-    GET /cities, so the two cannot drift apart.
+    MEH-2456: the rule lives in app.data.cities (town_key), shared with the
+    site's filters, so a town's everyday name matches its official one.
     """
-    return city_key(value)
+    return town_key(value)
 
 
 def _matched_target_cities(
@@ -416,14 +409,8 @@ def _opted_in_alerts(
         .join(Producer, Producer.id == FavoriteAlert.producer_id)
         .filter(
             FavoriteAlert.producer_id == producer_id,
-            (
-                or_(
-                    getattr(FavoriteAlert, col_name).is_(True),
-                    getattr(FavoriteAlert, col_name).is_(None),
-                )
-                if col_name in _NULL_IS_ON
-                else getattr(FavoriteAlert, col_name).is_(True)
-            ),
+            # MEH-4443 C2: every flag is NOT NULL, so only TRUE fires.
+            getattr(FavoriteAlert, col_name).is_(True),
             is_business(),
         )
         .all()

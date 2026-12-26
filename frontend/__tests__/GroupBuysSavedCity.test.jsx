@@ -87,27 +87,27 @@ beforeEach(() => {
 });
 
 describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () => {
-  it("a saved city leaves the field empty after the load and asks for no city", async () => {
+  it("a saved city is only offered after the load, and nothing is asked for it", async () => {
     localStorage.setItem("user_city", "זכרון יעקב");
     render(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>, { wrapper: FreshSwr });
     await waitFor(() => expect(listCalls()).toHaveLength(1));
     await settle();
-    expect(field().value).toBe("");
+    expect(screen.getByTestId("group-buys-bar-location")).toHaveTextContent(/^זכרון יעקב\?$/);
     expect(cityAsked()).toBe(false);
   });
 
-  it("the dialog offers the saved city as one button, and picking it filters the list", async () => {
+  // MEH-3080 (Sapir 23/12): the city button itself offers it, so no dialog opens.
+  it("one tap on the offer filters the list; the next tap opens the dialog, to change it", async () => {
     localStorage.setItem("user_city", "זכרון יעקב");
     render(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>, { wrapper: FreshSwr });
     await settle();
-    field();
-    const offer = within(screen.getByRole("dialog")).getByRole("button", { name: "modals.location.use_saved_city" });
     expect(cityAsked()).toBe(false);
-    fireEvent.click(offer);
+    fireEvent.click(screen.getByTestId("group-buys-bar-location"));
     await waitFor(() =>
       expect(listCalls().some(([, cfg]) => cfg.params.city === "זכרון יעקב")).toBe(true),
     );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(field().value).toBe("זכרון יעקב");
   });
 
   it("no saved city: focusing the empty field offers nothing", async () => {
@@ -121,6 +121,8 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
   it("does not query for typing; Enter commits the exact selected suggestion", async () => {
     localStorage.setItem("user_city", "זכרון יעקב");
     render(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>, { wrapper: FreshSwr });
+    await settle();
+    fireEvent.click(screen.getByTestId("group-buys-bar-location")); // the offer; the next tap opens the dialog
     await settle();
     api.get.mockClear();
     fireEvent.change(field(), { target: { value: "חיפ" } });

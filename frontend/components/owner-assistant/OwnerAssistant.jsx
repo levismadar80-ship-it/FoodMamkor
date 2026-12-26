@@ -3,9 +3,9 @@
 
 /**
  * Module:   OwnerAssistant
- * Purpose:  The dashboard assistant's entry: one «עוזרת» button in the
- *           dashboard's tab row (phone and desktop, the same element), and the
- *           panel it opens. Keeps the conversation while the owner moves
+ * Purpose:  The dashboard assistant's entry: one «עוזרת» button, in the
+ *           dashboard's tab row from sm and in the site header on a phone
+ *           (seven names did not fit the row at 390), and the panel it opens. Keeps the conversation while the owner moves
  *           between screens and for a week in this browser, tells the server
  *           which screen she is on, and opens on a question when a screen
  *           asks it to (openOwnerAssistant).
@@ -13,7 +13,7 @@
  *           are OwnerAssistantPanel's).
  * Does NOT: render the site chat (components/ChatWidget.jsx, kept off the
  *           dashboard by ChatWidgetLazy so there is one assistant per screen).
- * Placement: in the sticky tab row, not a floating button. MEH-2602 took the
+ * Placement: in the sticky chrome, not a floating button. MEH-2602 took the
  *           floating chat off dashboard phones because it covered chips and
  *           fields; a button in the row covers nothing and stays reachable on
  *           every screen (Shopify Sidekick sits in the admin's top bar).
@@ -29,14 +29,18 @@ import { useTranslations } from "next-intl";
 import { Sparkle } from "@phosphor-icons/react";
 import { usePathname } from "@/i18n/navigation";
 import Button from "@/components/ui/Button";
+import Pressable from "@/components/ui/Pressable";
 import OwnerAssistantPanel from "@/components/owner-assistant/OwnerAssistantPanel";
 import { ownerSectionFor } from "@/lib/owner-pages";
 import { useAuth } from "@/lib/auth-context";
 import { trackEvent } from "@/lib/analytics";
+import { useMediaQuery } from "@/lib/use-client-store";
 import { useOpenOwnerAssistant } from "@/lib/owner-page-updated";
 import { clearOwnerChat, loadOwnerChat, saveOwnerChat } from "@/lib/owner-assistant-store";
 
 const OPEN_ID = "owner-assistant-open";
+// The empty place Header.jsx keeps beside the cart.
+const HEADER_SLOT = "header-owner-tools";
 /** @typedef {import("./OwnerAssistantPanel").OwnerMessage} Msg */
 const EMPTY = /** @type {Msg[]} */ ([]);
 
@@ -57,6 +61,9 @@ export default function OwnerAssistant({ className = "" }) {
     setChat((c) => ({ owner: userId, messages: update(c.owner === userId ? c.messages : EMPTY) }));
   }, [userId]);
   const [mounted, setMounted] = useState(false);
+  // Asked as Tailwind asks `sm:`, so a width of 639.5 has a button too.
+  const phone = useMediaQuery("(min-width: 640px)") === false;
+  const slot = mounted && phone ? document.getElementById(HEADER_SLOT) : null;
   const loadedFor = useRef(/** @type {unknown} */ (undefined));
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- portal target and browser storage exist only after mount (hydration)
@@ -97,17 +104,33 @@ export default function OwnerAssistant({ className = "" }) {
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => (open ? close() : openPanel())}
-        aria-expanded={open}
-        data-testid={OPEN_ID}
-        className={`shrink-0 inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-w-touch px-1 sm:px-3 py-2 sm:py-3 text-xs sm:text-sm font-medium text-primary ${className}`}
-      >
-        <Sparkle size={20} aria-hidden="true" />
-        <span>{t("button")}</span>
-      </Button>
+      {slot ? createPortal(
+        <Pressable
+          type="button"
+          onClick={() => (open ? close() : openPanel())}
+          aria-expanded={open}
+          aria-label={t("button")}
+          title={t("button")}
+          data-testid={OPEN_ID}
+          className="grid size-touch shrink-0 place-items-center rounded-full border border-border bg-surface text-primary focus-ring"
+        >
+          <Sparkle size={20} aria-hidden="true" />
+        </Pressable>,
+        slot,
+      ) : (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => (open ? close() : openPanel())}
+          aria-expanded={open}
+          data-testid={OPEN_ID}
+          // max-sm:hidden: a phone never paints it in the row before the header place is found.
+          className={`max-sm:hidden shrink-0 inline-flex items-center justify-center gap-1.5 min-w-touch px-3 py-3 !text-sm font-medium text-primary ${className}`}
+        >
+          <Sparkle size={20} aria-hidden="true" />
+          <span>{t("button")}</span>
+        </Button>
+      )}
       {/* Portalled: the tab row is sticky (it had a backdrop blur until
           MEH-4161, which made `fixed` relative to the row); keep it portalled. */}
       {mounted && open && createPortal(

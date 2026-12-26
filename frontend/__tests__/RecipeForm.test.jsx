@@ -198,7 +198,7 @@ describe("RecipeForm — payload normalisation on submit", () => {
     fireEvent.submit(formEl());
     await waitFor(() => expect(toastMock.success).toHaveBeenCalledTimes(1));
     expect(toastMock.success.mock.calls[0][0]).toBe(F.toast_published);
-    expect(F.toast_published).toBe("המתכון פורסם ומופיע בעמוד העסק");
+    expect(F.toast_published).toBe("המתכון פורסם ומופיע בחנות שלכם");
   });
 
   it("a non-numeric time becomes null rather than NaN", async () => {
@@ -229,13 +229,15 @@ describe("RecipeForm — payload normalisation on submit", () => {
     expect(apiMock.post.mock.calls[0][1].product_ids).toEqual(["p2"]);
   });
 
-  it("no products → the no-products copy; a products fetch failure degrades to the same empty state", async () => {
+  it("no products → the no-products copy; a failed products fetch → an error, not the empty copy", async () => {
     const { unmount } = await renderForm();
     expect(screen.getByText(F.no_products)).toBeInTheDocument();
     unmount();
     apiMock.state.productsError = new Error("boom");
     await renderForm();
-    expect(screen.getByText(F.no_products)).toBeInTheDocument();
+    // A failed read is not «you have no products».
+    expect(await screen.findByTestId("recipe-products-error")).toBeInTheDocument();
+    expect(screen.queryByText(F.no_products)).toBeNull();
   });
 });
 
@@ -400,11 +402,11 @@ describe("RecipeForm — edit mode", () => {
     product_ids: ["p2"],
   };
 
-  it("prefills every field from `initial`, shows the edit heading, and PATCHes /producers/me/recipes/{id} with the updated toast (no icon)", async () => {
+  it("prefills every field from `initial`, repeats no heading, and PATCHes /producers/me/recipes/{id} with the updated toast (no icon)", async () => {
     apiMock.state.products = PRODUCTS;
     const onSaved = vi.fn();
     await renderForm({ mode: "edit", initial: INITIAL, onSaved });
-    expect(screen.getByRole("heading", { name: F.heading_edit })).toBeInTheDocument();
+    expect(screen.queryByRole("heading")).toBeNull();
     expect(titleInput()).toHaveValue("ריבת תאנים");
     expect(descriptionInput()).toHaveValue("ריבה עונתית");
     expect(ingredientsInput()).toHaveValue("תאנים, סוכר, לימון");
@@ -429,6 +431,7 @@ describe("RecipeForm — edit mode", () => {
       servings: 6,
       image_url: "https://img.test/figs.jpg",
       product_ids: ["p2"],
+      seen: { cook_time_min: 60, description: "ריבה עונתית", image_url: "https://img.test/figs.jpg", ingredients: "תאנים, סוכר, לימון", instructions: "לבשל על אש נמוכה שעה.", prep_time_min: 15, product_ids: ["p2"], servings: 6, title: "ריבת תאנים" },
     });
     expect(apiMock.post).not.toHaveBeenCalled();
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ id: "r1", title: "updated" }));
@@ -438,7 +441,6 @@ describe("RecipeForm — edit mode", () => {
   it("create mode shows the create heading", async () => {
     await renderForm();
     expect(screen.getByRole("heading", { name: F.heading_create })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: F.heading_edit })).toBeNull();
   });
 
   it("edit mode without an `initial.id` falls back to POST (the guard at the routing line)", async () => {

@@ -1,5 +1,5 @@
 /**
- * MEH-2952 chunk 4 — «עסק בדיקה — מוסתר מהאתר» on the admin edit screen and
+ * MEH-2952 chunk 4 — «עסק בדיקה, מוסתר מהאתר» on the admin edit screen and
  * its marker in the admin list. The switch reads its state from
  * GET /admin/test-businesses (ids only) and writes PUT
  * /admin/test-businesses/{id} with `{ hidden }` — never the column name.
@@ -56,7 +56,7 @@ describe("TestBusinessToggle", () => {
     const { Toggle } = await load();
     wrap(<Toggle producerId={P1} />);
     const box = await screen.findByRole("switch", { name: LABEL });
-    expect(LABEL).toBe("עסק בדיקה — מוסתר מהאתר");
+    expect(LABEL).toBe("עסק בדיקה, מוסתר מהאתר");
     expect(box.getAttribute("aria-checked")).toBe("false");
     expect(api.get).toHaveBeenCalledWith("/admin/test-businesses");
   });

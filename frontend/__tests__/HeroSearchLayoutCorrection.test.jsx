@@ -35,6 +35,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
   Link: ({ href, children, ...rest }) => (
     <a href={href} {...rest}>
       {children}
@@ -89,7 +90,7 @@ describe("MEH-3415 — hero search explains a keyboard-layout correction", () =>
     await typeQuery("sca");
     const note = screen.getByTestId("hero-search-correction");
     expect(note.textContent).toContain("מציגים תוצאות עבור דבש");
-    expect(note.textContent).toContain("הקלדתם sca — אולי המקלדת הייתה באנגלית.");
+    expect(note.textContent).toContain("הקלדתם sca. אולי המקלדת הייתה באנגלית.");
     expect(screen.getByRole("button", { name: "לחפש בכל זאת «sca»" })).toBeTruthy();
     expect(screen.getByText("דבש הגליל")).toBeTruthy();
   });

@@ -53,6 +53,7 @@ describe("Edit-tab LicenseCard (isolation)", () => {
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         producer_license_number: "1234567",
+        seen: { producer_license_number: "" },
       }),
     );
     expect(onSave).toHaveBeenCalledWith({ producer_license_number: "1234567" });
@@ -92,6 +93,7 @@ describe("Edit-tab LicenseCard (isolation)", () => {
     expect(alert.textContent).not.toContain("[object Object]");
     expect(api.put).toHaveBeenCalledWith("/producers/me", {
       producer_license_number: null,
+      seen: { producer_license_number: "1234567" },
     });
   });
 

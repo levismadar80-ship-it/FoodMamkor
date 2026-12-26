@@ -51,6 +51,7 @@ from app.models.email_outbox import EmailOutbox
 from app.models.models import Producer
 from app.models.utc_datetime import as_utc
 from app.sentry import capture_background_exception
+from app.services.business_owner import verified_owner
 from app.services.email_outbox import enqueue_email
 from app.services.hebrew_calendar import is_rest_day
 from app.services.job_heartbeat import (
@@ -62,9 +63,6 @@ from app.services.job_heartbeat import (
 from app.services.producer_listing import is_business
 from app.services.rescue_reminders import (
     _already_ran,  # noqa: PLC2701 — one run per kind per Israel day
-)
-from app.services.weekly_owner_summary import (
-    _owner,  # noqa: PLC2701 — the verified, unblocked owner, one definition
 )
 from app.utils.clock import ISRAEL_TZ, utc_now
 
@@ -98,14 +96,15 @@ SUBJECT = "{doc} של {business} בתוקף עד {date}"
 BODY = (
     "שלום {business},\n\n"
     "לפי מה שרשום אצלנו, {doc} בתוקף עד {date}.\n"
-    "אחרי התאריך הזה, {badge} יורד מהעמוד מעצמו. "
-    "כדי שיישאר, העלו כאן את {new}:\n{link}\n\n"
+    "אחרי התאריך הזה, {badge} יורד מהחנות שלכם מעצמו. "
+    "כדי שיישאר, צריך להעלות את {new}.\n\n"
+    "להעלאת {new}:\n{link}\n\n"
     "צוות מהמקור"
 )
 
 
 def _expiry_date_text(day: date) -> str:
-    return day.strftime("%d/%m/%Y")
+    return f"{day:%d.%m.%Y}"
 
 
 def build_expiry_email(kind: str, business: str, expires: date) -> tuple[str, str]:
@@ -126,7 +125,7 @@ def build_expiry_email(kind: str, business: str, expires: date) -> tuple[str, st
     return subject, body
 
 
-def _kashrut_day(value: datetime | None) -> date | None:
+def kashrut_day(value: datetime | None) -> date | None:
     """The Israel date of a kashrut expiry (stored as naive UTC)."""
     if value is None:
         return None
@@ -143,7 +142,7 @@ def previous_sending_day(today: date) -> date:
     return day
 
 
-def catch_up_since(db: Session, today: date) -> date:
+def catch_up_since(db: Session, today: date, kind: str = KIND) -> date:
     """MEH-4406 review: the day after which today's run covers reminders.
     Usually the previous sending day; earlier when the job missed sending days
     since its last email of this kind (one queued on day D covered up to D),
@@ -153,10 +152,10 @@ def catch_up_since(db: Session, today: date) -> date:
     floor = today - timedelta(days=MAX_GAP_DAYS)
     newest = (
         db.query(func.max(EmailOutbox.created_at))
-        .filter(EmailOutbox.kind == KIND)
+        .filter(EmailOutbox.kind == kind)
         .scalar()
     )
-    last = floor if newest is None else max(floor, _kashrut_day(newest) or floor)
+    last = floor if newest is None else max(floor, kashrut_day(newest) or floor)
     return min(usual, last)
 
 
@@ -182,7 +181,7 @@ def due_documents(
     licence = producer.license_expires_at
     if producer.verified_at is not None and _covered(licence, today, since):
         found.append(("license", licence))
-    kashrut = _kashrut_day(producer.kashrut_expires_at)
+    kashrut = kashrut_day(producer.kashrut_expires_at)
     if producer.kashrut_verified_at is not None and _covered(kashrut, today, since):
         assert kashrut is not None
         found.append(("kashrut", kashrut))
@@ -193,7 +192,7 @@ def _queue_for(db: Session, producer: Any, today: date, since: date) -> int:
     documents = due_documents(producer, today, since)
     if not documents:
         return 0
-    owner = _owner(db, producer.id)
+    owner = verified_owner(db, producer.id)
     if owner is None:
         return 0
     for kind, expires in documents:

@@ -111,6 +111,16 @@ class TestOwnBusinessSubmit:
         assert lead.phone == "0501111111"
         assert "0522222222" in (lead.notes or "")
 
+    def test_repeat_with_the_same_phone_written_otherwise_is_not_a_second_phone(
+        self, client, db, monkeypatch
+    ):
+        _stub_notify(monkeypatch)
+        client.post(ENDPOINT, json=_own(phone="0501111111", own_business=False))
+        client.post(ENDPOINT, json=_own(phone="+972-50-111-1111"))
+        lead = db.query(OutreachLead).one()
+        assert lead.phone == "0501111111"
+        assert "50" not in (lead.notes or "")
+
     def test_extra_links_land_in_the_note(self, client, db, monkeypatch):
         _stub_notify(monkeypatch)
         links = "https://facebook.com/ruti.bakes\n\n  https://maps.app.goo.gl/abc  \n"

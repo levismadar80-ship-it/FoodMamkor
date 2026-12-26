@@ -7,11 +7,12 @@ Touches:  DB tables `admin_checklist_items` and `producer_review_checks`. No
           email, no WhatsApp, no external calls — this router only reads and
           writes those two tables.
 Does NOT: gate approval. The soft confirm dialog stays entirely client-side
-          (use-review-checklist.js), and the HARD approve gates (photo 422 /
-          licence 422) live in routers/admin_decisions.py::approve_producer, untouched
+          (use-review-checklist.js), and the HARD approve gate (photo 422;
+          a licence is not required since MEH-3026) lives in routers/admin_decisions.py::approve_producer, untouched
           here. A tick is a record that a human looked, never a permission.
 Related:  migration d4a9c31e6f82 (seeds the 7 items the Phase 1 frontend
           constant shipped; that constant was deleted in MEH-2954),
+          c2e7a4d9f1b6 (today's rules, MEH-4467),
           backend/app/routers/admin.py (the approve flow these describe).
 History:  MEH-1399 (creation; Phase 2 of MEH-1396).
 """
@@ -24,6 +25,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.services.edit_conflict import merge_with_newer, rows_of
 from app.services.producer_queries import business_not_found
 from app.auth import require_admin
 from app.database import get_db
@@ -127,8 +129,20 @@ def save_checklist_items(
     quietly resurrected under new ids.
     """
     existing: dict[Any, AdminChecklistItem] = {
-        item.id: item for item in db.query(AdminChecklistItem).all()
+        item.id: item
+        for item in db.query(AdminChecklistItem)
+        .order_by(AdminChecklistItem.id)
+        .with_for_update()
     }
+
+    if data.seen:  # MEH-3625: an item somebody added meanwhile is left alone
+        known = {str(row.get("id")) for row in rows_of(data.seen.get("items"))}
+        rows = sorted(existing.values(), key=lambda item: item.position)
+        now = [item for item in rows if str(item.id) in known]
+        current = [AdminChecklistItemOut.model_validate(i).model_dump() for i in now]
+        data = merge_with_newer(data, {"items": current})
+        if "items" not in data.model_fields_set:
+            return rows
 
     # MEH-2176: `index * _POSITION_STEP` is unique WITHIN one payload, which is
     # not the same as unique in the table. An item omitted from the payload is

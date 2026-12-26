@@ -32,8 +32,11 @@ export const CUSTOM_REQUEST_INTENT = "custom_request";
 /** The form fields kept across that sign-in. Never the WhatsApp code. */
 const DRAFT_FIELDS = ["day", "guests", "text", "fulfilment", "city", "address", "name", "phone"];
 
+/** Her unsent request to this business (lib/use-kept-draft.js). @param {string} producerId */
+export const customRequestKey = (producerId) => `custom-request:${producerId}`;
+
 /**
- * What of the form to keep while she signs in.
+ * What of the form to keep while she signs in, or closes it unsent.
  * @param {Record<string, any>} form
  */
 export function customRequestDraft(form) {
@@ -58,7 +61,7 @@ export function customDayBounds(leadDays, now = new Date()) {
  * @param {{
  *   producerId: string, day: string, guests: string | number, text: string,
  *   imageUrl?: string, fulfilment: "pickup" | "delivery", name: string,
- *   phone: string, code?: string, city?: string, address?: string, key: string,
+ *   phone: string, code?: string, city?: string, address?: string,
  * }} form
  */
 export function customRequestBody(form) {
@@ -75,13 +78,12 @@ export function customRequestBody(form) {
     code: form.code ? form.code : null,
     delivery_city: delivery ? (form.city ?? "").trim() || null : null,
     delivery_address: delivery ? (form.address ?? "").trim() || null : null,
-    idempotency_key: form.key,
   };
 }
 
 /**
  * Send it; resolves to the status page's path, as an order does.
- * @param {ReturnType<typeof customRequestBody>} body
+ * @param {ReturnType<typeof customRequestBody> & { idempotency_key: string }} body
  */
 export async function sendCustomRequest(body) {
   const { data } = await api.post("/product-orders/custom", body);

@@ -117,6 +117,7 @@ def test_only_the_hash_and_the_time_are_kept(client, db, shop, rescue_on):
         "email_hash",
         "pickup_end",
         "created_at",
+        "updated_at",
     }
 
 

@@ -44,15 +44,28 @@ _CODE = re.compile(r"(?<!\d)(\d{6})(?!\d)")
 
 # Copy: pending Sapir's word-for-word OK (rule 22), listed in the PR body.
 CODE_TEXT = "קוד אישור לקבלת הזמנות ממהמקור: {code}"
+# The person who confirms is often not the owner who typed the address, so they
+# are told what is kept about them (Privacy Protection Law s.11; MEH-4467).
+PRIVACY_LINE = (
+    "מהמקור שומרת את הכתובת הזאת, שם אם בית העסק הוסיף אותו, "
+    "ורישום של ההזמנות שנשלחו אליה. "
+    "מדיניות הפרטיות: {privacy_url}"
+)
+PRIVACY_LINE_PHONE = (
+    "מהמקור שומרת את המספר הזה, שם אם בית העסק הוסיף אותו, "
+    "ורישום של ההזמנות שנשלחו אליו. "
+    "מדיניות הפרטיות: {privacy_url}"
+)
 CONFIRMED_TEXT = (
     "האישור התקבל. מעכשיו הזמנות של {business_name} יגיעו גם לכאן. "
-    "כדי להפסיק לקבל אותן, כתבו הסר."
+    "כדי להפסיק לקבל אותן, כתבו הסר.\n\n" + PRIVACY_LINE_PHONE
 )
 EMAIL_SUBJECT = "אישור קבלת הזמנות של {business_name}"
 EMAIL_BODY = (
-    "{business_name} ביקשו שהזמנות חדשות מהאתר מהמקור יגיעו גם לכתובת הזאת.\n\n"
+    "בית העסק {business_name} ביקש שהזמנות חדשות מהאתר מהמקור יגיעו גם לכתובת הזאת.\n\n"
     "כדי לאשר, היכנסו לקישור ולחצו «מאשרים»:\n{url}\n\n"
-    "לא מטפלים בהזמנות של {business_name}? אפשר להתעלם מהמייל, ולא יגיעו אליכם הזמנות."
+    "לא מטפלים בהזמנות של {business_name}? אפשר להתעלם מהמייל, ולא יגיעו אליכם הזמנות.\n\n"
+    + PRIVACY_LINE
 )
 
 
@@ -64,6 +77,10 @@ class Started:
     code: str | None = None
     link: str | None = None
     email_sent: bool = False
+
+
+def privacy_url() -> str:
+    return f"{settings.frontend_url.rstrip('/')}/privacy"
 
 
 def wa_link(code: str) -> str | None:
@@ -93,7 +110,9 @@ def start(
     outcome = email_service.send_email_result(
         str(dest.address),
         EMAIL_SUBJECT.format(business_name=producer.name),
-        EMAIL_BODY.format(business_name=producer.name, url=url),
+        EMAIL_BODY.format(
+            business_name=producer.name, url=url, privacy_url=privacy_url()
+        ),
         test_cause=bool(producer.is_test),
         kind="order_destination_verify",
     )
@@ -187,7 +206,9 @@ def match_inbound(db: Session, from_phone: str, body: str) -> bool:
             # Inside the 24-hour window the person just opened: free text.
             whatsapp.send_text(
                 f"+{from_phone}",
-                CONFIRMED_TEXT.format(business_name=producer.name),
+                CONFIRMED_TEXT.format(
+                    business_name=producer.name, privacy_url=privacy_url()
+                ),
                 test_cause=bool(producer.is_test),
             )
     return bool(confirmed)

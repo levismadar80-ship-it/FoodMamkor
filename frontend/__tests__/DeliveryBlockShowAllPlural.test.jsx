@@ -57,7 +57,7 @@ const producer = { id: 1, name: "חוות", phone: "0501234567" };
 function toggleNames(locale, props) {
   render(
     <NextIntlClientProvider locale={locale} messages={MESSAGES[locale]} onError={() => {}}>
-      <DeliveryBlock nationwide={false} pickup={false} producer={producer} {...props} />
+      <DeliveryBlock nationwide={false} producer={producer} {...props} />
     </NextIntlClientProvider>,
   );
   // Every disclosure control in this block is the only <button> its section
@@ -102,17 +102,17 @@ describe("MEH-1908 — pluralised show-more copy, real ICU (he)", () => {
   });
 
   it("pickup: says «נקודת איסוף», never «עיר» — the count===1 branch", () => {
-    expect(toggleNames("he", { areas: [], pickup: true, producer: { ...producer, locations: pickups(4) } }))
+    expect(toggleNames("he", { areas: [], part: "pickup", producer: { ...producer, locations: pickups(4) } }))
       .toEqual(["הצגת נקודת איסוף נוספת"]);
   });
 
   it("pickup: count===2 takes the `two` branch, still «נקודות איסוף»", () => {
-    expect(toggleNames("he", { areas: [], pickup: true, producer: { ...producer, locations: pickups(5) } }))
+    expect(toggleNames("he", { areas: [], part: "pickup", producer: { ...producer, locations: pickups(5) } }))
       .toEqual(["הצגת שתי נקודות איסוף נוספות"]);
   });
 
   it("pickup: says «נקודות איסוף», never «ערים» — the plural branch", () => {
-    expect(toggleNames("he", { areas: [], pickup: true, producer: { ...producer, locations: pickups(10) } }))
+    expect(toggleNames("he", { areas: [], part: "pickup", producer: { ...producer, locations: pickups(10) } }))
       .toEqual(["הצגת עוד 7 נקודות איסוף"]);
   });
 
@@ -148,12 +148,12 @@ describe("MEH-1908 — pluralised show-more copy, real ICU (en)", () => {
   });
 
   it("pickup: «Show 1 more pickup point»", () => {
-    expect(toggleNames("en", { areas: [], pickup: true, producer: { ...producer, locations: pickups(4) } }))
+    expect(toggleNames("en", { areas: [], part: "pickup", producer: { ...producer, locations: pickups(4) } }))
       .toEqual(["Show 1 more pickup point"]);
   });
 
   it("pickup: «Show 7 more pickup points»", () => {
-    expect(toggleNames("en", { areas: [], pickup: true, producer: { ...producer, locations: pickups(10) } }))
+    expect(toggleNames("en", { areas: [], part: "pickup", producer: { ...producer, locations: pickups(10) } }))
       .toEqual(["Show 7 more pickup points"]);
   });
 

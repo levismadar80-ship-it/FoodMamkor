@@ -196,6 +196,8 @@ _ROUTE_PARAMS = [
 def test_producers_route_returns_what_the_listing_query_returns(client, db, params):
     _a, b, _c = _world(db)
     cheese_id = next(c.id for c in _a.categories)
+    # The route's default order changes daily; one order on both sides.
+    params = {"sort": "newest", **params}
     query = {k: (str(cheese_id) if v == "{cheese}" else v) for k, v in params.items()}
     r = client.get("/producers", params=query)
     assert r.status_code == 200, r.text

@@ -66,6 +66,7 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/producers",
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  Info: () => null, // the ⓘ beside an option that has an explanation (FilterOption.jsx)
   ShoppingBagOpen: () => null, // MEH-3080: the surprise-bag sign (SearchOffers.jsx)
   // MEH-2827 PR 4: the «המליצו על בית עסק» links in the empty states.
   ArrowLeft: (p) => <span {...p} />,
@@ -166,7 +167,7 @@ vi.mock("@/lib/api", () => ({
  *  MEH-1934 runtime gates stay CLOSED and only the ungated axes are offered. */
 // MEH-4237: verified and kosher are gated at 1 now, so the first business
 // carries both, or the sheet would rightly hide them.
-const CERTIFIED = { verified_at: "2026-11-25T10:00:00Z", kashrut_verified_at: "2026-11-25T10:00:00Z" };
+const CERTIFIED = { verification_tier: "verified", has_current_kashrut: true };
 const items = (n) =>
   Array.from({ length: n }, (_, i) => ({
     id: `p${i}`,

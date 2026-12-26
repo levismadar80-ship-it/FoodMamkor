@@ -184,7 +184,7 @@ def test_a_buyer_cancel_reaches_the_email_destinations_that_heard_the_order(db):
         row = owe_now(db, order, dest)
         row.outcome = outcome
     db.commit()
-    lane.owe_buyer_cancelled(db, order, utc_now())
+    lane.owe_news(db, order, "buyer_cancelled", utc_now())
     db.commit()
     cancels = [
         r.destination_id
@@ -213,6 +213,18 @@ def test_a_due_copy_is_sent_once_to_the_destination_address(db, monkeypatch):
         "sent",
     ]
     assert lane.dispatch_copies_due(db) == 0
+
+
+def test_a_cancelled_paid_order_tells_the_destination_what_to_return(db, monkeypatch):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    dest = add_destination(db, shop)
+    order = stored_order(db, shop, "cancelled")
+    order.confirmed_at = order.paid_at = utc_now()
+    owe_now(db, order, dest, "buyer_cancelled")
+    lane.dispatch_copies_due(db)
+    body = wire.mail[0][2]
+    assert "סימנתם שהתקבל תשלום. ההחזר הוא באחריותכם" in body
 
 
 def test_the_backup_is_not_sent_once_the_order_was_answered(db, monkeypatch):

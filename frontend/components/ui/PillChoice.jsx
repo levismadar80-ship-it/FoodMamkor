@@ -29,19 +29,19 @@ const OFF = "bg-surface-card text-text border-border hover:border-primary/40";
 // A choice that cannot be taken but still answers a tap (a full time slot:
 // the tap shows what is open instead). Dashed and faded, still 44px.
 const MUTED = "bg-surface text-fg-muted border-dashed border-border";
-// MEH-4600: a day tile, 48px wide (the date «21.12» fits) and 44px+ high.
-// On a 375-390 phone five whole tiles show and a cut-off sixth says the row
-// scrolls sideways, as on Ontopo.
+// MEH-4600: a day tile, at least 48px wide (the date «21.12» fits; a longer
+// word like «Tomorrow» widens its own tile) and 44px+ high. On a phone a
+// cut-off last tile says the row scrolls sideways, as on Ontopo.
 const TILE =
-  "shrink-0 w-12 snap-start inline-flex flex-col items-center justify-center gap-0.5 min-h-touch py-1.5 rounded-md border transition focus-visible:ring-2 focus-visible:ring-primary";
+  "shrink-0 min-w-12 px-1 snap-start inline-flex flex-col items-center justify-center gap-0.5 min-h-touch py-1.5 rounded-md border transition focus-visible:ring-2 focus-visible:ring-primary";
 // One row; on a phone it scrolls sideways, from sm up (a mouse, no swipe) it wraps.
-const STRIP = "flex gap-1.5 overflow-x-auto snap-x p-0.5 pb-1 sm:flex-wrap sm:overflow-visible";
+const STRIP = "flex gap-1.5 overflow-x-auto snap-x scroll-px-0.5 p-0.5 pb-1 sm:flex-wrap sm:overflow-visible";
 // Equal columns for a list of like options (the times of a day): every pill is
 // as wide as its column, so the rows line up whatever the digits. A column is
 // 8rem at least; a 390 phone sheet gets 2, a wider one 3 or more.
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2";
 const TIME =
-  "w-full inline-flex items-center justify-center min-h-touch px-3 rounded-md border text-sm font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-primary";
+  "w-full inline-flex flex-col items-center justify-center min-h-touch px-3 rounded-md border text-sm font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-primary";
 // Tiles: equal columns of one row, the glyph above the words (Sapir 15/12).
 const EQUAL_TILE =
   "flex w-full min-h-touch flex-col items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-center text-sm leading-tight transition focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
@@ -54,7 +54,8 @@ const LAYOUT = {
   // same weight, same picked colour), not like the rounder chips elsewhere.
   grid: { row: GRID, button: TIME },
   // MEH-3080: equal tiles, the glyph above the words (home «איך מקבלים?»).
-  tiles: { row: "grid grid-cols-3 gap-1.5", button: EQUAL_TILE, off: EQUAL_TILE_OFF },
+  // Three beside each other; one under the other when enlarged text no longer fits a third.
+  tiles: { row: "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(5rem,33%_-_0.25rem)),1fr))] gap-1.5", button: EQUAL_TILE, off: EQUAL_TILE_OFF },
 };
 
 
@@ -72,8 +73,8 @@ function arrowStep(key, el) {
   return (key === "ArrowLeft") === rtl ? 1 : -1;
 }
 
-/** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string, top?: string, muted?: boolean, icon?: import("react").ReactNode, wide?: boolean }} PillOption
- * `top` is read only by `layout="strip"`; `icon` (decorative, above the label) and `wide` (a tile that takes the whole row) only by `layout="tiles"`. */
+/** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string, top?: string, muted?: boolean, sub?: string, icon?: import("react").ReactNode, wide?: boolean }} PillOption
+ * `top` is read only by `layout="strip"`, `sub` (a second, smaller line) only by `layout="grid"`; `icon` (decorative, above the label) and `wide` (a tile that takes the whole row) only by `layout="tiles"`. */
 
 /**
  * Consecutive options of the same group, with the index of the first.
@@ -150,17 +151,18 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                     data-value={option.value}
                     onClick={() => onChange(option.value)}
                     onKeyDown={(event) => onKey(event, at)}
-                    className={`${look.button} ${on ? ON : option.muted ? MUTED : (look.off ?? OFF)} ${tiles && option.wide ? "col-span-3" : ""}`}
+                    className={`${look.button} ${on ? ON : option.muted ? MUTED : (look.off ?? OFF)} ${tiles && option.wide ? "col-span-full" : ""}`}
                   >
                     {strip ? (
                       <>
-                        <span className={`text-xs leading-none ${on ? "text-white/85" : "text-fg-muted"}`}>{option.top}</span>
+                        <span className={`text-xs leading-none ${on ? "text-white" : "text-fg-muted"}`}>{option.top}</span>
                         <span className="text-sm font-semibold leading-tight tabular-nums">{option.label}</span>
                       </>
                     ) : (
                       <>
                         {tiles && option.icon && <span className="inline-flex gap-1" aria-hidden="true">{option.icon}</span>}
                         {option.label}
+                        {option.sub && <span className="text-xs font-medium leading-tight">{option.sub}</span>}
                       </>
                     )}
                   </button>

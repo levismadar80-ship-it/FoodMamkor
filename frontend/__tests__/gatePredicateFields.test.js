@@ -21,7 +21,7 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-import { CUISINE_STYLE_CODES, FILTER_AXES } from "@/lib/filter-taxonomy";
+import { CUISINE_STYLE_CODES, FILTER_AXES, SUPERVISOR_CODES } from "@/lib/filter-taxonomy";
 import { GATED_AXIS_PREDICATES, GATED_DIET_KEYS } from "@/lib/producer-filters";
 import { ProducersResponseSchema } from "@/lib/schemas";
 import ROW from "./fixtures/producer-list-row.json";
@@ -37,6 +37,8 @@ const TRUTHY = {
   // MEH-4368: every style axis reads the one list; a list holding every code
   // turns each of them on.
   cuisine_styles: [...CUISINE_STYLE_CODES],
+  // MEH-4467: every body on one row turns each «מי משגיח» switch on.
+  kashrut_supervision: { bodies: SUPERVISOR_CODES.map((code) => ({ code, name: code })), kosher_shown: false },
   rescue_today: {
     offer_id: "00000000-0000-4000-8000-000000000001",
     pickup_start: "2026-11-25T17:00:00Z",
@@ -46,11 +48,16 @@ const TRUTHY = {
     qty_left: 2,
   },
   // MEH-4237: the vegan / vegetarian gates also read the business-wide
-  // declaration, and verified / kosher read a timestamp.
+  // declaration, and verified reads the tier.
   vegan_scope: "all",
   vegetarian_scope: "all",
-  verified_at: "2026-11-25T10:00:00Z",
-  kashrut_verified_at: "2026-11-25T10:00:00Z",
+  verification_tier: "verified",
+  has_current_kashrut: true,
+  kashrut_verified_at: "2026-11-25T17:00:00Z",
+  // MEH-4074: «משלוח חינם» reads the delivery terms, not one flag.
+  delivery_fee: 0,
+  free_delivery_above: 300,
+  delivery_areas: [{ city: "חיפה", delivery_fee: 0 }],
 };
 
 /** The fields `predicate` reads from a producer. */
@@ -106,7 +113,7 @@ describe("MEH-3824 — every count gate reads fields the server sends and the pa
     const off = { ...ROW };
     for (const f of fields) {
       on[f] = TRUTHY[f] ?? true;
-      off[f] = typeof ROW[f] === "boolean" || TRUTHY[f] === undefined ? false : null;
+      off[f] = Array.isArray(TRUTHY[f]) ? [] : typeof ROW[f] === "boolean" || TRUTHY[f] === undefined ? false : null;
     }
     expect(predicate(parseRow(on))).toBe(true);
     expect(predicate(parseRow(off))).toBe(false);

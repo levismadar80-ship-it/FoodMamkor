@@ -41,8 +41,8 @@ def prompt(label: str) -> str:
 # py/clear-text-logging-sensitive-data, alerts #2/#3).
 def prompt_password(label: str) -> str:
     while True:
-        secret = getpass.getpass(label).strip()
-        if secret:
+        secret = getpass.getpass(label)
+        if secret.strip():
             return secret
         print("ערך ריק — נסי שוב.")
 
@@ -64,10 +64,15 @@ def main() -> int:
     db = SessionLocal()
     try:
         # Refs MEH-4259: one address in any letter case is one account.
+        from app.services.admin_passkey import forget_all
         from app.services.signup_race import user_by_email
 
         existing = user_by_email(db, email)
         if existing:
+            # A key that signed the owner in alone must not become an admin's. An
+            # admin keeps the keys: a new password must not drop the second step.
+            if existing.role != "admin":
+                forget_all(db, existing)
             existing.role = "admin"
             existing.password_hash = hash_password(password)
             existing.is_blocked = False

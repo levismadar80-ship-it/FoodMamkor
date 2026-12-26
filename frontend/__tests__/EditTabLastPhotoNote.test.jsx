@@ -73,7 +73,7 @@ describe("MEH-2911 — last gallery photo", () => {
     // that grid is a direct child of the card, so the element placed
     // immediately after it reads directly under the thumbnail.
     const { container } = renderCard({ images: ONE, status: "approved" });
-    const cell = screen.getByLabelText(I.remove_aria).parentElement;
+    const cell = screen.getByLabelText(`${I.remove_aria} 1`).parentElement;
     const grid = cell.parentElement;
     expect(cell.querySelector("img")).not.toBeNull();
     expect(grid).not.toBe(container.firstChild);
@@ -84,7 +84,7 @@ describe("MEH-2911 — last gallery photo", () => {
     const { container } = renderCard({ images: ONE, status: "approved" });
     expect(container.querySelectorAll("img")).toHaveLength(1);
 
-    fireEvent.click(screen.getByLabelText(I.remove_aria));
+    fireEvent.click(screen.getByLabelText(`${I.remove_aria} 1`));
 
     const note = screen.getByTestId("images-last-photo-note");
     expect(note).toHaveTextContent(I.last_photo);
@@ -93,7 +93,7 @@ describe("MEH-2911 — last gallery photo", () => {
     // the foot of the card. It is NOT a grid child — the save-path refusal
     // arrives with the list already empty and no grid rendered, which is the
     // case the earlier nested version dropped (MEH-2911 review).
-    const grid = screen.getByLabelText(I.remove_aria).parentElement.parentElement;
+    const grid = screen.getByLabelText(`${I.remove_aria} 1`).parentElement.parentElement;
     expect(note.previousElementSibling).toBe(grid);
     // And the refusal produced exactly ONE live region: no card-foot error
     // alongside it. A second `role="alert"` here is the placement Sapir

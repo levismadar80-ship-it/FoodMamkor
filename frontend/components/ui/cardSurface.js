@@ -16,4 +16,4 @@
 export const CARD_SURFACE = "bg-surface-card rounded-xl overflow-hidden";
 
 /** Hover for a card whose whole box is a link or has a click handler. */
-export const CARD_SURFACE_HOVER = "transition-shadow duration-base ease-quart hover:ring-1 hover:ring-primary";
+export const CARD_SURFACE_HOVER = "transition-shadow duration-fast ease-quart hover:ring-1 hover:ring-primary";

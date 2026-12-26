@@ -54,6 +54,7 @@ vi.mock("@phosphor-icons/react", () => {
     DotsThree: Stub, CaretUp: Stub, // design pass 09/12: the «עוד» circle
     EnvelopeSimple: Stub,
     FacebookLogo: Stub,
+    TiktokLogo: Stub,
     Globe: Stub,
     InstagramLogo: Stub,
     Phone: Stub,

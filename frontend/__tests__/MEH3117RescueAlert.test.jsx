@@ -55,13 +55,14 @@ describe("/rescue list", () => {
     fetchOffers.mockReset();
   });
 
-  it("0 bags: the hint and a button to the business list", async () => {
+  it("0 bags: the hint, places to visit and one button to the business list", async () => {
     fetchOffers.mockResolvedValue([]);
     render(wrap(<RescueList />));
     const hint = await screen.findByTestId("hub-alert-hint-rescue");
     expect(hint.textContent).toContain(H.rescue);
-    const link = screen.getByText(H.cta).closest("a");
-    expect(link.getAttribute("href")).toBe("/producers");
+    expect(screen.getByTestId("empty-page-businesses")).toBeTruthy();
+    const ways = screen.getAllByRole("link").filter((link) => link.getAttribute("href") === "/producers");
+    expect(ways).toHaveLength(1);
   });
 
   it("1 bag: no hint", async () => {
@@ -94,8 +95,8 @@ describe("/group-buys", () => {
     render(wrap(<GroupBuysClient />), { wrapper: FreshSwr });
     const empty = await screen.findByTestId("group-buys-empty");
     expect(empty.querySelector('[data-testid="hub-alert-hint-group_buys"]').textContent).toContain(H.group_buys);
-    // MEH-3466: the icon sits in the shared green disc, same as /events.
-    expect(empty.querySelector(".bg-green-50.w-20.rounded-full")).not.toBeNull();
+    // 24/12/2026: quiet empty states, no icon disc.
+    expect(empty.querySelector(".rounded-full.w-20")).toBeNull();
   });
 
   // 15/12 (Baymard: few results get a way forward): one or two groups show the

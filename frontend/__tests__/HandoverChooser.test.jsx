@@ -52,7 +52,7 @@ afterEach(() => {
 describe("HandoverChooser — 0 options", () => {
   it("plain greeting, and a click opens no dialog", () => {
     render(<PrimaryContactButton askHandover producer={base} />);
-    expect(text()).toContain("text=היי! הגעתי דרך מהמקור — משק 24");
+    expect(text()).toContain("text=היי משק 24, הגעתי דרך מהמקור");
     expect(text()).not.toContain("אשמח להזמין");
     fireEvent.click(screen.getByTestId("primary-contact-button"));
     expect(screen.queryByTestId("handover-dialog")).toBeNull();
@@ -92,7 +92,7 @@ describe("HandoverChooser — many options", () => {
     fireEvent.click(screen.getAllByTestId("handover-option")[1]);
     const href = assigned();
     expect(href).toContain("wa.me/");
-    expect(href).toContain("היי! הגעתי דרך מהמקור — משק 24\nאשמח להזמין לאיסוף ב״החקלאים באים״ ביום שלישי 1.12.");
+    expect(href).toContain("היי משק 24, הגעתי דרך מהמקור\nאשמח להזמין לאיסוף ב״החקלאים באים״ ביום שלישי 1.12.");
     expect(screen.queryByTestId("handover-dialog")).toBeNull();
   });
 
@@ -101,7 +101,7 @@ describe("HandoverChooser — many options", () => {
     fireEvent.click(screen.getByTestId("primary-contact-button"));
     fireEvent.click(screen.getByTestId("handover-skip"));
     const href = assigned();
-    expect(href).toContain("text=היי! הגעתי דרך מהמקור — משק 24");
+    expect(href).toContain("text=היי משק 24, הגעתי דרך מהמקור");
     expect(href).not.toContain("אשמח להזמין");
   });
 });

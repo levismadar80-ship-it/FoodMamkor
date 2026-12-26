@@ -81,7 +81,7 @@ the place against the definition.
 |---|---|---|
 | Followers | Instagram, Facebook and other profile bios (accounts: [`ACCESS.md`](./ACCESS.md) §5b) | not since the 12/2026 change |
 | Searchers | Google Business profile, if one is open | not since the 12/2026 change |
-| Businesses | WhatsApp templates held by Meta (copy: `backend/app/services/whatsapp_template_bodies.py`) | 12/2026; `producer_welcome_v2` still says the old approval time |
+| Businesses | WhatsApp templates held by Meta (copy: `backend/app/services/whatsapp_template_bodies.py`) | 12/2026; six new versions (MEH-4407) |
 | Followers | saved captions and planned posts in the social tools | not since the 12/2026 change |
 | AI tools | registries and directories that copied our description | not since the 12/2026 change |
 | Claude in the project | the pasted copy of [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md) in the project settings | 12/2026; old copy, to be pasted again |

@@ -9,6 +9,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 import api from "../lib/api.js";
+import { detailToMessage } from "../lib/errors.js";
+import { pausePage } from "../lib/page-in-use.js";
+import { isSessionVerdict } from "../lib/session-verdict.js";
+
+const storedToken = () => localStorage.getItem("token");
 
 // Build an axios-shaped rejection the response interceptor understands.
 function reject401(config) {
@@ -16,6 +21,14 @@ function reject401(config) {
   err.config = config;
   err.response = { status: 401, data: { detail: "unauthorized" } };
   return Promise.reject(err);
+}
+
+/** What auth.py answers once the sign-in is over. */
+function rejectSignInOver(config) {
+  return reject401(config).catch((err) => {
+    err.response.data = { detail: "אסימון לא תקין" };
+    throw err;
+  });
 }
 
 function resolve200(config, data) {
@@ -49,20 +62,45 @@ function reject503(config) {
   return Promise.reject(err);
 }
 
+// MEH-2467: Vercel challenged the request and answered with its own HTML page;
+// the backend never saw it.
+function rejectChallenge(config, status = 403) {
+  const err = new Error(`Request failed with status code ${status}`);
+  err.config = config;
+  err.response = {
+    status,
+    headers: { "x-vercel-mitigated": "challenge" },
+    data: "<!DOCTYPE html><html><title>Vercel Security Checkpoint</title></html>",
+  };
+  return Promise.reject(err);
+}
+
+function rejectBlocked(config) {
+  const err = new Error("Request failed with status code 403");
+  err.config = config;
+  err.response = { status: 403, data: { detail: "חשבון חסום" } };
+  return Promise.reject(err);
+}
+
 /**
  * Install a mock adapter:
  * - /auth/refresh → refreshResult ("ok" resolves with a new token, "fail" 401s,
- *   "network" rejects with no response, "503" rejects with a 503 — MEH-2467)
- * - protected URLs → per-call script from protectedScript ("401" | "200")
+ *   "network" rejects with no response, "503" rejects with a 503 — MEH-2467,
+ *   "challenge" is Vercel's 403 page, "blocked" our own 403 — MEH-2467)
+ * - protected URLs → per-call script from protectedScript
+ *   ("401" | "200" | "challenge401")
  */
 function installAdapter({ refreshResult = "ok", protectedScript }) {
   api.defaults.adapter = (config) => {
     const url = config.url ?? "";
     if (url.startsWith("/auth/refresh")) {
       refreshCalls.push(config);
+      if (refreshResult.startsWith("h.")) return resolve200(config, { access_token: refreshResult });
       if (refreshResult === "ok") return resolve200(config, { access_token: "new-token" });
       if (refreshResult === "network") return rejectNetwork(config);
       if (refreshResult === "503") return reject503(config);
+      if (refreshResult === "challenge") return rejectChallenge(config);
+      if (refreshResult === "blocked") return rejectBlocked(config);
       return reject401(config);
     }
     if (url.startsWith("/auth/login")) {
@@ -70,6 +108,8 @@ function installAdapter({ refreshResult = "ok", protectedScript }) {
     }
     protectedCalls.push(config);
     const step = protectedScript[Math.min(protectedCalls.length - 1, protectedScript.length - 1)];
+    if (step === "over") return rejectSignInOver(config);
+    if (step === "challenge401") return rejectChallenge(config, 401);
     return step === "200" ? resolve200(config, { ok: true }) : reject401(config);
   };
 }
@@ -102,7 +142,7 @@ describe("MEH-1315 retry-once guard", () => {
     expect(refreshCalls).toHaveLength(1); // no second refresh — the loop is broken
     expect(protectedCalls).toHaveLength(2); // original + exactly one retry
     expect(expiredEvents).toBe(1);
-    expect(localStorage.getItem("token")).toBeNull();
+    expect(storedToken()).toBeNull();
   });
 
   it("happy path unchanged: 401 → refresh-200 → retry 200 resolves with one refresh", async () => {
@@ -114,7 +154,7 @@ describe("MEH-1315 retry-once guard", () => {
     expect(refreshCalls).toHaveLength(1);
     expect(protectedCalls).toHaveLength(2);
     expect(expiredEvents).toBe(0);
-    expect(localStorage.getItem("token")).toBe("new-token");
+    expect(storedToken()).toBe("new-token");
   });
 
   it("failed refresh: 401 → refresh-401 expires session, one anonymous retry, no refresh loop", async () => {
@@ -173,7 +213,7 @@ describe("MEH-1627 anonymous retry after failed refresh", () => {
     expect(protectedCalls[1]._noAuth).toBe(true);
     // Session still expired — the toast fires exactly once, not twice.
     expect(expiredEvents).toBe(1);
-    expect(localStorage.getItem("token")).toBeNull();
+    expect(storedToken()).toBeNull();
   });
 
   it("GET: anonymous retry that also 401s rejects without a second refresh", async () => {
@@ -245,7 +285,7 @@ describe("MEH-2467 transient refresh failure keeps the session", () => {
 
     expect(refreshCalls).toHaveLength(1);
     expect(expiredEvents).toBe(0);
-    expect(localStorage.getItem("token")).toBe("stale-token");
+    expect(storedToken()).toBe("stale-token");
     // No anonymous replay either: the session is not over, so there is no
     // guest to show a public view to.
     expect(protectedCalls).toHaveLength(1);
@@ -260,7 +300,7 @@ describe("MEH-2467 transient refresh failure keeps the session", () => {
 
     expect(refreshCalls).toHaveLength(1);
     expect(expiredEvents).toBe(0);
-    expect(localStorage.getItem("token")).toBe("stale-token");
+    expect(storedToken()).toBe("stale-token");
     expect(protectedCalls).toHaveLength(1);
   });
 
@@ -272,7 +312,7 @@ describe("MEH-2467 transient refresh failure keeps the session", () => {
     });
 
     expect(expiredEvents).toBe(1);
-    expect(localStorage.getItem("token")).toBeNull();
+    expect(storedToken()).toBeNull();
   });
 
   it("the shared in-flight refresh is released after a transient failure (next 401 refreshes again)", async () => {
@@ -291,6 +331,44 @@ describe("MEH-2467 transient refresh failure keeps the session", () => {
     expect(res.data).toEqual({ ok: true });
     expect(refreshCalls).toHaveLength(2); // 1 (network) + 1 (ok) — not stuck on the dead promise
     expect(expiredEvents).toBe(0);
+  });
+});
+
+// MEH-2467: a 401/403 is a verdict only when our server wrote it.
+describe("MEH-2467 a block by Vercel does not end the session", () => {
+  it("401 → refresh challenged (403 page): token kept, no auth:expired, no anonymous replay", async () => {
+    installAdapter({ refreshResult: "challenge", protectedScript: ["401", "200"] });
+
+    await expect(api.get("/users/me/favorites")).rejects.toMatchObject({
+      response: { status: 403 },
+    });
+
+    expect(expiredEvents).toBe(0);
+    expect(storedToken()).toBe("stale-token");
+    expect(protectedCalls).toHaveLength(1);
+  });
+
+  it("401 → refresh ok → the retry gets a proxy's 401 page: the new token is kept", async () => {
+    installAdapter({ protectedScript: ["401", "challenge401"] });
+
+    await expect(api.get("/users/me/favorites")).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+
+    expect(refreshCalls).toHaveLength(1);
+    expect(expiredEvents).toBe(0);
+    expect(storedToken()).toBe("new-token");
+  });
+
+  it("401 → refresh 403 from our server (blocked account) still ends the session", async () => {
+    installAdapter({ refreshResult: "blocked", protectedScript: ["401", "401"] });
+
+    await expect(api.get("/users/me/favorites")).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+
+    expect(expiredEvents).toBe(1);
+    expect(storedToken()).toBeNull();
   });
 });
 
@@ -325,7 +403,7 @@ describe("MEH-3173 concurrent 401s end the session ONCE", () => {
     expect(results.every((r) => r.data.ok)).toBe(true); // page still renders
     expect(refreshCalls).toHaveLength(1);
     expect(expiredEvents).toBe(1);
-    expect(localStorage.getItem("token")).toBeNull();
+    expect(storedToken()).toBeNull();
   });
 
   it("1 failing GET → exactly one auth:expired (single case unchanged)", async () => {
@@ -353,7 +431,7 @@ describe("MEH-3552 skipAuthRefresh opt-out", () => {
     expect(refreshCalls).toHaveLength(0);
     expect(protectedCalls).toHaveLength(1);
     expect(expiredEvents).toBe(0);
-    expect(localStorage.getItem("token")).toBe("stale-token");
+    expect(storedToken()).toBe("stale-token");
   });
 
   it("the same route without the option still refreshes (the person's own read)", async () => {
@@ -362,5 +440,58 @@ describe("MEH-3552 skipAuthRefresh opt-out", () => {
     await api.get("/users/me/product-orders");
 
     expect(refreshCalls).toHaveLength(1);
+  });
+});
+
+describe("a form whose sign-in ended says its own sentence (MEH-4467)", () => {
+  it.each([
+    ["the refresh is refused", { refreshResult: "401", protectedScript: ["over"] }],
+    ["the retry after a good refresh is refused", { protectedScript: ["over", "over"] }],
+    ["a read asked again without the session is refused", { refreshResult: "401", protectedScript: ["over", "over"] }, "get"],
+  ])("%s: the server's words for a program don't reach the form", async (_, script, method = "post") => {
+    installAdapter(script);
+
+    const err = await api[method]("/group-buys").catch((e) => e);
+
+    expect(err.response.status).toBe(401);
+    expect(detailToMessage(err.response.data.detail)).toBeNull();
+    expect(isSessionVerdict(err)).toBe(true); // still the server's word that the session is over
+    expect(expiredEvents).toBe(1);
+  });
+});
+
+describe("a request of one person is never sent again as another (MEH-4467)", () => {
+  const tokenOf = (sub) => `h.${btoa(JSON.stringify({ sub }))}.s`;
+  it.each([["dana", 2], ["noam", 1]])("the refresh answers for %s: sent %i time(s)", async (who, times) => {
+    installAdapter({ refreshResult: tokenOf(who), protectedScript: ["401", "200"] });
+    localStorage.setItem("token", tokenOf("dana"));
+
+    await api.post("/group-buys", {}).catch(() => {});
+
+    expect(protectedCalls).toHaveLength(times);
+    expect(expiredEvents).toBe(0);
+    expect(storedToken()).toBe(tokenOf(who));
+  });
+});
+
+describe("a page behind «sign in again» sends nothing (MEH-4467)", () => {
+  afterEach(() => pausePage(false));
+  it("a write stops here, a sign-in and a read go out", async () => {
+    installAdapter({ protectedScript: ["200"] });
+    pausePage(true);
+
+    const err = await api.post("/group-buys", {}).catch((e) => e);
+    expect(err.response.status).toBe(401);
+    expect([protectedCalls.length, refreshCalls.length, expiredEvents]).toEqual([0, 0, 0]);
+
+    await api.get("/group-buys");
+    await api.post("/auth/google", {});
+    expect(protectedCalls).toHaveLength(2);
+  });
+
+  it("a question about a new token carries that token, not the stored one", async () => {
+    installAdapter({ protectedScript: ["200"] });
+    await api.get("/auth/me", { _ownToken: true, headers: { Authorization: "Bearer new" } });
+    expect(protectedCalls[0].headers.Authorization).toBe("Bearer new");
   });
 });

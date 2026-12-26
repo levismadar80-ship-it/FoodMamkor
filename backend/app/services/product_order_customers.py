@@ -132,9 +132,15 @@ def _customer_orders_filter(producer_id: UUID) -> tuple[Any, ...]:
 
 
 def _recent_no_show() -> tuple[Any, ...]:
-    """An order of the last year that the business marked «לא הגיעו»."""
+    """An order of the last year that the business marked «לא הגיעו». A mark
+    the customer answered with «הגעתי» is left out, as in the phone block: the
+    order page and the dialog say that this time is not counted (MEH-3180)."""
+    # Imported here: the answer's module reaches this one through the outbox.
+    from app.services.product_order_buyer_answer import uncontested
+
     return (
         ProductOrder.status == "no_show",
+        uncontested(),
         ProductOrder.slot_start >= utc_now() - NO_SHOW_HISTORY,
     )
 

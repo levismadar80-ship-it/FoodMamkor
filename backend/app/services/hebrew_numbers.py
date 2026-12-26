@@ -132,6 +132,17 @@ def _words_value(words: list[str]) -> int:
     return total + chunk
 
 
+def _next_word(words: list[str], token: str) -> str | None:
+    """The number word `token` adds to the run, or None when the run ends."""
+    if token in _MULT or (token in ("עשר", "עשרה") and words[-1] in UNITS):
+        return token  # «שלוש מאות», «חמש עשרה»
+    if token == "אלף" and words[-1] in UNITS | TENS:
+        return token  # «חמישה אלף»
+    if token.startswith("ו") and token[1:] in WORDS and _joins(words, token[1:]):
+        return token[1:]  # «מאה וחמישים», «עשרים ואחת»
+    return None
+
+
 def _runs(text: str, strict: bool) -> list[tuple[int, int, str, int]]:
     """(start, end, prefix, value) of every number written in words."""
     out: list[tuple[int, int, str, int]] = []
@@ -148,15 +159,10 @@ def _runs(text: str, strict: bool) -> list[tuple[int, int, str, int]]:
             j < len(tokens)
             and text[tokens[j - 1].end() : tokens[j].start()].strip() == ""
         ):
-            t = tokens[j].group()
-            if t in _MULT or (t in ("עשר", "עשרה") and words[-1] in UNITS):
-                words.append(t)  # «שלוש מאות», «חמש עשרה»
-            elif t in ("אלף",) and words[-1] in UNITS | TENS:
-                words.append(t)  # «חמישה אלף»
-            elif t.startswith("ו") and t[1:] in WORDS and _joins(words, t[1:]):
-                words.append(t[1:])  # «מאה וחמישים», «עשרים ואחת»
-            else:
+            added = _next_word(words, tokens[j].group())
+            if added is None:
                 break
+            words.append(added)
             j += 1
         alone = len(words) == 1 and word in AMBIGUOUS
         after_day = i > 0 and _DAY.match(tokens[i - 1].group())

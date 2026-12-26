@@ -31,8 +31,9 @@ export async function subscribeToPush() {
 
   try {
     // MEH-1326: register the static /public/sw.js explicitly. next-pwa was
-    // removed in MEH-372, so nothing registers a SW anymore — without this
-    // `navigator.serviceWorker.ready` never resolves and subscribe hangs.
+    // removed in MEH-372. ServiceWorkerRegister also registers it after load
+    // (MEH-4793), but only in production and maybe later than this tap; without
+    // a registration `navigator.serviceWorker.ready` never resolves.
     await navigator.serviceWorker.register("/sw.js");
     const reg = await navigator.serviceWorker.ready;
     const existing = await reg.pushManager.getSubscription();

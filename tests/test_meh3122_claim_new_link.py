@@ -295,7 +295,7 @@ class TestNotifierMessage:
         sent = []
         monkeypatch.setattr(n.settings, "admin_email", "admin@example.com")
         monkeypatch.setattr(
-            n, "send_email", lambda to, subject, body, test_cause=False: sent.append((to, subject, body))
+            n, "send_email", lambda to, subject, body, test_cause=False, kind=None: sent.append((to, subject, body))
         )
         n.notify_admin_claim_link_requested("מאפיית\nהבוקר", "חדרה")
         assert len(sent) == 1
@@ -312,7 +312,7 @@ class TestNotifierMessage:
 
         sent = []
         monkeypatch.setattr(n.settings, "admin_email", "admin@example.com")
-        monkeypatch.setattr(n, "send_email", lambda to, subject, body, test_cause=False: sent.append(body))
+        monkeypatch.setattr(n, "send_email", lambda to, subject, body, test_cause=False, kind=None: sent.append(body))
         n.notify_admin_claim_link_requested("משק", "חדרה", live=True)
         n.notify_admin_claim_link_requested("משק", "חדרה")
         assert "הזמנת בעלים" in sent[0] and "לשליחת קישור חדש" not in sent[0]

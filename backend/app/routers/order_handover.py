@@ -24,7 +24,7 @@ from app.config import settings
 from app.database import get_db
 from app.models.models import Producer, User
 from app.rate_limit import limiter
-from app.routers.product_orders import (
+from app.services.product_order_guards import (
     NO_BUSINESS_DETAIL,
     require_product_orders_enabled,
 )

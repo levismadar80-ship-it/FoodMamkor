@@ -90,7 +90,7 @@ describe("MEH-2439 — /about", () => {
 
   it("the close band is the full brand green with a cream button and a ring that shows on green", () => {
     render(<AboutClient />);
-    const band = screen.getByTestId("about-close-process-link").closest("section");
+    const band = screen.getByTestId("about-close");
     expect(classes(band)).toContain("bg-primary");
     expect(classes(band)).not.toContain("bg-green-50");
     const cta = band.querySelector('a[href="/map"]');

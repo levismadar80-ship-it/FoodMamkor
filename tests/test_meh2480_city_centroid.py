@@ -234,3 +234,30 @@ class TestOwnerLocationsTownOnly:
         body = resp.json()
         assert body["lat"] is None and body["lng"] is None
         assert body["location_precision"] == "exact"
+
+
+# ── MEH-2944: GET /cities/center, where the owner's map opens ───────────────
+
+
+def test_city_center_is_the_point_a_save_without_a_pin_stores(client, db):
+    _seed_cities(db, HAIFA)
+    user, producer = _producer_user(db)
+
+    r = client.get("/cities/center", params={"name": HAIFA[0]})
+    assert r.status_code == 200, r.text
+    saved = client.post(
+        "/producers/me/locations",
+        json={"kind": "branch", "city": HAIFA[0], "address": "רחוב שלא נמצא"},
+        headers=auth_header(user),
+    )
+    assert saved.status_code in (200, 201), saved.text
+
+    loc = _locations_of(db, producer.id)[0]
+    assert r.json() == {"center": {"lat": loc.lat, "lng": loc.lng}}
+    assert loc.location_precision == "approximate"
+
+
+def test_city_center_of_an_unknown_town_is_null_not_an_error(client, db):
+    for name in ("עיר שלא קיימת", "  "):
+        r = client.get("/cities/center", params={"name": name})
+        assert (r.status_code, r.json()) == (200, {"center": None})

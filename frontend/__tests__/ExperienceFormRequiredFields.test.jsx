@@ -4,7 +4,7 @@
  * Before this change the form shipped `EMPTY.location_type = "home"` and no
  * `city` rule at all, so:
  *   - "סוג מיקום *" passed without the owner ever choosing, always toward
- *     "בבית פרטי"
+ *     "בית פרטי"
  *   - "עיר *" could be submitted empty, and the resulting experience never
  *     matched the /experiences city filter — invisible on the discovery axis
  *
@@ -199,7 +199,7 @@ describe("ExperienceForm — the city asterisk is enforced (MEH-2013)", () => {
 
     fireEvent.click(submitButton());
 
-    expect(document.activeElement).toBe(document.getElementById("experience-city"));
+    expect(document.getElementById("experience-city")).toHaveFocus();
   });
 
   it("typing a city clears its error and leaves the others alone", () => {

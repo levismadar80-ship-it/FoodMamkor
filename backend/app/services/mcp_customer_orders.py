@@ -73,7 +73,7 @@ from app.services.product_order_create import (
     check_order,
     create_order,
 )
-from app.services.product_order_outbox import item_line_text
+from app.services.product_order_copy import order_item_text
 from app.services.product_order_quote import quote_order
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
@@ -114,7 +114,7 @@ _CONFIRM_KEYS = frozenset({"confirm", "confirm_token"})
 # my_orders.status; tests/test_meh4620_customer_mcp.py keeps them equal).
 STATUS_HE = {
     "pending": "מחכה לאישור",
-    "change_proposed": "בית העסק הציע שינוי",
+    "change_proposed": "בית העסק מציע שינוי",
     "confirmed": "אושרה",
     "ready": "מוכנה",
     "handed": "נמסרה",
@@ -153,7 +153,9 @@ def _order_out(
         "id": str(order.id),
         "business": view["producer_name"],
         "status": order.status,
-        "status_he": STATUS_HE.get(str(order.status), str(order.status)),
+        "status_he": "בוטלה כי השינוי שבית העסק הציע לא אושר בזמן"
+        if view.get("lapsed_proposal")
+        else STATUS_HE.get(str(order.status), str(order.status)),
         "fulfilment": order.fulfilment,
         "slot_start": _iso_time(view["slot_start"]),
         "slot_end": _iso_time(view["slot_end"]),
@@ -186,6 +188,7 @@ def _order_out(
         "can_cancel": view["can_cancel"],
         "pickup_code": view["pickup_code"],
         "business_note": view["business_note"],
+        "refund_note": bool(view["refund_note"]),
         "proposal": None
         if proposal is None
         else {
@@ -439,7 +442,7 @@ def _checked_cart(ctx: Any, cart: dict[str, Any]) -> Checked:
             via_app=ctx.session.grant.client_name,
         )
     except HTTPException as exc:
-        if exc.status_code == 422 and exc.detail == phone_codes.CODE_WRONG_DETAIL:
+        if exc.status_code == 422 and exc.detail == phone_codes.CODE_NEEDED_DETAIL:
             raise ToolInputError(_NEEDS_CODE) from None
         raise ToolInputError(_hebrew(exc)) from None
     except ToolInputError:
@@ -456,13 +459,10 @@ def _checked_cart(ctx: Any, cart: dict[str, Any]) -> Checked:
 def _preview_lines(checked: Checked) -> list[dict[str, Any]]:
     return [
         {
-            "text": item_line_text(
-                int(line.qty),
-                str(line.name),
-                str(line.price_unit) if line.price_unit else None,
-            ),
+            "text": order_item_text(line),
             "name": line.name,
             "variant": line.variant_name,
+            "options": line_options(line.options),
             "qty": line.qty,
             "price_unit": line.price_unit,
             "unit_price": _shekels(line.unit_price_agorot),
@@ -524,7 +524,7 @@ def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> Created:
         )
     except HTTPException as exc:
         db.rollback()
-        if exc.status_code == 422 and exc.detail == phone_codes.CODE_WRONG_DETAIL:
+        if exc.status_code == 422 and exc.detail == phone_codes.CODE_NEEDED_DETAIL:
             # MEH-3680: from the 4th order to her phone within an hour the
             # site asks for a code again; the chat cannot take one.
             raise ToolInputError(_NEEDS_CODE) from None

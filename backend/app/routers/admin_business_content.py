@@ -39,7 +39,6 @@ from app.api_errors import api_error_detail
 from app.rate_limit import limiter
 from app.routers.events import _serialize_many, create_event_for, update_event_row
 from app.routers.experiences import (
-    _experience_for_edit,
     _serialize_detail,
     submit_experience_for,
     update_experience_row,
@@ -61,6 +60,7 @@ from app.schemas.schemas import (
     ExperienceDetailOut,
     ExperienceUpdate,
 )
+from app.services.business_owner import owner_account
 from app.services import admin_audit
 from app.services.registrations import registered_counts
 
@@ -118,17 +118,6 @@ def _record_event_consent(admin: User, consent: bool | None) -> None:
         _record_consent(admin)
     else:
         admin_audit.note(admin, after={"draft_pending_consent": True})
-
-
-def _owner_account(db: Session, producer_id: UUID) -> User | None:
-    """`users.producer_id` means «owner» (models/producer_staff.py docstring).
-    The oldest account wins when there are several, so the host is stable."""
-    return (
-        db.query(User)
-        .filter(User.producer_id == producer_id)
-        .order_by(User.created_at.asc())
-        .first()
-    )
 
 
 # ---------- Events ----------
@@ -250,7 +239,7 @@ def admin_create_business_experience(  # noqa: PLR0913 — all args are FastAPI-
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     _business(db, producer_id)
-    host = _owner_account(db, producer_id)
+    host = owner_account(db, producer_id)
     if host is None:
         raise HTTPException(
             status_code=409,
@@ -280,7 +269,7 @@ def admin_update_business_experience(  # noqa: PLR0913 — all args are FastAPI-
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     owner_shape = ExperienceUpdate.model_validate(without_consent(data))
-    ex = _experience_for_edit(db, experience_id, owner_shape)
+    ex = db.query(Experience).filter(Experience.id == experience_id).first()
     if ex is None:
         raise HTTPException(
             status_code=404,

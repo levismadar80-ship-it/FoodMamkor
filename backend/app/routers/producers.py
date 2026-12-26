@@ -33,7 +33,7 @@ from app.models import (
     Producer,
     User,
 )
-from app.rate_limit import limiter
+from app.rate_limit import limiter, public_read_key
 
 # MEH-460 Pkg 5 (FINAL): ContactClickIn relocated to app.schemas.schemas per ADR-006 R1.
 from app.schemas.schemas import (
@@ -62,9 +62,11 @@ from app.services.analytics import (
     is_internal_viewer,
     record_analytics_event,
 )
+from app.services.human_check import require_human  # MEH-4467
 from app.services.search_terms import record_shown  # MEH-4613
 from app.services.item_interest import record_item_click  # MEH-4623
 from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
+from app.kashrut_supervisors import SUPERVISOR_CODES, SupervisorCode  # MEH-4467
 from app.routers.public_openapi import PUBLIC_API_BASE  # MEH-2109
 from app.services import list_cursor, listing_cache  # MEH-2109, MEH-3625
 from app.services.order_date_filter import validate_order_date  # MEH-4074
@@ -78,6 +80,7 @@ from app.services.search_service import (  # MEH-4366
     search_result as search_businesses,  # MEH-4562: carries the correction
 )
 from app.services.producer_queries import (
+    SORT_DAILY,
     get_producer_or_404,
 )
 from app.services.kashrut_cert_proxy import (  # MEH-3559
@@ -183,7 +186,7 @@ def _facet_header(response: Response, counts: dict[str, int] | None) -> None:
 
 
 @router.get("/producers", response_model=list[ProducerListOut])
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def list_producers(
     request: Request,
     lat: float | None = None,
@@ -207,7 +210,7 @@ def list_producers(
     delivery_cities: list[str] | None = Query(None),
     # MEH-1645: single canonical Hebrew day (schemas.DELIVERY_DAYS). Explicit
     # delivery_areas rows only — nationwide + day-less rows are excluded (v1
-    # semantics; see producer_listing._delivery_day_condition). Validated
+    # semantics; see listing_delivery_filters._delivery_day_condition). Validated
     # below with the router's manual-422 pattern (cf. sort).
     delivery_day: str | None = None,
     # MEH-2036: OR over several days — repeatable ?delivery_days=שישי&delivery_days=רביעי.
@@ -250,6 +253,10 @@ def list_producers(
     # MEH-4368: «סגנון מטבח» — repeatable ?cuisine=mizrahi&cuisine=asian, OR
     # within the axis; an unknown code is a 422 (app/cuisine_styles.py).
     cuisine: list[CuisineStyle] | None = Query(None, max_length=len(CUISINE_STYLES)),
+    # MEH-4467: «מי משגיח» — repeatable, OR within; says nothing about ?kosher.
+    supervisor: list[SupervisorCode] | None = Query(
+        None, max_length=len(SUPERVISOR_CODES)
+    ),
     # MEH-4475: «פתוח בשבת» — hours or order window on Saturday
     # (services/open_saturday.py). Only `true` filters; false/absent = all.
     open_saturday: bool | None = None,
@@ -319,7 +326,8 @@ def list_producers(
     # `in_season_until` is deliberately absent from ProducerUpdate (chunk A
     # guard), so a business cannot put itself here.
     in_season: bool | None = None,
-    # MEH-1483: sort axis for non-geo results. "newest" (default) or "rating".
+    # MEH-1483: sort axis for non-geo results. "daily" (default, a new order each
+    # Israel day, so no business is always last), "newest" or "rating".
     # MEH-1829: "distance" — nearest-location Haversine ASC, NULL coords LAST,
     # NO radius filter (sorting never hides a row). Needs lat+lng, no radius_km;
     # with radius_km the request is the geo path and the axis is ignored.
@@ -399,6 +407,7 @@ def list_producers(
         kosher_level=kosher_level,
         kashrut_dairy=kashrut_dairy,
         cuisine=cuisine,  # MEH-4368
+        supervisor=supervisor,  # MEH-4467
         open_saturday=open_saturday,  # MEH-4475
         no_kashrut_certificate=no_kashrut_certificate,  # MEH-4476
         open_for_orders_now=open_for_orders_now,  # MEH-1881
@@ -423,7 +432,7 @@ def list_producers(
         no_added_sugar=no_added_sugar,  # MEH-1934
         low_carb=low_carb,  # MEH-1934
         in_season=in_season,  # MEH-1287 chunk B
-        sort=sort,
+        sort=sort or SORT_DAILY,
         search_q=search_q,
         limit=limit,
         offset=offset,
@@ -509,7 +518,7 @@ def random_producer(
 
 
 @router.get("/producers/by-slug/{slug}", response_model=ProducerDetailOut)
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def get_producer_by_slug(
     slug: str, request: Request, db: Session = Depends(get_db)
 ) -> ProducerDetailOut:
@@ -520,7 +529,7 @@ def get_producer_by_slug(
 
 
 @router.get("/producers/{producer_id}", response_model=ProducerDetailOut)
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def get_producer(
     producer_id: UUID,
     request: Request,
@@ -531,7 +540,7 @@ def get_producer(
     # (MEH-254 / MEH-2459 / MEH-2952) and the payload live in
     # services/producer_detail.py.
     producer = producer_by_id_for_viewer(db, producer_id, viewer)
-    result = detail_payload(db, producer)
+    result = detail_payload(db, producer, viewer)
 
     # MEH-2159: this GET no longer records a view. Counting inside a read
     # made the row depend on WHICH endpoint happened to be called rather
@@ -727,6 +736,7 @@ _VALID_CONTACT_METHODS = frozenset(
         "email",
         "whatsapp_group",
         "facebook",
+        "tiktok",
         "external_order",
         "reservation",  # MEH-4564
     }
@@ -804,6 +814,7 @@ def join_delivery_waitlist(
     city to its delivery areas, one email goes out (see
     services/delivery_waitlist). Rate-limited 10/minute per IP.
     """
+    require_human(request, "delivery_waitlist")
     # MEH-3537: the request's rules live in services/delivery_waitlist_requests.py.
     out, created = add_to_delivery_waitlist(
         db, producer_id, data, current_user, background_tasks
@@ -856,7 +867,7 @@ def unsubscribe_delivery_waitlist(
 
 
 @router.get("/categories", response_model=list[CategoryOut])
-@limiter.limit("60/minute")
+@limiter.limit("60/minute", key_func=public_read_key)
 def list_categories(
     request: Request, response: Response, db: Session = Depends(get_db)
 ) -> list[CategoryOut] | list[Category]:

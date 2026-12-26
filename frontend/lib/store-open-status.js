@@ -40,7 +40,7 @@ const SECONDARY_KINDS = new Set(["pickup", "market_stand"]);
  * without its own hours it gets no line; any other pin reads the shop's.
  * @param {any} producer @param {any} location
  */
-function hoursFor(producer, location) {
+export function visitHoursFor(producer, location) {
   if (location && SECONDARY_KINDS.has(location.kind)) {
     const own = typeof location.opening_hours === "string" ? location.opening_hours.trim() : "";
     return own || null;
@@ -103,7 +103,7 @@ function clock(m) {
  */
 export function storeOpenStatus(producer, now = new Date(), location = null) {
   if (!producer || isOnVacation(producer) || isOpeningSoon(producer, israelToday(now))) return null;
-  const raw = hoursFor(producer, location);
+  const raw = visitHoursFor(producer, location);
   const map = raw ? parseHours(raw, { allowOvernight: true }) : null;
   if (!map || Object.keys(map).length === 0) return null;
   const spans = weekSpans(map);

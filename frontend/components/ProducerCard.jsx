@@ -1,11 +1,12 @@
 // @ts-check
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, ViewTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
+import { resolveCategoryGlyph } from "@/lib/category-registry";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import Image from "next/image";
@@ -30,6 +31,7 @@ import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/produc
 import { israelToday } from "@/lib/israel-date";
 import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
+import { useCardPrefetch } from "@/lib/use-card-prefetch";
 import { producerPoints } from "@/lib/producer-points";
 import { cardBadges, badgeCount } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
@@ -45,12 +47,16 @@ import { producerPath } from "@/lib/producer-path";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import { openExtraService } from "@/lib/extra-hours";
 import useImageLoads from "@/lib/use-image-loads";
+import { PHOTO_FLIGHT_CLASS, usePhotoFlight } from "@/lib/use-photo-flight";
 import { TAGLINE_MAX } from "@/lib/business-text-limits";
-import { producerCardTagline } from "@/lib/producer-card-tagline";
+import { addsCardFact } from "@/lib/producer-card-tagline";
 import Pressable from "@/components/ui/Pressable";
 import CardHeart from "./CardHeart";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
+import { useCityLabel } from "@/lib/place-names-context";
+import { hebrewLang } from "@/lib/hebrew-lang";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 /**
  * @param {object} props
@@ -138,6 +144,7 @@ function useBadgesThatFit(lineRef, earned) {
 export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
   const t = useTranslations();
   const tMap = useTranslations("map.producer_card");
+  const cityLabel = useCityLabel();
   const locale = useLocale();
   // MEH-3968: a nationwide business's rows are zones on other terms; the
   // page's top line leaves them out (MEH-3511), so the card does too.
@@ -204,7 +211,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // up to 828 — the first entry in Next's default `deviceSizes`, so the
   // optimizer's most likely request is a pass-through rather than an upscale.
   const imgSrc = optimizeCloudinary(producer.images?.[0], {
-    aspectRatio: IMAGE_RATIOS.card,
+    aspectRatio: IMAGE_RATIOS.square,
     width: 828,
   });
   // MEH-1211: a present-but-dead image URL renders the browser broken-glyph +
@@ -231,7 +238,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const [loadedImgSrc, setLoadedImgSrc] = useState(/** @type {string | null} */ (null));
   const imgPreview =
     imgSrc && !imgError && loadedImgSrc !== imgSrc
-      ? previewPhotoUrl(producer.images?.[0], { aspectRatio: IMAGE_RATIOS.card })
+      ? previewPhotoUrl(producer.images?.[0], { aspectRatio: IMAGE_RATIOS.square })
       : null;
   // Same as the photo: eager on a first-screen card, else next/image's lazy.
   // DO NOT scale the preview up to hide the blur's soft edge: a transform on
@@ -243,8 +250,9 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const taggedHref = referrer ? `${baseHref}?from=${referrer}` : baseHref;
   // MEH-4613: the search that showed this card, read back by contact-tracking
   // (searchTermTag) for the owner's «מה חיפשו כשמצאו אתכם».
-  // MEH-4088 (21/12): prefetch on touch, hover or focus, not on sight. Since
-  // the home hero shrank, the first cards sit in the first screen, and Next's
+  // MEH-4088 (21/12): nothing is fetched on sight; when a page is fetched
+  // ahead of the tap is lib/use-card-prefetch.js. Since the home hero shrank,
+  // the first cards sit in the first screen, and Next's
   // viewport prefetch loaded the business page's own JS (~85 KB gzip) and its
   // RSC for each one on every home load (the same trade as the site chrome,
   // MEH-2850 / MEH-3628, and the home map link, MEH-3748).
@@ -254,6 +262,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
   const firstCategory = producer.categories?.[0];
   const category = firstCategory?.name ? categoryLabel(t, firstCategory) : undefined;
+  const { glyph: CategoryGlyph, isFallback: noGlyph } = resolveCategoryGlyph(firstCategory);
 
   const userLoc = useUserLocation();
   // MEH-1301: distance unit follows the active locale through
@@ -290,11 +299,12 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // 6/11). The state stays on the business page. Only the vacation check
   // below still reads it, to hide the order-window line.
   const isOnVacation = deriveAvailability(producer) === "on_vacation";
-  // MEH-2440: the line under the name holds the category, plus the distance
-  // only when there is no city line to carry it. With neither, it is skipped
-  // instead of rendering an empty row (claude[bot] review on #3694).
-  const mobileTagline = producerCardTagline(producer, category);
-  const hasLocationText = Boolean(category || (!producer.city && distanceLabel));
+  // Sapir 23/12: under the name every card says what the business makes (up to
+  // two lines), then where it is. A description that only repeats the name,
+  // the category or the city gives way to the category, so no fact is said
+  // twice. The category joins the place line from sm, where there is room.
+  const leadText = addsCardFact(descriptionText, producer, category) ? descriptionText : "";
+  const showsContext = Boolean((leadText && category) || producer.city || distanceLabel);
 
   // MEH-1880 — derived "open for orders" line.
   //
@@ -378,14 +388,16 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
     : orderLineLabel;
   const statusTone = extraOpen ? "text-primary" : orderLineStatus?.tone;
 
-  // REUSES: lib/use-intent-prefetch.js — the same three events. This router
+  // REUSES: lib/use-card-prefetch.js. This router
   // is next/navigation's, which adds no locale, so the path carries it the
   // way the i18n Link does (prefix only off the default locale, "as-needed"):
   // /en cards prefetch and open /en pages (MEH-4088 review). Next dedupes a
   // repeated prefetch.
   const localizedHref = locale === routing.defaultLocale ? producerHref : `/${locale}${producerHref}`;
-  const prefetchPage = () => router.prefetch(localizedHref);
-  const intent = { onPointerEnter: prefetchPage, onTouchStart: prefetchPage, onFocus: prefetchPage };
+  const { card, intent } = useCardPrefetch(router, localizedHref);
+
+  // The tapped card's photo moves into the business page's photo.
+  const flight = usePhotoFlight(producer.id);
 
   const handleRootClick = (e) => {
     if (e.target.closest("a, button")) return;
@@ -397,35 +409,46 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   };
 
   return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- bare-surface tap only; the image and name <Link>s are the keyboard path to the page
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- bare-surface tap only; the name <Link> is the keyboard path to the page
     <article
+      onClickCapture={flight.onClickCapture}
       onClick={handleRootClick}
       data-testid="producer-card"
+      {...card}
       className={[
         // Sapir 15/12: a flat white box on the cream page, with no border
         // line and no divider (components/ui/cardSurface.js owns the box).
         // MEH-991 (CARD-22): pressed feedback is opacity .95 only. No scale (15/12):
         // iOS holds :active while a finger scrolls the list, so one card sat 2%
         // smaller than its row neighbour (Sapir's phone shot).
-        `${CARD_SURFACE} ${CARD_SURFACE_HOVER} min-w-0 flex flex-col grid-cols-1 h-full group active:opacity-95`,
+        // `relative`: the card holds its own sr-only lines (`absolute`). Without
+        // it «N שמרו» escaped a sideways shelf and widened the whole phone page.
+        `${CARD_SURFACE} ${CARD_SURFACE_HOVER} relative min-w-0 flex flex-col grid-cols-1 h-full group active:opacity-95`,
         active ? "ring-2 ring-primary" : "",
         onClick ? "cursor-pointer" : "",
       ].join(" ")}
     >
       <BusinessCardActionSurface className="relative" hasPhoto={Boolean(imgSrc && !imgError)}>
-        {/* MEH-991 (CARD-23): inset ring — the card's overflow-hidden clips the
-            outward .focus-ring box-shadow on this edge-flush link (ImageGallery.jsx:100 idiom). */}
+        {/* A second way in for a tap or a click only. A screen reader read the
+            business twice on every card and Tab stopped twice (measured 25/12,
+            240 cards), so the name's link below is the one they get. */}
         <Link
           prefetch={false}
           {...intent}
           href={producerHref}
-          className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+          aria-hidden="true"
+          tabIndex={-1}
+          className="block outline-none"
         >
           {/* min-h in rem: the badge pills on the photo grow with the text,
-              the 4:3 photo of a narrow card did not. At 200% text the pills
+              the photo of a narrow card did not. At 200% text the pills
               covered the middle of the photo link (flows/71 E, MEH-3080).
-              6rem is under the 4:3 height of every phone card at 100%. */}
-          <BusinessCardPhoto data-testid="producer-card-media" className="relative w-full aspect-[4/3] min-h-[6rem] overflow-hidden bg-background">
+              6rem is under the photo height of every phone card at 100%. */}
+          {/* Sapir 23/12: a taller photo (was 4:3), the same on every card and
+              with no wide card among them; square from sm, where the card is
+              wide enough. SkeletonProducerCard draws the same box. */}
+          <ViewTransition name={showsPhoto ? flight.name : undefined} share={PHOTO_FLIGHT_CLASS} default="none">
+          <BusinessCardPhoto data-testid="producer-card-media" className="relative w-full aspect-[25/27] sm:aspect-square min-h-[6rem] overflow-hidden bg-background">
             {imgPreview && (
               <Image
                 src={imgPreview}
@@ -461,55 +484,19 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 onLoad={() => setLoadedImgSrc(imgSrc)}
               />
             ) : (
-              // MEH-2440 (Sapir, 27/10): canonical no-photo state is a typographic
-              // name plate — the business's own name set large on the warm
-              // background-alt, like a label — replacing the MEH-643 leaf glyph +
-              // brand wordmark on green-50 (the same tile on 17/29 cards read as
-              // a template). Bottom-aligned. (pb clears the one-line badge
-              // row on the photo — back there since MEH-3508; pinned by
-              // ScanSmallFixes.test.jsx.) keep-all: no mid-word
-              // Hebrew break at 22px; overflow-wrap:anywhere is the fallback for
-              // a single token wider than the tile, which keep-all can't break.
-              <div
-                // Keep the decorative name below the corner controls. When
-                // the available space cannot fit a complete line, omit the
-                // repeated name here; the real title remains below the media.
-                // MEH-3894: with the logo in the corner (56px at top-3) the
-                // name clears it — pt-20 (80px) / sm:pt-20.
-                data-card-name-container=""
-                className={`absolute inset-0 flex flex-col justify-end bg-background-alt p-4 sm:p-5 ${earnedBadges > 0 ? "pb-12 sm:pb-14" : ""} ${logoSrc && !startCornerControl ? "pt-20 sm:pt-20" : "pt-12 sm:pt-16"}`}
-                role="img"
-                aria-label={t("producer.card.aria.image_missing", { name: producer.name })}
-              >
+              // No photo: what the business sells, as its category's own icon,
+              // or its logo when it has one. Not the business's name (25/12,
+              // was MEH-2440's name plate): the name stands right below in the
+              // card's title, so it was read twice, and a long one was cut
+              // here («משק הבקר של…»). An unknown category gets no icon, never
+              // a stand-in leaf (MEH-1441, MEH-2440).
+              <div className="absolute inset-0 grid place-items-center bg-background-alt" data-testid="card-no-photo">
                 {/* MEH-2833 (seed layer, board 7): one seed in the business's own
-                    colour (seedColorFor(producer.id) — fixed per business),
-                    ≈70×105, rotated −36°, cropped in a top corner by the image
-                    box. MEH-2844 (Sapir 08/11): it sits in the START-top corner,
-                    opposite the heart (CardHeart, top-2 end-2), so it never
-                    sits under it; same size. Mirrored in RTL here (the end-
-                    corner placement mirrored in LTR) so the round end always
-                    sits in the corner. Below sm it is cropped 14px higher
-                    (−60px): the start corner is where every line of a
-                    3-line name begins, and at −46px the first line touched it
-                    (measured 0px at 375/390; 13px at −60px).
-                    MEH-2844 (Sapir 08/11): the controls win — when the caller
-                    also has a control in the start corner (startCornerControl,
-                    /favorites' bell), both corners are taken and no seed is
-                    drawn. */}
-                {/* MEH-3894 (Sapir 26/11): a business with no photo but a logo
-                    shows the logo in that corner instead of the seed — its own
-                    mark, never a stock image. Same corner rule as the seed. */}
-                {!startCornerControl && logoSrc && (
-                  <Avatar
-                    src={logoSrc}
-                    size={56}
-                    fit="contain"
-                    tone="none"
-                    decorative
-                    data-testid="card-logo"
-                    className="absolute top-3 start-3 bg-surface shadow-sm"
-                  />
-                )}
+                    colour (seedColorFor(producer.id), fixed per business),
+                    cropped in the START-top corner, opposite the heart
+                    (MEH-2844, Sapir 08/11). A caller's own control in that
+                    corner (startCornerControl, /favorites' bell) wins, and a
+                    logo stands instead of it (MEH-3894, Sapir 26/11). */}
                 {!startCornerControl && !logoSrc && (
                   <Seed
                     color={seedColorFor(producer.id).fill}
@@ -519,16 +506,23 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                     className="absolute -top-[60px] sm:-top-[46px] -start-[30px] opacity-35 pointer-events-none rtl:-scale-x-100"
                   />
                 )}
-                <span
-                  className="relative shrink-0 font-headline-lg font-bold text-base sm:text-xl leading-tight text-text line-clamp-1 [word-break:keep-all] [overflow-wrap:anywhere]"
-                  data-testid="card-name-plate"
-                  aria-hidden="true"
-                >
-                  {producer.name}
-                </span>
+                {logoSrc ? (
+                  <Avatar
+                    src={logoSrc}
+                    size={80}
+                    fit="contain"
+                    tone="none"
+                    decorative
+                    data-testid="card-logo"
+                    className="bg-surface shadow-sm"
+                  />
+                ) : (
+                  !noGlyph && <CategoryGlyph aria-hidden="true" data-testid="card-category-glyph" className="size-14 sm:size-20 text-primary/45" />
+                )}
               </div>
             )}
           </BusinessCardPhoto>
+          </ViewTransition>
         </Link>
 
         <CardHeart producer={producer} onCountChange={bumpFavCount} />
@@ -640,7 +634,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   the labels so the list stays the primary content; the
                   role="list"/"listitem" tree below is untouched, and the
                   heading sits outside it so it is not announced as an item. */}
-              <span className="mb-1.5 block text-2xs font-medium text-fg-muted">
+              <span className="mb-1.5 block text-xs font-medium text-fg-muted">
                 {t("producer.card.badges.overflow_heading")}
               </span>
               {/* The overflow used to read `b.label` straight off BADGE_CONFIG,
@@ -716,7 +710,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         <div className="grid grid-cols-1 gap-y-0.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-3 items-baseline">
           <Link prefetch={false} {...intent} href={producerHref} className="block min-w-0 focus-ring">
             {/* MEH-1028 (CARD-27): mobile density — 16px name on <640px, 20px sm: up. */}
-            <h3 className="font-headline-md font-bold text-base sm:text-xl text-text group-hover:text-primary transition-colors duration-base ease-quart leading-snug line-clamp-2 [overflow-wrap:anywhere] [text-wrap:balance]" dir="auto">
+            <h3 className="font-headline-md font-bold text-base sm:text-xl text-text group-hover:text-primary transition-colors duration-fast ease-quart leading-snug line-clamp-2 [overflow-wrap:anywhere] [text-wrap:balance]" dir="auto">
               {highlightQuery
                 ? highlightMatch(producer.name, highlightQuery)
                 : producer.name}
@@ -737,7 +731,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               (MEH-1243). Copy is the business page header's count. */}
           {reviewCountOnly > 0 && (
             <span
-              className="shrink-0 justify-self-start sm:justify-self-auto whitespace-nowrap text-sm text-fg-muted"
+              className="shrink-0 justify-self-start sm:justify-self-auto text-sm text-fg-muted"
               data-testid="card-review-count"
             >
               {t("producer.detail.header.review_count", { count: reviewCountOnly })}
@@ -746,44 +740,50 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         </div>
 
         <div className="min-w-0 flex flex-col gap-1" data-testid="card-context-zone">
-        {(mobileTagline || hasLocationText || producer.city) && (
+        {leadText ? (
+          // Two lines are kept even for a short text, so the place line sits at
+          // the same height on neighbouring cards. MEH-2487: line-clamp works
+          // only on display:-webkit-box; never add a display utility here.
+          <p className="min-h-[2lh] text-sm leading-snug text-text/85 line-clamp-2 [overflow-wrap:anywhere]" data-testid="card-description" lang={hebrewLang(leadText)}>
+            {/* bdi: on /en a Hebrew sentence keeps its full stop at its own end. */}
+            <bdi>{keepNumbersWhole(leadText)}</bdi>
+          </p>
+        ) : category ? (
+          <p className="min-h-[2lh] text-sm leading-snug text-text/85" data-testid="location-line">{category}</p>
+        ) : null}
+        {showsContext && (
           // One line, like every card line on Wolt and Airbnb (measured
-          // 15/12): the lead text gives way with «…», and the place keeps
+          // 15/12): the category gives way with «…», and the place keeps
           // its room, so a city never drops to a line of its own.
-          <div className="flex min-w-0 items-baseline text-xs font-medium leading-snug text-fg-muted" data-testid="card-context">
-            <span className="min-w-0 truncate">
-            {mobileTagline && (
-              <bdi className="sm:hidden" data-testid="card-mobile-tagline">{mobileTagline}</bdi>
-            )}
-            {hasLocationText && (
-              <span data-testid="location-line" className={mobileTagline ? "max-sm:hidden" : undefined}>
-                {category}
-                {!producer.city && distanceLabel && (
-                  <>{category ? " · " : null}<span data-testid="distance-pill">{distanceLabel}</span></>
+          // On /en names are longer («Pardes Hanna-Karkur»): what does not fit
+          // side by side takes a second line, so neither is cut (MEH-4467).
+          <div
+            className={`min-w-0 items-baseline text-xs font-medium leading-snug text-fg-muted ${locale === "en" ? "flex-wrap" : ""} ${producer.city || distanceLabel ? "flex" : "hidden sm:flex"}`}
+            data-testid="card-context"
+          >
+            {leadText && category && (
+              <span className="flex min-w-0 max-w-full items-baseline">
+                <span className="min-w-0 truncate max-sm:hidden" data-testid="location-line">{category}</span>
+                {/* The dot sits outside the truncating text, so «…» never
+                    swallows it: «לחמים וא… · בנימינה». */}
+                {(producer.city || distanceLabel) && (
+                  <span aria-hidden="true" className="shrink-0 max-sm:hidden">{"\u00a0·\u00a0"}</span>
                 )}
               </span>
             )}
-            {mobileTagline && !producer.city && distanceLabel && <span className="sm:hidden" aria-hidden="true">{" ·\u00a0"}</span>}
-            {mobileTagline && !producer.city && distanceLabel && (
-              <span className="sm:hidden">{distanceLabel}</span>
-            )}
-            </span>
-            {/* The dot sits outside the truncating text, so «…» never
-                swallows it: «לחמים וא… · בנימינה». */}
-            {producer.city && (mobileTagline || hasLocationText) && (
-              <span aria-hidden="true" className={`shrink-0 ${hasLocationText ? "" : "sm:hidden"}`}>{"\u00a0·\u00a0"}</span>
-            )}
-            {producer.city && (
-              <span data-testid="card-place" className="shrink-0 max-w-[70%] truncate">
-                <bdi>{producer.city}</bdi>
+            {producer.city ? (
+              <span data-testid="card-place" className={`shrink-0 max-w-full ${locale === "en" ? "" : "sm:truncate sm:max-w-[70%]"}`}>
+                <bdi>{cityLabel(producer.city)}</bdi>
                 {distanceLabel && <> · <span data-testid="distance-pill">{distanceLabel}</span></>}
               </span>
-            )}
+            ) : distanceLabel ? (
+              <span className="shrink-0" data-testid="distance-pill">{distanceLabel}</span>
+            ) : null}
           </div>
         )}
 
         {/* MEH-3508: the recognition tier (a business fact, not a BADGE_CONFIG
-            badge) stays in the body under the category line, so the photo
+            badge) stays in the body under the place line, so the photo
             strip is always one line. «משלוחים בלבד» moved into the delivery
             fact line below. Rendered only with content. */}
         {hasMetaPills && (
@@ -801,18 +801,6 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           )}
         </div>
         )}
-
-        {descriptionText && (
-          // Mobile uses its compact label above; keep the existing roomy desktop description. MEH-2487: at most two
-          // lines. The sm: display must be -webkit-box, never `block`: line-clamp
-          // only works on -webkit-box, and `sm:block` silently switched it off.
-          <p
-            className="hidden sm:[display:-webkit-box] text-sm text-text/85 line-clamp-2"
-            data-testid="card-description"
-          >
-            {descriptionText}
-          </p>
-        )}
         </div>
         </div>
 
@@ -827,7 +815,6 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           tMap={tMap}
           fee={cardFee}
           freeAbove={freeAbove}
-          showExternalOrderChannel={referrer === "home"}
         />
 
         {vacationLabel && (
@@ -842,7 +829,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
         {fridgeOpen && (
           <p
-            className="self-start rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary"
+            className="self-start rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary-dark"
             data-testid="card-extra-open"
           >
             {statusText}

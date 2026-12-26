@@ -1,14 +1,19 @@
 // @ts-check
 "use client";
 
+import { useKeptDraft } from "@/lib/use-kept-draft";
+import PageTitle from "@/components/ui/PageTitle";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import { serverTextLimit } from "@/lib/server-text-limit";
+import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
 import { distinctFrom } from "@/lib/distinct-text";
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
-import { ShoppingCart } from "@phosphor-icons/react";
+import { Plus, UsersThree } from "@phosphor-icons/react";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
@@ -17,6 +22,7 @@ import { showToast } from "@/lib/toast";
 import { formatPrice } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import EmptyState from "@/components/ui/EmptyState";
+import ListFirstLoad from "@/components/ui/ListFirstLoad";
 import Input from "@/components/ui/Input";
 import DateTimeField from "@/components/ui/DateTimeField";
 import CitySearch from "@/components/CitySearch";
@@ -24,39 +30,46 @@ import InfoTooltip from "@/components/InfoTooltip";
 import WhatsThis from "@/components/WhatsThis";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-999: shared back link — one owner for target + arrow direction.
-import BackLink from "@/components/ui/BackLink";
 import ToolGuideLink from "@/components/join/ToolGuideLink";
+import BackLink from "@/components/ui/BackLink";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 // MEH-1640: shared status colours across the four tools spokes.
-import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 // MEH-2491: focus trap + return for the confirm dialog (shared with ProductsSection).
 import Dialog from "@/components/ui/Dialog";
 import { GroupBuyStatusResultSchema, OwnerGroupBuySchema } from "@/lib/api-responses";
-import { SkeletonList } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import { buttonLook } from "@/components/ui/button-look";
 import GroupBuyProductPicker from "@/components/GroupBuyProductPicker";
+import GroupBuyOutsideCounts from "@/components/group-buy/GroupBuyOutsideCounts";
+import { groupBuyJoined } from "@/lib/group-buy-progress";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings"; // MEH-3592
 import GroupBuyPickupList from "@/components/group-buy/GroupBuyPickupList"; // MEH-3735
 import useLinkedCard from "@/lib/use-linked-card"; // MEH-4462
+import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
+import { groupBuyDeadlinePassed, splitOwnerGroupBuys } from "@/lib/owner-lists";
+import useRevealRow, { openFoldsAround } from "@/lib/reveal-row";
 import { loginHrefBackHere } from "@/lib/safe-redirect"; // MEH-4466
 import GroupBuySafetyFields from "@/components/group-buy/GroupBuySafetyFields"; // MEH-3610
 import GroupBuyPickupWindowFields, { pickupWindowPayload } from "@/components/group-buy/GroupBuyPickupWindowFields"; // MEH-3597
 import GroupBuyPriceTiersFields, { priceTiersPayload } from "@/components/group-buy/GroupBuyPriceTiersFields"; // slk item 2 stage C
 import GroupBuyBulkPriceFields, { bulkPricePayload } from "@/components/group-buy/GroupBuyBulkPriceFields"; // MEH-4446
 import InlineMessage from "@/components/ui/InlineMessage";
+import { useMissingFields } from "@/lib/use-missing-fields";
 import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
 import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4467: the ⋮ for cancel next to «סימון שנמסר»
 import FormFillBox from "@/components/FormFillBox";
 import { applyGroupBuyDraft } from "@/lib/group-buy-draft";
 import Pressable from "@/components/ui/Pressable";
+import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-constants.json";
 
-const STATUS_CLS = {
-  open: STATUS_CLASSES.info,
-  funded: STATUS_CLASSES.success,
-  cancelled: STATUS_CLASSES.neutral,
-  fulfilled: STATUS_CLASSES.success,
+const STATUS_TONE = {
+  open: "info",
+  funded: "success",
+  cancelled: "neutral",
+  fulfilled: "success",
 };
 
 // MEH-2453: the server's floor for the fulfillment note (GroupBuyCreate,
@@ -73,7 +86,8 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
   const t = useTranslations("group_buys.dashboard.form");
   // MEH-848: shared generic error copy (collapsed from group_buys.dashboard.form.errors.generic).
   const tError = useTranslations("error");
-  const [form, setForm] = useState({
+  // Closing the form unsaved keeps all she filled in; it goes once created.
+  const [form, setForm, forgetForm] = useKeptDraft("group-buy", (kept) => kept ?? {
     title: "",
     description: "",
     product_name: "",
@@ -103,12 +117,18 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
   const [windowError, setWindowError] = useState(/** @type {string | null} */ (null));
   const deliveryRef = useRef(null);
   // MEH-3610: the pickup branch and the allergens, as a rescue bag carries.
-  const [allergens, setAllergens] = useState(/** @type {string[]} */ ([]));
-  const [locationId, setLocationId] = useState("");
   // slk item 2 stage C: optional lower prices by the group's total units.
-  const [tierRows, setTierRows] = useState(/** @type {{ id: number, units: string, price: string }[]} */ ([]));
-  const [tiersOpen, setTiersOpen] = useState(false);
-  const [bulk, setBulk] = useState(/** @type {{ units: string, price: string } | null} */ (null)); // MEH-4446
+  // MEH-4446: `bulk`, «הנחת כמות».
+  const [{ allergens, locationId, tierRows, tiersOpen, bulk }, setExtras, forgetExtras] = useKeptDraft("group-buy:extras", {
+    allergens: /** @type {string[]} */ ([]),
+    locationId: "",
+    tierRows: /** @type {{ id: number, units: string, price: string }[]} */ ([]),
+    tiersOpen: false,
+    bulk: /** @type {{ units: string, price: string } | null} */ (null),
+  });
+  /** @param {string} field @returns {(change: any) => void} a setter of one of them, as useState's */
+  const setExtra = (field) => (change) =>
+    setExtras((old) => ({ ...old, [field]: typeof change === "function" ? change(old[field]) : change }));
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
   const tEventForm = useTranslations("events.form"); // the approved fill intro, one key
@@ -127,11 +147,13 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
     form.price_per_unit_regular !== "" &&
     form.price_per_unit_group !== "" &&
     Number(form.price_per_unit_group) >= Number(form.price_per_unit_regular);
+  const missing = useMissingFields([{ id: "group-buy-price-group", problem: priceInvalid && t("price_helper") }]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setUnverifiedHits(0);
+    if (missing.stop()) return;
     const pickupNote = form.pickup_note.trim();
     const deliveryNote = form.delivery_note.trim();
     const tooShort = (text) => text !== "" && countLetters(text) < NOTE_MIN_LETTERS;
@@ -173,6 +195,8 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         // not in the device's zone.
         deadline: israelWallClockToIso(form.deadline),
       });
+      forgetForm();
+      forgetExtras();
       showToast.success(t("toast_created")); // MEH-1446
       onCreated();
     } catch (err) {
@@ -187,8 +211,8 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 bg-surface rounded-lg border border-border p-6">
-      <h2 className="font-headline-lg text-lg font-bold text-text">{t("heading")}</h2>
+    <Card as="form" padding="xl" onSubmit={handleSubmit} className="space-y-4">
+      <Heading level={2} size={3}>{t("heading")}</Heading>
       {/* MEH-992: one-line concept intro — what a group-buy is */}
       <p className="text-sm text-fg-muted">{t("concept_intro")}</p>
       {emailUnverified && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
@@ -217,9 +241,10 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
             onChange={set("description")}
             placeholder={t("description_placeholder")}
             rows={2}
-            className="w-full border border-border rounded-sm px-3 py-2 text-start resize-none focus-ring"
+            className="w-full border border-control rounded-sm px-3 py-2 text-start resize-none focus-ring"
             dir="rtl"
           />
+          <OrganicHint texts={[form.title, form.product_name, form.description]} className="mt-1" />
         </div>
 
         {/* MEH-3438: fill name + regular price from a product she already has. */}
@@ -246,9 +271,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
 
         {/* MEH-1128 D2: MEH-992 ₪ absolute-span → Input startAdornment (D1).
             Behavior identical — ₪ sits at the start (right in RTL) and the
-            dir=ltr digits keep their text-end alignment. The price_group soft
-            price-rule helper (muted→red, NOT a field error) stays a sibling —
-            routing it through Input's error would wrongly add a border-error. */}
+            dir=ltr digits keep their text-end alignment. */}
         <Input
           type="number"
           min={1}
@@ -273,12 +296,13 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
             startAdornment={MARKET.currencySymbol}
             className="text-end"
             dir="ltr"
+            // The rule (MEH-992) stops the send, so it is the field's own error.
+            id="group-buy-price-group"
+            helperText={priceInvalid ? undefined : t("price_helper")}
+            error={priceInvalid ? t("price_helper") : undefined}
           />
-          {/* MEH-992: pre-submit price-rule helper — muted hint, turns red on violation (pre-400) */}
-          <p className={`text-xs mt-1 ${priceInvalid ? "text-danger-500" : "text-fg-muted"}`}>
-            {t("price_helper")}
-          </p>
         </div>
+        <PriceVatHint className="col-span-full" />
 
         <Input
           label={<>{t("min_label")} <InfoTooltip content={t("min_tooltip")} /></>}
@@ -309,8 +333,8 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           placeholder={t("max_units_placeholder")}
           dir="ltr"
         />
-        <GroupBuyPriceTiersFields rows={tierRows} onChange={setTierRows} open={tiersOpen} onOpen={() => setTiersOpen(true)} />
-        <GroupBuyBulkPriceFields value={bulk} onChange={setBulk} />
+        <GroupBuyPriceTiersFields rows={tierRows} onChange={setExtra("tierRows")} open={tiersOpen} onOpen={() => setExtra("tiersOpen")(true)} />
+        <GroupBuyBulkPriceFields value={bulk} onChange={setExtra("bulk")} />
 
         {/* MEH-992 deadline helper (what the date means + Israel time) rides the
             Input helperText slot. */}
@@ -326,7 +350,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         />
         {/* MEH-1455: canonical CitySearch (was a free-text Input) — a group
             created with a canonical city name is findable under the /group-buys
-            city filter (exact-match `GroupBuy.city == city`). Prefill from
+            city filter. Prefill from
             producerCity kept; free typing still allowed (CitySearch default). */}
         <CitySearch
           id="gb-city"
@@ -375,7 +399,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
                   }
                   rows={2}
                   className={`w-full border rounded-sm px-3 py-2 text-start resize-none focus-ring ${
-                    invalid ? "border-error" : "border-border"
+                    invalid ? "border-error" : "border-control"
                   }`}
                   dir="rtl"
                 />
@@ -401,9 +425,9 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         <GroupBuySafetyFields
           idPrefix="gb-new"
           allergens={allergens}
-          onAllergens={setAllergens}
+          onAllergens={setExtra("allergens")}
           locationId={locationId}
-          onLocation={setLocationId}
+          onLocation={setExtra("locationId")}
         />
       </div>
 
@@ -412,12 +436,12 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
       {error && <InlineMessage>{error}</InlineMessage>}
       <Button
         type="submit"
-        disabled={submitting || priceInvalid}
+        disabled={submitting}
         variant="primary" size="lg"
       >
         {submitting ? t("submitting") : t("submit")}
       </Button>
-    </form>
+    </Card>
   );
 }
 
@@ -443,10 +467,13 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
   const t = useTranslations("group_buys.dashboard.actions");
   // A confirmed cancel/deliver ends in a state with no action row, so the
   // button that opened this is gone by close time; focus goes to its card.
-  const cardFallback = () =>
-    /** @type {HTMLElement | null} */ (
+  const cardFallback = () => {
+    const card = /** @type {HTMLElement | null} */ (
       document.querySelector(`[data-group-buy-card="${CSS.escape(String(pending.gb.id))}"]`)
     );
+    if (card) openFoldsAround(card); // it may have moved into the closed section
+    return card;
+  };
 
   const { gb, action } = pending;
   const destructive = action !== "deliver";
@@ -470,7 +497,7 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
           </p>
         )}
         {error && <InlineMessage>{error}</InlineMessage>}
-        <div className="flex gap-3 justify-start pt-1">
+        <ActionRow>
           <Button
             variant={destructive ? "danger" : "primary"}
             size="sm"
@@ -478,7 +505,7 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
             // stale: the server refused (409) because the group changed while
             // the dialog was open. Confirming again would only repeat the 409;
             // «חזרה» returns her to the card, which now shows the real state.
-            disabled={busy || stale}
+            busy={busy} disabled={stale}
             onClick={onConfirm}
           >
             {/* The close and deliver confirms reuse their button's own label —
@@ -488,16 +515,16 @@ function GroupBuyActionDialog({ pending, busy, stale, error, onConfirm, onClose 
           {/* Focus lands on the safe choice, so a keyboard user starts inside
               the dialog and Enter never confirms by accident. data-autofocus,
               not autoFocus: see useDialogFocus on why the two don't mix. */}
-          <Pressable
+          <Button
             type="button"
             data-autofocus
             disabled={busy}
             onClick={onClose}
-            className="px-4 py-2 min-h-touch rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
+            variant="outlined" size="sm"
           >
             {t("back")}
-          </Pressable>
-        </div>
+          </Button>
+        </ActionRow>
     </Dialog>
   );
 }
@@ -510,6 +537,7 @@ export default function ProducerGroupBuysPage() {
   const locale = useLocale();
   const { user, loading: authLoading } = useAuth();
   const [items, setItems] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [producerCity, setProducerCity] = useState("");
   // MEH-1165 (audit item 1): the backend 403-gates creation on approval
@@ -526,6 +554,7 @@ export default function ProducerGroupBuysPage() {
   const tActions = useTranslations("group_buys.dashboard.actions");
   const tQ = useTranslations("dashboard.producer.questions"); // «אפשרויות עבור: …»
   const tError = useTranslations("error");
+  const reveal = useRevealRow();
   // MEH-4462: «מה להכין» opens one group buy (?gb=<id>) — its codes are here.
   const linked = useLinkedCard("gb", items ? items.length : null);
 
@@ -573,11 +602,16 @@ export default function ProducerGroupBuysPage() {
       setItems(kept);
     } catch {
       // MEH-2491: a failed RE-load (after an unreadable PATCH answer, or a
-      // 409) keeps the list already on screen; emptying it would show «אין
-      // עדיין קבוצות» to an owner who has some. Only a failed first load,
-      // with nothing to keep, lands on the empty list.
-      setItems((prev) => prev ?? []);
+      // 409) keeps the list already on screen. A failed first load, with
+      // nothing to keep, says so with «נסו שוב»; it never shows «אין עדיין
+      // קבוצות» to an owner who has some (MEH-4467).
+      setLoadFailed(true);
     }
+  };
+
+  const retry = () => {
+    setLoadFailed(false);
+    load();
   };
 
   const openAction = (gb, action) => {
@@ -611,6 +645,7 @@ export default function ProducerGroupBuysPage() {
         setItems((prev) =>
           prev.map((it) => (it.id === gb.id ? { ...it, status: parsed.data.status } : it)),
         );
+        reveal(gb.id); // the card moves into the closed section
       } else {
         // The change went through but the answer is not readable — fetch the
         // list again rather than guess the new status.
@@ -640,29 +675,188 @@ export default function ProducerGroupBuysPage() {
   const notApproved = producerStatus !== null && producerStatus !== "approved";
 
   const statusLabel = (status) => {
-    const key = STATUS_CLS[status] ? `status.${status}` : null;
+    const key = STATUS_TONE[status] ? `status.${status}` : null;
     return key ? t(key) : status;
+  };
+
+  const now = new Date();
+  const split = splitOwnerGroupBuys(items ?? [], now);
+
+  /** @param {any} gb @param {boolean} ended a short row inside the closed section: no price, no bar */
+  const renderCard = (gb, ended) => {
+    // MEH-2430: an open group buy past its deadline stayed «פתוחה» —
+    // nothing moves the status server-side on its own. Display only;
+    // since MEH-2435 the owner closes it with «סגירת הקבוצה» below.
+    // deadline is a full UTC instant (the form sends the Israel wall
+    // clock as UTC, israelWallClockToIso), so an instant compare is
+    // right here, unlike the date-only event lists.
+    // It reads the device clock: a skewed clock only swaps «ביטול» and
+    // «סגירה», since the server takes both as open → cancelled.
+    // MEH-3219 B13: the server serialises it naive (no Z), so parse as UTC.
+    const deadlinePassed = groupBuyDeadlinePassed(gb, now);
+    const actions = ownerActions(gb, deadlinePassed);
+    const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
+    const pct = Math.min(100, Math.round((joined / gb.min_participants) * 100));
+    const viewLink = (
+      <Link
+        href={`/group-buys/${gb.id}?preview=1`}
+        className={buttonLook("outlined", "sm")}
+      >
+        {t("view_public")}
+      </Link>
+    );
+    const showSettings = (gb.status === "open" || gb.status === "funded") && parseNaiveUtc(gb.deadline) >= new Date();
+    const showPickups =
+      (gb.status === "funded" || gb.status === "fulfilled") &&
+      !(Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note);
+    return (
+      <div
+        key={gb.id}
+        data-testid="manage-group-buy-card"
+        // MEH-2491: focus target after the dialog closes on a card
+        // whose action buttons are gone (useDialogFocus fallback).
+        data-group-buy-card={gb.id}
+        data-owner-row={gb.id}
+        tabIndex={-1}
+        className={ended && linked !== gb.id ? ENDED_ROW : `bg-surface rounded-lg border p-5 focus:outline-none scroll-mt-40 ${linked === gb.id ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
+      >
+        <div className={`flex flex-wrap items-start justify-between gap-x-3 gap-y-1 ${ended ? "mb-1" : "mb-3"}`}>
+          <div className="flex-1 min-w-24">
+            <Heading level={2} size={4}>{gb.title}</Heading>
+            {/* MEH-4451: hidden when it only repeats the title. */}
+            {distinctFrom(gb.product_name, gb.title) && (
+              <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
+            )}
+          </div>
+          <div className="flex shrink-0 max-w-[60%] items-start gap-1">
+            <StatePill tone={deadlinePassed ? "neutral" : STATUS_TONE[gb.status]}>
+              {deadlinePassed ? t("status_deadline_passed") : statusLabel(gb.status)}
+            </StatePill>
+            {actions.includes("deliver") && actions.length > 1 && (
+              <span className="-mt-3 -me-3">
+              <AdminRowMenu
+                touch
+                ariaLabel={tQ("menu_aria", { item: gb.title })}
+                items={actions
+                  .filter((a) => a !== "deliver")
+                  .map((a) => ({
+                    key: a,
+                    label: tActions(a),
+                    // The item unmounts with the menu, so the dialog
+                    // would record <body> as its opener; put focus
+                    // back on this card's ⋮ first so «חזרה» returns there.
+                    onSelect: () => {
+                      /** @type {HTMLElement | null} */ (
+                        document.querySelector(`[data-group-buy-card="${gb.id}"] [aria-haspopup="menu"]`)
+                      )?.focus();
+                      openAction(gb, a);
+                    },
+                    tone: /** @type {"danger"} */ ("danger"),
+                  }))}
+              />
+              </span>
+            )}
+          </div>
+        </div>
+
+        {!ended && (
+          <>
+            <div className="flex items-center gap-4 text-sm mb-3">
+              <span className="font-bold text-text">{formatPrice(gb.price_per_unit_group)}</span>
+              <StruckPrice decorative={false}>{formatPrice(gb.price_per_unit_regular)}</StruckPrice>
+            </div>
+            <div className="mb-2">
+              <p className="text-xs text-fg-muted mb-1">
+                {t("progress_label", { commits: joined, min: gb.min_participants })}
+              </p>
+              <div className="w-full bg-border rounded-full h-2 overflow-hidden">
+                <div
+                  className={`h-2 rounded-full ${gb.status === "funded" || gb.status === "fulfilled" ? "bg-primary" : "bg-primary/40"}`}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+          </>
+        )}
+        {ended && (
+          <p className="text-xs text-fg-muted mb-1">
+            {t("progress_label", { commits: joined, min: gb.min_participants })}
+          </p>
+        )}
+        {/* MEH-3254 (grill retro D7): how many units to prepare — a sum,
+            never who asked (MEH-1651). «מבוקשת עד כה» while open; hidden
+            at 0 and for a cancelled group. */}
+        <UnitsLine gb={gb} t={t} />
+
+        <div className="flex items-center justify-between text-xs text-fg-muted">
+          <span>
+            {t("deadline_prefix", { date: formatGroupBuyDeadline(gb.deadline, locale) })}
+          </span>
+          {actions.length === 0 && viewLink}
+        </div>
+
+        {/* MEH-2435 (chunk 3): only the moves this state allows;
+            cancelled and fulfilled cards get no action row at all. */}
+        {/* MEH-3592: caps + stop/reopen joins while the group runs. */}
+        {showSettings && (
+          <>
+            {/* MEH-4802: who joined by phone or WhatsApp, on the card as on an event. */}
+            <GroupBuyOutsideCounts gb={gb} onSaved={load} />
+            <GroupBuyOwnerSettings gb={gb} onSaved={load} />
+          </>
+        )}
+        {/* MEH-3735: codes and «נמסר» / «לא הגיע» once the goal was reached. */}
+        {showPickups && <GroupBuyPickupList gb={gb} />}
+        {actions.length > 0 && (
+          // MEH-4467: the moves share their row with the public-page link, so a
+          // lone «סגירת הקבוצה» no longer sits by itself under a divider.
+          <div
+            data-testid="group-buy-actions"
+            className={`mt-2 ${showSettings || showPickups ? "pt-4 border-t border-border" : ""}`}
+          >
+            {/* MEH-4467: with «סימון שנמסר» on the card, the other moves
+                («ביטול הקבוצה») sit in a ⋮ at the end of the title
+                row, so both buttons fill the card; a lone cancel/close stays a visible button, after
+                the public page and as wide as it. */}
+            <ActionRow>
+              {actions.includes("deliver") && (
+                <Button size="sm" data-testid="group-buy-action-deliver" onClick={() => openAction(gb, "deliver")}>
+                  {tActions("deliver")}
+                </Button>
+              )}
+              {viewLink}
+              {!actions.includes("deliver") && actions.map((action) => (
+                <Pressable
+                  key={action}
+                  data-testid={`group-buy-action-${action}`}
+                  onClick={() => openAction(gb, action)}
+                  className="px-4 py-2 min-h-touch rounded-full text-sm border border-border text-danger-700 hover:bg-danger-50 transition"
+                >
+                  {tActions(action)}
+                </Pressable>
+              ))}
+            </ActionRow>
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
       {/* MEH-4467: the heading gets its own full-width row (at 390 it
-          wrapped beside the button); the guide link and the create button
+          wrapped beside the button); the create button and the guide link
           share the row under it. */}
       <div className="mb-2">
         {/* MEH-999: entered from the Tools tab (tools/page.js:92). */}
         <BackLink href="/producer/dashboard/tools" label={t("back")} />
-        <h1 className="font-headline-lg text-3xl font-bold text-text mt-1">
-          {t("heading")}
-        </h1>
+        <PageTitle kind="tool" className="mt-1">{t("heading")}</PageTitle>
         {/* MEH-1115: what a group buy is, under the page heading. */}
         <WhatsThis content={tWhat("group_buy")} testId="whats-this-group-buy" />
       </div>
       {/* MEH-1655: min-h pins the row at CTA height so it doesn't shrink
           when the button unmounts. */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6 min-h-touch">
-        {/* MEH-4316: how group buys work, in plain words (/join/group-buys). */}
-        <ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" />
         {/* MEH-1420: hide the header toggle in the approved empty state so the
             EmptyState CTA is the single create entry point (mirrors MEH-1097 F14
             in recipes/page.js:85). The button returns once a group exists, or
@@ -679,11 +873,15 @@ export default function ProducerGroupBuysPage() {
         {items !== null && !notApproved && !(items.length === 0 && !showForm) && (
           <Button
             onClick={() => setShowForm((v) => !v)}
-            variant="primary" size="sm"
+            variant="primary" size="sm" className="w-full sm:w-auto"
+            leadingIcon={showForm ? undefined : <Plus size={18} weight="bold" aria-hidden="true" />}
           >
-            {showForm ? t("btn_close_form") : t("btn_open_form")}
+            {showForm ? t("btn_close_form") : t("form.heading")}
           </Button>
         )}
+        {/* MEH-4316: how group buys work, in plain words (/join/group-buys).
+            MEH-4467: a plain link after the main button, not a second button. */}
+        <ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" />
       </div>
 
       {/* MEH-1165: why-locked hint (availability-card idiom,
@@ -717,13 +915,13 @@ export default function ProducerGroupBuysPage() {
       )}
 
       {items === null ? (
-        <SkeletonList count={4} label={t("loading")} className="py-4" />
+        <ListFirstLoad failed={loadFailed} onRetry={retry} testId="manage-group-buys-error" label={t("loading")} />
       ) : items.length === 0 ? (
         // MEH-996: empty state and the open create form are mutually
         // exclusive — never mounted together (settings/page.jsx precedent).
         !showForm && (
-          <EmptyState
-            icon={ShoppingCart}
+          <EmptyState headingLevel={2}
+            icon={UsersThree}
             title={t("empty_title")}
             // MEH-1709: while unapproved the description IS the why-locked
             // string — one region, one explanation, one (absent) affordance.
@@ -740,146 +938,7 @@ export default function ProducerGroupBuysPage() {
           />
         )
       ) : (
-        <div className="space-y-4">
-          {items.map((gb) => {
-            // MEH-2430: an open group buy past its deadline stayed «פתוחה» —
-            // nothing moves the status server-side on its own. Display only;
-            // since MEH-2435 the owner closes it with «סגירת הקבוצה» below.
-            // deadline is a full UTC instant (the form sends the Israel wall
-            // clock as UTC, israelWallClockToIso), so an instant compare is
-            // right here, unlike the date-only event lists.
-            // It reads the device clock: a skewed clock only swaps «ביטול» and
-            // «סגירה», since the server takes both as open → cancelled.
-            // MEH-3219 B13: the server serialises it naive (no Z), so parse as UTC.
-            const deadlinePassed = gb.status === "open" && parseNaiveUtc(gb.deadline) < new Date();
-            const actions = ownerActions(gb, deadlinePassed);
-            const cls = deadlinePassed
-              ? STATUS_CLASSES.neutral
-              : STATUS_CLS[gb.status] || STATUS_CLASSES.neutral;
-            const pct = Math.min(100, Math.round((gb.commits_count / gb.min_participants) * 100));
-            return (
-              <div
-                key={gb.id}
-                data-testid="manage-group-buy-card"
-                // MEH-2491: focus target after the dialog closes on a card
-                // whose action buttons are gone (useDialogFocus fallback).
-                data-group-buy-card={gb.id}
-                tabIndex={-1}
-                className={`bg-surface rounded-lg border p-5 focus:outline-none scroll-mt-40 ${linked === gb.id ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
-              >
-                <div className="flex items-start justify-between gap-3 mb-3">
-                  <div>
-                    <h2 className="font-semibold text-text">{gb.title}</h2>
-                    {/* MEH-4451: hidden when it only repeats the title. */}
-                    {distinctFrom(gb.product_name, gb.title) && (
-                      <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
-                    )}
-                  </div>
-                  <span className={`text-xs border px-2 py-0.5 rounded-full whitespace-nowrap ${cls}`}>
-                    {deadlinePassed ? t("status_deadline_passed") : statusLabel(gb.status)}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-4 text-sm mb-3">
-                  <span className="font-bold text-primary">{formatPrice(Number(gb.price_per_unit_group).toFixed(0))}</span>
-                  <StruckPrice decorative={false}>{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>
-                </div>
-
-                <div className="mb-2">
-                  <div className="flex justify-between text-xs text-fg-muted mb-1">
-                    <span>{t("progress_label", { commits: gb.commits_count, min: gb.min_participants })}</span>
-                    <span>{pct}%</span>
-                  </div>
-                  <div className="w-full bg-border rounded-full h-2 overflow-hidden">
-                    <div
-                      className={`h-2 rounded-full ${gb.status === "funded" || gb.status === "fulfilled" ? "bg-primary" : "bg-primary/40"}`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-                {/* MEH-3254 (grill retro D7): how many units to prepare — a sum,
-                    never who asked (MEH-1651). «מבוקשת עד כה» while open; hidden
-                    at 0 and for a cancelled group. */}
-                <UnitsLine gb={gb} t={t} />
-
-                <div className="flex items-center justify-between text-xs text-fg-muted">
-                  <span>
-                    {t("deadline_prefix", { date: formatGroupBuyDeadline(gb.deadline, locale) })}
-                  </span>
-                  <Link
-                    href={`/group-buys/${gb.id}?preview=1`}
-                    className="text-primary hover:underline"
-                  >
-                    {t("view_public")}
-                  </Link>
-                </div>
-
-                {/* MEH-2435 (chunk 3): only the moves this state allows;
-                    cancelled and fulfilled cards get no action row at all. */}
-                {/* MEH-3592: caps + stop/reopen joins while the group runs. */}
-                {(gb.status === "open" || gb.status === "funded") && parseNaiveUtc(gb.deadline) >= new Date() && (
-                  <GroupBuyOwnerSettings gb={gb} onSaved={load} />
-                )}
-                {/* MEH-3735: codes and «נמסר» / «לא הגיע» once the goal was reached. */}
-                {(gb.status === "funded" || gb.status === "fulfilled") &&
-                  !(Boolean(gb.delivery_note) && !gb.pickup_note && !gb.fulfillment_note) && <GroupBuyPickupList gb={gb} />}
-                {actions.length > 0 && (
-                  <div
-                    data-testid="group-buy-actions"
-                    className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-border"
-                  >
-                    {/* MEH-4467: with «סימון שנמסר» on the card, the other moves
-                        («ביטול הקבוצה») sit in a ⋮ beside it, as on the order
-                        card; a lone cancel/close stays a visible button. */}
-                    {(actions.includes("deliver") ? ["deliver"] : actions).map((action) => (
-                      action === "deliver" ? (
-                        <Button
-                          key={action}
-                          size="sm"
-                          data-testid={`group-buy-action-${action}`}
-                          onClick={() => openAction(gb, action)}
-                        >
-                          {tActions(action)}
-                        </Button>
-                      ) : (
-                        <Pressable
-                          key={action}
-                          data-testid={`group-buy-action-${action}`}
-                          onClick={() => openAction(gb, action)}
-                          className="px-4 py-2 min-h-touch rounded-full text-sm border border-border text-danger-700 hover:bg-danger-50 transition"
-                        >
-                          {tActions(action)}
-                        </Pressable>
-                      )
-                    ))}
-                    {actions.includes("deliver") && actions.length > 1 && (
-                      <AdminRowMenu
-                        touch
-                        ariaLabel={tQ("menu_aria", { item: gb.title })}
-                        items={actions
-                          .filter((a) => a !== "deliver")
-                          .map((a) => ({
-                            key: a,
-                            label: tActions(a),
-                            // The item unmounts with the menu, so the dialog
-                            // would record <body> as its opener; put focus
-                            // back on this card's ⋮ first so «חזרה» returns there.
-                            onSelect: () => {
-                              /** @type {HTMLElement | null} */ (
-                                document.querySelector(`[data-group-buy-card="${gb.id}"] [aria-haspopup="menu"]`)
-                              )?.focus();
-                              openAction(gb, a);
-                            },
-                            tone: /** @type {"danger"} */ ("danger"),
-                          }))}
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <OwnerSplitList split={split} renderRow={renderCard} noneActive={t("none_active")} as="div" gap="space-y-4" />
       )}
 
       {pending && (
@@ -897,9 +956,10 @@ export default function ProducerGroupBuysPage() {
 }
 
 /** MEH-3254 (D7): the units line under the progress bar on the owner's card.
- * @param {{ gb: { status: string, units_total?: number | null, unit?: string | null }, t: (key: string, values?: object) => string }} props */
+ * @param {{ gb: { status: string, units_total?: number | null, outside_units?: number | null, unit?: string | null }, t: (key: string, values?: object) => string }} props */
 function UnitsLine({ gb, t }) {
-  const count = gb.units_total ?? 0;
+  // MEH-4802: what to prepare includes the units ordered off the site.
+  const count = (gb.units_total ?? 0) + (gb.outside_units ?? 0);
   if (count <= 0 || gb.status === "cancelled") return null;
   const base = gb.status === "open" ? "units_requested" : "units_ordered";
   const unit = gb.unit?.trim();

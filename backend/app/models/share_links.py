@@ -21,7 +21,7 @@ import uuid
 from sqlalchemy import CheckConstraint, Column, ForeignKey, Index, String
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -31,7 +31,7 @@ from app.utils.clock import utc_now
 SHARE_LINK_SCOPES = ("draft_preview", "producer_claim")
 
 
-class ShareLink(Base):
+class ShareLink(UpdatedAt, Base):
     __tablename__ = "share_links"
     __table_args__ = (
         CheckConstraint(

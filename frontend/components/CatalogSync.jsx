@@ -30,10 +30,12 @@ import api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 import {
   ListCatalogConnectionsProducersMeCatalogConnectionsGetResponse as ConnectionsOut,
@@ -67,9 +69,11 @@ function toConnections(data) {
 /**
  * `hidden`: a product form is open; the entry button steps aside, a panel in
  * progress stays. `onSynced`: a run changed products — the parent reloads.
- * @param {{ onSynced: () => void, hidden?: boolean }} props
+ * `beforeWrite`: called when the panel opens and when a run starts (a delete that
+ * waits for its undo goes first, MEH-4467).
+ * @param {{ onSynced: () => void, hidden?: boolean, beforeWrite?: () => unknown }} props
  */
-export default function CatalogSync({ onSynced, hidden = false }) {
+export default function CatalogSync({ onSynced, hidden = false, beforeWrite = undefined }) {
   const t = useTranslations("settings.products.catalog_sync");
   const tp = useTranslations("settings.products");
   const tErr = useTranslations("error");
@@ -148,6 +152,7 @@ export default function CatalogSync({ onSynced, hidden = false }) {
   };
 
   const uploadCsv = (/** @type {File} */ f, /** @type {boolean} */ confirm) => {
+    beforeWrite?.();
     const fd = new FormData();
     fd.append("file", f, f.name);
     fd.append("consent", "true");
@@ -155,12 +160,14 @@ export default function CatalogSync({ onSynced, hidden = false }) {
     return api.post("/producers/me/catalog-connections/csv", fd);
   };
 
-  const runSheet = (/** @type {string} */ id, /** @type {boolean} */ confirm) =>
-    api.post(`/producers/me/catalog-connections/${id}/run${confirm ? "?confirm_shrink=true" : ""}`);
+  const runSheet = (/** @type {string} */ id, /** @type {boolean} */ confirm) => {
+    beforeWrite?.();
+    return api.post(`/producers/me/catalog-connections/${id}/run${confirm ? "?confirm_shrink=true" : ""}`);
+  };
 
   const submit = async () => {
     setFieldError("");
-    if (source === "sheet" && !url.trim()) { setFieldError("url_required"); return; }
+    if (source === "sheet" && !url.trim()) { setFieldError("url_required"); document.getElementById("catalog-sheet-url")?.focus(); return; }
     if (source === "csv" && !file) { setFieldError("file_required"); return; }
     if (source === "csv" && file && file.size > MAX_CSV_BYTES) { setError(tErr("api.catalog_too_big")); return; }
     if (!consent) { setFieldError("consent_required"); return; }
@@ -209,7 +216,7 @@ export default function CatalogSync({ onSynced, hidden = false }) {
         <>
           <p className="text-sm text-text">{t("aborted")}</p>
           {retry && (
-            <Button type="button" size="sm" variant="outlined" loading={busy} disabled={busy}
+            <Button type="button" size="sm" variant="outlined" busy={busy}
               data-testid="catalog-confirm-shrink" onClick={() => runAndShow(retry.csv ? uploadCsv(retry.csv, true) : runSheet(retry.id, true), retry.csv)}>
               {t("aborted_confirm")}
             </Button>
@@ -270,33 +277,33 @@ export default function CatalogSync({ onSynced, hidden = false }) {
             {confirmingId === c.id ? (
               <div className="space-y-2" data-testid="catalog-disconnect-confirm">
                 <p className="text-sm text-text">{t("disconnect_question")}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Button type="button" size="sm" variant="outlined" loading={busy} disabled={busy}
+                <ActionRow>
+                  <Button type="button" size="sm" variant="danger" busy={busy}
                     onClick={() => disconnect(c.id)}>{t("disconnect")}</Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmingId(null)}>
+                  <Button type="button" size="sm" variant="outlined" onClick={() => setConfirmingId(null)}>
                     {tp("cancel_edit_cta")}
                   </Button>
-                </div>
+                </ActionRow>
               </div>
             ) : (
-              <div className="flex flex-wrap gap-2">
+              <ActionRow className="[&>:only-child]:justify-self-start">
                 {!c.is_primary ? null : c.kind === "sheet" ? (
-                  <Button type="button" size="sm" variant="outlined" loading={busy} disabled={busy}
+                  <Button type="button" size="sm" variant="outlined" busy={busy} loadingText={t("reading")}
                     data-testid="catalog-run" onClick={() => runAndShow(runSheet(c.id, false), null)}>
-                    {busy ? t("reading") : t("run")}
+                    {t("run")}
                   </Button>
                 ) : (
-                  <Button type="button" size="sm" variant="outlined" loading={busy} disabled={busy}
+                  <Button type="button" size="sm" variant="outlined" loading={busy} loadingText={t("reading")}
                     leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
                     data-testid="catalog-upload-new" onClick={() => fileRef.current?.click()}>
-                    {busy ? t("reading") : t("upload_new")}
+                    {t("upload_new")}
                   </Button>
                 )}
-                <Button type="button" size="sm" variant="ghost" disabled={busy}
+                <Button type="button" size="sm" variant="ghost" busy={busy}
                   data-testid="catalog-disconnect" onClick={() => setConfirmingId(c.id)}>
                   {t("disconnect")}
                 </Button>
-              </div>
+              </ActionRow>
             )}
           </div>
         ))}
@@ -309,14 +316,15 @@ export default function CatalogSync({ onSynced, hidden = false }) {
 
   // ── not connected: the button, or the connect panel ─────────────────────
   if (loadFailed && connections === null) {
-    return <InlineMessage size="sm" className="mb-4">{t("load_error")}</InlineMessage>;
+    return <ListLoadError inline message={t("load_error")} onRetry={load} testId="catalog-load-error" className="mb-4" />;
   }
   if (!open) {
     if (hidden || connections === null) return null;
     return (
       <div data-testid="catalog-button" className="mb-4">
         <Button type="button" variant="outlined" size="sm" leadingIcon={<Table size={16} aria-hidden="true" />}
-          onClick={() => { setOpen(true); setError(""); setResult(null); }}>
+          className="w-full sm:w-auto"
+          onClick={() => { beforeWrite?.(); setOpen(true); setError(""); setResult(null); }}>
           {t("button")}
         </Button>
         {resultBlock}
@@ -375,15 +383,15 @@ export default function CatalogSync({ onSynced, hidden = false }) {
 
       {resultBlock}
       {error && <InlineMessage size="sm">{error}</InlineMessage>}
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={submit} loading={busy} disabled={busy} data-testid="catalog-submit">
-          {busy ? t("reading") : source === "sheet" ? t("submit_sheet") : t("submit_csv")}
+      <ActionRow>
+        <Button type="button" onClick={submit} busy={busy} loadingText={t("reading")} data-testid="catalog-submit">
+          {source === "sheet" ? t("submit_sheet") : t("submit_csv")}
         </Button>
-        <Button type="button" variant="ghost" disabled={busy}
+        <Button type="button" variant="outlined" busy={busy}
           onClick={() => { setOpen(false); setError(""); setFieldError(""); setResult(null); setRetry(null); }}>
           {tp("cancel_edit_cta")}
         </Button>
-      </div>
+      </ActionRow>
     </section>
   );
 }

@@ -45,7 +45,7 @@ existing classes — do not regenerate equivalents.
 | `.action-ghost` / `.action-ghost-on-dark` | Ghost-button primitives |
 | `.nav-pill-glass` | Floating-nav surface. **Solid since MEH-4161** (03/12): no `backdrop-filter`, which glitches inside fixed/sticky chrome on iOS Safari (WebKit bug 298709). The name is kept; `NoBackdropBlurGuard.test.js` bans blur app-wide |
 | S14 texture / scrim primitives | Photography+Texture Hybrid — hero scrim, alpha overlays (see `globals.css` MEH-788 block) |
-| `.btn-whatsapp` / `.btn-whatsapp-outline` / `.bg-whatsapp` | Single source for `#25D366`. Don't hard-code the hex |
+| `.btn-whatsapp` / `.bg-whatsapp` | Single source for `#25D366`. Don't hard-code the hex |
 | `.font-english` | **Cormorant Garamond** — explicitly NOT tokenized (`DESIGN.md:206`). Latin/numeric accents only |
 
 ---
@@ -92,7 +92,7 @@ These are the rules that prevent "AI slop." None are importable.
 ## 5 · DNA locks — never generate copy/UI that violates
 
 - Editorial choice, never bought; a marketplace is the goal, not today (ADR-047; neither word in copy) · money never
-  buys ranking, a badge or verification; commissions on bookings are allowed, so
+  buys a badge or verification, and no place is sold today (ADR-030 Amendment); commissions on bookings are allowed, so
   never write «בלי עמלות» (ADR-042) · manual approval per business · the license
   decides the מאומת badge, not entry (ADR-022).
 - Forbidden marketing premises: `שכנות מבשלות מהבית` /

@@ -109,7 +109,7 @@ def test_get_producers_me_exposes_requested_changes_when_set(client, db):
     from datetime import datetime, timezone
 
     producer = make_producer(db, name="חוות ההשלמה", status="pending")
-    producer.requested_changes = "חסרה תמונה — יש להעלות לפחות תמונה אחת"
+    producer.requested_changes = "חסרה תמונה. יש להעלות לפחות תמונה אחת"
     producer.changes_requested_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(producer)
@@ -120,7 +120,7 @@ def test_get_producers_me_exposes_requested_changes_when_set(client, db):
     resp = client.get("/producers/me", headers=auth_header(user))
     assert resp.status_code == 200, resp.text
     body = resp.json()
-    assert body["requested_changes"] == "חסרה תמונה — יש להעלות לפחות תמונה אחת"
+    assert body["requested_changes"] == "חסרה תמונה. יש להעלות לפחות תמונה אחת"
     assert body["changes_requested_at"] is not None
 
 

@@ -65,12 +65,12 @@ describe("suggestFromScan", () => {
     expect(suggestFromScan(null)).toEqual({});
   });
 
-  it("a site that shows nothing else only answers «has a website»", () => {
+  it("a site that shows nothing else answers nothing: how it reads on a phone is hers to say", () => {
     const s = suggestFromScan({ ok: true, products: [], opening_hours: [], store: null, whatsapp_link: false });
-    expect(s).toEqual({ website: "yes" });
+    expect(s).toEqual({});
   });
 
-  it("a Shopify store with priced products and hours fills four answers", () => {
+  it("a Shopify store with priced products and hours fills three answers", () => {
     const s = suggestFromScan({
       ok: true,
       products: [{ name: "חלה", price_min: "22" }],
@@ -78,13 +78,13 @@ describe("suggestFromScan", () => {
       store: "shopify",
       whatsapp_link: true,
     });
-    expect(s).toEqual({ website: "yes", products: "with_prices", ordering: "online", hours: "partly" });
+    expect(s).toEqual({ products: "with_prices", ordering: "online", hours: "partly" });
     expectValidAnswers(s);
   });
 
   it("products with no price leave the question open; a WhatsApp link suggests WhatsApp orders", () => {
     const s = suggestFromScan({ ok: true, products: [{ name: "גבינה", price_min: null }], whatsapp_link: true });
-    expect(s).toEqual({ website: "yes", ordering: "whatsapp" });
+    expect(s).toEqual({ ordering: "whatsapp" });
     expectValidAnswers(s);
   });
 

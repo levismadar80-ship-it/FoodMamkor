@@ -25,6 +25,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+import typing
 from dataclasses import asdict
 from typing import get_args
 from pathlib import Path
@@ -35,15 +36,26 @@ OUT = ROOT / "frontend/lib/server-constants.json"
 
 
 def build() -> dict[str, object]:
-    from app import allergens, auth, constants, cuisine_styles, limits, pricing, site_pages
+    from app import (
+        allergens,
+        auth,
+        constants,
+        cuisine_styles,
+        kashrut_supervisors,
+        limits,
+        pricing,
+        site_pages,
+    )
     from app.models import (
+        producer_faqs,
         producer_posts,
         product_order_notes,
         product_order_payments,
         product_orders,
         rescue,
+        saved_carts,
     )
-    from app.routers import alerts, events, google_rating
+    from app.routers import alerts, google_rating
     from app.schemas import (
         catalog,
         cities_match,
@@ -64,11 +76,13 @@ def build() -> dict[str, object]:
         category_slug,
         delivery_validation,
         draft_preview,
+        human_check,
         password_policy,
         product_order_create,
         product_order_custom,
         product_order_outbox,
         product_order_paid,
+        product_order_repeat,
         request_photos,
         rescue_no_show,
         review_photos,
@@ -90,7 +104,13 @@ def build() -> dict[str, object]:
         "offer_headline_max": catalog.MAX_OFFER_HEADLINE,
         "post_max_chars": producer_posts.POST_MAX_CHARS,
         "max_live_posts": limits.MAX_LIVE_POSTS,
+        # MEH-3506: the business's own questions and answers.
+        "faq_question_max": producer_faqs.FAQ_QUESTION_MAX,
+        "faq_answer_max": producer_faqs.FAQ_ANSWER_MAX,
+        "max_faqs": limits.MAX_FAQS,
         "business_tagline_max": limits.BUSINESS_TAGLINE_MAX,
+        # Never shown: the page says its own line for a sign-in that is over.
+        "sign_in_over_detail": constants.SIGN_IN_OVER_DETAIL,
         "referral_source_keys": list(constants.REFERRAL_SOURCE_KEYS),
         # The main contact button's channels, in fallback order.
         "contact_methods": list(constants.CONTACT_METHODS),
@@ -99,7 +119,7 @@ def build() -> dict[str, object]:
         # Business categories: [slug, department group], in display order (MEH-3531).
         "category_taxonomy": [list(p) for p in category_slug.CATEGORY_GROUPS.items()],
         # Event / experience categories: [wire value, label key], in form order.
-        "event_categories": [list(pair) for pair in events.EVENT_CATEGORIES],
+        "event_categories": [list(pair) for pair in constants.EVENT_CATEGORIES],
         "experience_categories": [
             [value, key] for key, value in experiences._EXPERIENCE_CATEGORY_KEYS.items()
         ],
@@ -113,6 +133,12 @@ def build() -> dict[str, object]:
         # «סגנון מטבח»: the closed list and the per-business cap (MEH-4368).
         "cuisine_styles": list(cuisine_styles.CUISINE_STYLES),
         "max_cuisine_styles": cuisine_styles.MAX_CUISINE_STYLES,
+        # The categories whose owners are asked for a style.
+        "cuisine_category_slugs": list(cuisine_styles.CUISINE_CATEGORY_SLUGS),
+        # «מי משגיח»: the bodies the filter offers, and the free-text one (MEH-4467).
+        "kashrut_supervisors": list(kashrut_supervisors.SUPERVISOR_CODES),
+        "other_supervisor": kashrut_supervisors.OTHER_SUPERVISOR,
+        "max_supervisor_name": kashrut_supervisors.MAX_SUPERVISOR_NAME,
         # Photos on one customer review (MEH-3034).
         "max_review_photos": review_photos.MAX_REVIEW_PHOTOS,
         # Photos on one sample-page request (MEH-4399).
@@ -127,9 +153,16 @@ def build() -> dict[str, object]:
         "prepay_timings": list(payment_link.PREPAY_TIMINGS),
         # Price lists, in agorot (pricing.py; the site shows them in shekels).
         "price_lists": {str(v): asdict(pl) for v, pl in pricing.PRICE_LISTS.items()},
-        "current_price_list_version": pricing.CURRENT_PRICE_LIST_VERSION,
         "billing_phase": pricing.BILLING_PHASE,
-        # Terms §11 «unpaid»: days to settle after the reminder (MEH-4467).
+        # The approved sentences about charging appear with these switches:
+        # business terms §4, the price page, /privacy, the no-show texts (MEH-3180).
+        "billing_notices_open": pricing.BILLING_NOTICES_OPEN,
+        "unmarked_orders_count": pricing.UNMARKED_ORDERS_COUNT,
+        # Sent back with the consent to emailed receipts, so the server knows
+        # which wording was on the screen (MEH-3180).
+        "receipt_consent_version": pricing.RECEIPT_CONSENT_VERSION,
+        "buyer_reports_open": pricing.BUYER_REPORTS_OPEN,
+        # Business terms §4 «unpaid»: days to settle after the reminder (MEH-4467).
         "unpaid_settle_days": constants.UNPAID_SETTLE_DAYS,
         # Delivery 422s the dashboard resolves to its own copy: code → the
         # server's Hebrew sentence (he.json carries it word for word).
@@ -142,6 +175,9 @@ def build() -> dict[str, object]:
                 delivery_validation.MARKET_STAND_REQUIRED_DETAIL,  # MEH-4423
             )
         },
+        # The wording of the cart-reminder opt-in this build shows (MEH-4467):
+        # the page sends the key back, the server records only a current one.
+        "cart_reminder_consent_versions": saved_carts.CART_REMINDER_CONSENT_VERSIONS,
         # Contact-form topics, in picker order.
         "contact_topics": list(site.CONTACT_TOPIC_LABELS),
         # The submit gate: what a business / an organizer still needs.
@@ -185,6 +221,7 @@ def build() -> dict[str, object]:
         ),
         "order_no_show_limit": product_order_create.NO_SHOW_LIMIT,
         "order_slot_gone_detail": product_order_create.SLOT_GONE_DETAIL,
+        "order_repeat_lead_days_max": product_order_repeat.REPEAT_LEAD_DAYS_MAX,
         "order_no_show_window_days": product_order_create.NO_SHOW_WINDOW.days,
         "rescue_max_qty_per_offer": rescue.RESCUE_MAX_QTY_PER_OFFER,
         # Per-business caps.
@@ -217,6 +254,9 @@ def build() -> dict[str, object]:
         "delivery_days": list(schemas.DELIVERY_DAYS),
         "pickup_note_max": catalog.PICKUP_NOTE_MAX,
         "max_partner_stores": partner_stores.MAX_PARTNER_STORES,  # MEH-4272
+        "location_ways": list(partner_stores.LOCATION_WAYS),  # MEH-4467
+        "max_partner_store_name": partner_stores.MAX_PARTNER_STORE_NAME,  # MEH-4467
+        "min_partner_store_name": partner_stores.MIN_PARTNER_STORE_NAME,
         "max_market_stands": market_stands.MAX_MARKET_STANDS,  # MEH-4423
         "max_pasted_cities": cities_match.MAX_PASTED_CITIES,
         "max_city_name": cities_match.MAX_CITY_NAME,
@@ -226,6 +266,9 @@ def build() -> dict[str, object]:
         "special_note_max": schemas.SPECIAL_NOTE_MAX_LENGTH,
         "extra_hours_kinds": list(schemas.EXTRA_HOURS_KINDS),  # MEH-4563
         "recipe_max_servings": recipes_outreach.RECIPE_MAX_SERVINGS,
+        # The forms with a robot check (MEH-4467): the name a form asks for a
+        # token under is the one the server expects.
+        "human_check_forms": list(typing.get_args(human_check.Form)),
         "claim_code_length": share_links.CODE_LENGTH,
         "latin_slug_max": LATIN_SLUG_MAX,
         "google_min_reviews": google_rating.MIN_REVIEWS,
@@ -264,11 +307,18 @@ def build() -> dict[str, object]:
 # (a limit kept in a validator does not show there; _schema_max_length stops
 # the build on such a field instead of writing a guess).
 FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
+    "app.schemas.billing": {
+        "AdminBillingAnswerIn": ("answer",),
+        "AdminBillingLowerIn": ("reason",),
+        "BillingReportIn": ("reason",),
+        "BillingReceiptDetailsIn": ("payer_name", "email"),
+    },
     "app.schemas.producer": {
         "ProducerUpdate": (
             "website",
             "whatsapp_group",
             "facebook",
+            "tiktok",
             "external_order_form",
             "reservation_url",
             "contact_email",
@@ -290,6 +340,7 @@ FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
     },
     "app.schemas.group_buys_requests": {
         "ProducerNameChangeRequestCreate": ("requested_name", "reason"),
+        "ProducerNameChangeRequestUpdate": ("reason_for_business",),
         "GroupBuyCreate": ("pickup_note", "delivery_note"),
         "CategoryRequestCreate": ("requested_name", "examples"),
     },

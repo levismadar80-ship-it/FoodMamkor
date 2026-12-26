@@ -1,6 +1,6 @@
 ---
 name: copywriting
-description: When the user wants to write, rewrite, or improve marketing copy for any page — including homepage, landing pages, pricing pages, feature pages, about pages, or product pages. Also use when the user says "write copy for," "improve this copy," "rewrite this page," "marketing copy," "headline help," "CTA copy," "value proposition," "tagline," "subheadline," "hero section copy," "above the fold," "this copy is weak," "make this more compelling," or "help me describe my product." Use this whenever someone is working on website text that needs to persuade or convert. For email copy, see email-sequence. For popup copy, see popup-cro. For editing existing copy, see copy-editing.
+description: "Write or rewrite marketing copy for a web page: homepage, landing, pricing, feature, about; headline, value proposition, CTA. For Hebrew text, see hebrew-content-writer; editing existing copy, copy-editing; buttons, labels and errors, clarify; emails, email-sequence; popups, popup-cro."
 metadata:
   version: 1.1.0
 ---

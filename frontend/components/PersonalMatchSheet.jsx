@@ -103,7 +103,7 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
   }));
 
   return createPortal(
-    <Dialog
+    <Dialog mobileSheet
       open
       onClose={onClose}
       labelledBy={titleId}
@@ -161,7 +161,7 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
           testId="personal-match-receive"
         />
       </div>
-      <div className="flex items-center gap-3 mt-6">
+      <div className="flex flex-wrap items-center gap-3 mt-6">
         <Button type="submit" data-testid="personal-match-apply">{t("show")}</Button>
         {profile && (
           <Button variant="ghost" onClick={onClear} data-testid="personal-match-clear">{t("clear")}</Button>

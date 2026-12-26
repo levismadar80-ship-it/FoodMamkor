@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Fail when frontend code works out «what day is it in Israel» on
+#           its own instead of using the shared helper (MEH-1988).
+#
 # israel-clock-guard.sh — BLOCKING guard (MEH-3160; warn-only until 14/11/2026,
 # when a warning nobody read let five findings accumulate) against a NEW private
 # "what day is it in Israel" implementation on the client (MEH-1988).

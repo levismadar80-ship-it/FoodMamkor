@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.models.billing import BillableEvent
 from app.models.models import Event, Experience
-from tests.conftest import auth_header
+from tests.conftest import auth_header, make_user
 from test_meh2763_registrations import _event, _experience, _owner, _signup
 
 
@@ -257,7 +257,7 @@ def test_mcp_event_on_request_has_no_zero_price(client, db):
     assert rows == {"טעימות פרטיות": (None, True), "שוק חורף": (0, False)}
 
 
-def test_live_check_hands_the_flag_to_the_model(client, monkeypatch):
+def test_live_check_hands_the_flag_to_the_model(client, db, monkeypatch):
     """The form's live check (/experiences/validate) must not read «חינם»."""
     import app.routers.experiences as exr
     from app.services import experience_moderation as mod
@@ -271,6 +271,7 @@ def test_live_check_hands_the_flag_to_the_model(client, monkeypatch):
     r = client.post(
         "/experiences/validate",
         json={"title": "סדנת עוגות בהזמנה", "price_on_request": True},
+        headers=auth_header(make_user(db, email="host@example.com")),
     )
     assert r.status_code == 200, r.text
     assert seen[0]["price_on_request"] is True

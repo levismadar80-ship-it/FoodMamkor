@@ -6,11 +6,10 @@
  *           Mirrors ProductsSection's list/add/edit/delete shape.
  * Touches:  GET/POST/PUT/DELETE /producers/me/locations (owner-scoped, IDOR
  *           403 + single-primary + same-city-label enforced server-side).
- * Does NOT: render a map PICKER, drag a pin, reverse-geocode, or import
- *           locations. Since MEH-1936 it DOES geocode — via AddressSearch, the
- *           same canonical component the register flow uses — but the map it
- *           shows is read-only confirmation, not an input. Map rendering of
- *           these rows on the public surfaces lives in MapComponent (chunk 3).
+ * Does NOT: reverse-geocode a dragged pin back into an address, or import
+ *           locations. Since MEH-1936 it geocodes via AddressSearch, the same
+ *           canonical component the register flow uses. Map rendering of these
+ *           rows on the public surfaces lives in MapComponent (chunk 3).
  * Related:  frontend/lib/schemas.js:LocationInputSchema (Rule-19 safeParse);
  *           backend/app/routers/producer_me.py (CRUD + invariants);
  *           frontend/app/[locale]/register/producer/RegisterProducerClient.jsx
@@ -26,11 +25,13 @@
  *           MEH-3512 (pickup days + own order cutoff for a pickup point or a
  *           market stand — PickupScheduleField, shown before the disclosure);
  *           MEH-3790 (`hoursElsewhere`: on the owner's page the hours field
- *           moves to the one «שעות» card, HoursCard.jsx).
+ *           moves to the one «שעות» card, HoursCard.jsx);
+ *           MEH-2944 (the pin on the form's map can be dragged; an address
+ *           that was not found opens the map on the town, GET /cities/center).
  */
 "use client";
 
-import { forwardRef, useCallback, useEffect, useId, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 // MEH-2805: opening hours are picked from day rows, not typed.
 import LocationHoursField from "./LocationHoursField";
@@ -45,22 +46,32 @@ import {
   Plus,
   Star,
   Trash,
+  WarningCircle,
   X,
 } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
-import { detailToMessage, sameCityLabelParams } from "@/lib/errors";
+import { detailToMessage, sameCityLabelParams, tooLongText } from "@/lib/errors";
 import SHARED from "@/lib/server-constants.json";
 
 // MEH-1943: codes this editor maps to settings.locations.errors.<code>.
 // MEH-4423: last_market_stand (409 on deleting the only stand of a stand-only business).
-const LOCATION_ERROR_CODES = new Set(["one_primary_required", "primary_must_be_branch", "last_market_stand"]);
+import { useAskFirst } from "@/lib/use-ask-first";
+// MEH-4467: location_has_reserved_bags (409 while a customer holds a bag to collect there).
+const LOCATION_ERROR_CODES = new Set([
+  "one_primary_required",
+  "primary_must_be_branch",
+  "last_market_stand",
+  "location_has_reserved_bags",
+]);
 import { showToast } from "@/lib/toast";
-import { LocationInputSchema, LOCATION_INPUT_ERROR_KEYS } from "@/lib/schemas";
+import { CoordSchema, LocationInputSchema, LOCATION_INPUT_ERROR_KEYS } from "@/lib/schemas";
 import EmptyState from "@/components/ui/EmptyState";
+import Heading from "@/components/ui/Heading";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Input from "@/components/ui/Input";
@@ -68,6 +79,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import Select from "@/components/ui/Select";
 import { addressLine } from "@/lib/address-line"; // MEH-3959
+import { labelNamesCity } from "@/lib/label-names-city";
 
 // Leaflet touches `window` at import time, so the confirmation map is loaded
 // client-side only. REUSES: RegisterProducerClient.jsx:24 — same dynamic import
@@ -76,17 +88,36 @@ import { addressLine } from "@/lib/address-line"; // MEH-3959
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
 import Pressable from "@/components/ui/Pressable";
+import { useSeen } from "@/lib/use-seen";
 
 // Street-level framing for an "is this the right spot?" check, matching the
 // register confirmation. MiniMap's own default (neighbourhood) is for reading a
 // business page, not for verifying a pin. MEH-1808 added the prop.
 const ADDRESS_CONFIRM_ZOOM = 16;
+// MEH-2944: the whole town in view, when the pin starts at its centre.
+const TOWN_ZOOM = 14;
 
 // AddressSearch's own minimum query length (AddressSearch.jsx:79). Below it no
 // lookup has been issued, so nothing has failed yet.
 const ADDRESS_QUERY_FLOOR = 3;
 
 const KINDS = ["branch", "pickup", "market_stand"];
+
+/**
+ * MEH-2944: the town's centre, or null while it loads, when the town is
+ * unknown, and when the read fails (the form then works as it did without a
+ * map). The answer carries its town: useKeyedRead keeps the last one while a
+ * new town loads, and a pin in the previous town would be wrong.
+ * @param {string | null} town
+ */
+function useTownCenter(town) {
+  const { data } = useKeyedRead(town, async () => {
+    const res = await api.get("/cities/center", { params: { name: town } });
+    const parsed = CoordSchema.safeParse(res.data?.center);
+    return { town, center: parsed.success ? parsed.data : null };
+  });
+  return data && data.town === town ? data.center : null;
+}
 
 // MEH-2144: mirrors SAME_CITY_NEEDS_LABEL_CODE (producer_me.py). A literal
 // rather than an import because there is no shared constants module across the
@@ -95,6 +126,8 @@ const KINDS = ["branch", "pickup", "market_stand"];
 const SAME_CITY_CODE = "location_same_city_needs_label";
 // MEH-3593: same bound as PICKUP_NOTE_MAX in backend/app/schemas/catalog.py.
 const PICKUP_NOTE_MAX = SHARED.pickup_note_max;
+// MEH-2944: longer than a tap or a click is held down.
+const PRESS_MS = 300;
 
 const EMPTY_FORM = {
   kind: "branch",
@@ -192,6 +225,12 @@ function toEditForm(loc) {
   };
 }
 
+/** The place's name in the delete question: its label or kind, and its city when the label does not say it. @param {any} loc @param {string} kindLabel */
+function locationLabel(loc, kindLabel) {
+  const name = loc.label || kindLabel;
+  return loc.city && !labelNamesCity(name, loc.city) ? `${name} · ${loc.city}` : name;
+}
+
 // MEH-3333: the admin edit page mounts this editor against
 // /admin/producers/{id}/locations; the owner dashboard keeps the default.
 const OWNER_BASE = "/producers/me/locations";
@@ -220,7 +259,11 @@ export default function LocationsEditor({
   reportDirty = noopReport,
 } = {}) {
   const t = useTranslations("settings.locations");
+  const tPlace = useTranslations("auth.register.producer");
+  const tSaved = useTranslations("dashboard.producer.location");
   const tKind = useTranslations("settings.locations.kind");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const [reloadKey, setReloadKey] = useState(0);
   // One read per (path, reload, parent refresh); a retry starts without the
   // old error, and the list on screen stays while a re-read after a save runs.
@@ -231,6 +274,7 @@ export default function LocationsEditor({
   const loadError = Boolean(list.error);
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const seen = useSeen(null); // MEH-3625: the place as it was when its edit form opened
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   // MEH-1940: save errors render INSIDE the form, not as a bottom toast. The
@@ -349,13 +393,18 @@ export default function LocationsEditor({
     if (hoursElsewhere) delete payload.opening_hours;
     const parsed = LocationInputSchema.safeParse(payload);
     if (!parsed.success) {
-      const message = parsed.error.issues[0].message;
+      const [issue] = parsed.error.issues;
+      // Zod's own words are in English.
+      const tooLong = issue.code === "too_big" && issue.origin === "string" ? tooLongText(issue.maximum) : null;
+      const message = tooLong ?? issue.message;
       return {
         error: LOCATION_INPUT_ERROR_KEYS.includes(message) ? t(`form.errors.${message}`) : message,
       };
     }
+    // Nothing that says where it is: «סניף» alone went up on the business page.
+    if (!["label", "city", "address", "lat"].some((key) => payload[key])) return { error: tPlace("validation.city_required") };
     return { data: parsed.data };
-  }, [hoursElsewhere, t]);
+  }, [hoursElsewhere, t, tPlace]);
 
   const handleCreate = useCallback(
     async (form) => {
@@ -372,6 +421,7 @@ export default function LocationsEditor({
         await api.post(basePath, body);
         setSaveError(null);
         setAdding(false);
+        showToast.success(tSaved("saved"));
         reload();
       } catch (err) {
         setSaveError(saveErrorFrom(err));
@@ -380,7 +430,7 @@ export default function LocationsEditor({
         setSaving(false);
       }
     },
-    [validate, reload, saveErrorFrom, isSameCityError, basePath],
+    [validate, reload, saveErrorFrom, isSameCityError, basePath, tSaved],
   );
 
   const handleUpdate = useCallback(
@@ -395,9 +445,10 @@ export default function LocationsEditor({
       }
       setSaving(true);
       try {
-        await api.put(`${basePath}/${id}`, body);
+        await api.put(`${basePath}/${id}`, seen.add(body));
         setSaveError(null);
         setEditingId(null);
+        showToast.success(tSaved("saved"));
         reload();
       } catch (err) {
         setSaveError(saveErrorFrom(err));
@@ -406,7 +457,7 @@ export default function LocationsEditor({
         setSaving(false);
       }
     },
-    [validate, reload, saveErrorFrom, isSameCityError, basePath],
+    [validate, reload, saveErrorFrom, isSameCityError, basePath, seen, tSaved],
   );
 
   const handleSetPrimary = useCallback(
@@ -457,6 +508,7 @@ export default function LocationsEditor({
 
   return (
     <div className="space-y-3" data-testid="locations-editor">
+      {question}
       {/* MEH-1563: card-level intro — what a location point is + where it renders.
           Under the MEH-1539 standard a card-level "where" line covers every field
           below it, so it stays visible in all three list states (0 / 1 / many). */}
@@ -465,15 +517,20 @@ export default function LocationsEditor({
       </p>
 
       {locations.length === 0 && !adding ? (
-        <EmptyState
-          icon={MapPin}
-          title={t("empty_title")}
-          ctaLabel={t("empty_cta")}
-          ctaOnClick={() => {
-            clearSaveError();
-            setAdding(true);
-          }}
-        />
+        // Enlarged text needs the empty state's own side padding for its words.
+        <div className="[container:no-locations/inline-size]">
+          <div className="[@container_no-locations_(max-width:12rem)]:-mx-6">
+            <EmptyState
+              icon={MapPin}
+              title={t("empty_title")}
+              ctaLabel={t("empty_cta")}
+              ctaOnClick={() => {
+                clearSaveError();
+                setAdding(true);
+              }}
+            />
+          </div>
+        </div>
       ) : null}
 
       <ul className="space-y-2">
@@ -512,9 +569,15 @@ export default function LocationsEditor({
                 onEdit={() => {
                   clearSaveError();
                   setAdding(false);
+                  seen.open(loc);
                   setEditingId(loc.id);
                 }}
-                onDelete={() => handleDelete(loc.id)}
+                onDelete={() => ask({
+                  title: tAsk("location.title", { name: locationLabel(loc, tKind(loc.kind)) }),
+                  body: tAsk("location.body"),
+                  confirm: tAsk("location.confirm"),
+                  run: () => handleDelete(loc.id),
+                })}
                 onSetPrimary={() => handleSetPrimary(loc.id)}
               />
             </li>
@@ -548,7 +611,7 @@ export default function LocationsEditor({
             setEditingId(null);
             setAdding(true);
           }}
-          className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/5"
+          className="inline-flex items-center gap-1.5 min-h-touch md:min-h-8 rounded-full border border-primary/40 px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/5"
           data-testid="locations-add"
         >
           <Plus size={16} weight="bold" />
@@ -579,7 +642,7 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
               {loc.label || kindLabel}
             </span>
             {loc.is_primary ? (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-xs text-primary">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-compact text-primary-dark">
                 <Star size={12} weight="fill" />
                 {t("primary_badge")}
               </span>
@@ -610,7 +673,7 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
         </IconButton>
         <IconButton
           onClick={onDelete}
-          disabled={deleting}
+          busy={deleting}
           label={t("delete_aria")}
           className="inline-flex min-h-touch min-w-touch items-center justify-center text-fg-muted hover:text-error disabled:opacity-50"
         >
@@ -688,7 +751,7 @@ function LocationForm({
   }, [error]);
 
   // MEH-1936: ids for the two composed comboboxes. `useId` rather than a
-  // literal, because <label htmlFor> must resolve to exactly one input and this
+  // literal, because a label's htmlFor must resolve to exactly one input and this
   // form is remounted per row — a hardcoded id would collide the moment a
   // second LocationForm is ever rendered at the same time.
   const fieldId = useId();
@@ -815,6 +878,30 @@ function LocationForm({
     }));
   };
 
+  // MEH-2944: the last drag: where the pin was dropped, and the key of the map
+  // it was dropped on (see `mapKey` below).
+  const [drag, setDrag] = useState(
+    /** @type {{ lat: string, lng: string, mapKey: string } | null} */ (null),
+  );
+  /** @param {{ lat: number, lng: number }} pos */
+  const handlePinDrag = (pos) => {
+    // 6 decimals is about 10 cm.
+    const lat = pos.lat.toFixed(6);
+    const lng = pos.lng.toFixed(6);
+    setDrag({ lat, lng, mapKey });
+    setForm((f) => ({
+      ...f,
+      lat,
+      lng,
+      // A row saved as «משוער» may be a home: moving its pin must not publish
+      // the exact point. She changes «דיוק» herself.
+      location_precision:
+        initial.location_precision === "approximate"
+          ? f.location_precision
+          : derivePrecision(f, "exact"),
+    }));
+  };
+
   const handleCityChange = (v) =>
     setForm((f) => ({
       ...f,
@@ -842,6 +929,35 @@ function LocationForm({
   const addressUnresolved =
     form.address.trim().length >= ADDRESS_QUERY_FLOOR && !geocoded;
 
+  // MEH-2944: an address that was not found gets a map to mark it on, opened on
+  // the town. Only once she has left the city and address fields: opening it
+  // while she types would push the form down and pull it back at every letter.
+  const [typingPlace, setTypingPlace] = useState(false);
+  // Leaving the field by pressing a button blurs it on the way down. A map that
+  // opened right then would push the button from under the press and lose it,
+  // so the map waits for the press to end.
+  const leaveTimer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+  const typingPlaceProps = {
+    onFocus: () => {
+      clearTimeout(leaveTimer.current);
+      setTypingPlace(true);
+    },
+    onBlur: () => {
+      clearTimeout(leaveTimer.current);
+      leaveTimer.current = setTimeout(() => setTypingPlace(false), PRESS_MS);
+    },
+  };
+  const townCenter = useTownCenter(
+    (addressUnresolved && !typingPlace && form.city.trim()) || null,
+  );
+  const pin = geocoded ? { lat: Number(form.lat), lng: Number(form.lng) } : townCenter;
+  const pinDragged =
+    geocoded && drag !== null && drag.lat === form.lat && drag.lng === form.lng;
+  // A new address or typed coordinates mount a fresh map centred on them. A
+  // drag keeps the map it happened on, or it would jump under her finger.
+  const mapKey = pinDragged ? drag.mapKey : `${pin?.lat},${pin?.lng}`;
+
   // MEH-1579: the city/address hint follows the precision selected RIGHT NOW —
   // an `approximate` location renders a pin in the area with no address, so a
   // flat "shown in navigation" line promised a surface the customer never sees
@@ -865,7 +981,7 @@ function LocationForm({
       data-testid="location-form"
     >
       <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-text">{heading}</h4>
+        <Heading level={4} size={5}>{heading}</Heading>
         <IconButton
           onClick={onCancel}
           label={t("cancel_cta")}
@@ -877,7 +993,7 @@ function LocationForm({
 
       {/* MEH-1563: every field carries a hint and/or an example placeholder
           (MEH-1539 standard items 2–3). REUSES: edit/cards.jsx `*_where` /
-          `scope_helper` lines — same `text-2xs text-fg-muted` treatment.
+          `scope_helper` lines — same `text-xs text-fg-muted` treatment.
           MEH-1595: single column below `sm`. Two columns gave each input 134px
           at 375px (108px usable) while the example placeholders measure
           125–186px, so four of five were cut mid-example — `למשל: 050-1234567`
@@ -919,9 +1035,10 @@ function LocationForm({
             ref={errorRef}
             role="alert"
             data-testid="location-form-error"
-            className="rounded-md border border-error/30 border-s-4 border-s-error bg-error/5 px-3 py-2 text-xs leading-relaxed text-error sm:col-span-2"
+            className="flex items-start gap-2 rounded-md border border-error bg-error/5 px-3 py-2 text-xs leading-relaxed text-error sm:col-span-2"
           >
-            {error}
+            <WarningCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0">{error}</span>
           </div>
         ) : null}
         {/* MEH-1936: the two location fields are the canonical components the
@@ -933,7 +1050,7 @@ function LocationForm({
             REUSES: RegisterProducerClient.jsx:986-999 (CitySearch, labelVisible)
             and :1021-1031 (AddressSearch under a visible <label htmlFor>, the
             MEH-1405 pattern that avoids a duplicate sr-only association). */}
-        <div className="text-xs" data-testid="location-city-field">
+        <div className="text-xs" data-testid="location-city-field" {...typingPlaceProps}>
           <CitySearch
             id={cityId}
             labelVisible
@@ -944,7 +1061,7 @@ function LocationForm({
           />
           {/* MEH-2931: the hint is said once, under the address it describes. */}
         </div>
-        <div className="text-xs" data-testid="location-address-field">
+        <div className="text-xs" data-testid="location-address-field" {...typingPlaceProps}>
           <label
             htmlFor={addressId}
             className="mb-1 block font-medium text-fg-muted"
@@ -958,8 +1075,10 @@ function LocationForm({
             onChange={handleAddressChange}
             onSelect={handleAddressSelect}
             placeholder={tForm("address_placeholder")}
+            // The line above the map (AddressState) already says it.
+            hideNoResultsHint
           />
-          <span className="mt-1 block text-2xs text-fg-muted">{placeHint}</span>
+          <span className="mt-1 block text-xs text-fg-muted">{placeHint}</span>
         </div>
       </div>
 
@@ -968,8 +1087,9 @@ function LocationForm({
           machine as the register step (RegisterProducerClient.jsx:1083-1130),
           because it is the same question being asked:
             no address           → nothing (the field's own hint is enough)
-            address, no coords   → the fallback line, pointing at the manual
-                                   coordinates disclosure directly below
+            address, no coords   → the fallback line, and a map on the town to
+                                   mark the place on (MEH-2944; no map when the
+                                   town is empty or unknown)
             coords               → confirmation line + a street-level map
           The unresolved line is deliberately NOT error-styled and does NOT gate
           save: `lat`/`lng` stay nullable in LocationInputSchema, and a moshav
@@ -978,8 +1098,10 @@ function LocationForm({
         geocoded={geocoded}
         unresolved={addressUnresolved}
         confirmLabel={confirmLabel}
-        lat={form.lat}
-        lng={form.lng}
+        pin={pin}
+        pinDragged={pinDragged}
+        mapKey={mapKey}
+        onPinDrag={handlePinDrag}
         name={form.label || form.address || form.city}
       />
 
@@ -1149,8 +1271,8 @@ function LocationForm({
         >
           {tForm("coords_summary")}
         </summary>
-        <p className="mt-1 text-2xs text-fg-muted">{tForm("coords_hint")}</p>
-        <div className="mt-2 grid grid-cols-2 gap-2">
+        <p className="mt-1 text-xs text-fg-muted">{tForm("coords_hint")}</p>
+        <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-2">
           <Field label={tForm("lat_label")}>
             <TextInput
               value={form.lat}
@@ -1174,7 +1296,7 @@ function LocationForm({
         </div>
       </details>
 
-      <div className="flex items-center gap-2">
+      <ActionRow>
         <Button
           type="submit"
           disabled={saving || !hoursValid}
@@ -1183,14 +1305,14 @@ function LocationForm({
         >
           {saving ? t("saving") : t("save_cta")}
         </Button>
-        <Pressable
+        <Button
           type="button"
           onClick={onCancel}
-          className="rounded-full px-4 py-1.5 text-sm font-medium text-fg-muted hover:text-text"
+          variant="outlined" size="sm"
         >
           {t("cancel_cta")}
-        </Pressable>
-      </div>
+        </Button>
+      </ActionRow>
     </form>
   );
 }
@@ -1199,9 +1321,15 @@ function LocationForm({
 // whether the text in the field has coordinates attached to it:
 //
 //   no address           → nothing (the field's own hint already covers it)
-//   address, no coords   → the fallback line, pointing at the manual
-//                          coordinates disclosure directly below it
+//   address, no coords   → the fallback line, and a map on the town's centre
 //   coords               → confirmation line + a street-level map
+//
+// MEH-2944: the pin can be dragged on both maps, and they are one element, so
+// the first drag (which turns the second state into the third) does not
+// replace the map under her finger. Before a drag, the pin on the town's centre
+// writes nothing: saving then stores that same centre, as «משוער» (the
+// server's _fill_centroid_when_unpinned). The coordinate fields below stay, for
+// whoever cannot drag.
 //
 // Same state machine as the register step (RegisterProducerClient.jsx:1083-1130)
 // because it is the same question being asked of the same person. Extracted as
@@ -1213,58 +1341,84 @@ function LocationForm({
 // `lat`/`lng` stay nullable in LocationInputSchema, and a moshav with no street
 // number is a legitimate row, not a mistake — Baymard's documented
 // address-validator anti-pattern, quoted in AddressSearch.jsx:29-31.
-function AddressState({ geocoded, unresolved, confirmLabel, lat, lng, name }) {
+/**
+ * @param {{ geocoded: boolean, unresolved: boolean, confirmLabel: string,
+ *   pin: { lat: number, lng: number } | null, pinDragged: boolean, mapKey: string,
+ *   onPinDrag: (pos: { lat: number, lng: number }) => void, name: string }} props
+ */
+function AddressState({ geocoded, unresolved, confirmLabel, pin, pinDragged, mapKey, onPinDrag, name }) {
   const tForm = useTranslations("settings.locations.form");
 
-  if (geocoded) {
-    return (
-      <div data-testid="location-address-confirm">
-        {/* The caption is CONDITIONAL on there being something to name. A row
-            whose coordinates were typed by hand into the disclosure below,
-            with no address and no town yet, has coordinates and nothing to
-            caption — the unguarded version rendered "המיקום זוהה: " with a
-            dangling colon. The map is the useful half and still renders; the
-            0-item arm of the same 0/1/many matrix the conditional-UI rule
-            asks for. Found in review, not in a failing run. */}
-        {confirmLabel === "" ? null : (
-          <p className="inline-flex items-center gap-1.5 text-sm text-primary text-start">
-            <CheckCircle size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-            <span data-testid="location-address-confirm-label">
-              {tForm("address_confirmed", { location: confirmLabel })}
-            </span>
-          </p>
-        )}
-        <div className="mt-2 overflow-hidden rounded-md">
-          {/* Confirmation only: no Waze/Google pills — "navigate to your own
-              shop" means nothing in an edit form — and a street zoom instead of
-              MiniMap's neighbourhood default. Both are opt-in props from
-              MEH-1808; every other MiniMap consumer is untouched. */}
-          <MiniMap
-            lat={Number(lat)}
-            lng={Number(lng)}
-            name={name}
-            zoom={ADDRESS_CONFIRM_ZOOM}
-            showNavigation={false}
-          />
-        </div>
-      </div>
-    );
-  }
+  // The lines above the map change length when the pin is dropped (the warning
+  // becomes one short line), which would slide the map from under her finger:
+  // 49px on a phone. The page scrolls by the same amount, so the map stays put.
+  const mapBox = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const topAtDrop = useRef(/** @type {number | null} */ (null));
+  useLayoutEffect(() => {
+    if (topAtDrop.current === null || !mapBox.current) return;
+    const moved = mapBox.current.getBoundingClientRect().top - topAtDrop.current;
+    topAtDrop.current = null;
+    if (moved !== 0) window.scrollBy({ top: moved, behavior: "instant" });
+  }, [pin]);
 
-  if (unresolved) {
-    return (
-      <p
-        data-testid="location-address-unresolved"
-        role="status"
-        // MEH-2931: a fact the owner must act on, not a footnote.
-        className="text-xs text-warning-800 bg-warning-50 border border-warning-200 rounded-md px-3 py-2 text-start"
-      >
-        {tForm("address_unresolved")}
-      </p>
-    );
-  }
+  if (!geocoded && !unresolved) return null;
 
-  return null;
+  // The caption is CONDITIONAL on there being something to name. A row whose
+  // coordinates were typed by hand, with no address and no town yet, has
+  // nothing to caption: the unguarded version rendered "המיקום זוהה: " with a
+  // dangling colon. The map is the useful half and still renders.
+  let caption = "";
+  if (pinDragged) caption = tForm("address_pin_adjusted");
+  else if (confirmLabel !== "") caption = tForm("address_confirmed", { location: confirmLabel });
+
+  return (
+    <div data-testid={geocoded ? "location-address-confirm" : undefined}>
+      {geocoded && caption !== "" && (
+        <p className="inline-flex items-center gap-1.5 text-sm text-primary text-start" role="status">
+          <CheckCircle size={16} weight="fill" aria-hidden="true" className="shrink-0" />
+          <span data-testid="location-address-confirm-label">{caption}</span>
+        </p>
+      )}
+      {!geocoded && (
+        <p
+          data-testid="location-address-unresolved"
+          role="status"
+          // MEH-2931: a fact the owner must act on, not a footnote.
+          className="text-xs text-warning-800 bg-warning-50 border border-warning-200 rounded-md px-3 py-2 text-start"
+        >
+          {/* No map (the town has no known centre) → the line points at the fields. */}
+          {pin ? tForm("address_unresolved_map") : tForm("address_unresolved")}
+        </p>
+      )}
+      {pin && (
+        <>
+          {!pinDragged && (
+            <p className="mt-2 text-xs text-fg-muted text-start" data-testid="location-pin-hint">
+              {tForm("address_pin_drag_hint")}
+            </p>
+          )}
+          <div ref={mapBox} className="mt-2 overflow-hidden rounded-md">
+            {/* No Waze/Google pills: "navigate to your own shop" means nothing
+                in an edit form. Opt-in props from MEH-1808 / MEH-2182. */}
+            <MiniMap
+              key={mapKey}
+              lat={pin.lat}
+              lng={pin.lng}
+              name={name}
+              zoom={geocoded ? ADDRESS_CONFIRM_ZOOM : TOWN_ZOOM}
+              showNavigation={false}
+              draggableMarker
+              compact
+              onMarkerDragEnd={(pos) => {
+                topAtDrop.current = mapBox.current?.getBoundingClientRect().top ?? null;
+                onPinDrag(pos);
+              }}
+            />
+          </div>
+        </>
+      )}
+    </div>
+  );
 }
 
 // MEH-1563: `hint` renders the field's "where it appears" / explanation line
@@ -1283,7 +1437,7 @@ function Field({ label, hint, children }) {
         {children}
       </label>
       {hint ? (
-        <span className="mt-1 block text-2xs text-fg-muted">{hint}</span>
+        <span className="mt-1 block text-xs text-fg-muted">{hint}</span>
       ) : null}
     </div>
   );

@@ -60,6 +60,7 @@ vi.mock("@phosphor-icons/react", () => ({
   ClipboardText: (p) => <span {...p} />,
   Cow: (p) => <span {...p} />,
   DotsThreeVertical: (p) => <span {...p} />,
+  DownloadSimple: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   Star: (p) => <span {...p} />,
   Package: (p) => <span {...p} />,
@@ -117,7 +118,7 @@ describe("MEH-3026 — no separate «approve without licence» item", () => {
     await screen.findByText(BASE_ROW.name);
     fireEvent.click(screen.getByRole("button", { name: "אשרי" }));
     await waitFor(() => expect(approveCalls()).toHaveLength(1));
-    expect(approveCalls()[0]).toEqual(["/admin/producers/7/approve"]);
+    expect(approveCalls()[0]).toEqual(["/admin/producers/7/approve", undefined, { params: { expected_status: LICENSE_PENDING_ROW.status } }]);
   });
 });
 

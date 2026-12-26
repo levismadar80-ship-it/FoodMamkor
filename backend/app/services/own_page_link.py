@@ -26,8 +26,8 @@ _MEHAMAKOR_HOSTS = (MARKET.site_domain, "mehamakor.online")
 # MEH-3999: copy approved by Sapir with the mockup, 29/11.
 OWN_PAGE_LINK_DETAIL = {
     "code": "own_page_link",
-    "message": "זה הקישור לעמוד שלכם במהמקור. לקוחות שילחצו עליו יחזרו לאותו עמוד. "
-    "כאן שמים אתר חיצוני שלכם, או משאירים ריק.",
+    "message": "זה הקישור לחנות שלכם במהמקור. לקוחות שילחצו עליו יחזרו לאותו מקום. "
+    "כאן שמים אתר אחר שיש לכם, או משאירים ריק.",
     "params": {},
 }
 

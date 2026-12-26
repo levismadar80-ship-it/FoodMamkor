@@ -6,7 +6,7 @@ import { render, screen, within } from "@testing-library/react";
 // similar; MEH-1146 chunk C: ≥ 4 nearby), now on the band, plus the band's own
 // rule: no row → no band.
 
-vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
+vi.mock("next-intl", () => ({ useTranslations: () => (key, values) => (values ? `${key} ${JSON.stringify(values)}` : key) }));
 vi.mock("@/components/ProducerCard", () => ({
   default: ({ producer, referrer }) => <div data-testid={`card-${referrer}`}>{producer.id}</div>,
 }));
@@ -15,6 +15,7 @@ vi.mock("@/components/FadeInSection", () => ({
   REVEAL_PRESET: {},
 }));
 
+import he from "@/messages/he.json";
 import OtherBusinesses from "@/app/[locale]/producer/[id]/components/OtherBusinesses";
 
 const list = (prefix, n) => Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i}` }));
@@ -41,6 +42,22 @@ describe("OtherBusinesses (MEH-2592)", () => {
     expect(screen.getByText("producer.detail.sections.similar.heading")).toBeInTheDocument();
     expect(screen.queryByText("producer.detail.sections.nearby.heading")).toBeNull();
     expect(screen.getAllByTestId("card-similar")).toHaveLength(3);
+  });
+
+  // The similar read filters by category only, so the line under the heading
+  // may not say «בסביבה». The town appears only when the fill put its cards there.
+  it("similar only: the line names the category and claims no area", () => {
+    render(<OtherBusinesses producer={{ ...producer, city: "כפר נטר" }} similarProducers={list("s", 3)} nearbyProducers={[]} />);
+    expect(screen.getByText("ירקות")).toBeInTheDocument();
+    expect(screen.queryByText(/category_and_city/)).toBeNull();
+    expect(he.producer.detail.sections.similar).not.toHaveProperty("in_area");
+  });
+
+  it("similar and nearby: the line adds the town the other cards come from", () => {
+    render(<OtherBusinesses producer={{ ...producer, city: "כפר נטר" }} similarProducers={list("s", 3)} nearbyProducers={list("n", 1)} />);
+    expect(
+      screen.getByText('producer.detail.sections.similar.category_and_city {"category":"ירקות","city":"כפר נטר"}'),
+    ).toBeInTheDocument();
   });
 
   // Design pass 10/12 (Sapir: «רצועה אחת במקום שתיים»): one row.

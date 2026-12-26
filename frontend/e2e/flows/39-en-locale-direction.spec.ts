@@ -34,4 +34,60 @@ test.describe("MEH-1892 — base direction follows the locale", () => {
     );
     expect(computed, "Hebrew is the RTL default and must stay RTL").toBe("rtl");
   });
+
+  // The root was right and the map's filter row still ran backwards: it pinned
+  // rtl on itself. The first chip sits at the page's own start in each language.
+  for (const { path, side, reads } of [{ path: "/en/map", side: "left", reads: 1 }, { path: "/map", side: "right", reads: -1 }]) {
+    test(`${path}: the first filter chip is on the ${side}`, async ({ page }) => {
+      await page.goto(path);
+      const chips = page.locator("[data-roving-chip]:visible");
+      await expect(chips.nth(1)).toBeVisible();
+      const [first, second] = await Promise.all([chips.nth(0).boundingBox(), chips.nth(1).boundingBox()]);
+      expect((second!.x - first!.x) * reads, "the second chip comes after the first, the way the page reads").toBeGreaterThan(0);
+    });
+  }
+
+  // jsdom has no bidi. A Hebrew sentence a business wrote ends on its left on
+  // /en too, and the paragraph itself stays on the page's side.
+  test("/en: Hebrew text keeps its full stop at its own end", async ({ page }) => {
+    await page.goto("/en");
+    const r = await page.evaluate(() => {
+      const p = document.createElement("p");
+      p.lang = "he";
+      p.style.width = "600px";
+      p.textContent = "ירקות מהשדה.";
+      document.body.append(p);
+      const rect = (from: number, to: number) => {
+        const range = document.createRange();
+        range.setStart(p.firstChild!, from);
+        range.setEnd(p.firstChild!, to);
+        return range.getBoundingClientRect();
+      };
+      const out = { stop: rect(11, 12).left, word: rect(0, 5).left, text: rect(0, 12).left, box: p.getBoundingClientRect().left };
+      p.remove();
+      return out;
+    });
+    expect(r.stop, "the full stop is left of the first word").toBeLessThan(r.word);
+    expect(r.text - r.box, "the paragraph starts at the page's side").toBeLessThan(2);
+  });
+
+  // The browser draws a line-clamp «…» past the end of the last line. With
+  // Hebrew set on the left that is outside the box, so clamped text is left as is.
+  test("/en: Hebrew cut to a few lines still shows that it is cut", async ({ page }) => {
+    await page.goto("/en");
+    const bidi = await page.evaluate(() => {
+      const read = (className: string) => {
+        const p = document.createElement("p");
+        p.lang = "he";
+        p.className = className;
+        document.body.append(p);
+        const value = getComputedStyle(p).unicodeBidi;
+        p.remove();
+        return value;
+      };
+      return { plain: read(""), clamped: read("line-clamp-2") };
+    });
+    expect(bidi.plain).toBe("plaintext");
+    expect(bidi.clamped).not.toBe("plaintext");
+  });
 });

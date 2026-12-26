@@ -30,6 +30,7 @@ import { CaretDown, Plus } from "@phosphor-icons/react";
 
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -37,6 +38,7 @@ import { detailToMessage } from "@/lib/errors";
 import { daysFromOrderWindow } from "@/lib/order-window-editor";
 import { saveWindows } from "@/lib/product-orders";
 import { draftWindows } from "@/lib/order-setup-draft";
+import { useSeen } from "@/lib/use-seen";
 import { Link } from "@/i18n/navigation";
 import WindowDays from "./WindowDays";
 import WindowRow from "./WindowRow";
@@ -166,6 +168,8 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
   const pointIds = pickupPoints ? new Set(pickupPoints.map((p) => String(p.id))) : null;
   const zoneSet = deliveryZones ? new Set(deliveryZones) : null;
   const [rows, setRows] = useState(() => (prefilled.length ? prefilled : rowsFrom(windows, pointIds, zoneSet)));
+  // MEH-3625: the week as it was opened, for another window that changed it.
+  const seen = useSeen({ windows });
   // MEH-4467: the point and zone lists start open only when one has its own hours.
   const [ownAtStart] = useState(() => ({ points: rows.some((row) => row.location_id), zones: rows.some((row) => row.zone_name) }));
   const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null, saved?: boolean }} */ ({}));
@@ -226,7 +230,8 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
   const save = async () => {
     setState({ busy: true });
     try {
-      const saved = await saveWindows(rows);
+      const saved = await saveWindows(rows, seen.add({ windows: rows }).seen?.windows);
+      seen.open({ windows: saved });
       setRows(rowsFrom(saved, pointIds, zoneSet));
       onSaved?.(saved);
       setState({ saved: true });
@@ -239,14 +244,14 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
   const addOn = (/** @type {number} */ weekday) => setRows((old) => [...old, { ...NEW_ROW, fulfilment, weekday }]);
 
   return (
-    <details
+    <Card as="details"
       open={!collapsed}
-      className="group rounded-lg border border-border bg-surface p-4 space-y-3"
+      className="group space-y-3"
       id="order-windows"
       data-testid="order-windows"
     >
       <summary className="flex items-center justify-between gap-3 cursor-pointer list-none min-h-touch focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
-        <h2 className="font-bold text-lg text-text">{t("title")}</h2>
+        <Heading level={2} size={3}>{t("title")}</Heading>
         <CaretDown size={18} aria-hidden="true" className="text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <FieldHelpLabel label={t("lead")} help={tHelp("windows")} testId="order-help-windows" />
@@ -308,6 +313,6 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
       </div>
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {state.saved && <InlineMessage tone="success">{t("saved")}</InlineMessage>}
-    </details>
+    </Card>
   );
 }

@@ -279,7 +279,7 @@ describe("MEH-2014 — the nearest option is a trigger", () => {
     const getCurrentPosition = mockGeolocation(() => {});
     await renderMap();
 
-    fireEvent.change(sortSelect(), { target: { value: "newest" } });
+    fireEvent.change(sortSelect(), { target: { value: "daily" } });
     fireEvent.change(sortSelect(), { target: { value: "nearest" } });
 
     expect(getCurrentPosition).not.toHaveBeenCalled();
@@ -323,7 +323,7 @@ describe("MEH-2014 — the clear affordance", () => {
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
     // Persisting across tab close is only safe if there is a way out — this
     // is that way out, and it must also drop the now-meaningless sort.
-    expect(sortSelect().value).toBe("newest");
+    expect(sortSelect().value).toBe("daily");
     expect(screen.queryAllByTestId("clear-user-location")).toHaveLength(0);
   });
 });

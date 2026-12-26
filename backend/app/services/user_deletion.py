@@ -13,6 +13,7 @@ The caller owns everything around the deletion: auth checks, rate limits and
 whether a confirmation email is sent. This function commits.
 """
 
+import logging
 from typing import Any
 from uuid import UUID
 from fastapi import BackgroundTasks
@@ -28,6 +29,7 @@ from app.models.models import (
     HomeProductRating,
     HomeProductWhatsAppClick,
     InboundMessage,
+    NewsletterPastConsent,
     NewsletterSubscriber,
     OutboundMessage,
     OutreachLead,
@@ -37,17 +39,36 @@ from app.models.models import (
     RescueOrder,
     ReviewPhoto,
 )
+from app.sentry import capture_background_exception
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
-from app.services import retired_slugs  # MEH-2528
+from app.services import (
+    billing_ledger,
+    billing_receipt_details,
+    billing_report,
+    email_log,  # MEH-3404
+    retired_slugs,  # MEH-2528
+)
 from app.services.booking_cancellations import delist_business  # MEH-3227
+from app.services.product_order_device import forget_phones  # MEH-3684
 from app.services.product_order_guards import refuse_delete_with_open_orders
 from app.services.group_buy_delist import withdraw_user_commits  # MEH-2503
 from app.services.product_order_privacy import release_buyer_orders  # MEH-3263
+from app.services.prepay_refunds import queue_mails, user_leaving_mails  # MEH-4467
+from app.services.rescue_business_emails import queue_business_refund_email
 from app.services.rescue_no_show import record_tombstones  # MEH-3225
+from app.services.signup_race import canonical_email
+
+logger = logging.getLogger(__name__)
 
 
-def _release_reserved_bags(db: Session, user: User) -> None:
+def release_reserved_bags(
+    db: Session,
+    user: User,
+    background_tasks: BackgroundTasks,
+    *,
+    upcoming_only: bool = False,
+) -> list[tuple[RescueOffer, RescueOrder, bool]]:
     """Return the bags of ``user``'s still-reserved orders to their offers.
 
     rescue_orders.user_id is ON DELETE CASCADE, so without this the order
@@ -55,7 +76,16 @@ def _release_reserved_bags(db: Session, user: User) -> None:
     the business has no order for. Same lock order and same arithmetic as the
     buyer's own cancel (routers/rescue.py cancel_order) — offer first, then
     the order re-read under the lock.
+
+    MEH-4467: a bag she may have paid for ahead gets the business the same
+    refund note as that cancel. A task queued here runs only once the
+    deletion has answered, so a failed commit sends nothing.
+
+    ``upcoming_only``: the block of an account (blocked_customer_orders) keeps
+    the row, so a bag whose pickup is over stays as the business left it.
+    Returns each released bag and whether its business got the refund note.
     """
+    released: list[tuple[RescueOffer, RescueOrder, bool]] = []
     order_ids = [
         (order_id, offer_id)
         for order_id, offer_id in db.query(RescueOrder.id, RescueOrder.offer_id)
@@ -81,10 +111,42 @@ def _release_reserved_bags(db: Session, user: User) -> None:
         )
         if order.status != "reserved":
             continue
+        if upcoming_only and offer.pickup_end <= utc_now():
+            continue
         order.status = "cancelled"  # type: ignore[assignment]
         order.cancelled_at = utc_now()  # type: ignore[assignment]
+        # MEH-3180: a past bag nobody marked may have been counted.
+        billing_ledger.take_back(db, "rescue_bag", order.id)
         offer.qty_left = min(offer.qty_left + order.qty, offer.qty_total)  # type: ignore[arg-type]
+        told = _tell_bag_business(db, offer, order, background_tasks)
+        released.append((offer, order, told))
     db.flush()
+    return released
+
+
+def _tell_bag_business(
+    db: Session,
+    offer: RescueOffer,
+    order: RescueOrder,
+    background_tasks: BackgroundTasks,
+) -> bool:
+    """Whether a note was queued. Fail-open, in a savepoint: a note never stops an account's deletion.
+
+    Once the pickup is over the bag was collected or not come for: nothing to
+    return, so nothing is sent. After `cancel_until` the note says so."""
+    now = utc_now()
+    if offer.pickup_end <= now:
+        return False
+    try:
+        with db.begin_nested():
+            queued = queue_business_refund_email(
+                background_tasks, db, offer, order, late=bool(offer.cancel_until <= now)
+            )
+        return queued > 0
+    except Exception as exc:  # noqa: BLE001 — fail-open, as every other email
+        capture_background_exception(exc, task="prepay_refund_email")
+        logger.exception("[user-deletion] refund note not queued")
+        return False
 
 
 def delete_user_and_data(
@@ -168,10 +230,12 @@ def delete_user_and_data(
     #    constraint), then delete the producer — children cascade.
     # MEH-2503: a participant leaving the site leaves her live group buys the
     # way /group-buys/{id}/commit DELETE does (funded → open below minimum).
-    withdraw_user_commits(db, user)
+    # MEH-4467: what she may have paid ahead is told to each business first.
+    queue_mails(background_tasks, user_leaving_mails(db, user.id))
+    withdraw_user_commits(db, user, background_tasks)
     # MEH-2871: her reserved surprise bags go back to stock before the rows
     # cascade away with her.
-    _release_reserved_bags(db, user)
+    release_reserved_bags(db, user, background_tasks)
 
     _delete_own_producer(db, user, producer_id, background_tasks)  # type: ignore[arg-type]
 
@@ -214,6 +278,37 @@ def delete_user_and_data(
     )
 
 
+def _business_image_urls(db: Session, producer: Producer) -> list[str]:
+    """The business's own images: page, logo, praise screenshots, products."""
+    urls: list[str] = [url for url in producer.images or [] if url]  # type: ignore[union-attr]
+    if producer.logo_url:  # MEH-3611
+        urls.append(producer.logo_url)  # type: ignore[arg-type]
+    # MEH-4271: praise screenshots, every status: they show customers' messages.
+    shots: list[dict[str, Any]] = list(producer.testimonial_images or [])
+    urls += [str(e["url"]) for e in shots if e.get("url")]
+    products = db.query(Product).filter(Product.producer_id == producer.id)
+    for p in products.all():
+        # MEH-4254: the package-stamp photo is the business's image too.
+        urls += [u for u in (p.image_url, p.packaging_stamp_url) if u]  # type: ignore[misc]
+    return urls
+
+
+def _review_photo_urls(db: Session, user: User, producer_id: UUID | None) -> list[str]:
+    # MEH-3034: the photos on her reviews, and the customers' photos on
+    # reviews of her own business (both cascade with their reviews; a
+    # customer's photo is personal data, not the business's content).
+    mine = ProducerReview.user_id == user.id
+    on_her_business = (
+        ProducerReview.producer_id == producer_id if producer_id is not None else None
+    )
+    photos = (
+        db.query(ReviewPhoto.url)
+        .join(ProducerReview, ReviewPhoto.review_id == ProducerReview.id)
+        .filter(or_(mine, on_her_business) if on_her_business is not None else mine)
+    )
+    return [str(url) for (url,) in photos.all()]
+
+
 def _capture_image_urls(
     db: Session, user: User, producer_id: UUID | None
 ) -> tuple[list[str], str | None]:
@@ -227,31 +322,10 @@ def _capture_image_urls(
     )
     if producer is not None:
         old_story_card_url = producer.story_card_url  # type: ignore[assignment]
-        captured_urls += [url for url in producer.images or [] if url]  # type: ignore[union-attr]
-        if producer.logo_url:  # MEH-3611
-            captured_urls.append(producer.logo_url)  # type: ignore[arg-type]
-        # MEH-4271: praise screenshots, every status: they show customers' messages.
-        shots: list[dict[str, Any]] = list(producer.testimonial_images or [])
-        captured_urls += [str(e["url"]) for e in shots if e.get("url")]
-        products = db.query(Product).filter(Product.producer_id == producer.id)
-        for p in products.all():
-            # MEH-4254: the package-stamp photo is the business's image too.
-            captured_urls += [u for u in (p.image_url, p.packaging_stamp_url) if u]  # type: ignore[misc]
+        captured_urls += _business_image_urls(db, producer)
     for hp in db.query(HomeProduct).filter(HomeProduct.user_id == user.id).all():
         captured_urls += [url for url in [hp.photo, *(hp.images or [])] if url]
-    # MEH-3034: the photos on her reviews, and the customers' photos on
-    # reviews of her own business (both cascade with their reviews; a
-    # customer's photo is personal data, not the business's content).
-    mine = ProducerReview.user_id == user.id
-    on_her_business = (
-        ProducerReview.producer_id == producer_id if producer_id is not None else None
-    )
-    photos = (
-        db.query(ReviewPhoto.url)
-        .join(ProducerReview, ReviewPhoto.review_id == ProducerReview.id)
-        .filter(or_(mine, on_her_business) if on_her_business is not None else mine)
-    )
-    captured_urls += [str(url) for (url,) in photos.all()]
+    captured_urls += _review_photo_urls(db, user, producer_id)
     return captured_urls, old_story_card_url
 
 
@@ -270,6 +344,8 @@ def _delete_own_producer(
         # MEH-2528: her business's URL stays reserved after she leaves, so
         # the next business with that name cannot inherit her links.
         retired_slugs.retire_slug(db, producer, "deleted")
+        billing_report.forget_words(db, producer_id)
+        billing_receipt_details.forget_unused(db, producer_id)
     user.producer_id = None  # type: ignore[assignment]
     db.flush()
     if producer is not None:
@@ -303,6 +379,8 @@ def _erase_contact_trail(
       SET NULL and would otherwise leave the email behind.
     - inbound_messages / outbound_messages (the WhatsApp inbox): by her
       phone and, when her business goes with her, the business phone.
+    - email_log (MEH-3404): the rows of the emails we sent her, by account and
+      by the fingerprint of her address.
     - outreach_leads: the lead is about a business and stays; only the
       suggester's name and email are cleared, with her update consent.
 
@@ -313,10 +391,15 @@ def _erase_contact_trail(
     typed the same number; users.phone is not unique, and the log is the
     admin inbox, not anyone's account data.
     """
-    email = (user.email or "").strip().lower()
+    email = canonical_email(str(user.email or ""))
+    email_log.erase_for_account(db, user.id, email)
     if email:
         db.query(NewsletterSubscriber).filter(
             func.lower(NewsletterSubscriber.email) == email
+        ).delete(synchronize_session=False)
+        # Deleting the account deletes the old proof of consent too (MEH-4467).
+        db.query(NewsletterPastConsent).filter(
+            NewsletterPastConsent.email == email
         ).delete(synchronize_session=False)
         # The list is also held in Resend Contacts (MEH-2611): remove it
         # there too, as the unsubscribe link does. Fail-open, post-request.
@@ -358,3 +441,6 @@ def _erase_contact_trail(
         db.query(OutboundMessage).filter(OutboundMessage.to_phone.in_(phones)).delete(
             synchronize_session=False
         )
+        # MEH-3684: the «הסר» that ended a remembered device was just erased
+        # above, so the device is forgotten too, or it would work again.
+        forget_phones(db, phones)

@@ -3,10 +3,13 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { showToast } from "@/lib/toast";
 
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { buildBusinessQrUrl, QR_RENDER_OPTIONS, qrFileName, renderQrSvg } from "@/lib/qr";
 import Pressable from "@/components/ui/Pressable";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 
 /**
  * Module:   BusinessQrCard
@@ -40,6 +43,7 @@ import Pressable from "@/components/ui/Pressable";
  */
 export default function BusinessQrCard({ producer, isComplete, isApproved, isOrganizer }) {
   const t = useTranslations("dashboard.producer.qr");
+  const tError = useTranslations("error");
   const gateOpen = Boolean(producer?.slug) && !!isComplete && !!isApproved && !isOrganizer;
   const url = gateOpen ? buildBusinessQrUrl(producer) : null;
   const [svg, setSvg] = useState(null);
@@ -79,23 +83,27 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
   };
 
   const downloadPng = async () => {
-    const { default: QRCode } = await import("qrcode");
-    const href = await QRCode.toDataURL(url, { ...QR_RENDER_OPTIONS, width: 1024 });
-    saveFile(href, qrFileName(producer, "png"));
+    try {
+      const { default: QRCode } = await import("qrcode");
+      const href = await QRCode.toDataURL(url, { ...QR_RENDER_OPTIONS, width: 1024 });
+      saveFile(href, qrFileName(producer, "png"));
+    } catch {
+      showToast.error(tError("generic")); // the code's download can fail on a lost network
+    }
   };
 
   return (
-    <section
+    <Card as="section" padding="lg"
       data-testid="business-qr-card"
       aria-labelledby="business-qr-heading"
-      className="bg-surface border border-border rounded-lg p-5 mb-6"
+      className="mb-6"
     >
-      <h2
+      <Heading level={2} size={3}
         id="business-qr-heading"
-        className="font-headline-md text-lg font-bold text-text mb-1"
+        className="mb-1"
       >
         {t("title")}
-      </h2>
+      </Heading>
       <p className="text-sm text-fg-muted mb-4">{t("body")}</p>
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -138,6 +146,6 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
       </div>
 
       <p className="text-xs text-fg-muted mt-4">{t("hint")}</p>
-    </section>
+    </Card>
   );
 }

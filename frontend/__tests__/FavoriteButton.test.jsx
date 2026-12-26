@@ -74,6 +74,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Confetti: (props) => <span data-testid="phosphor-icon" {...props} />,
   Handbag: (props) => <span data-testid="phosphor-icon" {...props} />,
   Truck: (props) => <span data-testid="phosphor-icon" {...props} />,
+  UsersThree: (props) => <span data-testid="phosphor-icon" {...props} />,
   // MEH-1361: the new_recipe toggle row's icon.
   CookingPot: (props) => <span data-testid="phosphor-icon" {...props} />,
   // MEH-2828: the new_group_buy toggle row's icon.
@@ -81,6 +82,7 @@ vi.mock("@phosphor-icons/react", () => ({
   ChatCircle: (props) => <span data-testid="phosphor-icon" {...props} />,
   // MEH-4569: business update subscription row.
   Megaphone: (props) => <span data-testid="phosphor-icon" {...props} />,
+  UsersThree: (props) => <span data-testid="phosphor-icon" {...props} />,
 }));
 
 // MEH-4431: the api mock is shared by every case. Cases call through it,
@@ -125,12 +127,14 @@ describe("FavoriteButton", () => {
     expect(btn.textContent).toContain("שמור");
   });
 
-  it("guest: clicking the button opens the login modal", () => {
+  it("guest: when the browser keeps nothing, clicking opens the login modal", () => {
+    const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
     render(<FavoriteButton producerId={1} />);
     // Modal not rendered initially
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     // Click the heart
     fireEvent.click(screen.getByRole("button", { name: "הוסף למועדפים" }));
+    blocked.mockRestore();
     // Modal appears with the spec message
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(
@@ -224,29 +228,16 @@ describe("FavoriteButton", () => {
   // MEH-1748: a real UUID — the hearts cache parses the generated FavoriteOut.
   const PID = "4a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d";
 
-  it("replays the save for the original map pin after the visitor selects another", async () => {
+  it("a save still on its way for one map pin does not lock or fill the next one", async () => {
     const api = (await import("@/lib/api")).default;
-    api.post.mockClear();
-    api.delete.mockClear();
-    let resolveFavorites;
-    api.get.mockImplementationOnce(() => new Promise((resolve) => { resolveFavorites = resolve; }));
-    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-    try {
-      const other = "5a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d";
-      const { rerender } = render(<FavoriteButton producerId={PID} variant="gallery" />);
-      fireEvent.click(screen.getByRole("button", { name: "הוסף למועדפים" }));
-      mockUser.current = { id: 1 };
-      rerender(<FavoriteButton producerId={PID} variant="gallery" />);
-      await waitFor(() => expect(scrollTo).toHaveBeenCalled());
-      rerender(<FavoriteButton producerId={other} variant="gallery" />);
-      resolveFavorites({ data: [] });
-
-      await waitFor(() => expect(api.post.mock.calls).toEqual([[`/users/me/favorites/${PID}`]]));
-      expect(api.delete).not.toHaveBeenCalled();
-      expect(isFavorited(other)).toBe(false);
-    } finally {
-      scrollTo.mockRestore();
-    }
+    mockUser.current = { id: 1, name: "Test" };
+    api.post.mockImplementationOnce(() => new Promise(() => {}));
+    const { rerender } = render(<FavoriteButton producerId={PID} variant="gallery" />);
+    fireEvent.click(screen.getByRole("button"));
+    expect(screen.getByRole("button")).toBeDisabled();
+    rerender(<FavoriteButton producerId="5a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d" variant="gallery" />);
+    expect(screen.getByRole("button")).toBeEnabled();
+    expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "false");
   });
 
   it("does NOT fetch /users/me/favorites directly (reads via favorites-cache)", async () => {
@@ -392,5 +383,17 @@ describe("FavoriteButton — toast vs page handoff (MEH-2535)", () => {
     fireEvent.click(screen.getByRole("button", { name: "הוסף למועדפים" }));
     await waitFor(() => expect(showToast.success).toHaveBeenCalledTimes(1));
     expect(showToast.success.mock.calls[0][0]).toBe("נשמר למועדפים ❤️");
+  });
+
+  it("MEH-4467: a save the server accepted stays saved when the browser blocks storage", async () => {
+    const { showToast } = await import("@/lib/toast");
+    showToast.error.mockClear();
+    const getItem = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
+    render(<FavoriteButton producerId={10} />);
+    fireEvent.click(screen.getByRole("button", { name: "הוסף למועדפים" }));
+    await waitFor(() => expect(showToast.success).toHaveBeenCalledTimes(1));
+    getItem.mockRestore();
+    expect(showToast.error).not.toHaveBeenCalled();
+    expect(isFavorited(10)).toBe(true);
   });
 });

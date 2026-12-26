@@ -72,7 +72,7 @@ LINES: dict[str, dict[str, str]] = {
     "he": {
         "draft_ready": "הכנתי הצעה למילוי. סמנו מה לשמור ולחצו «שמירה».",
         "draft_nothing": (
-            "לא מצאתי בטקסט פרטים שאפשר למלא בעמוד. כתבו בכמה משפטים מה העסק "
+            "לא מצאתי בטקסט פרטים שאפשר למלא בחנות שלכם. כתבו בכמה משפטים מה העסק "
             "מוכר, איפה, באילו שעות ואיך יוצרים קשר."
         ),
         "draft_too_short": (
@@ -94,7 +94,7 @@ LINES: dict[str, dict[str, str]] = {
         ),
         "add_products": "אפשר לצלם את התפריט או המחירון ולהעלות אותו כאן. אראה לכם את המוצרים לבדיקה לפני שהם נוספים.",
         "upload_photos": "אפשר להעלות כאן תמונות של העסק. התמונה הראשונה היא התמונה הראשית.",
-        "send_for_review": "כאן מאמתים את הוואטסאפ ושולחים את העמוד לבדיקה.",
+        "send_for_review": "כאן מאמתים את הוואטסאפ ושולחים את החנות שלכם לבדיקה.",
         "failed": "משהו השתבש בצד שלי. נסו שוב בעוד רגע.",
         "unclear": "לא הצלחתי להבין את השאלה. אפשר לנסח אותה מחדש?",
         "heavy_limit": (
@@ -103,10 +103,10 @@ LINES: dict[str, dict[str, str]] = {
         ),
         "offline": site_chat.OFFLINE_REPLY,
         # MEH-2109: a change to her page, waiting for her button.
-        "change_saved": "השינוי נשמר בעמוד.",
+        "change_saved": "השינוי נשמר בחנות שלכם.",
         "change_failed": "השינוי לא נשמר בגלל תקלה. אפשר ללחוץ שוב בעוד רגע.",
         "change_stale": (
-            "השינוי לא נשמר, כי עברה יותר מרבע שעה או שהעמוד עודכן בינתיים. "
+            "השינוי לא נשמר, כי עברה יותר מרבע שעה או שהחנות שלכם עודכנה בינתיים. "
             "כתבו לי שוב מה לשנות ואכין שינוי חדש."
         ),
     },
@@ -248,7 +248,7 @@ def _owner_answer(
     """The model's text and tool calls → one answer. A fill or a product read
     replaces the text with its fixed line; a card keeps the model's line."""
     text = " ".join(b.text for b in response.content if b.type == "text").strip()
-    text = ai_text.strip_emoji(site_chat._strip_markdown(text))
+    text = ai_text.clean_for_reader(site_chat._strip_markdown(text))
     calls = {b.name: b.input for b in response.content if b.type == "tool_use"}
     out: OwnerChatResponse | None = None
     owner_words = owner_assistant.owner_text(api_messages)
@@ -366,7 +366,7 @@ def owner_chat(
     log_cache_usage("chat_owner", response)
     if change is not None:
         text = " ".join(b.text for b in response.content if b.type == "text").strip()
-        text = ai_text.strip_emoji(site_chat._strip_markdown(text))
+        text = ai_text.clean_for_reader(site_chat._strip_markdown(text))
         if not text:
             # A button with no words above it says nothing she can check.
             return OwnerChatResponse(reply=lines["failed"])

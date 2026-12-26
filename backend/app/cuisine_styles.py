@@ -7,8 +7,7 @@ Purpose:  The one closed list of cuisine styles a business can declare
           style needs no migration.
 Does NOT: Store anything (the codes live on producers.cuisine_styles, capped
           at MAX_CUISINE_STYLES by the producer_cuisine_styles_cap CHECK) or
-          decide who sees the picker (the dashboard shows it to prepared-food
-          businesses only).
+          filter by it (services/cuisine_filter.py).
 Related:  app/diet_tags.py (the same closed-list shape),
           services/cuisine_filter.py `cuisine_condition` (?cuisine=).
 History:  MEH-4368 (creation, Sapir 06/12/2026; copy approved on the card).
@@ -33,3 +32,8 @@ CUISINE_STYLES: tuple[str, ...] = get_args(CuisineStyle)
 # A business is one or two styles, rarely three; more would make the filter
 # match everyone. Mirrored by the CHECK in revision d5b9e3f7a2c4.
 MAX_CUISINE_STYLES = 3
+
+# The categories a cooking style describes (slugs in services/category_slug.py):
+# «מוצרים מוכנים» and «בישול לפי הזמנה», where a private chef registers. The
+# dashboard asks only these for a style, and a business in neither loses it.
+CUISINE_CATEGORY_SLUGS: tuple[str, ...] = ("prepared", "cooked-to-order")

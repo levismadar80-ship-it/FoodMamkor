@@ -80,6 +80,18 @@ class PhoneCodeIn(BaseModel):
     phone: str = Field(..., min_length=9, max_length=20)
 
 
+class PhoneKnownIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    phone: str = Field(..., min_length=9, max_length=20)
+
+
+class PhoneKnownOut(BaseModel):
+    """MEH-3684: whether this browser may order to the phone without a code."""
+
+    known: bool
+
+
 class OrderLineIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -244,6 +256,14 @@ class BuyerRefIn(BaseModel):
     order_id: UUID | None = None
 
 
+# MEH-3180: PRODUCT_ORDER_BUYER_ANSWERS, spelled out for the API contract.
+BuyerAnswer = Literal["came", "received", "not_received", "paid_more"]
+
+
+class BuyerReportIn(BuyerRefIn):
+    answer: BuyerAnswer
+
+
 class OrderLineOut(BaseModel):
     # MEH-3764: what «להזמין שוב» puts back in the cart. Null once the product
     # (or variant) was deleted — the line is then shown but cannot be re-added.
@@ -317,10 +337,20 @@ class BuyerOrderOut(_OrderOut):
     # Present only while the order is confirmed or ready.
     pickup_code: str | None
     can_cancel: bool
+    # MEH-4467: the deadline to show after sending; None when there is none.
+    cancel_until: datetime | None = None
     # MEH-3620: the verified-review link, only once the order was handed.
     review_url: str | None = None
     # MEH-3976: what the business wrote when it declined or cancelled.
     business_note: str | None = None
+    # MEH-4467: it expired waiting for the buyer, not for the business.
+    lapsed_proposal: bool = False
+    # A cancelled order she may already have paid for: the page says whom to ask.
+    refund_note: bool = False
+    # MEH-4467: who cancelled, so the page can say it.
+    cancelled_by_business: bool = False
+    # MEH-4467: she answered the reminder that she can't come at the agreed time.
+    cant_come: bool = False
     # MEH-4008: the seller's business number (§14ג record after the order).
     seller_id_number: str | None = None
     # MEH-4199: the business's prepay link while this order is owed for at
@@ -328,6 +358,10 @@ class BuyerOrderOut(_OrderOut):
     prepay_link: str | None = None
     # "advance" or "deposit" with a link (the button's «מראש» / «מקדמה»).
     prepay_timing: str | None = None
+    # MEH-3180: the answers this order takes now ([] = it asks nothing), and
+    # the one she gave.
+    answer_options: list[BuyerAnswer] = []
+    buyer_answer: BuyerAnswer | None = None
 
 
 class OrderCreatedOut(BuyerOrderOut):
@@ -364,6 +398,8 @@ class BusinessOrderOut(_OrderOut):
     arrival_asked_at: datetime | None = None
     # Sapir 16/12: the buyer tapped «לא מסתדר לי»; None = not.
     arrival_cant_at: datetime | None = None
+    # MEH-3180: marked «לא הגיע», and the buyer says she came.
+    buyer_says_came: bool = False
     # MEH-3962: taken on and not marked paid (services/product_order_paid.is_owed).
     owed: bool = False
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added it).

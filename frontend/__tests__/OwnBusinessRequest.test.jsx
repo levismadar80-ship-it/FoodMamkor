@@ -76,7 +76,10 @@ describe("OwnBusinessRequestClient", () => {
     });
     fireEvent.click(screen.getByTestId("own-request-submit"));
     await screen.findByTestId("own-request-success");
-    expect(screen.getByRole("status")).toHaveTextContent("recommend.own.success");
+    const done = screen.getByTestId("own-request-success");
+    expect(done).toHaveTextContent("recommend.own.success_title");
+    // The message takes focus in an effect, which can run just after it is found.
+    await waitFor(() => expect(done).toHaveFocus());
     expect(api.post).toHaveBeenCalledWith(
       "/business-suggestions",
       expect.objectContaining({
@@ -153,7 +156,7 @@ describe("OwnBusinessRequestClient", () => {
     expect(screen.getByText("recommend.own.field_photos_hint")).toBeInTheDocument();
     const file = new File(["x"], "p.jpg", { type: "image/jpeg" });
     fireEvent.change(screen.getByTestId("review-photo-input"), { target: { files: [file] } });
-    expect(api.post).toHaveBeenCalledWith("/upload/request-photo", expect.any(FormData));
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/upload/request-photo", expect.any(FormData)));
     expect(screen.getByTestId("own-request-submit")).toBeDisabled();
     finish();
     await waitFor(() => expect(screen.getByTestId("own-request-submit")).toBeEnabled());

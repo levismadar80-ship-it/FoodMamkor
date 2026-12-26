@@ -19,21 +19,22 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
 /**
- * @param {{ kind: "rescue" | "group_buys", align?: "center" | "start", className?: string }} props
+ * @param {{ kind: "rescue" | "group_buys", align?: "center" | "start", cta?: boolean, className?: string }} props
+ *   `cta={false}`: the page has its own button to the businesses.
  */
-export default function HubAlertHint({ kind, align = "center", className = "" }) {
+export default function HubAlertHint({ kind, align = "center", cta = true, className = "" }) {
   const t = useTranslations("hub_alert_hint");
   // One alignment class per value — never two competing `items-*` on one node.
   const alignClass = align === "start" ? "items-start text-start" : "items-center text-center";
   return (
     <div data-testid={`hub-alert-hint-${kind}`} className={`flex flex-col gap-3 ${alignClass} ${className}`}>
       <p className="font-body-sm text-sm text-fg-muted max-w-sm">{t(kind)}</p>
-      <Link
+      {cta && <Link
         href="/producers"
         className="inline-flex items-center justify-center min-h-touch px-6 rounded-full border border-primary text-primary text-sm font-medium hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary"
       >
         {t("cta")}
-      </Link>
+      </Link>}
     </div>
   );
 }

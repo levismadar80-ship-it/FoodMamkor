@@ -33,7 +33,7 @@ const skipReason = "auth storageState is provisioned against staging only (globa
 
 // The visible account trigger — Header UserMenu on desktop (hidden md:block),
 // BottomNav account tab on mobile (md:hidden). Both carry aria-label
-// "תפריט — {name}"; :visible resolves to the one shown at the current viewport.
+// "תפריט של {name}"; :visible resolves to the one shown at the current viewport.
 const accountTrigger = 'button[aria-label^="תפריט"]:visible';
 
 /**
@@ -83,7 +83,7 @@ test.describe("producer account menu — desktop (MEH-1226)", () => {
     // logged-in role → producer order is dashboard → profile → מועדפים → הגדרות.
     const items = menu.getByRole("menuitem");
     await expect(items.nth(0)).toHaveText("לוח הבקרה שלי");
-    await expect(items.nth(1)).toHaveText("צפייה בדף");
+    await expect(items.nth(1)).toHaveText("צפייה בחנות שלכם");
     await expect(items.nth(2)).toHaveText("מועדפים");
     await expect(items.nth(3)).toHaveText("הגדרות");
 
@@ -92,7 +92,7 @@ test.describe("producer account menu — desktop (MEH-1226)", () => {
       "/producer/dashboard",
     );
     // Public business page — a real producer UUID, never /producer/undefined.
-    await expect(menu.getByRole("menuitem", { name: "צפייה בדף" })).toHaveAttribute(
+    await expect(menu.getByRole("menuitem", { name: "צפייה בחנות שלכם" })).toHaveAttribute(
       "href",
       /^\/producer\/[0-9a-f-]{36}$/,
     );
@@ -121,7 +121,7 @@ test.describe("consumer account menu — desktop (MEH-1226)", () => {
     await expect(menu).toBeVisible();
     await expectPanelOnScreen(page);
 
-    await expect(menu.getByText("צפייה בדף")).toHaveCount(0);
+    await expect(menu.getByText("צפייה בחנות שלכם")).toHaveCount(0);
     await expect(menu.getByText("לוח הבקרה שלי")).toHaveCount(0);
     // MEH-1310: consumers now have a favorites row → /favorites (was orphaned
     // on desktop pre-1310; the mobile AccountSheet always had it).

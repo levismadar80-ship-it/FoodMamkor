@@ -31,7 +31,7 @@ Every decision is filtered through this thesis. Read first when in doubt.
 |-------|--------|-----|
 | 🟢 **GREEN** | Full Auto — את מאשרת רק את ה-PR | Single-file, no schema, mechanical pattern, audits |
 | 🟡 **YELLOW** | Plan Approval Once — את מאשרת תוכנית, CC מבצעת | Multi-file features, refactors, i18n waves |
-| 🔴 **RED** | Step-by-Step — chunk-by-chunk approval | Design/brand, migrations, env vars, security, strategy |
+| 🔴 **RED** | Step-by-Step — chunk-by-chunk approval | Design/brand, migrations that delete or change existing data, env vars, security, strategy |
 
 **Total:** 54 GREEN · 45 YELLOW · 44 RED.
 

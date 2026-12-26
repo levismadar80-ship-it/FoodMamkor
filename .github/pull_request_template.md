@@ -21,19 +21,35 @@ Example:
 
 <!-- Title starts with fix or hotfix and product code changed? (.claude/rules/code-change.md rule 50)
 "Fix proof: <what python scripts/pr/fix-proof.py prints>"; an e2e-only fix adds "by hand: <what went red with the fix reverted>".
-"Prevents: <the test, guard or default that stops this kind of bug>" or "Prevents: mitigation only, <MEH-N or PR>". -->
+"Prevents: <the test, guard or default that stops this kind of bug>" or "Prevents: mitigation only, <MEH-N or PR>".
+"Siblings: <what python scripts/pr/variant-hunt.py '<the wrong code as a regex>' prints>";
+no regex finds it (design, wording): "Siblings: looked at N of M screens (states after an action included), found X, fixed Y, left Z: <why or #PR>, not seen: <which, or none>" (or "strings");
+or "Siblings: one of a kind, <why>". -->
 
 Fix proof:
 Prevents:
+Siblings:
+
+## Guardrail change
+
+<!-- Removes or weakens a deny entry, hook, guard, merge condition, gate job, lint rule, blocking date, or deletes a test?
+"Guardrail change: <what got smaller and why>"; for the rows the guard marks [needs Sapir], end with "— Sapir <date or message link>".
+scripts/checks/guardrail-shrink-guard.sh blocks without it (rule 32). Otherwise delete this section.
+Touches sign-in, upload or permission code? Add "CVE check: <libraries searched, what applies>" (security.md; blocks from 30/12). -->
+
+Guardrail change:
 
 ## Reuse
 
 <!-- Adds a file under frontend/components, frontend/lib, frontend/hooks or backend/app/services?
-Search docs/CODE_INDEX.md and the catalog in frontend/components/CLAUDE.md first, then fill in:
+Search with python3 scripts/code_index.py <words> and the catalog in frontend/components/CLAUDE.md first, then fill in:
 "Reuse: <what you reused or extended>" or "Reuse: none fit — <what you searched>".
-scripts/checks/reuse-line-guard.sh warns when this is empty (MEH-3612). -->
+scripts/checks/reuse-line-guard.sh warns when this is empty (MEH-3612).
+Adds a test file? "New tests: <why no existing file fits> — <the real failure it catches>"
+(.claude/rules/testing-specs.md «Three questions before a new test file»). -->
 
 Reuse:
+New tests:
 
 ---
 
@@ -68,6 +84,7 @@ remembering.
 - [ ] `.claude/rules/` updated if this PR changed a dependency's behaviour or a build/test/deploy command (a stale rule line is injected into every session — see `.claude/rules/frontend.md` § Maintenance)
 - [ ] Used an existing shared component for every button, field, dialog, heading and empty state this PR adds — checked against the «Shared components» table in `frontend/components/CLAUDE.md`; where none fits, the PR says why
 - [ ] UI change: a `Screenshots:` link: the artifact link from the `PR screenshots` comment (390 WebKit + 1280 Chromium, captured by CI) (rules 23, 38). Skip for docs-only
+- [ ] A part added to an existing screen: a `Screen order:` line with the whole screen's order (docs/DESIGN.md «Screen order»)
 - [ ] Anything a simulator cannot prove is listed under «סיכון שנותר» — never as a step for a person (MEH-3151)
 - [ ] CHANGELOG.md updated (skip for docs-only PRs)
 - [ ] HANDOFF.md updated with session summary

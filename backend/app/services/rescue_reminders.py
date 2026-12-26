@@ -23,6 +23,7 @@ History:  MEH-3702 (creation) · MEH-3805 (the evening run for early windows)
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy import text
@@ -37,6 +38,7 @@ from app.services.rescue_emails import (
     israel_hhmm,
     render_reservation_email,
 )
+from app.services.rescue_reads import order_timing
 from app.utils.clock import ISRAEL_TZ
 from app.services.address_line import address_line  # MEH-3959
 
@@ -115,6 +117,11 @@ def _due_evening_orders(
 def _reminder_card(order: RescueOrder, now: datetime) -> ReservationEmail:
     offer = order.offer
     location = offer.location
+    prepay = prepay_from_info(location.producer.payment_info)  # MEH-3897
+    timing = order_timing(order, location.producer)  # MEH-4467
+    if prepay is not None:
+        # Her own terms, also where the business asks otherwise today.
+        prepay = replace(prepay, deposit=timing == "deposit")
     return ReservationEmail(
         producer_name=location.producer.name or "",
         producer_id=str(location.producer_id),
@@ -127,8 +134,9 @@ def _reminder_card(order: RescueOrder, now: datetime) -> ReservationEmail:
             israel_hhmm(offer.cancel_until) if offer.cancel_until > now else None
         ),
         pickup_note=location.pickup_note,
-        prepay=prepay_from_info(location.producer.payment_info),  # MEH-3897
+        prepay=prepay,
         paid=order.paid_at is not None,  # MEH-3897 «סמן כשולם»
+        timing=timing,
     )
 
 

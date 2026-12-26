@@ -16,12 +16,12 @@ The opposing axes:
 | Marketplace | Mehamakor |
 |---|---|
 | Optimize for transaction | Optimize for discovery + trust |
-| Ranking bought or driven by sales / GMV / conversion | Ranking never for sale; story, craft, origin |
+| Ranking bought unseen, or driven by sales / GMV / conversion | Ranking not for sale today; a paid place, if ever, is marked «ממומן»; story, craft, origin |
 | Auto-onboard for scale | Manual approval, every business |
 | Consumer = wallet | Consumer = reader |
 | Producer = supply | Producer = subject of editorial |
 
-**A commission does not make it a marketplace (MEH-3470, 20/11/2026).** Since ADR-042 a booking or order made through the site may carry a commission, billed to the business. The line between the two models is not *whether money changes hands*, it is *who decides what is shown and why*: a person approves every business, and money never buys ranking, exposure, a badge or verification (ADR-042 §7). Editorial guides that also take bookings (the Michelin Guide, The Infatuation) stay guides; the booking is a tool inside the guide. The test below applies to that line, not to the presence of a fee.
+**A commission does not make it a marketplace (MEH-3470, 20/11/2026).** Since ADR-042 a booking or order made through the site may carry a commission, billed to the business. The line between the two models is not *whether money changes hands*, it is *who decides what is shown and why*: a person approves every business, and money never buys approval, editorial choice, a badge or verification; a place in the list is not sold today, and a paid one, if it ever comes, is marked «ממומן» (ADR-030 Amendment, 23/12/2026). Editorial guides that also take bookings (the Michelin Guide, The Infatuation) stay guides; the booking is a tool inside the guide. The test below applies to that line, not to the presence of a fee.
 
 This is the DNA, and it holds at every stage. The left column is the kind of marketplace we do not become. A product decision that lets money or sales volume decide what is shown → STOP and ask. Ordering and payment on the site are the goal, not a violation (ADR-047).
 
@@ -32,13 +32,13 @@ Uniformity where a machine reads, variety where a person reads. Three approved s
 | Sentence | Job | Where |
 |---|---|---|
 | **במהמקור מוצאים אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.** | What the site is (`SITE_DESCRIPTION`) | Google meta description, Organization JSON-LD `description`, `llms.txt`, PWA manifest (the /en manifest-en.json carries the English `seo.site.description`, MEH-4380) |
-| **אוכל מבתי עסק מקומיים שבחרנו — קרוב לבית, בלי לחפש שעות.** | The promise to someone looking for food (`CANONICAL_SENTENCE`) | About page hero (`about.consumer.hero.subheading`), the shared-link card (og/twitter), JSON-LD `slogan`, the footer brand column (`nav.footer.brand_line`, MEH-3080) |
+| **אוכל מבתי עסק מקומיים שבחרנו, קרוב לבית, בלי לחפש שעות.** | The promise to someone looking for food (`CANONICAL_SENTENCE`) | About page hero (`about.consumer.hero.subheading`), the shared-link card (og/twitter), JSON-LD `slogan`, the footer brand column (`nav.footer.brand_line`, MEH-3080) |
 | **מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.** | The promise to a business owner (§2) | Presenting the site to a business. No site surface since 12/12/2026 (MEH-3200) |
 
 - The descriptor leads with **finding** («מוצאים»), because the problem the site solves is not knowing where to find local food. It then says where the order and the payment happen, the question a cold reader got wrong. Approved word for word by Sapir, 22/12/2026 ([ADR-047](./decisions/ADR-047-site-today-marketplace-goal.md)); it replaced the sentence of 18/11/2026.
 - **Do not** replace it with a category noun. «מדריך» was read as "a guide for businesses" (MEH-3424 research).
 - A new surface picks its row by who reads it: a machine → the descriptor; a consumer → the brand sentence; a business → the tagline.
-- English follows the same roles: descriptor «Mehamakor is where you find food from local businesses. You order from the business and pay it directly.» on `seo.site.description` / `seo.home.description`; the share card carries the English hero subheading. The email footer is «מהמקור — אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.»
+- English follows the same roles: descriptor «Mehamakor is where you find food from local businesses. You order from the business and pay it directly.» on `seo.site.description` / `seo.home.description`; the share card carries the English hero subheading. The email footer is «מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.»
 - What we say about approval and the badge (22/12/2026): every business is approved by us before it goes up; «מאומת» only where we checked a licensing document or an exemption. Not «נבדק», which readers took for a licence or hygiene check. Approval time is «בדרך כלל תוך 3 ימי עסקים». «בחינם» is said of the page itself; of the tools, «בתקופת ההשקה».
 
 ## 2 · Tagline (locked — see ADR-011)
@@ -61,7 +61,7 @@ The **tagline** has no rendered surface on the site since MEH-3200 (12/12/2026, 
 ### Strategic LOCKs (full set in `docs/CONTEXT.md` §2)
 
 - Editorial choice, never bought. A marketplace is the goal, not the description of today (ADR-047)
-- הדף הבסיסי חינם. מחירון גלוי מהיום הראשון, גבייה מבית עסק רק אחרי סף תוצאות; מותרת עמלה על הזמנות (אירוע בתשלום, שקית הצלה, רכישה). כסף לעולם לא משפיע על דירוג/חשיפה/תגים/אימות, גם עם סימון — see docs/decisions/ADR-042-revenue-model-v3.md + docs/PRICING.md
+- הדף הבסיסי חינם. מחירון גלוי מהיום הראשון, גבייה מבית עסק רק אחרי סף תוצאות; מותרת עמלה על הזמנות (אירוע בתשלום, שקית הצלה, רכישה). כסף לעולם לא משפיע על אישור, בחירה עריכתית, תגים ואימות. כרגע גם אין קידום בתשלום; אם יהיה, מסומן «ממומן» (ספיר 23/12/2026, ADR-030 Amendment) — see docs/decisions/ADR-042-revenue-model-v3.md + docs/PRICING.md
 - Manual approval for every business
 - Two-tier licensing (ADR-022) — מאומת / מוצהר. Badge free forever. A business without a license, cooked food included, is approved without the מאומת badge (Sapir 17/11, confirmed 24/11, MEH-3743)
 - No `"שכנות מבשלות מהבית"` / `"מהמטבח של השכן"` in marketing. `"אוכל ביתי"` is allowed again (Sapir 27/11/2026, MEH-3951)
@@ -73,7 +73,7 @@ The **tagline** has no rendered surface on the site since MEH-3200 (12/12/2026, 
 
 - Primary green `#2e6853` · cream background `#F5F0E8` (warm cream — NEVER pure white) · text `#1C1A17`
 - Seed layer (MEH-2833, 08/11): the logo's five seed colours appear only as decoration in the seed shape — never text/buttons/links/status; green stays the only action colour. Rules: `docs/DESIGN.md` → *Seed layer*
-- Dark mode (Sapir 06/12/2026, MEH-4348): warm brown-black page `#1A1815`, never pure black; cream text; the primary button stays the brand green, one step lighter (`#367A61`). Light stays the default; dark is the visitor's choice (light / dark / automatic, Sapir 06/12, MEH-4353). Palette and rules: `docs/DESIGN.md` → *Dark mode palette*
+- Dark mode (Sapir 06/12/2026, MEH-4348): warm brown-black page `#1A1815`, never pure black; cream text; the primary button stays the brand green, one step lighter (`#337259`). Light stays the default; dark is the visitor's choice (light / dark / automatic, Sapir 06/12, MEH-4353). Palette and rules: `docs/DESIGN.md` → *Dark mode palette*
 - Rubik for every text role since 15/12/2026 (Sapir, MEH-3080), headlines at 700; before that Frank Ruhl Libre 900 for Hebrew headlines · DM Sans for body. Details: `docs/DESIGN.md` → typography
 - No pure white `#ffffff` anywhere
 - No gradient orbs, blurred backgrounds, glassmorphism (signals "app", opposite of "magazine")
@@ -216,7 +216,7 @@ Phrasings that survived to production once and must be caught in review:
 **מותר** — אותו משפט עצמו, בתפקיד התיאור, מתחת לכותרת שמדווחת על המצב:
 
 - `title: "עדיין אין קבוצות רכישה"`
-- `description: "מחיר קבוצתי נמוך ללקוחות שלכם: אתם קובעים כמה צריכים להצטרף ועד מתי. …"` (the live string since MEH-4124; it also drops «סיטונאי», which promised a wholesale price, and the singular «שלך»)
+- `description: "מחיר נמוך יותר ללקוחות שמזמינים יחד. אתם קובעים כמה צריכים להצטרף ועד מתי. …"` (the live string, shortened in the MEH-4237 follow-up; since MEH-4124 it also drops «סיטונאי», which promised a wholesale price, and the singular «שלך»)
 
 **נימוק להכרעת מיקום ה-CTA:** ב-מהמקור אין action bar קבוע בעמודי הדשבורד — הכפתור העליון קיים בחלק מהעמודים בלבד. ה"עקביות במיקום" ש-Carbon מגן עליה לא קיימת כאן ממילא, ולכן נשאר רק החיסרון שלה: בעלת עסק מול מסך ריק בלי מוצא.
 
@@ -245,7 +245,7 @@ Canonical home of the address-form rule. The Drive copy `03-Brand-Hub/07a-langua
 
 1. **ברירת מחדל בכל קופי: ניסוח ניטרלי.** ציוויי רבים ("הגיעו", "קחו", "בחרו"), שמות פועל ("אפשר להזמין", "כדאי להגיע"), משפטים בלי כינוי ממוגדר.
 2. ~~**קופי צרכני (דף בית, מדריכים, תוכן מגזיני):** כשנדרש כינוי מסומן — **נקבה** ("אליכן", "שלכן"). בחירה מותגית מודעת: קהל היעד המוגדר הוא נשים 28-45, ומחקר (כריכלי-כץ & רגב, אונ' ת"א) מצא שברירת מחדל זכרית פוגעת בביצועי נשים.~~ **בוטל 04/11/2026 (ADR-037, MEH-2661):** גם כאן ניטרלי; כשנדרש כינוי — רבים סתמי ("אליכם", "ברוכים הבאים"). נקבה רק בקול של ספיר בגוף ראשון ובמסכי האדמין.
-3. **ממשקי בעלי עסק (dashboard, טפסי הרשמה, מיילים תפעוליים):** ~~ניטרלי מלא בלבד~~ **עודכן 25/11/2026 (ADR-037, MEH-3854):** אותו כלל כמו בשכבה 2. ניטרלי כברירת מחדל, וכשנדרש כינוי — רבים סתמי («העמוד שלכם», «שימצאו אתכם»). כשיש שם איש/אשת קשר — פנייה אישית בשמם. לא נקבה כפויה — יש גם בעלי עסק גברים.
+3. **ממשקי בעלי עסק (dashboard, טפסי הרשמה, מיילים תפעוליים):** ~~ניטרלי מלא בלבד~~ **עודכן 25/11/2026 (ADR-037, MEH-3854):** אותו כלל כמו בשכבה 2. ניטרלי כברירת מחדל, וכשנדרש כינוי — רבים סתמי («החנות שלכם», «שימצאו אתכם»). כשיש שם איש/אשת קשר — פנייה אישית בשמם. לא נקבה כפויה — יש גם בעלי עסק גברים.
 
 **אסור:** לוכסנים ונקודות (א.נשים, לקוחות/ים, בעל/ת) בכל קופי עריכתי או שיווקי — שובר את קול המגזין. חריג יחיד: טקסט משפטי (תקנון/פרטיות) אם אין ניסוח ניטרלי סביר.
 
@@ -279,7 +279,7 @@ v1.3 קבע «רק מי שמייצר או מגדל בעצמו». ספיר תיק
 
 ### מה נשאר סגור גם אחרי התיקון
 
-- **הצהרת המגדל** («התוצרת שאציע דרך מהמקור היא תוצרת שגידלתי בחלקתי בלבד») נשארת בקטגוריות הגידול. היום היא נבדקת בטופס ההרשמה בלבד; אכיפה ותיעוד בשרת הם MEH-2923, שעדיין פתוח. מי שמוכר פירות וירקות של אחרים אינו יכול לחתום עליה, ולכן אינו נרשם בקטגוריות האלה בלי שינוי בנוסח ההצהרה. שינוי כזה דורש עורך דין.
+- **הצהרת המגדל** («התוצרת שאציע דרך מהמקור היא תוצרת שגידלתי בחלקתי בלבד») נשארת בקטגוריות הגידול. היא נבדקת בטופס ההרשמה ונאכפת ונרשמת גם בשרת (`auth_register_producer.py`, `producer_claim.py`; MEH-2923). מי שמוכר פירות וירקות של אחרים אינו יכול לחתום עליה, ולכן אינו נרשם בקטגוריות האלה בלי שינוי בנוסח ההצהרה. שינוי כזה דורש עורך דין.
 - **מארגני קבוצות רכישה שאינם בית עסק** לא מצטרפים כבית עסק (MEH-2913 D2).
 
 ### מתי חוזרים לשאלה
@@ -290,6 +290,15 @@ v1.3 קבע «רק מי שמייצר או מגדל בעצמו». ספיר תיק
 
 - אין משפט בהרשמה שאומר למי האתר «מיועד» או «לא מיועד». הכלל הוא כלי עבודה פנימי של האישור, לא מסר לנרשמים.
 - בממשק לא משתמשים במילה «יצרן» (§7 · Anti-patterns — שם מופיע גם החריג של שם רישיון רשמי). הניסוח הפנימי: «מייצרים או מגדלים בעצמם».
+
+## 11 · «החנות שלכם»: מה בית העסק מקבל (הכרעת ספיר 23/12/2026 — [ADR-049](./decisions/ADR-049-owner-gets-a-site.md))
+
+- **בהצעה הראשונה ובכותרת שמציעה:** «חנות אונליין במהמקור». **בכל מקום אחר שבעלי עסק קוראים על מה ששלהם:** «החנות שלכם», בלשון נקבה. בלוח הבקרה, בהרשמה, במדריכים, במיילים, בהודעות פנייה, בשיחות טלפון ובאפליקציית השיחות.
+- **מי שמארחים סדנאות ומארגני שוק או אירועים:** «העמוד שלכם», כשהטקסט מיועד רק להם. טקסט משותף לכל העסקים אומר «החנות שלכם».
+- לאתר שלנו קוראים שם **«מהמקור»**, ולאתר אחר שכבר יש להם **«אתר אחר שיש לכם»**. חנות במקום פיזי, כשאפשר להתבלבל, היא «החנות הפיזית».
+- **«עמוד» נשאר** בתקנון ובפרטיות, ובכל מה שלקוחות קוראים. גם עמודים אחרים (הזמנות, מחירון, דף היום) נשארים «עמוד» או «דף».
+- עולים **«לאוויר»**. «טיוטה» רק למה שעוד לא נשלח לבדיקה.
+- **למה:** «עמוד» לא אומר לבעלי עסק כלום, ו«אתר» מבטיח דומיין נפרד. «חנות אונליין» היא המילה שמחפשים בישראל, וכך קוראות לזה גם רוב הפלטפורמות שמוכרים דרכן.
 
 ---
 

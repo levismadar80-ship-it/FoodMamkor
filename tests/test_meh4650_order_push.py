@@ -14,6 +14,7 @@ one test of push.py itself replaces pywebpush.webpush.
 """
 
 import hashlib
+import json
 import uuid
 from datetime import datetime, timedelta
 
@@ -606,3 +607,58 @@ def test_send_push_refuses_a_host_that_is_not_a_push_service(monkeypatch):
         push.send_push_notification(sub_json(), title="t", body="b") == push.PUSH_SENT
     )
     assert calls[0]["requests_session"].max_redirects == 0
+
+
+# --- the number on the app icon --------------------------------------------------
+
+
+def test_the_push_carries_how_many_orders_wait_for_an_answer(db, monkeypatch, pushes):
+    calls, _ = pushes
+    Wire(monkeypatch)
+    shop, other = Shop(db), Shop(db)
+    add_device(db, shop)
+    due_order(db, shop)  # an older order, still waiting
+    answered = due_order(db, shop)
+    answered.status = "confirmed"
+    due_order(db, other)  # another business's order is not counted
+    db.commit()
+    owe_now(db, due_order(db, shop), "new_order", "email")
+    outbox.dispatch_due(db)
+    [(_sub, kw)] = calls
+    assert kw["app_badge"] == 2
+
+
+def test_an_order_confirmed_by_itself_leaves_zero_waiting(db, monkeypatch, pushes):
+    calls, _ = pushes
+    Wire(monkeypatch)
+    shop = Shop(db)
+    add_device(db, shop)
+    order = due_order(db, shop)
+    order.status = "confirmed"
+    db.commit()
+    owe_now(db, order, "new_order", "email")
+    outbox.dispatch_due(db)
+    [(_sub, kw)] = calls
+    assert kw["app_badge"] == 0
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [({"app_badge": 3}, 3), ({"app_badge": 0}, 0), ({}, None)],
+)
+def test_the_payload_names_a_count_only_when_the_sender_gave_one(
+    monkeypatch, options, expected
+):
+    # The favorite alerts share this sender and must not touch the number.
+    import pywebpush
+
+    calls: list[dict] = []
+    monkeypatch.setattr(settings, "vapid_private_key", "x")
+    monkeypatch.setattr(settings, "vapid_public_key", "y")
+    monkeypatch.setattr("app.services.outbound_guard.push_allowed", lambda: True)
+    monkeypatch.setattr(pywebpush, "webpush", lambda **kw: calls.append(kw))
+    outcome = push.send_push_notification(sub_json(), title="t", body="b", **options)
+    assert outcome == push.PUSH_SENT
+    payload = json.loads(calls[0]["data"])
+    assert payload.get("app_badge") == expected
+    assert ("app_badge" in payload) is (expected is not None)

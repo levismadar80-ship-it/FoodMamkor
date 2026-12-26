@@ -241,7 +241,7 @@ class TestOwnerWrite:
         assert self._put(client, user, {"cuisine_styles": [{}]}).status_code == 422
 
 
-class TestStylesGoWithPrepared:
+class TestStylesGoWithTheirCategories:
     """Fable review: the picker shows only for «מוצרים מוכנים», so a business
     that leaves that category loses its styles (no hidden ?cuisine= match)."""
 
@@ -272,3 +272,25 @@ class TestStylesGoWithPrepared:
         assert put(client, user, {"category_ids": [honey.id, prepared.id]}).status_code == 200
         db.refresh(producer)
         assert producer.cuisine_styles == ["italian", "world"]
+
+    def test_moving_to_cooked_to_order_keeps_the_styles(self, client, db):
+        # 23/12/2026: a private chef is asked for a style too (MEH-4423).
+        from tests.conftest import make_category
+
+        prepared, _honey, producer, user = self._setup(db)
+        cooked = make_category(db, name="בישול לפי הזמנה", requires_license=False)
+        cooked.slug = "cooked-to-order"
+        db.commit()
+        put = TestOwnerWrite._put
+        put(client, user, {"category_ids": [prepared.id], "cuisine_styles": ["asian"]})
+        assert put(client, user, {"category_ids": [cooked.id]}).status_code == 200
+        db.refresh(producer)
+        assert producer.cuisine_styles == ["asian"]
+
+
+def test_the_categories_asked_for_a_style_are_real():
+    from app.cuisine_styles import CUISINE_CATEGORY_SLUGS
+    from app.services.category_slug import CATEGORY_GROUPS
+
+    assert CUISINE_CATEGORY_SLUGS == ("prepared", "cooked-to-order")
+    assert set(CUISINE_CATEGORY_SLUGS) <= set(CATEGORY_GROUPS)

@@ -19,16 +19,16 @@ from datetime import timedelta
 import pytest
 from conftest import auth_header, make_producer, make_user
 
+from app.config import settings
 from app.allergens import ALLERGEN_CODES
 from app.models.models import ProducerLocation, RescueOffer, RescueTypicalItems
-from app.routers import rescue as rescue_module
 from app.utils.clock import israel_today, utc_now
 
 
 @pytest.fixture
 def rescue_on(monkeypatch):
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
     return True
 
 

@@ -14,6 +14,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
@@ -100,7 +101,7 @@ export default function GroupBuyOwnerSettings({ gb, onSaved }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="text-sm font-medium text-primary hover:underline"
+        className="inline-flex items-center min-h-touch text-sm font-medium text-primary hover:underline focus-ring rounded-md"
         data-testid="group-buy-settings-toggle"
       >
         {t("toggle")}
@@ -129,14 +130,14 @@ export default function GroupBuyOwnerSettings({ gb, onSaved }) {
             onLocation={setLocationId}
             showPlace={!deliveryOnly}
           />
-          <div className="flex flex-wrap gap-2">
-            <Button variant="primary" size="md" disabled={busy} onClick={saveAll} data-testid="group-buy-settings-save">
+          <ActionRow>
+            <Button variant="primary" size="md" busy={busy} onClick={saveAll} data-testid="group-buy-settings-save">
               {t("save")}
             </Button>
-            <Button variant="outlined" size="md" disabled={busy} onClick={() => send({ joins_open: Boolean(gb.joins_closed) })} data-testid="group-buy-joins-switch">
+            <Button variant="outlined" size="md" busy={busy} onClick={() => send({ joins_open: Boolean(gb.joins_closed) })} data-testid="group-buy-joins-switch">
               {gb.joins_closed ? t("reopen") : t("stop")}
             </Button>
-          </div>
+          </ActionRow>
           {error && <InlineMessage>{error}</InlineMessage>}
         </div>
       )}

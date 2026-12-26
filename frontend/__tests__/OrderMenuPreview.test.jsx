@@ -5,7 +5,7 @@ import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
 
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
 import api from "@/lib/api";
@@ -150,5 +150,15 @@ describe("useOrderCart inside the owner's preview", () => {
     await wait(50);
     expect(api.get).not.toHaveBeenCalled();
     expect(result.current.menu).toBeNull();
+  });
+});
+
+// MEH-4467: a failed read in her preview says so, as on the public page.
+describe("useOrderCart in the preview, when the menu read breaks", () => {
+  it("reports the failure", async () => {
+    vi.mocked(api.get).mockReset();
+    vi.mocked(api.get).mockRejectedValue({ response: { status: 500 } });
+    const { result } = renderHook(() => useOrderCart({ id: PRODUCER, takes_site_orders: false }), { wrapper: OwnerPreview });
+    await waitFor(() => expect(result.current.failed).toBe(true));
   });
 });

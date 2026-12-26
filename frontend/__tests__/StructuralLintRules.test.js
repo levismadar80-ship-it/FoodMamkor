@@ -21,6 +21,30 @@ const ids = (ruleName, code, filename = "components/X.jsx") =>
     .verify(code, [{ files: ["**/*.jsx", "**/*.js"], languageOptions: LANG, plugins: { s: plugin }, rules: { [`s/${ruleName}`]: "error" } }], filename)
     .map((m) => m.messageId || `fatal: ${m.message}`);
 
+describe("structural/reduced-motion-scroll", () => {
+  const R = "reduced-motion-scroll";
+  it.each([
+    ['el.scrollIntoView({ behavior: "smooth", block: "start" });', "literal"],
+    // Split across lines, a quoted key, and an options object kept aside.
+    ['row.scrollBy({\n  left: 9,\n  behavior:\n    "smooth",\n});', "literal"],
+    ['const opts = { "behavior": "smooth" };', "literal"],
+    ["map.flyTo(latlng, 13);", "flight"],
+    ["ref.current?.getMap()?.flyTo([a, b], 13, { duration: 1.2 });", "flight"],
+  ])("reports %s", (code, id) => {
+    expect(ids(R, code)).toEqual([id]);
+  });
+
+  it.each([
+    "el.scrollIntoView({ behavior: scrollBehavior() });",
+    'el.scrollIntoView({ behavior: still ? "auto" : "smooth" });',
+    'window.scrollTo({ top: 0, behavior: "instant" });',
+    "map.flyTo(latlng, 13, { duration: 1.2, animate: !prefersReducedMotion() });",
+    "map.flyTo(latlng, 13, options);",
+  ])("leaves %s alone", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+});
+
 describe("structural/producer-path-owner", () => {
   const R = "producer-path-owner";
   it.each([
@@ -61,6 +85,29 @@ describe("structural/producer-path-owner", () => {
     const code = "export const f = (p) => (p.slug ? `/${p.slug}` : `/producer/${p.id}`);";
     expect(ids(R, code, "lib/producer-path.js")).toEqual([]);
     expect(ids(R, code, "lib/other.js")).toEqual(["handCopiedRule"]);
+  });
+});
+
+describe("structural/locale-router (MEH-4467)", () => {
+  const plain = 'import { useRouter } from "next/navigation"; const router = useRouter(); ';
+  const locale = plain.replace("next/navigation", "@/i18n/navigation");
+  const found = (code) => ids("locale-router", code);
+
+  it("blocks a page path pushed through the router that drops /en", () => {
+    expect(found(`${plain}router.push("/login?reset=1");`)).toEqual(["push"]);
+    expect(found(`${plain}router.replace(\`/events/\${id}\`);`)).toEqual(["push"]);
+    expect(found(`${plain}router.push(ok ? \`/admin/\${id}\` : "/admin");`)).toEqual(["push"]);
+    expect(found(`${plain}router.push(producerPath({ slug, id }));`)).toEqual(["push"]);
+    expect(found('import Link from "next/link";')).toEqual(["link"]);
+    expect(found('window.location.assign("/login");')).toEqual(["assign"]);
+    expect(found("window.location.assign(loginLinkBackHere());")).toEqual(["assign"]);
+  });
+
+  it("allows the locale-aware router, and a path that already settled its language", () => {
+    expect(found(`${locale}router.push("/login");`)).toEqual([]);
+    expect(found(`${plain}router.push(loginHrefBackHere());`)).toEqual([]);
+    expect(found("window.location.assign(loginHrefBackHere()); location.replace(url);")).toEqual([]);
+    expect(found(`${plain}router.push(localizedHref); rows.push("/x");`)).toEqual([]);
   });
 });
 
@@ -141,20 +188,60 @@ describe("structural/dialog-contract", () => {
   const R = "dialog-contract";
   it.each([
     // anchored to the pre-MEH-3093 ReportButton.jsx dialog: named, no trap, no Escape
-    ['const a = <div role="dialog" aria-modal="true" aria-labelledby="t" />;', ["focus", "escape"]],
-    ['useDialogFocus(r, o); if (e.key === "Escape") x();\nconst a = <div role="dialog" aria-modal="true" />;', ["name"]],
-    ['if (e.key === "Escape") x();\nconst a = <div aria-modal={true} aria-label="x" />;', ["focus"]],
+    ['const a = <div role="dialog" aria-modal="true" aria-labelledby="t" />;', ["focus", "escape", "back"]],
+    ['useDialogFocus(r, o); if (e.key === "Escape") x();\nconst a = <div role="dialog" aria-modal="true" />;', ["name", "back"]],
+    ['if (e.key === "Escape") x();\nconst a = <div aria-modal={true} aria-label="x" />;', ["focus", "back"]],
+    // MEH-4467, what the 24/12 sweep found with no Back: a sheet that is modal
+    // only on a phone (ui/Popover), a panel that says it is not modal (the
+    // assistant), a dimmed page behind a panel with no role (business alerts).
+    ['if (e.key === "Escape" || e.key === "Tab") x();\nconst a = <span role={s ? "dialog" : r} aria-modal={s ? "true" : undefined} aria-labelledby="t" />;', ["back"]],
+    ['const a = <div role="dialog" aria-modal="false" aria-label="x" />;', ["back"]],
+    ['const a = <div className="fixed inset-0 bg-black/40 enter-scrim lg:hidden" />;', ["back"]],
+    ['const a = <div className={`fixed enter-scrim ${z}`} />;', ["back"]],
+    // one message for a file, whatever it holds
+    ['const a = <><div className="enter-scrim" /><div role="dialog" aria-label="x" /></>;', ["back"]],
     ["const a = <Dialog onClose={c}>x</Dialog>;", ["name"]],
     // split across lines: aria-modal on its own line
-    ['const a = (\n  <div\n    role="dialog"\n    aria-modal="true"\n  />\n);', ["name", "focus", "escape"]],
+    ['const a = (\n  <div\n    role="dialog"\n    aria-modal="true"\n  />\n);', ["name", "focus", "escape", "back"]],
   ])("reports %s", (code, want) => {
     expect(ids(R, code).sort()).toEqual([...want].sort());
   });
   it.each([
-    'useDialogFocus(r, o); if (e.key === "Escape") x();\nconst a = <div aria-modal="true" aria-label="x" />;',
-    'if (e.key !== "Tab") stop(); useDialogEscape(c);\nconst a = <div aria-modal="true" aria-labelledby="t" />;',
-    'const a = <div role="dialog" aria-modal="false" aria-label="x" />;',
+    'useDialogFocus(r, o); useBackCloses(o, c); if (e.key === "Escape") x();\nconst a = <div aria-modal="true" aria-label="x" />;',
+    // The caller's own primitive carries it, and a menu is not an overlay.
+    'const a = <Popover role="dialog" trigger={b}>x</Popover>;',
+    'const a = <div role="menu" className="enter-popover" />;',
+    'if (e.key !== "Tab") stop(); useDialogEscape(c); useBackCloses(o, c);\nconst a = <div aria-modal="true" aria-labelledby="t" />;',
+    'useBackCloses(o, c);\nconst a = <div role="dialog" aria-modal="false" aria-label="x" />;',
     'const a = <Dialog labelledBy="t" onClose={c}>x</Dialog>;',
+  ])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+});
+
+describe("structural/failed-is-not-missing", () => {
+  const R = "failed-is-not-missing";
+  // Real routes: check_api_contract.py reads these strings too.
+  const words = 'if (!event || !gb) show(t("not_found"));\n';
+  it.each([
+    // the four shapes found on 24/12: event, experience, OAuth consent, group buy
+    `${words}api.get("/producers").catch(() => { if (!initial) setEvent(null); });`,
+    'api.get("/producers").catch(() => { if (!initial) setNotFound(true); });',
+    'api.post("/auth/login").catch(() => live && setCheck("invalid"));',
+    `${words}api.get("/group-buys").then((r) => setGb(r.data), () => setGb(null));`,
+    'const a = !producer && t("invalid.title");\nread().catch(function () { setProducer(null); });',
+    // an error named and never read; the owner's edit screens
+    'api.get("/producers").catch((err) => setNotFound(true));',
+    'api.get("/producers").catch(() => setError(tApi("recipe_not_found")));',
+  ])("reports %s", (code) => {
+    expect(ids(R, code)).toEqual(["missing"]);
+  });
+  it.each([
+    `${words}api.get("/producers").catch((err) => { if (isRefusal(err)) setEvent(null); else setFailed(true); });`,
+    `${words}api.get("/producers").catch(() => setFailed(true));`,
+    // the words are about something else: this block is simply left out
+    `${words}api.get("/categories").catch(() => setSide(null));`,
+    `${words}api.get("/producers").catch(() => setList([]));`,
   ])("leaves alone %s", (code) => {
     expect(ids(R, code)).toEqual([]);
   });
@@ -345,8 +432,8 @@ describe("additive structural coverage for existing source guards", () => {
     ["date-format-owner","components/X.jsx","new Date(x).toLocaleString(); new Intl.DateTimeFormat(\"he\");",["date","date"]],
     ["tel-href-owner","components/X.tsx","const s: string = `tel:${p}`; <a href={\"tel:\" + n}/>;",["tel","tel"]],
     ["tel-href-owner","components/X.jsx","<a href=\"tel:+972123\"/>;",[]],
-    ["dialog-contract","components/X.jsx","<div aria-modal=\"true\"/>;",["name","focus","escape"]],
-    ["dialog-contract","components/X.jsx","useDialogFocus(ref);useDialogEscape(cb); <div aria-modal={true} aria-label=\"X\"/>;",[]],
+    ["dialog-contract","components/X.jsx","<div aria-modal=\"true\"/>;",["name","back","focus","escape"]],
+    ["dialog-contract","components/X.jsx","useDialogFocus(ref);useDialogEscape(cb);useBackCloses(o, cb); <div aria-modal={true} aria-label=\"X\"/>;",[]],
     ["dialog-contract","components/X.jsx","<Dialog>{children}</Dialog>;",["name"]],
     ["map-attribution","components/X.tsx","<MapContainer attributionControl={\n false\n}/>;",["off"]],
     ["map-attribution","components/X.jsx","<MapContainer attributionControl={0}/>;<MapContainer attributionControl={null}/>;",[]],
@@ -430,12 +517,13 @@ describe("wired through the repo's eslint.config.mjs", () => {
     ["components/__structural_probe__.tsx", 'const n: string = "1"; <a href={"tel:" + n} />;', "tel-href-owner"],
     ["app/__structural_probe__.jsx", "<ChipScrollRow chips={[]} />;", "chip-row-gate"],
     ["hooks/__structural_probe__.ts", 'import { useUserCityInRender } from "@/lib/use-user-city";', "saved-city-render"],
+    ["lib/__structural_probe__.ts", 'const el: Element = document.body; el.scrollIntoView({ behavior: "smooth" });', "reduced-motion-scroll"],
   ])("wires %s into the real configuration (%s)", async (filePath, source, rule) => {
     const results = await eslint.lintText(source, { filePath, warnIgnored: true });
     expect(results).toHaveLength(1);
     expect(results[0].messages.find((m) => m.fatal || (!m.ruleId && /ignored/i.test(m.message)))).toBeUndefined();
     expect(structural(results).map((m) => m.ruleId)).toEqual(rule === "dialog-contract"
-      ? Array(3).fill("structural/" + rule)
+      ? Array(4).fill("structural/" + rule)
       : ["structural/" + rule]);
   });
 

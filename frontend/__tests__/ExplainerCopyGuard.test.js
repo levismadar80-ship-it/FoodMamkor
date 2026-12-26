@@ -38,6 +38,8 @@ const QUOTE_EXAMPLES = new Set([
   "כשר לפסח",
   "הקופסאות במקרר ליד הדלת",
   "הדוכן השלישי מהכניסה",
+  // guides.getting_paid: a whole line a baker might write; the field's own example is its second half (MEH-4467).
+  "לעוגות מעוצבות: מקדמה של 30% בהזמנה",
   "אשמח להזמין לאיסוף ב״שוק הנמל״ ביום שלישי 8.12",
   // MEH-3429 self-check guide: what a customer types into Google.
   "לחם מחמצת חיפה",

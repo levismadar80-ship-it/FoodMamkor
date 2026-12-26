@@ -5,7 +5,8 @@ Purpose:  One email campaign before a holiday (MEH-4210): its subject, body,
           leaves before an admin approves it.
 Touches:  DB table holiday_campaigns. No other side effects.
 Does NOT: send anything (services/holiday_campaigns.py) or pick recipients:
-          only newsletter_subscribers rows with a consent_version get one.
+          only newsletter_subscribers rows whose consent_version said
+          «פרסומת» get one (services/advertising_mail.py).
 Related:  app/routers/admin_holiday_campaigns.py, alembic revision
           f2a6c8e0b4d7, docs/STATE_MACHINES.md «holiday_campaigns.status»
 History:  MEH-4210 (creation, 04/12/2026)
@@ -23,7 +24,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -31,7 +32,7 @@ from app.utils.clock import utc_now
 HOLIDAY_CAMPAIGN_STATUSES = ("draft", "approved", "sending", "sent", "cancelled")
 
 
-class HolidayCampaign(Base):
+class HolidayCampaign(UpdatedAt, Base):
     """`send_at` is naive UTC. `subject` is stored without the «פרסומת:»
     prefix; the sender adds it, so no campaign can go out without it."""
 

@@ -16,15 +16,18 @@ import { useTranslations } from "next-intl";
 import PlaceWhenField from "@/components/PlaceWhenField";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { useSeen } from "@/lib/use-seen";
 import { detailToMessage } from "@/lib/errors";
 import { makeDeliveryCodeResolver } from "@/lib/delivery-errors";
 import { fulfillmentTags, FULFILLMENT_WASH_GREEN, FULFILLMENT_WASH_NEUTRAL, FULFILLMENT_ICON_PX } from "@/lib/fulfillment-tags";
 import { resolveStoreHours } from "@/lib/hours";
+import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
-import Button from "@/components/ui/Button";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { useMissingFields } from "@/lib/use-missing-fields";
 import DeliveryBulkDay from "./DeliveryBulkDay";
 import DeliveryZonesEditor, {
   zonesFromProfile,
@@ -39,6 +42,9 @@ import DeliveryFill from "./DeliveryFill"; // MEH-4057
 import OrderLeadField from "./OrderLeadField"; // MEH-4145
 import DeliveryFromCatalog from "./DeliveryFromCatalog"; // MEH-4590
 import SHARED from "@/lib/server-constants.json";
+import ShippingSettings from "@/components/dashboard/orders/ShippingSettings"; // MEH-4293
+import { useOrderSide } from "./use-order-side";
+import OrderHoursDays from "./OrderHoursDays";
 import Select from "@/components/ui/Select";
 
 // MEH-1577: backend schemas.py MAX_DELIVERY_MONEY (generated copy). The ceiling
@@ -73,10 +79,12 @@ function keepDays(stored, day) {
 // MEH-3475: `saveUrl` lets the admin edit page mount this same card against
 // PUT /admin/producers/{id} (ProducerAdminUpdate ⊇ the owner's fields).
 // MEH-4590: `catalog` = delivery rows read from her catalog screenshots, or null.
-export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me", catalog = null }) {
+export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me", catalog = null, zonesHeadingAs = "h4" }) {
   const t = useTranslations("dashboard.producer.delivery");
+  const tOrders = useTranslations("dashboard.producer.orders.settings");
   const tMap = useTranslations("map.producer_card");
   const tStands = useTranslations("market_stands"); // MEH-4423
+  const tStores = useTranslations("partner_stores");
   const initial = {
     hasPhysical: profile?.has_physical_location ?? true,
     // MEH-2447: the owner's «בתיאום מראש» answer.
@@ -139,11 +147,18 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         .map((d) => [d.city, d.delivery_days ?? []]),
     ),
   };
+  const seen = useSeen(profile); // MEH-3625
   const [baseline, setBaseline] = useState(initial);
   const [form, setForm] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  // Refs MEH-4467: the parcel by post and the days of the order hours, or null.
+  const orders = useOrderSide(saveUrl, form, baseline);
+  // Ticked with no name was saved as «no stores», and came back unticked.
+  const [storesTicked, setStoresTicked] = useState(initial.partnerStores.length > 0);
+  const noStoreNamed = storesTicked && form.partnerStores.length === 0;
+  const missing = useMissingFields([{ id: "partner-stores-names", problem: noStoreNamed && tStores("names_missing") }]);
 
   const set = (patch) => {
     setForm((f) => ({ ...f, ...patch }));
@@ -151,6 +166,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
   };
 
   const dirty =
+    Boolean(orders?.dirty) ||
+    noStoreNamed ||
     form.hasPhysical !== baseline.hasPhysical ||
     form.byArrangement !== baseline.byArrangement ||
     form.offersDelivery !== baseline.offersDelivery ||
@@ -198,7 +215,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
   const mapTags = fulfillmentTags(
     {
       delivers: form.offersDelivery && (form.nationwide || form.cities.length > 0),
-      offersPickup: (profile?.locations ?? []).some(
+      // MEH-4786: or site orders collected at the main address (from the server).
+      offersPickup: !!profile?.offers_pickup || (profile?.locations ?? []).some(
         (loc) => loc?.kind === "pickup" || loc?.kind === "market_stand",
       ),
       storeWithHours: form.hasPhysical && !form.byArrangement && !!resolveStoreHours(profile),
@@ -216,6 +234,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
   const blocked = neitherType;
 
   const handleSave = async () => {
+    if (orders?.problem) return setErrorMsg(tOrders(orders.problem));
+    if (missing.stop()) return;
     setSaving(true);
     setSaved(false);
     setErrorMsg(null);
@@ -276,7 +296,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       delivery_fee: toNullableInt(normalized.fees[c] ?? ""),
     }));
     try {
-      await api.put(saveUrl, {
+      const payload = {
         has_physical_location: normalized.hasPhysical,
         by_arrangement: normalized.byArrangement,
         offers_delivery: normalized.offersDelivery,
@@ -292,24 +312,15 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         delivery_days_min: normalized.dmin,
         delivery_days_max: normalized.dmax,
         delivery_zones: zones,
-      });
+      };
+      const res = await api.put(saveUrl, seen.add(payload));
+      seen.saved(payload, res);
       // Patch the parent profile so LocationCard gating + re-seeds stay in sync.
+      // Rows and zones as stored: the server copies a zone's terms onto its cities.
       onSave({
-        has_physical_location: normalized.hasPhysical,
-        by_arrangement: normalized.byArrangement,
-        offers_delivery: normalized.offersDelivery,
-        delivery_nationwide: normalized.nationwide,
-        delivery_areas: rows,
-        delivery_excluded_cities: normalized.excluded,
-        partner_stores: normalized.partnerStores,
-        sells_at_markets: normalized.sellsAtMarkets,
-        order_lead_days: normalized.leadDays,
-        delivery_fee: normalized.fee,
-        free_delivery_above: normalized.freeAbove,
-        delivery_min_order: normalized.minOrder,
-        delivery_days_min: normalized.dmin,
-        delivery_days_max: normalized.dmax,
-        delivery_zones: zones,
+        ...payload,
+        delivery_areas: res?.data?.delivery_areas ?? rows,
+        delivery_zones: res?.data?.delivery_zones ?? zones,
       });
       // MEH-1577: back to "" for the inputs — normalized carries null, and a
       // null <input value> makes React warn about an uncontrolled component.
@@ -323,6 +334,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         leadDays: normalized.leadDays ?? "",
         zones: zonesAfterSave(normalized.zones),
       };
+      await orders?.save();
       setBaseline(asFields);
       setForm(asFields);
       setSaved(true);
@@ -356,7 +368,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       // A business-level 0 is free delivery, and the row below states its own
       // 0 as "משלוח חינם" — rendering the inherited one as "יורש 0 ₪" would
       // show the same value two different ways in the same list. The 0 case
-      // is reachable on purpose: the fee input is min="0" and fee_hint tells
+      // is reachable on purpose: the fee input is min="0" and its label tells
       // the owner to write 0 when delivery is free.
       return Number(base) === 0
         ? t("area_fee_inherits_free")
@@ -367,7 +379,6 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
 
   return (
     <div>
-      <p className="text-xs text-fg-muted mb-1">{t("subtitle")}</p>
       {/* MEH-1540: scope helper — this card is delivery destinations only,
           the business address itself lives in LocationCard. */}
       <p className="text-xs text-fg-muted mb-4">{t("scope_helper")}</p>
@@ -390,7 +401,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
             <span
               key={tag.key}
               data-testid={`delivery-map-preview-${tag.key}`}
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs leading-4 whitespace-nowrap ${
+              className={`inline-flex max-w-full items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-4 ${
                 tag.neutral ? FULFILLMENT_WASH_NEUTRAL : FULFILLMENT_WASH_GREEN
               }`}
             >
@@ -427,7 +438,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
           {t("offers_delivery")}
         </Checkbox>
         {form.offersDelivery && (
-          <div className="ms-6 space-y-3 border-s-2 border-border ps-4 pt-1">
+          <div className="ms-[min(1.5rem,7.5vw)] space-y-3 border-s-2 border-border ps-[min(1rem,5vw)] pt-1">
             <Checkbox
               className="flex items-center gap-2 text-sm"
               checked={form.nationwide}
@@ -441,9 +452,9 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
               {t("delivery_nationwide")}
             </Checkbox>
             {/* MEH-1577: structured delivery cost. Both optional — leaving them
-                empty keeps the public page exactly as it is today. Each field
-                carries a "where it appears" line + an example placeholder per
-                the dashboard field standard (docs/audits/dashboard-field-
+                empty keeps the public page exactly as it is today. Where the
+                details appear is said once, at the top of the card, and a
+                field's explanation sits behind its «?», per the standard (docs/audits/dashboard-field-
                 guidance-audit.md, MEH-1539). min=0 on the fee (0 = free),
                 min=1 on the threshold, and max=MAX_DELIVERY_MONEY on both
                 mirror the server validators, so the browser catches the same
@@ -465,24 +476,15 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                   override and "ברירת מחדל" would name exceptions that cannot
                   exist. Nationwide gets its own pair: one country-wide fee,
                   nothing beneath it. */}
-              <p className="text-sm font-medium">
-                {form.nationwide
-                  ? t("default_block_title_nationwide")
-                  : t("default_block_title")}
-              </p>
-              <p className="text-xs text-fg-muted">
-                {form.nationwide
-                  ? t("default_block_hint_nationwide")
-                  : t("default_block_hint")}
-              </p>
+              <FieldHelpLabel
+                label={t(form.nationwide ? "default_block_title_nationwide" : "default_block_title")}
+                help={t(form.nationwide ? "default_block_hint_nationwide" : "default_block_hint")}
+                testId="delivery-default-help"
+              />
               <div>
-                <label
-                  htmlFor="delivery-fee"
-                  className="block text-sm text-muted mb-1"
-                >
+                <label htmlFor="delivery-fee" className="block text-sm font-medium text-text mb-1">
                   {t("fee_label")}
                 </label>
-                <p className="text-xs text-fg-muted mb-1">{t("fee_hint")}</p>
                 <Input inline size="sm"
                   id="delivery-fee"
                   type="number"
@@ -493,19 +495,16 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                   value={form.fee}
                   onChange={(e) => set({ fee: e.target.value })}
                   placeholder={t("fee_placeholder")}
-                  className="w-32"
+                  className="w-32 max-w-full"
                 />
               </div>
               <div>
                 <label
                   htmlFor="free-delivery-above"
-                  className="block text-sm text-muted mb-1"
+                  className="block text-sm font-medium text-text mb-1"
                 >
                   {t("free_above_label")}
                 </label>
-                <p className="text-xs text-fg-muted mb-1">
-                  {t("free_above_hint")}
-                </p>
                 <Input inline size="sm"
                   id="free-delivery-above"
                   type="number"
@@ -516,7 +515,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                   value={form.freeAbove}
                   onChange={(e) => set({ freeAbove: e.target.value })}
                   placeholder={t("free_above_placeholder")}
-                  className="w-32"
+                  className="w-32 max-w-full"
                 />
               </div>
               <DeliveryDefaultTerms
@@ -547,41 +546,25 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                     standard: label + where-it-appears hint + select. */}
                 {form.cities.length > 0 && (
                   <div className="mt-3">
-                    <span className="block text-sm text-muted mb-0.5">
-                      {t("delivery_days_label")}
-                    </span>
-                    <p className="text-xs text-fg-muted mb-2">
-                      {t("delivery_days_hint")}
-                    </p>
+                    <FieldHelpLabel label={t("delivery_days_label")} help={t("delivery_days_hint")} testId="delivery-days-help" />
                     {/* MEH-1772 chunk 3: the per-city fee override shares this
                         list — both are per-city dimensions of the same row, so
                         a second list would ask the owner to match cities across
-                        two tables. Label + "where it appears" hint + example
-                        placeholder per the dashboard field standard
-                        (docs/audits/dashboard-field-guidance-audit.md,
-                        MEH-1539). min/max mirror the server validators
+                        two tables. Each box has its own caption, and the row says
+                        which general fee an empty fee box takes. min/max mirror the server validators
                         (DeliveryAreaCreate._validate_area_delivery_fee). */}
-                    <span className="block text-sm text-muted mb-0.5">
-                      {t("area_fee_label")}
-                    </span>
-                    <p className="text-xs text-fg-muted mb-2">
-                      {t("area_fee_hint")}
-                    </p>
                     <DeliveryBulkDay
                       cities={form.cities}
                       onApply={(picked, day) =>
                         set({ days: { ...form.days, ...Object.fromEntries(picked.map((c) => [c, day])) } })
                       }
                     />
-                    <p className="text-xs text-fg-muted mb-2 mt-3">
-                      {t("area_min_hint")}
-                    </p>
                     <ul className="space-y-5 md:space-y-1.5">
                       {form.cities.map((c) => zoneOf[c] ? (
                         // MEH-3484: a zoned city takes the zone's values, so
                         // its own boxes would be overwritten on save.
-                        <li key={c} className="flex items-center justify-between gap-2 text-sm min-h-11" data-testid={`delivery-city-zone-${c}`}>
-                          <span data-testid="delivery-city-name" className="min-w-0 flex-1 break-words">{c}</span>
+                        <li key={c} className="flex flex-wrap items-center justify-between gap-x-2 text-sm min-h-11" data-testid={`delivery-city-zone-${c}`}>
+                          <span data-testid="delivery-city-name" className="min-w-16 flex-1 break-words">{c}</span>
                           <span className="text-xs text-fg-muted">{t("city_in_zone", { zone: zoneOf[c] })}</span>
                         </li>
                       ) : (
@@ -609,7 +592,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                               set({ fees: { ...form.fees, [c]: e.target.value } })
                             }
                             placeholder={t("area_fee_placeholder")}
-                            className="w-20"
+                            className="w-20 max-w-full"
                           />
                           </label>
                           <label className="flex flex-col gap-0.5 text-xs text-muted">
@@ -626,10 +609,11 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                             onChange={(e) =>
                               set({ mins: { ...form.mins, [c]: e.target.value } })
                             }
-                            className="w-20"
+                            className="w-20 max-w-full"
                           />
                           </label>
                           <Select inline size="xs"
+                            className="max-w-full"
                             value={form.days[c] || ""}
                             aria-label={t("day_select_aria", { city: c })}
                             data-testid={`delivery-day-select-${c}`}
@@ -660,6 +644,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                       ))}
                     </ul>
                     <DeliveryZonesEditor
+                      headingAs={zonesHeadingAs}
+                      hourDays={orders?.hours.byZone} hoursHref={orders?.hoursHref}
                       zones={form.zones}
                       cities={form.cities}
                       onChange={(zones) => set({ zones })}
@@ -688,18 +674,26 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                 the zones as more cities she does not deliver to. */}
             {form.nationwide && (
               <DeliveryZonesEditor
+                headingAs={zonesHeadingAs}
+                hourDays={orders?.hours.byZone} hoursHref={orders?.hoursHref}
                 zones={form.zones}
                 cities={[]}
                 nationwide
                 onChange={(zones) => set({ zones })}
               />
             )}
+            {orders && <OrderHoursDays form={form} hours={orders.hours} href={orders.hoursHref} />}
           </div>
+        )}
+        {orders?.shown && (
+          <ShippingSettings form={orders.parcel} set={(patch) => { orders.set(patch); setSaved(false); }} shared={orders.shared} page={orders.page} />
         )}
         {/* MEH-3977: after delivery's own options, so they stay under it. */}
         <PartnerStoresField
           value={form.partnerStores}
           onChange={(partnerStores) => set({ partnerStores })}
+          onOpenChange={setStoresTicked}
+          error={missing.of("partner-stores-names")}
         />
         {/* MEH-4423 (T9): «דוכן בשוק» — the declaration; the markets, days
             and hours are «מיקומים» rows of kind «דוכן שוק». */}
@@ -718,7 +712,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         </div>
         <OrderLeadField value={form.leadDays} onChange={(leadDays) => set({ leadDays })} />
         {neitherType && (
-          <p className="text-xs text-danger-600">{t("type_validation")}</p>
+          <InlineMessage size="xs">{t("type_validation")}</InlineMessage>
         )}
       </div>
 
@@ -729,15 +723,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         </InlineMessage>
       )}
 
-      <Button
-        onClick={handleSave}
-        disabled={saving || !dirty || blocked}
-        variant="primary" size="sm" className="mt-4"
-      >
-        <span aria-live="polite" aria-atomic="true">
-          {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-        </span>
-      </Button>
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty || blocked} className="mt-4" />
     </div>
   );
 }

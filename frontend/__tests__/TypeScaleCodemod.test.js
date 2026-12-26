@@ -46,12 +46,12 @@ describe("MEH-1687 phase 4 — one type scale", () => {
     const offenders = [];
     for (const f of files) {
       fs.readFileSync(f, "utf8").split("\n").forEach((line, i) => {
-        if (/\btext-2xs\b/.test(line)) stepUses += 1;
+        if (/\btext-(?:2xs|compact)\b/.test(line)) stepUses += 1;
         if (COMMENT.test(line)) return;
         if (ARBITRARY.test(line)) offenders.push(`${path.relative(ROOT, f)}:${i + 1}`);
       });
     }
-    expect(stepUses, "corpus control: the new step must be in use").toBeGreaterThan(50);
+    expect(stepUses, "corpus control: the two small steps must be in use").toBeGreaterThan(50);
     expect(offenders).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import SearchTermsCard from "@/components/producer/SearchTermsCard";
+import SearchTermsCard, { noSearchTerms } from "@/components/producer/SearchTermsCard";
 
 // MEH-4613 — «מה חיפשו כשמצאו אתכם». States: no key (older payload, hidden),
 // nothing yet (empty line), this month's terms with the funnel and a rare
@@ -24,8 +24,8 @@ const NS = "dashboard.producer.analytics.search_terms";
 
 describe("SearchTermsCard", () => {
   it.each([
-    ["en", "Shown {shown, plural, one {# time} other {# times}} · {clicked} opened your page · {contacted} contacted you", "Shown 1,234 times · 5,678 opened your page · 9 contacted you"],
-    ["he", "הופעתם {shown, plural, one {פעם אחת} two {פעמיים} other {{shown} פעמים}} · נכנסו לעמוד {clicked} · פנו אליכם {contacted}", "הופעתם 1,234 פעמים · נכנסו לעמוד 5,678 · פנו אליכם 9"],
+    ["en", "Shown {shown, plural, one {# time} other {# times}} · {clicked} opened your shop · {contacted} contacted you", "Shown 1,234 times · 5,678 opened your shop · 9 contacted you"],
+    ["he", "הופעתם {shown, plural, one {פעם אחת} two {פעמיים} other {{shown} פעמים}} · נכנסו לחנות שלכם {clicked} · פנו אליכם {contacted}", "הופעתם 1,234 פעמים · נכנסו לחנות שלכם 5,678 · פנו אליכם 9"],
   ])("formats large search counts in %s", (locale, message, expected) => {
     intl.locale = locale;
     intl.funnel = message;
@@ -43,10 +43,13 @@ describe("SearchTermsCard", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("shows the empty line when no search showed the business", () => {
-    render(<SearchTermsCard terms={{ this_month: [], last_month: [] }} />);
-    expect(screen.getByTestId("insights-search-terms-empty")).toBeTruthy();
-    expect(screen.getByTestId("insights-search-terms-window").textContent).toBe(`${NS}.this_month`);
+  it("no search showed the business: no card, and the page is told so (MEH-4467)", () => {
+    const { container } = render(<SearchTermsCard terms={{ this_month: [], last_month: [] }} />);
+    expect(container).toBeEmptyDOMElement();
+    expect(noSearchTerms({ this_month: [], last_month: [] })).toBe(true);
+    // An older payload is not «empty»: nothing is said about it.
+    expect(noSearchTerms(undefined)).toBe(false);
+    expect(noSearchTerms({ this_month: [], last_month: [{ term: "x", rare: true }] })).toBe(false);
   });
 
   it("this month: the funnel per term and a rare term without numbers", () => {

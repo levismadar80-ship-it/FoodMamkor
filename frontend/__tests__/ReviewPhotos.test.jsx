@@ -104,13 +104,13 @@ describe("ReviewPhotoRow", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("many photos: one tap opens the viewer at that photo", () => {
+  it("many photos: one tap opens the viewer at that photo", async () => {
     render(<ReviewPhotoRow photos={[URL_A, URL_B]} authorName="רונית" />);
     const tiles = screen.getAllByTestId("review-photo");
     expect(tiles).toHaveLength(2);
     expect(screen.queryByTestId("lightbox")).toBeNull();
     fireEvent.click(tiles[1]);
-    expect(screen.getByTestId("lightbox").textContent).toBe("1/2");
+    expect((await screen.findByTestId("lightbox")).textContent).toBe("1/2");
     // Each button has its own name; the image inside is decorative.
     expect(tiles[0].getAttribute("aria-label")).toBe("photo_alt:רונית 1");
     expect(tiles[1].getAttribute("aria-label")).toBe("photo_alt:רונית 2");

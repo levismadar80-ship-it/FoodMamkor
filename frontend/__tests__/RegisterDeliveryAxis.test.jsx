@@ -166,7 +166,7 @@ async function renderWizard() {
 async function fillAccountToDetails() {
   fireEvent.change(ph("name"), { target: { value: "טסט" } });
   fireEvent.change(ph("email"), { target: { value: "t@example.com" } });
-  fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } });
+  fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } });
   fireEvent.click(nextBtn());
   await screen.findByText(`${K}.steps.business.title`);
 }

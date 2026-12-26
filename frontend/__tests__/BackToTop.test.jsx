@@ -198,9 +198,10 @@ describe("BackToTop", () => {
       act(() => window.dispatchEvent(new Event("scroll")));
       expect(screen.getByLabelText(LABEL)).toBeInTheDocument();
       expect(observed).toBe(footer);
-      act(() => cb([{ isIntersecting: true }]));
+      // A fast scroll queues two entries in one call; only the last is current (MEH-4711).
+      act(() => cb([{ isIntersecting: false }, { isIntersecting: true }]));
       expect(screen.queryByLabelText(LABEL)).not.toBeInTheDocument();
-      act(() => cb([{ isIntersecting: false }]));
+      act(() => cb([{ isIntersecting: true }, { isIntersecting: false }]));
       expect(screen.getByLabelText(LABEL)).toBeInTheDocument();
     } finally {
       articleFooter.remove();

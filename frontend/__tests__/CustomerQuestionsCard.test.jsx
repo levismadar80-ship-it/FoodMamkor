@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createElement } from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import he from "../messages/he.json";
 
 // MEH-4463 (15/12): a live business with a complete page never sees the setup
@@ -84,6 +84,20 @@ describe("CustomerQuestionsCard", () => {
     expect(screen.getByRole("heading", { level: 2, name: Q.title })).toBeInTheDocument();
     expect(screen.getByTestId("customer-questions").className).not.toMatch(/border-t/);
     expect(screen.getByTestId("customer-questions-progress")).toHaveTextContent("1");
+  });
+
+  it("beside the checklist it brings back only its own questions; alone, everything", async () => {
+    put.mockResolvedValue({ data: { dismissed_hints: [], customer_questions_missing: [] } });
+    const hints = ["checklist:hours", "question:payment"];
+    const keys = () => put.mock.calls.map(([, body]) => body.key);
+    const { unmount } = render(<CustomerQuestionsCard producer={producer(["storage"], ["storage"], hints)} besideChecklist />);
+    fireEvent.click(screen.getByTestId("dismissed-hints-restore"));
+    await waitFor(() => expect(keys()).toEqual(["question:payment"]));
+    unmount();
+    put.mockClear();
+    render(<CustomerQuestionsCard producer={producer(["storage"], ["storage"], hints)} />);
+    fireEvent.click(screen.getByTestId("dismissed-hints-restore"));
+    await waitFor(() => expect(keys()).toEqual(hints));
   });
 
   it("hiding the last open question keeps the card for «ביטול», and restore is there", async () => {

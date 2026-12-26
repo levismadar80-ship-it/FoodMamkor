@@ -47,11 +47,11 @@ import { useAuth } from "@/lib/auth-context";
 import { loginLinkFor } from "@/lib/safe-redirect";
 import EmptyState from "@/components/ui/EmptyState";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
-import { SkeletonBlock } from "@/components/Skeleton";
+import { SkeletonBlock, SkeletonDashboardShape } from "@/components/Skeleton";
+import { useEntryPlaceholderShown } from "@/lib/use-placeholder-shown";
 import { useNewTools } from "@/hooks/useWhatsNew";
 import { dashboardTabForHref } from "@/lib/business-features";
 import OwnerAssistant from "@/components/owner-assistant/OwnerAssistant";
-import DashboardSearch from "@/components/producer/DashboardSearch";
 import Pressable from "@/components/ui/Pressable";
 
 // Tab order is the source of truth for the persistent nav (locked design
@@ -116,6 +116,11 @@ function tabsFor(user, withOrders = false) {
   return withOrders ? [TABS[0], ORDERS_TAB, ...TABS.slice(1)] : TABS;
 }
 
+// MEH-4467: with the text enlarged (from about 135% on a phone) the tabs take a
+// second line instead of leaving the screen. Measured in rem, so at the normal
+// size the row never wraps, whatever its words.
+const WRAPS_AT_BIG_TEXT = "[@container_dashboard-tabs_(max-width:17rem)]:flex-wrap [@container_dashboard-tabs_(max-width:17rem)]:[&>*]:!min-w-fit";
+
 /**
  * MEH-1638: what renders while useAuth() is still resolving /auth/me.
  *
@@ -142,23 +147,17 @@ function DashboardChromeSkeleton({ label }) {
       <span className="sr-only">{label}</span>
       {/* Mirrors the real <nav> below: same sticky/solid/border and the same
           max-w-5xl px-4 container, so the tab row does not shift on swap. */}
-      <div className="sticky top-[var(--chrome-top,82px)] z-10 bg-background border-b border-border">
-        <div className="max-w-5xl mx-auto px-2 sm:px-4 flex gap-1">
+      <div data-top-bar="always" className="[container:dashboard-tabs/inline-size] sticky top-[calc(var(--chrome-top,82px)-max(0px,(1rem-20px)*999))] z-10 bg-background border-b border-border">
+        <div className={`max-w-5xl mx-auto px-2 sm:px-4 flex gap-1 ${WRAPS_AT_BIG_TEXT}`}>
           {TABS.map((tab) => (
-            <div key={tab.key} className="flex-1 sm:flex-none flex justify-center px-1 sm:px-4 py-3">
-              <SkeletonBlock as="div" className="h-5 w-12 sm:w-20 rounded-sm" />
+            <div key={tab.key} className="flex-1 sm:flex-none flex justify-center sm:px-4 pt-2 pb-2.5 sm:pt-3 sm:pb-3.5">
+              {/* On a phone the real tab is an icon over a word: a taller row. */}
+              <SkeletonBlock as="div" className="h-[42px] sm:h-5 w-12 sm:w-20 rounded-sm" />
             </div>
           ))}
         </div>
       </div>
-      <div className="max-w-5xl mx-auto px-4 py-12 space-y-4">
-        <SkeletonBlock as="div" className="h-8 w-48 rounded-md" />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <SkeletonBlock as="div" key={i} className="h-32 rounded-lg" />
-          ))}
-        </div>
-      </div>
+      <SkeletonDashboardShape />
     </div>
   );
 }
@@ -174,7 +173,7 @@ function TabIcon({ tab, active, count }) {
       {count > 0 && (
         <span
           data-testid="dashboard-orders-count"
-          className="absolute -top-2 -start-3 min-w-5 h-5 px-1 rounded-full bg-primary text-white text-xs leading-5 text-center font-bold"
+          className="absolute -top-2 -start-3 min-w-5 h-5 px-1 rounded-full bg-primary text-white text-compact leading-5 text-center font-bold"
         >
           <span aria-hidden="true">{count > MAX_BADGE ? `${MAX_BADGE}+` : count}</span>
           <span className="sr-only">{tAttention("orders", { count })}</span>
@@ -187,6 +186,7 @@ function TabIcon({ tab, active, count }) {
 export default function ProducerDashboardLayout({ children }) {
   const t = useTranslations("dashboard.producer.nav");
   const tDenied = useTranslations("errors.access_denied.producer");
+  const tHome = useTranslations("errors.not_found");
   const tA11y = useTranslations("a11y");
   const tAccount = useTranslations("account.menu");
   const tNewTool = useTranslations("dashboard.producer.new_tool");
@@ -204,7 +204,8 @@ export default function ProducerDashboardLayout({ children }) {
     staff,
   });
   const titleTab = tabsFor(user, orders.visible).find((tab) => tabIsActive(tab, pathname));
-  useDashboardTitle(titleTab ? t(titleTab.key) : null, locale, pathname, orders.pending);
+  // MEH-4467: a screen opened from a tab is named by its own heading.
+  useDashboardTitle(titleTab ? t(titleTab.key) : null, locale, pathname, orders.pending, titleTab?.href !== pathname);
 
   // MEH-1599: 401 and 403 are DIFFERENT outcomes and must not share a branch.
   //   - unauthenticated (401) → /login, now carrying ?redirect= so she lands
@@ -222,6 +223,7 @@ export default function ProducerDashboardLayout({ children }) {
   const isUnreachable = !authLoading && !user && authUnreachable;
   const isUnauthenticated = !authLoading && !user && !authUnreachable;
   const isDenied = !authLoading && !!user && user.role !== "producer" && !staff;
+  const takesOver = useEntryPlaceholderShown(authLoading, pathname);
   // MEH-3526: staff have one screen; any other dashboard path goes there.
   const staffElsewhere = staff && !STAFF_PATHS.includes(pathname);
 
@@ -263,7 +265,7 @@ export default function ProducerDashboardLayout({ children }) {
           description={tDenied("message")}
           ctaLabel={tDenied("cta")}
           ctaHref="/register/producer"
-          secondaryLabel={tDenied("home")}
+          secondaryLabel={tHome("home")}
           secondaryHref="/"
         />
       </div>
@@ -278,7 +280,11 @@ export default function ProducerDashboardLayout({ children }) {
   const newToolTabs = new Set(isOrganizer ? [] : [...newTools].map(dashboardTabForHref));
 
   return (
-    <div>
+    // loader-instant: on the page she entered by, the page's own placeholder
+    // takes over from DashboardChromeSkeleton, if she saw it.
+    <div className={takesOver ? "loader-instant" : undefined}>
+      {/* MEH-4467: one tab is no choice (order staff), so there is no row. */}
+      {tabs.length > 1 && (
       <nav
         aria-label={t("aria")}
         // MEH-2728: stick BELOW the site's sticky header. At top-0 the header
@@ -287,14 +293,15 @@ export default function ProducerDashboardLayout({ children }) {
         // height, published by Header.jsx (MEH-1202); /admin's strip already
         // sticks to it (AdminLayoutClient.jsx). MEH-4161: solid, no blur
         // (WebKit bug 298709 — a blur in sticky chrome glitches on iPhone).
-        className="sticky top-[var(--chrome-top,82px)] z-10 bg-background border-b border-border"
+        data-top-bar="always"
+        className="[container:dashboard-tabs/inline-size] sticky top-[calc(var(--chrome-top,82px)-max(0px,(1rem-20px)*999))] z-10 bg-background border-b border-border"
       >
         {/* MEH-2429: at 375 the old scrolling row (MEH-964 1B) clipped the 4th
             tab and pushed "צפייה בדף" fully off-screen — measured on staging
-            27/10. Below sm the tabs now share the width equally with the icon
+            27/10. Below sm the tabs share the width by the length of their names, icon
             stacked over the label, so all four + the view link fit without
             horizontal scroll. sm+ keeps the original inline row. */}
-        <div className="max-w-5xl mx-auto px-2 sm:px-4 flex gap-1">
+        <div className={`max-w-5xl mx-auto px-2 sm:px-4 flex gap-1 ${WRAPS_AT_BIG_TEXT}`}>
           {tabs.map((tab) => {
             const active = isActive(tab);
             return (
@@ -303,7 +310,7 @@ export default function ProducerDashboardLayout({ children }) {
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 data-testid={`dashboard-tab-${tab.key}`}
-                className={`inline-flex flex-1 sm:flex-none min-w-0 flex-col sm:flex-row whitespace-nowrap items-center justify-center gap-0.5 sm:gap-2 px-1 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm font-medium border-b-2 transition-colors focus-ring ${
+                className={`inline-flex flex-auto sm:flex-none min-w-0 min-[360px]:min-w-11 flex-col sm:flex-row whitespace-nowrap items-center justify-center gap-0.5 sm:gap-2 sm:px-4 py-2 sm:py-3 text-compact max-[359px]:text-2xs sm:text-sm font-medium border-b-2 transition-colors focus-ring ${
                   active
                     ? "border-primary text-primary"
                     : "border-transparent text-fg-muted hover:text-text"
@@ -357,24 +364,21 @@ export default function ProducerDashboardLayout({ children }) {
               // MEH-3745: below sm the label sits under the icon like the tabs
               // beside it (MEH-2429 had dropped it; a bare eye was not read as
               // "my page"). sm+ keeps the inline row.
-              className="sm:ms-auto shrink-0 inline-flex flex-col sm:flex-row whitespace-nowrap items-center justify-center gap-0.5 sm:gap-1.5 min-w-touch px-1 sm:px-3 py-2 sm:py-3 text-xs sm:text-sm font-medium text-fg-muted hover:text-primary transition-colors focus-ring"
+              className="sm:ms-auto shrink-0 inline-flex flex-col sm:flex-row whitespace-nowrap items-center justify-center gap-0.5 sm:gap-1.5 min-w-touch sm:px-3 py-2 sm:py-3 text-compact max-[359px]:min-w-0 max-[359px]:text-2xs max-[359px]:px-0.5 sm:text-sm font-medium text-fg-muted hover:text-primary border-b-2 border-transparent transition-colors focus-ring"
             >
-              <Eye size={20} aria-hidden="true" />
+              <Eye size={18} aria-hidden="true" />
               <span data-testid="dashboard-view-page-label">{t("view_page")}</span>
             </Link>
           )}
           {/* MEH-3902: the dashboard assistant — the owner only (staff see one
-              screen, and the route is require_producer). After «צפייה בעמוד»
-              so the tabs keep their places. */}
+              screen, and the route is require_producer). From sm after «צפייה
+              בעמוד»; on a phone it sits in the site header, so six names share
+              the row and not seven. */}
           {user.role === "producer" && user.producer_id && (
             <OwnerAssistant className={isOrganizer ? "sm:ms-auto" : ""} />
           )}
         </div>
       </nav>
-      {/* MEH-4037: «מה תרצו לעשות?» on the home only — where she lands, above
-          the overview. Not for staff (one screen) or an organizer (no tools). */}
-      {pathname === "/producer/dashboard" && !staff && !isOrganizer && (
-        <DashboardSearch canAsk={user.role === "producer" && Boolean(user.producer_id)} ordersTab={orders.visible} />
       )}
       {children}
       {/* MEH-2490: below md the dashboard had no way out. The header avatar

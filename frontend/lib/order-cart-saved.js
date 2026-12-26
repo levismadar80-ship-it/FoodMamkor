@@ -7,7 +7,8 @@
  * Touches:  browser localStorage `meh_cart_<producerId>`, one entry per
  *           business, written on every change she makes and removed when the
  *           order is sent or the cart is emptied. Two tabs on one business:
- *           the last write wins (no `storage` listener).
+ *           the last write wins and the other tab follows it
+ *           (isSavedCartChange, read by lib/use-order-cart.js).
  * Does NOT: decide what is still orderable. A saved cart is passed through
  *           lib/order-cart.js `keepOrderable` against the menu read now, so a
  *           product that sold out or left the menu drops out on restore.
@@ -37,6 +38,16 @@ export const SAVED_CART_MAX_AGE_MS = KEEP_DAYS * DAY_MS;
 /** @param {string} producerId */
 function savedCartKey(producerId) {
   return `${PREFIX}${producerId}`;
+}
+
+/**
+ * Whether a `storage` event (another tab wrote) is about this business's cart;
+ * a null key means that everything was cleared.
+ * @param {{ key: string | null }} event
+ * @param {string} producerId
+ */
+export function isSavedCartChange(event, producerId) {
+  return event.key === null || event.key === savedCartKey(producerId);
 }
 
 /**
@@ -123,6 +134,22 @@ export function addToSavedCart(producerId, key, qty = 1) {
   const next = setQty(current, { id: key, qty: (current[key] ?? 0) + qty });
   if (next !== current) saveCart(producerId, next);
   return next;
+}
+
+/**
+ * Put back a line that was just taken out, in the place it had, into the cart
+ * as it is saved now (another tab may have changed it since). A line that is
+ * there again already keeps the quantity it has.
+ * @param {string} producerId
+ * @param {{ key: string, qty: number, at: number }} line
+ * @returns {boolean} false when it could not be saved
+ */
+export function restoreCartLine(producerId, { key, qty, at }) {
+  const lines = Object.entries(readSavedCart(producerId) ?? {});
+  if (lines.some(([k]) => k === key)) return true;
+  if (lines.length >= MAX_LINES) return false;
+  lines.splice(at, 0, [key, qty]);
+  return saveCart(producerId, Object.fromEntries(lines));
 }
 
 /**

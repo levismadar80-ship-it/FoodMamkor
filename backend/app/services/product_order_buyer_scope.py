@@ -52,8 +52,9 @@ def own_orders_clause(user: User) -> Any:
     """Her orders: placed while signed in, or as a guest to her verified phone
     before she verified it.
 
-    A guest order placed to that phone needed a WhatsApp code sent to it
-    (product_order_create._phone_proof), so whoever held the phone then made
+    A guest order placed to that phone needed a WhatsApp code sent to it, with
+    the order or up to 30 days before it from the same browser (MEH-3684,
+    product_order_create._phone_proof), so whoever held the phone then made
     it. She held it when she verified; after that, it may have changed hands.
     An order a business added (MEH-4200, source='owner') proved no phone, so
     it is never hers by phone: a mistyped number would show a stranger's order.

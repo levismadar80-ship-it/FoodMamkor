@@ -6,13 +6,9 @@ import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import CookieSettingsButton from "@/components/CookieSettingsButton";
 import { pageUpdated } from "@/lib/page-dates";
+import SHARED from "@/lib/server-constants.json";
 import ExternalLink from "@/components/ui/ExternalLink";
 import EmailAddress from "@/components/ui/EmailAddress";
-
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
 
 // MEH-475 PR-C4b/chunk-3: privacy policy i18n. SECTIONS-array shape
 // matches accessibility (chunk 2). Operator section (MEH-630) preserved
@@ -51,8 +47,8 @@ const SECTION_IDS = [
 // page did not name, found when every column was classified in
 // docs/privacy/columns.tsv (tests/test_privacy_column_ledger.py). The neighbour
 // listings (home_products) are NOT here: that router is unmounted since MEH-1406.
-const STORAGE_ITEMS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-const DATA_ITEMS = ["identity", "business", "outreach", "technical", "location", "cookies", "ugc", "registrations", "orders", "ai_connect", "payments", "messages"];
+const STORAGE_ITEMS = [1, 2, 3, 4, 12, 5, 6, 7, 8, 9, 10, 11, 13];
+const DATA_ITEMS = ["identity", "business", "outreach", "technical", "location", "cookies", "ugc", "favorites_share", "registrations", "orders", "ai_connect", "payments", "business_billing", "messages"];
 const WHY_ITEMS = ["service", "analytics", "notifications", "compliance"];
 // MEH-1058 (Amendment 13 disclosure duty): full live sub-processor list —
 // twilio was STALE (WhatsApp ships via Meta Cloud API, services/whatsapp.py);
@@ -106,6 +102,10 @@ function renderBody(id, t) {
               <li key={k}>
                 <strong>{t(`sections.data.items.${k}.label`)}</strong>{" "}
                 {t(`sections.data.items.${k}.value`)}
+                {/* MEH-3180: each with its switch in pricing.py: BILLING_NOTICES_OPEN
+                    (receipt details), BUYER_REPORTS_OPEN (the question on the order page) */}
+                {k === "business" && SHARED.billing_notices_open && ` ${t("sections.data.items.business.receipts")}`}
+                {k === "orders" && SHARED.buyer_reports_open && ` ${t("sections.data.items.orders.answer")}`}
               </li>
             ))}
           </ul>
@@ -193,7 +193,9 @@ function renderBody(id, t) {
         </>
       );
     case "retention":
-      return t("sections.retention.body");
+      return t("sections.retention.body", {
+        billing: t(SHARED.billing_notices_open ? "sections.retention.billing_receipts" : "sections.retention.billing"),
+      });
     case "minors":
       return t("sections.minors.body");
     case "changes":
@@ -216,8 +218,10 @@ export default async function PrivacyPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "privacy" });
+  const common = await getTranslations({ locale, namespace: "common" });
   return (
     <LegalPage
+      contentsLabel={common("contents")}
       testId="privacy-page"
       heading={t("heading")}
       dateLines={[t("date_label", { date: pageUpdated("privacy", locale) })]}

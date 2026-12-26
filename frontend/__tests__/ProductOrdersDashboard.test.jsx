@@ -27,6 +27,7 @@ import {
   localPhone,
   loadOrders,
   rangeEnds,
+  shekelsPlain,
   shekelsText,
   toPayAgorot,
 } from "@/lib/product-orders";
@@ -68,7 +69,7 @@ const renderBoard = (orders) =>
   );
 
 describe("lists (groupOrders)", () => {
-  it("sorts every status into exactly one of waiting / confirmed / done, and today is a time filter", () => {
+  it("sorts every status into exactly one of waiting / proposed / confirmed / done, and today is a time filter", () => {
     const orders = [
       order({ id: "a", status: "pending" }),
       order({ id: "b", status: "change_proposed", slot_start: hours(48), slot_end: hours(49) }),
@@ -79,9 +80,11 @@ describe("lists (groupOrders)", () => {
     ];
     const lists = groupOrders(orders, NOW);
     const ids = (key) => lists[key].map((o) => o.id);
-    expect(ids("waiting")).toEqual(["a", "b"]);
+    expect(ids("waiting")).toEqual(["a"]);
+    expect(ids("proposed")).toEqual(["b"]);
     expect(ids("confirmed")).toEqual(["c", "d"]);
-    expect(ids("today")).toEqual(["a", "c"]);
+    // «a» is for today too, but it is in the section above the lists.
+    expect(ids("today")).toEqual(["c"]);
     expect(ids("done")).toEqual(["f", "e"]);
   });
 
@@ -94,6 +97,13 @@ describe("money", () => {
   it("prints whole shekels without decimals and agorot with two", () => {
     expect(shekelsText(4000)).toBe("40");
     expect(shekelsText(4050)).toBe("40.50");
+    expect(shekelsText(184000)).toBe("1,840");
+  });
+
+  it("a money field and a file get the sum without a comma, so it reads back as a number", () => {
+    expect(shekelsPlain(184000)).toBe("1840");
+    expect(shekelsPlain(184050)).toBe("1840.50");
+    expect(shekelsPlain(undefined)).toBe("");
   });
   it("to pay = final total once set, else the estimate, plus delivery", () => {
     expect(toPayAgorot(order({ delivery_fee_agorot: 1500 }))).toBe(5500);
@@ -117,14 +127,13 @@ describe("board: 0 / 1 / many × the four lists", () => {
 
   it("0 orders: the approved empty state, no tabs", () => {
     renderBoard([]);
-    expect(screen.getByText("עוד אין הזמנות. כשתגיע הראשונה, נודיע לכם בוואטסאפ ובמייל.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "עוד אין הזמנות" })).toBeInTheDocument();
     expect(screen.queryByRole("tablist")).toBeNull();
   });
 
-  it("1 order: opens on «מחכות לטיפול» with the card; the other three lists are empty, «היום» included", () => {
+  it("1 order, waiting for an answer: it is in the section above, so all three lists are empty", () => {
     renderBoard([order({ slot_start: hours(30), slot_end: hours(31) })]);
-    expect(screen.getByTestId("orders-tab-waiting")).toHaveAttribute("aria-selected", "true");
-    expect(screen.getAllByTestId("order-card")).toHaveLength(1);
+    expect(screen.getByTestId("orders-tab-confirmed")).toHaveAttribute("aria-selected", "true");
     for (const key of ["confirmed", "today", "done"]) {
       fireEvent.click(screen.getByTestId(`orders-tab-${key}`));
       expect(screen.getByTestId("orders-empty-list")).toHaveTextContent("אין כאן הזמנות כרגע.");
@@ -133,12 +142,13 @@ describe("board: 0 / 1 / many × the four lists", () => {
 
   it("many orders: each tab shows its count and only its own cards", () => {
     renderBoard([
-      order({ id: "a" }),
-      order({ id: "b" }),
-      order({ id: "c", status: "confirmed" }),
+      order({ id: "a", status: "ready" }),
+      order({ id: "b", status: "confirmed" }),
+      order({ id: "c", status: "change_proposed" }),
       order({ id: "d", status: "handed" }),
     ]);
-    expect(screen.getByTestId("orders-tab-waiting")).toHaveTextContent("מחכות לטיפול (2)");
+    expect(screen.getByTestId("orders-tab-confirmed")).toHaveTextContent("מאושרות (2)");
+    expect(screen.getByTestId("orders-tab-proposed")).toHaveTextContent("מחכות לתשובת הלקוח (1)");
     expect(screen.getAllByTestId("order-card")).toHaveLength(2);
     fireEvent.click(screen.getByTestId("orders-tab-done"));
     const cards = screen.getAllByTestId("order-card");
@@ -151,17 +161,17 @@ describe("board: 0 / 1 / many × the four lists", () => {
     const start = "2026-11-19T19:08:00Z"; // 21:08 in Israel
     const end = "2026-11-19T20:08:00Z";
     expect(rangeEnds(start, end)).toEqual({ from: "\u206621:08", until: "22:08\u2069" });
-    renderBoard([order({ slot_start: start, slot_end: end })]);
+    renderBoard([order({ status: "confirmed", slot_start: start, slot_end: end })]);
     expect(screen.getByTestId("order-slot").textContent).toContain("\u206621:08–22:08\u2069");
   });
 
-  it("with nothing waiting it opens on «מאושרות»", () => {
+  it("opens on «מאושרות»", () => {
     renderBoard([order({ status: "confirmed" })]);
     expect(screen.getByTestId("orders-tab-confirmed")).toHaveAttribute("aria-selected", "true");
   });
 
   it("the card reads the business's facts: total with delivery, alcohol note, phone link", () => {
-    renderBoard([order({ delivery_fee_agorot: 1500, age_declared: true, fulfilment: "delivery", delivery_address: "הרצל 1" })]);
+    renderBoard([order({ status: "confirmed", delivery_fee_agorot: 1500, age_declared: true, fulfilment: "delivery", delivery_address: "הרצל 1" })]);
     const card = screen.getByTestId("order-card");
     expect(within(card).getByTestId("order-total")).toHaveTextContent("לתשלום: 55 ₪");
     expect(card).toHaveTextContent("כולל משלוח 15 ₪");
@@ -211,11 +221,12 @@ describe("settings body", () => {
     lead_time_hours: 2,
     businessId: "512345678",
   };
-  it("sends every field, an empty minimum as null", () => {
+  it("sends its own fields, an empty minimum as null, and leaves shipping alone", () => {
     expect(toBody(form).body).toEqual({
       enabled: true,
       auto_confirm: false,
       auto_confirm_slot_cap: null,
+      auto_confirm_repeats: false,
       cancel_cutoff_hours: 2,
       shabbat_observant: false,
       min_order_agorot: null,
@@ -227,11 +238,7 @@ describe("settings body", () => {
       // MEH-4389: off unless switched on, with the server's default 3 days.
       custom_requests: false,
       custom_lead_days: 3,
-      // MEH-4293: nationwide shipping, off with nothing filled in.
-      shipping_enabled: false,
-      shipping_fee_agorot: null,
-      shipping_free_above_agorot: null,
-      shipping_transit_days: null,
+      // No shipping_* key: the parcel (MEH-4293) is saved from the delivery card.
     });
   });
   it("auto-confirm without a cap, or a junk amount, is stopped before the request", () => {
@@ -292,13 +299,13 @@ describe("loading the orders (MEH-4518: one read)", () => {
 
 describe("list tabs keyboard (RTL)", () => {
   it("ArrowLeft moves to the next tab and only the current tab is in the tab order", () => {
-    renderBoard([order(), order({ status: "confirmed" })]);
-    const waiting = screen.getByTestId("orders-tab-waiting");
-    expect(waiting).toHaveAttribute("tabindex", "0");
-    expect(screen.getByTestId("orders-tab-confirmed")).toHaveAttribute("tabindex", "-1");
-    fireEvent.keyDown(waiting, { key: "ArrowLeft" });
-    expect(screen.getByTestId("orders-tab-confirmed")).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", "orders-tab-btn-confirmed");
+    renderBoard([order({ status: "confirmed" })]);
+    const confirmed = screen.getByTestId("orders-tab-confirmed");
+    expect(confirmed).toHaveAttribute("tabindex", "0");
+    expect(screen.getByTestId("orders-tab-today")).toHaveAttribute("tabindex", "-1");
+    fireEvent.keyDown(confirmed, { key: "ArrowLeft" });
+    expect(screen.getByTestId("orders-tab-today")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", "orders-tab-btn-today");
   });
 });
 
@@ -334,7 +341,7 @@ describe("settings cards: open until ordering is set up, closed after", () => {
     for (const id of ["order-settings", "order-windows"]) {
       const card = screen.getByTestId(id);
       expect(card).not.toHaveAttribute("open");
-      fireEvent.click(within(card).getByRole("heading"));
+      fireEvent.click(within(card).getByRole("heading", { level: 2 }));
       expect(card).toHaveAttribute("open");
     }
   });

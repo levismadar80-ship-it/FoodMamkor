@@ -24,6 +24,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import GoogleProfileGuide from "./GoogleProfileGuide";
 import GoogleProfileLink from "./GoogleProfileLink";
 import GoogleProfileCheck from "./GoogleProfileCheck";
+import { SkeletonRows } from "@/components/Skeleton";
 
 /** @param {any} profile */
 function pageUrlOf(profile) {
@@ -61,7 +62,7 @@ export default function GoogleProfileTool() {
     return (
       <div className="space-y-6">
         <div data-testid="google-profile-load-error" className="space-y-3">
-          <InlineMessage tone="error" variant="box">{t("load_error")}</InlineMessage>
+          <InlineMessage tone="error" variant="box" className="rounded-md px-4 py-3">{t("load_error")}</InlineMessage>
           <Button size="sm" onClick={() => {
             // Reset here, not in the effect: a synchronous set in an effect re-renders twice (react-hooks/set-state-in-effect).
             setFailed(false);
@@ -72,7 +73,7 @@ export default function GoogleProfileTool() {
       </div>
     );
   }
-  if (!status) return <p className="text-sm text-fg-muted">{t("loading")}</p>;
+  if (!status) return <SkeletonRows count={2} lines={3} rowClassName="bg-surface border border-border rounded-lg p-5" className="space-y-6" label={t("loading")} />;
 
   const linked = Boolean(status.google_place_id);
   return (
@@ -80,7 +81,7 @@ export default function GoogleProfileTool() {
       {status.available ? (
         <GoogleProfileLink linked={linked} onChange={(id) => setStatus({ ...status, google_place_id: id })} />
       ) : (
-        <InlineMessage tone="info" variant="box" data-testid="google-profile-unavailable">{t("unavailable")}</InlineMessage>
+        <InlineMessage tone="info" variant="box" className="rounded-md px-4 py-3" data-testid="google-profile-unavailable">{t("unavailable")}</InlineMessage>
       )}
       {status.available && status.google_place_id && <GoogleProfileCheck placeId={status.google_place_id} />}
       {guide}

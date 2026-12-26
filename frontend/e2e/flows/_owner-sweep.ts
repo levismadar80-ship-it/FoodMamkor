@@ -48,7 +48,7 @@ for (const [sub, parent] of Object.entries(DASHBOARD_SUBPAGES)) {
   if (FLAGGED[parent]) FLAGGED[sub] = FLAGGED[parent];
 }
 
-async function buildHasFlagOn(request: APIRequestContext, publicPage: string): Promise<boolean> {
+export async function buildHasFlagOn(request: APIRequestContext, publicPage: string): Promise<boolean> {
   const res = await request.get(publicPage, { maxRedirects: 5 });
   return res.status() !== 404;
 }

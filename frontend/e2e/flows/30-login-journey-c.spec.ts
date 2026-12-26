@@ -45,6 +45,7 @@ import { watchLoginSubmit } from "./_login-submit-diagnostics";
  *                                            same context, which is what
  *                                            "close the tab and reopen" means
  *                                            for localStorage
+ *  C2  signed out → /login is empty again    covered (stubbed backend)
  *  C3  forgot link → email form              covered
  *  C3  ack copy                              covered
  *  C3  a real email arrives                  not-applicable — no captured
@@ -80,11 +81,10 @@ import { watchLoginSubmit } from "./_login-submit-diagnostics";
 // ./_settled-field.ts; the why is there.
 
 const LOGIN_TITLE = "כניסה למהמקור";
-const LOGIN_WELCOME = "טוב שחזרתם";
-const FORGOT_LINK = "שכחת סיסמה?";
-const FORGOT_ACK = "✓ אם המייל קיים במערכת — ישלח קישור לאיפוס";
+const FORGOT_LINK = "שכחתם סיסמה?";
+const FORGOT_ACK = "אם המייל קיים במערכת, נשלח אליו קישור לאיפוס.";
 /**
- * The three strings above are literals on purpose. Reading them out of
+ * The strings above are literals on purpose. Reading them out of
  * `messages/he.json` and comparing against a render OF that same file is green
  * whether the copy is right or wrong — it proves next-intl is wired, not that
  * the words are the agreed words. Same call flows/29 made for its locked copy.
@@ -287,7 +287,7 @@ test.describe("MEH-215 journey C — sign in to an existing account", () => {
       await expect(headerLogin).toBeInViewport();
       await headerLogin.click();
       await expectPath(page, "/login");
-      await expect(page.getByRole("heading", { name: LOGIN_WELCOME })).toBeVisible();
+      await expect(page.getByRole("heading", { name: LOGIN_TITLE })).toBeVisible();
     } else {
       await expect(headerLogin).toBeHidden();
       // The mobile entry point is the account sheet, not the header bar. This
@@ -302,8 +302,7 @@ test.describe("MEH-215 journey C — sign in to an existing account", () => {
   }) => {
     await page.goto("/he/login");
 
-    await expect(page.getByText(LOGIN_TITLE)).toBeVisible();
-    await expect(page.getByRole("heading", { name: LOGIN_WELCOME })).toBeVisible();
+    await expect(page.getByRole("heading", { name: LOGIN_TITLE })).toBeVisible();
 
     const email = page.getByTestId("login-email");
     const password = page.getByTestId("login-password");
@@ -456,6 +455,38 @@ test.describe("MEH-215 journey C — sign in to an existing account", () => {
     expect(await page.evaluate(() => window.localStorage.getItem("token"))).toBeNull();
   });
 
+  // 23/12: /login stays in memory after the visitor leaves it, and a sign-out
+  // left it with the last person's email and password filled in.
+  test("C2 — after a sign-out, a link to /login finds an empty form", async ({ page }) => {
+    // An unanswered cookie banner covers the phone sheet's last row (sign out).
+    await page.addInitScript(() => window.localStorage.setItem("cookieConsent", "essential"));
+    await stubSuccessfulLogin(page);
+    await page.route("**/api/auth/logout", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
+    );
+    await page.goto("/he/login");
+    await (await settledField(page, "login-email")).fill(VALID_EMAIL);
+    await page.getByTestId("login-password").fill(VALID_PASSWORD);
+    await page.getByTestId("login-submit").click();
+    await expectPath(page, "/");
+    // Control: a full page load would empty the form on its own.
+    await page.evaluate(() => document.documentElement.setAttribute("data-same-load", ""));
+
+    await page.locator('button[aria-label^="תפריט"]:visible').click();
+    await page.getByText("התנתקות", { exact: true }).filter({ visible: true }).click();
+    await expect
+      .poll(() => page.evaluate(() => window.localStorage.getItem("token")))
+      .toBeNull();
+
+    // The header's own link; on a phone it is in the page but not shown, and
+    // what matters here is a move inside the app, not the tap.
+    await page.getByTestId("header-login-link").dispatchEvent("click");
+    await expectPath(page, "/login");
+    await expect(page.getByTestId("login-email")).toHaveValue("");
+    await expect(page.getByTestId("login-password")).toHaveValue("");
+    await expect(page.locator("html")).toHaveAttribute("data-same-load", "");
+  });
+
   test("C2 — the session survives a new tab in the same browser", async ({
     page,
     context,
@@ -571,17 +602,22 @@ test.describe("MEH-215 journey C — sign in to an existing account", () => {
   });
 
   test("C3 — the ack screen replaces the form and offers the way back", async ({ page }) => {
-    await page.route("**/api/auth/forgot-password", (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
-    );
+    let sent = 0;
+    await page.route("**/api/auth/forgot-password", (route) => {
+      sent += 1;
+      return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+    });
     await page.goto("/he/forgot-password");
 
     const submit = page.getByTestId("forgot-submit");
-    // Empty field → no submit. The button is disabled, not merely inert.
-    await expect(submit).toBeDisabled();
+    // Empty field → the press says so and puts the cursor there (MEH-4467).
+    const email = await settledField(page, "forgot-email");
+    await submit.click();
+    await expect(page.getByText("כתבו את כתובת המייל")).toBeVisible();
+    await expect(email).toBeFocused();
+    expect(sent, "an empty address must not be sent").toBe(0);
 
-    await (await settledField(page, "forgot-email")).fill(VALID_EMAIL);
-    await expect(submit).toBeEnabled();
+    await email.fill(VALID_EMAIL);
     await submit.click();
 
     await expect(page.getByTestId("forgot-sent")).toBeVisible();
@@ -589,9 +625,13 @@ test.describe("MEH-215 journey C — sign in to an existing account", () => {
     // let a second submit fire from a screen that says "sent".
     await expect(page.getByTestId("forgot-email")).toHaveCount(0);
 
-    const back = page.getByTestId("forgot-back-to-login");
-    // The back link lives INSIDE the form branch, so on the ack screen it is
-    // genuinely absent. Asserting that rather than assuming it survives.
-    await expect(back).toHaveCount(0);
+    // MEH-4467: the sent screen has two ways on: back to sign-in, and back to
+    // the form with the address still in it, for the typo that is the usual
+    // reason no mail arrives.
+    await expect(page.getByTestId("forgot-back-to-login")).toBeVisible();
+    await expect(page.getByTestId("sent-address")).toContainText(VALID_EMAIL);
+    await page.getByTestId("sent-address-edit").click();
+    await expect(page.getByTestId("forgot-email")).toHaveValue(VALID_EMAIL);
+    await expect(page.getByTestId("forgot-email")).toBeFocused();
   });
 });

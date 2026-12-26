@@ -8,6 +8,7 @@
  */
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
+import { buttonLook } from "@/components/ui/button-look";
 
 export function PageOverflowState() {
   const t = useTranslations("producers.page_overflow");
@@ -16,7 +17,7 @@ export function PageOverflowState() {
       <p className="text-fg-muted mb-4">{t("message")}</p>
       <Link
         href="/producers"
-        className="inline-flex items-center bg-primary text-white px-5 py-2 rounded-full hover:bg-primary-dark transition"
+        className={buttonLook()}
       >
         {t("back_cta")}
       </Link>

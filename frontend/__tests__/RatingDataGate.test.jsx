@@ -224,7 +224,7 @@ describe("/producers rating sort gate (MEH-1864)", () => {
     const { container } = render(
       <ProducersClient {...BASE_PROPS} ratingSortEnabled={false} />,
     );
-    // MEH-2616: the control itself stays (newest + distance); only the
+    // MEH-2616: the control itself stays (daily + newest + distance); only the
     // rating option is gated. Its label must be absent from the whole subtree.
     expect(screen.queryByRole("option", { name: TOP_RATED_LABEL })).toBeNull();
     expect(container.textContent).not.toContain(TOP_RATED_LABEL);
@@ -261,6 +261,6 @@ describe("/producers rating sort gate (MEH-1864)", () => {
     // it was green regardless of the gate. Removed rather than kept as
     // decoration.)
     expect(sortCalls()).toHaveLength(0);
-    expect(screen.getByTestId("producers-sort")).toHaveValue("newest");
+    expect(screen.getByTestId("producers-sort")).toHaveValue("daily");
   });
 });

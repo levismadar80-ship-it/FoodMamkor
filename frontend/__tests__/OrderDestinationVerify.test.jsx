@@ -38,6 +38,12 @@ describe("order destination verify page (MEH-4432)", () => {
     expect(window.location.search).toBe("");
   });
 
+  it("says what is kept, with the privacy policy, before the click (MEH-4467)", () => {
+    renderPage("abc");
+    expect(screen.getByText(/שומרת את הכתובת הזאת/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "מדיניות הפרטיות" }).getAttribute("href")).toBe("/privacy");
+  });
+
   it("a click posts the token once and shows the success state", async () => {
     post.mockResolvedValue({ data: {} });
     renderPage("abc");
@@ -67,6 +73,8 @@ describe("order destination verify page (MEH-4432)", () => {
   it("no token goes straight to invalid and posts nothing", () => {
     renderPage("");
     expect(screen.getByTestId("order-destination-verify-invalid")).toBeTruthy();
+    // A dead link leaves a way to reach us, not only the way home (MEH-4467).
+    expect(screen.getByRole("link", { name: he.error.contact }).getAttribute("href")).toBe("/contact");
     expect(post).not.toHaveBeenCalled();
   });
 });

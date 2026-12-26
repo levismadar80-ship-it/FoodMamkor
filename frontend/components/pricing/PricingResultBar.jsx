@@ -24,15 +24,16 @@ export default function PricingResultBar({ result, emptyText, t }) {
   return (
     <div
       data-testid="pricing-bar"
+      data-bottom-bar=""
       className="sticky bottom-[var(--bottom-inset,5.5rem)] md:bottom-[calc(var(--cookie-banner-h,0px)+1rem)] mt-4 rounded-lg border border-border border-t-2 border-t-primary bg-surface-card px-4 py-2.5 shadow-lg"
     >
       {/* One live region that stays mounted; only its text changes. */}
       <div role="status" aria-live="polite" aria-atomic="true">
         {result ? (
-          <div className="flex items-end gap-3">
+          <div className="flex flex-wrap items-end gap-3">
             <div>
               <p className="text-xs text-fg-muted">{result.byWeight ? t("result_label_kg") : result.perUnit === null ? t("result_label") : t("result_label_pack", { pack: result.packSize })}</p>
-              <p className="text-2xl font-bold leading-tight text-primary" data-testid="pricing-result">{formatPrice(result.price)}</p>
+              <p className="text-2xl font-bold leading-tight text-text" data-testid="pricing-result">{formatPrice(result.price)}</p>
               {result.perUnit !== null && (
                 <p className="text-xs text-fg-muted" data-testid="pricing-per-unit">{t("per_unit", { price: formatPrice(result.perUnit) ?? "" })}</p>
               )}

@@ -52,6 +52,11 @@ describe.each(HUBS)("MEH-3737 · HubFaq $name", ({ name, cat }) => {
     expect(container.querySelector("h2").textContent).toBe(msgs.diet_pages.faq_heading);
   });
 
+  it("openFirst: the first row starts open, the rest closed", async () => {
+    const { container } = render(await HubFaq({ faq, locale: "he", openFirst: true }));
+    expect([...container.querySelectorAll("details")].map((d) => d.open)).toEqual(faq.keys.map((_, i) => i === 0));
+  });
+
   it.each(["he", "en"])("[%s] puts the same questions and answers in FAQPage JSON-LD", async (locale) => {
     const msgs = CATALOG[locale];
     const { container } = render(await HubFaq({ faq, locale }));

@@ -6,8 +6,8 @@ import he from "../messages/he.json";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
 
 /**
- * MEH-2799 — the /join sticky «מצטרפים» bar. The rule it exists for: never two
- * «מצטרפים» on screen at once. The hero CTA owns the top, the closing band owns
+ * MEH-2799 — the /join sticky «פותחים חנות» bar. The rule it exists for: never two
+ * «פותחים חנות» on screen at once. The hero CTA owns the top, the closing band owns
  * the bottom, the bar owns only the stretch between them.
  *
  * The observer is driven by hand, so each case is a scroll position stated as
@@ -123,13 +123,13 @@ describe("visibility", () => {
 
   it("the band observer looks 90px ahead, so the bar is gone before the band is in view", () => {
     renderPage();
-    expect(observerOf("[data-join-closing]").options.rootMargin).toBe("0px 0px 90px 0px");
+    expect(observerOf("[data-join-closing]").options.rootMargin).toBe("100000px 0px 90px 0px");
     expect(observerOf("[data-join-hero-cta]").options.threshold).toBe(0);
   });
 });
 
 describe("content", () => {
-  it("the meta line and one «מצטרפים» to the same target as the hero", () => {
+  it("the meta line and one «פותחים חנות» to the same target as the hero", () => {
     renderPage();
     heroPassed();
     closingFar();
@@ -139,10 +139,24 @@ describe("content", () => {
     expect(cta.getAttribute("href")).toMatch(/\/register\/producer$/);
   });
 
+  // MEH-3080 (Sapir 23/12): on a phone the chat launcher lay over the bar's end.
+  it("the phone chat launcher steps aside while the bar is shown, and only then", () => {
+    renderPage();
+    heroInView();
+    closingFar();
+    expect(bar().hasAttribute("data-chat-hide")).toBe(false);
+    heroPassed();
+    expect(bar().hasAttribute("data-chat-hide")).toBe(true);
+    closingNear();
+    expect(bar().hasAttribute("data-chat-hide")).toBe(false);
+  });
+
   it("rides above the BottomNav pill on phones and is flush from md (pill hidden)", () => {
     renderPage();
-    expect(bar().className).toContain("bottom-[var(--bottom-nav-clearance,");
-    expect(bar().className).toContain("md:bottom-0");
+    expect(bar().className).toContain("bottom-[calc(var(--bottom-nav-clearance,");
+    // Over the cookie notice too: its height is added, not swapped in.
+    expect(bar().className).toContain("+var(--cookie-banner-h,0px)");
+    expect(bar().className).toContain("md:bottom-[var(--cookie-banner-h,0px)]");
     // No blur / glass (BRAND §3) and a bare z class, not a new arbitrary token.
     expect(bar().className).not.toMatch(/backdrop-blur/);
     expect(bar().className).not.toMatch(/z-\[/);

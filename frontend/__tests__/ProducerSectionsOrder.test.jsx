@@ -1,8 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 // MEH-1146 chunk B — editorial section order; since 22/12 (Sapir) products →
-// about → owner → reviews → delivery → location (MiniMap LAST). Verified via DOM document position.
+// ...; since 23/12 (Sapir) products → delivery → location → about → owner → reviews.
+// Verified via DOM document position.
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
@@ -15,18 +16,9 @@ vi.mock("next/image", () => ({ default: (p) => <img alt={p.alt} src={p.src} /> }
 // page now loads lazily resolve to the real components, so the tests still see them.
 // optionalChunk passes the loader through, so the mock below still reads its source (MEH-3946).
 vi.mock("@/lib/optional-chunk", () => ({ optionalChunk: (load) => load }));
-vi.mock("next/dynamic", async () => {
-  const { default: ProductSheet } = await import("@/components/public/ProductSheet");
-  const { default: ReportInfoModal } = await import("@/components/ReportInfoModal");
-  return {
-    default: (loader) => {
-      const src = String(loader);
-      if (src.includes("ProductSheet")) return ProductSheet;
-      if (src.includes("ReportInfoModal")) return ReportInfoModal;
-      return () => <div data-testid="minimap" />;
-    },
-  };
-});
+vi.mock("next/dynamic", async () => ({
+  default: (await import("./helpers/real-dynamic")).realDynamic(() => <div data-testid="minimap" />),
+}));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {})) } }));
 // MEH-2659: ProducerActivities (events + group buys) has its own test file.
 vi.mock("@/app/[locale]/producer/[id]/components/ProducerActivities", () => ({ default: () => null }));
@@ -38,7 +30,7 @@ vi.mock("@/lib/cloudinary", async (importOriginal) => ({
 // carry a forward chevron (LEFT in RTL) now that they open the detail sheet.
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
-  Basket: () => null,
+  Basket: () => null, ShoppingBagOpen: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
@@ -61,6 +53,7 @@ vi.mock("@phosphor-icons/react", () => ({
   DropSlash: () => <span />,
   Cube: () => <span />,
   Clock: () => <span />,
+  PersonSimpleWalk: () => <span />,
   Storefront: () => <span />,
   CaretLeft: () => <span />,
   MapPin: () => <span />,
@@ -93,12 +86,18 @@ vi.mock("@/components/FadeInSection", () => ({
 }));
 
 import ProducerSections from "@/app/[locale]/producer/[id]/components/ProducerSections";
+import { showReal } from "./helpers/real-dynamic";
+import ProductSheet from "@/components/public/ProductSheet";
+import ReportInfoModal from "@/components/ReportInfoModal";
+import Lightbox from "@/components/Lightbox";
+
+showReal({ ProductSheet, ReportInfoModal, Lightbox });
 
 const before = (a, b) =>
   !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 describe("ProducerSections order (MEH-1146 chunk B, MEH-2592)", () => {
-  it("renders products → about → owner → reviews → delivery → location → fine print", () => {
+  it("renders products → delivery → location → about → owner → reviews → fine print", () => {
     render(
       <ProducerSections
         producer={{
@@ -129,17 +128,17 @@ describe("ProducerSections order (MEH-1146 chunk B, MEH-2592)", () => {
     const products = screen.getByText("producer.detail.sections.products.heading");
     const delivery = screen.getByTestId("delivery");
     const reviews = screen.getByTestId("reviews");
-    const minimap = screen.getByTestId("minimap");
+    const location = screen.getByTestId("info-location");
     const disclaimer = screen.getByTestId("disclaimer");
     const report = screen.getByTestId("report");
 
     // Split per pair so a failure names the pair that moved.
-    expect(before(products, about), "products before about (Sapir 22/12)").toBe(true);
+    expect(before(products, delivery), "products before delivery (Sapir 22/12)").toBe(true);
+    expect(before(delivery, location), "delivery before location").toBe(true);
+    expect(before(location, about), "the practical facts before about (Sapir 23/12)").toBe(true);
     expect(before(about, owner), "owner card directly under about").toBe(true);
     expect(before(owner, reviews), "about and owner before reviews").toBe(true);
-    expect(before(reviews, delivery), "reviews before delivery (MEH-2592)").toBe(true);
-    expect(before(delivery, minimap), "delivery before location").toBe(true);
-    expect(before(minimap, disclaimer), "fine print after location").toBe(true);
+    expect(before(reviews, disclaimer), "fine print last").toBe(true);
     expect(before(disclaimer, report), "disclaimer above the report link").toBe(true);
   });
 
@@ -193,9 +192,10 @@ describe("ProducerSections order (MEH-1146 chunk B, MEH-2592)", () => {
     expect(document.querySelector("table")).toBeNull();
   });
 
-  it("renders DeliveryBlock for a pickup-only producer (no offers_delivery, no areas)", () => {
+  it("a pickup-only producer with no point named: the row's line alone, no DeliveryBlock", () => {
     render(<ProducerSections {...deliveryProps({ offers_delivery: false, delivery_areas: [], pickup_points: "איסוף עצמי" })} />);
-    expect(screen.getByTestId("delivery")).toBeInTheDocument();
+    expect(screen.queryByTestId("delivery")).toBeNull();
+    expect(screen.getByTestId("info-pickup").textContent).toContain("group_buys.delivery.free");
   });
 
   it("does not render DeliveryBlock when the producer has no delivery/pickup signal", () => {
@@ -397,6 +397,7 @@ describe("ProducerSections — no-hours line in the location section", () => {
   it("location with hours → no line", () => {
     renderWith({ locations: [{ ...pin, opening_hours: "Sun-Thu 09:00-18:00" }] });
 
+    fireEvent.click(screen.getByTestId("info-location-toggle"));
     expect(screen.getByTestId("minimap")).toBeInTheDocument();
     expect(screen.queryByTestId("location-no-hours")).toBeNull();
   });
@@ -422,7 +423,7 @@ describe("ProducerSections — no-hours line in the location section", () => {
     const he = (await import("@/messages/he.json")).default;
     const en = (await import("@/messages/en.json")).default;
 
-    expect(he.producer.detail.sections.location_no_hours).toBe("אין שעות קבועות — כדאי לתאם לפני שמגיעים");
+    expect(he.producer.detail.sections.location_no_hours).toBe("אין שעות קבועות, כדאי לתאם לפני שמגיעים");
     expect(en.producer.detail.sections.location_no_hours.trim()).not.toBe("");
   });
 });

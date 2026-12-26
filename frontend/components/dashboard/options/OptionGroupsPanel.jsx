@@ -20,9 +20,11 @@ import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import ActionRow from "@/components/ui/ActionRow";
+import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 import Switch from "@/components/ui/Switch";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -73,7 +75,7 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
   const [open, setOpen] = useState(false);
   const [groups, setGroups] = useState(/** @type {Group[] | null} */ (null));
   const [error, setError] = useState("");
-  const [editing, setEditing] = useState(/** @type {{ id: string | null, draft: Draft } | null} */ (null));
+  const [editing, setEditing] = useState(/** @type {{ id: string | null, draft: Draft, opened?: Group } | null} */ (null));
   // The link that opened the panel is gone once it opens: keyboard focus
   // moves to the panel's heading instead of falling to the page (rule-5a).
   const focusHeading = useCallback((/** @type {HTMLElement | null} */ el) => el?.focus(), []);
@@ -81,6 +83,7 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
   const show = async () => {
     setOpen(true);
     if (groups) return;
+    setError("");
     try {
       setGroups(await loadGroups());
     } catch {
@@ -111,18 +114,19 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
   const capped = Boolean(groups && groups.length >= MAX_GROUPS);
 
   return (
-    <div id="option-groups-body" className="mb-4 max-w-2xl border border-border rounded-md p-4 space-y-4 bg-surface-card" data-testid="option-groups-panel">
+    <Card id="option-groups-body" className="mb-4 max-w-2xl space-y-4" data-testid="option-groups-panel">
       <section aria-labelledby="option-groups-heading" ref={focusHeading} tabIndex={-1} className="space-y-1 focus:outline-none">
         <Heading level={3} size={4} variant="sans" id="option-groups-heading">{t("heading")}</Heading>
         <p className="text-xs text-fg-muted">{t("where")}</p>
       </section>
-      {error && <InlineMessage tone="error">{error}</InlineMessage>}
+      {error && !groups && <ListLoadError inline message={error} onRetry={show} testId="option-groups-load-error" />}
+      {error && groups && <InlineMessage tone="error">{error}</InlineMessage>}
       {!groups && !error && <SkeletonBlock className="block h-24 w-full" data-testid="option-groups-loading" />}
       {groups && groups.length === 0 && <EmptyGroups t={t} onPick={(draft) => setEditing({ id: null, draft })} />}
       {groups && groups.length > 0 && (
         <ul className="divide-y divide-border border-y border-border" data-testid="option-groups-list">
           {groups.map((g) => (
-            <GroupRow key={g.id} group={g} onEdit={() => setEditing({ id: g.id, draft: draftFrom(g) })}
+            <GroupRow key={g.id} group={g} onEdit={() => setEditing({ id: g.id, draft: draftFrom(g), opened: g })}
               onChange={(next) => {
                 store(next);
                 onProductsChange(relinked(products, next.id, next));
@@ -145,14 +149,14 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
         </Button>
       </ActionRow>
       {editing && (
-        <OptionGroupEditor groupId={editing.id} initial={editing.draft} products={products} onClose={() => setEditing(null)}
+        <OptionGroupEditor groupId={editing.id} opened={editing.opened} initial={editing.draft} products={products} onClose={() => setEditing(null)}
           onStored={store} onSaved={keep} onDeleted={(id) => {
             setGroups((gs) => (gs ?? []).filter((g) => g.id !== id));
             onProductsChange(relinked(products, id, null));
             setEditing(null);
           }} />
       )}
-    </div>
+    </Card>
   );
 }
 

@@ -1,6 +1,6 @@
 ---
 name: israeli-ecommerce-compliance
-description: Audit and ensure Israeli e-commerce legal compliance — Consumer Protection Law, return policies, price display, accessibility, and cookie consent. Use when user asks about "online store compliance Israel", "Chok Hagnat HaTzarchan", "consumer protection Israel", "return policy Israel", "IS 5568 ecommerce", "cookie consent Israel", or "חוק הגנת הצרכן". Covers cooling-off period validation, price display requirements, Hebrew terms of service generation, accessibility compliance (IS 5568), and business disclosure verification. Do NOT use for food-specific compliance (use israeli-food-business-compliance) or privacy/GDPR (use israeli-privacy-shield).
+description: "Israeli online-store law (חוק הגנת הצרכן): cancellation and cooling-off, returns, price display, business disclosure, terms of service, cookies. Use for checkout, orders, refunds, prices, תקנון. For personal data, see israeli-privacy-shield; for accessibility, see israeli-accessibility-compliance."
 license: MIT
 allowed-tools: Bash(python:*) WebFetch
 compatibility: Works with Claude Code, OpenClaw, Cursor. OpenClaw recommended for automated website scanning and periodic compliance checks.

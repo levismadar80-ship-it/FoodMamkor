@@ -7,7 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
 
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 
 import OrderSheet from "@/components/public/OrderSheet";
@@ -151,6 +151,10 @@ describe("order sheet with full times", () => {
   it("nothing at all: the old message", () => {
     renderSheet(menu([], []));
     expect(screen.getByTestId("order-sheet-no-slots").textContent).toBe(S.no_slots);
+    expect(screen.queryByTestId("order-sheet-refund")).toBeNull();
+    // MEH-4467: an order that cannot be sent asks for no name and no phone.
+    expect(screen.queryByTestId("order-sheet-name")).toBeNull();
+    expect(screen.queryByTestId("order-sheet-send")).toBeNull();
   });
 });
 

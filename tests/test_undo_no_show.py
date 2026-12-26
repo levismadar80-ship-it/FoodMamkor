@@ -86,6 +86,39 @@ def test_the_phone_block_lifts_with_the_undo(client, db, flag_on):
     create_module._check_phone_standing(db, PHONE_STORED, now)
 
 
+def test_staff_marks_close_the_order_but_never_block_the_phone(client, db, flag_on):
+    """MEH-4467: only the owner's own marks count toward the ninety days."""
+    shop = Shop(db)
+    _, headers = _staff_of(db, shop)
+    orders = []
+    for _ in range(create_module.NO_SHOW_LIMIT + 1):
+        order = stored_order(db, shop, "confirmed", **_past())
+        res = client.post(f"{URL}/{order.id}/no-show", headers=headers)
+        assert (res.status_code, res.json()["status"]) == (200, "no_show"), res.text
+        orders.append(order)
+    db.expire_all()
+    now = utc_now()
+    create_module._check_phone_standing(db, PHONE_STORED, now)
+    # The owner puts right what the staff marked: the last mark decides.
+    for order in orders[: create_module.NO_SHOW_LIMIT]:
+        assert _undo(client, shop, order).status_code == 200
+        res = client.post(f"{URL}/{order.id}/no-show", headers=shop.headers)
+        assert res.status_code == 200, res.text
+    db.expire_all()
+    with pytest.raises(create_module.HTTPException) as blocked:
+        create_module._check_phone_standing(db, PHONE_STORED, now + timedelta(minutes=1))
+    assert blocked.value.detail == create_module.PHONE_BLOCKED_DETAIL
+
+
+def test_another_business_owner_marks_still_add_up(client, db, flag_on):
+    """The block is site-wide: one owner's mark at each of two businesses."""
+    for shop in (Shop(db), Shop(db)):
+        _marked(client, db, shop)
+    db.expire_all()
+    with pytest.raises(create_module.HTTPException):
+        create_module._check_phone_standing(db, PHONE_STORED, utc_now())
+
+
 def test_a_code_taken_meanwhile_is_replaced(client, db, flag_on):
     shop = Shop(db)
     order = _marked(client, db, shop, pickup_code="4321")

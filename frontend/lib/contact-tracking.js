@@ -53,6 +53,7 @@
 import { recordContact } from "@/lib/contact-history";
 import { trackEvent } from "@/lib/analytics";
 import { externalSourceTag } from "@/lib/traffic-source";
+import { ifVisitor } from "@/lib/viewer"; // MEH-4467
 
 /**
  * MEH-4613: the site search that led here — ProducerCard adds `?st=` to a
@@ -189,7 +190,7 @@ export function markWhatsAppClickedLocal(producerId) {
  */
 function noteContact(producerId, channel) {
   recordContact(producerId);
-  trackEvent("contact_clicked", { channel: channel || "unknown" });
+  ifVisitor(producerId, () => trackEvent("contact_clicked", { channel: channel || "unknown" }));
 }
 
 // MEH-4092: every contact (WhatsApp here, other channels in markContactedLocal)
@@ -262,7 +263,10 @@ export function trackProducerView(producerId, referrer) {
   if (!producerId) return;
   // MEH-4094: the same one-per-load view, to PostHog (consent-gated). Only the
   // `?from=` tag and where the visit came from, never a URL or the business.
-  trackEvent("business_page_viewed", { from: fromTag(referrer), entry: entrySource() });
+  // MEH-4467: an owner on her own page, or an admin, is not counted; with a
+  // session the event waits until it is read.
+  const props = { from: fromTag(referrer), entry: entrySource() };
+  ifVisitor(producerId, () => trackEvent("business_page_viewed", props));
   // Always fetch(keepalive) rather than sendBeacon, even anonymously — unlike
   // whatsapp-click this endpoint takes a JSON body, and sendBeacon cannot set
   // Content-Type: application/json (it sends text/plain, which FastAPI rejects

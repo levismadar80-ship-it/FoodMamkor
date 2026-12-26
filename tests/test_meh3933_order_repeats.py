@@ -18,10 +18,12 @@ passed over, not counted or mailed.
 
 import uuid
 
+import re
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.config import settings
 from app.limits import CAPS
 from app.models.email_outbox import EmailOutbox
 from app.models.product_order_repeats import ProductOrderRepeat
@@ -254,6 +256,14 @@ def test_a_week_the_business_cannot_take_is_skipped_and_both_are_told(client, db
     assert mail.to_email == shop.owner.email
     assert "דנה לוי" in mail.subject
     assert "לא מקבל כרגע הזמנות" in mail.body
+    # The day itself, never «השבוע»: the mail can go out the week before.
+    assert re.search(r"ליום \S+, \d\d\.\d\d\.\d{4}, לא נוצרה", mail.subject)
+    assert "לא תצא לפועל עוד שבועיים ברצף" in mail.body
+
+
+def test_the_email_names_the_israel_day_of_an_hour_after_midnight():
+    late = datetime(2027, 1, 7, 22, 30, tzinfo=UTC)  # Friday 00:30 in Israel
+    assert rep._repeat_day(late) == "יום שישי, 08.01.2027,"
 
 
 def test_the_third_skip_in_a_row_stops_it(client, db, flag_on, sent):
@@ -272,7 +282,12 @@ def test_the_third_skip_in_a_row_stops_it(client, db, flag_on, sent):
         rep.SKIP_LIMIT,
     )
     assert len(_mails(db, "order_repeat_skipped_business")) == rep.SKIP_LIMIT - 1
-    assert len(_mails(db, "order_repeat_stopped_business")) == 1
+    [stopped] = _mails(db, "order_repeat_stopped_business")
+    assert "כי היא לא יצאה לפועל 3 שבועות ברצף." in stopped.body
+    assert "\nלכל ההזמנות: " in stopped.body
+    assert any(
+        "גם בשבוע שאחריו" in m.body for m in _mails(db, "order_repeat_skipped_business")
+    )
     # A stopped repeat makes nothing, even when the business is open again.
     db.query(ProducerOrderSettings).update({"enabled": True})
     db.commit()
@@ -386,12 +401,10 @@ class _Scheduler:
 
 
 def test_the_job_follows_the_ordering_flag(monkeypatch):
-    from app.routers import product_orders
-
-    monkeypatch.setattr(product_orders, "product_orders_enabled", lambda: False)
+    monkeypatch.setattr(settings, "product_orders_enabled", False, raising=False)
     off = _Scheduler()
     assert job.register_order_repeats(off) is False and off.ids == []
-    monkeypatch.setattr(product_orders, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
     on = _Scheduler()
     assert job.register_order_repeats(on) is True and on.ids == [job.JOB_ID]
 

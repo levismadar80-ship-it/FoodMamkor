@@ -108,7 +108,8 @@ test("MEH-4698 search card shows the quantity price", async ({ page }) => {
   const line = page.getByTestId("card-bulk-offer").first();
   await expect(line).toBeVisible({ timeout: 20_000 });
   await expect(line).toContainText("הנחת כמות על דבש פרחי בר");
-  await expect(line).toContainText("6 צנצנת");
+  // The unit sits in bidi isolates, so its order holds in a Hebrew line.
+  await expect(line).toContainText(/6 \u2068?צנצנת/);
 
   const card = line.locator("xpath=ancestor::article[1]");
   const [l, c] = [await line.boundingBox(), await card.boundingBox()];
@@ -143,7 +144,8 @@ test("MEH-4698 business page group-buy row shows the quantity price", async ({ p
   await openBusinessPage(page, [GROUP_BUY]);
   const line = page.getByTestId("group-buy-bulk-offer").first();
   await expect(line).toBeVisible({ timeout: 20_000 });
-  await expect(line).toContainText("6 צנצנת");
+  // The unit sits in bidi isolates, so its order holds in a Hebrew line.
+  await expect(line).toContainText(/6 \u2068?צנצנת/);
   await noInnerOverflow(page, "group-buy-bulk-offer");
   await noSideScroll(page);
 

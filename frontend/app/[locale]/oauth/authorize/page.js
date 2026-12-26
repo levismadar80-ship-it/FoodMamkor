@@ -2,11 +2,6 @@
 import { getTranslations } from "next-intl/server";
 import OAuthAuthorizeClient from "./OAuthAuthorizeClient";
 
-// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
-// Remove this opt-out after verifying the segment passes validation without it.
-// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
-export const instant = false;
-
 // Owner MCP chunk A: the authorization endpoint of our OAuth server
 // (backend/app/services/oauth_server.py authorization_server_metadata). Claude
 // or ChatGPT opens it with the OAuth query; the owner approves here. Per

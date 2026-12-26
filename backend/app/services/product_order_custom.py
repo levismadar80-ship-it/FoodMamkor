@@ -49,7 +49,10 @@ from app.services.product_order_create import (
     _replayed,
     status_token_for,
 )
-from app.config import settings
+from app.services.product_order_guards import (
+    order_settings,
+    product_orders_enabled,
+)
 from app.services.product_order_menu import closed_days, takes_orders
 from app.services.product_order_slots import DAY_SPAN_ENDS, DAY_SPAN_STARTS
 from app.services.product_order_state import record_created
@@ -79,11 +82,13 @@ IMAGE_DETAIL = api_error_detail(
 )
 
 
-def custom_request_too_soon_detail(days: int) -> dict[str, Any]:
+def custom_request_too_soon_detail(first: date) -> dict[str, Any]:
+    """Names the first day that is possible, not a count: «לפחות 1 ימים» read
+    wrong for a business that asks for one day or two (MEH-4467)."""
     return api_error_detail(
         "custom_request_too_soon",
-        "בית העסק מקבל בקשות אישיות לפחות {days} ימים מראש. צריך לבחור יום מאוחר יותר",
-        days=days,
+        "בית העסק מקבל בקשות אישיות רק מ-{day} והלאה. צריך לבחור תאריך אחר",
+        day=f"{first.day}/{first.month}",
     )
 
 
@@ -113,8 +118,9 @@ def _check_day(producer: Producer, row: ProducerOrderSettings, day: date) -> Non
     business (Friday and an eve stay open, the hour is agreed)."""
     today = israel_today()
     lead = int(row.custom_lead_days)
-    if day < today + timedelta(days=lead):
-        raise _conflict(custom_request_too_soon_detail(lead))
+    first = today + timedelta(days=lead)
+    if day < first:
+        raise _conflict(custom_request_too_soon_detail(first))
     if day > today + timedelta(days=CUSTOM_MAX_DAYS_AHEAD):
         raise _conflict(TOO_FAR_DETAIL)
     if closed_days(producer).covers(day):
@@ -154,24 +160,27 @@ def _delivery_place(
     return city, body.delivery_address
 
 
-def custom_request_lead_days(db: Session, producer: Producer) -> int | None:
+def custom_request_lead_days(
+    db: Session, producer: Producer, viewer: User | None = None
+) -> int | None:
     """The business page's answer (MEH-4390): the days ahead a custom request
     needs, or None when the business takes none. The same gate as the route
     (takes_orders and the switch), so the row never opens a form that 404s."""
-    if not getattr(settings, "product_orders_enabled", False):
+    if not product_orders_enabled():
         return None
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == producer.id)
-        .first()
-    )
-    if row is None or not row.custom_requests or not takes_orders(producer, row):
+    row = order_settings(db, producer.id)
+    if row is None or not row.custom_requests:
+        return None
+    if not takes_orders(producer, row, viewer):
         return None
     return int(row.custom_lead_days)
 
 
 def create_custom_request(
-    db: Session, body: CustomRequestIn, user: User | None
+    db: Session,
+    body: CustomRequestIn,
+    user: User | None,
+    device: str | None = None,  # MEH-3684, as in create_order
 ) -> Created:
     """Write the request and return it with the buyer's status token. Every
     check an order makes of the buyer runs here too: her own business,
@@ -190,9 +199,9 @@ def create_custom_request(
     # The site-wide ownership check too (MEH-3247), which every route that
     # stores an image calls; _check_image's is_own_upload is the stricter one.
     image_ownership.assert_own_new_images(user, body.image_url)
-    code_row = _check_buyer(db, body, user, phone, None)  # type: ignore[arg-type]
+    code_row = _check_buyer(db, body, user, phone, None, device)  # type: ignore[arg-type]
 
-    producer, row = _locked_business(db, body.producer_id)
+    producer, row = _locked_business(db, body.producer_id, user)
     _check_gate(row)
     now = utc_now()
     if row.shabbat_observant and rest_end_if_inside(now) is not None:
@@ -234,6 +243,6 @@ def create_custom_request(
         db.rollback()
         raise _conflict(KEY_REUSED_DETAIL) from clash
     record_created(db, order, _creator(user, None))
-    spend_code(db, code_row, user, phone)
+    proof_id = spend_code(db, code_row, user, phone)
     db.commit()
-    return Created(order, token)
+    return Created(order, token, guest_proof_id=proof_id)

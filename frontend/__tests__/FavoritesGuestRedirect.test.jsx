@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { useRouter } from "next/navigation";
 
-// MEH-2982 — a guest who opens /favorites directly (a bookmark, a shared link)
-// is sent to /login WITH a redirect back here. Before the fix she was pushed to
-// a bare "/login" and landed on "/" after signing in.
+// MEH-4785 — a guest who opens /favorites directly stays on it, and the sign-in
+// button carries a redirect back to this exact page (MEH-2982: a bare "/login"
+// landed her on "/" after signing in).
 // Mocks below are copied from FavoritesEmptyState.test.jsx; the only change is
 // that useAuth answers "signed out".
 
@@ -75,6 +75,8 @@ vi.mock("next/navigation", () => {
 // BadgeRow (in the ProducerCard import chain) imports the locale-aware Link.
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/favorites",
 }));
 
 const stableUser = null;
@@ -110,13 +112,11 @@ beforeEach(() => {
 });
 
 describe("MEH-2982 · /favorites signed out", () => {
-  it("sends the guest to /login with a redirect back to this exact page", async () => {
+  it("stays on the page, and signing in comes back to this exact page", () => {
     render(<FavoritesClient />);
-    const router = useRouter();
-    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(1));
-    expect(router.push).toHaveBeenCalledWith(
-      "/en/login?redirect=%2Fen%2Ffavorites%3Ftab%3Devents",
-    );
+    expect(useRouter().push).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: "modals.login_prompt.login_cta" }).getAttribute("href"))
+      .toContain("/login?redirect=%2Fen%2Ffavorites%3Ftab%3Devents");
     expect(api.get).not.toHaveBeenCalledWith("/users/me/favorites");
   });
 });

@@ -17,7 +17,7 @@ export default function TestBusinessTag({ producerId }) {
     <span
       data-testid="admin-tag-test-business"
       title={t("label")}
-      className="inline-flex items-center rounded-full bg-background-alt text-text border border-border px-1.5 py-0.5 text-2xs font-medium"
+      className="inline-flex items-center rounded-full bg-background-alt text-text border border-border px-1.5 py-0.5 text-compact font-medium"
     >
       {t("label")}
     </span>

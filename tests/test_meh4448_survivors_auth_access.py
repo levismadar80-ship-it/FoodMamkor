@@ -19,6 +19,7 @@ import pytest
 from fastapi import HTTPException
 from joserfc import jwt as jose_jwt
 from starlette.requests import Request
+from starlette.responses import Response
 from structlog.testing import capture_logs
 
 from app import auth
@@ -268,3 +269,59 @@ def test_the_expiry_is_fifteen_minutes_from_now_in_a_non_utc_zone(monkeypatch):
         time.tzset()
     ttl = settings.access_token_expire_minutes * 60
     assert before + ttl - 5 <= claims["exp"] <= before + ttl + 5
+
+
+# ── the refresh cookie (MEH-4467) ───────────────────────────────────────────
+
+
+def _cookies_set(response: Response) -> dict[str, str]:
+    lines = [v.decode() for k, v in response.raw_headers if k == b"set-cookie"]
+    return {line.split("=", 1)[0]: line for line in lines}
+
+
+def _refresh_request(**cookies: str) -> Request:
+    pairs = "; ".join(f"{k}={v}" for k, v in cookies.items())
+    return Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/auth/refresh",
+            "headers": [(b"cookie", pairs.encode())],
+        }
+    )
+
+
+FLAGS = ("HttpOnly", "Path=/api/auth", "SameSite=lax", "Secure")
+
+
+def test_the_refresh_cookie_is_written_whole_and_replaces_the_old_name():
+    # Kills every dropped or changed argument of set_cookie / delete_cookie.
+    response = Response()
+    auth.set_refresh_cookie(response, "the-token")
+    cookies = _cookies_set(response)
+    assert set(cookies) == {"__Secure-Refresh", "refresh_token"}
+    new, old = cookies["__Secure-Refresh"], cookies["refresh_token"]
+    assert new.startswith("__Secure-Refresh=the-token;")
+    assert f"Max-Age={settings.refresh_token_expire_days * 86400};" in new
+    assert "Max-Age=0;" in old
+    for flag in FLAGS:
+        assert flag in new.split("; "), flag
+        assert flag in old.split("; "), flag
+
+
+def test_deleting_the_refresh_cookie_deletes_both_names():
+    response = Response()
+    auth.delete_refresh_cookie(response)
+    cookies = _cookies_set(response)
+    assert set(cookies) == {"__Secure-Refresh", "refresh_token"}
+    for line in cookies.values():
+        assert "Max-Age=0;" in line
+        for flag in FLAGS:
+            assert flag in line.split("; "), flag
+
+
+def test_reading_the_refresh_cookie_prefers_the_new_name():
+    both = {"__Secure-Refresh": "new", "refresh_token": "old"}
+    assert auth.read_refresh_cookie(_refresh_request(**both)) == "new"
+    assert auth.read_refresh_cookie(_refresh_request(refresh_token="old")) == "old"
+    assert auth.read_refresh_cookie(_refresh_request(other="x")) is None

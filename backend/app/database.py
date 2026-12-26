@@ -145,8 +145,12 @@ def _engine_kwargs_for(database_url: str) -> dict[str, Any]:
     return kwargs
 
 
+# hide_parameters (MEH-4467): a database error's text goes to Sentry and the
+# logs, and SQLAlchemy would print the values in it: search words, an email.
 engine = create_engine(
-    settings.database_url, **_engine_kwargs_for(settings.database_url)
+    settings.database_url,
+    hide_parameters=True,
+    **_engine_kwargs_for(settings.database_url),
 )
 
 

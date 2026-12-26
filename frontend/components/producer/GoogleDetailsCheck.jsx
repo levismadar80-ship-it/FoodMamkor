@@ -111,11 +111,13 @@ function runCheck(placeId) {
 }
 
 /**
- * @param {{ producer: any, quiet?: boolean, className?: string }} props
+ * @param {{ producer: any, quiet?: boolean, exceptDifference?: boolean, className?: string }} props
  *   quiet: show only a difference (used where no question is open, so a
  *   complete business is not handed a block that says nothing).
+ *   exceptDifference: the opposite, for inside a closed row whose card already
+ *   shows the difference above it (MEH-4467).
  */
-export default function GoogleDetailsCheck({ producer, quiet = false, className = "mt-5" }) {
+export default function GoogleDetailsCheck({ producer, quiet = false, exceptDifference = false, className = "mt-5" }) {
   const t = useTranslations("dashboard.producer.questions.google");
   const tG = useTranslations("google_profile");
   const placeId = producer?.google_place_id || "";
@@ -141,12 +143,13 @@ export default function GoogleDetailsCheck({ producer, quiet = false, className 
       className="inline-flex w-fit items-center gap-1 min-h-touch text-sm text-primary font-medium focus-ring rounded"
     >
       {label}
-      <CaretLeft size={14} aria-hidden="true" />
+      <CaretLeft size={14} aria-hidden="true" className="ltr:rotate-180" />
     </Link>
   );
 
   const off = fresh ? FIELDS.filter((f) => fresh.verdicts?.[f] !== "same") : [];
   if (quiet && off.length === 0) return null;
+  if (exceptDifference && off.length > 0) return null;
   if (!placeId) {
     return (
       <div className={className} data-testid="google-details" data-state="not-linked">

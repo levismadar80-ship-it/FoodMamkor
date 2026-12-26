@@ -125,7 +125,11 @@ def test_control_no_owner_account_no_mail(client, db, sent):
 
 
 def _kashrut_request(db, producer):
-    req = KashrutBadgeRequest(producer_id=producer.id, badge_code="rabanut")
+    req = KashrutBadgeRequest(
+        producer_id=producer.id,
+        badge_code="rabanut",
+        cert_url="https://res.cloudinary.com/demo/image/upload/v1/cert.jpg",
+    )
     db.add(req)
     db.commit()
     db.refresh(req)
@@ -146,7 +150,7 @@ def test_kashrut_approval_mails_the_owner_with_the_expiry(client, db, sent):
 
     assert r.status_code == 200, r.text
     assert [s[0] for s in sent] == [owner.email]
-    assert expires.strftime("%d/%m/%Y") in sent[0][2]
+    assert expires.strftime("%d.%m.%Y") in sent[0][2]
 
 
 def test_kashrut_rejection_mails_the_notes(client, db, sent):

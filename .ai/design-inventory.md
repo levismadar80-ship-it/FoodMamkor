@@ -50,7 +50,7 @@ links).
 
 **GET `/producers/me`** (`backend/app/routers/producer_me.py:61-77`) →
 `ProducerOwnerOut`: full owner record incl. `categories`, `products`,
-`delivery_areas` (joinedload `:67-71`). Writable via PUT `/producers/me`
+`delivery_areas` (selectinload). Writable via PUT `/producers/me`
 (`:115`): the `_PRODUCER_WRITABLE_FIELDS` set (`:128-159`) — incl. `images`,
 `slug`, `custom_questions`, contact channels.
 

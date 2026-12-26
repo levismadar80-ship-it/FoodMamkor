@@ -38,8 +38,9 @@ import { showToast } from "@/lib/toast";
 import { shareOrCopy } from "@/lib/share-link";
 import { copyOrThrow } from "@/lib/clipboard";
 import TrafficSourcesCard from "@/components/producer/TrafficSourcesCard";
-import AiAppearancesCard from "@/components/producer/AiAppearancesCard";
-import SearchTermsCard from "@/components/producer/SearchTermsCard";
+import AiAppearancesCard, { noAiAppearances } from "@/components/producer/AiAppearancesCard";
+import SearchTermsCard, { noSearchTerms } from "@/components/producer/SearchTermsCard";
+import InsightsNotYet from "@/components/producer/InsightsNotYet";
 import SuggestionsCard from "@/components/producer/SuggestionsCard";
 import AiGapsCard, { shownGapKeys } from "@/components/producer/AiGapsCard";
 import AiVisibilityCard from "@/components/producer/AiVisibilityCard";
@@ -50,10 +51,13 @@ import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
 import DashboardPage from "@/components/ui/DashboardPage";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import { numberFormat } from "@/lib/intl-cache";
+import { SkeletonDashboardPage } from "@/components/Skeleton";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -98,9 +102,9 @@ export default function ProducerDashboardInsightsPage() {
   if (analyticsError) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-16">
-        <div
+        <Card padding="xl"
           data-testid="insights-load-error"
-          className="bg-surface border border-border rounded-lg p-6 text-center"
+          className="text-center"
           role="alert"
         >
           <p className="text-fg-muted mb-4">{t("section_errors.analytics")}</p>
@@ -110,16 +114,14 @@ export default function ProducerDashboardInsightsPage() {
           >
             {t("section_errors.retry_cta")}
           </Button>
-        </div>
+        </Card>
       </div>
     );
   }
 
   if (!analytics || !profileSettled) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16 text-center text-fg-muted">
-        {t("loading_analytics")}
-      </div>
+      <SkeletonDashboardPage label={t("loading_analytics")} />
     );
   }
 
@@ -134,8 +136,8 @@ export default function ProducerDashboardInsightsPage() {
           without the context that data starts flowing after approval
           (Site Kit hasZeroData pattern). KPI cards still render below. */}
       {profile && !isApproved && (
-        <div
-          className="bg-surface border border-border rounded-lg p-4 mb-6 text-sm"
+        <Card
+          className="mb-6 text-sm"
           role="status"
           data-testid="insights-zero-state"
         >
@@ -149,7 +151,7 @@ export default function ProducerDashboardInsightsPage() {
           >
             {t("insights_zero_state.cta")}
           </LocaleLink>
-        </div>
+        </Card>
       )}
       <DeepAnalyticsSection analytics={analytics} profile={profile} />
       {/* MEH-3212: the weekly email's own on/off. Here because the email
@@ -226,16 +228,21 @@ function DeepAnalyticsSection({ analytics, profile }) {
     // MEH-4036: absent on a pre-MEH-4036 payload → no comparison line.
     previous_windows: previous = {},
   } = analytics;
+  /** @type {("agent_appearances" | "search_terms" | "coverage_requests")[]} */
+  const notYet = [];
+  if (noAiAppearances(agent_appearances)) notYet.push("agent_appearances");
+  if (noSearchTerms(search_terms)) notYet.push("search_terms");
+  if (!coverage_requests?.length) notYet.push("coverage_requests");
 
   return (
-    <div className="space-y-8 mb-10">
+    <div className="space-y-8 mb-8">
       {/* Row 1: the period switcher, then one number per windowed card. */}
       <div className="space-y-4">
       <div
         role="group"
         aria-label={tp("label")}
         data-testid="insights-period"
-        className="inline-flex gap-1 rounded-full bg-background-alt p-1"
+        className="inline-flex flex-wrap gap-1 rounded-full bg-background-alt p-1"
       >
         {PERIODS.map((p) => (
           <Pressable
@@ -254,7 +261,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       </div>
       {/* MEH-4467: the four numbers sit in ONE card, hairline-divided
           (gap-px over the border colour), not four separate boxes. */}
-      <div className={METRIC_GROUP + " grid-cols-2 lg:grid-cols-4"} data-testid="insights-metrics">
+      <div className={METRIC_GROUP + " grid-cols-[repeat(auto-fit,minmax(min(100%,max(8.5rem,34%)),1fr))] lg:grid-cols-4"} data-testid="insights-metrics">
         <WindowedMetricCard
           label={t("windowed.profile_views")}
           corner={METRIC_CORNERS[0]}
@@ -325,7 +332,8 @@ function DeepAnalyticsSection({ analytics, profile }) {
           corner="rounded-s-lg"
           icon={Leaf}
           value={follower_count}
-          sub={signedSub(t("simple_cards.followers_sub_template", { count: new_followers_this_week }))}
+          // «+0 השבוע» says nothing (MEH-4467): the line shows only when someone joined.
+          sub={new_followers_this_week > 0 ? signedSub(t("simple_cards.followers_sub_template", { count: new_followers_this_week })) : null}
           // MEH-1101: 0 followers rendered "0 · 0+ השבוע" — a double-zero that
           // reads as failure. Replace with a share invitation; the share text
           // links to the public page when one exists (approved + slug).
@@ -340,7 +348,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
                     type="button"
                     onClick={shareFollowersPage}
                     data-testid="followers-share"
-                    className="text-primary underline underline-offset-2"
+                    className="tap-area text-primary underline underline-offset-2"
                   >
                     {t("simple_cards.followers_zero_share")}
                   </Pressable>
@@ -376,15 +384,15 @@ function DeepAnalyticsSection({ analytics, profile }) {
 
       {/* Charts */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="bg-surface border border-border rounded-lg p-5">
-          <h2 className="font-headline-md text-lg font-bold mb-3">
+        <Card padding="lg">
+          <Heading level={2} size={3} className="mb-3">
             {t("views_chart_title")}
             <InfoTooltip content={t("views_chart_tooltip")} />
-          </h2>
+          </Heading>
           <ViewsLineChart data={views_by_day} />
-        </div>
-        <div className="bg-surface border border-border rounded-lg p-5">
-          <h2 className="font-headline-md text-lg font-bold mb-3">
+        </Card>
+        <Card padding="lg">
+          <Heading level={2} size={3} className="mb-3">
             {t("top_cities_title")}
             {/* MEH-4459 (Sapir 08/12): the city is the signed-in viewer's
                 account city (producer_me_analytics.py top_cities), so the
@@ -398,9 +406,9 @@ function DeepAnalyticsSection({ analytics, profile }) {
                 </>
               }
             />
-          </h2>
+          </Heading>
           <TopCitiesBarChart data={top_cities} />
-        </div>
+        </Card>
       </div>
 
       {/* MEH-1676: where demand the business does NOT cover comes from. The
@@ -410,6 +418,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       {/* MEH-2674: the people behind that demand who offered to host a
           pickup point — only those who clicked the confirmation mail. */}
       <PickupHostsCard data={pickup_hosts} />
+      <InsightsNotYet keys={notYet} />
     </div>
   );
 }
@@ -433,11 +442,10 @@ function PickupHostsCard({ data }) {
     .map((p) => p.data);
   if (rows.length === 0) return null;
   return (
-    <div
-      className="bg-surface border border-border rounded-lg p-5"
+    <Card padding="lg"
       data-testid="pickup-hosts-card"
     >
-      <h2 className="font-headline-md text-lg font-bold mb-1">{t("title")}</h2>
+      <Heading level={2} size={3} className="mb-1">{t("title")}</Heading>
       <p className="text-xs text-fg-muted mb-3">{t("sub")}</p>
       <ul className="space-y-2">
         {rows.map((row) => (
@@ -458,50 +466,41 @@ function PickupHostsCard({ data }) {
           </li>
         ))}
       </ul>
-    </div>
+    </Card>
   );
 }
 
 /**
  * MEH-1676 — "ביקוש מאזורים חדשים": one row per city whose visitors tapped
  * «לשאול בוואטסאפ» in the last 30 days, most requested first (server
- * order). Three count states (0 / 1 / many) per the 5-state rule; no
- * open/closed state. The scope line follows the
+ * order). Three count states per the 5-state rule: 0 → no card, a line in
+ * InsightsNotYet (MEH-4467); 1 and many → rows. No open/closed state. The scope line follows the
  * Google Business Profile pattern: name the action counted, say what the
  * number does not capture.
  */
 function CoverageRequestsCard({ data }) {
   const t = useTranslations("dashboard.producer.analytics.coverage_requests");
   const rows = Array.isArray(data) ? data : [];
+  if (rows.length === 0) return null;
   return (
-    <div
-      className="bg-surface border border-border rounded-lg p-5"
+    <Card padding="lg"
       data-testid="coverage-requests-card"
     >
-      <h2 className="font-headline-md text-lg font-bold mb-3">{t("title")}</h2>
-      {rows.length === 0 ? (
-        <p className="text-sm text-fg-muted">{t("empty")}</p>
-      ) : (
-        <ul className="space-y-2">
-          {rows.map((row) => (
-            <li
-              key={row.city}
-              className="text-sm text-text"
-              data-testid="coverage-request-row"
-            >
-              {row.count === 1
-                ? t("row_one", { city: row.city })
-                : t("row_many", { count: row.count, city: row.city })}
-            </li>
-          ))}
-        </ul>
-      )}
+      <Heading level={2} size={3} className="mb-3">{t("title")}</Heading>
+      <ul className="space-y-2">
+        {rows.map((row) => (
+          <li key={row.city} className="text-sm text-text" data-testid="coverage-request-row">
+            {row.count === 1 ? t("row_one", { city: row.city }) : t("row_many", { count: row.count, city: row.city })}
+          </li>
+        ))}
+      </ul>
       <p className="text-xs text-fg-muted mt-3">{t("scope")}</p>
-    </div>
+    </Card>
   );
 }
 
-// Outer corners per cell: 2×2 on a phone, one row from lg.
+// Outer corners per cell: 2×2 on a phone, one row from lg. The grid itself drops
+// to one column when a cell is narrower than 8.5rem (text at 200%, MEH-4467).
 const METRIC_CORNERS = [
   "rounded-ss-lg lg:rounded-es-lg",
   "rounded-se-lg lg:rounded-se-none",
@@ -514,7 +513,9 @@ const METRIC_CORNERS = [
 // No overflow-hidden: InfoTooltip's bubble is absolute inside the cell and
 // would be clipped. Each cell rounds its own outer corners instead.
 const METRIC_GROUP = "grid gap-px rounded-lg border border-border bg-border";
-const METRIC_CELL = "bg-surface p-4 md:p-5";
+// Rows shared across the grid (label, number, change, link): a label that takes
+// two lines beside a one-line one no longer pushes its number down alone.
+const METRIC_CELL = "bg-surface p-4 md:p-5 grid grid-rows-subgrid row-span-4 gap-y-0 justify-items-start";
 
 function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, period, corner }) {
   const locale = useLocale();
@@ -523,8 +524,14 @@ function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, per
       <p className="flex items-start gap-1.5 text-sm text-fg-muted mb-2">
         <Icon size={18} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
         <span>
-          {label}
-          {tooltip && <InfoTooltip content={tooltip} />}
+          {tooltip ? label.slice(0, label.lastIndexOf(" ") + 1) : label}
+          {/* The ⓘ stays on the line of the last word, never alone on the next one. */}
+          {tooltip && (
+            <span className="whitespace-nowrap">
+              {label.slice(label.lastIndexOf(" ") + 1)}
+              <InfoTooltip content={tooltip} />
+            </span>
+          )}
         </span>
       </p>
       {/* MEH-2570: one full number for the chosen period. Full, not compact
@@ -650,7 +657,7 @@ function ViewsLineChart({ data }) {
             <text
               x={plotLeft - 4}
               y={y + 3}
-              fontSize="9"
+              fontSize="12"
               textAnchor="end"
               className="text-fg-muted"
               fill="currentColor"
@@ -683,7 +690,7 @@ function ViewsLineChart({ data }) {
               <text
                 x={x}
                 y={H + 14}
-                fontSize="10"
+                fontSize="12"
                 textAnchor={anchorFor(i)}
                 className="text-fg-muted"
                 fill="currentColor"

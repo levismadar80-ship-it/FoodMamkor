@@ -74,7 +74,7 @@ CUSTOMER_SERVER = McpServer(
     ui_resources=PUBLIC_UI_RESOURCES,
     server_info={
         "name": "mehamakor-customer",
-        "title": "מהמקור — ההזמנות שלי",
+        "title": "מהמקור: ההזמנות שלי",
         "version": "0.1.0",
     },
 )

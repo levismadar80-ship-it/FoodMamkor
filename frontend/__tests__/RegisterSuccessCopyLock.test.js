@@ -42,7 +42,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
     // are still open for someone who has only just registered. The headline now
     // says "a few short items" and `next` enumerates exactly those three, so the
     // screen and the gate agree.
-    expect(S_HE.title).toBe("נרשמתם! נשארו כמה השלמות קצרות");
+    expect(S_HE.title).toBe("נרשמתם. נשארו כמה השלמות קצרות");
     // Same correction, one line down: registration no longer puts the
     // business in review, so the old "we approve within 3 business days"
     // promise was false the moment it was shown.
@@ -51,7 +51,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
     // it, and the duplicate cost a line of the one block that has to carry the
     // next action.
     expect(S_HE.body).toBe(
-      "השלב הבא: השלמת הפרופיל בלוח הבקרה ושליחה לבדיקה.",
+      "השלב הבא: השלמת החנות שלכם בלוח הבקרה ושליחה לבדיקה.",
     );
     // MEH-2136: the three items are the ones the submit gate actually blocks on
     // for a just-registered owner — photo, first product, WhatsApp verification.
@@ -59,8 +59,11 @@ describe("MEH-1814 — locked post-submit success copy", () => {
     // are already done and naming them here would re-open a settled step.
     // MEH-4320: the gate also blocks on email verification
     // (backend/app/services/submission_gate.py MISSING_EMAIL_VERIFIED), so it is named too.
+    // MEH-4467 (Sapir 23/12, on the real-screens report): a business that only
+    // delivers can leave the form with no location and no delivery area, and
+    // the dashboard asks for that first. So it is named, with «if not yet».
     expect(S_HE.next).toBe(
-      "ההשלמות בלוח הבקרה פותחות את השליחה לבדיקה: תמונה של העסק, מוצר ראשון בקטלוג, אימות מספר הוואטסאפ ואימות המייל.",
+      "ההשלמות בלוח הבקרה פותחות את השליחה לבדיקה: מיקום או אזורי משלוח (אם עוד לא מילאתם), תמונה של העסק, מוצר ראשון או סדנה, אימות מספר הוואטסאפ ואימות המייל.",
     );
     expect(S_HE.cta).toBe("ללוח הבקרה");
   });
@@ -68,12 +71,12 @@ describe("MEH-1814 — locked post-submit success copy", () => {
   it("English matches the locked strings verbatim", () => {
     // MEH-2136: twins of the Hebrew above. The Hebrew is the approved copy; the
     // English is a translation of it, not a separately-approved string.
-    expect(S_EN.title).toBe("You're signed up — a few short items left");
+    expect(S_EN.title).toBe("You're signed up. A few short items left");
     expect(S_EN.body).toBe(
-      "Next step: complete your profile in the dashboard and send it for review.",
+      "Next step: complete your shop in the dashboard and send it for review.",
     );
     expect(S_EN.next).toBe(
-      "Completing these in your dashboard unlocks sending for review: a photo of your business, a first product in the catalogue, verifying your WhatsApp number and verifying your email.",
+      "Completing these in your dashboard unlocks sending for review: a location or delivery areas (if you haven't added them yet), a photo of your business, a first product or workshop, verifying your WhatsApp number and verifying your email.",
     );
     expect(S_EN.cta).toBe("To my dashboard");
   });
@@ -120,15 +123,14 @@ describe("MEH-1814 — locked post-submit success copy", () => {
 
 // MEH-2920 (Sapir delegated the wording, 13/11): the old line said the email
 // link comes first. Login never required it, so the screen described a barrier
-// that does not exist.
+// that does not exist. MEH-4467 (24/12): four paragraphs became two lines, and
+// «if there is no account yet» went, since it contradicted «you can go on now».
+// A known address gets a mail too (auth_register_producer.py), so the line is
+// true of every address and says nothing about an account (MEH-328).
 describe("MEH-2920 — the inbox screen says login works now", () => {
   it("Hebrew and English match the approved strings", () => {
-    expect(S_HE.inbox_next).toBe(
-      "אפשר להיכנס כבר עכשיו עם המייל והסיסמה ולהמשיך להשלים את העמוד. הקישור במייל מאמת את כתובת המייל.",
-    );
-    expect(S_EN.inbox_next).toBe(
-      "You can log in right now with your email and password and continue completing your page. The link in the email verifies your email address.",
-    );
+    expect(S_HE.inbox_body).toBe("שלחנו מייל עם הצעד הבא. אפשר להמשיך ללוח הבקרה גם לפני שפותחים אותו.");
+    expect(S_HE.inbox_hint).toBe("לא הגיע? בדקו בספאם. אחרי הכניסה לחשבון אפשר לשלוח שוב או לתקן את הכתובת.");
+    expect(S_EN.inbox_body).toBe("We sent an email with the next step. You can go on to the dashboard before you open it.");
   });
 });
-

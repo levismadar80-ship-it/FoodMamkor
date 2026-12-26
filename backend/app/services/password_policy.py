@@ -89,6 +89,10 @@ def _check_reuse_sync(candidate: str, current_hash: str) -> bool:
         return False
 
 
+def _is_reused(typed: str, trimmed: str, current_hash: str) -> bool:
+    return any(_check_reuse_sync(form, current_hash) for form in {typed, trimmed})
+
+
 async def validate_password(
     candidate: str,
     *,
@@ -103,13 +107,11 @@ async def validate_password(
     """
     failures: list[PolicyFailure] = []
 
-    # MEH-395: normalize FIRST so every downstream check operates on the same
-    # value. Critical case: "          aa" (12 chars raw, 2 after strip) — pre-fix,
-    # the raw length passed the MIN_LENGTH floor and bcrypt stored the hash of "aa",
-    # creating a 2-char effective password. Strip before length-check closes that
-    # hash-storage bug. Strip also catches the deny-list padding bypass
-    # ("password    " → "password" → too_common) and keeps HIBP SHA-1 / bcrypt
-    # reuse-verify aligned with the value we'd actually store.
+    # MEH-395: spaces around the password add no strength, so length, the deny
+    # list and HIBP judge it without them ("          aa" is 2 chars;
+    # "password    " is too_common). MEH-4467: the caller stores the value as
+    # typed, so the reuse check reads both forms.
+    typed = candidate
     candidate = candidate.strip()
 
     if len(candidate) < MIN_LENGTH:
@@ -129,7 +131,7 @@ async def validate_password(
         hibp_task = asyncio.create_task(_check_hibp(candidate, hibp_timeout_seconds))
     if current_hash is not None:
         reuse_task = asyncio.create_task(
-            asyncio.to_thread(_check_reuse_sync, candidate, current_hash)
+            asyncio.to_thread(_is_reused, typed, candidate, current_hash)
         )
 
     if hibp_task is not None:

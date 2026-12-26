@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
+import { openInfoRow } from "../_info-rows";
 // MEH-1727: the font gate's decision lives in one place, shared with its
 // self-test, so the tested logic and the live logic cannot drift apart.
 import { judgeFonts } from "./font-gate";
@@ -10,6 +11,7 @@ import { judgeFonts } from "./font-gate";
 // cannot drift apart.
 import { copyTarget, type Messages } from "./copy-gate";
 import { expectElementShot } from "./element-shot";
+import { expectStubbed, LIST_CITY, stubCart, stubEventsList, stubProducersList } from "./lists-shots";
 // Images come from a per-worker cache, not from the page's own fetch: a
 // stalled image server held page.goto's `load` past 30 s (PR #6759).
 import { HERO_URLS, imageRouteStats, serveImagesFromCache, warmImages } from "./image-cache";
@@ -38,6 +40,17 @@ const TWO_CHANNEL_FIXTURE = fs.readFileSync(
   path.join(__dirname, "fixtures", "producer-detail-two-channel.json"),
   "utf-8"
 );
+// What a business page draws from outside: its photos, and the map. The map is
+// masked by its own frame and never by its tiles. A tile is a 256px <img> that
+// the frame clips, but a mask covers the tile's whole box, and Leaflet may load
+// one more row above the frame on one run than on another. On 24/12 that moved
+// the pink area 256px up, over the tabs, the questions and the contact card,
+// and the baseline went red with nothing changed on the page.
+const externalPixels = (page: Page) => [
+  page.locator("main img:not(.leaflet-tile):not(.leaflet-marker-icon)"),
+  page.locator(".leaflet-container"),
+];
+
 // Matches ONLY the detail call GET /api/producers/{uuid} — not the collection
 // (`/api/producers?…`, no id segment), the `…/reviews` sub-resource, or the
 // non-UUID siblings (`/count`, `/cities`, `/random`, `/by-slug/*`). Producer
@@ -720,7 +733,7 @@ test.describe("Visual parity — MEH-991", () => {
   // experience share the first row, each under its category label and a
   // calendar tile, and the group buy gets its own row with its heading, its
   // explanation and both prices. None carries a photo, so the frame pins the
-  // name plate rather than a third-party image. Baskets stay on preparePage's
+  // category icon rather than a third-party image. Baskets stay on preparePage's
   // empty pin — the pilot is a build-time flag, so a basket row is not
   // reproducible from a route fixture alone.
   //
@@ -972,6 +985,52 @@ test.describe("Visual parity — MEH-991", () => {
     });
   });
 
+  // MEH-3080 (22/12): the header's search box, the filter bar, the city tag and
+  // the count line of the two list pages, and the cart. The first two changed
+  // shape in one week on some pages and not on others, and no frame held them.
+  // Data: lists-shots.ts (the MEH-417 exception for e2e/visual, as above).
+  test("businesses list", async ({ page }) => {
+    await preparePage(page);
+    await stubProducersList(page, MAP_PRODUCERS_FIXTURE);
+    await page.goto(`/producers?city=${encodeURIComponent(LIST_CITY)}`);
+    const rows = JSON.parse(MAP_PRODUCERS_FIXTURE) as { name: string; images: string[] }[];
+    await expect(page.getByTestId("producers-grid").getByTestId("producer-card")).toHaveCount(rows.length, { timeout: 20_000 });
+    await expectStubbed(page, [rows[0].name]);
+    const photos = page.getByTestId("producers-grid").locator('img[src*="/_next/image"]');
+    await expect(photos).toHaveCount(rows.filter((r) => r.images.length > 0).length);
+    await expect.poll(() => photos.evaluateAll((imgs) => imgs.every((i) => i instanceof HTMLImageElement && i.naturalWidth > 0))).toBe(true);
+    await settle(page);
+    await expect(page).toHaveScreenshot("producers-list.png", {
+      ...SHOT,
+      // The categories come from the live catalog. From 100 businesses on it
+      // also adds the «התאמה אישית» chip (lib/personal-match.js): regenerate then.
+      mask: [page.getByTestId("producers-category-row")],
+    });
+  });
+
+  test("events list", async ({ page }) => {
+    await preparePage(page);
+    await stubEventsList(page);
+    await page.goto(`/events?city=${encodeURIComponent(LIST_CITY)}`);
+    await expectStubbed(page, ["שוק איכרים של ערב", "סדנת לחם מחמצת"]);
+    await settle(page);
+    await expect(page).toHaveScreenshot("events-list.png", SHOT);
+  });
+
+  test("cart with one business", async ({ page }) => {
+    await preparePage(page);
+    await stubCart(page, PRODUCER_FIXTURE, new Date(VRT_FIXED_TIME));
+    await page.goto("/cart");
+    await expect(page.getByTestId("cart-business")).toHaveCount(1);
+    await expect(page.getByTestId("cart-total")).toContainText("82");
+    await expectStubbed(page, ["מאפיית שדה הזהב", "לחם מחמצת", "לחמניות שיפון"]);
+    // Both need the business read, which can answer after the products.
+    await expect(page.getByTestId("cart-business-link")).toBeVisible();
+    await expect(page.getByTestId("cart-continue")).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot("cart.png", SHOT);
+  });
+
   // MEH-1146: the producer detail page IA was rebuilt across PRs #1670/#1673/#1676
   // (editorial contact card, two-tier header, section reorder, discovery loop).
   // This touch re-triggers vrt-update.yml so the producer-detail-*-linux.png
@@ -1172,7 +1231,7 @@ test.describe("Visual parity — MEH-991", () => {
       // per §2.2). Only genuinely external assets stay masked: the Cloudinary
       // photos (pixel bytes vary; the gallery *grid* geometry is locked by the
       // fixed 3-image count, ImageGallery.jsx:179) and any Leaflet tiles.
-      mask: [page.locator("main img"), page.locator(".leaflet-container")],
+      mask: externalPixels(page),
     });
   });
 
@@ -1205,7 +1264,7 @@ test.describe("Visual parity — MEH-991", () => {
     await settle(page);
     await expect(page).toHaveScreenshot("producer-detail-minimal.png", {
       ...SHOT,
-      mask: [page.locator("main img"), page.locator(".leaflet-container")],
+      mask: externalPixels(page),
     });
   });
 
@@ -1234,7 +1293,7 @@ test.describe("Visual parity — MEH-991", () => {
     await settle(page);
     await expect(page).toHaveScreenshot("producer-detail-phone-single.png", {
       ...SHOT,
-      mask: [page.locator("main img"), page.locator(".leaflet-container")],
+      mask: externalPixels(page),
     });
   });
 
@@ -1268,7 +1327,7 @@ test.describe("Visual parity — MEH-991", () => {
     await settle(page);
     await expect(page).toHaveScreenshot("producer-detail-two-channel-revealed.png", {
       ...SHOT,
-      mask: [page.locator("main img"), page.locator(".leaflet-container")],
+      mask: externalPixels(page),
     });
   });
 
@@ -1335,6 +1394,7 @@ test.describe("Visual parity — MEH-991", () => {
       // The fixture reaches the page through the CLIENT re-fetch, so wait for
       // the section to show the fixture's layout, not merely to exist.
       await expect(hours.locator(ready)).toHaveCount(1, { timeout: 20_000 });
+      await openInfoRow(page, "hours");
       await hours.scrollIntoViewIfNeeded();
       await settle(page);
       // Same reason as "home upcoming events": hide fixed/sticky chrome (header,

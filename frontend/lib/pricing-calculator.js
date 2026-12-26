@@ -34,7 +34,7 @@ const MAX_INPUT = 1e9; // a typo like 1e308 would print «∞₪»
 export const VAT_RATE = 0.18;
 /**
  * The exempt-dealer (עוסק פטור) turnover ceiling, in whole shekels, and the
- * year it is for. Mirrors EXEMPT_DEALER_CEILING_AGOROT / _YEAR in
+ * year it is for. Mirrors the newest row of EXEMPT_DEALER_CEILINGS_AGOROT in
  * backend/app/pricing.py, and PricingCeilingSync.test.js fails when the two
  * differ. Updated every January (MEH-3739): change both files together. CI
  * reminds by itself: the LEGACY date next to the backend constant fails the

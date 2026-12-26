@@ -192,3 +192,18 @@ describe("StickyContactBar — the same pairing on the phone (MEH-4001)", () => 
     expect(screen.queryByTestId("sticky-site-order-cta")).toBeNull();
   });
 });
+
+describe("vacation with a return date: a working order button is not greyed (MEH-4467)", () => {
+  const bar = (producer) => {
+    render(<StickyContactBar producer={producer} isVacation isBarVisible />);
+    return screen.getByTestId("sticky-contact-bar").style.opacity;
+  };
+
+  it("takes orders and has a return date: full strength", () => {
+    expect(bar({ ...takes(2), vacation_until: "2099-01-02" })).toBe("1");
+  });
+
+  it("takes orders, no return date: dimmed", () => {
+    expect(bar(takes(2))).toBe("0.85");
+  });
+});

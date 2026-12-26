@@ -2,17 +2,24 @@
 "use client";
 
 import Dialog from "@/components/ui/Dialog";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
+import { showToast } from "@/lib/toast";
 import { useAdminAction } from "@/lib/use-admin-action";
 import AdminLoadError from "@/components/admin/AdminLoadError";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
+import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
+import { SkeletonList } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
+import StatePill from "@/components/ui/StatePill";
 
 // MEH-4182: report target kind → the existing he.json key that names it.
 const KIND_LABEL_KEYS = {
@@ -21,6 +28,21 @@ const KIND_LABEL_KEYS = {
   event: "home.whats_on.type.event",
   group_buy: "home.whats_on.type.group_buy",
 };
+
+const CONFLICT = 409;
+
+/**
+ * Close every report of a group. One that is closed already (409: another
+ * admin, or the first half of a press whose second half failed) is done, not
+ * a failure: counted as one, a dismissal that broke half way could never be
+ * finished, because each retry met the reports it had closed itself.
+ * @param {any[]} reports @param {(report: any) => Promise<unknown>} close
+ */
+async function closeReports(reports, close) {
+  const results = await Promise.allSettled(reports.map(close));
+  const failed = results.find((r) => r.status === "rejected" && r.reason?.response?.status !== CONFLICT);
+  if (failed) throw /** @type {PromiseRejectedResult} */ (failed).reason;
+}
 
 export default function AdminReportsPage() {
   const t = useTranslations("admin");
@@ -53,13 +75,12 @@ export default function AdminReportsPage() {
   const suspendProducer = (group) =>
     run(`suspend:${group.producer_id}`, async () => {
       try {
-        const res = await api.post(`/admin/producers/${group.producer_id}/toggle-status`);
+        const res = await api.post(`/admin/producers/${group.producer_id}/toggle-status`, undefined, {
+          params: { expected_status: "approved" },
+        });
         if (res?.data?.status === "inactive") {
-          const results = await Promise.allSettled(
-            group.reports.map((rep) => api.post(`/admin/reports/${rep.id}/resolve`)),
-          );
-          const failed = results.find((r) => r.status === "rejected");
-          if (failed) throw /** @type {PromiseRejectedResult} */ (failed).reason;
+          await closeReports(group.reports, (rep) => api.post(`/admin/reports/${rep.id}/resolve`));
+          showToast.success(t("reports.suspended_toast"));
         }
       } finally {
         loadReports();
@@ -71,8 +92,9 @@ export default function AdminReportsPage() {
   // control, documented in the PR), then reloads so it survives refresh.
   const confirmDismiss = () =>
     run(`dismiss:${dismissTarget.producer_id}`, async () => {
-      await Promise.all(dismissTarget.reports.map((rep) => api.post(`/admin/reports/${rep.id}/dismiss`)));
+      await closeReports(dismissTarget.reports, (rep) => api.post(`/admin/reports/${rep.id}/dismiss`));
       setDismissTarget(null); // close only on success
+      showToast.success(t("reports.dismissed_toast"));
       loadReports();
     });
 
@@ -82,40 +104,38 @@ export default function AdminReportsPage() {
 
       {/* Producer reports */}
       <section>
-        <h2 className="font-semibold text-lg mb-3">{t("reports.section_open")}</h2>
+        <Heading level={2} size={3} className="mb-3">{t("reports.section_open")}</Heading>
         {loadError ? (
           <AdminLoadError onRetry={loadReports} testId="admin-reports-load-error" />
+        ) : list.loading ? (
+          <SkeletonList count={3} label={t("common.loading")} />
         ) : reports.length === 0 ? (
-          <p className="text-sm text-fg-muted bg-surface border border-border rounded-md p-5">
+          <Card as="p" padding="lg" className="text-sm text-fg-muted">
             {t("reports.no_reports")}
-          </p>
+          </Card>
         ) : (
-          <div className="space-y-3">
-            {reports
-              .slice()
-              .sort((a, b) => b.report_count - a.report_count)
-              .map((r) => (
+          <AdminPagedList rows={reports.slice().sort((a, b) => b.report_count - a.report_count)} className="space-y-3">
+            {(shown) =>
+              shown.map((r) => (
                 <div
                   key={r.producer_id}
-                  className={`bg-surface rounded-md p-5 border ${
+                  className={`bg-surface rounded-lg p-5 border ${
                     r.auto_flagged ? "border-danger-200" : "border-border"
                   }`}
                 >
-                  <div className="flex items-start justify-between">
-                    <div>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-24 flex-1">
                       <div className="flex items-center gap-2">
-                        <h3 className="font-semibold">{r.producer_name}</h3>
+                        <Heading level={3} size={4}>{r.producer_name}</Heading>
                         {r.auto_flagged && (
-                          <span className="bg-danger-100 text-danger-700 px-2 py-0.5 rounded-full text-xs font-medium">
-                            {t("reports.auto_flag_badge")}
-                          </span>
+                          <StatePill tone="error">{t("reports.auto_flag_badge")}</StatePill>
                         )}
                       </div>
                       <p className={`text-sm font-medium ${r.auto_flagged ? "text-danger-600" : "text-fg-muted"}`}>
                         {t("reports.report_count", { count: r.report_count })}
                       </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {r.producer_status && r.producer_status !== "approved" ? (
                         <span className="text-xs text-fg-muted self-center" data-testid="report-page-hidden">
                           {t("reports.page_hidden")}
@@ -123,15 +143,15 @@ export default function AdminReportsPage() {
                       ) : (
                       <Pressable
                         onClick={() => suspendProducer(r)}
-                        disabled={isBusy(`suspend:${r.producer_id}`)}
-                        className="bg-warning-500 text-text px-3 py-1.5 rounded-md text-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                        busy={isBusy(`suspend:${r.producer_id}`)}
+                        className="bg-warning-200 text-warning-900 min-h-touch md:min-h-8 px-3 py-1.5 rounded-md text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {t("reports.actions.suspend")}
                       </Pressable>
                       )}
                       <Pressable
                         onClick={() => setDismissTarget(r)}
-                        className="bg-surface border border-border px-3 py-1.5 rounded-md text-xs"
+                        className="bg-surface border border-border min-h-touch md:min-h-8 px-3 py-1.5 rounded-md text-xs"
                       >
                         {t("reports.actions.ignore")}
                       </Pressable>
@@ -149,7 +169,7 @@ export default function AdminReportsPage() {
                           <p className="font-medium mb-1" data-testid="report-item">
                             {tRoot(KIND_LABEL_KEYS[rep.target_kind])}:{" "}
                             {rep.target_path ? (
-                              <Link href={rep.target_path}>{rep.target_title}</Link>
+                              <Link href={rep.target_path} className="tap-area">{rep.target_title}</Link>
                             ) : (
                               <>
                                 {rep.target_title} <span className="text-fg-muted">({t("reports.item_deleted")})</span>
@@ -165,8 +185,9 @@ export default function AdminReportsPage() {
                     ))}
                   </ul>
                 </div>
-              ))}
-          </div>
+              ))
+            }
+          </AdminPagedList>
         )}
       </section>
 
@@ -182,7 +203,7 @@ export default function AdminReportsPage() {
             <p id="dismiss-title" className="font-medium text-base">
               {t("reports.actions.dismiss_confirm", { name: dismissTarget.producer_name })}
             </p>
-            <div className="flex gap-3 justify-start">
+            <ActionRow>
               <Button
                 disabled={isBusy(`dismiss:${dismissTarget.producer_id}`)}
                 onClick={confirmDismiss}
@@ -192,14 +213,14 @@ export default function AdminReportsPage() {
                   ? t("reports.actions.dismissing")
                   : t("reports.actions.ignore")}
               </Button>
-              <Pressable data-autofocus
+              <Button data-autofocus
                 disabled={isBusy(`dismiss:${dismissTarget.producer_id}`)}
                 onClick={() => setDismissTarget(null)}
-                className="px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
+                variant="outlined" size="sm"
               >
                 {t("common.cancel")}
-              </Pressable>
-            </div>
+              </Button>
+            </ActionRow>
         </Dialog>
       )}
     </div>

@@ -75,10 +75,35 @@ export const QUESTION_HREF = {
 /** Optional reasons after «לא רלוונטי» — one tap, no typing (MEH-4463). */
 const NOT_RELEVANT_REASONS = ["dont_have", "not_asked", "already_answered"];
 
+const known = (/** @type {string} */ id) => Object.hasOwn(QUESTION_HREF, id);
+
+/**
+ * The questions asked of this business and the ones its page does not answer.
+ * An older server sends no asked list: count only what is missing then.
+ * @param {ReturnType<typeof import("@/hooks/useDismissedHints").default>} dh
+ */
+function questionLists(dh) {
+  const missing = dh.missingQuestions.filter(known);
+  return { missing, asked: dh.askedQuestions?.length ? dh.askedQuestions.filter(known) : missing };
+}
+
+/** @param {string[]} ids @param {string[]} missing */
+const answeredCount = (ids, missing) => ids.filter((id) => !missing.includes(id)).length;
+
+/**
+ * «X מתוך Y» for the whole card; null with nothing to count.
+ * @param {Parameters<typeof questionLists>[0]} dh
+ */
+export function questionsProgress(dh) {
+  const { missing, asked } = questionLists(dh);
+  return asked.length > 0 ? { done: answeredCount(asked, missing), total: asked.length } : null;
+}
+
 /**
  * @param {{ producer: any, dh: ReturnType<typeof import("@/hooks/useDismissedHints").default>, standalone?: boolean }} props
- *   `standalone`: the card of its own on a live, complete business's
- *   dashboard (producer/CustomerQuestionsCard.jsx) — no top rule, an h2.
+ *   `standalone`: inside the card of its own on a live, complete business's
+ *   dashboard (producer/CustomerQuestionsCard.jsx) — no top rule, and the
+ *   card's row already says the title and the progress.
  */
 export default function CustomerQuestions({ producer, dh, standalone = false }) {
   const t = useTranslations("dashboard.producer.questions");
@@ -92,36 +117,21 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
   if (!producer) return null;
 
   const justHidden = dh.lastHidden?.startsWith("question:") ? dh.lastHidden : null;
-  const known = (/** @type {string} */ id) => Boolean(QUESTION_HREF[id]);
-  const missing = dh.missingQuestions.filter(known);
+  const { missing, asked } = questionLists(dh);
   // Nothing open: only a Google difference, if there is one (MEH-4463, 15/12).
   if (missing.length === 0 && !justHidden) {
     return <GoogleDetailsCheck producer={producer} quiet className={standalone ? "" : "mt-6 border-t border-border pt-5"} />;
   }
-  // An older server sends no asked list: count only what is missing then.
-  const asked = dh.askedQuestions?.length ? dh.askedQuestions.filter(known) : missing;
-  const done = (/** @type {string[]} */ ids) => ids.filter((id) => !missing.includes(id)).length;
+  const progress = questionsProgress(dh);
   // The open questions in the order they are listed; one of them is expanded.
   const listed = QUESTION_TOPICS.flatMap((topic) => asked.filter((id) => topic.questions.includes(id) && missing.includes(id)));
   // A lone question has no toggle, so keep its actions visible. With a
   // choice of questions, "" still means the owner explicitly closed the row.
   const active = listed.length === 1 ? listed[0] : picked === "" ? null : picked && listed.includes(picked) ? picked : listed[0];
 
-  return (
-    <section
-      className={standalone ? "" : "mt-6 border-t border-border pt-5"}
-      data-testid="customer-questions"
-      aria-labelledby="customer-questions-title"
-    >
-      <Heading level={standalone ? 2 : 3} size={4} id="customer-questions-title">
-        {t("title")}
-      </Heading>
+  const body = (
+    <>
       <p className="text-sm text-fg-muted mt-1">{t("sub")}</p>
-      {asked.length > 0 && (
-        <p className="text-sm font-medium text-text mt-2" data-testid="customer-questions-progress">
-          {t("progress", { done: done(asked), total: asked.length })}
-        </p>
-      )}
       {justHidden && (
         <DismissHintNotice text={t("hidden")} onUndo={dh.undo} testId="customer-question-hidden" />
       )}
@@ -139,7 +149,7 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
           <div key={topic.id} className="mt-4" data-testid={`customer-questions-topic-${topic.id}`}>
             <p className="flex items-baseline justify-between gap-2 text-sm font-semibold text-text">
               <span>{t(`topics.${topic.id}`)}</span>
-              <span className="text-xs font-normal text-fg-muted">{t("topic_count", { done: done(inTopic), total: inTopic.length })}</span>
+              <span className="text-xs font-normal text-fg-muted">{t("topic_count", { done: answeredCount(inTopic, missing), total: inTopic.length })}</span>
             </p>
             {open.length > 0 && (
               <ul className="mt-2 space-y-4">
@@ -170,7 +180,46 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
         );
       })}
       {/* MEH-4463 (15/12): the details customers see on Google, checked by itself. */}
-      <GoogleDetailsCheck producer={producer} />
+      <GoogleDetailsCheck producer={producer} exceptDifference />
+    </>
+  );
+  // On its own the caller's FoldCard holds the title and the open state.
+  if (standalone) {
+    return (
+      <section data-testid="customer-questions" aria-labelledby="customer-questions-title">
+        {body}
+      </section>
+    );
+  }
+  // Inside the setup checklist: one row until tapped, like that card.
+  return (
+    <section
+      className="mt-6 border-t border-border pt-3"
+      data-testid="customer-questions"
+      aria-labelledby="customer-questions-title"
+    >
+      <details className="group/questions">
+        <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-3 rounded focus-ring [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 flex-1">
+            <Heading level={3} size={4} id="customer-questions-title">
+              {t("title")}
+            </Heading>
+            {progress && (
+              <span className="block text-sm text-fg-muted" data-testid="customer-questions-progress">
+                {t("progress", progress)}
+              </span>
+            )}
+          </span>
+          <CaretDown
+            size={18}
+            aria-hidden="true"
+            className="shrink-0 text-primary transition-transform group-open/questions:rotate-180 motion-reduce:transition-none"
+          />
+        </summary>
+        {body}
+      </details>
+      {/* A difference from Google is said in the open, never inside the closed row. */}
+      <GoogleDetailsCheck producer={producer} quiet className="mt-2" />
     </section>
   );
 }

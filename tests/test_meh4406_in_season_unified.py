@@ -107,15 +107,15 @@ def test_in_season_recipes_include_a_calendar_season_business(db, client, monkey
     assert titles == ["עוגת דבש"]
 
 
-def test_the_page_note_names_the_months_the_code_uses():
-    # Reads message text on purpose: no code renders the months, the note
+def test_the_admin_hint_names_the_months_the_code_uses():
+    # Reads message text on purpose: no code renders the months, the hint
     # spells them out, and nothing else ties the two (review of #6505).
     he = json.loads((Path(__file__).resolve().parents[1] / "frontend/messages/he.json").read_text("utf-8"))
-    note = he["season_page"]["businesses_note"]
+    note = he["admin"]["producers"]["form"]["fields"]["in_season_until_hint"]
     assert cert_badges.SEASON_MONTHS["honey"] == frozenset({8, 9})
     assert cert_badges.SEASON_MONTHS["oil"] == frozenset({11, 12, 1})
-    assert "דבש באוגוסט ובספטמבר" in note
-    assert "שמן זית מנובמבר עד ינואר" in note
+    assert "דבש (אוגוסט וספטמבר)" in note
+    assert "שמן זית (נובמבר עד ינואר)" in note
 
 
 # MEH-4406: fruit and vegetables, read from the business's own product names.

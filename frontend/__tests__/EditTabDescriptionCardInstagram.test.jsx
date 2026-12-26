@@ -69,6 +69,7 @@ describe("DescriptionCard — instagram is the contact card's (MEH-4235)", () =>
     expect(api.put).toHaveBeenCalledWith("/producers/me", {
       description: "תיאור חדש",
       short_description: null,
+      seen: expect.any(Object),
     });
     expect(onSave).toHaveBeenCalledWith({ description: "תיאור חדש", short_description: null });
   });

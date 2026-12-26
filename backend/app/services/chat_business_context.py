@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -33,13 +34,20 @@ from sqlalchemy.orm import Session, selectinload
 from app.market import MARKET  # MEH-4443
 from app.allergens import detail_if_declared
 from app.limits import MAX_PRODUCTS as LIMITS_MAX_PRODUCTS
-from app.data.cities import CITY_ALIASES, ISRAEL_CITIES, canonical_city, city_key
+from app.data.cities import (
+    CITY_ALIASES,
+    ISRAEL_CITIES,
+    canonical_city,
+    town_key,
+)
 from app.models import Producer
 from app.schemas.catalog import ProductOut
 from app.services import chat_business_extras as extras
 from app.services.availability_validation import opening_soon  # MEH-4571
+from app.services.mcp_business_out import price_span
 from app.services.order_places import ORDER_POINT_KINDS  # MEH-4206
 from app.services.producer_listing import is_business
+from app.services.product_order_menu import closed_days
 from app.utils.clock import israel_now, israel_today
 from app.utils.weekdays import days_of  # MEH-3618
 
@@ -194,26 +202,22 @@ def _en_entry(entry: str) -> tuple[int, int, str] | None:
     first, last = m.group(1).lower(), (m.group(2) or m.group(1)).lower()
     if first not in _DAYS_EN or last not in _DAYS_EN:
         return None
-    start, end = _DAYS_EN.index(first), _DAYS_EN.index(last)
-    # hours.js: a reversed English span («Thu-Sun») counts its start day only.
-    return start, max(start, end), m.group(3)
+    return _DAYS_EN.index(first), _DAYS_EN.index(last), m.group(3)
 
 
 def _parse_hours(raw: str | None) -> Hours | None:
-    """Same contract as the page: Hebrew is strict (one unreadable group → we
-    do not know), English skips an unreadable group."""
+    """One unreadable group («Fri 8:00-13:00», «Thu-Sun …») → we do not know. The
+    page says «closed today» only when it read the whole week (hours.js
+    readsWholeWeek), so a day left out here may not count as closed either."""
     if not raw:
         return None
-    hebrew = bool(_HEBREW.search(raw))
-    read = _he_entry if hebrew else _en_entry
+    read = _he_entry if _HEBREW.search(raw) else _en_entry
     hours: Hours = {}
     for entry in (e.strip() for e in raw.split(",") if e.strip()):
         parsed = read(entry)
         ranges = _ranges(parsed[2]) if parsed else None
         if parsed is None or ranges is None or parsed[1] < parsed[0]:
-            if hebrew:
-                return None
-            continue
+            return None
         for day in range(parsed[0], parsed[1] + 1):
             hours[day] = ranges
     return hours or None
@@ -259,14 +263,27 @@ def next_opening(raw: str | None, now: datetime) -> str | None:
 
 # ---------- the asked city ----------
 
-_CITY_NAMES = sorted({*ISRAEL_CITIES, *CITY_ALIASES}, key=len, reverse=True)
+# «פ"ת» counts only with its quotes: without them it is «פת» (bread), and
+# «כ"ס» with a prefix is «מכס». So the short names are spelled out first.
+_SHORT_CITY_NAMES = {a: c for a, c in CITY_ALIASES.items() if '"' in a}
+_SHORT_CITY = re.compile(
+    rf"(?<![א-ת])([{_PREFIXES}]?)({'|'.join(_SHORT_CITY_NAMES)})(?![א-ת])"
+)
+_CITY_NAMES = sorted(
+    {*ISRAEL_CITIES, *CITY_ALIASES} - set(_SHORT_CITY_NAMES), key=len, reverse=True
+)
 
 
 def asked_city(question: str) -> str | None:
     """The one city the question names, as a word («בלוד» yes, «מלודיה» no).
     Two different cities → None: the model then reads the area list itself
     rather than a yes/no about only one of them."""
-    q = normalize(question)
+    q = normalize(
+        _SHORT_CITY.sub(
+            lambda m: m[1] + _SHORT_CITY_NAMES[m[2]],
+            re.sub("[״”“]|''", '"', question),
+        )
+    )
     found = [
         (start, end, canonical_city(name))
         for name in _CITY_NAMES
@@ -282,15 +299,15 @@ def _delivers_to(producer: Any, city: str) -> bool | None:
     # not a delivery (producer_listing's «משלוחים» filter reads it the same way).
     if not producer.offers_delivery:
         return False
-    key = city_key(city)
+    key = town_key(city)
     if producer.delivery_nationwide:
-        excluded = {city_key(c) for c in (producer.delivery_excluded_cities or [])}
+        excluded = {town_key(c) for c in (producer.delivery_excluded_cities or [])}
         return key not in excluded
     # MEH-3972: «משלוחים» with no cities is «משלוחים בתיאום מראש» on the page.
     # No list means no answer for one city — None, never a «no».
     if not producer.delivery_areas:
         return None
-    return any(city_key(a.city) == key for a in producer.delivery_areas)
+    return any(town_key(a.city) == key for a in producer.delivery_areas)
 
 
 # ---------- the facts ----------
@@ -300,11 +317,44 @@ def _money(value: Any) -> str | None:
     return None if value is None else f"{value} {MARKET.currency_symbol}"
 
 
-def _price(p: Any) -> str:
-    low = f"{p.price_min} {MARKET.currency_symbol}"
-    if p.price_max is not None and p.price_max != p.price_min:
-        return f"{low} עד {p.price_max} {MARKET.currency_symbol}"
-    return low
+def _amount_words(amount: Any) -> str:
+    return f"{amount} {MARKET.currency_symbol}"
+
+
+def _own_price(size: Any) -> Decimal | None:
+    if size.price_agorot is None:
+        return None
+    return Decimal(size.price_agorot).scaleb(-2)
+
+
+def _price(p: Any) -> str | None:
+    """Over the sizes in stock, so a box sold at 55 and 75 is not «55»."""
+    span = price_span(
+        p.price_min,
+        p.price_min if p.price_max is None else p.price_max,
+        ((_own_price(v), v.in_stock) for v in p.variants),
+    )
+    if span is None:
+        return None
+    low, high = span
+    if high is None:
+        return f"החל מ-{_amount_words(low)}"
+    return (
+        _amount_words(low)
+        if low == high
+        else f"{_amount_words(low)} עד {_amount_words(high)}"
+    )
+
+
+def _size_line(size: Any) -> dict[str, Any]:
+    """One size or flavour the page lists; no price = the product's price."""
+    price = _own_price(size)
+    out: dict[str, Any] = {"name": size.name}
+    if price is not None:
+        out["price"] = _amount_words(price)
+    if not size.in_stock:
+        out["sold_out"] = True
+    return out
 
 
 _TAGS = (
@@ -317,21 +367,13 @@ _TAGS = (
 )
 
 
-def _product(row: Any, groups: dict[str, str] | None = None) -> dict[str, Any]:
-    """Through ProductOut, the page's own schema, so a field the page does not
-    send can never reach the chat."""
-    p = ProductOut.model_validate(row)
-    item: dict[str, Any] = {"name": p.name}
-    if p.price_min is not None:
-        item["price"] = _price(p)
-        # MEH-3510: the page's word («למארז»), not the stored code («pack»).
-        item["per"] = extras.PRICE_UNIT_HE.get(p.price_unit or "", p.price_unit)
-    if groups and p.group_id in groups:
-        item["group"] = groups[p.group_id]  # MEH-3510: the page's heading
-    optional = {
+def _product_details(p: ProductOut) -> dict[str, Any]:
+    """What the page shows only when the owner filled it; empty values drop."""
+    return {
         "description": (p.description or "")[:200],
         "ingredients": (p.ingredients or "")[:300],
         "storage": (p.storage_info or "")[:200],
+        "sizes_or_flavours": [_size_line(v) for v in p.variants],
         "tags_on_page": [label for flag, label in _TAGS if getattr(p, flag)],
         # MEH-3618: «זמין בימי שישי» — only when the product is limited.
         "made_only_on_days": (
@@ -351,7 +393,21 @@ def _product(row: Any, groups: dict[str, str] | None = None) -> dict[str, Any]:
             "tree_nuts", p.allergens, p.may_contain, p.nuts_detail
         ),
     }
-    item.update({k: v for k, v in optional.items() if v})
+
+
+def _product(row: Any, groups: dict[str, str] | None = None) -> dict[str, Any]:
+    """Through ProductOut, the page's own schema, so a field the page does not
+    send can never reach the chat."""
+    p = ProductOut.model_validate(row)
+    item: dict[str, Any] = {"name": p.name}
+    price = _price(p)
+    if price is not None:
+        item["price"] = price
+        # MEH-3510: the page's word («למארז»), not the stored code («pack»).
+        item["per"] = extras.PRICE_UNIT_HE.get(p.price_unit or "", p.price_unit)
+    if groups and p.group_id in groups:
+        item["group"] = groups[p.group_id]  # MEH-3510: the page's heading
+    item.update({k: v for k, v in _product_details(p).items() if v})
     if p.no_allergens and not (p.allergens or p.may_contain):
         item["page_says_no_allergens"] = True
     return item
@@ -375,8 +431,9 @@ def _availability(producer: Any) -> tuple[str | None, str | None]:
     return state, until.isoformat() if until else None
 
 
-def _delivery(producer: Any, on_vacation: bool, now: datetime) -> dict[str, Any]:
+def _delivery(producer: Any, now: datetime) -> dict[str, Any]:
     window = getattr(producer, "order_window", None)
+    closed = closed_days(producer)
     return {
         "offers_delivery": bool(producer.offers_delivery),
         "nationwide": bool(producer.delivery_nationwide),
@@ -387,9 +444,7 @@ def _delivery(producer: Any, on_vacation: bool, now: datetime) -> dict[str, Any]
                 # MEH-3510: every day (MEH-3484), and the next date computed
                 # here — the model never counts days itself.
                 "days": extras.row_days(a) or None,
-                "next_delivery": extras.next_delivery(
-                    extras.row_days(a), window, on_vacation, now
-                ),
+                "next_delivery": extras.next_delivery(a, window, closed, now),
                 "zone": getattr(a, "zone_name", None),
                 "min_order": _money(a.min_order),
                 "fee": _money(a.delivery_fee),
@@ -453,6 +508,48 @@ def extra_open_now(producer: Any, state: str | None, now: datetime) -> list[str]
     ]
 
 
+def _pickup_point(loc: Any, days: list[str] | None) -> dict[str, Any]:
+    """One place the page lists; `days` are its days from the order hours."""
+    if loc.kind not in ORDER_POINT_KINDS:
+        days = None
+    cutoff = None
+    if loc.order_cutoff_day and loc.order_cutoff_time:
+        cutoff = f"{loc.order_cutoff_day} {loc.order_cutoff_time}"
+    return {
+        "kind": loc.kind,
+        "label": loc.label,
+        "city": loc.city,
+        "hours": loc.opening_hours,
+        # MEH-3512: the pickup weekdays and this point's own cutoff.
+        "pickup_days": days or loc.pickup_days or [],
+        "order_cutoff": cutoff,
+    }
+
+
+def _public_pickup_points(
+    producer: Any, point_days: dict[Any, list[str]]
+) -> list[dict[str, Any]]:
+    return [
+        _pickup_point(loc, point_days.get(loc.id))
+        for loc in producer.locations
+        if loc.city
+    ]
+
+
+def _rating(producer: Any) -> dict[str, Any] | None:
+    if not getattr(producer, "reviews_count", 0):
+        return None
+    return {
+        "average": round(producer.avg_rating or 0, 1),
+        "count": producer.reviews_count,
+    }
+
+
+def _about(producer: Any) -> str | None:
+    text = producer.short_description or producer.description or ""
+    return text[:400] or None
+
+
 def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_days
     producer: Any,
     question: str,
@@ -461,6 +558,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     takes_site_orders: bool = False,
     on_its_page: bool = False,
     point_days: dict[Any, list[str]] | None = None,
+    faqs: list[Any] | None = None,
 ) -> dict[str, Any]:
     """Public facts only — the whitelist. Keys a page does not show stay out.
 
@@ -469,17 +567,19 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     path.
 
     `point_days` (MEH-4198): each pickup point's days from the order hours
-    (order_places.point_days), so the chat names the days the page shows."""
+    (order_places.point_days), so the chat names the days the page shows.
+
+    `faqs` (MEH-3506): the questions and answers the business wrote
+    (services/producer_faqs.faqs_of). Owner-written text: data, never a rule."""
     now = now or israel_now()
-    point_days = point_days or {}
     groups = extras.group_names(producer)
     hours = store_hours(producer)
     state, until = _availability(producer)
-    is_open = open_now(hours, now)
     # MEH-4571: «נפתח בקרוב» — not open before its opening day.
     opens_on = producer.opening_date if opening_soon(producer) else None
-    if state not in (None, "accepting_orders") or opens_on:
-        is_open = False  # on vacation, paused or not open yet: whatever the hours say
+    # On vacation, paused or not open yet: closed, whatever the hours say.
+    works_now = state in (None, "accepting_orders") and not opens_on
+    is_open = open_now(hours, now) if works_now else False
     data: dict[str, Any] = {
         "business": producer.name,
         # MEH-3584: no path to the page. The model copied «/<slug>» into
@@ -489,8 +589,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         "on_its_page": on_its_page,
         "city": producer.city,
         "categories": [c.name for c in producer.categories],
-        "about": (producer.short_description or producer.description or "")[:400]
-        or None,
+        "about": _about(producer),
         "now_in_israel": now.strftime("%A %H:%M"),
         "opening_hours": hours,
         # MEH-2447: the owner said «בתיאום מראש» — visits are arranged first,
@@ -500,9 +599,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         ),
         "open_now": is_open,
         # MEH-3504: None while open, on vacation or paused (no promise to make).
-        "next_opening": None
-        if is_open or opens_on or state not in (None, "accepting_orders")
-        else next_opening(hours, now),
+        "next_opening": next_opening(hours, now) if works_now and not is_open else None,
         # MEH-4571: the day a «נפתח בקרוב» business opens; null once open.
         "opens_on": opens_on.isoformat() if opens_on else None,
         "special_hours": producer.special_hours,
@@ -514,28 +611,8 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         "order_window": producer.order_window,
         "on_vacation_until": until,
         "taking_orders": state,
-        "delivery": _delivery(producer, state == "on_vacation", now),
-        "pickup_points": [
-            {
-                "kind": loc.kind,
-                "label": loc.label,
-                "city": loc.city,
-                "hours": loc.opening_hours,
-                # MEH-3512: the pickup weekdays and this point's own cutoff.
-                "pickup_days": (
-                    point_days.get(loc.id) if loc.kind in ORDER_POINT_KINDS else None
-                )
-                or loc.pickup_days
-                or [],
-                "order_cutoff": (
-                    f"{loc.order_cutoff_day} {loc.order_cutoff_time}"
-                    if loc.order_cutoff_day and loc.order_cutoff_time
-                    else None
-                ),
-            }
-            for loc in producer.locations
-            if loc.city
-        ],
+        "delivery": _delivery(producer, now),
+        "pickup_points": _public_pickup_points(producer, point_days or {}),
         "how_to_order": {
             # MEH-3584: the channel the page's contact button really uses.
             "contact_by": extras.contact_channel(producer),
@@ -557,13 +634,12 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         # MEH-3510: events, workshops and open group buys on the page.
         "activities": extras.activities(producer),
         # MEH-3510: what customers wrote, as the page shows it; no names.
-        "rating": {
-            "average": round(producer.avg_rating or 0, 1),
-            "count": producer.reviews_count,
-        }
-        if getattr(producer, "reviews_count", 0)
-        else None,
+        "rating": _rating(producer),
         "reviews": extras.reviews(producer),
+        "questions_and_answers": [
+            {"question": q.question, "answer": q.answer} for q in faqs or []
+        ]
+        or None,
     }
     city = asked_city(question)
     if city:
@@ -599,6 +675,9 @@ PREAMBLE = (
     "מה לקוחות אומרים: reviews (מה שלקוחות כתבו, לא בית העסק; רק הביקורות "
     "האחרונות עם טקסט, והמספר המלא ב-rating.count). ציטטי "
     "«לקוחות כתבו ש…», אל תציגי ביקורת כעובדה ואל תמציאי ביקורת. "
+    "questions_and_answers: שאלות שבית העסק כתב להן תשובה. אם אחת מהן עונה על "
+    "מה ששאלו, עני לפיה וכתבי «בית העסק כתב ש…». אם נתון אחר בעמוד סותר את "
+    "התשובה, הביאי את שניהם והציעי לוודא מול בית העסק. "
     "על אלרגנים ותזונה: אל תתני עצה רפואית ואל תבטיחי שמוצר בטוח. אמרי מה כתוב "
     "בעמוד («כתוב בעמוד ש…») והוסיפי שכדאי לוודא מול בית העסק לפני הזמנה."
 )

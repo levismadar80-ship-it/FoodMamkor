@@ -10,6 +10,7 @@ every name is still importable from app.models.models.
 import uuid
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Column,
     Date,
     ForeignKey,
@@ -21,7 +22,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import relationship
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -35,8 +36,14 @@ from app.utils.clock import utc_now
 # --- New models for MVP v1 ---
 
 
-class HomeProduct(Base):
+class HomeProduct(UpdatedAt, Base):
     __tablename__ = "home_products"
+    __table_args__ = (
+        CheckConstraint(
+            "price >= 0",
+            name="ck_home_products_amounts",
+        ),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(
@@ -59,9 +66,9 @@ class HomeProduct(Base):
     zip_code = Column(String(20), nullable=True)
     phone = Column(String(20))  # for WhatsApp redirect
     available_until = Column(UtcDateTime, nullable=True)  # expiry date
-    is_active = Column(Boolean, default=True, server_default="true")
+    is_active = Column(Boolean, nullable=False, default=True, server_default="true")
     is_hidden = Column(
-        Boolean, default=False, server_default="false"
+        Boolean, nullable=False, default=False, server_default="false"
     )  # auto-hidden by 3 negative ratings
     # --- expanded fields (docs/archive/FIXES_V2.md fix 2) ---
     category = Column(String(50), nullable=True)  # e.g. "בשר ועוף" / "דגים" / "ירקות"
@@ -71,7 +78,7 @@ class HomeProduct(Base):
     storage_type = Column(String(30), nullable=True)
     allergens = Column(Text, nullable=True)  # "חיטה, ביצים, חלב..."
     kosher = Column(String(30), nullable=True)  # values: "כשר" / "לא כשר" / "לא ידוע"
-    is_organic = Column(Boolean, default=False, server_default="false")
+    is_organic = Column(Boolean, nullable=False, default=False, server_default="false")
     unit = Column(String(30), nullable=True)  # e.g. "ק״ג" / "יח׳" / "ליטר" / "מנות"
     delivery_method = Column(String(30), nullable=True)  # pickup / delivery / both
     location_notes = Column(Text, nullable=True)  # "ליד הסופר, כניסה מהחנייה"
@@ -96,7 +103,7 @@ class HomeProduct(Base):
     )
 
 
-class HomeProductWhatsAppClick(Base):
+class HomeProductWhatsAppClick(CreatedAt, UpdatedAt, Base):
     __tablename__ = "home_product_whatsapp_clicks"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -113,8 +120,8 @@ class HomeProductWhatsAppClick(Base):
         index=True,  # MEH-4443 step C: FK index
     )
     clicked_at = Column(UtcDateTime, default=utc_now)
-    rating_sent = Column(Boolean, default=False, server_default="false")
-    rated = Column(Boolean, default=False, server_default="false")
+    rating_sent = Column(Boolean, nullable=False, default=False, server_default="false")
+    rated = Column(Boolean, nullable=False, default=False, server_default="false")
     rating_token = Column(String(100), unique=True, nullable=True)
 
     user = relationship("User")
@@ -122,9 +129,15 @@ class HomeProductWhatsAppClick(Base):
     rating = relationship("HomeProductRating", back_populates="click", uselist=False)
 
 
-class HomeProductRating(Base):
+class HomeProductRating(UpdatedAt, Base):
     __tablename__ = "home_product_ratings"
-    __table_args__ = (UniqueConstraint("click_id", name="uq_one_rating_per_click"),)
+    __table_args__ = (
+        UniqueConstraint("click_id", name="uq_one_rating_per_click"),
+        CheckConstraint(
+            "stars BETWEEN 1 AND 5",
+            name="ck_home_product_ratings_amounts",
+        ),
+    )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     click_id = Column(

@@ -6,6 +6,7 @@ import { BellRinging, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import api from "@/lib/api";
+import { humanCheck, robotRefusal } from "@/lib/human-check";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import { JoinDeliveryWaitlistProducersProducerIdDeliveryWaitlistPostResponse as WaitlistOut } from "@/lib/generated/api.zod";
@@ -15,6 +16,7 @@ import EmailTypoHint from "@/components/EmailTypoHint";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
+import { useCityLabel } from "@/lib/place-names-context";
 
 /**
  * Module:   DeliveryWaitlistForm
@@ -52,6 +54,7 @@ const HOST_LINES = {
 // idle → open → (busy) → done; error keeps the form open with a message.
 export default function DeliveryWaitlistForm({ producer = null, city = "", describedBy = undefined }) {
   const t = useTranslations("group_buys.delivery.waitlist");
+  const cityLabel = useCityLabel();
   const auth = useOptionalAuth();
   const user = auth?.user ?? null;
   const value = (city || "").trim();
@@ -65,7 +68,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
   // MEH-2674: the server's word on the confirmation mail (null = box unticked
   // or an older backend that does not answer host_confirm).
   const [hostConfirm, setHostConfirm] = useState(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
   // MEH-3044: × closes the open form back to the chip; focus returns to it.
   const tCommon = useTranslations("common.aria");
   const ctaRef = useRef(null);
@@ -86,7 +89,8 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
 
   async function submit(e) {
     e.preventDefault();
-    setError(false);
+    const host = e.currentTarget;
+    setError("");
     setPhase("busy");
     try {
       const body = { email: email.trim(), city: value };
@@ -96,14 +100,15 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
       const r = await api.post(
         `/producers/${producer.id}/delivery-waitlist`,
         body,
+        ...(await humanCheck("delivery_waitlist", host)),
       );
       // Rule 19: the extra line is picked from a validated payload; a shape
       // we do not recognise falls back to the calm line alone.
       const parsed = WaitlistOut.safeParse(r.data);
       setHostConfirm(parsed.success ? (parsed.data.host_confirm ?? null) : null);
       setPhase("done");
-    } catch {
-      setError(true);
+    } catch (err) {
+      setError(robotRefusal(err) || t("error"));
       setPhase("open");
     }
   }
@@ -122,7 +127,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
             className="flex-shrink-0"
             aria-hidden="true"
           />
-          {t("done", { city: value })}
+          {t("done", { city: cityLabel(value) })}
         </p>
         {HOST_LINES[hostConfirm] && (
           <p
@@ -157,7 +162,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           onClick={() => setPhase("open")}
           data-testid="delivery-waitlist-cta"
           aria-describedby={describedBy}
-          className="inline-flex items-center gap-1.5 min-h-touch rounded-full border border-primary/20 bg-surface px-3 text-sm font-medium text-primary transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
+          className="inline-flex w-full items-center justify-center gap-1.5 min-h-touch sm:w-auto rounded-full border border-primary/20 bg-surface px-3 text-sm font-medium text-primary transition hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
         >
           <BellRinging
             size={16}
@@ -181,7 +186,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
     >
       {/* MEH-3044: the open form had no way back (Sapir 13/11). × at the
           inline END of the label row (rtl.md, MEH-2038), 44px target. */}
-      <div className="flex items-center justify-between gap-2 mb-1">
+      <div className="flex items-center justify-between gap-2">
         <label
           htmlFor={inputId}
           className="block text-sm font-medium text-text"
@@ -191,22 +196,20 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
         <IconButton
           type="button"
           onClick={() => {
-            setError(false);
+            setError("");
             refocusRef.current = true;
             setPhase("idle");
           }}
           disabled={phase === "busy"}
           label={tCommon("close")}
           data-testid="delivery-waitlist-close"
-          className="shrink-0 -my-2 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
+          className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
         >
           <X size={18} aria-hidden="true" />
         </IconButton>
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-        {/* MEH-3123: the typo hint sits under the FIELD (not under the button
-            on a phone), so field + hint share one column. */}
-        <div className="flex-1 flex flex-col gap-1">
+      {/* MEH-3123: the typo hint sits under the FIELD. */}
+      <div className="flex flex-col gap-1">
         <input
           id={inputId}
           type="email"
@@ -219,22 +222,14 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           data-testid="delivery-waitlist-email"
           /* MEH-976 pattern: plaintext bidi so a Hebrew placeholder reads RTL
              and the typed Latin address LTR, without flipping the field. */
-          className="w-full min-h-touch rounded-full border border-primary/15 bg-surface px-4 text-sm [unicode-bidi:plaintext] focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="w-full min-h-touch rounded-full border border-control bg-surface px-4 text-sm [unicode-bidi:plaintext] focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         />
         <EmailTypoHint fieldId={inputId} value={email} onAccept={setEmail} className="ps-4" />
-        </div>
-        <Button
-          type="submit"
-          disabled={busy}
-          data-testid="delivery-waitlist-submit"
-          variant="primary" size="sm"
-        >
-          {busy ? t("sending") : t("submit")}
-        </Button>
       </div>
       {/* MEH-2674: opt-in to host a pickup point in this city. Unticked by
           default; the hint under it says the mail-confirmation step out loud
-          so nobody thinks the box alone hands her email to the business. */}
+          so nobody thinks the box alone hands her email to the business.
+          Above the button (24/12/2026): under it people sent before seeing it. */}
       <Checkbox
         className="mt-2 flex items-start gap-2 text-sm text-text"
         boxClassName="mt-0.5"
@@ -244,7 +239,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
         data-testid="delivery-waitlist-host"
       >
         <span>
-          {t("host_label", { city: value })}
+          {t("host_label", { city: cityLabel(value) })}
           <span
             className="block text-xs text-fg-muted"
             data-testid="delivery-waitlist-host-hint"
@@ -253,9 +248,17 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           </span>
         </span>
       </Checkbox>
+      <Button
+        type="submit"
+        disabled={busy}
+        data-testid="delivery-waitlist-submit"
+        variant="primary" size="sm" className="mt-3"
+      >
+        {busy ? t("sending") : t("submit")}
+      </Button>
       {error && (
         <InlineMessage className="mt-1" data-testid="delivery-waitlist-error">
-          {t("error")}
+          {error}
         </InlineMessage>
       )}
     </form>

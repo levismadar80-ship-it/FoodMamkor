@@ -56,7 +56,7 @@ const getOrganization = (json) =>
 describe("buildTitle", () => {
   it("uses the MEH-9 spec format: [name] — [category] ב[city] | מהמקור", () => {
     expect(buildTitle(fullProducer)).toBe(
-      "חוות השקמה — חלב וגבינות ברחובות | מהמקור",
+      "חוות השקמה, חלב וגבינות ברחובות | מהמקור",
     );
   });
 
@@ -68,7 +68,7 @@ describe("buildTitle", () => {
 
   it("falls back to [name] — [category] | מהמקור when no city", () => {
     expect(buildTitle({ ...fullProducer, city: null })).toBe(
-      "חוות השקמה — חלב וגבינות | מהמקור",
+      "חוות השקמה, חלב וגבינות | מהמקור",
     );
   });
 
@@ -538,7 +538,7 @@ describe("buildProducerMetadata", () => {
 
   it("wires title + description + openGraph correctly", () => {
     const meta = buildProducerMetadata(fullProducer);
-    expect(meta.title).toBe("חוות השקמה — חלב וגבינות ברחובות | מהמקור");
+    expect(meta.title).toBe("חוות השקמה, חלב וגבינות ברחובות | מהמקור");
     expect(meta.description).toBe("גבינות עיזים ארטיזן, מיוצרות בחווה משפחתית");
     expect(meta.openGraph.title).toBe("חוות השקמה");
     expect(meta.openGraph.locale).toBe("he_IL");

@@ -22,8 +22,8 @@ vi.mock("next-intl", async () => {
   };
 });
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, prefetch: vi.fn() }) }));
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push, prefetch: vi.fn() }),
   Link: ({ href, children, ...rest }) => (
     // eslint-disable-next-line design-system/no-html-anchor -- test stand-in for next-intl's Link
     <a href={href} {...rest}>{children}</a>
@@ -114,5 +114,50 @@ describe("a home search that finds nothing", () => {
     expect(await screen.findByRole("option")).toBeTruthy();
     expect(screen.queryByRole("group", { name: HEAD })).toBeNull();
     expect(asked()).toEqual([]);
+  });
+});
+
+// A search that failed is not a search that found nothing.
+describe("a home search that fails", () => {
+  let fails;
+  beforeEach(() => {
+    localStorage.clear();
+    fails = true;
+    answers = { "/search": { producers: [], categories: [], cities: [] }, "/categories": CATEGORIES };
+    vi.mocked(api.get).mockReset();
+    vi.mocked(api.get).mockImplementation((url) =>
+      url in answers && !(fails && url === "/search")
+        ? Promise.resolve({ data: answers[url] })
+        : Promise.reject(new Error(url)),
+    );
+  });
+
+  const searches = () => vi.mocked(api.get).mock.calls.filter((c) => c[0] === "/search").length;
+
+  it("says it failed, never «אין תוצאות», and offers a retry", async () => {
+    await search("דבש");
+    expect(await screen.findByRole("alert")).toHaveTextContent(he.search.hero.search_failed);
+    expect(screen.queryByText(he.search.hero.no_results_hint)).toBeNull();
+    expect(asked()).toEqual([]);
+  });
+
+  it("retry asks again and drops the message; focus goes back to the field", async () => {
+    const input = await search("דבש");
+    await screen.findByRole("alert");
+    fails = false;
+    fireEvent.click(screen.getByRole("button", { name: he.error.retry }));
+    expect(input).toHaveFocus();
+    expect(await screen.findByText(he.search.hero.no_results_hint)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(searches()).toBe(2);
+  });
+
+  it("typing a new query clears the message", async () => {
+    const input = await search("דבש");
+    await screen.findByRole("alert");
+    fails = false;
+    fireEvent.change(input, { target: { value: "דבשה" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(await screen.findByText(he.search.hero.no_results_hint)).toBeInTheDocument();
   });
 });

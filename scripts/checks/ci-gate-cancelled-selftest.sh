@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+#
+# Purpose:  Prove that the CI gate still treats a cancelled job as the
+#           MEH-1907 fix says, against the text of the real workflow file.
+#
 # ci-gate-cancelled-selftest.sh — MEH-1907
 #
 # Proves that the `CI gate` aggregation predicate in the main pull-request

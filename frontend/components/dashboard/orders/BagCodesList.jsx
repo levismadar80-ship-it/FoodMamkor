@@ -57,7 +57,7 @@ export default function BagCodesList({ orders }) {
             <span className="text-sm text-fg-muted tabular-nums" dir="ltr">×{row.qty}</span>
             <span className="ms-auto">
               {row.status === "reserved" ? (
-                <Button size="sm" variant="primary" disabled={busy === row.id} onClick={() => handOver(row)} aria-describedby={`bag-code-${row.id}`} data-testid="bag-code-handed">
+                <Button size="sm" variant="primary" busy={busy === row.id} onClick={() => handOver(row)} aria-describedby={`bag-code-${row.id}`} data-testid="bag-code-handed">
                   {tStatus("handed")}
                 </Button>
               ) : (

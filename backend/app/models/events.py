@@ -26,13 +26,14 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
-from sqlalchemy.orm import backref, relationship
-from app.models.utc_datetime import UtcDateTime
+from sqlalchemy.orm import backref, relationship, validates
+from app.data.cities import canonical_city
+from app.models.utc_datetime import UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
 
-class Event(Base):
+class Event(UpdatedAt, Base):
     __tablename__ = "events"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -54,7 +55,7 @@ class Event(Base):
     lat = Column(Float)
     lng = Column(Float)
     image_url = Column(Text)
-    # MEH-1657: one of routers/events.py VALID_CATEGORIES —
+    # MEH-1657: one of app/constants.py EVENT_CATEGORY_KEYS —
     # "שוק" | "קטיף" | "טעימות" | "אחר".
     category = Column(String(30), nullable=False)
     price = Column(Integer, default=0)  # 0 = free, unless price_on_request
@@ -64,6 +65,11 @@ class Event(Base):
         Boolean, nullable=False, server_default=text("false"), default=False
     )
     max_participants = Column(Integer, nullable=True)
+    # MEH-4800: the owner's own count of people who signed up off the site
+    # (WhatsApp, phone); they share max_participants with the site's sign-ups.
+    participants_count = Column(
+        Integer, nullable=False, server_default=text("0"), default=0
+    )
     registration_url = Column(String(500), nullable=True)  # external signup link
     # MEH-2763: how a visitor signs up — the owner picks it per event. One of
     # REGISTRATION_METHODS, or "none" (MEH-4080); CHECK in revisions
@@ -74,7 +80,7 @@ class Event(Base):
         server_default=text("'site_form'"),
         default="site_form",
     )
-    is_active = Column(Boolean, default=True, server_default="true")
+    is_active = Column(Boolean, nullable=False, default=True, server_default="true")
     created_at = Column(UtcDateTime, default=utc_now)
 
     producer = relationship("Producer")
@@ -84,7 +90,17 @@ class Event(Base):
             "NOT price_on_request OR COALESCE(price, 0) = 0",
             name="events_price_on_request_check",
         ),
+        CheckConstraint(
+            "price >= 0 AND max_participants >= 0",
+            name="ck_events_amounts",
+        ),
+        CheckConstraint("participants_count >= 0", name="ck_events_participants_count"),
     )
+
+    @validates("city")
+    def _canonical_city(self, _key: str, value: str | None) -> str | None:
+        # MEH-2602: one spelling per city, as in Producer.city.
+        return canonical_city(value)
 
 
 class Experience(Base):
@@ -99,8 +115,9 @@ class Experience(Base):
       - Experience = a guided activity people SIGN UP for. Priced per person,
                      capped, and repeatable — which is why this model carries
                      `is_recurring`, `recurring_schedule`, `price_per_person`,
-                     `participants_count`, `duration_minutes` and
-                     `requirements`, and Event carries none of them.
+                     `duration_minutes` and `requirements`, and Event
+                     carries none of them. (`participants_count`, the sign-ups
+                     made off the site, is on both since MEH-4800.)
 
     Industry precedent for the split: Airbnb Experiences (recurring, bookable,
     per-person) vs Eventbrite (dated events, multiple dates resolved *inside*
@@ -143,7 +160,7 @@ class Experience(Base):
     # Host — an email-verified producer-role user (not necessarily an
     # approved business): submit_experience requires require_verified_producer
     # (MEH-2246: role + email_verified), and the public feed INNER-JOINs
-    # Producer + is_business() (experiences._publicly_visible_query), so a
+    # Producer + is_business() (visible_experiences_query), so a
     # consumer-hosted row could never be public. MEH-2870: this used to say
     # "any logged-in user (consumer / producer / admin)".
     host_user_id = Column(
@@ -157,7 +174,9 @@ class Experience(Base):
     event_date = Column(Date, nullable=False)
     event_time = Column(Time, nullable=True)
     duration_minutes = Column(Integer, nullable=True)
-    is_recurring = Column(Boolean, default=False, server_default="false")
+    is_recurring = Column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     recurring_schedule = Column(Text, nullable=True)  # "כל שישי 9:00-12:00"
     # MEH-4019: «בתיאום מראש» — no fixed date. event_date is then a
     # placeholder the API sets (the day it was saved) and is_recurring is
@@ -242,7 +261,18 @@ class Experience(Base):
             "NOT price_on_request OR COALESCE(price_per_person, 0) = 0",
             name="experiences_price_on_request_check",
         ),
+        CheckConstraint(
+            "price_per_person >= 0 AND duration_minutes >= 0 AND "
+            "min_participants >= 0 AND max_participants >= 0 AND "
+            "participants_count >= 0",
+            name="ck_experiences_amounts",
+        ),
     )
+
+    @validates("city")
+    def _canonical_city(self, _key: str, value: str | None) -> str | None:
+        # MEH-2602: one spelling per city, as in Producer.city.
+        return canonical_city(value)
 
 
 # MEH-2763: the four ways an event / experience owner can take sign-ups.
@@ -254,7 +284,7 @@ REGISTRATION_METHODS = ("site_form", "whatsapp", "phone", "external_url")
 # revision c4e7a2f9b1d6).
 
 
-class Registration(Base):
+class Registration(UpdatedAt, Base):
     """MEH-2763 — one visitor's sign-up to an event OR an experience, taken
     through the on-site form (registration_method = "site_form").
 
@@ -352,7 +382,7 @@ class Registration(Base):
     experience = relationship("Experience")
 
 
-class GroupBuy(Base):
+class GroupBuy(UpdatedAt, Base):
     """MEH-52: group purchase with commit counter and price unlock."""
 
     __tablename__ = "group_buys"
@@ -375,6 +405,15 @@ class GroupBuy(Base):
     # MEH-3592: a cap in units (kg, jars) beside the cap in people — one
     # participant may ask for many units. NULL = no cap. Alembic-only.
     max_units = Column(Integer, nullable=True)
+    # MEH-4802: the owner's own count of people who joined off the site
+    # (WhatsApp, phone) and of the units they asked for. People share
+    # max_participants and min_participants with the site's joins, units share
+    # max_units. DO NOT price by them: tiers, the ledger and refunds read
+    # commits only.
+    outside_participants = Column(
+        Integer, nullable=False, server_default=text("0"), default=0
+    )
+    outside_units = Column(Integer, nullable=False, server_default=text("0"), default=0)
     # MEH-3592: set when the business stops new joins before the deadline
     # (Eventbrite «stop sales»); NULL = joins open. Existing participants stay.
     joins_closed_at = Column(UtcDateTime, nullable=True)
@@ -456,7 +495,21 @@ class GroupBuy(Base):
             "AND bulk_price_per_unit < price_per_unit_group)",
             name="group_buys_bulk_price_check",
         ),
+        CheckConstraint(
+            "price_per_unit_regular >= 0 AND price_per_unit_group >= 0 AND "
+            "min_participants >= 0 AND max_participants >= 0 AND max_units >= 0",
+            name="ck_group_buys_amounts",
+        ),
+        CheckConstraint(
+            "outside_participants >= 0 AND outside_units >= 0",
+            name="ck_group_buys_outside",
+        ),
     )
+
+    @validates("city")
+    def _canonical_city(self, _key: str, value: str | None) -> str | None:
+        # MEH-2602: one spelling per city, as in Producer.city.
+        return canonical_city(value)
 
     # MEH-2503: passive_deletes defers to the DB ON DELETE CASCADE. Without it
     # db.delete(producer) tried to NULL the NOT NULL producer_id → 500 on
@@ -474,7 +527,7 @@ class GroupBuy(Base):
     )
 
 
-class GroupBuyCommit(Base):
+class GroupBuyCommit(UpdatedAt, Base):
     """MEH-52: a user's commitment to join a group buy."""
 
     __tablename__ = "group_buy_commits"
@@ -524,6 +577,10 @@ class GroupBuyCommit(Base):
             "prepay_timing IS NULL OR prepay_timing IN ('advance', 'deposit', 'counter')",
             name="group_buy_commits_prepay_timing_check",
         ),
+        CheckConstraint(
+            "quantity >= 1",
+            name="ck_group_buy_commits_amounts",
+        ),
     )
 
     group_buy = relationship("GroupBuy", back_populates="commits")
@@ -534,7 +591,7 @@ class GroupBuyCommit(Base):
     )
 
 
-class GroupBuyWaitlist(Base):
+class GroupBuyWaitlist(UpdatedAt, Base):
     """MEH-3592: a signed-in visitor waiting for a place in a full group buy.
 
     When a place frees (a leave, a smaller quantity, a raised cap), the first
@@ -564,6 +621,10 @@ class GroupBuyWaitlist(Base):
 
     __table_args__ = (
         UniqueConstraint("group_buy_id", "user_id", name="uq_group_buy_waitlist_user"),
+        CheckConstraint(
+            "quantity >= 1",
+            name="ck_group_buy_waitlist_amounts",
+        ),
     )
 
     # Same as GroupBuyCommit: the DB cascades, so deleting a user or a group

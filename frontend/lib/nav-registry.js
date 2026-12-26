@@ -37,9 +37,9 @@
  *      only the BottomNav key is left; the split is history, not a rule.
  *   2. `favorites` and `settings` were auth-gated in the desktop dropdown
  *      (they live inside UserMenu, which only mounts for a logged-in user)
- *      but UNGATED in the mobile sheet. MEH-2982 gated the sheet too, so both
- *      surfaces now say "auth"; `audience` stays per-surface because other
- *      items still differ.
+ *      but UNGATED in the mobile sheet. MEH-2982 gated the sheet too;
+ *      MEH-4785 opened `favorites` there again, so `audience` stays
+ *      per-surface.
  *
  * So `labelKey` and `audience` are per-surface. `href` is the shared field,
  * and it is the one this registry exists to make un-deletable in silence.
@@ -219,15 +219,14 @@ export const NAV_ITEMS = Object.freeze([
     href: "/cart",
     surfaces: {
       header: { labelKey: "nav.cart_aria", audience: "all" },
+      bottomNav: { labelKey: "nav.cart", audience: "all" },
     },
-    only: "desktop",
     note:
-      "Desktop only in the nav sense, like search: the Header owns the cart " +
-      "link at BOTH widths (one mount: last in the phone row, first in the " +
-      "desktop action cluster), and no mobile shell renders one of its own. " +
-      "On the phone home page, where the header row is hidden, HomeHero mounts " +
-      "the same HeaderCartLink after its docked search bar (Sapir 22/12). " +
-      "Not on the pill, which is at its five-tab cap.",
+      "MEH-4821 (25/12): on a phone the cart is a button of its own at the end " +
+      "of the bottom bar (BottomNavCart.jsx), apart from the tabs. The header " +
+      "has it on desktop, and on a phone only where there is no bottom bar " +
+      "(a business page). With the cart the bar holds five places at most: " +
+      "events and opportunities share one tab when both have supply.",
   },
   {
     id: "search",
@@ -289,13 +288,13 @@ export const NAV_ITEMS = Object.freeze([
     href: "/favorites",
     surfaces: {
       headerMenu: { labelKey: "nav.favorites", audience: "auth" },
-      accountSheet: { labelKey: "nav.favorites", audience: "auth" },
+      accountSheet: { labelKey: "nav.favorites", audience: "all" },
     },
     note:
-      "Signed-in only on both surfaces. MEH-2982 (Sapir, 12/11) closed the " +
-      "asymmetry MEH-1703 recorded: the sheet showed this row to guests, and " +
-      "a guest tap only bounced her to /login with no explanation. A guest " +
-      "still reaches saving through the heart, which opens LoginPromptModal.",
+      "The sheet shows it to everyone since MEH-4785: a guest's saves live in " +
+      "the browser and /favorites lists them. MEH-2982 had hidden it from " +
+      "guests only because the tap bounced them to /login. The dropdown mounts " +
+      "for a signed-in user only; a desktop guest has the footer link.",
   },
   {
     id: "myOrders",
@@ -311,7 +310,7 @@ export const NAV_ITEMS = Object.freeze([
     /** MEH-3698: only for someone with an order, a group buy or a bag (lib/use-my-orders-nav-gate.js). */
     dataGate: "orders-on",
     note:
-      "Signed-in only, like `favorites`. MEH-3698: one list for product " +
+      "Signed-in only. MEH-3698: one list for product " +
       "orders, group buys and surprise bags (it replaced `myGroupBuys`), " +
       "shown only to someone who has at least one — one request, " +
       "GET /users/me/orders/any. Airbnb (Trips), Wolt and Too Good To Go " +
@@ -325,7 +324,7 @@ export const NAV_ITEMS = Object.freeze([
       headerMenu: { labelKey: "account.menu.settings", audience: "auth" },
       accountSheet: { labelKey: "account.menu.settings", audience: "auth" },
     },
-    note: "Signed-in only on both surfaces, like `favorites` above (MEH-2982).",
+    note: "Signed-in only on both surfaces (MEH-2982).",
   },
   {
     id: "staffOrders",

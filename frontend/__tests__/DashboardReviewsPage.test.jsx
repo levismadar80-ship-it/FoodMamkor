@@ -89,6 +89,20 @@ describe("dashboard reviews page (MEH-3107)", () => {
     expect(within(rows[0]).getByRole("textbox")).toBeInTheDocument();
   });
 
+  // 23/12: dir="ltr" on the element that carries the margin put the gap on the
+  // far side, so the name and the date ran together.
+  it("the date's gap is on the name's side: only the date itself is left-to-right", async () => {
+    reviewsRef.current = [review("a")];
+    renderPage();
+    const row = await screen.findByTestId("owner-review");
+    const date = within(row).getByText(/2026/);
+    expect(date).toHaveAttribute("dir", "ltr");
+    const gap = within(row).getByText((_, el) => el.matches(".ms-2") && el.textContent.includes("2026"));
+    expect(gap).toContainElement(date);
+    expect(gap).not.toBe(date);
+    expect(gap).not.toHaveAttribute("dir");
+  });
+
   it("many: unanswered first, newest first inside each group", async () => {
     // API order = newest first: c (answered), b (open), a (answered), d (open)
     reviewsRef.current = [review("c", "תודה"), review("b"), review("a", "תודה"), review("d")];
@@ -142,11 +156,10 @@ describe("dashboard reviews page (MEH-3107)", () => {
     expect(await screen.findByTestId("owner-reviews-error")).toBeInTheDocument();
   });
 
-  it("before /producers/me answers: one placeholder and no request card; after it, the card, still one placeholder (MEH-4503)", async () => {
-    // The request card (≈310px on a phone) mounts only once /producers/me
-    // answers. A list skeleton already on screen was pushed down by it (CLS
-    // 0.24 on staging). The page holds one placeholder of its own until then,
-    // replaced rather than moved.
+  it("the request card mounts with the resolved list, never above a skeleton (MEH-4503)", async () => {
+    // The request card (≈310px on a phone) pushed a list skeleton down when it
+    // mounted above one (CLS 0.24 on staging). It now arrives in the same
+    // render as what replaces the placeholder.
     let answer;
     meHold.current = new Promise((resolve) => { answer = resolve; });
     let releaseList;
@@ -159,20 +172,16 @@ describe("dashboard reviews page (MEH-3107)", () => {
     );
     try {
       renderPage();
-      const [first] = screen.getAllByRole("status");
       expect(screen.getAllByRole("status")).toHaveLength(1);
       expect(screen.queryByTestId("owner-reviews-request")).toBeNull();
       answer({ data: { id: "p1", status: "approved" } });
-      expect(await screen.findByTestId("owner-reviews-request")).toBeInTheDocument();
-      // The list is still on its way: its placeholder sits below the card.
-      const request = screen.getByTestId("owner-reviews-request");
-      const busy = screen.getAllByRole("status").filter((el) => !request.contains(el));
-      expect(busy).toHaveLength(1);
-      // Replaced, not moved: the first placeholder left the page. Kept, it
-      // would be the box the card pushed down.
-      expect(first.isConnected).toBe(false);
+      // The list is still on its way: one placeholder, no card above it.
+      await new Promise((r) => setTimeout(r, 50));
+      expect(screen.getAllByRole("status")).toHaveLength(1);
+      expect(screen.queryByTestId("owner-reviews-request")).toBeNull();
       releaseList();
       expect(await screen.findByText("owner_empty_title")).toBeInTheDocument();
+      expect(screen.getByTestId("owner-reviews-request")).toBeInTheDocument();
     } finally {
       api.get.mockImplementation(realGet);
     }

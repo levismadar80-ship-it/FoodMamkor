@@ -47,6 +47,7 @@ vi.mock("@phosphor-icons/react", () => {
   return {
     EnvelopeSimple: Stub,
     FacebookLogo: Stub,
+    TiktokLogo: Stub,
     Globe: Stub,
     InstagramLogo: Stub,
     Phone: Stub,
@@ -140,6 +141,13 @@ describe("ContactCard degenerate states (MEH-1551)", () => {
     // MEH-1525: the website link keeps noopener but drops noreferrer.
     expect(row).toHaveAttribute("rel", "noopener");
     expect(row).toHaveAttribute("target", "_blank");
+  });
+
+  it("a sole TikTok link shows its @name and opens the page (MEH-4564)", () => {
+    renderCard({ tiktok: "https://www.tiktok.com/@hasade.shel" });
+    const row = screen.getByTestId("contact-single-row");
+    expect(row).toHaveTextContent(/^@hasade\.shel$/);
+    expect(row).toHaveAttribute("href", "https://www.tiktok.com/@hasade.shel");
   });
 
   it("keeps the circle row unchanged at 2+ channels", () => {

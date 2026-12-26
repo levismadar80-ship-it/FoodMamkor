@@ -16,14 +16,7 @@
  */
 
 import {
-  Path,
-  PaperPlaneTilt,
-  ChatsCircle,
-  Storefront,
   SealCheck,
-  User,
-  BookOpen,
-  ChatCircleText,
   Certificate,
   Leaf,
   Note,
@@ -35,10 +28,12 @@ import ClosingCtaBand from "@/components/ClosingCtaBand";
 import Seed from "@/components/brand/Seed";
 import { SEEDS_LIGHT } from "@/lib/brand-seeds";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Heading from "@/components/ui/Heading";
 import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-2833: the four steps' seeds — logo order without sand.
-const STEP_SEEDS = SEEDS_LIGHT.filter((seed) => seed.name !== "sand");
+const STEP_COUNT = 3;
+const STEP_SEEDS = SEEDS_LIGHT.filter((seed) => seed.name !== "sand").slice(0, STEP_COUNT);
 
 // Illustrative tooltip date — this page has NO producer object, so the badge
 // is editorial chrome (refchip in the S11 design). Reuses the live tier-1
@@ -46,12 +41,7 @@ const STEP_SEEDS = SEEDS_LIGHT.filter((seed) => seed.name !== "sand");
 // date instead of a runtime {date}.
 const EXAMPLE_DATE = "5.6.2026";
 
-const STEPS = [
-  { Icon: PaperPlaneTilt },
-  { Icon: ChatsCircle },
-  { Icon: Storefront },
-];
-const EVERYONE = [{ Icon: User }, { Icon: BookOpen }, { Icon: ChatCircleText }];
+const EVERYONE = [1, 2, 3];
 const CATS_A = [
   // MEH-927: "meat_fish" split into "meat" + "fish" (both license-required).
   "meat",
@@ -78,20 +68,6 @@ const CATS_B = [
   { key: "candles", declaredOnly: true },
 ];
 
-// section marker: hairline gold rule + eyebrow (MEH-2439 dropped the numeral).
-// Module scope (MEH-4467): a component declared inside the page is a new type
-// every render, so React remounts its subtree each time.
-function Marker({ children }) {
-  return (
-    <div className="flex items-center gap-3.5 mb-6">
-      <span className="h-px w-10 bg-accent/70" aria-hidden />
-      <span className="font-body-md font-medium text-2xs text-fg-muted">
-        {children}
-      </span>
-    </div>
-  );
-}
-
 export default function AboutProcessClient() {
   const t = useTranslations("process");
   const tBadge = useTranslations("producer.badge");
@@ -105,19 +81,19 @@ export default function AboutProcessClient() {
   // solid bg-surface-card gets text-accent to 5.19:1, independent of the page
   // background since the chip is now fully opaque.
   const VerifiedTag = () => (
-    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold bg-surface-card text-accent border border-accent/30 whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-compact font-semibold bg-surface-card text-accent border border-accent/30 whitespace-nowrap">
       <SealCheck size={14} aria-hidden />
       <span className="ms-[0.14em]">{t("tier.verified")}</span>
     </span>
   );
   const OptVerifiedTag = () => (
-    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold bg-transparent text-fg-muted border border-dashed border-border whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-compact font-semibold bg-transparent text-fg-muted border border-dashed border-border whitespace-nowrap">
       <SealCheck size={14} aria-hidden />
       <span className="ms-[0.14em]">{t("tier.verified")}</span>
     </span>
   );
   const DeclaredTag = () => (
-    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold bg-green-50 text-primary-dark border border-primary/20 whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-compact font-semibold bg-green-50 text-primary-dark border border-primary/20 whitespace-nowrap">
       <Note size={14} aria-hidden />
       <span className="ms-[0.14em]">{t("tier.declared")}</span>
     </span>
@@ -128,10 +104,6 @@ export default function AboutProcessClient() {
       {/* ======== 01 — Hero ======== */}
       <section data-testid="process-hero" className="bg-background py-12 md:py-20 scroll-mt-24">
         <div className="max-w-3xl mx-auto px-4 md:px-12">
-          <span className="inline-flex items-center gap-2 font-body-md font-semibold text-xs text-accent mb-4">
-            <Path size={16} aria-hidden />
-            {t("hero.eyebrow")}
-          </span>
           <PageTitle kind="hero" className="max-w-[15ch]">
             {t.rich("hero.h1", {
               em: (chunks) => (
@@ -146,20 +118,16 @@ export default function AboutProcessClient() {
       </section>
 
       {/* ======== 02 — The 4-step personal process ======== */}
-      <section className="bg-background py-12 md:py-20 scroll-mt-24">
-        <div className="max-w-5xl mx-auto px-4 md:px-12">
-          <Marker>{t("steps.marker")}</Marker>
-          <p data-testid="process-steps-lead" className="font-english italic text-xl text-fg-muted mb-8 max-w-[48ch]">
+      <section className="bg-background pb-12 md:pb-20 scroll-mt-24">
+        <div className="max-w-3xl mx-auto px-4 md:px-12">
+          <p data-testid="process-steps-lead" className="font-english italic text-xl text-fg-muted mb-8 max-w-read">
             {t("steps.lead")}
           </p>
-          <ol data-testid="process-steps" className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {STEPS.map(({ Icon }, i) => (
-              // content-start (MEH-2833): the 4-up row stretches every <li> to the
-              // tallest step; without it the stretch pads the seed row, and the
-              // step titles land at different heights.
+          <ol data-testid="process-steps" className="grid gap-8 md:gap-10">
+            {STEP_SEEDS.map((seed, i) => (
               <li
                 key={i}
-                className="grid grid-cols-[44px_1fr] md:grid-cols-1 gap-4 items-start content-start"
+                className="grid grid-cols-[44px_1fr] gap-4 md:gap-6 items-start"
               >
                 {/* MEH-2833 (seed layer, board 3): each step is a seed in logo
                     order — green, terracotta, gold, sage (sand would vanish on
@@ -170,29 +138,25 @@ export default function AboutProcessClient() {
                     number sits where the highlight would be, and on it cream
                     drops below 3:1. 20px bold = WCAG large text, so cream passes
                     at 3.3–3.5:1 on terracotta/sage. The seed is aria-hidden; the
-                    number is real text. Phone: centred in its 44px column; md+:
-                    start-aligned with the step's text, as the circle was. */}
+                    number is real text. */}
                 <span
                   data-testid="process-step-seed"
-                  data-seed={STEP_SEEDS[i].name}
+                  data-seed={seed.name}
                   dir="ltr"
-                  className="relative grid place-items-center w-10 h-[60px] justify-self-center md:justify-self-start"
+                  className="relative grid place-items-center w-10 h-[60px] justify-self-center"
                 >
-                  <Seed color={STEP_SEEDS[i].fill} size={40} className="absolute inset-0" />
+                  <Seed color={seed.fill} size={40} className="absolute inset-0" />
                   <span
-                    className={`relative numeric font-english font-bold text-xl pt-1 ${STEP_SEEDS[i].name === "gold" ? "text-text" : "text-background"}`}
+                    className={`relative numeric font-english font-bold text-xl pt-1 ${seed.name === "gold" ? "text-text" : "text-background"}`}
                   >
                     {i + 1}
                   </span>
                 </span>
                 <div>
-                  <div className="flex items-center gap-2.5 mb-2">
-                    <Icon size={20} className="text-primary shrink-0" aria-hidden />
-                    <h3 className="font-headline-md font-bold text-xl leading-tight text-text">
-                      {t(`steps.s${i + 1}_title`)}
-                    </h3>
-                  </div>
-                  <p className="font-body-md text-base leading-relaxed text-fg-muted max-w-[50ch]">
+                  <SectionHeading size="content" className="mb-2 leading-tight">
+                    {t(`steps.s${i + 1}_title`)}
+                  </SectionHeading>
+                  <p className="font-body-md text-base leading-relaxed text-fg-muted max-w-read">
                     {t(`steps.s${i + 1}_body`)}
                   </p>
                 </div>
@@ -200,13 +164,13 @@ export default function AboutProcessClient() {
             ))}
           </ol>
           {/* badge aside — the optional מאומת step is explicitly separate from the last step (step 3 since MEH-4321 dropped the visit step) */}
-          <div data-testid="process-badge-aside" className="mt-8 grid grid-cols-[auto_1fr] gap-3 items-start rounded-lg border border-dashed border-accent/50 bg-accent/5 p-4">
+          <div data-testid="process-badge-aside" className="mt-8 grid w-fit grid-cols-[auto_1fr] gap-3 items-start rounded-lg border border-dashed border-accent/50 bg-accent/5 p-4">
             <SealCheck size={20} className="text-accent mt-0.5 shrink-0" aria-hidden />
             <div>
               <div className="font-body-md font-semibold text-sm text-text mb-1">
                 {t("steps.badge_aside_title")}
               </div>
-              <p className="font-body-md text-sm leading-relaxed text-fg-muted">
+              <p className="max-w-read font-body-md text-sm leading-relaxed text-fg-muted">
                 {t("steps.badge_aside_body")}
               </p>
             </div>
@@ -216,23 +180,21 @@ export default function AboutProcessClient() {
 
       {/* ======== 03 — What's checked for everyone ======== */}
       <section data-testid="process-everyone" className="bg-background-alt py-12 md:py-20 scroll-mt-24">
-        <div className="max-w-5xl mx-auto px-4 md:px-12">
-          <Marker>{t("everyone.marker")}</Marker>
+        <div className="max-w-3xl mx-auto px-4 md:px-12">
           <SectionHeading className="leading-tight">
             {t("everyone.h2")}
           </SectionHeading>
-          <p className="mt-3.5 font-body-md text-lg leading-relaxed text-text/90 max-w-[52ch]">
+          <p className="mt-3.5 font-body-md text-lg leading-relaxed text-text/90 max-w-read">
             {t("everyone.intro")}
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 mt-8">
-            {EVERYONE.map(({ Icon }, i) => (
-              <div key={i}>
-                <h3 className="font-headline-md font-bold text-xl leading-tight text-text mb-2 flex items-center gap-2">
-                  <Icon size={18} className="text-primary shrink-0" aria-hidden />
-                  {t(`everyone.c${i + 1}_title`)}
-                </h3>
+          <div className="mt-8 divide-y divide-text/15 border-y border-text/15">
+            {EVERYONE.map((n) => (
+              <div key={n} className="grid gap-x-8 gap-y-1 py-5 md:grid-cols-[10rem_1fr] md:items-baseline">
+                <Heading level={3} size={3}>
+                  {t(`everyone.c${n}_title`)}
+                </Heading>
                 <p className="font-body-md text-base leading-relaxed text-fg-muted">
-                  {t(`everyone.c${i + 1}_body`)}
+                  {t(`everyone.c${n}_body`)}
                 </p>
               </div>
             ))}
@@ -243,7 +205,6 @@ export default function AboutProcessClient() {
       {/* ======== 04 — The badge: what it adds ======== */}
       <section data-testid="process-badge" className="bg-background py-12 md:py-20 scroll-mt-24">
         <div className="max-w-5xl mx-auto px-4 md:px-12">
-          <Marker>{t("badge.marker")}</Marker>
           <div className="rounded-lg border border-border bg-surface/40 p-8 md:p-12 grid grid-cols-1 md:grid-cols-[1.05fr_0.95fr] gap-10 md:gap-12 md:items-center">
             <div>
               <p className="font-headline-md font-bold text-text text-[clamp(23px,5vw,28px)] leading-snug max-w-[24ch] tracking-tight">
@@ -275,11 +236,11 @@ export default function AboutProcessClient() {
               </div>
             </div>
             {/* affirmative absence — never a negative flag */}
-            <div className="border-s-2 border-green-300 ps-5">
-              <h3 className="font-headline-md font-bold text-text text-xl leading-tight mb-2.5">
+            <div>
+              <Heading level={3} size={3} className="mb-2.5">
                 {t("badge.absence_h3")}
-              </h3>
-              <p className="font-body-md text-base leading-relaxed text-text max-w-[52ch] mb-3">
+              </Heading>
+              <p className="font-body-md text-base leading-relaxed text-text max-w-read mb-3">
                 {t("badge.absence_body")}
               </p>
               <p className="font-english italic font-medium text-lg text-primary-dark">
@@ -293,11 +254,10 @@ export default function AboutProcessClient() {
       {/* ======== 05 — Public verification matrix ======== */}
       <section data-testid="process-matrix" className="bg-background-alt py-12 md:py-20 scroll-mt-24">
         <div className="max-w-5xl mx-auto px-4 md:px-12">
-          <Marker>{t("matrix.marker")}</Marker>
           <SectionHeading className="leading-tight">
             {t("matrix.h2")}
           </SectionHeading>
-          <p className="mt-3.5 font-body-md text-lg leading-relaxed text-text/90 max-w-[54ch]">
+          <p className="mt-3.5 font-body-md text-lg leading-relaxed text-text/90 max-w-read">
             {t("matrix.intro")}
           </p>
 
@@ -308,7 +268,7 @@ export default function AboutProcessClient() {
                 <Certificate size={18} className="text-accent shrink-0" aria-hidden />
                 {t("matrix.groupA_title")}
               </div>
-              <p className="font-body-md text-sm leading-relaxed text-fg-muted max-w-[56ch]">
+              <p className="font-body-md text-sm leading-relaxed text-fg-muted max-w-read">
                 {t.rich("matrix.groupA_desc", {
                   b: (chunks) => <b className="font-semibold text-primary-dark">{chunks}</b>,
                 })}
@@ -330,7 +290,7 @@ export default function AboutProcessClient() {
                     <VerifiedTag />
                   </div>
                   <div className="col-span-2 md:col-span-1 font-body-md text-sm leading-snug text-fg-muted">
-                    {key === "honey" ? t("matrix.honey_doc") : t("matrix.groupA_doc")}
+                    {t("matrix.groupA_doc")}
                   </div>
                 </div>
               ))}
@@ -344,7 +304,7 @@ export default function AboutProcessClient() {
                 <Leaf size={18} className="text-accent shrink-0" aria-hidden />
                 {t("matrix.groupB_title")}
               </div>
-              <p className="font-body-md text-sm leading-relaxed text-fg-muted max-w-[56ch]">
+              <p className="font-body-md text-sm leading-relaxed text-fg-muted max-w-read">
                 {t.rich("matrix.groupB_desc", {
                   b: (chunks) => <b className="font-semibold text-primary-dark">{chunks}</b>,
                 })}
@@ -393,7 +353,7 @@ export default function AboutProcessClient() {
           {/* personal-process caveat */}
           <div className="mt-9 grid grid-cols-[auto_1fr] gap-3 items-start rounded-lg border border-primary/20 bg-primary/5 p-5">
             <HandHeart size={20} className="text-primary mt-0.5 shrink-0" aria-hidden />
-            <p className="font-body-md text-sm leading-relaxed text-text max-w-[62ch]">
+            <p className="font-body-md text-sm leading-relaxed text-text max-w-read">
               {t("matrix.caveat")}
             </p>
           </div>
@@ -431,6 +391,7 @@ export default function AboutProcessClient() {
         title={t("cta.h2")}
         body={t("cta.intro")}
         ctaHref="/register/producer"
+        ctaPlacement="process-closing"
         ctaLabel={t("cta.submit")}
       />
 

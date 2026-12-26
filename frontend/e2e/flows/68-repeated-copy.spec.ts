@@ -20,7 +20,10 @@ import he from "../../messages/he.json";
  * MIN_CHARS long). A block that appears MAX_TIMES or more is a repeat. Data
  * (business names, reviews, category chips) is never one of our plain strings,
  * so it cannot trip this; field labels (<label>, <legend>) are skipped, since a
- * label sits next to every field by design.
+ * label sits next to every field by design. A button or link that a list draws
+ * once in each row is that row's own action («תזכורת תשלום בוואטסאפ» on every
+ * unpaid order), so the rows of <main> count once for it; a second one inside a
+ * row still adds up. A sentence on every row is still a repeat.
  *
  * CONTROL. Before trusting a green, the first test injects one of our strings
  * MAX_TIMES times into a real page and requires the collector to report it.
@@ -28,7 +31,8 @@ import he from "../../messages/he.json";
  *
  * NOT COVERED: a repeat shorter than MIN_CHARS, a repeat with a placeholder
  * («ב־30 הימים הקודמים: {n}»), one said twice (not three times), pages
- * outside PAGES, and the same words reached through two different keys.
+ * outside PAGES, text inside a closed card of an edit group, and the same
+ * words reached through two different keys.
  * The heading-vs-intro and in-sentence repeats are the static guard's job.
  */
 
@@ -82,6 +86,7 @@ async function blockCounts(page: Page): Promise<Record<string, number>> {
   return page.evaluate(() => {
     const seen = new Set<Element>();
     const counts: Record<string, number> = {};
+    const rowActions = new Map<Element, Record<string, number>>();
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const node = walker.currentNode;
@@ -95,8 +100,24 @@ async function blockCounts(page: Page): Promise<Record<string, number>> {
       const cs = getComputedStyle(el);
       if (!r.width || !r.height || cs.visibility === "hidden" || Number(cs.opacity) === 0) continue;
       const text = el.innerText.replace(/\s+/g, " ").trim();
-      if (text) counts[text] = (counts[text] ?? 0) + 1;
+      if (!text) continue;
+      // An inline button's block is its parent, so look inside `el` too.
+      const action = el.closest("button, a[href]") ?? el.querySelector<HTMLElement>("button, a[href]");
+      const isAction = action instanceof HTMLElement && action.innerText.replace(/\s+/g, " ").trim() === text;
+      const row = isAction ? action.closest("main li") : null;
+      if (!row) {
+        counts[text] = (counts[text] ?? 0) + 1;
+        continue;
+      }
+      const own = rowActions.get(row) ?? {};
+      own[text] = (own[text] ?? 0) + 1;
+      rowActions.set(row, own);
     }
+    // All rows together say it once; every extra time inside a row adds one.
+    const fromRows: Record<string, number> = {};
+    for (const own of rowActions.values())
+      for (const [text, n] of Object.entries(own)) fromRows[text] = (fromRows[text] ?? 1) + n - 1;
+    for (const [text, n] of Object.entries(fromRows)) counts[text] = (counts[text] ?? 0) + n;
     return counts;
   });
 }
@@ -110,7 +131,9 @@ function repeats(counts: Record<string, number>): string[] {
 async function open(page: Page, route: string): Promise<void> {
   await page.goto(route);
   await expect(page).not.toHaveURL(/\/login(\/|$|\?)/);
-  await expect(page.locator("h1, h2").first()).toBeVisible({ timeout: 20_000 });
+  // An edit group (?group=…) keeps the page's h1 in the DOM, hidden: wait for a heading she can see,
+  // inside <main>: the footer has headings of its own on a page that never loaded.
+  await expect(page.locator("main").locator("h1, h2").filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
   await textStill(page);
 }
 
@@ -130,6 +153,41 @@ test.describe("repeated copy — control (MEH-4451)", () => {
     );
     expect(repeats(await blockCounts(page)).join("\n")).toContain(OURS.get(sample)!);
   });
+
+  for (const [what, tag, perRow, reported] of [
+    ["a button once in each row is not a repeat", "button", 1, false],
+    ["a sentence once in each row is a repeat", "p", 1, true],
+    ["a link once in each row is not a repeat", "a", 1, false],
+    ["a button twice in each row is a repeat", "button", 2, true],
+  ] as const) {
+    test(what, async ({ page }) => {
+      const [sample] = OURS.keys();
+      await open(page, "/about");
+      await page.evaluate(
+        ([text, name, each, rows]) => {
+          const list = document.createElement("ul");
+          for (let i = 0; i < rows; i++) {
+            const row = document.createElement("li");
+            for (let k = 0; k < each; k++) {
+              // Flex, as on the order card: the button is its own block there.
+              const box = document.createElement("div");
+              if (name === "button") box.style.display = "flex";
+              const said = document.createElement(name);
+              said.textContent = text;
+              if (said instanceof HTMLAnchorElement) said.href = "/about";
+              box.appendChild(said);
+              row.appendChild(box);
+            }
+            list.appendChild(row);
+          }
+          document.querySelector("main")!.appendChild(list);
+        },
+        [sample, tag, perRow, MAX_TIMES] as const,
+      );
+      const found = repeats(await blockCounts(page)).filter((line) => line.includes(OURS.get(sample)!));
+      expect(found).toHaveLength(reported ? 1 : 0);
+    });
+  }
 });
 
 const PASSWORD_ENV = { producer: "DEMO_OWNER_PASSWORD", admin: "DEMO_ADMIN_PASSWORD" } as const;
@@ -144,6 +202,13 @@ const PAGES = {
     "/producer/dashboard/group-buys",
     "/producer/dashboard/tools",
     "/producer/dashboard/insights",
+    "/producer/dashboard/rescue/schedule",
+    "/producer/dashboard/edit?group=profile",
+    "/producer/dashboard/edit?group=contact",
+    "/producer/dashboard/edit?group=location",
+    "/producer/dashboard/edit?group=trust",
+    "/producer/dashboard/edit?group=products",
+    "/settings",
   ],
   admin: ["/admin", "/admin/producers", "/admin/settings"],
 } as const;

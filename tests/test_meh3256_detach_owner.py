@@ -7,10 +7,12 @@ business keeps all its data and stays live, and the row becomes invitable
 again so the new owner can be invited (on a new or an existing account).
 """
 
+import pytest
 from datetime import timedelta
 from unittest import mock
 
 from conftest import auth_header, make_user
+from app.models.admin_passkeys import AdminPasskey
 from app.models import User
 from app.models.order_handover_links import OrderHandoverLink
 from app.routers import producer_owner_detach as pod
@@ -47,6 +49,8 @@ def _detach(client, producer, owner, admin, **over):
 def test_detach_demotes_the_owner_and_keeps_the_business(client, db):
     producer, owner, admin = _setup(db)
     tv_before = owner.token_version
+    db.add(AdminPasskey(user_id=owner.id, credential_id=b"x", public_key=b"k"))
+    db.commit()
     r, sent = _detach(client, producer, owner, admin)
     assert r.status_code == 200, r.text
     db.expire_all()
@@ -55,6 +59,7 @@ def test_detach_demotes_the_owner_and_keeps_the_business(client, db):
     assert u.producer_id is None
     assert u.role == "consumer"
     assert not u.is_producer
+    assert db.query(AdminPasskey).count() == 0, "a consumer cannot remove one"
     assert u.token_version == tv_before + 1, "every older session is retired"
     p = _row(db, producer)
     assert p.status == "approved", "the business stays live"
@@ -198,7 +203,7 @@ def test_the_old_refresh_token_stops_working(client, db):
     refresh = create_refresh_token(owner.id, owner.token_version)
     r, _ = _detach(client, producer, owner, admin)
     assert r.status_code == 200
-    res = client.post("/auth/refresh", cookies={"refresh_token": refresh})
+    res = client.post("/auth/refresh", cookies={"__Secure-Refresh": refresh})
     assert res.status_code == 401
 
 
@@ -251,6 +256,32 @@ def test_an_owner_hosting_a_live_experience_is_not_detached(client, db):
     db.expire_all()
     assert db.get(User, owner.id).producer_id == producer.id
     assert sent == []
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [{"by_arrangement": True}, {"status": "changes_requested"}, {"course": True}],
+    ids=["by-arrangement", "sent-back", "course-in-the-middle"],
+)
+def test_every_live_kind_of_experience_blocks(client, db, extra):
+    """MEH-4467: only a dated or recurring one did."""
+    from datetime import timedelta
+
+    from app.utils.clock import israel_today
+    from test_experiences import _make_experience
+
+    producer, owner, admin = _setup(db)
+    kwargs = {"status": "approved", "event_date": israel_today() - timedelta(days=7)}
+    if extra == {"status": "changes_requested"}:
+        kwargs["event_date"] = israel_today() + timedelta(days=7)
+    if extra.pop("course", None):
+        kwargs["course_meetings"] = [
+            {"date": (israel_today() + timedelta(days=d)).isoformat(), "time": "18:00"}
+            for d in (-7, 7)
+        ]
+    _make_experience(db, owner, **(kwargs | extra))
+    r, _ = _detach(client, producer, owner, admin)
+    assert r.status_code == 409, r.text
 
 
 def test_a_past_or_cancelled_experience_does_not_block(client, db):

@@ -23,6 +23,7 @@
  *
  * label     : the accessible name; required.
  * type      : defaults to "button" (a native button defaults to "submit").
+ * busy      : as on ui/Pressable, which draws it: greys, and spins if pressed.
  * Every other prop (onClick, disabled, aria-*, data-testid, ref) goes to the
  * native button.
  *
@@ -32,6 +33,7 @@
  * </IconButton>
  */
 import { forwardRef } from "react";
+import Pressable from "./Pressable";
 
 /**
  * @typedef {{
@@ -39,6 +41,8 @@ import { forwardRef } from "react";
  *   children?: any,
  *   className?: string,
  *   type?: "button" | "submit" | "reset",
+ *   busy?: boolean,
+ *   loading?: boolean,
  * } & Omit<import("react").ButtonHTMLAttributes<HTMLButtonElement>, "type">} IconButtonProps
  */
 
@@ -47,11 +51,11 @@ const IconButton = forwardRef(
    * @param {IconButtonProps} props
    * @param {any} ref
    */
-  function IconButton({ label, children, className = "", type = "button", ...rest }, ref) {
+  function IconButton({ label, children, ...rest }, ref) {
     return (
-      <button ref={ref} type={type} className={`tap-area ${className}`} {...rest} aria-label={label}>
+      <Pressable ref={ref} tapArea {...rest} aria-label={label}>
         {children}
-      </button>
+      </Pressable>
     );
   },
 );

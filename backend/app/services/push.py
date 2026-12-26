@@ -47,6 +47,7 @@ def send_push_notification(  # noqa: PLR0913 — keyword-only options
     url: str = "/",
     ttl: int = 0,
     timeout: float | None = PUSH_TIMEOUT_S,
+    app_badge: int | None = None,
 ) -> str:
     """Send a single Web Push notification to one subscription endpoint.
 
@@ -59,6 +60,8 @@ def send_push_notification(  # noqa: PLR0913 — keyword-only options
         ttl: seconds the push service keeps it for a device that is offline
              (0 = deliver now or drop, pywebpush's default).
         timeout: seconds to wait for the push service (None = no limit).
+        app_badge: the number public/sw.js puts on the installed app's icon
+                   (0 takes it off). None = the icon is left as it is.
 
     Returns one of PUSH_SENT / PUSH_SKIPPED / PUSH_GONE / PUSH_FAILED. Never
     raises.
@@ -85,12 +88,16 @@ def send_push_notification(  # noqa: PLR0913 — keyword-only options
         log.warning("[push] NOT SENT: endpoint is not a push service")
         return PUSH_FAILED
 
+    message: dict[str, Any] = {"title": title, "body": body, "url": url}
+    if app_badge is not None:
+        message["app_badge"] = app_badge
+
     try:
         from pywebpush import webpush, WebPushException  # noqa: F401
 
         webpush(
             subscription_info=subscription,
-            data=json.dumps({"title": title, "body": body, "url": url}),
+            data=json.dumps(message),
             vapid_private_key=settings.vapid_private_key,
             vapid_claims={"sub": settings.vapid_subject},
             ttl=ttl,

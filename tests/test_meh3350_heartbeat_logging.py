@@ -27,6 +27,9 @@ HEARTBEAT_OWNERS = (
     BACKEND_APP / "startup.py",
     # MEH-4406: startup registers this job, but its decorator lives here.
     BACKEND_APP / "services" / "document_expiry_email.py",
+    # MEH-4467: the same for the two evening reminders.
+    BACKEND_APP / "services" / "registration_reminders.py",
+    BACKEND_APP / "services" / "group_buy_pickup_reminder.py",
 )
 
 

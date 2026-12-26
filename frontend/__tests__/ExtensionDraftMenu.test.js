@@ -181,6 +181,12 @@ describe("background.js — remembered drafts", () => {
     expect(list.find((d) => d.name === "draft")?.live).toBe(false);
   });
 
+  it("a draft opened on the admin address is offered with the main site's drafts (MEH-4467)", async () => {
+    await send({ type: "remember-draft", id: id(50), name: "a" }, { origin: "https://admin.mehamakor.co.il" });
+    const list = /** @type {any[]} */ (await send({ type: "list-drafts" }, {}));
+    expect(list.map((d) => [d.name, d.origin])).toEqual([["a", PROD]]);
+  });
+
   it("another site, or an id that is not a UUID, is not remembered", async () => {
     expect(await send({ type: "remember-draft", id: id(99), name: "x" }, { origin: "https://evil.example" })).toBe("unhandled");
     expect(await send({ type: "remember-draft", id: "12", name: "x" }, { origin: PROD })).toBe("unhandled");

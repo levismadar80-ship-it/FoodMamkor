@@ -1,0 +1,11 @@
+{
+  "_about": "What one unit costs a participant of a group buy. Read by tests/test_group_buy_pricing.py (services/group_buy_pricing.py participant_unit_price, what is charged) and frontend/__tests__/OrderRulesShared.test.jsx (GroupBuyLineTotal, what the join form shows).",
+  "cases": [
+    {"name": "no discount", "group": 80, "tiers": null, "final": null, "bulk": null, "committed": 3, "quantity": 2, "unit": 80},
+    {"name": "one below the big order", "group": 80, "tiers": null, "final": null, "bulk": [10, 60], "committed": 3, "quantity": 9, "unit": 80},
+    {"name": "the big order, on every unit", "group": 80, "tiers": null, "final": null, "bulk": [10, 60], "committed": 3, "quantity": 10, "unit": 60},
+    {"name": "the group grew past a tier", "group": 80, "tiers": [[20, 70]], "final": null, "bulk": null, "committed": 20, "quantity": 1, "unit": 70},
+    {"name": "the tier is cheaper than the big order", "group": 80, "tiers": [[20, 55]], "final": null, "bulk": [10, 60], "committed": 25, "quantity": 10, "unit": 55},
+    {"name": "a price frozen at the close", "group": 80, "tiers": [[20, 70]], "final": 70, "bulk": null, "committed": 25, "quantity": 1, "unit": 70}
+  ]
+}

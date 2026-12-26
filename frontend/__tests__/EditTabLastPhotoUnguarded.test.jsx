@@ -48,13 +48,13 @@ describe("MEH-2911 — a business that was never live", () => {
     // button for a draft, the click test would pass for the wrong reason.
     const { container } = renderCard({ images: ONE, status: "draft" });
     expect(container.querySelectorAll("img")).toHaveLength(1);
-    expect(screen.getByLabelText(I.remove_aria)).toBeTruthy();
+    expect(screen.getByLabelText(`${I.remove_aria} 1`)).toBeTruthy();
   });
 
   it("removes the last photo of a draft business, with no note", () => {
     const { container } = renderCard({ images: ONE, status: "draft" });
 
-    fireEvent.click(screen.getByLabelText(I.remove_aria));
+    fireEvent.click(screen.getByLabelText(`${I.remove_aria} 1`));
 
     // The gallery really emptied — the guard did not fire.
     expect(container.querySelectorAll("img")).toHaveLength(0);

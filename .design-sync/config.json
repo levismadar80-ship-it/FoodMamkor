@@ -90,7 +90,6 @@
     "VerifyBanner": "components/VerifyBanner.jsx",
     "WhatsAppButton": "components/WhatsAppButton.jsx",
     "WhatsAppQuestionChips": "components/WhatsAppQuestionChips.jsx",
-    "WhatsAppShareButton": "components/WhatsAppShareButton.jsx",
     "WhatsThis": "components/WhatsThis.jsx",
     "AdminRowMenu": "components/admin/AdminRowMenu.jsx",
     "ProducerForm": "components/admin/ProducerForm.jsx",

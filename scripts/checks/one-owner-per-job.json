@@ -52,16 +52,7 @@
           "file": "frontend/components/LocationModal.jsx"
         },
         {
-          "file": "frontend/components/LoginPromptModal.jsx"
-        },
-        {
-          "file": "frontend/components/ProductsSection.jsx"
-        },
-        {
           "file": "frontend/components/public/ProductSheet.jsx"
-        },
-        {
-          "file": "frontend/components/SupportContactSheet.jsx"
         },
         {
           "file": "frontend/components/ui/Popover.jsx"
@@ -71,59 +62,37 @@
     {
       "id": "map-marker",
       "what": "draw a business marker on a Leaflet map",
-      "owner": "frontend/components/MapComponent.jsx",
+      "owner": "frontend/lib/map-pin.js",
       "signal": "divIcon\\(|L\\.marker\\(|new L\\.Icon\\b",
-      "known": [
-        {
-          "file": "frontend/components/HomepageMiniMap.jsx"
-        },
-        {
-          "file": "frontend/components/MiniMap.jsx"
-        }
-      ]
+      "known": []
     },
     {
       "id": "map-tiles",
       "what": "the map tile source",
-      "owner": "frontend/components/MapComponent.jsx",
-      "signal": "tile\\.openstreetmap\\.org|basemaps\\.cartocdn|\\{s\\}\\.tile\\.|api\\.mapbox\\.com/styles|tile\\.thunderforest",
-      "known": [
-        {
-          "file": "frontend/components/HomepageMiniMap.jsx"
-        },
-        {
-          "file": "frontend/components/MiniMap.jsx"
-        }
-      ]
+      "owner": "frontend/lib/basemap.js",
+      "signal": "tile\\.openstreetmap\\.org|tiles\\.openfreemap|mehamakor\\.co\\.il/tiles|basemaps\\.cartocdn|\\{s\\}\\.tile\\.|api\\.mapbox\\.com/styles|tile\\.thunderforest",
+      "known": []
     },
     {
       "id": "distance",
       "what": "distance between two coordinates (haversine)",
       "owner": "frontend/lib/distance.js",
       "signal": "Math\\.(atan2|asin)\\(\\s*Math\\.sqrt",
-      "known": [
-        {
-          "file": "frontend/lib/map-chips.js"
-        }
-      ]
+      "known": []
+    },
+    {
+      "id": "group-buy-days-left",
+      "what": "how many days are left to join a group buy",
+      "owner": "frontend/lib/group-buy-deadline.js",
+      "signal": "deadline[^;]*\\/\\s*\\(?(86_?400_?000|864e5|\\w*DAY\\w*|1000 \\* 60|24 \\* 60)",
+      "known": []
     },
     {
       "id": "combobox",
       "what": "a type-ahead list with arrow-key focus (aria-activedescendant)",
-      "owner": "frontend/components/CitySearch.jsx",
+      "owner": "frontend/lib/use-combobox.js",
       "signal": "aria-activedescendant|role=[\"'{`]+combobox",
-      "known": [
-        {
-          "file": "frontend/components/AddressSearch.jsx",
-          "note": "found by the rule-5a review: role=combobox without aria-activedescendant, the 4th copy the audit already named"
-        },
-        {
-          "file": "frontend/components/CitiesAutocomplete.jsx"
-        },
-        {
-          "file": "frontend/components/HeroSearch.jsx"
-        }
-      ]
+      "known": []
     },
     {
       "id": "popular-cities",
@@ -154,154 +123,57 @@
     {
       "id": "favorite-toggle",
       "what": "save or unsave a business or item for the signed-in user",
-      "owner": "frontend/components/FavoriteButton.jsx",
+      "owner": "frontend/lib/favorite-save.js",
       "signal": "\\.(post|delete|put)\\(\\s*[`\"']/users/me/(favorites|saved)",
-      "known": [
-        {
-          "file": "frontend/components/AlertPrefsPanel.jsx"
-        },
-        {
-          "file": "frontend/components/CardHeart.jsx"
-        },
-        {
-          "file": "frontend/components/ProducerUpdatesButton.jsx"
-        },
-        {
-          "file": "frontend/components/SaveButton.jsx"
-        },
-        {
-          "file": "frontend/lib/auth-context.js"
-        }
-      ]
+      "known": []
     },
     {
       "id": "otp-field",
       "what": "the one-time code input",
-      "owner": "frontend/components/PhoneVerifyCard.jsx",
+      "owner": "frontend/components/ui/OneTimeCodeInput.jsx",
       "signal": "one-time-code",
       "known": [
         {
-          "file": "frontend/app/[locale]/admin/settings/PasskeySettings.jsx"
+          "file": "frontend/app/[locale]/admin/settings/PasskeySettings.jsx",
+          "note": "a passkey recovery code (letters and digits), not the six digits we send."
         },
         {
-          "file": "frontend/app/[locale]/claim/ClaimPhoneCode.jsx"
-        },
-        {
-          "file": "frontend/app/[locale]/owner-invite/OwnerInviteClient.jsx"
-        },
-        {
-          "file": "frontend/app/[locale]/owner-invite/OwnerInviteExistingAccount.jsx"
-        },
-        {
-          "file": "frontend/components/PasskeyRecoveryPanel.jsx"
-        },
-        {
-          "file": "frontend/components/public/OrderSheetPhone.jsx"
+          "file": "frontend/components/PasskeyRecoveryPanel.jsx",
+          "note": "a passkey recovery code (letters and digits), not the six digits we send."
         }
       ]
     },
     {
       "id": "copied-state",
       "what": "the «הועתק» flip after copying",
-      "owner": "frontend/components/ui/CopyButton.jsx",
+      "owner": "frontend/lib/use-copied.js",
       "signal": "set\\w*Copied\\w*\\(",
-      "known": [
-        {
-          "file": "frontend/app/[locale]/admin/producers/ReviewEvidence.jsx"
-        },
-        {
-          "file": "frontend/components/ReviewCardCanvas.jsx",
-          "note": "caption copy (setCaptionCopied); found when the signal widened to set*Copied*"
-        },
-        {
-          "file": "frontend/components/StoryCardCanvas.jsx",
-          "note": "caption copy (setCaptionCopied); found when the signal widened to set*Copied*"
-        },
-        {
-          "file": "frontend/components/admin/AdminLinkPanel.jsx"
-        },
-        {
-          "file": "frontend/components/admin/OwnerInvitePanel.jsx"
-        },
-        {
-          "file": "frontend/components/dashboard/google-profile/GoogleProfileGuide.jsx"
-        },
-        {
-          "file": "frontend/components/producer/FeedPostCanvas.jsx"
-        },
-        {
-          "file": "frontend/components/producer/LinkEverywhere.jsx"
-        },
-        {
-          "file": "frontend/components/producer/RequestReviewCard.jsx"
-        },
-        {
-          "file": "frontend/components/producer/VanityLinkCard.jsx"
-        }
-      ]
+      "known": []
     },
     {
       "id": "image-upload",
       "what": "upload an image and track busy / error",
-      "owner": "frontend/components/admin/useGalleryUpload.js",
+      "owner": "frontend/lib/image-upload.js",
       "signal": "\\.post\\(\\s*[`\"'](/api)?/upload(/|[\"'`])|fetch\\(\\s*[`\"'](/api)?/upload(/|[\"'`])",
+      "known": []
+    },
+    {
+      "id": "channel-icons",
+      "what": "the icon of a contact channel (Instagram, Facebook, TikTok) of a business",
+      "owner": "frontend/lib/channel-icons.js",
+      "signal": "\\b(Instagram|Facebook|Tiktok)Logo\\b",
       "known": [
         {
-          "file": "frontend/app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx"
+          "file": "frontend/app/[locale]/admin/AdminLayoutClient.jsx",
+          "note": "the admin menu's «social posts» entry, not a business's channel."
         },
         {
-          "file": "frontend/app/[locale]/producer/dashboard/edit/cards/KashrutCard.jsx"
+          "file": "frontend/components/ContactCtaVariants.jsx",
+          "note": "the main contact button draws its own filled, brand-coloured glyphs."
         },
         {
-          "file": "frontend/app/[locale]/producer/dashboard/edit/cards/LogoCard.jsx"
-        },
-        {
-          "file": "frontend/app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx"
-        },
-        {
-          "file": "frontend/app/[locale]/producer/dashboard/offer/PostsCard.jsx"
-        },
-        {
-          "file": "frontend/app/[locale]/settings/page.jsx"
-        },
-        {
-          "file": "frontend/components/admin/AdminKashrutPanel.jsx"
-        },
-        {
-          "file": "frontend/components/admin/AdminLogoField.jsx"
-        },
-        {
-          "file": "frontend/components/admin/AdminOwnerStoryFields.jsx"
-        },
-        {
-          "file": "frontend/components/admin/AdminProductImageButton.jsx"
-        },
-        {
-          "file": "frontend/components/admin/PublishWithConsentPanel.jsx"
-        },
-        {
-          "file": "frontend/components/dashboard/PackagingStampField.jsx"
-        },
-        {
-          "file": "frontend/components/dashboard/RescueItemFields.jsx"
-        },
-        {
-          "file": "frontend/components/EventForm.jsx"
-        },
-        {
-          "file": "frontend/components/ExperienceForm.jsx"
-        },
-        {
-          "file": "frontend/components/ProductsSection.jsx"
-        },
-        {
-          "file": "frontend/components/public/CustomRequestPhoto.jsx"
-        },
-        {
-          "file": "frontend/components/RecipeForm.jsx"
-        },
-        {
-          "file": "frontend/components/ReviewPhotoPicker.jsx"
+          "file": "frontend/components/Footer.jsx",
+          "note": "Mehamakor's own profiles, YouTube included."
         }
       ]
     }

@@ -8,9 +8,10 @@
  * / a failed or malformed answer (nothing). Many matches are reduced to one by
  * the server, so the component has no "many" state. Never blocks the form.
  */
+import { useRef } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act, fireEvent } from "@testing-library/react";
-import RegisterIdentityCheck from "@/components/RegisterIdentityCheck";
+import IdentityCard, { useIdentityMatch } from "@/components/RegisterIdentityCheck";
 
 const apiPost = vi.fn();
 vi.mock("@/lib/api", () => ({ default: { post: (...a) => apiPost(...a) } }));
@@ -30,6 +31,12 @@ vi.mock("next-intl", () => ({
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
+
+// As the details step does it: one lookup, handed to the card.
+function RegisterIdentityCheck({ phone, signedIn = false, requester }) {
+  const hostRef = useRef(null);
+  return <IdentityCard hostRef={hostRef} match={useIdentityMatch(phone, signedIn, hostRef)} phone={phone} requester={requester} />;
+}
 
 const ROOT = "auth.register";
 const PAST_DEBOUNCE_MS = 700;

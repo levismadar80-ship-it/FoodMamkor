@@ -11,8 +11,8 @@ import uuid
 from datetime import date
 from types import SimpleNamespace
 
+from app.constants import EVENT_CATEGORY_KEYS
 from app.models import Event
-from app.routers import events as events_router
 from app.routers import form_fill
 from app.services import form_filler
 from tests.conftest import auth_header, make_producer, make_user
@@ -92,11 +92,11 @@ def test_event_is_a_map_on_the_same_route():
     assert form_filler.schema(fmap)["required"] == ai
 
 
-def test_the_category_set_is_the_events_router_set():
+def test_the_category_set_is_the_sites_set():
     field = next(
         f for f in form_filler.load_map("event")["fields"] if f["key"] == "category"
     )
-    assert set(field["values"]) == events_router.VALID_CATEGORIES
+    assert set(field["values"]) == EVENT_CATEGORY_KEYS
 
 
 def test_a_full_post_drafts_every_field(monkeypatch):

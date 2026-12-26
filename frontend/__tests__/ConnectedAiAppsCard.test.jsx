@@ -139,7 +139,7 @@ describe("ConnectedAiAppsCard", () => {
   it("a payload that breaks the contract shows the error, not «no assistants»", async () => {
     api.get.mockResolvedValue({ data: [{ id: "not-a-uuid", app_name: "Claude" }] });
     renderCard();
-    expect(await screen.findByText(he.settings.security.common.error_retry)).toBeTruthy();
+    expect(await screen.findByText(he.settings.security.connected_apps.load_failed)).toBeTruthy();
     expect(screen.queryByText(C.empty, { exact: false })).toBeNull();
   });
 });

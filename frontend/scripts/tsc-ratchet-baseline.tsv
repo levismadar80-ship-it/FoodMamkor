@@ -11,9 +11,7 @@ e2e/flows/33-admin-producers-tab.spec.ts	TS2345	1
 e2e/flows/33-admin-producers-tab.spec.ts	TS7016	1
 e2e/flows/38-register-delivery-axis.spec.ts	TS2459	1
 e2e/flows/40-register-city-known.spec.ts	TS2459	1
-e2e/flows/44-text-scale.spec.ts	TS7006	1
 e2e/flows/46-hub-tab-switch.spec.ts	TS7006	5
-e2e/flows/47-item-back-row.spec.ts	TS7016	1
 e2e/flows/48-chip-row-all-visible.spec.ts	TS2459	1
 e2e/flows/48-chip-row-all-visible.spec.ts	TS7016	1
 e2e/flows/54-history-back-before-paint.spec.ts	TS2459	1

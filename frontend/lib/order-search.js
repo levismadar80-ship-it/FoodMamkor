@@ -37,6 +37,7 @@ export function useOrderSearch() {
   const [found, setFound] = useState(/** @type {{ q: string, orders: any[] | null, total: number } | null} */ (null));
   const asked = query.trim();
   const active = asked.length >= SEARCH_MIN;
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!active) return undefined;
@@ -50,7 +51,7 @@ export function useOrderSearch() {
       live = false;
       clearTimeout(timer);
     };
-  }, [active, asked]);
+  }, [active, asked, attempt]);
 
   const current = found && found.q === asked ? found : null;
   /** @param {string} next what the field holds now */
@@ -72,5 +73,10 @@ export function useOrderSearch() {
     // More orders match than one page shows (the newest are shown).
     total: current?.total ?? 0,
     replace,
+    /** «נסו שוב»: the same words again. */
+    retry: () => {
+      setFound(null);
+      setAttempt((n) => n + 1);
+    },
   };
 }

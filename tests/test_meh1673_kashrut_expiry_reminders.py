@@ -2,7 +2,7 @@
 
 `POST /admin/kashrut/expiry-reminders` finds businesses whose
 `kashrut_expires_at` falls inside the next 30 days and WhatsApps each owner
-the `kashrut_expiry_reminder` template. `dry_run` defaults to True, so the
+the `kashrut_expiry_reminder_v2` template. `dry_run` defaults to True, so the
 send has to be asked for explicitly.
 
 The three behaviours the ticket names, plus the two counting asserts from
@@ -121,7 +121,9 @@ def test_dry_run_false_actually_sends(client, db, monkeypatch):
     assert len(calls) == 1
     # Normalized to E.164 before it reaches the transport.
     assert calls[0][0] == "+972501234567"
-    assert calls[0][1].name == "kashrut_expiry_reminder"
+    assert calls[0][1].name == "kashrut_expiry_reminder_v2"
+    # The body names the reader once and the date; no second name (24/12).
+    assert len(calls[0][1].to_components()[0]["parameters"]) == 2
     assert body["sent_count"] == 1
     assert body["rows"][0]["sent"] is True
 

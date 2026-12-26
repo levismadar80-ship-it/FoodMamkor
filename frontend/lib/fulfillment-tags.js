@@ -12,7 +12,7 @@ import { PickupIcon } from "@/lib/fulfillment-icons";
 // filter already established. The neutral is deliberately NOT a faded green — an
 // absent service axis must not read as a weaker version of a present one, which
 // a green tint would imply — so it takes the sand `background-alt` with
-// `fg-muted` text (#5c584f, the palette's quiet-but-AA foreground).
+// `fg-muted` text (the palette's quiet-but-AA foreground).
 //
 // Both are CLASSES, not inline values. An earlier revision of this block wrote
 // `var(--color-fg-muted, #6b6b6b)`, and no such custom property exists: the

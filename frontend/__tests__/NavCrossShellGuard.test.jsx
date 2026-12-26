@@ -107,10 +107,10 @@ vi.mock("@phosphor-icons/react", () => {
     return Icon;
   };
   return {
-    MagnifyingGlass: stub("MagnifyingGlass"), SealCheck: stub("SealCheck"),
+    MagnifyingGlass: stub("MagnifyingGlass"), Sparkle: stub("Sparkle"), SealCheck: stub("SealCheck"),
     ShoppingBagOpen: stub("ShoppingBagOpen"),
     Compass: stub("Compass"), MapTrifold: stub("MapTrifold"), Flower: stub("Flower"), CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"),
-    ShoppingBag: stub("ShoppingBag"),
+    ShoppingBag: stub("ShoppingBag"), ShoppingCartSimple: stub("ShoppingCartSimple"),
     User: stub("User"), Heart: stub("Heart"), Gear: stub("Gear"),
     Storefront: stub("Storefront"), SignIn: stub("SignIn"), SignOut: stub("SignOut"),
     ArrowUpLeft: stub("ArrowUpLeft"), Gauge: stub("Gauge"),
@@ -535,6 +535,9 @@ describe("MEH-1703 chunk 4 — items declared on both platforms render on both",
     expect(closedPill).not.toContain("/rescue");
 
     rescueGateRef.current = true;
+    // MEH-4821: with events to show as well, the two hubs share the «אירועים»
+    // tab (BottomNav.test.jsx); alone, opportunities keep a tab of their own.
+    experiencesGateRef.current = false;
     const desktopHrefs = hrefsIn(render(<Header />).container);
     cleanup();
     const mobileHrefs = hrefsIn(render(<BottomNav />).container);

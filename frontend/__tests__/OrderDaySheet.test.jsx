@@ -161,6 +161,20 @@ describe("DaySheetClient", () => {
     expect(screen.getAllByTestId("order-day-chip")).toHaveLength(2);
   });
 
+  it("a parcel shows its day and no hours, as on the order card (MEH-4293)", async () => {
+    // Its stored slot is the whole working day, 08:00–20:00 Israel time.
+    accepted.mockResolvedValue([
+      { ...delivery("חיפה", "הנביאים 3"), fulfilment: "shipping", slot_start: "2026-12-04T06:00:00Z", slot_end: "2026-12-04T18:00:00Z" },
+      order(),
+    ]);
+    show();
+    await screen.findByTestId("order-day-sheet");
+    const parcel = within(screen.getByTestId("order-day-deliveries")).getByTestId("order-day-row");
+    expect(parcel).toHaveTextContent("משלוח לכל הארץ: החבילה יוצאת ב");
+    expect(parcel).not.toHaveTextContent("08:00");
+    expect(within(screen.getByTestId("order-day-pickups")).getByTestId("order-day-row")).toHaveTextContent(/\d\d:\d\d–\d\d:\d\d/);
+  });
+
   it("a business with one place sees one plain list, no place headings", async () => {
     accepted.mockResolvedValue([order(), order()]);
     show();
@@ -268,6 +282,15 @@ describe("DaySheetClient", () => {
     show();
     await waitFor(() => expect(screen.getByTestId("order-day-pack")).toHaveTextContent(t.prep.load_error));
     expect(screen.getAllByTestId("order-day-row")).toHaveLength(1);
+    // «נסו שוב» on the counts, while the orders read fails: the orders stay.
+    accepted.mockClear();
+    accepted.mockRejectedValue(new Error("down"));
+    prep.mockResolvedValue([]);
+    fireEvent.click(within(screen.getByTestId("order-day-pack")).getByRole("button", { name: he.error.retry }));
+    await waitFor(() => expect(screen.queryByText(t.prep.load_error)).toBeNull());
+    expect(accepted).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByTestId("order-day-row")).toHaveLength(1);
+    expect(screen.queryByTestId("order-day-failed")).toBeNull();
   });
   // MEH-4299: the printed sheet — a box to tick for every order and every
   // pack line (paper only), and the brand line at its head, paper only too.

@@ -162,4 +162,25 @@ describe("the WhatsApp-code step", () => {
     fireEvent.click(await screen.findByTestId("claim-phone-send"));
     expect(await screen.findByTestId("claim-phone-error")).toHaveTextContent(he.error.api.claim_phone_code_daily_cap);
   });
+
+  it("a wrong code marks the field, and typing again clears it", async () => {
+    serve({ ...PREVIEW, phone_code_required: true, phone_hint: "567" });
+    const ok = api.post.getMockImplementation();
+    api.post.mockImplementation((url) =>
+      url === "/producer-claim"
+        ? Promise.reject(Object.assign(new Error("x"), { response: { status: 400, data: { detail: { code: "claim_phone_code_wrong", message: "קוד שגוי" } } } }))
+        : ok(url),
+    );
+    wrap();
+    fireEvent.click(await screen.findByTestId("claim-phone-send"));
+    const field = await screen.findByTestId("claim-phone-code");
+    fireEvent.change(field, { target: { value: "123456" } });
+    expect(field).not.toHaveAttribute("aria-invalid", "true");
+    fireEvent.click(screen.getByTestId("claim-consent"));
+    fireEvent.submit(screen.getByTestId("claim-form"));
+    expect(await screen.findByTestId("claim-error")).toHaveTextContent("קוד שגוי");
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    fireEvent.change(field, { target: { value: "12345" } });
+    expect(field).not.toHaveAttribute("aria-invalid", "true");
+  });
 });

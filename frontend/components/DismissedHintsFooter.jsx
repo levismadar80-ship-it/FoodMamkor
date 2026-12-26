@@ -17,19 +17,24 @@ import { useTranslations } from "next-intl";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 
-/** @param {{ dh: ReturnType<typeof import("@/hooks/useDismissedHints").default> }} props */
-export default function DismissedHintsFooter({ dh }) {
+/**
+ * @param {{ dh: ReturnType<typeof import("@/hooks/useDismissedHints").default>, part?: "all" | "questions" | "rest" }} props
+ *   part: with the checklist and the questions card on one screen, each brings
+ *   back its own; alone on the screen, a list brings back everything.
+ */
+export default function DismissedHintsFooter({ dh, part = "all" }) {
   const tQ = useTranslations("dashboard.producer.questions");
   // Shared words, one key each (messages-hygiene): the save error.
   const tSave = useTranslations("settings.profile");
+  const keys = part === "all" ? dh.hints : dh.hints.filter((key) => key.startsWith("question:") === (part === "questions"));
   return (
     <>
       {dh.failed && (
         <InlineMessage data-testid="dismissed-hints-error">{tSave("save_error_fallback")}</InlineMessage>
       )}
-      {dh.hints.length > 0 && (
+      {keys.length > 0 && (
         <Pressable
-          onClick={dh.restoreAll}
+          onClick={() => dh.restore(keys)}
           data-testid="dismissed-hints-restore"
           className="mt-4 min-h-touch text-sm text-primary underline underline-offset-2 focus-ring rounded"
         >

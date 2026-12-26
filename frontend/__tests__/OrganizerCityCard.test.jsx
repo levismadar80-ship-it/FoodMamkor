@@ -48,7 +48,7 @@ describe("OrganizerCityCard (MEH-2475)", () => {
     const onSave = renderCard();
     fireEvent.change(screen.getByLabelText(t.label), { target: { value: "עכו" } });
     fireEvent.click(screen.getByRole("button", { name: t.save }));
-    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me", { city: "עכו" }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me", { city: "עכו", seen: { city: "חיפה" } }));
     expect(onSave).toHaveBeenCalledWith({ city: "עכו" });
   });
 

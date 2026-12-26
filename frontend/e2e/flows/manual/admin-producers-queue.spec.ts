@@ -412,7 +412,7 @@ test.describe("approvals queue — pending photo strip", () => {
     await page.route((u) => u.hostname === "bread.jpg", (r) => r.abort("failed"));
     await stubAdmin(page, { rows: [pending(1, { name: "חלה של שקד", images: [BROKEN_IMG, IMG(1)] })] });
     await openQueue(page);
-    const broken = page.getByRole("img", { name: "תמונה שבורה — לא נטענה" });
+    const broken = page.getByRole("img", { name: "תמונה שבורה, לא נטענה" });
     await expect(broken).toHaveCount(1);
     await expect(broken).toBeVisible();
     await expect(broken).toHaveClass(/text-danger-600/);

@@ -50,13 +50,13 @@ describe("TestimonialShots", () => {
     expect(screen.queryByTestId("lightbox")).toBeNull();
   });
 
-  it("many: one card each; a tap opens that screenshot, close returns", () => {
+  it("many: one card each; a tap opens that screenshot, close returns", async () => {
     renderShots([url(1), url(2), url(3)]);
     const cards = screen.getAllByTestId("testimonial-shot");
     expect(cards).toHaveLength(3);
     expect(cards[2].getAttribute("aria-label")).toBe(copy.open.replace("{n}", "3").replace("{count}", "3"));
     fireEvent.click(cards[1]);
-    expect(screen.getByTestId("lightbox").getAttribute("data-src")).toBe(url(2));
+    expect((await screen.findByTestId("lightbox")).getAttribute("data-src")).toBe(url(2));
     fireEvent.click(screen.getByText("close"));
     expect(screen.queryByTestId("lightbox")).toBeNull();
   });

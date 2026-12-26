@@ -15,13 +15,14 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Query
-from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.orm import Session, selectinload
 
-from app.api_errors import api_error_detail
+from app.api_errors import api_error_detail, refuse_if_decided_since
 from app.auth import require_admin
 from app.config import settings
 from app.database import get_db
 from app.models import Producer, User
+from app.services.business_owner import owner_account
 from app.services.admin_producer_reads import (  # MEH-3562: moved from routers/admin.py
     attach_aging as _attach_aging,
     attach_has_owner as _attach_has_owner,
@@ -71,9 +72,9 @@ def pending_producers(
     results = (
         db.query(Producer)
         .options(
-            joinedload(Producer.categories),
-            joinedload(Producer.products),
-            joinedload(Producer.delivery_areas),
+            selectinload(Producer.categories),
+            selectinload(Producer.products),
+            selectinload(Producer.delivery_areas),
             # MEH-2060: see list_producers in admin.py — same derivation, same reason.
             selectinload(Producer.locations),
         )
@@ -94,7 +95,7 @@ def pending_producers(
 
 
 @router.post("/producers/{producer_id}/approve", response_model=None)
-def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-injected params plus two query flags
+def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-injected params plus three query flags
     producer_id: UUID,
     background_tasks: BackgroundTasks,
     # MEH-2121: the same shape, for the WhatsApp-verification gate. Default
@@ -103,10 +104,13 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     # MEH-3914: the English address the admin confirmed after a 422
     # `slug_required` (assert_slug_decided).
     slug: str | None = Query(default=None, max_length=60),
+    # MEH-4467: the status the admin's list showed (app/api_errors.py).
+    expected_status: str | None = Query(default=None, max_length=20),
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     producer = get_producer_or_404(db, producer_id)
+    refuse_if_decided_since(producer.status, expected_status, business=True)
     # MEH-2121: a draft never asked to be reviewed. Approving one publishes a
     # business that skipped the whole machine and leaves
     # `submitted_for_review_at` NULL, which is the column MEH-2110's SLA badge
@@ -128,7 +132,7 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
         raise HTTPException(
             status_code=409,
             detail=api_error_detail(
-                "admin_business_not_submitted", "העסק עדיין בטיוטה — טרם נשלח לבדיקה"
+                "admin_business_not_submitted", "העסק עדיין בטיוטה ולא נשלח לבדיקה"
             ),
         )
     overrides = ApprovalOverrides(
@@ -170,13 +174,13 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     p_slug = producer.slug
     p_id = producer.id
 
-    producer_user = db.query(User).filter(User.producer_id == producer.id).first()
+    producer_user = owner_account(db, producer.id)
     # MEH-2952: approving a test business (or one owned by a test account)
     # sends nothing — owner email, owner WhatsApp and the admin ping alike.
     p_test = bool(producer.is_test or (producer_user and producer_user.is_test))
     # MEH-3535: the owner's email was queued inside _persist_approval.
 
-    # MEH-509 PR1: fire producer_approved_v1 WhatsApp template to the
+    # MEH-509 PR1: fire producer_approved_v2 WhatsApp template to the
     # producer. Fail-open at the service layer — any failure here must
     # NOT block the 200 response (approval already committed above).
     notify_producer_approved(p_name, p_phone, p_slug, p_id, test_cause=p_test)  # type: ignore[arg-type]
@@ -232,7 +236,7 @@ def _compose_rejection_reason(preset_key: str | None, reason: str) -> str:
     if preset_key is None or preset_key == "other":
         return reason
     label = PRODUCER_REJECTION_PRESETS[preset_key]
-    return f"{label} — {reason}" if reason else label
+    return f"{label}: {reason}" if reason else label
 
 
 @router.get("/producers/rejection-presets", response_model=list[RejectionPresetOut])
@@ -278,6 +282,7 @@ def reject_producer(
         )
 
     producer = get_producer_or_404(db, producer_id)
+    refuse_if_decided_since(producer.status, body.expected_status, business=True)
     # MEH-2121: symmetric with approve. Rejecting a draft emails the owner that
     # her application was turned down for an application she never made — the
     # rejection mail and the `rejection_reason` banner both fire on a request
@@ -327,7 +332,7 @@ def reject_producer(
     # MEH-226 / MEH-3535: the email is queued in the decision's own commit
     # (below); the send happens later, so a Resend failure cannot roll back a
     # decision the admin already made.
-    producer_user = db.query(User).filter(User.producer_id == producer.id).first()
+    producer_user = owner_account(db, producer.id)
     # MEH-2952: a test business / test owner → nothing sent.
     p_test = bool(producer.is_test or (producer_user and producer_user.is_test))
     if producer_user:
@@ -417,7 +422,7 @@ def request_producer_changes(
     # at staging, not production. On prod frontend_url == https://mehamakor.co.il.
     dashboard_link = f"{settings.frontend_url}/producer/dashboard"
 
-    producer_user = db.query(User).filter(User.producer_id == producer.id).first()
+    producer_user = owner_account(db, producer.id)
     # MEH-2952: a test business / test owner → nothing sent.
     p_test = bool(producer.is_test or (producer_user and producer_user.is_test))
     if producer_user:
@@ -425,7 +430,7 @@ def request_producer_changes(
             db,
             "producer_changes_requested",
             producer_user.email,  # type: ignore[arg-type]
-            f'מהמקור — נשאר פרט אחד לפני האישור של "{p_name}"',
+            f'מהמקור: נשאר פרט אחד לפני האישור של "{p_name}"',
             _producer_changes_requested_body(p_name, feedback, dashboard_link),  # type: ignore[arg-type]
             test_cause=p_test,
         )
@@ -433,7 +438,7 @@ def request_producer_changes(
     # MEH-3535: the email above is queued in this same commit.
     db.commit()
 
-    # MEH-1051: WhatsApp mirror of the email above (producer_changes_requested_v1,
+    # MEH-1051: WhatsApp mirror of the email above (producer_changes_requested_v2,
     # Meta-approved). Post-commit + fail-open — a Meta outage or missing phone
     # must never affect the 200; the function handles skip/raise internally.
     notify_producer_changes_requested(
@@ -519,7 +524,7 @@ def _queue_approved_email(db: Session, producer: Producer) -> None:
     """MEH-3535: queue the welcome email in the approval's transaction (called
     by _persist_approval right before each commit). MEH-2952: a test business
     or a test owner queues nothing."""
-    producer_user = db.query(User).filter(User.producer_id == producer.id).first()
+    producer_user = owner_account(db, producer.id)
     if not producer_user:
         return
     test_cause = bool(producer.is_test or producer_user.is_test)
@@ -559,8 +564,7 @@ def _send_notification_email(  # noqa: PLR0913 — +db, +kind (MEH-3535)
     changes-requested, and the approval site before this ticket) byte-identical
     on the wire: `send_email` only adds `params["html"]` when the argument is
     truthy (`services/email.py`), so an omitted argument produces the exact
-    payload it produced before this parameter existed. Same shape, and same
-    reasoning, as `reply_to` two parameters down in `send_email` (MEH-2112).
+    payload it produced before this parameter existed.
     """
     # MEH-3535: queued, not sent here, and NOT committed here: the caller
     # calls this before the decision's own commit, so the decision and its

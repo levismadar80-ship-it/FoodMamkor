@@ -116,6 +116,7 @@ vi.mock("@phosphor-icons/react", () => {
   return {
     // Header
     MagnifyingGlass: stub("MagnifyingGlass"),
+    Sparkle: stub("Sparkle"), // AssistantButton
     // MEH-2070: the AccountSheet admin row.
     Lock: stub("Lock"),
     X: stub("X"), // MEH-3271 — the AccountSheet visible close.
@@ -125,7 +126,7 @@ vi.mock("@phosphor-icons/react", () => {
     MapTrifold: stub("MapTrifold"),
     Flower: stub("Flower"),
     CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"), ShoppingBagOpen: stub("ShoppingBagOpen"), Tag: stub("Tag"),
-    ShoppingBag: stub("ShoppingBag"),
+    ShoppingBag: stub("ShoppingBag"), ShoppingCartSimple: stub("ShoppingCartSimple"),
     User: stub("User"),
     // AccountSheet
     Heart: stub("Heart"),
@@ -608,14 +609,14 @@ describe("MEH-1703 — recorded asymmetries hold as described", () => {
    * exist so that if a later chunk closes one of these gaps, the registry and
    * this file must be updated together rather than drifting apart.
    */
-  // MEH-2982 closed this asymmetry (Sapir, 12/11): the sheet now gates both
-  // rows like the dropdown. A guest sheet with either href is a regression.
-  it("favorites/settings are auth-gated in the sheet AND in the dropdown", () => {
+  // MEH-4785: a guest has favorites (saved in the browser), so the sheet, the
+  // phone's only way there, offers them. Settings still need an account.
+  it("a guest's sheet offers favorites but not settings; the dropdown needs an account", () => {
     const { container } = render(
       <AccountSheet open onClose={() => {}} user={null} logout={() => {}} />,
     );
     const guestSheetHrefs = renderedLinks(container).map((l) => l.href);
-    expect(guestSheetHrefs).not.toContain("/favorites");
+    expect(guestSheetHrefs).toContain("/favorites");
     expect(guestSheetHrefs).not.toContain("/settings");
     // Control: the guest sheet did render its links (login is one of them),
     // so the two absences above are not an empty render.

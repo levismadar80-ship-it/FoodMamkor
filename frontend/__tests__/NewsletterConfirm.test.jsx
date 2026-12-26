@@ -32,10 +32,12 @@ describe("newsletter confirm page (MEH-3300)", () => {
     window.history.replaceState(null, "", "/newsletter/confirm?token=abc");
   });
 
-  it("opening the page posts nothing; the button is the approved string 11", () => {
+  it("opening the page posts nothing; the page says the mail carries advertising", () => {
     renderPage("abc");
     expect(post).not.toHaveBeenCalled();
-    expect(screen.getByTestId("newsletter-confirm-button").textContent).toBe("אישור הרשמה");
+    expect(screen.getByTestId("newsletter-confirm-button").textContent).toBe("הסכמה לקבלת המיילים");
+    // MEH-4467: the click is the consent, so what it is to stands beside it.
+    expect(screen.getByText(t.body).textContent).toContain("פרסומת");
     expect(window.location.search).toBe("");
   });
 
@@ -71,6 +73,8 @@ describe("newsletter confirm page (MEH-3300)", () => {
   it("no token goes straight to invalid and posts nothing", () => {
     renderPage("");
     expect(screen.getByTestId("newsletter-confirm-invalid")).toBeTruthy();
+    // A dead link leaves a way to reach us, not only the way home (MEH-4467).
+    expect(screen.getByRole("link", { name: he.error.contact }).getAttribute("href")).toBe("/contact");
     expect(post).not.toHaveBeenCalled();
   });
 

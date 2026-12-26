@@ -44,6 +44,11 @@ integration tests: `tests/test_api.py`.
    `frontend/__tests__/<Name>.test.jsx` (or `tests/test_api.py` case) appears
    in the diff. Central components carry logic risk > syntax risk
    (testing.md rule 20).
+7. **New test file that should not be one** — Diff adds a test file while an
+   existing file already covers the same function, route or component, or a test
+   whose failing state nothing in the product can reach. Name the existing file,
+   or the reason the state is unreachable (testing-specs.md «Two questions
+   before a new test file»).
 
 ---
 
@@ -77,6 +82,8 @@ integration tests: `tests/test_api.py`.
   (homepage, /map, /producers, /register, auth).
 - **INFO** — Pattern #4 (schema-field serialization gap). Cite-only here;
   the `-types` variant's drift checks plus ADR-006 R2 own this surface.
+  Pattern #7 (needless new test file) — say where the case belongs; never a
+  reason to drop a test that catches something.
 
 Output: numbered list of real BLOCKs first, then WARNs, then INFO refs. Each
 entry: `<file>:<line> — <pattern #> — <one-line evidence>`.

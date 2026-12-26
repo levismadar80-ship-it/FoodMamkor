@@ -18,15 +18,9 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { z } from "zod";
-import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import InlineMessage from "@/components/ui/InlineMessage";
-
-// Rule 19: the upload answers { url }. A response without one never reaches
-// the product list.
-const UploadResultSchema = z.object({ url: z.string().min(1) });
 
 const THUMB_PX = 48;
 
@@ -41,33 +35,12 @@ const THUMB_PX = 48;
 export default function AdminProductImageButton({ productId, name, imageUrl = null, onUploaded }) {
   // MEH-3456: the same three strings the admin already sees on «מאחורי העסק».
   const tCopy = useTranslations("dashboard.producer.owner_story");
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const nameId = useId();
 
+  const { uploading, pick } = useImageUpload({ to: "productImage", arg: productId, words: { failed: tCopy("upload_error") }, onError: setError });
   /** @param {import("react").ChangeEvent<HTMLInputElement>} e */
-  const handleFile = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || uploading) return;
-    setUploading(true);
-    setError(null);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post(`/upload/product-image/${productId}`, fd);
-      const parsed = UploadResultSchema.safeParse(r.data);
-      if (!parsed.success) {
-        setError(tCopy("upload_error"));
-        return;
-      }
-      onUploaded(parsed.data.url);
-    } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || tCopy("upload_error"));
-    } finally {
-      setUploading(false);
-    }
-  };
+  const handleFile = (e) => pick(e, onUploaded);
 
   return (
     <span className="flex flex-col gap-1" data-testid="admin-product-image">

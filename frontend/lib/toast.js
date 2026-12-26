@@ -11,12 +11,18 @@
  *   showToast.success("נשמר")
  *   showToast.error("שגיאה")
  *   showToast.info("מידע", { action: { label, href } })
+ *   showToast.success("נמחק", { id, action: { label, onClick } })  // closes on press
+ *   dismissToast(id)
  *
  * Each method sets a default icon per type, resolved at render time in
  * Toaster.jsx (success → CheckCircle, error → WarningCircle, info → Info).
  * Pass `{ icon: <Bell size={18} /> }` to override the default for a bespoke
- * surface (favorites Heart, follow Bell, link copied, …). `{ duration }`
- * overrides the default TTL.
+ * surface (favorites Heart, follow Bell, link copied, …).
+ *
+ * How long it stays: a plain confirmation 2.8 s, an error 6 s, a toast with a
+ * button or a link 8 s (Apple HIG «Accessibility»: people need time to read
+ * what leaves by itself). `{ duration }` overrides it; an error and a toast
+ * with an action are never given less than their default (lifeOf).
  *
  * The <Toaster /> component subscribes to this store and renders toasts
  * fixed to the bottom of the viewport. Mount it once in layout.js.
@@ -27,6 +33,19 @@
  */
 
 const DEFAULT_DURATION = 2800;
+const ERROR_DURATION = 6000;
+const ACTION_DURATION = 8000;
+
+/**
+ * How long a toast lives, by what the reader has to do with it. A caller can
+ * ask for more; only a plain confirmation can ask for less.
+ * @param {string} type @param {unknown} action @param {number} [asked]
+ */
+function lifeOf(type, action, asked) {
+  if (action) return Math.max(ACTION_DURATION, asked ?? 0);
+  if (type === "error") return Math.max(ERROR_DURATION, asked ?? 0);
+  return asked ?? DEFAULT_DURATION;
+}
 
 let nextId = 1;
 const listeners = new Set();
@@ -43,15 +62,47 @@ export function getToasts() {
   return toasts;
 }
 
+/** A link action, a button action, or null when the pair is incomplete. */
+function actionOf(action) {
+  if (!action?.label) return null;
+  if (action.href) return { label: action.label, href: action.href };
+  return typeof action.onClick === "function" ? { label: action.label, onClick: action.onClick } : null;
+}
+
+/** Take one toast off now, by its store key (the Toaster's own handle). @param {string} key */
+export function closeToast(key) {
+  clearTimeout(keyedTimers.get(key));
+  keyedTimers.delete(key);
+  if (!toasts.some((t) => t.key === key)) return;
+  toasts = toasts.filter((t) => t.key !== key);
+  listeners.forEach((l) => l());
+}
+
+/** @param {string} key @param {number} duration */
+function startTimer(key, duration) {
+  clearTimeout(keyedTimers.get(key));
+  keyedTimers.set(key, setTimeout(() => closeToast(key), duration));
+}
+
+/** A toast with a button waits while a pointer or the focus is on it (WCAG 2.2.1). @param {string} key */
+export function holdToast(key) {
+  clearTimeout(keyedTimers.get(key));
+}
+
+/** …and gets its whole time again when they leave. @param {string} key */
+export function releaseToast(key) {
+  const entry = toasts.find((t) => t.key === key);
+  if (entry) startTimer(key, entry.duration);
+}
+
 /**
  * enqueue — shared core for the semantic methods. Safe on the server (no-op).
  *
  * @param {string} message — Hebrew/English text
  * @param {"success"|"error"|"info"} type
- * @param {number} duration — ms before auto-dismiss
- * @param {{ id?: string, icon?: React.ReactNode, action?: { label: string, href: string } }} options
+ * @param {{ id?: string, duration?: number, icon?: React.ReactNode, action?: { label: string, href?: string, onClick?: () => void } }} options
  */
-function enqueue(message, type, duration, options) {
+function enqueue(message, type, options) {
   if (typeof window === "undefined") return;
   // MEH-3173: one visible toast per key (sonner / react-hot-toast `id`
   // semantics). Raising the same key again replaces the visible toast in place
@@ -64,38 +115,35 @@ function enqueue(message, type, duration, options) {
     options && options.id != null ? `id:${options.id}` : `msg:${type}:${message}`;
   const id = `${key}#${nextId++}`;
   const existing = toasts.find((t) => t.key === key);
-  const action =
-    options && options.action && options.action.label && options.action.href
-      ? { label: options.action.label, href: options.action.href }
-      : null;
+  const action = actionOf(options?.action);
+  const duration = lifeOf(type, action, options?.duration);
   // `icon` is opaque to the store. null → Toaster falls back to the
   // default icon for `type`. A truthy node overrides that default.
   const icon = options && options.icon != null ? options.icon : null;
   // Keep the existing entry's React key so the Toaster updates it in place
   // (no exit/enter flicker) rather than remounting it.
-  const entry = { id: existing ? existing.id : id, key, message, type, icon, action };
+  const entry = { id: existing ? existing.id : id, key, message, type, icon, action, duration };
   toasts = existing
     ? toasts.map((t) => (t.key === key ? entry : t))
     : [...toasts, entry];
   listeners.forEach((l) => l());
-  clearTimeout(keyedTimers.get(key));
-  const timer = setTimeout(() => {
-    keyedTimers.delete(key);
-    toasts = toasts.filter((t) => t.key !== key);
-    listeners.forEach((l) => l());
-  }, duration);
-  keyedTimers.set(key, timer);
+  startTimer(key, duration);
+}
+
+/** Close the toast raised with this `options.id` now. @param {string} id */
+export function dismissToast(id) {
+  closeToast(`id:${id}`);
 }
 
 /**
  * semantic — builds a `showToast.<type>(message, options)` method. The icon
  * default for the type is applied at render time in Toaster.jsx; an explicit
- * `options.icon` overrides it. `options.duration` overrides the default TTL.
+ * `options.icon` overrides it. `options.duration` sets the time, within the
+ * floors of `lifeOf`.
  */
 function semantic(type) {
   return (message, options = {}) => {
-    const duration = options.duration ?? DEFAULT_DURATION;
-    enqueue(message, type, duration, options);
+    enqueue(message, type, options);
   };
 }
 

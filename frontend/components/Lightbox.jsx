@@ -2,6 +2,7 @@
 "use client";
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
+import { tabStops } from "@/lib/tab-stops";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { X, ImageBroken } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -9,6 +10,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import useBackCloses from "@/lib/use-back-closes";
+import usePhotoSwipe from "@/lib/use-photo-swipe";
 
 /**
  * MEH-2001: the lightbox used to render `src={images[index]}` raw — it did not
@@ -76,8 +78,6 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
   const imgError = errorIndex === index;
   const closeRef = useRef(null);
   const dialogRef = useRef(null);
-  const touchStartX = useRef(null);
-  const touchEndX = useRef(null);
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -96,7 +96,6 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
 
   // ESC closes; ArrowLeft=next, ArrowRight=prev (RTL-aware); Tab cycles within dialog
   useEffect(() => {
-    const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
     const onKey = (e) => {
       if (e.key === "Escape") { onClose(); return; }
       // MEH-2562: mapped to the document direction (was RTL-only) — /en is LTR.
@@ -104,7 +103,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
       if (e.key === "ArrowLeft") { if (rtl) goNext(); else goPrev(); return; }
       if (e.key === "ArrowRight") { if (rtl) goPrev(); else goNext(); return; }
       if (e.key === "Tab") {
-        const els = Array.from(dialogRef.current?.querySelectorAll(FOCUSABLE) ?? []);
+        const els = tabStops(dialogRef.current);
         if (!els.length) return;
         const first = els[0];
         const last = els[els.length - 1];
@@ -121,23 +120,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, goNext, goPrev]);
 
-  const handleTouchStart = useCallback((e) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchEndX.current = null;
-  }, []);
-  const handleTouchMove = useCallback((e) => {
-    touchEndX.current = e.touches[0].clientX;
-  }, []);
-  const handleTouchEnd = useCallback(() => {
-    if (touchStartX.current === null || touchEndX.current === null) return;
-    // MEH-2562: "next" sits on the visual left in RTL, so a finger moving
-    // RIGHT pulls it in (it used to be the LTR gesture in both directions).
-    const dx = touchEndX.current - touchStartX.current;
-    const rtl = document.documentElement.dir !== "ltr";
-    if (Math.abs(dx) > 50) { if ((rtl ? dx > 0 : dx < 0)) goNext(); else goPrev(); }
-    touchStartX.current = null;
-    touchEndX.current = null;
-  }, [goNext, goPrev]);
+  const swipe = usePhotoSwipe({ onNext: goNext, onPrev: goPrev });
 
   if (!images.length) return null;
 
@@ -150,9 +133,7 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
       // the dialog no longer needs its own stopPropagation handler.
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="presentation"
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
+      {...swipe}
     >
       <div
         ref={dialogRef}

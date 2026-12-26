@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 import { LinkBreak } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
+import { isRefusal } from "@/lib/errors";
+import LoadFailedPage from "@/components/LoadFailedPage";
 import Link from "@/components/ui/Link";
 import { Link as NavLink } from "@/i18n/navigation";
 import { buttonLook } from "@/components/ui/Button";
@@ -17,6 +19,7 @@ import { PreviewModeProvider } from "@/lib/preview-mode";
 import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
 import StatusPage from "@/components/StatusPage";
 import BrandLoader from "@/components/BrandLoader";
+import MoreDetails from "@/components/join/MoreDetails";
 
 /**
  * Module:   DraftPreviewClient
@@ -34,8 +37,9 @@ import BrandLoader from "@/components/BrandLoader";
  *           are hidden and the contact buttons do nothing) ·
  *           components/admin/DraftPreviewLinkPanel.jsx (where the link is made).
  *
- * Three states: loading → the page (valid link) | the dead-link page (expired,
- * published, claimed, deleted or mistyped — the server answers one 404 for all).
+ * Four states: loading → the page (valid link) | the dead-link page (expired,
+ * published, claimed, deleted or mistyped — the server answers one 404 for all) |
+ * «did not load» with a retry (no connection, 429, 5xx: the link may be fine).
  */
 // A draft has no experiences (they need an owner account) and no group buys.
 const NO_ACTIVITIES = { events: [], experiences: [], groupBuys: [] };
@@ -46,6 +50,8 @@ export default function DraftPreviewClient({ token }) {
   // undefined = loading, null = dead link, object = the draft.
   const [producer, setProducer] = useState(undefined);
   const [activities, setActivities] = useState(NO_ACTIVITIES);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,13 +70,23 @@ export default function DraftPreviewClient({ token }) {
         setActivities({ ...NO_ACTIVITIES, events });
         setProducer(page.data?.id ? page.data : null);
       })
-      .catch(() => {
-        if (!cancelled) setProducer(null);
+      .catch((error) => {
+        if (cancelled) return;
+        if (isRefusal(error)) setProducer(null);
+        else setFailed(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, attempt]);
+
+  if (failed) {
+    const retry = () => {
+      setFailed(false);
+      setAttempt((n) => n + 1);
+    };
+    return <LoadFailedPage testid="draft-preview-load-failed" onRetry={retry} />;
+  }
 
   if (producer === undefined) {
     return (
@@ -144,8 +160,8 @@ function AboutMehamakor({ token }) {
         {t("title")}
       </Heading>
       <p className="leading-relaxed">{t("body")}</p>
+      {/* Stays in the open: it says the business can ask to delete the page. */}
       <p className="leading-relaxed mt-2">{t("built")}</p>
-      <PriceLine />
       <p className="leading-relaxed mt-2 font-medium">{t("approve")}</p>
       {/* MEH-4370: only a short /v/ code claims; an old JWT link gets no button. */}
       {isClaimCode(token) && (
@@ -160,14 +176,19 @@ function AboutMehamakor({ token }) {
           </NavLink>
         </div>
       )}
-      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-        <Link href="/about">
-          {t("who")}
-        </Link>
-        <Link href="/join">
-          {tJoin("how.eyebrow")}
-        </Link>
-      </p>
+      {/* The store itself has to show on the first phone screen: what it costs
+          is one tap away. */}
+      <MoreDetails label={t("more")} testId="draft-preview-more">
+        <PriceLine />
+        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+          <Link href="/about" className="tap-area">
+            {t("who")}
+          </Link>
+          <Link href="/join" className="tap-area">
+            {tJoin("how.eyebrow")}
+          </Link>
+        </p>
+      </MoreDetails>
     </section>
   );
 }

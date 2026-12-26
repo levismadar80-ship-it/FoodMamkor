@@ -127,6 +127,7 @@ Free, no published quota (https://clarity.microsoft.com). `components/ClarityScr
 
 | Service | Limit (source) | Code | Breaks first |
 |---|---|---|---|
+| Cloudflare Worker `image-cache` (photos and, since MEH-953, map tiles) | Requests a day by plan; the plan of this account is **not verified**, check it in the dashboard before the tiles are uploaded | `infra/cloudflare/image-cache/worker.js`: every photo and tile a browser does not already hold is one request, edge-cache hits included | Past the limit photos and map fail together; the map then shows OpenStreetMap |
 | OpenStreetMap tiles | Tile usage policy: no heavy use, no SLA, can block (https://operations.osmfoundation.org/policies/tiles/) | `components/MapComponent.jsx:637` loads `{s}.tile.openstreetmap.org` directly from every visitor | `/map` (the main screen) goes grey if OSM throttles or blocks the referrer |
 | Nominatim (fallback geocoder) | 1 req/s, **autocomplete use not allowed** (https://operations.osmfoundation.org/policies/nominatim/) | `frontend/lib/places.js:138-160,271` — used as autocomplete when no Google key | Blocked → address search dead. Only active when the Google key is absent (as on 28/10) |
 | IndexNow / Bing | No published quota; fair use | `services/indexnow.py:39,109` 5 s timeout, BackgroundTasks on publish | Ignored submissions; no user impact |

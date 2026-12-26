@@ -35,3 +35,10 @@ describe("WhatsThis (MEH-1115)", () => {
     expect(panel).toHaveAttribute("hidden");
   });
 });
+
+describe("WhatsThis name", () => {
+  it("says what it explains when the caller names it", () => {
+    render(<WhatsThis content="הסבר" label="טופס הזמנות" />);
+    expect(screen.getByRole("button", { name: "מה זה? טופס הזמנות" })).toBeInTheDocument();
+  });
+});

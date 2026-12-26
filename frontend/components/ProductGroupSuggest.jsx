@@ -17,6 +17,7 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { Trash } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -125,14 +126,14 @@ export default function ProductGroupSuggest({ basePath, products, onApply, t }) 
             </ul>
           </div>
         )}
-        <div className="flex flex-wrap gap-2">
+        <ActionRow>
           <Button type="button" size="sm" onClick={save} loading={phase === "saving"} disabled={phase === "saving"}>
             {t("suggest_save")}
           </Button>
           <Button type="button" size="sm" variant="outlined" onClick={() => setPhase("idle")} disabled={phase === "saving"}>
             {t("suggest_cancel")}
           </Button>
-        </div>
+        </ActionRow>
       </section>
     );
   }
@@ -140,7 +141,7 @@ export default function ProductGroupSuggest({ basePath, products, onApply, t }) 
   if (!products.length) return null;
   return (
     <div data-testid="group-suggest">
-      <Button type="button" size="sm" variant="secondary" onClick={ask} disabled={phase === "loading"}>
+      <Button type="button" size="sm" variant="secondary" onClick={ask} busy={phase === "loading"}>
         {t("suggest_cta")}
       </Button>
       <p className="text-xs text-fg-muted mt-1">{t("suggest_hint")}</p>

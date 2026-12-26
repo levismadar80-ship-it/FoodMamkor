@@ -101,7 +101,7 @@ def _found(scan: SiteScan) -> list[dict[str, str]]:
 
 def _warnings(scan: SiteScan) -> list[str]:
     """What will stop the draft's owner from taking the page over. The /v/
-    page's «חיבור העמוד לחשבון» sends a WhatsApp code to the draft's phone
+    page's «חיבור האתר לחשבון» sends a WhatsApp code to the draft's phone
     (services/claim_phone_code.py), so the phone has to be an Israeli mobile."""
     phone = scan.value("phone")
     if not phone:

@@ -255,31 +255,36 @@ def _place_slugs() -> dict[tuple[str, ...], str]:
     return {tuple(he.split()): en for he, en in raw.items()}
 
 
+# A vav or a yod between two Hebrew letters is a vowel.
+_HE_MID_VOWEL = {"ו": "o", "י": "i"}
+
+
+def _phoneme(before: str, ch: str, after: str) -> str:
+    """One letter's sound, given its neighbours ("" at the edge of the word)."""
+    if not _HE_LETTER.match(ch):
+        return ch  # a digit
+    prev_he = bool(_HE_LETTER.match(before))
+    next_he = bool(_HE_LETTER.match(after))
+    if ch in "אע":
+        return "" if prev_he else "a"
+    if ch == "ה" and prev_he and not next_he:
+        return "a"
+    if ch == "ו" and "ו" in (before, after):
+        # "וו" is a consonant v, written once.
+        return "" if before == "ו" else "v"
+    if ch in _HE_MID_VOWEL and prev_he and next_he:
+        return _HE_MID_VOWEL[ch]
+    sounds = _HE_SOFT if before and ch in _HE_SOFT else _HE_LATIN
+    return sounds[ch]
+
+
 def _phonemes(word: str) -> list[str]:
-    out: list[str] = []
-    n = len(word)
-    for i, ch in enumerate(word):
-        prev_he = i > 0 and bool(_HE_LETTER.match(word[i - 1]))
-        next_he = i + 1 < n and bool(_HE_LETTER.match(word[i + 1]))
-        if not _HE_LETTER.match(ch):
-            out.append(ch)  # a digit
-        elif ch in "אע":
-            out.append("" if prev_he else "a")
-        elif ch == "ה" and prev_he and not next_he:
-            out.append("a")
-        elif ch == "ו" and (word[i - 1 : i] == "ו" or word[i + 1 : i + 2] == "ו"):
-            # "וו" is a consonant v, written once.
-            if word[i - 1 : i] != "ו":
-                out.append("v")
-        elif ch == "ו" and prev_he and next_he:
-            out.append("o")
-        elif ch == "י" and prev_he and next_he:
-            out.append("i")
-        elif ch in _HE_SOFT and i > 0:
-            out.append(_HE_SOFT[ch])
-        else:
-            out.append(_HE_LATIN[ch])
-    return [p for p in out if p]
+    padded = ["", *word, ""]
+    sounds = (
+        _phoneme(before, ch, after)
+        for before, ch, after in zip(padded, word, padded[2:], strict=False)
+    )
+    return [p for p in sounds if p]
 
 
 def _with_vowels(ph: list[str]) -> str:

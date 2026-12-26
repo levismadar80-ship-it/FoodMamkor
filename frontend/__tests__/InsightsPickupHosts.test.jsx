@@ -70,7 +70,7 @@ describe("Insights pickup-hosts card (MEH-2674)", () => {
   it("0 hosts: no card (the sibling demand card still renders)", async () => {
     mockApi({ ...baseAnalytics, pickup_hosts: [] });
     renderPage();
-    await screen.findByTestId("coverage-requests-card");
+    await screen.findByTestId("insights-not-yet-coverage_requests");
     expect(screen.queryByTestId("pickup-hosts-card")).toBeNull();
     expect(screen.queryByText(T.title)).toBeNull();
   });
@@ -78,12 +78,12 @@ describe("Insights pickup-hosts card (MEH-2674)", () => {
   it("key missing (older payload) or a malformed row: same as 0, no crash", async () => {
     mockApi({ ...baseAnalytics });
     const first = renderPage();
-    await screen.findByTestId("coverage-requests-card");
+    await screen.findByTestId("insights-not-yet-coverage_requests");
     expect(screen.queryByTestId("pickup-hosts-card")).toBeNull();
     first.unmount();
     mockApi({ ...baseAnalytics, pickup_hosts: [{ email: 123 }, "junk"] });
     renderPage();
-    await screen.findByTestId("coverage-requests-card");
+    await screen.findByTestId("insights-not-yet-coverage_requests");
     expect(screen.queryByTestId("pickup-hosts-card")).toBeNull();
   });
 

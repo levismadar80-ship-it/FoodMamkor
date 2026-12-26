@@ -5,12 +5,14 @@
  * one and shows the review-link nudge; delete removes one; at the cap the
  * upload control is gone; a 409 shows the server's Hebrew message.
  */
+import { confirmAsked } from "./helpers/ask-first";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import SHARED from "@/lib/server-constants.json";
 import api from "@/lib/api";
+import { buttonLook } from "@/components/ui/Button";
 import TestimonialsCard from "@/components/producer/TestimonialsCard";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
@@ -48,6 +50,15 @@ describe("TestimonialsCard", () => {
     expect(screen.getByText(copy.hint.replace("{max}", String(SHARED.max_testimonial_images)))).toBeTruthy();
   });
 
+  // 23/12: the label's colour class named a token that does not exist, so it
+  // was dark text on the dark green button.
+  it("the upload button has the look of the site's filled buttons", async () => {
+    api.get.mockResolvedValue({ data: [] });
+    renderCard();
+    await screen.findByTestId("testimonials-input");
+    expect(screen.getByText(copy.upload_cta)).toHaveClass(buttonLook("primary", "sm"));
+  });
+
   it("1 screenshot shows its status", async () => {
     api.get.mockResolvedValue({ data: [row(1, "rejected")] });
     renderCard();
@@ -82,6 +93,7 @@ describe("TestimonialsCard", () => {
     renderCard();
     await screen.findByTestId("testimonials-list");
     fireEvent.click(screen.getAllByTestId("testimonial-delete")[0]);
+    confirmAsked(api.delete);
     await waitFor(() => expect(screen.getAllByTestId("testimonial-item")).toHaveLength(1));
     expect(api.delete).toHaveBeenCalledWith(`/producers/me/testimonials/${row(1).id}`);
   });

@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useState } from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
+import { registerApiErrorResolver } from "@/lib/errors";
+import { confirmAsked } from "./helpers/ask-first";
 
 // MEH-1421 (MEH-1388 chunk 4a): owner location CRUD editor. Verifies the
 // Rule-19 safeParse gate (an out-of-bounds coord toasts + never POSTs) and the
@@ -20,10 +23,11 @@ const LOCATIONS_URL = "/producers/me/locations";
 // Routing by URL also lets the create test count calls to the endpoint it
 // actually means, instead of every GET the tree happens to make.
 const apiMock = vi.hoisted(() => {
-  const state = { locations: [], windows: [] };
+  const state = { locations: [], windows: [], center: null };
   return {
     state,
     get: vi.fn((url) => {
+      if (url === "/cities/center") return Promise.resolve({ data: { center: state.center } }); // MEH-2944
       if (url === "/cities") return Promise.resolve({ data: [] });
       if (url === "/producers/me/order-windows") return Promise.resolve({ data: { windows: state.windows } });
       return Promise.resolve({ data: state.locations });
@@ -91,10 +95,13 @@ vi.mock("@/components/AddressSearch", () => ({
 // street-level zoom, with navigation off.
 vi.mock("next/dynamic", () => ({
   default: () =>
-    function MiniMapStub({ lat, lng, zoom, showNavigation }) {
+    function MiniMapStub({ lat, lng, zoom, showNavigation, draggableMarker, onMarkerDragEnd }) {
+      const [mountedAt] = useState(`${lat},${lng}`);
       return (
         <div
           data-testid="mini-map"
+          data-mounted-at={mountedAt}
+          onDragEnd={draggableMarker ? () => onMarkerDragEnd({ lat: 32.1234567, lng: 34.7654321 }) : undefined}
           data-lat={String(lat)}
           data-lng={String(lng)}
           data-zoom={String(zoom)}
@@ -106,6 +113,7 @@ vi.mock("next/dynamic", () => ({
 
 beforeEach(() => {
   apiMock.state.locations = [];
+  apiMock.state.center = null;
   apiMock.get.mockClear();
   apiMock.post.mockClear();
   // MEH-1940: `delete` and `toast.error` were previously never reset, so the
@@ -162,7 +170,8 @@ describe("LocationsEditor (MEH-1421)", () => {
 
   it("POSTs a valid location and reloads the list", async () => {
     await openAddForm();
-    // Default form (kind=branch, blank optional fields) is valid.
+    // A name is enough: the town and the address may stay empty.
+    fireEvent.change(screen.getByLabelText("settings.locations.form.label_label"), { target: { value: "הסניף בצפון" } });
     fireEvent.click(screen.getByTestId("location-save"));
 
     await waitFor(() =>
@@ -175,6 +184,28 @@ describe("LocationsEditor (MEH-1421)", () => {
     // the locations endpoint alone: CitySearch's GET /cities is a third call
     // that has nothing to do with what this assertion is about.
     await waitFor(() => expect(locationGets()).toBe(2));
+    // The form is gone, so a toast is what says it was saved.
+    expect(toastMock.success).toHaveBeenCalledWith("dashboard.producer.location.saved");
+  });
+
+  it("a location with nothing written in it is not sent (it went up as «סניף» alone)", async () => {
+    await openAddForm();
+    fireEvent.click(screen.getByTestId("location-save"));
+    expect(await screen.findByTestId("location-form-error")).toHaveTextContent("validation.city_required");
+    expect(apiMock.post).not.toHaveBeenCalled();
+  });
+
+  it("MEH-4467: a name that is too long is refused in Hebrew, not in Zod's English", async () => {
+    registerApiErrorResolver((code, params) => `${code} ${params.max}`);
+    try {
+      await openAddForm();
+      fireEvent.change(screen.getByLabelText("settings.locations.form.label_label"), { target: { value: "ס".repeat(201) } });
+      fireEvent.click(screen.getByTestId("location-save"));
+      expect((await screen.findByTestId("location-form-error")).textContent).toBe("text_too_long 200");
+      expect(apiMock.post).not.toHaveBeenCalled();
+    } finally {
+      registerApiErrorResolver(undefined);
+    }
   });
 });
 
@@ -190,6 +221,7 @@ describe("live count for the accordion summary (MEH-2937)", () => {
     fireEvent.click(screen.getByText("settings.locations.empty_cta"));
     await waitFor(() => screen.getByTestId("location-form"));
     apiMock.state.locations = [{ id: 1, kind: "branch", is_primary: true }, { id: 2, kind: "branch", is_primary: false }];
+    fireEvent.change(screen.getByLabelText("settings.locations.form.label_label"), { target: { value: "הסניף בצפון" } });
     fireEvent.click(screen.getByTestId("location-save"));
     await waitFor(() => expect(lastCount()).toBe(2));
   });
@@ -481,6 +513,7 @@ describe("save errors render in the form, not in the bottom strip (MEH-1940)", (
     await waitFor(() => screen.getByLabelText("settings.locations.delete_aria"));
     apiMock.delete.mockRejectedValueOnce({ response: { status: 500, data: {} } });
     fireEvent.click(screen.getByLabelText("settings.locations.delete_aria"));
+    confirmAsked(apiMock.delete);
 
     await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
     expect(screen.queryByTestId("location-form-error")).toBeNull();
@@ -598,7 +631,7 @@ describe("primary-location errors render from code (MEH-1943)", () => {
     return waitFor(() => screen.getByTestId("location-form-error"));
   }
 
-  for (const code of ["one_primary_required", "primary_must_be_branch", "last_market_stand"]) {
+  for (const code of ["one_primary_required", "primary_must_be_branch", "last_market_stand", "location_has_reserved_bags"]) {
     it(`${code} → settings.locations.errors.${code}`, async () => {
       const box = await submitAndFail({
         response: { status: 422, data: { detail: { code, message: "SERVER-SENTENCE", params: {} } } },
@@ -628,7 +661,7 @@ describe("place hint, said once (MEH-2931)", () => {
 
   it("the he copy names what the page shows, not «ניווט» or «קואורדינטות»", async () => {
     const he = (await import("../messages/he.json")).default.settings.locations.form;
-    for (const k of ["place_hint_exact", "place_hint_approximate", "address_unresolved", "coords_summary"]) {
+    for (const k of ["place_hint_exact", "place_hint_approximate", "address_unresolved", "address_unresolved_map", "coords_summary"]) {
       expect(he[k]).not.toMatch(/ניווט|קואורדינטות/);
     }
     expect(he.more_summary).toContain("דיוק");
@@ -641,6 +674,7 @@ describe("pickup schedule (MEH-3512)", () => {
   it("a branch shows no pickup block and sends the fields empty", async () => {
     await openAddForm();
     expect(screen.queryByTestId("pickup-schedule")).toBeNull();
+    fireEvent.change(screen.getByLabelText("settings.locations.form.label_label"), { target: { value: "הסניף בצפון" } });
     fireEvent.click(screen.getByTestId("location-save"));
     await waitFor(() =>
       expect(apiMock.post).toHaveBeenCalledWith(
@@ -853,5 +887,87 @@ describe("place features only for an exact place (MEH-4478)", () => {
     expect(apiMock.put.mock.calls.at(-1)[1].place_features).toEqual(
       expect.arrayContaining(["dine_in", "accessible_entrance", "takeaway"]),
     );
+  });
+});
+
+// MEH-2944: an address that was not found is marked by dragging a pin.
+describe("LocationsEditor — dragging the pin", () => {
+  const TOWN = { lat: 32.57, lng: 34.95 };
+  const typeUnresolved = () => {
+    fireEvent.change(cityInput(), { target: { value: "זכרון יעקב" } });
+    fireEvent.change(screen.getByTestId("location-address"), { target: { value: "דרך שלא קיימת" } });
+  };
+  const dropPin = () => fireEvent.dragEnd(screen.getByTestId("mini-map"));
+  const save = async () => {
+    fireEvent.click(screen.getByTestId("location-save"));
+    await waitFor(() => expect(apiMock.post).toHaveBeenCalled());
+    return apiMock.post.mock.calls[0][1];
+  };
+
+  it("an address that was not found opens the map on the town, and the drag is what is saved", async () => {
+    apiMock.state.center = TOWN;
+    await openAddForm();
+    typeUnresolved();
+    const map = await screen.findByTestId("mini-map");
+    expect(map).toHaveAttribute("data-lat", "32.57");
+    expect(screen.getByTestId("location-pin-hint")).toBeInTheDocument();
+    expect(screen.getByTestId("location-address-unresolved")).toHaveTextContent(/address_unresolved_map$/);
+    expect(screen.getByTestId("location-lat")).toHaveValue("");
+
+    dropPin();
+    expect(screen.getByTestId("location-lat")).toHaveValue("32.123457");
+    expect(screen.getByTestId("location-lng")).toHaveValue("34.765432");
+    expect(screen.queryByTestId("location-address-unresolved")).toBeNull();
+    expect(screen.getByTestId("location-address-confirm-label")).toHaveTextContent("address_pin_adjusted");
+    // the map she dragged on, not a new one
+    expect(screen.getByTestId("mini-map")).toHaveAttribute("data-mounted-at", "32.57,34.95");
+
+    expect(await save()).toMatchObject({ lat: 32.123457, lng: 34.765432, location_precision: "exact" });
+  });
+
+  it("without a drag nothing is written: the server stores the town's centre as approximate", async () => {
+    apiMock.state.center = TOWN;
+    await openAddForm();
+    typeUnresolved();
+    await screen.findByTestId("mini-map");
+    expect(await save()).toMatchObject({ lat: null, lng: null });
+  });
+
+  it("waits until she leaves the address field", async () => {
+    apiMock.state.center = TOWN;
+    await openAddForm();
+    fireEvent.focus(screen.getByTestId("location-address"));
+    typeUnresolved();
+    expect(apiMock.get.mock.calls.filter(([url]) => url === "/cities/center")).toHaveLength(0);
+    fireEvent.blur(screen.getByTestId("location-address"));
+    expect(await screen.findByTestId("mini-map")).toBeInTheDocument();
+  });
+
+  it("an unknown town keeps the line and the coordinate fields, with no map", async () => {
+    await openAddForm();
+    typeUnresolved();
+    await waitFor(() =>
+      expect(apiMock.get).toHaveBeenCalledWith("/cities/center", { params: { name: "זכרון יעקב" } }),
+    );
+    expect(screen.getByTestId("location-address-unresolved")).toHaveTextContent(/address_unresolved$/);
+    expect(screen.queryByTestId("mini-map")).toBeNull();
+    expect(screen.getByTestId("location-lat")).toBeInTheDocument();
+  });
+
+  it("a found address can be fine-tuned, and a new address after it mounts a fresh map", async () => {
+    await openAddForm();
+    fireEvent.click(screen.getByTestId("address-pick"));
+    dropPin();
+    expect(screen.getByTestId("location-lat")).toHaveValue("32.123457");
+    fireEvent.click(screen.getByTestId("address-pick"));
+    expect(screen.getByTestId("mini-map")).toHaveAttribute("data-mounted-at", "32.5731,34.9512");
+    expect(screen.getByTestId("location-address-confirm-label")).toHaveTextContent("address_confirmed");
+  });
+
+  it("moving the pin of a place saved as approximate does not make it exact", async () => {
+    await openEditForm({ id: 5, kind: "branch", city: "חיפה", address: "", lat: 32.8, lng: 35, location_precision: "approximate", is_primary: true });
+    dropPin();
+    expect(screen.getByTestId("location-lat")).toHaveValue("32.123457");
+    expect(screen.getByTestId("location-precision")).toHaveValue("approximate");
   });
 });

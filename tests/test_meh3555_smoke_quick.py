@@ -19,6 +19,7 @@ import pytest
 CHECKS = Path(__file__).resolve().parents[1] / "scripts" / "checks"
 BASE = "https://example.test"
 SLUG = "real-business"
+TILES = "https://img.mehamakor.co.il/tiles/"
 IMAGE = "https://res.cloudinary.com/demo/image/upload/x.jpg"
 PAGE = (
     b"<html><head><meta property='og:title' content='t'>"
@@ -65,6 +66,7 @@ def fake_site(broken: set[str] = frozenset()):
             b"\xff\xd8",
             {"content-type": "image/jpeg"},
         ),
+        TILES: (200, b"R" * 3000, {"content-type": "image/webp"}),
     }
 
     def fetch(url, user_agent="x"):
@@ -98,6 +100,7 @@ def test_quick_run_fetches_the_journey_and_not_the_sitemap(smoke, monkeypatch):
         f"/api/producers/by-slug/{SLUG}",
     ):
         assert path in paths, f"quick run did not fetch {path}"
+    assert any(u.startswith(TILES) for u in asked), "quick run did not fetch a map tile"
     assert IMAGE in asked, "quick run did not fetch the Cloudinary image"
     # The per-row parts: none of these.
     assert "/sitemap.xml" not in paths
@@ -117,6 +120,37 @@ def test_full_run_still_fetches_the_sitemap(smoke, monkeypatch):
     paths = {u[len(BASE) :] for u in asked if u.startswith(BASE)}
     assert "/sitemap.xml" in paths
     assert "/fixture-slug" in paths
+
+
+PHOTO = "https://img.mehamakor.co.il/16x9/w1920/v17/site/grove.jpg"
+
+
+@pytest.mark.parametrize(
+    ("answer", "verdict"), [(200, "PASS"), (302, "FAIL"), (404, "FAIL"), (0, "FAIL")]
+)
+def test_a_photo_not_served_by_us_fails_the_full_run(
+    smoke, monkeypatch, answer, verdict
+):
+    """MEH-4190: a 302 is a photo sent to Cloudinary, billed on every view."""
+    encoded = "/_next/image?url=https%3A%2F%2Fimg.mehamakor.co.il%2Fo%2Fw640%2Fv1%2Fa.png&w=640"
+    page = f'<img src="{encoded}"><script>"{PHOTO}\\"</script>'.encode()
+    site = {
+        f"{BASE}/sitemap.xml": f"<loc>{BASE}/events</loc>".encode(),
+        f"{BASE}/events": page,
+    }
+    monkeypatch.setattr(smoke, "fetch", lambda url, user_agent="x": (200, site[url], {}))
+    asked = []
+    monkeypatch.setattr(
+        smoke,
+        "photo_status",
+        lambda url: asked.append(url) or (answer if url == PHOTO else 200),
+    )
+    board = smoke.Board()
+
+    smoke.check_sitemap(BASE, board)
+
+    assert sorted(asked) == [PHOTO, "https://img.mehamakor.co.il/o/w640/v1/a.png"]
+    assert [v for v, name, _ in board.rows if "our own storage" in name] == [verdict]
 
 
 @pytest.mark.parametrize("path", ["/producers", f"/{SLUG}", "/api/health/readiness"])
@@ -168,3 +202,52 @@ def test_quick_run_fails_when_the_cloudinary_image_breaks(smoke, monkeypatch):
     monkeypatch.setattr(smoke, "fetch", fetch)
 
     assert smoke.main(["--base-url", BASE, "--quick"]) == 1
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        (404, b"Not found", {"content-type": "text/plain"}),
+        (503, b"Storage error", {"content-type": "text/plain"}),
+        (200, b"R" * 100, {"content-type": "image/webp"}),  # the Worker's blank tile
+        (503, b"R" * 3000, {"content-type": "image/webp"}),
+        (200, b"R" * 3000, {"content-type": "text/html"}),
+    ],
+    ids=["gone", "storage-down", "blank", "error-with-a-picture", "a-page-not-a-picture"],
+)
+def test_quick_run_fails_when_our_map_background_breaks(smoke, monkeypatch, answer):
+    inner, _ = fake_site()
+    monkeypatch.setattr(
+        smoke, "fetch", lambda url, user_agent="x": answer if url.startswith(TILES) else inner(url)
+    )
+
+    assert smoke.main(["--base-url", BASE, "--quick"]) == 1
+
+
+def test_each_half_hour_asks_for_another_map_tile(smoke):
+    """One fixed tile would be answered from Cloudflare's edge for a year."""
+    ticks = smoke.MAP_TILE_COLUMNS * smoke.MAP_TILE_ROWS
+
+    assert len({smoke.map_tile_url(n * 1800) for n in range(ticks)}) == ticks
+
+
+def test_the_release_walk_waits_before_list_pages_and_fails_on_a_500(
+    smoke, monkeypatch
+):
+    """After three releases (21-23/12/2026) the walk itself made the region pages
+    answer 500, and it reported a pass: only a 404 counted (MEH-4467)."""
+    region, sitemap = f"{BASE}/producers/region/south", f"{BASE}/sitemap.xml"
+    body = f"<loc>{BASE}/map</loc><loc>{region}</loc>".encode()
+    steps = []
+
+    def fetch(url, *_):
+        steps.append(url)
+        return (500 if url == region else 200), body, {}
+
+    monkeypatch.setattr(smoke, "fetch", fetch)
+    monkeypatch.setattr(smoke.time, "sleep", lambda _s: steps.append("wait"))
+    board = smoke.Board()
+    smoke.check_sitemap(BASE, board)
+
+    assert steps == [sitemap, f"{BASE}/map", "wait", region]
+    assert board.failed == 1

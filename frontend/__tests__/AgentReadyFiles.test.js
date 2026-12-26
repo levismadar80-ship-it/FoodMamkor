@@ -137,4 +137,17 @@ describe("/mcp.md text from messages (MEH-2109)", () => {
     // A comparison is not a tag: its words stay.
     expect(md).toContain("3  4 and 5  2");
   });
+
+  it("asks to sign in only where the account is needed, and links the screen the steps name", async () => {
+    const { buildMcpMd } = await import("@/lib/agent-twins");
+    const { default: he } = await import("@/messages/he.json");
+    const md = buildMcpMd(he.mcp_docs, "he");
+    const signIn = he.mcp_docs.sections.connect.sign_in;
+    const withSignIn = md.split("\n## ").filter((part) => part.includes(signIn));
+    expect(withSignIn.map((part) => part.split("\n")[0])).toEqual([
+      he.mcp_docs.sections.customers.title,
+      he.mcp_docs.sections.business.title,
+    ]);
+    expect(md).toContain("- Claude (https://claude.ai/customize/connectors): ");
+  });
 });

@@ -5,7 +5,7 @@ This module owns two pieces of infrastructure:
 
 1. **Event recording** — `record_analytics_event()` inserts a row into
    `producer_page_views` after a successful `GET /producers/{id}` hit.
-   Hashes the client IP (SHA-256 with a rotating salt from settings) so we
+   Hashes the client IP (SHA-256 with a secret salt from settings) so we
    dedupe uniques without storing raw PII. Resolves the viewer's city from
    the authenticated user when available, nullable otherwise. Filters out
    common bot user-agents so analytics stay meaningful.
@@ -41,7 +41,9 @@ from uuid import UUID
 from sqlalchemy import and_, case, ColumnElement, distinct, func, tuple_
 from sqlalchemy.orm import Session
 
+from app.data.cities import canonical_city, town_key
 from app.market import MARKET  # MEH-4444
+from app.models.utc_datetime import market_wall_clock
 from app.config import settings
 from app.models import (
     ContactClick,
@@ -62,15 +64,30 @@ logger = logging.getLogger(__name__)
 # ============================================================
 
 
-def israel_day_of(time_col: Any) -> Function[Any]:
-    """The Israel calendar day a naive-UTC timestamp column falls in.
+def count_by_town(rows: list[Any], limit: int) -> list[dict[str, Any]]:
+    """The (city, count) rows as the busiest towns: every spelling of one town
+    is one line, under its official name. The one place that turns typed city
+    names into a list of towns, for the owner's screen and the admin's."""
+    counts: dict[str, int] = {}
+    names: dict[str, str] = {}
+    for city, count in rows:
+        key = town_key(city)
+        if key:
+            counts[key] = counts.get(key, 0) + int(count)
+            names.setdefault(key, canonical_city(city) or city)
+    busiest = sorted(counts, key=lambda k: (-counts[k], k))[:limit]
+    return [{"city": names[k], "count": counts[k]} for k in busiest]
 
-    `created_at` is stored naive-UTC, so this needs the double `timezone()`:
-    label it UTC first, then convert. Israel is UTC+2/+3, so a plain
-    `func.date()` would bucket the 21:00–24:00 Israel window into the
-    previous day for a third of the year.
+
+def israel_day_of(time_col: Any) -> Function[Any]:
+    """The Israel calendar day an instant column falls in.
+
+    `market_wall_clock` converts by the column's own type (naive UTC or
+    timestamptz). Israel is UTC+2/+3, so a plain `func.date()` would bucket
+    the 21:00–24:00 Israel window into the previous day for a third of the
+    year.
     """
-    return func.date(func.timezone(MARKET.time_zone, func.timezone("UTC", time_col)))
+    return func.date(market_wall_clock(time_col, MARKET.time_zone))
 
 
 def unique_views_count(
@@ -162,12 +179,12 @@ def is_bot_user_agent(ua: Optional[str]) -> bool:
 
 
 def hash_ip(ip: Optional[str]) -> Optional[str]:
-    """SHA-256 hex of (ip + rotating salt). None in → None out.
+    """SHA-256 hex of (ip + secret salt). None in → None out.
 
-    The salt is `settings.secret_key` so it rotates whenever the deploy
-    rotates its JWT secret, limiting how far back a rainbow-table attack
-    could go. We only use the first 32 bytes of the secret to stay inside
-    hashlib's fast path.
+    The salt is `settings.secret_key`. Nothing changes it on a schedule, so
+    one address keeps one hash until that secret is replaced; what limits the
+    data is its 90-day deletion (retention_purge.py). We only use the first
+    32 bytes of the secret to stay inside hashlib's fast path.
     """
     if not ip:
         return None

@@ -18,6 +18,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useSeededState } from "@/lib/use-seeded-state";
+import { useSeen } from "@/lib/use-seen";
 import { useTranslations } from "next-intl";
 import {
   DeviceMobile,
@@ -30,6 +31,7 @@ import {
 } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import {
@@ -64,7 +66,7 @@ function MethodTile({ method, on, label, onToggle }) {
       aria-pressed={on}
       onClick={onToggle}
       data-testid={`payment-method-${method}`}
-      className={`relative flex flex-col items-center justify-center gap-1.5 min-h-[72px] rounded-lg px-2 py-3 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+      className={`relative flex flex-col items-center justify-start gap-1.5 text-center min-h-[72px] rounded-lg px-2 py-3 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
         on ? "bg-green-50 text-primary font-medium ring-2 ring-primary" : "bg-background-alt text-text hover:bg-green-50"
       }`}
     >
@@ -103,6 +105,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
   const t = useTranslations("dashboard.producer.payment_info");
   const seed = profile?.payment_info ?? null;
   const seedPayload = useMemo(() => JSON.stringify(serializePaymentInfo(paymentStateFrom(seed))), [seed]);
+  const seen = useSeen(profile, seedPayload); // MEH-3625
 
   // Re-seed only when the stored VALUE changes (another card's save), keyed on
   // the serialized payload — a refetch that hands back an equal object must
@@ -153,8 +156,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
     setErrorMsg(null);
     try {
       const payload = { payment_info: current };
-      await api.put(saveUrl, payload);
-      onSave(payload);
+      onSave(seen.saved(payload, await api.put(saveUrl, seen.add(payload))));
       setSaved(true);
     } catch (err) {
       setErrorMsg(detailToMessage(err?.response?.data?.detail) || t("save_error"));
@@ -167,10 +169,10 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
     <div className="space-y-5">
       <p className="text-xs text-fg-muted">{t("where")}</p>
 
-      <fieldset className="space-y-3">
+      <fieldset className="[container:payment-methods/inline-size] space-y-3">
         <legend className="sr-only">{t("heading")}</legend>
         <SelectAllSwitch on={allOn} label={t("select_all")} onToggle={toggleAll} />
-        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+        <div className="grid grid-cols-3 sm:grid-cols-5 [@container_payment-methods_(max-width:12rem)]:grid-cols-1 gap-2">
           {PAYMENT_METHODS.map((m) => (
             <MethodTile
               key={m}
@@ -241,7 +243,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
           placeholder={t("note_placeholder")}
           aria-describedby="payment-note-help"
           data-testid="payment-note"
-          className="w-full"
+          className="w-full text-ellipsis"
         />
         <p id="payment-note-help" className="mt-1 text-xs text-fg-muted">{t("note_help")}</p>
       </div>
@@ -253,7 +255,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
         </InlineMessage>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <ActionRow>
         <Button
           onClick={handleSave}
           disabled={saving || !dirty}
@@ -264,17 +266,17 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
           {saving ? t("saving") : t("save_cta")}
         </Button>
         {dirty && (
-          <Pressable
+          <Button
             type="button"
             onClick={revert}
-            disabled={saving}
+            busy={saving}
             data-testid="payment-info-revert"
-            className="border border-border text-fg-muted px-4 py-2 rounded-full text-sm font-medium hover:border-primary hover:text-text transition disabled:opacity-50"
+            variant="outlined" size="sm"
           >
             {t("revert_cta")}
-          </Pressable>
+          </Button>
         )}
-      </div>
+      </ActionRow>
 
       {saved && !errorMsg && (
         <p className="flex items-center gap-1.5 text-xs text-primary" role="status" data-testid="payment-info-save-success">

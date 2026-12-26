@@ -6,8 +6,8 @@ import { describe, expect, it, vi, afterEach } from "vitest";
 import { render } from "@testing-library/react";
 import { requestDiscoveryLocation, useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 
-function Page({ route, onLocation }) {
-  useMobileDiscoveryToolbar({ route, onLocation });
+function Page({ route, onLocation, locationLabel, savedCity }) {
+  useMobileDiscoveryToolbar({ route, onLocation, locationLabel, savedCity });
   return null;
 }
 
@@ -43,6 +43,23 @@ describe("a tap on the area button before the page registers", () => {
     unmount();
     render(<Page route="/early-c" onLocation={open} />);
     expect(open).not.toHaveBeenCalled();
+  });
+
+  // MEH-3080: the header showed «חיפה?» when she tapped.
+  it.each([
+    ["applies the offered city", { city: "חיפה" }, "", 1, 0],
+    ["opens the sheet when no city is saved", { city: null }, "", 0, 1],
+    ["opens the sheet when the link already names a city", { city: "חיפה" }, "עכו", 0, 1],
+  ])("%s, once the page knows its offer", (_, saved, locationLabel, picked, opened) => {
+    const route = `/early-${picked}${locationLabel}`;
+    const open = vi.fn();
+    const onPick = vi.fn();
+    requestDiscoveryLocation(route);
+    const page = (ready) => <Page route={route} onLocation={open} locationLabel={locationLabel} savedCity={{ ...saved, ready, onPick }} />;
+    const { rerender } = render(page(false));
+    expect([onPick.mock.calls.length, open.mock.calls.length]).toEqual([0, 0]);
+    rerender(page(true));
+    expect([onPick.mock.calls.length, open.mock.calls.length]).toEqual([picked, opened]);
   });
 
   it("keeps the request for another route's page out of this one", () => {

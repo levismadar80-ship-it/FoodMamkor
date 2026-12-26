@@ -51,7 +51,8 @@ def verdict(folder):
             ok = False
             why = "no shot"
             for s in shots:
-                if s.get("route") != page or s.get("browser") != browser:
+                # A state shot is not the page: its answer or width may be the PR's own.
+                if s.get("state") or s.get("route") != page or s.get("browser") != browser:
                     continue
                 if (s.get("viewport") or {}).get("width") != width:
                     why = "wrong width"
@@ -112,6 +113,9 @@ def self_test():
         case("second page not shot", "failure", ["/", "/map"], good, {"a.jpg": 5, "b.jpg": 5}),
         case("404 page", "failure", ["/"], not_found, {"a.jpg": 5, "b.jpg": 5}),
         case("login redirect", "failure", ["/"], redirected, {"a.jpg": 5, "b.jpg": 5}),
+        case("a state shot does not stand in for its page", "failure", ["/"],
+             [dict(good[0], state="pretend /api/x with {}"), dict(good[0], final_route="/login", file="c.jpg"), good[1]],
+             {"a.jpg": 5, "c.jpg": 5, "b.jpg": 5}),
         case("failed load", "failure", ["/"], failed_load, {"b.jpg": 5}),
         case("dynamic page with no URL", "failure", [], [], {}, ["/producer/[slug]"]),
         case("dynamic page beside a captured one", "failure", ["/"], good, {"a.jpg": 5, "b.jpg": 5}, ["/producer/[slug]"]),

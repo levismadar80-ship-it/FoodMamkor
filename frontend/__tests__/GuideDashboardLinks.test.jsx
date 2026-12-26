@@ -39,15 +39,9 @@ import GuideArticle from "@/components/GuideArticle";
 import { BUSINESS_GUIDES } from "@/lib/owner-guides";
 import { DASHBOARD_PLACES, GUIDE_DASHBOARD_LINKS, RELATED_GUIDES } from "@/lib/guide-dashboard-links";
 import { ANCHOR_TO_KEY } from "@/lib/dashboard-edit-anchors";
+import { webpSize } from "./_webp-size";
 
 const FRONTEND = path.resolve(__dirname, "..");
-
-/** Width and height of a lossy WebP (the "VP8 " chunk's frame header). */
-function webpSize(file) {
-  const b = fs.readFileSync(file);
-  expect(b.toString("ascii", 12, 16)).toBe("VP8 ");
-  return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff };
-}
 
 const resolve = (locale, key) => key.split(".").reduce((o, k) => o?.[k], MESSAGES[locale]);
 
@@ -86,7 +80,8 @@ describe("each guide renders its dashboard links and related guides", () => {
           const a = shown[i].querySelector("a");
           expect(a.getAttribute("href")).toBe(place.href);
           expect(a.textContent).toBe(tArticle.dashboard_link.replace("{place}", resolve(locale, place.labelKey)));
-          expect(shown[i].querySelector("img").getAttribute("src")).toBe(place.image);
+          // The pictures show the Hebrew dashboard: Hebrew gets them, English gets the link alone.
+          expect(shown[i].querySelector("img")?.getAttribute("src")).toBe(locale === "he" ? place.image : undefined);
           // Right after the block that tells her to go there.
           const body = MESSAGES[locale].guides[guide.nsKey].body[l.after];
           const anchorText = (typeof body === "string" ? body : Object.values(body).at(-1)).replace(/\*\*/g, "").split("\n")[0];

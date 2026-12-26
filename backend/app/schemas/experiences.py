@@ -17,6 +17,8 @@ from pydantic_core import PydanticCustomError
 from app.services.sanitization import sanitize_text
 from app.validation_messages import invalid_value
 from app.services.price_on_request import refuse_negative_price  # MEH-4423
+from app.schemas.events import naive_wall_clock  # MEH-4467
+from app.schemas.seen import SeenMixin  # MEH-3625
 from app.schemas.schemas import (
     _LETTER_REGEX,
     _image_url_validator,
@@ -30,8 +32,8 @@ from app.schemas.schemas import (
 
 # --- Experiences (community-submitted workshops) ---
 # MEH-2602: the wire values the forms send (frontend/lib/event-categories.js
-# EXPERIENCE_CATEGORIES, generated from the table below) — the same Hebrew-enum shape as events.py
-# VALID_CATEGORIES. Unchecked, the API stored «workshop» verbatim and the
+# EXPERIENCE_CATEGORIES, generated from the table below) — the same Hebrew-enum shape as app/constants.py
+# EVENT_CATEGORY_KEYS. Unchecked, the API stored «workshop» verbatim and the
 # experience page printed that raw word (staging sweep 29/10).
 #
 # The English filter keys (messages events.experience_categories) a client
@@ -107,6 +109,8 @@ class RegistrationCreate(BaseModel):
     @field_validator("email", mode="before")
     @classmethod
     def _clean_email(cls, v: Any) -> Any:
+        if v is not None and not isinstance(v, str):
+            return v  # not text: the field's own type refuses it with a 422
         cleaned = _normalize_contact_email(v)
         if cleaned is None:
             raise ValueError("כתובת מייל לא תקינה")
@@ -214,6 +218,12 @@ class ExperienceCreate(BaseModel):
     def _non_negative_price(cls, v: Decimal | None) -> Decimal | None:
         return refuse_negative_price(v)
 
+    # MEH-4467: "15:00+02:00" is a 500 on the first comparison, as in events.py.
+    @field_validator("event_time")
+    @classmethod
+    def _strip_time_offset(cls, v: time | None) -> time | None:
+        return naive_wall_clock(v)
+
     @field_validator("category")
     @classmethod
     def _check_category(cls, v: str | None) -> str | None:
@@ -316,7 +326,7 @@ class ExperienceCreate(BaseModel):
         return self
 
 
-class ExperienceUpdate(BaseModel):
+class ExperienceUpdate(SeenMixin):
     title: str | None = Field(None, min_length=4, max_length=300)
     description: str | None = Field(None, min_length=20)
     image_url: str | None = None
@@ -338,6 +348,12 @@ class ExperienceUpdate(BaseModel):
     @classmethod
     def _non_negative_price(cls, v: Decimal | None) -> Decimal | None:
         return refuse_negative_price(v)
+
+    # MEH-4467: "15:00+02:00" is a 500 on the first comparison, as in events.py.
+    @field_validator("event_time")
+    @classmethod
+    def _strip_time_offset(cls, v: time | None) -> time | None:
+        return naive_wall_clock(v)
 
     @field_validator("category")
     @classmethod
@@ -409,6 +425,8 @@ class ExperienceModerationAction(BaseModel):
     """Admin action payload for reject / request-changes."""
 
     feedback: str | None = Field(None, max_length=2000)
+    # MEH-4467: the status the admin's screen showed (app/api_errors.py).
+    expected_status: str | None = Field(None, max_length=20)
 
 
 class ExperienceValidateRequest(BaseModel):

@@ -27,14 +27,15 @@ import pytest
 from conftest import auth_header, make_producer, make_user
 from sqlalchemy import event
 
+from app.config import settings
 from app.database import engine
 from app.models.models import ProducerLocation, RescueOffer, RescueOrder
 from app.routers import rescue as rescue_module
+from app.services import rescue_reads
 from app.services import rescue_notify
 from app.routers.rescue import (
     NO_SHOW_BLOCK_AT,
     NO_SHOW_WINDOW_DAYS,
-    rescue_bags_enabled,
 )
 from app.utils.clock import israel_today, utc_now
 from app.utils import clock as clock_module
@@ -56,12 +57,12 @@ def rescue_on(monkeypatch):
     seam skips, without depending on whether the real field is there — so it
     stays green both before and after Sapir applies the patch.
     """
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
     # MEH-2649: the pilot is also gated per TOWN, and the default is no town
     # at all — so every functional test has to open the one its fixtures use,
     # or publishing 403s and the public list is empty. Patched as a function
     # for the same reason as the flag: `settings` has no such field yet.
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
     # MEH-2943: the seed (`_seed_offer`) and the routes each read
     # `israel_today()` on their own. A test that seeds at 23:59:59 Israel and
     # reserves at 00:00:00 got «הסל אינו של היום» (PR #4813, 21:59 UTC). Pin one
@@ -138,7 +139,7 @@ class TestFlagGate:
         The assertion on `rescue_bags_enabled()` is the discriminating half —
         a 404 alone could come from a typo in the path, while this names WHY.
         """
-        assert rescue_bags_enabled() is False
+        assert rescue_reads.rescue_bags_enabled() is False
         buyer = make_user(db, email="darkbuyer@example.com")
         db.commit()
         assert client.get("/rescue/offers").status_code == 404
@@ -163,11 +164,11 @@ class TestFlagGate:
         class WithoutField:
             pass
 
-        monkeypatch.setattr(rescue_module, "settings", WithField())
-        assert rescue_module.rescue_bags_enabled() is True
+        monkeypatch.setattr(rescue_reads, "settings", WithField())
+        assert rescue_reads.rescue_bags_enabled() is True
 
-        monkeypatch.setattr(rescue_module, "settings", WithoutField())
-        assert rescue_module.rescue_bags_enabled() is False
+        monkeypatch.setattr(rescue_reads, "settings", WithoutField())
+        assert rescue_reads.rescue_bags_enabled() is False
 
     def test_the_list_is_public_once_the_flag_is_on(self, client, rescue_on):
         # Control: the same path that 404'd above answers without any auth, so
@@ -946,7 +947,7 @@ class TestReserveEmail:
         sent = []
         monkeypatch.setattr(
             "app.services.rescue_emails.send_email",
-            lambda to, subject, body, html=None, reply_to=None, test_cause=False: sent.append(
+            lambda to, subject, body, html=None, reply_to=None, test_cause=False, kind=None: sent.append(
                 {"to": to, "subject": subject, "body": body, "html": html}
             ),
         )
@@ -1086,7 +1087,7 @@ class TestBuyerCancelHardening:
         sent = []
         monkeypatch.setattr(
             "app.services.rescue_emails.send_email",
-            lambda to, subject, body, html=None, reply_to=None, test_cause=False: sent.append(
+            lambda to, subject, body, html=None, reply_to=None, test_cause=False, kind=None: sent.append(
                 {"to": to, "subject": subject, "body": body, "html": html}
             ),
         )
@@ -1268,3 +1269,67 @@ def test_a_bag_seeded_before_midnight_is_still_reservable_after_it(
         headers=auth_header(buyer),
     )
     assert resp.status_code == 201, resp.text
+
+
+class TestDeletingAPointWithReservedBags:
+    """MEH-4467: rescue_offers cascade with the point, so deleting it took a
+    customer's reservation and pickup code away with no email."""
+
+    def _reserve(self, db, offer, status="reserved"):
+        buyer = make_user(db, email=f"{status}-bag@example.com")
+        db.flush()
+        order = RescueOrder(
+            offer_id=offer.id, user_id=buyer.id, qty=1, pickup_code="0431", status=status
+        )
+        db.add(order)
+        db.commit()
+        return order.id
+
+    def _delete(self, client, db, shop, who):
+        if who == "owner":
+            url, user = f"/producers/me/locations/{shop['location'].id}", shop["owner"]
+        else:
+            user = make_user(db, email="admin-del@example.com", role="admin")
+            db.commit()
+            url = f"/admin/producers/{shop['producer'].id}/locations/{shop['location'].id}"
+        return client.delete(url, headers=auth_header(user))
+
+    @pytest.mark.parametrize("who", ["owner", "admin"])
+    def test_an_open_reservation_refuses_the_delete(self, client, db, shop, who):
+        order_id = self._reserve(db, _seed_offer(db, shop["location"], qty_left=3))
+        resp = self._delete(client, db, shop, who)
+        assert resp.status_code == 409, resp.text
+        assert resp.json()["detail"]["code"] == "location_has_reserved_bags"
+        db.expire_all()
+        assert db.get(RescueOrder, order_id) is not None
+
+    @pytest.mark.parametrize("status", ["cancelled", "handed"])
+    def test_a_settled_order_does_not_hold_the_point(self, client, db, shop, status):
+        self._reserve(db, _seed_offer(db, shop["location"], qty_left=3), status)
+        assert self._delete(client, db, shop, "owner").status_code == 204
+
+    def test_a_bag_with_no_reservation_does_not_hold_the_point(self, client, db, shop):
+        _seed_offer(db, shop["location"])
+        assert self._delete(client, db, shop, "owner").status_code == 204
+
+    def test_a_reservation_at_another_point_does_not_hold_this_one(self, client, db, shop):
+        self._reserve(db, _seed_offer(db, shop["location"], qty_left=3))
+        other = ProducerLocation(
+            producer_id=shop["producer"].id, kind="pickup", city="חיפה", label="נקודה שנייה"
+        )
+        db.add(other)
+        db.commit()
+        url = f"/producers/me/locations/{other.id}"
+        assert client.delete(url, headers=auth_header(shop["owner"])).status_code == 204
+
+    def test_a_past_pickup_nobody_marked_does_not_hold_the_point(self, client, db, shop):
+        now = utc_now()
+        offer = _seed_offer(
+            db,
+            shop["location"],
+            qty_left=3,
+            pickup_start=now - timedelta(hours=3),
+            pickup_end=now - timedelta(hours=1),
+        )
+        self._reserve(db, offer)
+        assert self._delete(client, db, shop, "owner").status_code == 204

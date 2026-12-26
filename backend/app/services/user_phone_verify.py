@@ -59,6 +59,13 @@ def can_get_whatsapp(user: User) -> bool:
     return is_verified(user) and user.whatsapp_consent_at is not None
 
 
+def is_optout_word(body: object) -> bool:
+    """True when a whole WhatsApp message is one of the opt-out words. The
+    nightly purge (retention_messages.py) asks the same question before it
+    deletes a phone's latest message."""
+    return str(body or "").strip().lower() in OPTOUT_KEYWORDS
+
+
 def is_opted_out(db: Session, canonical: str) -> bool:
     """True when the latest message from `canonical` is an opt-out word (MEH-3640:
     also read by the WhatsApp send layer before every template)."""
@@ -70,7 +77,7 @@ def is_opted_out(db: Session, canonical: str) -> bool:
     )
     if latest is None:
         return False
-    return str(latest.body or "").strip().lower() in OPTOUT_KEYWORDS
+    return is_optout_word(latest.body)
 
 
 def prepare_send(

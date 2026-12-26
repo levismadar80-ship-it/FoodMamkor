@@ -84,6 +84,9 @@ vi.mock("@phosphor-icons/react", () => ({
   Sparkle: (p) => <span {...p} />,
   LockSimple: (p) => <span {...p} />,
   X: (p) => <span {...p} />,
+  MagnifyingGlass: (p) => <span {...p} />,
+  CaretLeft: (p) => <span {...p} />,
+  CaretDown: (p) => <span {...p} />,
 }));
 vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("@/components/PhoneVerifyCard", () => ({ default: () => null }));
@@ -233,11 +236,11 @@ describe("Producer dashboard — conditional card order (MEH-1134)", () => {
     expect(screen.getAllByTestId("questions-card")).toHaveLength(1);
   });
 
-  it("approved + incomplete → the questions stay inside the checklist, no second card", async () => {
+  it("approved + incomplete → the questions are one card, after the checklist", async () => {
     producerStatus = "approved";
     profileFixture = incompleteProfile;
     render(<ProducerDashboardPage />);
-    await screen.findByTestId("completeness-card");
-    expect(screen.queryByTestId("questions-card")).not.toBeInTheDocument();
+    const checklist = await screen.findByTestId("completeness-card");
+    expect(precedes(checklist, screen.getByTestId("questions-card"))).toBe(true);
   });
 });

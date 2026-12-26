@@ -12,7 +12,7 @@ Does NOT: compute a slot (services/product_order_slots.compute_slots does) or
           number of queries, not a set per card. tests/test_meh4074_order_date_filter.py
           holds the two answers together, one rule per case.
           Does NOT touch the weekday delivery filter (?delivery_days=,
-          producer_listing._delivery_day_condition) — that one reads the
+          listing_delivery_filters._delivery_day_condition) — that one reads the
           delivery areas, not the order windows.
 Related:  app/services/product_order_menu.py:217 (offered_slots, the one-business
           twin), app/services/product_catalog.py (the 422 for the date)
@@ -35,6 +35,7 @@ from app.models.product_orders import (
     ProducerOrderWindow,
     ProductOrder,
 )
+from app.services import order_cutoffs  # Refs MEH-4467
 from app.services import order_places
 from app.services import product_order_delivery as delivery
 from app.services.product_order_slots import (
@@ -49,7 +50,7 @@ from app.services.product_order_slots import (
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 from app.models.utc_datetime import as_utc
 
-ORDER_DATE_DETAIL = "תאריך לא זמין — אפשר לבחור מהיום ועד 60 יום קדימה"
+ORDER_DATE_DETAIL = "תאריך לא זמין. אפשר לבחור מהיום ועד 60 יום קדימה"
 
 
 def validate_order_date(order_date: date | None) -> None:
@@ -214,6 +215,30 @@ def producer_ids_open_on(
     return slot_day_answers(db, day, fulfilment)[0]
 
 
+def _with_room(
+    db: Session,
+    day: date,
+    candidates: list[tuple[ProducerOrderSettings, Producer]],
+    day_slots: dict[Any, list[Slot]],
+) -> set[Any]:
+    """The businesses of `day_slots` with a slot their cap has not filled."""
+    caps = {
+        row.producer_id: int(row.auto_confirm_slot_cap)
+        for row, _ in candidates
+        if row.auto_confirm_slot_cap is not None and row.producer_id in day_slots
+    }
+    loads = _loads(db, caps, *_day_bounds_utc(day))
+    return {
+        pid
+        for pid, slots in day_slots.items()
+        if pid not in caps
+        or any(
+            loads[pid].taken(slot.start, slot.fulfilment, slot.place()) < caps[pid]
+            for slot in slots
+        )
+    }
+
+
 def slot_day_answers(
     db: Session, day: date, fulfilment: str | None = None
 ) -> tuple[set[Any], set[Any]]:
@@ -228,6 +253,7 @@ def slot_day_answers(
     ids = [row.producer_id for row, _ in candidates]
     windows = _windows_by_producer(db, ids)
     leads = _longest_leads(db, [row for row, _ in candidates])
+    cutoffs = order_cutoffs.place_cutoffs(db, [p for _, p in candidates])
     offset = (day - israel_today()).days
     day_slots: dict[Any, list[Slot]] = {}
     later: set[Any] = set()
@@ -246,25 +272,11 @@ def slot_day_answers(
             for s in _slots_on(row, mine, closed, horizon, day)
             if fulfilment is None or s.fulfilment == fulfilment
         ]
+        slots = order_cutoffs.still_open(slots, cutoffs[row.producer_id], utc_now())
         if slots:
             day_slots[row.producer_id] = slots
     _drop_unpriced_delivery(db, day_slots, {p.id: p for _, p in candidates})
-    caps = {
-        row.producer_id: int(row.auto_confirm_slot_cap)
-        for row, _ in candidates
-        if row.auto_confirm_slot_cap is not None and row.producer_id in day_slots
-    }
-    loads = _loads(db, caps, *_day_bounds_utc(day))
-    is_open = {
-        pid
-        for pid, slots in day_slots.items()
-        if pid not in caps
-        or any(
-            loads[pid].taken(slot.start, slot.fulfilment, slot.place()) < caps[pid]
-            for slot in slots
-        )
-    }
-    return is_open, later
+    return _with_room(db, day, candidates, day_slots), later
 
 
 def _drop_unpriced_delivery(

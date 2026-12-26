@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Printer } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -12,6 +13,7 @@ import { buildBusinessQrUrl, renderQrSvg } from "@/lib/qr";
 import BackLink from "@/components/ui/BackLink";
 import { LAYOUTS, PRINT_FORMATS } from "@/components/producer/print-kit/PrintKitLayouts";
 import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 /**
  * Route:    /producer/dashboard/qr-card
@@ -44,6 +46,8 @@ import Pressable from "@/components/ui/Pressable";
  */
 export default function QrCardPage() {
   const t = useTranslations("qr_card");
+  // The word «הדפסה» already lives with the day sheet's print button.
+  const tDaySheet = useTranslations("dashboard.producer.orders.day");
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [producer, setProducer] = useState(null);
@@ -150,6 +154,11 @@ export default function QrCardPage() {
         <p data-testid="print-kit-hint" className="font-body-sm text-sm text-fg-muted mt-2">
           {t(`hints.${format}`)}
         </p>
+        {/* Sweep 24/12: not before the code is drawn, or the paper has none. */}
+        <Button variant="outlined" size="sm" className="mt-3" disabled={!svg} onClick={() => window.print()} data-testid="print-kit-print">
+          <Printer size={18} aria-hidden="true" />
+          {tDaySheet("print")}
+        </Button>
       </div>
 
       <Layout name={producer.name} svg={svg} t={tLayout} />

@@ -77,7 +77,7 @@ describe("Edit-tab PricingCard (isolation)", () => {
 
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     const [, payload] = api.put.mock.calls[0];
-    expect(Object.keys(payload)).toEqual(["price_range"]);
+    expect(Object.keys(payload)).toEqual(["price_range", "seen"]);
     expect("top_product_name" in payload).toBe(false);
   });
 

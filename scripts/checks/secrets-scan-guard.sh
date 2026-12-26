@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Module:   secrets-scan-guard.sh
-# Purpose:  Refuse a diff that introduces a credential. Catches the class at
-#           commit time instead of by accident during an unrelated sweep.
+# Purpose:  Refuse a diff that types a password, a token or a login into a file
+#           as a plain string, or adds a key with a well-known prefix.
 # Does NOT: scan history, and cannot. A secret already committed is not
 #           removed by deleting the line — see the MEH-1997 note below.
+# Not the same as secret-scan-guard.sh, and neither replaces the other: this
+#           one catches a password or token typed as a plain string; that one
+#           knows the exact formats of 16 kinds of key.
 # History:  MEH-1997 (creation) — a committed admin email + password was found
 #           in `frontend/e2e/screenshots.spec.ts` while sweeping for something
 #           else entirely. Nothing would have caught it; nothing was looking.

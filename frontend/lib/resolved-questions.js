@@ -66,6 +66,33 @@ export const CITY_PLACEHOLDER = "[עיר]";
  */
 const DUPLICATE_OF_DELIVERY = "יש משלוח?";
 
+/** «יש חניה?» and «יש  חניה» ask the same thing. @param {string} q */
+const sameQuestionKey = (q) => (q.match(/[^\s?!.]+/g) || []).join(" ");
+
+/**
+ * MEH-3506: the questions the business wrote with its own answer, in the order
+ * it wrote them. A row with no text on either side is not a question.
+ *
+ * @param {any} producer
+ * @returns {Array<{ id: string, question: string, answer: string }>}
+ */
+export function ownerFaqs(producer) {
+  return (producer?.faqs || []).filter((/** @type {any} */ f) => f?.question && f?.answer);
+}
+
+/**
+ * MEH-3506: does the business already answer this question itself? Its own
+ * answer wins, so an automatic row or a WhatsApp question with the same words
+ * is dropped instead of being asked twice.
+ *
+ * @param {any} producer
+ * @returns {(question: string) => boolean}
+ */
+export function answeredByOwner(producer) {
+  const asked = new Set(ownerFaqs(producer).map((f) => sameQuestionKey(f.question)));
+  return (question) => asked.has(sameQuestionKey(question));
+}
+
 /**
  * The owner's Q3+ rows, as labels — the ONE derivation (MEH-2385 reviewer
  * note: it used to live twice, here and in WhatsAppQuestionChips.jsx, and
@@ -98,11 +125,12 @@ function ownerQuestionLabels(producer, { city = "", deliveryQuestion, orderingQu
  * @returns {Array<{ label: string, msg: string }>}
  */
 export function ownerQuestionPairs(producer, { city = "", msgCity = "", deliveryTemplate = "", ...labels }) {
+  const answered = answeredByOwner(producer);
   return (producer?.custom_questions || [])
     .filter((raw) => raw && raw !== deliveryTemplate)
     .flatMap((raw) => {
       const [label] = ownerQuestionLabels({ custom_questions: [raw] }, { city, ...labels });
-      if (!label) return [];
+      if (!label || answered(label)) return [];
       const c = msgCity || city;
       return [{ label, msg: c ? raw.replace(CITY_PLACEHOLDER, c) : raw }];
     });
@@ -131,7 +159,7 @@ export function ownerQuestionPairs(producer, { city = "", msgCity = "", delivery
  *     label: string,
  *     answered: boolean,
  *     channel: string|null,
- *     source: "delivery"|"payment"|"custom",
+ *     source: "delivery"|"payment"|"faq"|"custom",
  *   }>,
  *   usesCustom: boolean,
  *   customCount: number,
@@ -144,15 +172,16 @@ export function resolveProducerQuestions(producer, labels) {
 
   const custom = (producer?.custom_questions || []).filter(Boolean);
   const usesCustom = custom.length > 0;
+  const answered = answeredByOwner(producer);
 
-  /** @type {Array<{id: string, label: string, answered: boolean, channel: string|null, source: "delivery"|"payment"|"custom"}>} */
+  /** @type {Array<{id: string, label: string, answered: boolean, channel: string|null, source: "delivery"|"payment"|"faq"|"custom"}>} */
   const items = [];
 
   // Q1 — answered from her delivery data, else a WhatsApp row, else absent.
   // MEH-3460 (20/11): not asked at all when the page has its «משלוח» section —
   // the FAQ section sits right under it and the section is the answer.
-  if (hasDeliverySection(producer)) {
-    // no row: the page answers it with the section itself
+  if (hasDeliverySection(producer) || answered(labels.deliveryQuestion)) {
+    // no row: the page answers it with the section itself, or she did (MEH-3506)
   } else if (delivery) {
     items.push({
       id: "delivery",
@@ -175,7 +204,7 @@ export function resolveProducerQuestions(producer, labels) {
 
   // MEH-3035: «איך משלמים?» — answered from her payment_info, after Q1 and
   // before her custom questions, exactly where the page puts it.
-  if (paymentAnswer(producer?.payment_info)) {
+  if (paymentAnswer(producer?.payment_info) && !answered(labels.paymentQuestion ?? "")) {
     items.push({
       id: "payment",
       label: labels.paymentQuestion,
@@ -185,7 +214,12 @@ export function resolveProducerQuestions(producer, labels) {
     });
   }
 
-  // Q3+ — her custom questions only (MEH-2385: the category stock set no
+  // MEH-3506: her own questions and answers, on every contact channel.
+  for (const faq of ownerFaqs(producer)) {
+    items.push({ id: `faq-${faq.id}`, label: faq.question, answered: true, channel: null, source: "faq" });
+  }
+
+  // Then her custom questions (MEH-2385: the category stock set no
   // longer renders), minus the two that would duplicate Q1/Q2. WhatsApp-only,
   // per MEH-2154.
   if (waEnabled) {
@@ -193,7 +227,7 @@ export function resolveProducerQuestions(producer, labels) {
       city: producer?.city || "",
       deliveryQuestion: labels.deliveryQuestion,
       orderingQuestion: labels.orderingQuestion,
-    }).forEach((label, i) => {
+    }).filter((label) => !answered(label)).forEach((label, i) => {
       items.push({
         id: `q-${i}`,
         label,

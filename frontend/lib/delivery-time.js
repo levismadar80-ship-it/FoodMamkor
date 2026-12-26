@@ -12,13 +12,14 @@
  * Related:  components/DeliveryTerms.jsx (renders it).
  * History:  MEH-3511 (creation).
  */
+import { rangePair } from "./bidi.js";
 
 /** @param {unknown} v @returns {number | null} */
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /**
  * @param {number | null | undefined} low @param {number | null | undefined} high
- * @returns {{ key: string, values: Record<string, number> } | null}
+ * @returns {{ key: string, values: Record<string, number | string> } | null}
  */
 export function deliveryTimeMessage(low, high) {
   const lo = num(low);
@@ -26,6 +27,7 @@ export function deliveryTimeMessage(low, high) {
   if (lo === null && hi === null) return null;
   if (lo === null && hi !== null) return { key: "business_days_upto", values: { max: hi } };
   if (hi === null || lo === hi) return { key: "business_days_exact", values: { days: /** @type {number} */ (lo) } };
-  return { key: "business_days_range", values: { min: /** @type {number} */ (lo), max: hi } };
+  const [min, max] = rangePair(lo, hi);
+  return { key: "business_days_range", values: { min, max } };
 }
 

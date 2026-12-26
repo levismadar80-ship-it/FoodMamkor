@@ -7,6 +7,7 @@ import { render, screen } from "@testing-library/react";
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, vars) => {
     if (key === "producer.detail.header.review_count") return `${vars?.count} ביקורות`;
+    if (key === "producer.detail.header.status.vacation") return `חוזרים ב־${vars?.date}`;
     return key;
   },
   // MEH-1334: ProducerHeader reads the locale for the vacation return date.
@@ -168,7 +169,7 @@ describe("ProducerHeader status line + חדש fallback (MEH-1334)", () => {
         hasImages
       />,
     );
-    expect(screen.getByTestId("status-vacation")).toBeInTheDocument();
+    expect(screen.getByTestId("status-vacation")).toHaveTextContent(/חוזרים ב־.*3 באוגוסט/);
     expect(screen.queryByTestId("status-open")).not.toBeInTheDocument();
   });
 

@@ -4,7 +4,8 @@ Purpose:  Daily-scheduler entry point for the nudge emails sent to a business
           that registered but has not reached the review queue. A DRAFT gets a
           behavioural sequence at day 1 / 3 / 7; every other nudgeable status
           keeps a single day-1 send. Each email names exactly what that
-          business is missing and links to the dashboard.
+          business is missing and links to the dashboard; a draft that misses
+          nothing is told that only the submit button is left (MEH-4467).
 Touches:  reads producers + users via SQLAlchemy Session; writes
           `email_pending_nudge_sent_at` on the producer row; dispatches via
           app.services.email.send_email (Resend, fail-open).
@@ -35,7 +36,8 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models.models import Producer, User
+from app.models.models import Producer
+from app.services.business_owner import owner_account
 from app.services.email import send_email
 from app.services import owner_email_prefs as prefs
 
@@ -50,12 +52,14 @@ from app.models.utc_datetime import as_utc
 # shared with POST /producers/me/submit-for-review so the email and the gate
 # can never disagree. This module owns the COPY, not the decision.
 from app.services.submission_gate import (
+    MISSING_EMAIL_VERIFIED,
     MISSING_IMAGE,
     MISSING_LOCATION,
     MISSING_PHONE_VERIFIED,
     MISSING_PRODUCT,
     ORGANIZER_MISSING_DESCRIPTION,
     ORGANIZER_MISSING_EVENT,
+    is_host_page,
     submission_missing_items,
 )
 
@@ -116,7 +120,7 @@ _LEGACY_MARK_DAYS: tuple[int, ...] = (1,)
 # her first person to the team voice, and the sign-off is the team's.
 # Changing a character requires Sapir's sign-off.
 
-_SUBJECT = "עוד צעד קטן — והעסק עובר לבדיקה"
+_SUBJECT = "עוד צעד קטן והעסק עובר לבדיקה"
 
 # MEH-2111: the day-3 and day-7 subjects, approved verbatim by Sapir 17/08 in
 # the ticket description. `[מספר]` is the placeholder AS SHE WROTE IT, and the
@@ -129,10 +133,19 @@ _SUBJECT = "עוד צעד קטן — והעסק עובר לבדיקה"
 #     braces raises KeyError, which on this code path would be swallowed by the
 #     per-producer `except` and turn into a silently unsent email. The same
 #     class was flagged on the MEH-2112 confirmation mail; here the fix is free.
-_SUBJECT_DAY_3 = "נשארו [מספר] צעדים — והעסק שלכם עולה לאתר"
-_SUBJECT_DAY_7 = "המקום שלכם שמור — נשארו [מספר] צעדים"
+_SUBJECT_DAY_3 = "עוד [מספר] צעדים והעסק שלכם עולה לאתר"
+_SUBJECT_DAY_7 = "המקום שלכם שמור. נשארו [מספר] צעדים"
 
 _COUNT_TOKEN = "[מספר]"
+
+
+def _with_count(subject: str, count: int) -> str:
+    """The count in words where Hebrew wants them: «צעד אחד», «שני צעדים»."""
+    if count == 1:
+        subject = subject.replace(f"נשארו {_COUNT_TOKEN} צעדים", "נשאר צעד אחד")
+        return subject.replace(f"{_COUNT_TOKEN} צעדים", "צעד אחד")
+    return subject.replace(_COUNT_TOKEN, "שני" if count == 2 else str(count))
+
 
 _SUBJECT_BY_MARK: dict[int, str] = {
     1: _SUBJECT,
@@ -143,11 +156,13 @@ _SUBJECT_BY_MARK: dict[int, str] = {
 _BODY = """\
 {greeting}
 
-קיבלנו את ההרשמה — תודה. כדי שנוכל לבדוק ולאשר את העסק, נשאר להשלים:
+קיבלנו את ההרשמה, תודה. כדי שנוכל לבדוק ולאשר את העסק, נשאר להשלים:
 
 {missing_items}
 
-הכל בלוח הבקרה, לוקח פחות מ-5 דקות:
+הכל בלוח הבקרה, לוקח פחות מ-5 דקות.
+
+ללוח הבקרה:
 {frontend_url}/producer/dashboard
 
 צריך עזרה או משהו לא ברור? אפשר פשוט לענות למייל הזה, וכל מייל נקרא.
@@ -155,18 +170,36 @@ _BODY = """\
 צוות מהמקור
 """
 
+# MEH-4467: the draft has everything and was never sent for review. Until
+# 24/12/2026 she was stamped and mailed nothing, though only she can move it.
+# {page} is «החנות», or «העמוד» for a market organizer or a workshop host.
+_SUBMIT_SUBJECT = "נשאר רק לשלוח את {page} לבדיקה"
+_SUBMIT_BODY = """\
+{greeting}
+
+מילאתם את כל פרטי החובה של «{name}», אבל {page} עוד לא {sent} לבדיקה. בלוח הבקרה לוחצים «שליחה לבדיקה».
+
+אחרי השליחה אנחנו עונים בדרך כלל תוך 3 ימי עסקים.
+
+ללוח הבקרה:
+{frontend_url}/producer/dashboard
+
+צוות מהמקור
+"""
+
 _MISSING_ITEM_PHOTO = (
-    "• תמונה אחת של העסק או המוצרים — זה הדבר הראשון שלקוחות רואים, "
+    "• תמונה אחת של העסק או המוצרים. זה הדבר הראשון שלקוחות רואים, "
     "ובלעדיה לא נוכל לאשר."
 )
 _MISSING_ITEM_PHONE = (
-    "• אימות מספר הוואטסאפ — קוד קצר שמגיע בוואטסאפ, מאשרים אותו בלוח הבקרה."
+    "• אימות מספר הוואטסאפ: קוד קצר שמגיע בוואטסאפ, מאשרים אותו בלוח הבקרה."
 )
 # MEH-2100: the one addition to MEH-1818's locked copy, approved by Sapir as
-# part of that batch. Verbatim from the ticket.
+# part of that batch. MEH-4467: a workshop passes the submit gate too, so the
+# line names both.
 _MISSING_ITEM_PRODUCT = (
-    "• מוצר ראשון בקטלוג — עמוד העסק מציג את המוצרים שלכם, "
-    "ובלי מוצר אחד לפחות אין ללקוחות מה לראות."
+    "• מוצר ראשון או סדנה. בלי מוצר אחד או סדנה אחת לפחות, "
+    "אין ללקוחות מה לראות בחנות שלכם."
 )
 
 # MEH-2100: code → locked Hebrew line. The CODES come from the shared submit
@@ -210,37 +243,45 @@ _MISSING_ITEM_PRODUCT = (
 # name an item the same way, and adds why it matters — the shape of the three
 # lines Sapir approved above.
 _MISSING_ITEM_LOCATION = (
-    "• מיקום או אזורי משלוח — בוחרים כתובת מתוך ההצעות או מסמנים לאן "
+    "• מיקום או אזורי משלוח: בוחרים כתובת מתוך ההצעות או מסמנים לאן "
     "אתם שולחים, וכך לקוחות מוצאים אתכם במפה ובחיפוש לפי עיר."
 )
 _MISSING_ITEM_DESCRIPTION = (
-    "• כמה מילים על השוק או האירועים — זה מה שמבקרים קוראים בעמוד שלכם לפני שהם מגיעים."
+    "• כמה מילים על השוק או האירועים. זה מה שמבקרים קוראים בעמוד שלכם לפני שהם מגיעים."
 )
 _MISSING_ITEM_UPCOMING_EVENT = (
-    "• אירוע קרוב אחד לפחות — העמוד שלכם מציג את האירועים הקרובים, "
+    "• אירוע קרוב אחד לפחות. העמוד שלכם מציג את האירועים הקרובים, "
     "ובלי אירוע אין למבקרים לאן להגיע."
 )
 
 # MEH-2483 (review #3724): an ORGANIZER (kind='organizer', ADR-036) is not a
 # business and sells nothing, so the business-worded photo line, the day-1/3
 # subjects and the body's «לאשר את העסק» get organizer twins. Same shape and
-# voice as the locked originals, with «העמוד» / «השוק או האירועים» for
+# voice as the locked originals, with «העמוד שלכם» / «השוק או האירועים» for
 # «העסק» / «העסק או המוצרים». The day-7 subject is already neutral.
 _MISSING_ITEM_PHOTO_ORGANIZER = (
-    "• תמונה אחת של השוק או האירועים — זה הדבר הראשון שמבקרים רואים, "
+    "• תמונה אחת של השוק או האירועים. זה הדבר הראשון שמבקרים רואים, "
     "ובלעדיה לא נוכל לאשר."
 )
-_SUBJECT_ORGANIZER = "עוד צעד קטן — והעמוד שלכם עובר לבדיקה"
-_SUBJECT_DAY_3_ORGANIZER = "נשארו [מספר] צעדים — והעמוד שלכם עולה לאתר"
+_SUBJECT_ORGANIZER = "עוד צעד קטן והעמוד שלכם עובר לבדיקה"
+_SUBJECT_DAY_3_ORGANIZER = "עוד [מספר] צעדים והעמוד שלכם עולה לאוויר"
 _SUBJECT_BY_MARK_ORGANIZER: dict[int, str] = {
     1: _SUBJECT_ORGANIZER,
     3: _SUBJECT_DAY_3_ORGANIZER,
     7: _SUBJECT_DAY_7,
 }
 _BODY_ORGANIZER = _BODY.replace(
-    "כדי שנוכל לבדוק ולאשר את העסק", "כדי שנוכל לבדוק ולאשר את העמוד"
+    "כדי שנוכל לבדוק ולאשר את העסק", "כדי שנוכל לבדוק ולאשר את העמוד שלכם"
 )
 assert _BODY_ORGANIZER != _BODY, "the organizer body twin must differ"
+
+# MEH-4467: the email confirmation blocks the submit too, and had no line: a
+# draft missing only that was stamped and mailed nothing. Opens with the
+# checklist's own label for the code, like the lines above.
+_MISSING_ITEM_EMAIL = (
+    "• אישור כתובת המייל: לוחצים על הקישור שבמייל האישור ששלחנו. "
+    "לא מוצאים אותו? בלוח הבקרה אפשר לבקש מייל חדש."
+)
 
 _ITEM_COPY: dict[str, str] = {
     MISSING_IMAGE: _MISSING_ITEM_PHOTO,
@@ -249,6 +290,7 @@ _ITEM_COPY: dict[str, str] = {
     ORGANIZER_MISSING_DESCRIPTION: _MISSING_ITEM_DESCRIPTION,
     ORGANIZER_MISSING_EVENT: _MISSING_ITEM_UPCOMING_EVENT,
     MISSING_PHONE_VERIFIED: _MISSING_ITEM_PHONE,
+    MISSING_EMAIL_VERIFIED: _MISSING_ITEM_EMAIL,
 }
 
 
@@ -388,11 +430,25 @@ def _build_email(
     """
     subjects = _SUBJECT_BY_MARK_ORGANIZER if organizer else _SUBJECT_BY_MARK
     body = _BODY_ORGANIZER if organizer else _BODY
-    return subjects[mark].replace(_COUNT_TOKEN, str(len(items))), body.format(
+    return _with_count(subjects[mark], len(items)), body.format(
         greeting=_greeting(first_name),
         missing_items="\n".join(items),
         frontend_url=settings.frontend_url,
         site_domain=SITE_DOMAIN,
+    )
+
+
+def _build_submit_email(
+    first_name: str, name: str, *, host_page: bool = False
+) -> tuple[str, str]:
+    """(subject, body) for a draft that has everything and was not submitted."""
+    page, sent = ("העמוד", "נשלח") if host_page else ("החנות", "נשלחה")
+    return _SUBMIT_SUBJECT.format(page=page), _SUBMIT_BODY.format(
+        greeting=_greeting(first_name),
+        name=name,
+        page=page,
+        sent=sent,
+        frontend_url=settings.frontend_url,
     )
 
 
@@ -420,11 +476,14 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
     for `pending`: a stamped-but-empty DRAFT is re-evaluated at the later
     marks. That is the intended reading of the sequence — this module's own
     MEH-2100 note already records that "waiting on Sapir" is false for a draft,
-    since nobody but the owner can move it. She is not emailed while she has
-    nothing missing; she is simply still in the candidate set.
+    since nobody but the owner can move it.
 
-    A producer with NOTHING missing is stamped WITHOUT being emailed. The empty
-    check runs on the COPY list, not the gate's code list, and the difference is
+    MEH-4467: a DRAFT for which the submit gate itself returns nothing gets
+    the submit email at that mark instead: everything is filled in and only
+    the button is left.
+
+    Any other producer with nothing to name is stamped WITHOUT being emailed.
+    The empty check runs on the COPY list, not the gate's code list, and the difference is
     load-bearing: a producer missing only a code with no approved Hebrew
     (category / location) would otherwise be mailed a body whose items block is
     blank. Skipping is the correct read of "there is nothing we can tell her
@@ -485,7 +544,10 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
                 continue
 
             items = _missing_items(p)
-            if not items:
+            # The gate's own list, not `items`: a draft missing only a code
+            # with no line would be told that everything is filled in.
+            ready = p.status == "draft" and not submission_missing_items(p)
+            if not items and not ready:
                 # Nothing to nudge about — stamp and move on, no email.
                 p.email_pending_nudge_sent_at = datetime.now(timezone.utc)  # type: ignore[assignment]
                 db.commit()
@@ -498,7 +560,7 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
                 )
                 continue
 
-            user = db.query(User).filter(User.producer_id == p.id).first()
+            user = owner_account(db, p.id)
             if not user or not user.email:
                 # No addressable owner. Left UNSTAMPED on purpose: the column
                 # means "has been nudged", and this producer has not been.
@@ -507,13 +569,25 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
 
             parts = (user.name or "").strip().split()
             first_name = parts[0] if parts else ""
-            subject, body = _build_email(
-                first_name,
-                items,
-                mark,
-                organizer=p.kind == "organizer",  # type: ignore[arg-type]
+            host_page = is_host_page(p)
+            if ready:
+                subject, body = _build_submit_email(
+                    first_name,
+                    str(p.name),
+                    host_page=host_page,
+                )
+            else:
+                subject, body = _build_email(
+                    first_name,
+                    items,
+                    mark,
+                    organizer=p.kind == "organizer",  # type: ignore[arg-type]
+                )
+            stop_line, stop_headers = prefs.stop_footer(
+                p.id,  # type: ignore[arg-type]
+                prefs.TIPS,
+                host_page=host_page,
             )
-            stop_line, stop_headers = prefs.stop_footer(p.id, prefs.TIPS)  # type: ignore[arg-type]
             # MEH-2952: a test business / test owner → dropped and logged.
             send_email(
                 user.email,  # type: ignore[arg-type]
@@ -521,7 +595,7 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
                 f"{body.rstrip()}\n\n{stop_line}\n",
                 test_cause=bool(p.is_test or user.is_test),
                 headers=stop_headers,
-                kind="pending_nudge",
+                kind="submit_nudge" if ready else "pending_nudge",
             )
             p.email_pending_nudge_sent_at = datetime.now(timezone.utc)  # type: ignore[assignment]
             db.commit()

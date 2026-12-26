@@ -57,6 +57,7 @@ GENERATION = {
     "app.services.owner_assistant_turn",
     "app.services.bio_generator",
     "app.services.description_writer",
+    "app.services.faq_page_check",
     "app.services.form_filler",
     "app.services.group_suggester",
     "app.services.menu_reader",
@@ -67,6 +68,7 @@ GENERATION = {
     "app.services.reply_writer",
 }
 NOT_GENERATION = {
+    "app.routers.health": "the key check: one output token, its answer never shown",
     # Fast-model moderation verdict on a save. Bounded by the write route's
     # own rate limit and the per-business row caps (MEH-3022); the global
     # daily ceiling is MEH-3498.
@@ -224,6 +226,43 @@ def test_every_business_ai_generation_route_has_a_daily_cap():
     )
 
 
+def _per_url_daily_caps(routes) -> list[str]:
+    """Daily caps with their own key, on a path with a parameter, that slowapi
+    counts per URL: each review, form or address gets the whole cap again."""
+    return sorted(
+        f"{','.join(sorted(r.methods))} {r.path}"
+        for r in routes
+        if "{" in r.path
+        and any(
+            lim.key_func is not get_real_client_ip
+            and "day" in str(lim.limit)
+            and not lim.scope
+            for lim in limiter._route_limits.get(f"app.routers.{r.module}.{r.func}", [])
+        )
+    )
+
+
+def test_a_per_business_daily_cap_is_not_counted_per_url():
+    """MEH-4467: 30 suggested replies a day per business was 30 per review."""
+    routes = am.collect_routes(am.load_app())
+    # CONTROL: the check sees a cap of this kind on a path with a parameter.
+    seen = [
+        r.path
+        for r in routes
+        if "{" in r.path
+        and any(
+            lim.scope and "day" in str(lim.limit)
+            for lim in limiter._route_limits.get(f"app.routers.{r.module}.{r.func}", [])
+        )
+    ]
+    assert "/reviews/{review_id}/reply/suggest" in seen, seen
+    wrong = _per_url_daily_caps(routes)
+    assert not wrong, (
+        f"Daily cap(s) counted per URL, not per business: {wrong}. "
+        "Use limiter.shared_limit(<cap>, scope=..., key_func=...)."
+    )
+
+
 # ---------------------------------------------------------------------------
 # MEH-3498 — the site-wide daily ceiling (services/ai_budget.py).
 # ---------------------------------------------------------------------------
@@ -236,6 +275,7 @@ _FUNCS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
 # keeps running above it (the card); the chat's intent call spends its own
 # unit in routers/chat.py `_live_data_context`, before it calls classify().
 BUDGET_EXEMPT = {
+    "app.routers.health": "the key check: one output token, cached for a minute",
     "app.services.approved_edit_moderation": "moderation on save",
     "app.services.moderation_common": "moderation on save",
     "app.services.producer_risk": "moderation on save",
@@ -357,6 +397,7 @@ SIGN_IN = {
 
 # Open routes allowed to reach the model without ai_budget, and why.
 OPEN_AI_EXEMPT: dict[str, str] = {
+    "/health/ai": "one output token, cached for a minute whoever asks (MEH-4467)",
     # The business's own sign-up: the model runs the risk check on the row
     # being saved (producer_risk), which is save moderation (MEH-3498 keeps it
     # out of the ceiling so a full ceiling never waves a business through).
@@ -454,10 +495,13 @@ def test_every_open_route_that_reaches_the_model_spends_the_site_ceiling():
     )
 
 
-def test_validate_over_the_ceiling_answers_without_the_model(client, monkeypatch):
+def test_validate_over_the_ceiling_answers_without_the_model(client, db, monkeypatch):
     """Behaviour, not shape: with the day's ceiling spent, the pre-check
     returns the no-hint answer and never reaches the model."""
     import app.routers.experiences as experiences_router
+    from tests.conftest import auth_header, make_user
+
+    headers = auth_header(make_user(db, email="host@example.com"))
 
     calls: list[object] = []
     monkeypatch.setattr(experiences_router.ai_budget, "allow", lambda tier: False)
@@ -466,11 +510,11 @@ def test_validate_over_the_ceiling_answers_without_the_model(client, monkeypatch
         "validate_experience",
         lambda *a, **k: calls.append(a) or {"status": "FLAGGED"},
     )
-    res = client.post("/experiences/validate", json={"title": "סדנת אפייה"})
+    res = client.post("/experiences/validate", json={"title": "סדנת אפייה"}, headers=headers)
     assert res.status_code == 200
     assert res.json()["status"] == "APPROVED"
     assert calls == []
     # Control: under the ceiling the model's verdict comes through.
     monkeypatch.setattr(experiences_router.ai_budget, "allow", lambda tier: True)
-    res = client.post("/experiences/validate", json={"title": "סדנת אפייה"})
+    res = client.post("/experiences/validate", json={"title": "סדנת אפייה"}, headers=headers)
     assert res.json()["status"] == "FLAGGED" and len(calls) == 1

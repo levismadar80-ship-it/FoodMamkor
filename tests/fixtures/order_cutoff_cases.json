@@ -1,0 +1,15 @@
+{
+  "_about": "Whether site orders for a hand-over at `start` already closed at `now` (both UTC; the names give the Israel clock). Read by tests/test_order_cutoffs.py (services/order_cutoffs.py) and frontend/__tests__/OrderRulesShared.test.jsx (lib/next-delivery.js cutoffPassed), so the order form and the server can't disagree.",
+  "cases": [
+    {"name": "a minute before Wednesday 15:00", "start": "2026-12-03T14:00:00Z", "cutoff": ["רביעי", "15:00"], "now": "2026-12-02T12:59:00Z", "passed": false},
+    {"name": "on the minute", "start": "2026-12-03T14:00:00Z", "cutoff": ["רביעי", "15:00"], "now": "2026-12-02T13:00:00Z", "passed": true},
+    {"name": "next week's day is still open", "start": "2026-12-10T14:00:00Z", "cutoff": ["רביעי", "15:00"], "now": "2026-12-02T13:00:00Z", "passed": false},
+    {"name": "the deadline is on the day itself, before it", "start": "2026-12-04T10:00:00Z", "cutoff": ["שישי", "09:00"], "now": "2026-12-04T06:59:00Z", "passed": false},
+    {"name": "the deadline is on the day itself, after it", "start": "2026-12-04T10:00:00Z", "cutoff": ["שישי", "09:00"], "now": "2026-12-04T07:00:00Z", "passed": true},
+    {"name": "across the end of the week: Saturday for Sunday", "start": "2026-12-06T08:00:00Z", "cutoff": ["שבת", "20:00"], "now": "2026-12-05T18:00:00Z", "passed": true},
+    {"name": "summer time: 15:00 in Israel is 12:00 UTC", "start": "2026-07-09T13:00:00Z", "cutoff": ["רביעי", "15:00"], "now": "2026-07-08T11:59:00Z", "passed": false},
+    {"name": "summer time, on the minute", "start": "2026-07-09T13:00:00Z", "cutoff": ["רביעי", "15:00"], "now": "2026-07-08T12:00:00Z", "passed": true},
+    {"name": "a day that starts before midnight UTC", "start": "2026-12-02T22:30:00Z", "cutoff": ["רביעי", "15:00"], "now": "2026-12-02T13:00:00Z", "passed": true},
+    {"name": "no deadline", "start": "2026-12-03T14:00:00Z", "cutoff": null, "now": "2026-12-03T13:00:00Z", "passed": false}
+  ]
+}

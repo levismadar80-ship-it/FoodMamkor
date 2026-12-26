@@ -74,7 +74,11 @@ describe("AdminAlcoholPanel", () => {
   it("a malformed body is a load error, not a switch set to off (rule 19)", async () => {
     api.get.mockResolvedValueOnce({ data: { ...settings(false), alcohol_licensed: "yes" } });
     mount();
-    expect(await screen.findByTestId("alcohol-error")).toBeInTheDocument();
+    expect(await screen.findByTestId("alcohol-load-error")).toBeInTheDocument();
     expect(screen.queryByTestId("alcohol-switch")).toBeNull();
+    api.get.mockResolvedValueOnce({ data: settings(false) });
+    fireEvent.click(screen.getByTestId("alcohol-load-error-retry"));
+    expect(await screen.findByTestId("alcohol-switch")).toBeInTheDocument();
+    expect(screen.queryByTestId("alcohol-load-error")).toBeNull();
   });
 });

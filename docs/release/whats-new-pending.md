@@ -9,4 +9,3 @@
 > `Whats-new: <tool_id> none — <סיבה>`.
 
 <!-- items below this line -->
-

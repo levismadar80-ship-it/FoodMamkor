@@ -62,13 +62,15 @@ vi.mock("@phosphor-icons/react", () => {
   return Object.fromEntries(
     [
       "ArrowCounterClockwise", "ArrowRight", "Basket", "CalendarBlank",
-      "CalendarX", "Faders", "CookingPot", "ChalkboardTeacher", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
+      "CalendarX", "UsersThree", "ShoppingBagOpen", "Faders", "CookingPot", "ChalkboardTeacher", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
       "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck",
       "X",
     ].map((name) => [name, Stub]),
   );
 });
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => getMock(...a) } }));
+// Not under test here; it has its own file (EmptyPageBusinesses.test.jsx).
+vi.mock("@/components/EmptyPageBusinesses", () => ({ default: () => null }));
 vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: (u) => u }));
 vi.mock("@/lib/format-date", () => ({ formatEventDate: () => "" }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
@@ -82,6 +84,8 @@ vi.mock("@/components/CitySearch", () => ({ default: () => <input data-testid="c
 // do not land in this file's api.get expectations. The four-tab row has
 // its own file: __tests__/ListingHubTabs.test.jsx.
 vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: () => false, useHubNavGateState: () => ({ visible: !!(false), settled: true }) }));
+vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => false }));
+vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => false }));
 vi.mock("@/components/ChipScrollRow", () => ({
   default: ({ onChipClick }) => (
     <button type="button" data-testid="chip-harvest" onClick={() => onChipClick("harvest")} />
@@ -121,6 +125,8 @@ describe("/events — a failed load is an error, not a zero (MEH-2396)", () => {
     render(<EventsClient initialTab="events" />, { wrapper: FreshSwr });
     await settle();
     expect(screen.getByTestId("events-load-error")).toBeInTheDocument();
+    // MEH-3080: a failed list keeps the phone chat launcher (help is useful here).
+    expect(screen.getByTestId("events-feed").hasAttribute("data-chat-hide")).toBe(false);
     expect(screen.getByTestId("events-retry")).toHaveTextContent("error.retry");
     // The load-bearing half: the old code rendered this on a failure.
     expect(screen.queryByTestId("events-empty-dataset")).not.toBeInTheDocument();

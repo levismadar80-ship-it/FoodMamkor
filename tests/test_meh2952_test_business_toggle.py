@@ -1,6 +1,6 @@
 """MEH-2952 chunk 4: the admin writer of `producers.is_test`.
 
-«עסק בדיקה — מוסתר מהאתר» on the admin edit screen. Behaviour only
+«עסק בדיקה, מוסתר מהאתר» on the admin edit screen. Behaviour only
 (ADR-032 §2.6): who may flip it, that a flipped row leaves every public
 listing and comes back when flipped off, that the admin still sees it, and
 that hiding a live page tells IndexNow about the URL it is leaving.

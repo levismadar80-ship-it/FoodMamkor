@@ -7,8 +7,9 @@ whatever the hashing module becomes, they must keep verifying.
 
 The long fixture is 90 UTF-8 bytes. passlib + bcrypt 4 silently hashed only
 its first 72 bytes; bcrypt 5 raises ValueError for >72 bytes instead. The
-ruling on the card (option א) keeps the silent truncation, so the 72-byte
-twin of a long password verifies too — that is today's behaviour, preserved.
+ruling on the card (option א) keeps the silent truncation for those stored
+rows, so the 72-byte twin of an old long password verifies too. Since MEH-4467
+(ASVS 5.0 V6.2.8) a NEW hash of a long password covers all of it.
 """
 
 import pytest
@@ -67,10 +68,24 @@ class TestNewHashes:
         hashed = hash_password(EXAMPLE_LONG_HEBREW_PASSWORD)
         assert verify_password(EXAMPLE_LONG_HEBREW_PASSWORD, hashed) is True
 
-    def test_72_byte_twin_verifies_new_long_hash(self):
+    def test_every_byte_of_a_new_long_password_counts(self):
         hashed = hash_password(EXAMPLE_LONG_HEBREW_PASSWORD)
         twin = _first_72_bytes_twin(EXAMPLE_LONG_HEBREW_PASSWORD)
-        assert verify_password(twin, hashed) is True
+        assert verify_password(twin, hashed) is False
+        assert verify_password(EXAMPLE_LONG_HEBREW_PASSWORD[:-1], hashed) is False
+        assert len(hashed) <= 200  # users.password_hash
+
+    @pytest.mark.parametrize("length", [71, 72, 73])
+    def test_the_edge_of_the_72_bytes(self, length):
+        password = "a" * (length - 1) + "b"
+        hashed = hash_password(password)
+        assert hashed.startswith("$2b$12$") is (length <= 72)
+        assert verify_password(password, hashed) is True
+        assert verify_password("a" * (length - 1) + "c", hashed) is False
+
+    def test_a_long_password_with_a_nul_byte_is_still_refused(self):
+        with pytest.raises(ValueError):
+            hash_password("x" * 80 + "\x00")
 
     def test_wrong_password_fails(self):
         hashed = hash_password(EXAMPLE_LONG_HEBREW_PASSWORD)

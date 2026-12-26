@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Run the self-test of scripts/link-check.mjs, so the crawl after a
+#           staging deploy stays a small sample and not the whole site
+#           (MEH-2864).
+#
 # link-check-budget-guard.sh — runs `node scripts/link-check.mjs --self-test`
 # so the crawler's page budget (MEH-2864) is checked on every PR.
 #

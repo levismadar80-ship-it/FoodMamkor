@@ -9,9 +9,6 @@
  * History:  MEH-3672 (creation).
  */
 
-/** At most this many rows are drawn at once; the rest are counted. */
-const MAX_ROWS = 300;
-
 /**
  * @param {unknown} node
  * @param {string} prefix
@@ -32,18 +29,12 @@ function flattenMessages(node, prefix = "") {
 /**
  * @param {Record<string, unknown>} messages he.json
  * @param {{ groups: Record<string, string[]> }} index copy-screens.json
- * @param {{ query?: string, screen?: string, cap?: boolean }} filter  cap: stop
- *        drawing rows after MAX_ROWS (a search opens every matching group).
+ * @param {{ query?: string, screen?: string }} filter
  */
-export function filterCopy(
-  messages,
-  index,
-  { query = "", screen = "", cap = false },
-) {
+export function filterCopy(messages, index, { query = "", screen = "" }) {
   const q = query.trim().toLowerCase();
   const groups = [];
   let total = 0;
-  let drawn = 0;
   for (const name of Object.keys(messages).sort()) {
     const screens = index.groups[name] || [];
     if (screen && !screens.includes(screen)) continue;
@@ -55,14 +46,7 @@ export function filterCopy(
     );
     if (rows.length === 0) continue;
     total += rows.length;
-    const room = cap ? Math.max(0, MAX_ROWS - drawn) : rows.length;
-    drawn += Math.min(room, rows.length);
-    groups.push({
-      name,
-      screens,
-      count: rows.length,
-      rows: rows.slice(0, room),
-    });
+    groups.push({ name, screens, rows });
   }
-  return { groups, total, drawn };
+  return { groups, total };
 }

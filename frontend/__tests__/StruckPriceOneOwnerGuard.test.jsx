@@ -28,14 +28,16 @@ const traverse = traverseMod.default || traverseMod;
 const ROOT = path.resolve(__dirname, "..");
 
 describe("StruckPrice renders", () => {
-  it("an <s>, left-to-right, muted and struck, hidden from screen readers by default", () => {
+  it("an <s>, in the page's direction, isolated, muted and struck, hidden from screen readers by default", () => {
     const { container } = render(<StruckPrice className="text-xs numeric">48₪</StruckPrice>);
     const el = container.firstElementChild;
     expect(el.tagName).toBe("S");
-    expect(el.getAttribute("dir")).toBe("ltr");
+    // No forced direction: «13 ₪» must put ₪ on the same side as every other
+    // price in the Hebrew line (skills sweep 24/12, finding 17).
+    expect(el.hasAttribute("dir")).toBe(false);
     expect(el.getAttribute("aria-hidden")).toBe("true");
     expect(el.className.split(" ")).toEqual(
-      expect.arrayContaining(["text-fg-muted", "line-through", "text-xs", "numeric"]),
+      expect.arrayContaining(["text-fg-muted", "line-through", "[unicode-bidi:isolate]", "text-xs", "numeric"]),
     );
     expect(el.textContent).toBe("48₪");
   });

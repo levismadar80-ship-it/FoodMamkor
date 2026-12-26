@@ -30,7 +30,9 @@ import { useHydrated, useStoredValue } from "@/lib/use-client-store";
  *   live pill clearance incl. safe-area) + an 8px gap, falling back to the
  *   static expanded geometry (safe-area + 72px) where no pill renders. Never
  *   hardcode the pill height here — that magic-number twin is what MEH-1950
- *   removed. Stacks text-over-buttons so nothing clips at 360–390px.
+ *   removed. MEH-3080 (Sapir 23/12): text and answers share one row at every
+ *   width, so the notice covers less (390px: 93px tall → 61px); below ~350px,
+ *   with longer words or large text, the answers wrap, never clip.
  * Desktop: bottom-0. localStorage key: "cookieConsent" ("all" | "essential").
  * MEH-4308: light surface-card band (it was bg-primary-dark, a dark strip over
  *   the light site, like the old account sheet); both answers keep equal weight.
@@ -55,11 +57,18 @@ export default function CookieBanner() {
   const mounted = useHydrated();
   const [shown, setVisible] = useState(/** @type {boolean | null} */ (null));
   const visible = shown ?? !answered;
-  const bannerRef = useRef(null);
+  const bannerRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const openerRef = useRef(/** @type {Element | null} */ (null));
 
   useEffect(() => {
     // MEH-3196: the footer's «הגדרות עוגיות» re-opens the banner.
-    const reopen = () => setVisible(true);
+    const reopen = () => {
+      // The bar opens far from the footer link that asked for it, so focus
+      // goes to it, and back to that link once she has answered.
+      openerRef.current = document.activeElement;
+      setVisible(true);
+      requestAnimationFrame(() => bannerRef.current?.focus({ preventScroll: true }));
+    };
     window.addEventListener(COOKIE_SETTINGS_EVENT, reopen);
     return () => window.removeEventListener(COOKIE_SETTINGS_EVENT, reopen);
   }, []);
@@ -96,6 +105,8 @@ export default function CookieBanner() {
     const withdrawing = mode === "essential" && hasFullCookieConsent();
     setCookieConsent(mode);
     setVisible(false);
+    if (openerRef.current instanceof HTMLElement) openerRef.current.focus({ preventScroll: true });
+    openerRef.current = null;
     if (withdrawing) window.location.reload();
   };
 
@@ -107,6 +118,7 @@ export default function CookieBanner() {
       ref={bannerRef}
       className="cookie-banner vv-pin print:hidden fixed bottom-[calc(var(--bottom-nav-clearance,calc(env(safe-area-inset-bottom)+72px))+8px)] md:bottom-0 inset-x-0 z-cookie-banner bg-surface-card text-text border-t border-border shadow-[0_-2px_12px_rgba(0,0,0,0.15)]"
       role="region"
+      tabIndex={-1}
       data-testid="cookie-banner"
       // MEH-3076: while the banner is up, the phone chat launcher steps aside
       // (the MEH-2835 mechanism) instead of stacking over the page above it.
@@ -116,8 +128,8 @@ export default function CookieBanner() {
       data-parse-whole=""
       aria-label={t("aria_label")}
     >
-      <div className="max-w-5xl mx-auto px-4 py-3 flex flex-col items-stretch gap-2 md:flex-row md:items-center md:justify-between md:gap-3">
-        <p className="text-xs md:text-sm text-text">
+      <div data-testid="cookie-row" className="max-w-5xl mx-auto px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p data-testid="cookie-text" className="flex-1 min-w-[8.5rem] text-xs md:text-sm text-text">
           {t.rich("message", {
             link: (chunks) => (
               <Link prefetch={false} href="/privacy" className="underline text-primary hover:text-primary-dark focus-ring rounded-sm">
@@ -126,7 +138,7 @@ export default function CookieBanner() {
             ),
           })}
         </p>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div data-testid="cookie-answers" className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
           <Button
             variant="primary"
             size="sm"

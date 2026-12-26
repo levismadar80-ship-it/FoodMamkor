@@ -28,12 +28,15 @@ from app.data.regions import REGION_WORDS, REGIONS, region_cities
 from app.models import Category
 from app.schemas.schemas import DELIVERY_DAYS, ProducerListOut
 from app.services.producer_detail import detail_payload, producer_by_slug_or_raise
+from app.services.producer_queries import SORT_DAILY
 from app.services.producer_listing import is_business_row
 from app.services.producer_images import first_image
 from app.services.image_mirror import r2_image_url  # MEH-4190
 from app.services.mcp_business_out import (
+    AGOROT_PER_SHEKEL,
     delivery_extra,
     detail_extra,
+    price_span,
     product_extra,
     summary_extra,
 )
@@ -230,8 +233,11 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
-    """Approved businesses matching the filters, newest first, at most 20."""
+    """Approved businesses matching the filters, at most 20, in the day's order:
+    the same one as GET /producers, so a cursor of either works in the other and
+    an assistant does not always name the same businesses first."""
     filters = _search_filters(db, arguments)
+    filters.setdefault("sort", SORT_DAILY)
     # MEH-4548: page 1 pins the walk to now; later pages keep the cursor's moment.
     as_of = filters.get("created_before") or datetime.now(timezone.utc)
     rows, total = search(db, SearchFilters(**filters))
@@ -250,11 +256,22 @@ def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 
 def _product_summary(p: Any) -> dict[str, Any]:
     price = None
-    if p.price_min is not None:
-        low, high = float(p.price_min), float(p.price_max or p.price_min)
+    low = None if p.price_min is None else float(p.price_min)
+    span = price_span(
+        low,
+        float(p.price_max) if p.price_max else low,
+        (
+            (
+                None if v.price_agorot is None else v.price_agorot / AGOROT_PER_SHEKEL,
+                v.in_stock,
+            )
+            for v in p.variants
+        ),
+    )
+    if span is not None:
         price = {
-            "min": low,
-            "max": high,
+            "min": span[0],
+            "max": span[1],
             "currency": MARKET.currency,
             "unit": p.price_unit,
         }

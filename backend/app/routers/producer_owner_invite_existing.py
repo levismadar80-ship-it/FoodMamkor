@@ -53,12 +53,9 @@ from sqlalchemy.orm import Session
 
 from app.auth import (
     _EMAIL_UNVERIFIED_DETAIL,
-    create_access_token,
-    generate_fingerprint,
-    hash_fingerprint,
     require_verified_email,
 )
-from app.constants import TERMS_VERSION
+from app.constants import SIGN_IN_OVER_DETAIL, TERMS_VERSION
 from app.database import get_db
 from app.models import User
 from app.rate_limit import limiter
@@ -67,7 +64,7 @@ from app.services.admin_producer_emails import (  # moved out of routers.admin (
     _producer_approved_html,
 )
 from app.services.account_guards import is_super_admin
-from app.routers.auth import _set_fingerprint_cookie, _set_refresh_cookie
+from app.routers.auth import issue_session
 from app.routers.producer_owner_invite import (
     _ALREADY_OWNED,
     _LINK_INVALID,
@@ -95,6 +92,7 @@ from app.services.owner_invite_google import (  # MEH-3675
 )
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
+from app.services.social_post_queue import queue_social_post_after_commit
 from app.services.staff_membership import end_staff_membership
 
 logger = structlog.get_logger(__name__)
@@ -137,7 +135,7 @@ def _refuse_stale_session(locked: User, seen_version: int) -> None:
     if not locked.email_verified:
         raise HTTPException(status_code=403, detail=_EMAIL_UNVERIFIED_DETAIL)
     if (locked.token_version or 0) != seen_version:
-        raise HTTPException(status_code=401, detail="אסימון לא תקין")
+        raise HTTPException(status_code=401, detail=SIGN_IN_OVER_DETAIL)
 
 
 def _account_email(user: User) -> str:
@@ -260,7 +258,7 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     locked.token_version = (locked.token_version or 0) + 1  # type: ignore[assignment]
     locked.terms_accepted_at = now  # type: ignore[assignment]
     locked.terms_version = TERMS_VERSION  # type: ignore[assignment]
-    u_id, u_email, u_version = locked.id, locked.email, locked.token_version
+    u_id, u_email = locked.id, locked.email
     db.commit()
     # MEH-3258: she now owns a business — her reviews on it and on businesses
     # sharing its categories leave the stored rating (post-commit, fail-open).
@@ -274,6 +272,8 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     )
     if published:
         indexnow.schedule(background_tasks, p_urls)
+        # The same as `/accept` (MEH-3327): the page went live in this request.
+        queue_social_post_after_commit(db, p_id)
     background_tasks.add_task(
         notify_admin_owner_invite_accepted,
         p_name,  # type: ignore[arg-type]
@@ -291,16 +291,8 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
             _producer_approved_body(p_name, p_slug),  # type: ignore[arg-type]
             html=_producer_approved_html(p_name, p_slug),  # type: ignore[arg-type]
             test_cause=p_test,
+            kind="producer_approved",
         )
 
     db.refresh(locked)
-    fp = generate_fingerprint()
-    _set_refresh_cookie(response, locked)
-    _set_fingerprint_cookie(response, fp)
-    return Token(
-        access_token=create_access_token(
-            u_id,  # type: ignore[arg-type]
-            u_version,  # type: ignore[arg-type]
-            fingerprint_hash=hash_fingerprint(fp),
-        )
-    )
+    return Token(access_token=issue_session(response, locked))

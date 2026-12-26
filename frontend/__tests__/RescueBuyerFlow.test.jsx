@@ -27,7 +27,8 @@ function format(raw, values = {}) {
   return heFmt(raw, values);
 }
 
-// MEH-3226: t.rich splits <tag>…</tag> and hands each chunk to its renderer.
+// MEH-3226: t.rich splits <tag>…</tag> and hands each chunk to its renderer,
+// and puts a given element in place of a plain {name}.
 function rich(raw, values = {}) {
   const parts = [];
   const re = /<(\w+)>([^<]*)<\/\1>/g;
@@ -38,7 +39,9 @@ function rich(raw, values = {}) {
     last = m.index + m[0].length;
   }
   parts.push(raw.slice(last));
-  return parts;
+  return parts.flatMap((p) =>
+    typeof p === "string" ? p.split(/\{(\w+)\}/).map((x, i) => (i % 2 ? values[x] : x)) : [p],
+  );
 }
 
 // Strips the rich-text tags from a he.json value so a test can match its
@@ -204,7 +207,8 @@ describe("the list — 0 / 1 / many", () => {
     fetchOffers.mockResolvedValue([]);
     render(<RescueList initialCity="חיפה" />);
     const empty = await screen.findByTestId("rescue-list-empty");
-    const heading = within(empty).getByRole("heading", { level: 2 });
+    // The first heading; the places to visit under it have their own.
+    const [heading] = within(empty).getAllByRole("heading", { level: 2 });
     expect(heading.textContent).toBe(lookup("rescue.list.empty_title_city").replace("{city}", "חיפה"));
     expect(within(empty).getByText(lookup("rescue.list.empty_subtitle"))).toBeTruthy();
     expect(within(empty).getByTestId("hub-alert-hint-rescue")).toBeTruthy();
@@ -214,7 +218,7 @@ describe("the list — 0 / 1 / many", () => {
     fetchOffers.mockResolvedValue([]);
     render(<RescueList />);
     const empty = await screen.findByTestId("rescue-list-empty");
-    expect(within(empty).getByRole("heading", { level: 2 }).textContent).toBe(lookup("rescue.list.empty_title"));
+    expect(within(empty).getAllByRole("heading", { level: 2 })[0].textContent).toBe(lookup("rescue.list.empty_title"));
   });
 
   it("while loading: a skeleton with a status label, and no empty state yet", async () => {
@@ -383,7 +387,7 @@ describe("the row", () => {
     expect((await screen.findByTestId("rescue-row-stock")).textContent).toBe("נשאר 1");
   });
 
-  it("strikes the declared worth only when it is above the price", async () => {
+  it("says the declared worth in words, only when it is above the price", async () => {
     fetchOffers.mockResolvedValue([
       offer({ id: "a", value_min_agorot: 4500, value_max_agorot: 6000 }),
       offer({ id: "b", value_min_agorot: 1000 }),
@@ -391,8 +395,7 @@ describe("the row", () => {
     render(<RescueList />);
     const worth = await screen.findAllByTestId("rescue-row-worth");
     expect(worth).toHaveLength(1);
-    expect(worth[0].tagName).toBe("S");
-    expect(worth[0].textContent).toBe("45\u00A0₪");
+    expect(worth[0].textContent).toBe("שווי 45\u00A0₪, משלמים 15\u00A0₪");
   });
 
   it("«עוד שעה» only when pickup opens within the hour", async () => {
@@ -483,14 +486,13 @@ describe("the business-page section — the bag card", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  // MEH-2713: the struck "worth" is the business's own LOW estimate, shown only
+  // MEH-2713: the "worth" is the business's own LOW estimate, shown only
   // when it is above the price — the same rule BagRow uses on the home page.
-  it("strikes through the declared worth only when it is above the price", async () => {
+  it("says the declared worth in words, only when it is above the price", async () => {
     fetchOffers.mockResolvedValue([offer({ value_min_agorot: 4500 })]);
     const { unmount } = render(<RescueSection producer={PRODUCER} />);
     const worth = await screen.findByTestId("rescue-section-worth");
-    expect(worth.tagName).toBe("S");
-    expect(worth.textContent).toBe("45\u00A0₪");
+    expect(worth.textContent).toBe("שווי משוער 45\u00A0₪");
     unmount();
 
     fetchOffers.mockResolvedValue([offer({ value_min_agorot: 1000 })]);
@@ -525,7 +527,7 @@ describe("the business-page section — the bag card", () => {
   it("puts the pickup window in the status band with the stock, and the address under the title", async () => {
     render(<RescueSection producer={PRODUCER} />);
     const pickup = await screen.findByTestId("rescue-section-pickup");
-    expect(pickup.textContent).toMatch(/^איסוף היום \d{2}:\d{2}–\d{2}:\d{2}$/);
+    expect(pickup.textContent).toMatch(/^איסוף היום \u2066\d{2}:\d{2}–\d{2}:\d{2}\u2069$/);
     expect(pickup.querySelector("svg")).not.toBeNull();
     // Same band: stock on its start side, pickup on its end side.
     const band = screen.getByTestId("rescue-section-stock").parentElement.parentElement;
@@ -569,6 +571,11 @@ describe("the business-page section — the bag card", () => {
     fetchOffers.mockResolvedValue([offer({ producer: { ...PRODUCER, id: "someone-else" } })]);
     const { container } = render(<RescueSection producer={PRODUCER} />);
     await waitFor(() => expect(container.firstChild).toBeNull());
+  });
+
+  it("the confirmation's pickup window is one left-to-right run, so Hebrew never swaps the hours", () => {
+    render(<RescueConfirmation order={order()} />);
+    expect(screen.getByTestId("rescue-confirmation-window").textContent).toMatch(/\u2066\d{2}:\d{2}–\d{2}:\d{2}\u2069$/);
   });
 
   it("there is no countdown anywhere in the confirmation", async () => {
@@ -680,6 +687,19 @@ describe("the confirmation after the counter or the cutoff (MEH-2694)", () => {
     expect(screen.queryByTestId("rescue-confirmation-cancel")).toBeNull();
     expect(screen.queryByTestId("rescue-confirmation-terms")).toBeNull();
     expect(screen.getByTestId("rescue-confirmation-step-done").className).toContain("font-semibold");
+  });
+
+  it("a handed bag no longer asks for the code or the money", () => {
+    render(<RescueConfirmation order={order({ status: "handed" })} onCancel={() => {}} />);
+    expect(screen.queryByTestId("rescue-confirmation-code")).toBeNull();
+    expect(screen.queryByTestId("rescue-confirmation-say")).toBeNull();
+    expect(screen.queryByTestId("rescue-confirmation-price")).toBeNull();
+  });
+
+  it("a handed deposit order no longer says the balance is still owed", () => {
+    const paid = order({ status: "handed", paid_at: new Date().toISOString() });
+    render(<RescueConfirmation order={paid} prepay={{ link: null, timing: "deposit" }} onCancel={() => {}} />);
+    expect(screen.queryByTestId("rescue-confirmation-price")).toBeNull();
   });
 
   it("past the cancel cutoff the button is gone, the code stays", () => {

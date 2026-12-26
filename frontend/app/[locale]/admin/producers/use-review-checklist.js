@@ -33,6 +33,12 @@ export function useReviewChecklist(approve) {
   const openIdRef = useRef(null);
   // { [producerId]: Set<itemId> } — mirrors what the server has recorded.
   const [checked, setChecked] = useState({});
+  // { [producerId]: "loading" | "ok" | "failed" } — the read of those ticks.
+  // Ticking is possible only on "ok": the save sends the whole set, so one
+  // built on ticks that were not (re)read would delete what is missing.
+  const [checksRead, setChecksRead] = useState({});
+  // { [producerId]: n } — the newest request; an older answer is dropped.
+  const checksSeq = useRef({});
   const [approveConfirm, setApproveConfirm] = useState(null);
   // Producer ids with an in-flight save, so the row can show it is working.
   //
@@ -67,6 +73,24 @@ export function useReviewChecklist(approve) {
   const itemsLoaded = itemsRead.data !== undefined && !itemsRead.error && !itemsRead.isValidating;
   const loadItems = () => itemsRead.mutate();
 
+  const loadChecks = useCallback((producerId) => {
+    const seq = (checksSeq.current[producerId] = (checksSeq.current[producerId] ?? 0) + 1);
+    const isLatest = () => checksSeq.current[producerId] === seq;
+    setChecksRead((cur) => ({ ...cur, [producerId]: "loading" }));
+    api
+      .get(`/admin/producers/${producerId}/review-checks`)
+      .then((res) => {
+        if (!isLatest()) return;
+        const recorded = new Set(res.data.checks.map((c) => c.item_id));
+        setChecked((cur) => ({ ...cur, [producerId]: recorded }));
+        setChecksRead((cur) => ({ ...cur, [producerId]: "ok" }));
+      })
+      // Ticks already on screen stay visible, and the boxes stay locked.
+      .catch(() => {
+        if (isLatest()) setChecksRead((cur) => ({ ...cur, [producerId]: "failed" }));
+      });
+  }, []);
+
   // Expanding loads that producer's recorded ticks. Phase 1 cleared state on
   // collapse because it was ephemeral; now collapsing must NOT clear anything —
   // the ticks are server state, and dropping them locally would make a reopen
@@ -91,26 +115,18 @@ export function useReviewChecklist(approve) {
     const isOpen = openIdRef.current === producerId;
     openIdRef.current = isOpen ? null : producerId;
     setOpenId(openIdRef.current);
-    if (isOpen) return;
-    api
-      .get(`/admin/producers/${producerId}/review-checks`)
-      .then((res) =>
-        setChecked((cur) => ({
-          ...cur,
-          [producerId]: new Set(res.data.checks.map((c) => c.item_id)),
-        })),
-      )
-      .catch(() => {
-        /* leave whatever is already known; the row still renders */
-      });
-  }, []);
+    if (!isOpen) loadChecks(producerId);
+  }, [loadChecks]);
 
   const toggleItem = useCallback(
     (producerId, itemId) => {
       // Optimistic: compute the next set, render it, then persist. The server
       // is the authority and its response replaces this, but an admin ticking
       // seven boxes should not wait for seven round-trips.
-      const current = checked[producerId] || new Set();
+      const current = checked[producerId];
+      if (!current || checksRead[producerId] !== "ok") return;
+      const seq = (checksSeq.current[producerId] = (checksSeq.current[producerId] ?? 0) + 1);
+      const isLatest = () => checksSeq.current[producerId] === seq;
       const next = new Set(current);
       if (next.has(itemId)) next.delete(itemId);
       else next.add(itemId);
@@ -122,23 +138,25 @@ export function useReviewChecklist(approve) {
         .put(`/admin/producers/${producerId}/review-checks`, {
           item_ids: [...next],
         })
-        .then((res) =>
-          setChecked((cur) => ({
-            ...cur,
-            [producerId]: new Set(res.data.checks.map((c) => c.item_id)),
-          })),
-        )
-        .catch(() =>
+        // Only the newest tick's answer counts: an older one lacks the ticks
+        // made since, and the next save would delete them.
+        .then((res) => {
+          if (!isLatest()) return;
+          const recorded = new Set(res.data.checks.map((c) => c.item_id));
+          setChecked((cur) => ({ ...cur, [producerId]: recorded }));
+        })
+        .catch(() => {
+          if (!isLatest()) return;
           // Roll back to what the server last agreed to. Leaving the optimistic
           // tick on a failed save is the dangerous direction: the admin would
           // believe a check was recorded when nothing was written.
-          setChecked((cur) => ({ ...cur, [producerId]: current })),
-        )
+          setChecked((cur) => ({ ...cur, [producerId]: current }));
+        })
         .finally(() =>
           setSaving((cur) => ({ ...cur, [producerId]: false })),
         );
     },
-    [checked],
+    [checked, checksRead],
   );
 
   const totalItems = items?.length ?? 0;
@@ -201,6 +219,8 @@ export function useReviewChecklist(approve) {
     itemsError,
     reloadItems: loadItems,
     checked,
+    checksRead,
+    loadChecks,
     toggleItem,
     saving,
     uncheckedCount,

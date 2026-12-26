@@ -2,11 +2,12 @@
 "use client";
 
 import { Link as LocaleLink } from "@/i18n/navigation";
-import { useEffect, useState } from "react";
-import { Eye, Warning, WhatsappLogo } from "@phosphor-icons/react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { Eye, PauseCircle, WhatsappLogo } from "@phosphor-icons/react";
 // MEH-956: locale-aware Link for the load-error CTA — preserves the active
 // locale on /contact (bare next/link drops it for `en` under as-needed).
 import { useLocale, useTranslations } from "next-intl";
+import { numberFormat } from "@/lib/intl-cache";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
@@ -18,7 +19,9 @@ import { getUpcomingHoliday } from "@/lib/holidays";
 import HolidayIcon from "@/components/HolidayIcon";
 import ProfileCompletenessCard from "@/components/ProfileCompletenessCard";
 import CustomerQuestionsCard from "@/components/producer/CustomerQuestionsCard";
-import OwnerAttentionCard from "@/components/producer/OwnerAttentionCard";
+import PresenceGaps from "@/components/producer/PresenceGaps"; // MEH-4407
+import OwnerAttentionCard, { hasAttention } from "@/components/producer/OwnerAttentionCard";
+import DashboardSearch from "@/components/producer/DashboardSearch";
 import MonthValueLine from "@/components/producer/MonthValueLine";
 import WhatsNewCard from "@/components/producer/WhatsNewCard";
 import OrdersIntroCard from "@/components/producer/OrdersIntroCard";
@@ -35,9 +38,12 @@ import FirstMomentCard from "@/components/producer/FirstMomentCard";
 import DraftSubmitBanner from "@/components/producer/DraftSubmitBanner";
 import ChangesRequestedBanner from "./ChangesRequestedBanner";
 import RejectedBanner from "./RejectedBanner";
+import OwnerStatusCard from "@/components/producer/OwnerStatusCard";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
 import { producerCompleteness } from "@/lib/producer-completeness";
-import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4503: one predicate with the submit gate
+import { MISSING_EMAIL_VERIFIED, hasWorkshops, sellsOnlyWorkshops, submissionMissingItems } from "@/lib/submission-gate"; // MEH-4503: one predicate with the submit gate
 // MEH-1267: canonical public domain (MEH-1242 PR4) — mehamakor.online is the
 // staging alias, never public-facing. SITE_URL is the mehamakor.co.il origin.
 import { SITE_URL } from "@/lib/env";
@@ -48,16 +54,21 @@ import AvailabilityStatusCard from "@/components/dashboard/AvailabilityStatusCar
 import OpeningDateField from "@/components/dashboard/OpeningDateField"; // MEH-4571
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import OwnerAssistantNudge from "@/components/owner-assistant/OwnerAssistantNudge";
+import OwnerPasskeyOffer, { usePasskeyOffer } from "@/components/producer/OwnerPasskeyOffer"; // MEH-4467
 import ExternalLink from "@/components/ui/ExternalLink";
+import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)
  * Purpose:  The slim Overview index of the dashboard hub (MEH-964). Shows the
- *           at-a-glance surfaces: greeting, status banners, holiday hint,
- *           availability toggle, completeness card, and the
- *           top-line 4-KPI strip (OverviewStatsHero; the conversion line
- *           and weekly badge were removed in MEH-2430).
+ *           at-a-glance surfaces, what waits for the owner first (MEH-4467):
+ *           greeting, status banners (and the welcome card until the page is
+ *           live), «מה ממתין לטיפול», the search, the 7-day numbers (before the
+ *           search when nothing waits), the welcome line of a live business,
+ *           one announcement, the checklist, then availability and customer
+ *           questions as closed rows, and one list: community · «מה חדש» · help.
  * Touches:  GET /producers/me/dashboard, /producers/me/analytics,
  *           /producers/me; POST /producers/me/availability-state.
  * Does NOT: render the deep analytics (windowed cards + charts) — those live
@@ -67,7 +78,8 @@ import Pressable from "@/components/ui/Pressable";
  *           insights/page.js (deep analytics); backend producer_me.py:489.
  * History:  MEH-57 (analytics); MEH-288 (completeness); MEH-291 (availability);
  *           MEH-964 1A (hub split); MEH-964 1B (KPI strip + insights split);
- *           MEH-964 1C (anonymous activity pulse, §5 final spec).
+ *           MEH-964 1C (anonymous activity pulse, §5 final spec);
+ *           MEH-4467 (tasks first, closed rows, 24px greeting).
  */
 // MEH-1261 F2: shared inline error card for an Overview section whose fetch
 // failed — visible message + retry, never a frozen loading line or a silently
@@ -75,21 +87,32 @@ import Pressable from "@/components/ui/Pressable";
 // hiccup, not a page-level failure.
 function SectionFetchError({ message, retryLabel, onRetry, testid }) {
   return (
-    <div
+    <Card
       role="alert"
       data-testid={testid}
-      className="bg-surface border border-border rounded-lg p-4 mb-6 flex items-center justify-between gap-3"
+      className="mb-6 flex items-center justify-between gap-3"
     >
       <p className="text-sm text-fg-muted">{message}</p>
       <Pressable
         type="button"
         onClick={onRetry}
-        className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
+        className="tap-area text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
       >
         {retryLabel}
       </Pressable>
-    </div>
+    </Card>
   );
+}
+
+/**
+ * A stopped page with nothing of its own left to add. The email has its own bar.
+ * Paused by the team: no detail she adds brings it back, only talking to us.
+ * @param {string} status @param {boolean} stopped @param {boolean} isComplete @param {any} profile
+ */
+function nothingLeftToFix(status, stopped, isComplete, profile) {
+  if (status === "inactive" && profile && !profile.requested_changes) return true;
+  return stopped && isComplete
+    && submissionMissingItems(profile).every((item) => item === MISSING_EMAIL_VERIFIED);
 }
 
 // MEH-2759 (MEH-2757 chunk 2): the four availability radios (and their
@@ -103,9 +126,13 @@ export default function ProducerDashboardPage() {
   const today = useIsraelToday();
   const t = useTranslations("dashboard.producer");
   const locale = useLocale();
+  const tError = useTranslations("error");
   const tSignup = useTranslations("auth.register.producer.success");
   const tHoliday = useTranslations("holidays");
   const { user, loading: authLoading } = useAuth();
+  const passkeyOffer = usePasskeyOffer();
+  // One card per visit: closing the welcome does not bring the passkey offer up in its place.
+  const [welcomeSeen, setWelcomeSeen] = useState(false);
   const [data, setData] = useState(null);
   // MEH-956: track a failed dashboard fetch separately from the not-yet-loaded
   // `null` so a 404 (or any non-2xx) renders a graceful state instead of the
@@ -115,6 +142,7 @@ export default function ProducerDashboardPage() {
   // reset inside the effect.
   const [loadErrorFor, setLoadErrorFor] = useState(null);
   const loadError = loadErrorFor !== null && loadErrorFor === user;
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [analytics, setAnalytics] = useState(null);
   const [profile, setProfile] = useState(null);
   // MEH-1261 F2: analytics/profile fetch failures used to collapse into their
@@ -135,6 +163,9 @@ export default function ProducerDashboardPage() {
   // firstPaintReady (a retried profile resets welcome.ready for a render)
   // never sends the page back to the loading line.
   const [paintedOnce, setPaintedOnce] = useState(false);
+  // MEH-4467: where the availability card sits, set once at the first paint: a
+  // card that moved on «שמרו» would close and lose what she typed in it.
+  const [openedOnBreak, setOpenedOnBreak] = useState(false);
   const [analyticsAnswered, setAnalyticsAnswered] = useState(false);
   const [profileAnswered, setProfileAnswered] = useState(false);
   // MEH-3817: the order settings decide the top slot's card (OrdersIntroCard),
@@ -170,7 +201,7 @@ export default function ProducerDashboardPage() {
         r.data?.producer?.availability_state === "on_vacation" && !r.data?.producer?.vacation_until,
       );
     }).catch(() => setLoadErrorFor(user));
-  }, [user, authLoading]);
+  }, [user, authLoading, loadAttempt]);
 
   // MEH-1261 F2: analytics + profile fetch in their own effects so each can be
   // retried independently (attempt counter) and a failure in one never hides
@@ -224,7 +255,7 @@ export default function ProducerDashboardPage() {
     return () => {
       live = false;
     };
-  }, [userId, isProducerUser, authLoading]);
+  }, [userId, isProducerUser, authLoading, loadAttempt]);
 
   // MEH-291 Phase 3 — unified 4-value availability enum. Replaces the
   // old toggleAvailability + setAvailabilityStatus pair. Backend
@@ -236,7 +267,11 @@ export default function ProducerDashboardPage() {
       prev ? { ...prev, producer: { ...prev.producer, availability_confirmed_at: iso } } : prev,
     );
 
+  // A second tap while a save is on its way must not send it again. The switch
+  // is optimistic, so the button stays where it is and takes the tap.
+  const savingAvailability = useRef(false);
   const setAvailabilityState = async (state) => {
+    if (savingAvailability.current) return;
     // MEH-999: client guard — on_vacation must carry a return date. Block the
     // POST here and surface an inline message instead of a 422 round-trip
     // (mirrors availability_validation.resolve_vacation_until:85-86 intent).
@@ -260,6 +295,7 @@ export default function ProducerDashboardPage() {
           }
         : prev,
     );
+    savingAvailability.current = true;
     try {
       const body = { state };
       if (state === "on_vacation" && vacationUntil) body.vacation_until = vacationUntil;
@@ -337,6 +373,8 @@ export default function ProducerDashboardPage() {
         .catch(() => {
           showToast.error(t("error_availability_update"));
         });
+    } finally {
+      savingAvailability.current = false;
     }
   };
 
@@ -364,8 +402,11 @@ export default function ProducerDashboardPage() {
   // The welcome decision (localStorage, read in an effect once the profile's
   // created_at is in) opens the top slot, so it gates the paint as well:
   // without it the welcome card landed 50 ms after the paint, above every card.
-  const firstPaintReady = profileAnswered && analyticsAnswered && ordersSettings !== undefined && welcome.ready;
-  if (data && firstPaintReady && !paintedOnce) setPaintedOnce(true);
+  const firstPaintReady = profileAnswered && analyticsAnswered && ordersSettings !== undefined && welcome.ready && passkeyOffer.ready;
+  if (data && firstPaintReady && !paintedOnce) {
+    setPaintedOnce(true);
+    setOpenedOnBreak(data.producer.availability_state === "on_vacation");
+  }
   if (authLoading || !user || user.role !== "producer") return null;
   // MEH-956: graceful state on a failed dashboard fetch (404 / non-2xx).
   // Mirrors the status-banner cards in the main return. Must precede the
@@ -373,9 +414,9 @@ export default function ProducerDashboardPage() {
   if (loadError) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-16">
-        <div
+        <Card padding="xl"
           data-testid="dashboard-load-error"
-          className="bg-surface border border-border rounded-lg p-6 text-center"
+          className="text-center"
           role="alert"
         >
           <p className="font-headline-md text-xl font-bold text-text mb-2">
@@ -384,18 +425,33 @@ export default function ProducerDashboardPage() {
           <p className="text-fg-muted mb-4">
             {t("load_error.body")}
           </p>
-          <LocaleLink
-            href="/contact"
-            data-testid="dashboard-load-error-cta"
-            className="inline-block bg-primary text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-primary-dark transition"
-          >
-            {t("load_error.cta")}
-          </LocaleLink>
-        </div>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            <Button
+              variant="primary"
+              onClick={() => {
+                // One cut can fail all four reads: one tap reads them all.
+                setLoadErrorFor(null);
+                setLoadAttempt((n) => n + 1);
+                setAnalyticsAttempt((n) => n + 1);
+                setProfileAttempt((n) => n + 1);
+              }}
+              data-testid="dashboard-load-error-retry"
+            >
+              {tError("retry")}
+            </Button>
+            <LocaleLink
+              href="/contact"
+              data-testid="dashboard-load-error-cta"
+              className="inline-flex items-center min-h-touch text-primary font-semibold underline"
+            >
+              {t("load_error.cta")}
+            </LocaleLink>
+          </div>
+        </Card>
       </div>
     );
   }
-  // Loading text only while a request is genuinely in flight (MEH-3817: all
+  // The loading shape only while a request is genuinely in flight (MEH-3817: all
   // four, see firstPaintReady). min-h-svh keeps what follows the page (the
   // phone's «התנתקות» row) below the screen while loading, so the page's
   // arrival does not push it down in view.
@@ -404,8 +460,8 @@ export default function ProducerDashboardPage() {
       // MEH-4112: data-route-loader hides the «התנתקות» row and the footer while
       // this shows: min-h-svh kept them out of view at scroll 0 only, and a
       // reload restores the scroll before the overview arrives.
-      <div className="max-w-5xl mx-auto px-4 py-16 min-h-svh text-center text-fg-muted" data-route-loader="">
-        {t("loading_data")}
+      <div key="loading" className="min-h-svh" data-route-loader="">
+        <SkeletonDashboardPage label={t("loading_data")} />
       </div>
     );
   }
@@ -476,19 +532,23 @@ export default function ProducerDashboardPage() {
   // `??` covers the render that sets the latch, before the new state is read.
   // MEH-4467 (Sapir 9/12, «כרטיס אחד»): while the welcome card shows, the
   // setup checklist lives inside it — one card, not a welcome above a list.
-  const welcomeShown = slotOpen && welcome.show;
+  // A live business on a break: «באוויר, כדאי לשתף» would contradict the break.
+  const liveOnBreak = isApproved && savedAvailability === "on_vacation";
+  const stopped = Boolean(profile?.requested_changes) || ["rejected", "inactive"].includes(producer.status);
+  const welcomeShown = slotOpen && welcome.show && !stopped && !liveOnBreak;
+  if (welcomeShown && !welcomeSeen) setWelcomeSeen(true);
   const welcomeHostsChecklist = welcomeShown && completenessFirst && Boolean(profile);
-  // Changes requested: the changes banner speaks; the welcome claims no stage,
-  // so it never says «בבדיקה אצלנו» beside «צריך לתקן».
-  const welcomeStage = profile?.requested_changes
-    ? null
-    : ({ draft: "draft", pending: "pending", approved: "live" }[producer.status] ?? null);
+  const welcomeStage = { draft: "draft", pending: "pending", approved: "live" }[producer.status] ?? null;
+  // A stopped page keeps its checklist while a detail or a submit-gate item (a
+  // product, the WhatsApp code) is missing. The email has its own bar.
+  const nothingToFix = nothingLeftToFix(producer.status, stopped, isComplete, profile);
   const slotMoment = (slotOpenedWithAnalytics ?? (slotOpen && Boolean(analytics))) ? firstMoment.moment : null;
 
   /** The setup checklist; `embedded` inside the welcome card (MEH-4467). */
   const checklist = (embedded) => (
     <ProfileCompletenessCard
       embedded={embedded}
+      quiet={stopped}
       producer={profile}
       onPhoneVerified={() =>
         setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
@@ -508,29 +568,171 @@ export default function ProducerDashboardPage() {
     />
   );
 
+  // MEH-3200: one card in the slot, never two. A new business's one-time
+  // welcome, else a first moment (part 2), else on-site ordering once
+  // (MEH-3216), else the newest unseen «מה חדש» release. It waits for
+  // /producers/me (created_at) and the analytics (the moment counts), so no
+  // card replaces another one already on screen. Not for an organizer
+  // (business copy). MEH-3659: a draft sees only the welcome, with its
+  // checklist inside (MEH-4467); after it is closed, the checklist alone.
+  const welcomeCard = welcomeShown && (
+    <OwnerWelcomeCard onClose={welcome.dismiss} onSupport={() => setSupportOpen(true)} stage={welcomeStage}>
+      {welcomeHostsChecklist ? checklist(true) : null}
+    </OwnerWelcomeCard>
+  );
+  const news =
+    slotOpen && !welcome.show && producer.status !== "draft" &&
+    (slotMoment ? (
+      <FirstMomentCard moment={slotMoment} onClose={firstMoment.dismiss} />
+    ) : (
+      <OrdersIntroCard fallback={<WhatsNewCard />} settings={ordersSettings} />
+    ));
+
+  const setup = (
+    <>
+      {/* MEH-1134: completeness-first while pending/incomplete — the single
+          mount for that state (the mirror-gated mount below covers the
+          approved+complete state, so the card renders exactly once). */}
+      {/* MEH-2460: an organizer's checklist is the draft banner (photo,
+          description, event, phone) — this card counts products / location. */}
+      {/* MEH-3902: the assistant offers to help, above the checklist. */}
+      {completenessFirst && profile && !isOrganizer && <OwnerAssistantNudge producer={profile} />}
+      {completenessFirst && profile && !isOrganizer && !welcomeHostsChecklist && checklist(false)}
+      {/* MEH-1261 F2: profile fetch failed → say so where the completeness
+          card would render (completenessFirst is true when profile is null). */}
+      {completenessFirst && !profile && profileError && (
+        <SectionFetchError
+          message={t("section_errors.profile")}
+          retryLabel={t("section_errors.retry_cta")}
+          onRetry={() => setProfileAttempt((n) => n + 1)}
+          testid="dashboard-profile-error"
+        />
+      )}
+    </>
+  );
+
+  const numbers = (
+    <>
+      {/* MEH-3194: what came through the site this month, one line above the
+          7-day numbers.
+          Not for an organizer: the copy counts «הזמנות». */}
+      {isApproved && !isOrganizer && <MonthValueLine />}
+
+      {/* MEH-3076 (Sapir 21/11, «מספרים למעלה»): the numbers come right after
+          «מה ממתין לטיפול» and the status banners, before the holiday hint, the
+          status switch (rescue bags and «הלינק שלי» left the home, MEH-3767) — an owner opens the
+          dashboard to see what came in, and on a phone these sat a screen down. */}
+      {/* MEH-964 1B: locked top-line 4-KPI strip (conversion line gone, MEH-2430).
+          Deep analytics (windowed cards + charts) live in the insights tab
+          (dashboard/insights); these KPIs render only here (FLAG-1 — never
+          duplicated in insights/).
+          MEH-964 1D: when there's no activity yet (data-state-active=false),
+          a warm zero-state replaces the 2×2 wall-of-zeros so a brand-new owner
+          sees an invitation, not four zeros. hasActivity per the 1A definition
+          (views||whatsapp, rating excluded). */}
+      {!analytics ? (
+        analyticsError ? (
+          // MEH-1261 F2: a failed analytics fetch used to leave the loading
+          // line up forever — surface it + retry instead.
+          <SectionFetchError
+            message={t("section_errors.analytics")}
+            retryLabel={t("section_errors.retry_cta")}
+            onRetry={() => setAnalyticsAttempt((n) => n + 1)}
+            testid="dashboard-analytics-error"
+          />
+        ) : (
+          <SkeletonRows count={1} lines={3} rowClassName="p-3" className="bg-surface border border-border rounded-lg" label={t("loading_analytics")} />
+        )
+      ) : hasActivity ? (
+        <OverviewStatsHero analytics={analytics} isOrganizer={isOrganizer} />
+      ) : !isApproved ? null : (
+        // MEH-3079: not while pending — its «שתפו» contradicted the
+        // share-locked line of «הלינק שלי» (new-business walkthrough 18/11).
+        // That card is on «שיתוף» since MEH-3767; the gate stays.
+        // MEH-2884 (placement audit item 5): ONE empty state for the numbers
+        // — the activity pulse's own empty card is gone — and it carries the
+        // action its copy asks for («שתפו את החנות שלכם»): a «שתפו» button,
+        // only once there is a public page to share (approved + slug).
+        // MEH-1345: this zero-state and ActivityPulse's rendered the SAME
+        // title-less copy — two identical anonymous cards on a fresh
+        // dashboard. Each now carries its own visible title + purpose-
+        // specific copy.
+        <Card padding="xl"
+          data-testid="overview-zero-state"
+        >
+          <p className="font-semibold text-text mb-1">{t("states.zero_activity_title")}</p>
+          <div className="flex items-center gap-3">
+            <Eye size={20} className="text-primary shrink-0" aria-hidden="true" />
+            <p className="text-sm text-fg-muted">{t("states.zero_activity")}</p>
+          </div>
+          {/* Same gate as «הלינק שלי» on «שיתוף» (slug + complete + approved):
+              with the profile incomplete that card shows «share locked», and a
+              «שתפו» here would contradict it (MEH-2884 review, MEH-3767). */}
+          {slug && isComplete && isApproved && !isOrganizer && <ZeroStateShareButton slug={slug} />}
+        </Card>
+      )}
+    </>
+  );
+
+  // MEH-4037: «מה תרצו לעשות?». Not for an organizer (no tools to find);
+  // order staff never reach this page.
+  const search = !isOrganizer && (
+    <DashboardSearch
+      canAsk={Boolean(user.producer_id)}
+      ordersTab={Boolean(ordersSettings?.ok && ordersSettings.value !== null)}
+    />
+  );
+  // MEH-4467 (Sapir 23/12): the home opens on what waits for her. Nothing
+  // waiting → on the numbers, and the search follows them.
+  const tasksWait = hasAttention(data?.attention, profile, { isOrganizer, hasWorkshops: hasWorkshops(profile) });
+  const numbersFirst = isApproved && !tasksWait;
+
+  const availability = !isOrganizer && isApproved && (
+        <AvailabilityStatusCard
+          saved={savedAvailability}
+          savedUntil={producer.vacation_until}
+          selected={vacationSelected}
+          openingDate={producer.opening_date}
+          vacationUntil={vacationUntil}
+          setVacationUntil={setVacationUntil}
+          dateError={vacationDateError}
+          clearDateError={() => setVacationDateError("")}
+          today={today}
+          onPause={startPause}
+          onResume={() => setAvailabilityState("accepting_orders")}
+          onCancel={cancelPause}
+          onSave={() => setAvailabilityState("on_vacation")}
+          noReturnDate={noReturnDate}
+          setNoReturnDate={setNoReturnDate}
+          confirmedAt={producer.availability_confirmed_at}
+          onConfirmed={markConfirmed}
+        >
+          {/* MEH-4571: «נפתח בקרוב» — one link until she needs it. */}
+          <OpeningDateField
+            openingDate={producer.opening_date}
+            onSaved={(value) =>
+              setData((prev) => (prev ? { ...prev, producer: { ...prev.producer, opening_date: value } } : prev))
+            }
+          />
+        </AvailabilityStatusCard>
+      );
+
   return (
+    // MEH-4467: one gap between blocks, set here; it also overrides the
+    // margin a shared banner carries for its other screens.
     <div
-      className="max-w-5xl mx-auto px-4 py-12"
+      className="max-w-5xl mx-auto px-4 pt-4 pb-8 md:pt-8 [&>*]:mb-4"
       data-testid="producer-overview"
       data-state-complete={isComplete}
       data-state-active={hasActivity}
       data-state-approved={isApproved}
     >
-      <h1 className="font-headline-lg text-4xl font-bold text-text mb-2">
-        {t("greeting", { name: user.name })}
-      </h1>
-      <p className="text-fg-muted mb-3">
-        {/* MEH-1347: the message uses a <business> RICH TAG, not a {business}
-            ICU argument — passing a render function for an argument placeholder
-            is silently dropped by next-intl/React, which left the subtitle
-            dangling at "…העסק של". Generic fallback when the name is absent. */}
-        {producer.name
-          ? t.rich("welcome_subtitle", {
-              business: (chunks) => <span className="font-semibold">{chunks}</span>,
-              name: producer.name,
-            })
-          : t("welcome_subtitle_generic")}
-      </p>
+      {/* MEH-4467: the page's own title is small (24px, like every tool
+          screen), so what waits for her starts on the first screen. */}
+      <div>
+        <PageTitle kind="tool">{t("greeting", { name: user.name })}</PageTitle>
+        <p className="text-fg-muted break-words">{producer.name || t("welcome_subtitle_generic")}</p>
+      </div>
 
       {/* MEH-964 1D: one-tap view-public. LocaleLink keeps the active locale
           (MEH-956) on /[slug]; target=_blank so the owner previews the live
@@ -551,7 +753,7 @@ export default function ProducerDashboardPage() {
           target="_blank"
           rel="noopener noreferrer"
           data-testid="view-public-link"
-          className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline mb-8"
+          className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
         >
           <Eye size={16} aria-hidden="true" />
           {/* MEH-2882 (8): one name for the public page everywhere — the tab
@@ -560,44 +762,59 @@ export default function ProducerDashboardPage() {
         </LocaleLink>
       )}
 
-      {/* MEH-3194: what came through the site this month, one line under the
-          greeting so it is seen before any card (and before any price).
-          Not for an organizer: the copy counts «הזמנות». */}
-      {isApproved && !isOrganizer && <MonthValueLine />}
-
-      {/* MEH-3108: «מה ממתין לטיפול» — what is waiting for the owner, right
-          under the greeting. Renders nothing when nothing is waiting. */}
-      {/* MEH-3200: a new business's one-time welcome, else the newest unseen
-          «מה חדש» release — never both. Not for an organizer (business copy). */}
-      {/* Wait for /producers/me (created_at) and the analytics (the moment
-          counts) so no card replaces another one already on screen. One card
-          in the slot: welcome → first moment (part 2) → «חדש במהמקור». */}
-      {/* MEH-3659: a business (not an organizer) in draft sees one card. Since
-          MEH-4467 that card is the welcome, with the checklist inside, while
-          the welcome shows; after it is closed, the checklist alone. */}
-      {slotOpen && (welcome.show || producer.status !== "draft") &&
-        (welcome.show ? (
-          <OwnerWelcomeCard
-            onClose={welcome.dismiss}
-            onSupport={() => setSupportOpen(true)}
-            stage={welcomeStage}
-            pageHref={isApproved ? `/producer/${producer.id}` : null}
-          >
-            {welcomeHostsChecklist ? checklist(true) : null}
-          </OwnerWelcomeCard>
-        ) : slotMoment ? (
-          <FirstMomentCard moment={slotMoment} onClose={firstMoment.dismiss} />
-        ) : (
-          // MEH-3216: on-site ordering, once, before «חדש במהמקור».
-          <OrdersIntroCard fallback={<WhatsNewCard />} settings={ordersSettings} />
-        ))}
-      <OwnerAttentionCard attention={data?.attention} producer={profile} isOrganizer={isOrganizer} hasWorkshops={hasWorkshops(profile)} />
-      <EmailBouncedBanner onSupport={() => setSupportOpen(true)} />
-
+      {/* A page that is not live yet, or that waits for a fix, opens on that. */}
       {/* MEH-1025 Chunk B: admin completion-request banner. Renders only when
           requested_changes is set; the CTA routes to the edit tab. */}
       <ChangesRequestedBanner profile={profile} />
 
+      {/* MEH-2210 chunk B: the rejected banner is now the exit from `rejected`
+          — reason-driven copy keyed on the admin's preset code (with a deep
+          link to the card that fixes it), the free text as a quote, and the
+          "שליחה לבדיקה חוזרת" CTA capped at 3. Replaces the MEH-1355 block
+          whose three generic tips did not depend on the reason. Code + count
+          come from /producers/me (ProducerOwnerOut) with /auth/me as the
+          first-render fallback; the free text keeps coming from /auth/me
+          (MEH-283). On success the local status flips to "pending" with no
+          reload, so the pending banner takes over in the same session. */}
+      {producer.status === "rejected" && (
+        <RejectedBanner
+          reason={user.producer_rejection_reason}
+          code={profile?.rejection_reason_code ?? user.producer_rejection_reason_code ?? null}
+          count={profile?.resubmission_count ?? user.producer_resubmission_count ?? 0}
+          onSupport={() => setSupportOpen(true)}
+          onResubmitted={(n) => {
+            setData((prev) =>
+              prev ? { ...prev, producer: { ...prev.producer, status: "pending" } } : prev,
+            );
+            setProfile((prev) =>
+              prev ? { ...prev, status: "pending", resubmission_count: n } : prev,
+            );
+          }}
+        />
+      )}
+
+      {/* MEH-1355: inactive banner migrated from the removed /settings business
+          tab. Matches the literal "inactive" the admin toggle emits
+          (admin.py:332) — the old settings tab checked a status the backend
+          never emits, so its banner was dead code. */}
+      {producer.status === "inactive" && (
+        <OwnerStatusCard
+          icon={PauseCircle}
+          tone="paused"
+          title={t("status.inactive.title")}
+          role="alert"
+          data-testid="status-inactive-banner"
+          actions={
+            <Button onClick={() => setSupportOpen(true)} data-testid="status-inactive-support">
+              {t("status.inactive.support_cta")}
+            </Button>
+          }
+        >
+          <p>{t("status.inactive.body")}</p>
+        </OwnerStatusCard>
+      )}
+
+      {!isApproved && welcomeCard}
       {/* MEH-1025 Chunk B: suppress the generic "ממתין לאישור" notice when a
           request-changes is pending — the specific "נשאר להשלים" banner above
           IS the message, and "awaiting approval" would contradict it (the ball
@@ -621,22 +838,6 @@ export default function ProducerDashboardPage() {
         />
       )}
 
-      {/* Grill B8 (Sapir 14/11, «שניהם»): a live business whose WhatsApp
-          number changed is unverified until she enters the new code. The edit
-          page shows the same box under the field; this one is the reminder. */}
-      {producer.status !== "draft" && profile?.phone && profile?.phone_verified === false && (
-        // MEH-3659: the anchor the «לשפר את העמוד» WhatsApp row links to.
-        <div id="phone-verify">
-          <PhoneVerifyCard
-            variant="reverify"
-            phone={profile.phone}
-            onVerified={() =>
-              setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
-            }
-          />
-        </div>
-      )}
-
       {/* MEH-4467: the welcome card's «בבדיקה אצלנו» stage says the same. */}
       {producer.status === "pending" && !profile?.requested_changes && !(welcomeShown && welcomeStage === "pending") && (
         // data-testid added with the MEH-2100 E2E spec that reads it — the
@@ -644,7 +845,7 @@ export default function ProducerDashboardPage() {
         // Hebrew-text locator is the anti-pattern docs/E2E-LOCATORS.md names.
         // Opportunistic conversion, per that file's migration policy.
         <div
-          className="bg-warning-50 border border-warning-200 rounded-lg p-4 mb-6 text-sm"
+          className="bg-warning-50 border border-warning-200 rounded-lg p-4 text-sm"
           role="status"
           data-testid="status-pending-banner"
         >
@@ -679,142 +880,51 @@ export default function ProducerDashboardPage() {
         </div>
       )}
 
-      {/* MEH-2210 chunk B: the rejected banner is now the exit from `rejected`
-          — reason-driven copy keyed on the admin's preset code (with a deep
-          link to the card that fixes it), the free text as a quote, and the
-          "שליחה לבדיקה חוזרת" CTA capped at 3. Replaces the MEH-1355 block
-          whose three generic tips did not depend on the reason. Code + count
-          come from /producers/me (ProducerOwnerOut) with /auth/me as the
-          first-render fallback; the free text keeps coming from /auth/me
-          (MEH-283). On success the local status flips to "pending" with no
-          reload, so the pending banner takes over in the same session. */}
-      {producer.status === "rejected" && (
-        <RejectedBanner
-          reason={user.producer_rejection_reason}
-          code={profile?.rejection_reason_code ?? user.producer_rejection_reason_code ?? null}
-          count={profile?.resubmission_count ?? user.producer_resubmission_count ?? 0}
-          onSupport={() => setSupportOpen(true)}
-          onResubmitted={(n) => {
-            setData((prev) =>
-              prev ? { ...prev, producer: { ...prev.producer, status: "pending" } } : prev,
-            );
-            setProfile((prev) =>
-              prev ? { ...prev, status: "pending", resubmission_count: n } : prev,
-            );
-          }}
-        />
-      )}
+      {/* MEH-4467: a shop on a break says so before anything else. */}
+      {openedOnBreak && availability}
+      {!isApproved && !nothingToFix && setup}
 
-      {/* MEH-1355: inactive banner migrated from the removed /settings business
-          tab. Matches the literal "inactive" the admin toggle emits
-          (admin.py:332) — the old settings tab checked a status the backend
-          never emits, so its banner was dead code. */}
-      {producer.status === "inactive" && (
-        <div
-          className="bg-warning-50 border border-warning-200 rounded-lg p-4 mb-6 text-sm space-y-3"
-          role="alert"
-          data-testid="status-inactive-banner"
-        >
-          <p className="font-semibold text-warning-800 flex items-center gap-2">
-            <Warning size={18} weight="fill" aria-hidden="true" />
-            {t("status.inactive.title")}
-          </p>
-          <p className="text-warning-700">{t("status.inactive.body")}</p>
-          <Pressable
-            type="button"
-            onClick={() => setSupportOpen(true)}
-            className="text-primary hover:underline font-medium"
-            data-testid="status-inactive-support"
-          >
-            {t("status.inactive.support_cta")}
-          </Pressable>
-        </div>
-      )}
+      {/* MEH-3108: what is waiting for the owner; nothing when nothing is. */}
+      <OwnerAttentionCard attention={data?.attention} producer={profile} isOrganizer={isOrganizer} hasWorkshops={hasWorkshops(profile)} />
+      <EmailBouncedBanner onSupport={() => setSupportOpen(true)} />
 
-      {/* MEH-1134: completeness-first while pending/incomplete — the single
-          mount for that state (the mirror-gated mount below covers the
-          approved+complete state, so the card renders exactly once). */}
-      {/* MEH-2460: an organizer's checklist is the draft banner (photo,
-          description, event, phone) — this card counts products / location. */}
-      {/* MEH-3902: the assistant offers to help, above the checklist. */}
-      {completenessFirst && profile && !isOrganizer && <OwnerAssistantNudge producer={profile} />}
-      {completenessFirst && profile && !isOrganizer && !welcomeHostsChecklist && checklist(false)}
-      {/* MEH-1261 F2: profile fetch failed → say so where the completeness
-          card would render (completenessFirst is true when profile is null). */}
-      {completenessFirst && !profile && profileError && (
-        <SectionFetchError
-          message={t("section_errors.profile")}
-          retryLabel={t("section_errors.retry_cta")}
-          onRetry={() => setProfileAttempt((n) => n + 1)}
-          testid="dashboard-profile-error"
-        />
-      )}
-
-      {/* MEH-3076 (Sapir 21/11, «מספרים למעלה»): the numbers come right after
-          «מה ממתין לטיפול» and the status banners, before the holiday hint, the
-          status switch (rescue bags and «הלינק שלי» left the home, MEH-3767) — an owner opens the
-          dashboard to see what came in, and on a phone these sat a screen down. */}
-      {/* MEH-964 1B: locked top-line 4-KPI strip (conversion line gone, MEH-2430).
-          Deep analytics (windowed cards + charts) live in the insights tab
-          (dashboard/insights); these KPIs render only here (FLAG-1 — never
-          duplicated in insights/).
-          MEH-964 1D: when there's no activity yet (data-state-active=false),
-          a warm zero-state replaces the 2×2 wall-of-zeros so a brand-new owner
-          sees an invitation, not four zeros. hasActivity per the 1A definition
-          (views||whatsapp, rating excluded). */}
-      {!analytics ? (
-        analyticsError ? (
-          // MEH-1261 F2: a failed analytics fetch used to leave the loading
-          // line up forever — surface it + retry instead.
-          <SectionFetchError
-            message={t("section_errors.analytics")}
-            retryLabel={t("section_errors.retry_cta")}
-            onRetry={() => setAnalyticsAttempt((n) => n + 1)}
-            testid="dashboard-analytics-error"
+      {/* Grill B8 (Sapir 14/11, «שניהם»): a live business whose WhatsApp
+          number changed is unverified until she enters the new code. The edit
+          page shows the same box under the field; this one is the reminder. */}
+      {producer.status !== "draft" && profile?.phone && profile?.phone_verified === false && (
+        // MEH-3659: the anchor the «לשפר את העמוד» WhatsApp row links to.
+        <div id="phone-verify">
+          <PhoneVerifyCard
+            variant="reverify"
+            phone={profile.phone}
+            onVerified={() =>
+              setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
+            }
           />
-        ) : (
-          <p className="text-sm text-fg-muted mb-8">{t("loading_analytics")}</p>
-        )
-      ) : hasActivity ? (
-        <OverviewStatsHero analytics={analytics} isOrganizer={isOrganizer} />
-      ) : !isApproved ? null : (
-        // MEH-3079: not while pending — its «שתפו» contradicted the
-        // share-locked line of «הלינק שלי» (new-business walkthrough 18/11).
-        // That card is on «שיתוף» since MEH-3767; the gate stays.
-        // MEH-2884 (placement audit item 5): ONE empty state for the numbers
-        // — the activity pulse's own empty card is gone — and it carries the
-        // action its copy asks for («שתפו את העמוד שלכם»): a «שתפו» button,
-        // only once there is a public page to share (approved + slug).
-        // MEH-1345: this zero-state and ActivityPulse's rendered the SAME
-        // title-less copy — two identical anonymous cards on a fresh
-        // dashboard. Each now carries its own visible title + purpose-
-        // specific copy.
-        <div
-          data-testid="overview-zero-state"
-          className="bg-surface border border-border rounded-lg p-6 mb-8"
-        >
-          <p className="font-semibold text-text mb-1">{t("states.zero_activity_title")}</p>
-          <div className="flex items-center gap-3">
-            <Eye size={20} className="text-primary shrink-0" aria-hidden="true" />
-            <p className="text-sm text-fg-muted">{t("states.zero_activity")}</p>
-          </div>
-          {/* Same gate as «הלינק שלי» on «שיתוף» (slug + complete + approved):
-              with the profile incomplete that card shows «share locked», and a
-              «שתפו» here would contradict it (MEH-2884 review, MEH-3767). */}
-          {slug && isComplete && isApproved && !isOrganizer && <ZeroStateShareButton slug={slug} />}
         </div>
       )}
+
+      {isApproved && !welcomeShown && !welcomeSeen && passkeyOffer.show && <OwnerPasskeyOffer onClose={passkeyOffer.close} />}
+
+      {/* Keyed: when a refetch flips the order the two move, they are not
+          drawn again (a typed search would be lost). */}
+      {(numbersFirst ? ["numbers", "search"] : ["search", "numbers"])
+        .map((key) => <Fragment key={key}>{key === "numbers" ? numbers : search}</Fragment>)}
+
+      {isApproved && welcomeCard}
+      {news}
+      {isApproved && setup}
 
       {/* MEH-55: holiday hint — shown 28 days before (MEH-4283) and during a holiday.
           MEH-4467: one brand-gold look for every holiday (was a colour per holiday, Chanuka in off-brand blue).
-          MEH-2460: its CTA is the catalog — not for an organizer. */}
-      {!isOrganizer && (() => {
+          MEH-2460: its CTA is the catalog — not for an organizer. Only once the shop is live: before that nobody sees the catalog. */}
+      {isApproved && !isOrganizer && (() => {
         // eslint-disable-next-line no-restricted-syntax -- MEH-3861: the server renders null here (it returns null until auth is read in the browser)
         const h = getUpcomingHoliday();
         if (!h) return null;
         return (
           <div
-            className="rounded-lg p-4 mb-6 text-sm flex items-start gap-3 bg-gold-on-dark/20 border border-gold-on-dark"
+            className="rounded-lg p-4 text-sm flex items-start gap-3 bg-gold-on-dark/20 border border-gold-on-dark"
           >
             {/* MEH-1687 D: Phosphor icon, not a colour emoji. */}
             <span className="text-xl shrink-0 flex" aria-hidden="true"><HolidayIcon name={h.icon} /></span>
@@ -824,10 +934,10 @@ export default function ProducerDashboardPage() {
                   sits on, so the CTA did nothing. The catalog is the products
                   card on the edit tab (KEY_TO_ANCHOR.products). */}
               <LocaleLink
-                href="/producer/dashboard/edit#products"
-                className="text-xs mt-1 inline-block hover:underline text-gold-deep"
+                href={sellsOnlyWorkshops(profile) ? "/producer/dashboard/experiences/new" : "/producer/dashboard/edit#products"}
+                className="tap-area text-xs mt-1 inline-block hover:underline text-gold-deep"
               >
-                {t("holiday_catalog_cta")}
+                {t(sellsOnlyWorkshops(profile) ? "holiday_workshop_cta" : "holiday_catalog_cta")}
               </LocaleLink>
             </div>
           </div>
@@ -835,7 +945,7 @@ export default function ProducerDashboardPage() {
       })()}
 
       {/* MEH-4568: «{חג}: אתם פתוחים כרגיל?», right after the holiday hint. */}
-      {!isOrganizer && <HolidayHoursRow />}
+      {isApproved && !isOrganizer && <HolidayHoursRow />}
 
       {/* MEH-2882 PR 1 (placement audit 2026-11): the QR card and «ערכת
           שיתוף» are one-time / occasional jobs, so they live in «כלים» →
@@ -852,34 +962,7 @@ export default function ProducerDashboardPage() {
           could not use or understand (new-business walkthrough 18/11). */}
       {/* MEH-4569: id="availability" so «מצב חופשה» in the updates card
           (offer/PostsCard.jsx) can link here. */}
-      {!isOrganizer && isApproved && (
-        <AvailabilityStatusCard
-          saved={savedAvailability}
-          savedUntil={producer.vacation_until}
-          selected={vacationSelected}
-          vacationUntil={vacationUntil}
-          setVacationUntil={setVacationUntil}
-          dateError={vacationDateError}
-          clearDateError={() => setVacationDateError("")}
-          today={today}
-          onPause={startPause}
-          onResume={() => setAvailabilityState("accepting_orders")}
-          onCancel={cancelPause}
-          onSave={() => setAvailabilityState("on_vacation")}
-          noReturnDate={noReturnDate}
-          setNoReturnDate={setNoReturnDate}
-          confirmedAt={producer.availability_confirmed_at}
-          onConfirmed={markConfirmed}
-        >
-          {/* MEH-4571: «נפתח בקרוב» — one link until she needs it. */}
-          <OpeningDateField
-            openingDate={producer.opening_date}
-            onSaved={(value) =>
-              setData((prev) => (prev ? { ...prev, producer: { ...prev.producer, opening_date: value } } : prev))
-            }
-          />
-        </AvailabilityStatusCard>
-      )}
+      {!openedOnBreak && availability}
 
       {/* MEH-3767: the always-on rescue-bags card (MEH-2884) and «הלינק
           שלי» (MEH-53) left the home. Live bags are a row of «מה ממתין לטיפול»
@@ -897,10 +980,10 @@ export default function ProducerDashboardPage() {
           (pending OR incomplete), where the green collapse still gives value
           ("סיימת הכל, מחכים לאישור" while complete-but-pending). */}
 
-      {/* MEH-4463 (15/12): once approved AND complete the checklist is gone,
-          and with it the questions customers ask. They come back here, in
-          the same slot, only while one is still open on the page. */}
-      {!completenessFirst && profile && !isOrganizer && <CustomerQuestionsCard producer={profile} />}
+      {/* MEH-4463: the questions customers ask, one closed row while one is
+          still open on the page. Until 24/12 the checklist held them open. */}
+      {producer.status !== "draft" && profile && !isOrganizer && <CustomerQuestionsCard producer={profile} besideChecklist={completenessFirst && !nothingToFix} />}
+      {profile && !isOrganizer && <PresenceGaps producer={profile} ordersOn={ordersSettings?.ok === true && Boolean(ordersSettings.value)} />}
 
       {/* MEH-2884 (audit item 5): the separate «פעילות אחרונה» card is gone —
           it showed the same 7-day views/WhatsApp numbers as the strip above,
@@ -918,23 +1001,24 @@ export default function ProducerDashboardPage() {
           business that got stuck had no way in (Shopify «Help», Wolt support
           chat, Google «Support» are always one tap away). Last on the page, so
           on a phone it sits right above the layout's «יציאה מהחשבון». */}
-      {/* Sapir 27/11 (placement א׳): the business community invite, above «מה חדש». */}
-      {!isOrganizer && (profile || profileError) && <CommunityRow inviteUrl={data?.community_invite_url} />}
-      {!isOrganizer && (profile || profileError) && <WhatsNewRow />}
-      {/* MEH-3767: one quiet line, not a card — it is a way out, not a task. */}
-      <div
-        data-testid="dashboard-help-row"
-        className="border-t border-border pt-2 mb-6 flex items-center justify-between gap-3"
-      >
-        <p className="text-sm text-fg-muted min-w-0">{t("help_row.title")}</p>
-        <Pressable
-          type="button"
-          data-testid="dashboard-help-cta"
-          onClick={() => setSupportOpen(true)}
-          className="min-h-touch inline-flex items-center text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
-        >
-          {t("help_row.cta")}
-        </Pressable>
+      {/* MEH-4467: the three quiet ways out are one list, not three cards.
+          Sapir 27/11 (placement א׳): the community invite above «מה חדש»;
+          help last (MEH-3767), right above the layout's «התנתקות». */}
+      <div data-testid="dashboard-more-list" className="group/more bg-surface border border-border rounded-lg px-4 divide-y divide-border">
+        {!isOrganizer && (profile || profileError) && <CommunityRow inviteUrl={data?.community_invite_url} producer={profile} />}
+        {!isOrganizer && (profile || profileError) && <WhatsNewRow />}
+        <div data-testid="dashboard-help-row" className="py-3 flex flex-wrap items-center gap-x-3">
+          <p className="flex-1 basis-24 text-sm font-semibold text-text min-w-0">{t("help_row.title")}</p>
+          <Pressable
+            type="button"
+            data-testid="dashboard-help-cta"
+            onClick={() => setSupportOpen(true)}
+            className="min-h-touch inline-flex items-center text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
+          >
+            {t("help_row.cta")}
+          </Pressable>
+          <span className="hidden w-11 shrink-0 group-has-[[data-row-menu]]/more:block" aria-hidden="true" />
+        </div>
       </div>
 
       {/* MEH-1355: shared support modal for the rejected + inactive banners
@@ -994,7 +1078,7 @@ function WeekWhatsappNudge({ count }) {
   const t = useTranslations("dashboard.producer.pulse");
   if (count <= 0) return null;
   return (
-    <div data-testid="week-whatsapp-nudge" className="bg-surface border border-border rounded-lg p-4 space-y-3">
+    <Card data-testid="week-whatsapp-nudge" className="space-y-3">
       <p className="font-semibold text-text">{t("hero", { count })}</p>
       <ExternalLink
         href={getWhatsAppChatHref()}
@@ -1005,11 +1089,12 @@ function WeekWhatsappNudge({ count }) {
         <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
         {t("cta")}
       </ExternalLink>
-    </div>
+    </Card>
   );
 }
 
 function OverviewStatsHero({ analytics, isOrganizer = false }) {
+  const locale = useLocale();
   const t = useTranslations("dashboard.producer.analytics");
   const tWeek = useTranslations("dashboard.producer.week");
   const {
@@ -1033,56 +1118,62 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
   ];
 
   return (
-    <div className="space-y-4 mb-10">
+    <div className="space-y-4">
       {/* KPI strip — identical mobile + desktop. No deltas/arrows (data
           reality; see header). */}
       <WeekWhatsappNudge count={whatsapp_clicks?.last_7d ?? 0} />
       {/* MEH-4467: the four numbers in one strip. MEH-4451 still holds: the
           7-day label sits over the three counters only, and the rating (every
           review ever) is its own cell, past a divider, with its review count. */}
-      <div data-testid="overview-kpi-strip" className="bg-surface border border-border rounded-lg flex">
-        <div className="flex-[3] min-w-0 p-3">
-          <p data-testid="overview-kpi-window" className="text-xs text-fg-muted mb-2">{t("kpi.window_7d")}</p>
-          <div className="grid grid-cols-3 gap-2">
-            {kpis.map((kpi) => (
-              <div key={kpi.key} className="text-center flex flex-col justify-between">
-                <p className="text-xs text-fg-muted mb-1">{t(`kpi.${kpi.key}`)}</p>
-                <p className="font-headline-lg text-2xl font-bold text-primary">{kpi.value}</p>
-              </div>
-            ))}
+      <div data-testid="overview-kpi-strip" className="bg-surface border border-border rounded-lg">
+        <div className="flex flex-wrap">
+          <div className="flex-[3] min-w-[min(100%,12rem)] p-3">
+            <p data-testid="overview-kpi-window" className="text-xs md:text-sm text-fg-muted mb-2">{t("kpi.window_7d")}</p>
+            {/* Number first, its label under it: all the numbers share a line
+                and all the labels start on one, however long each label is.
+                The middle one is wider; enlarged text takes a second line. */}
+            <div className="flex flex-wrap gap-2">
+              {kpis.map((kpi) => (
+                <div key={kpi.key} className="flex-[3] text-center even:flex-[4]">
+                  <p className="font-headline-lg text-2xl font-bold text-primary">{numberFormat(locale).format(kpi.value)}</p>
+                  <p className="text-xs md:text-sm text-fg-muted mt-1">{t(`kpi.${kpi.key}`)}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div
+            data-testid="overview-kpi-rating"
+            className="flex-1 min-w-[4.25rem] border-s border-border p-3 text-center"
+          >
+            {/* Same three rows as the counters: heading, number, label. */}
+            <p className="text-xs md:text-sm text-fg-muted mb-2">{t("kpi.rating")}</p>
+            <p className="font-headline-lg text-2xl font-bold text-primary">
+              {average_rating ? average_rating.toFixed(1) : "—"}
+            </p>
+            <p className="text-xs md:text-sm text-fg-muted mt-1">{t("kpi.rating_sub", { count: total_reviews ?? 0 })}</p>
           </div>
         </div>
-        <div
-          data-testid="overview-kpi-rating"
-          className="flex-1 min-w-0 border-s border-border p-3 text-center flex flex-col justify-end"
-        >
-          <p className="text-xs text-fg-muted mb-1">{t("kpi.rating")}</p>
-          <p className="font-headline-lg text-2xl font-bold text-primary">
-            {average_rating ? average_rating.toFixed(1) : "—"}
-          </p>
-          <p className="text-xs text-fg-muted">{t("kpi.rating_sub", { count: total_reviews ?? 0 })}</p>
-        </div>
-      </div>
 
-      {/* MEH-2430: two blocks removed here, both approved by Sapir 27/10.
-          - The conversion line ("{rate} לחיצות … לכל 100 מבקרות שונות ב-30
-            הימים האחרונים") mixed a 30-day window into a strip of 7-day
-            numbers and was hard to read on a phone.
-          - The "בעלת עסק השבוע" eligibility badge promised a feature that
-            does not exist (no such pick anywhere in the code or docs), and its
-            title ("צרו קשר") contradicted its tooltip ("יופיע כאן הודעה"). */}
-      {/* MEH-2882 (5): the week card leads to the full numbers. Copy approved
-          word for word by Sapir 10/11 («לכל הנתונים ←»). Not for an organizer:
-          she has no insights tab (DashboardLayoutClient, ADR-036). */}
-      {!isOrganizer && (
-        <LocaleLink
-          href="/producer/dashboard/insights"
-          data-testid="week-all-insights"
-          className="inline-flex items-center min-h-touch text-sm font-medium text-primary hover:underline"
-        >
-          {tWeek("all_insights")}
-        </LocaleLink>
-      )}
+        {/* MEH-2430: two blocks removed here, both approved by Sapir 27/10.
+            - The conversion line ("{rate} לחיצות … לכל 100 מבקרות שונות ב-30
+              הימים האחרונים") mixed a 30-day window into a strip of 7-day
+              numbers and was hard to read on a phone.
+            - The "בעלת עסק השבוע" eligibility badge promised a feature that
+              does not exist (no such pick anywhere in the code or docs), and its
+              title ("צרו קשר") contradicted its tooltip ("יופיע כאן הודעה"). */}
+        {/* MEH-2882 (5): the week card leads to the full numbers. Copy approved
+            word for word by Sapir 10/11 («לכל הנתונים ←»). Not for an organizer:
+            she has no insights tab (DashboardLayoutClient, ADR-036). */}
+        {!isOrganizer && (
+          <LocaleLink
+            href="/producer/dashboard/insights"
+            data-testid="week-all-insights"
+            className="inline-flex items-center min-h-touch mx-3 text-sm font-medium text-primary hover:underline focus-ring rounded"
+          >
+            {tWeek("all_insights")}
+          </LocaleLink>
+        )}
+      </div>
     </div>
   );
 }

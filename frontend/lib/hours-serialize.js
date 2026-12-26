@@ -16,7 +16,7 @@
  *           HoursCard field (MEH-1242 PR5); serializer keeps the stored string
  *           byte-compatible so DB/API/parseHours never change.
  */
-import { DAY_ABBR, parseHours, clockToMinutes } from "./hours";
+import { DAY_ABBR, parseHours, readsWholeWeek, clockToMinutes } from "./hours";
 
 // Sensible defaults for a freshly-opened day row (editor UX only — never
 // persisted unless the row is toggled open).
@@ -93,6 +93,20 @@ export function daysFromString(raw) {
         .map((slot) => ({ from: slot.open, to: slot.close })),
     };
   });
+}
+
+/**
+ * Do the day rows hold everything this text says? False when the parser skipped
+ * a group («Fri 9:00-14:00») or a day has more ranges than the rows can show.
+ * @param {string} raw
+ */
+export function rowsHoldAll(raw) {
+  const map = parseHours(raw);
+  return (
+    map !== null &&
+    readsWholeWeek(raw) &&
+    Object.values(map).every((slots) => slots.length <= MAX_RANGES_PER_DAY)
+  );
 }
 
 // Per-day validity. Returns the indices of the offending rows (empty = valid).

@@ -20,6 +20,7 @@ import { useSyncExternalStore } from "react";
 
 import serverConstants from "@/lib/server-constants.json";
 import { shekelsToAgorot } from "@/lib/money";
+import { onSignOut } from "@/lib/sign-out-cleanup";
 
 export const FREE_NAME_MAX = serverConstants.order_free_name_max;
 export const FREE_QTY_MAX = serverConstants.order_max_qty_per_item;
@@ -82,12 +83,13 @@ export function removeFreeLine(id) {
   notifyFreeLines();
 }
 
-/** After the order is sent: the next order starts with none. */
+/** After the order is sent, and on sign-out: the next order starts with none. */
 export function clearFreeLines() {
   if (lines.length === 0) return;
   lines = [];
   notifyFreeLines();
 }
+onSignOut(clearFreeLines);
 
 /** @param {FreeLine[]} list */
 export function freeCount(list) {

@@ -100,10 +100,14 @@ const MAX_DRAFTS = 6;
 // content script); change one, change the other.
 const DRAFT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SITES = ["https://mehamakor.co.il", "https://staging.mehamakor.co.il"];
+// MEH-4467: the admin's own address is the same site as the main one, so its
+// drafts are kept together. The main address sends /admin there, #import kept.
+const ADMIN_SITE = "https://admin.mehamakor.co.il";
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg?.type !== "remember-draft" || !DRAFT_ID_RE.test(String(msg.id))) return false;
-  const origin = sender.origin || (sender.url ? new URL(sender.url).origin : "");
+  const from = sender.origin || (sender.url ? new URL(sender.url).origin : "");
+  const origin = from === ADMIN_SITE ? SITES[0] : from;
   if (!SITES.includes(origin)) return false;
   const entry = {
     id: String(msg.id),

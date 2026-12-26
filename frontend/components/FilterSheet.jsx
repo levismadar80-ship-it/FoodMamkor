@@ -13,12 +13,16 @@ import { chipIcon } from "@/lib/chip-icons";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
+import { SupervisorFilterNote } from "@/components/KashrutSupervision";
 import FilterOption from "@/components/FilterOption";
 import { facetCountFor } from "@/lib/use-facet-counts";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import Pressable from "@/components/ui/Pressable";
+import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import useBackCloses from "@/lib/use-back-closes";
+import useDragToClose from "@/lib/use-drag-to-close";
+import { tabStops } from "@/lib/tab-stops";
 
 /**
  * Module:   FilterSheet
@@ -65,6 +69,8 @@ import useBackCloses from "@/lib/use-back-closes";
  *           MEH-3080 (Sapir 22/12): one kind of option for the whole panel
  *           (FilterOption) instead of pills beside switches, and a line and a
  *           strong heading per topic (FilterSheetSection).
+ *           23/12 (Sapir): the explanations are behind an ⓘ again, opened in
+ *           place under the option (FilterOption), not in a bubble.
  */
 
 // Sheet section order per spec: תזונה · מקור ואיכות · שירות ואמון.
@@ -82,7 +88,8 @@ import useBackCloses from "@/lib/use-back-closes";
 // options read as a long form. «מתי?» opens the panel (the date, open on
 // Saturday, open for orders now), and how to order and how to receive are one
 // topic, «איך מזמינים ומקבלים».
-const GROUP_ORDER = ["when", "service", "diet", "cuisine", "quality", "offers"];
+// MEH-4467: «מי משגיח» is a topic of its own, never part of a kosher one.
+const GROUP_ORDER = ["when", "service", "diet", "cuisine", "quality", "supervisor", "offers"];
 // MEH-4237: a heading over a single row says nothing the row does not, so the
 // event/workshop switches (`happenings`) render inside the offers group under
 // ONE heading, «מה קורה אצל בתי העסק» (filters.sheet.group_offers — the home
@@ -95,16 +102,16 @@ const GROUP_MEMBERS = { offers: ["offers", "happenings"], service: ["service", "
 // so they fall back to the BADGE_CONFIG tooltip MEH-1418 wired (has_delivery has
 // neither → nothing to disclose, unchanged).
 //
-// MEH-2169 moved the resolved string behind an ⓘ Popover; MEH-4237 prints it
-// under the row's label again (one line, text-xs). The diet axes no longer consult this
+// MEH-2169 moved the resolved string behind an ⓘ Popover, MEH-4237 printed it
+// under the label, and since 23/12 (Sapir) an ⓘ opens it in place. The diet axes no longer consult this
 // at all: their five subtexts were the same sentence with one word swapped, so the
 // group says it once (filters.sheet.diet_scope) and the pills carry none.
 function chipSubtext(chip, withBadgeCopy) {
   if (chip.key === "pickup_points") return null;
   // MEH-2740: badge tooltips live in messages (`badges.<key>.tooltip`).
   const text = chip.subtext ?? withBadgeCopy(BADGE_CONFIG[chip.key])?.tooltip ?? null;
-  // MEH-4237: printed as lines one under another, the badge tooltips' closing
-  // period read unlike the axis subtexts (which have none). Dropped here only.
+  // MEH-4237: the badge tooltips' closing period reads unlike the axis subtexts
+  // (which have none), and both sit behind the same ⓘ. Dropped here only.
   return text ? text.replace(/\.$/, "") : null;
 }
 
@@ -169,7 +176,24 @@ const PANEL_MAX_HEIGHT = 600;
 const PANEL_BOTTOM_GAP = 16;
 const PANEL_MIN_HEIGHT = 240;
 
-const GRID = "grid grid-cols-2 gap-2";
+// Two columns; one when the text is enlarged, so a word does not break in the
+// middle. A full row is `col-span-full`: a span of 2 would bring a second column back.
+const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(5.5rem,49%_-_0.25rem)),1fr))] items-start gap-2";
+
+/**
+ * Does option `at` fill both columns? One with refinements does, and so does
+ * one with no neighbour in its row: half a row stayed empty beside it while
+ * its own label broke in two.
+ * @template T
+ * @param {T[]} options @param {number} at @param {(option: T) => boolean} isWide
+ */
+function takesRow(options, at, isWide) {
+  if (isWide(options[at])) return true;
+  let before = 0;
+  while (at - before > 0 && !isWide(options[at - before - 1])) before += 1;
+  const next = options[at + 1];
+  return before % 2 === 0 && (next === undefined || isWide(next));
+}
 
 /** The apply button's sentence per list. */
 const APPLY_KEY = {
@@ -178,9 +202,6 @@ const APPLY_KEY = {
   experiences: "filters.sheet.apply_experiences",
   group_buys: "filters.sheet.apply_group_buys",
 };
-
-// Drag-down distance (px) on the mobile handle that dismisses the sheet.
-const DRAG_CLOSE_PX = 80;
 
 // z-[1200] per the /map token ledger (.claude/rules/rtl.md): above
 // controls/BottomNav (1000) and the cookie banner (1100), below chat (9999).
@@ -233,13 +254,10 @@ export default function FilterSheet({
   // MEH-2748: registry chips carry no words; attach label/subtext from messages.
   const withChipCopy = useChipCopy();
   const panelRef = useRef(null);
-  const dragStartY = useRef(null);
+  const dragHandle = useDragToClose({ panelRef, onClose });
 
   const focusables = () => {
-    if (!panelRef.current) return [];
-    const all = [
-      ...panelRef.current.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])'),
-    ];
+    const all = tabStops(panelRef.current);
     // MEH-3271: the ✕ is phone-only (lg:hidden). On desktop it is
     // display:none, so as the first focusable it swallowed the initial focus
     // and broke the Tab trap's first stop. Found by the fresh reviewer.
@@ -311,17 +329,20 @@ export default function FilterSheet({
   // So a sheet that is open when its page is hidden closes itself. Keyed on
   // [open] only: a caller that recreates onClose every render must not close
   // the sheet by re-running this effect.
-  // Armed one frame after opening, so React's dev StrictMode re-run of the
-  // effect (cleanup + setup in the same commit) cannot close a sheet that
-  // just opened.
+  // Armed in a microtask, so React's dev StrictMode re-run of the effect
+  // cannot close a sheet that just opened: for a sheet opened by a click, as
+  // every caller does, cleanup + setup run in the same task.
+  // Not in an animation frame (MEH-4711): a Back that lands before the next
+  // frame, on a busy phone or a loaded CI machine, found the sheet unarmed,
+  // and Forward brought it back open. A microtask always runs before the next
+  // event does.
   const closeRef = useRef(onClose);
   useLayoutEffect(() => { closeRef.current = onClose; }, [onClose]);
   useLayoutEffect(() => {
     if (!open) return undefined;
     let armed = false;
-    const frame = requestAnimationFrame(() => { armed = true; });
+    queueMicrotask(() => { armed = true; });
     return () => {
-      cancelAnimationFrame(frame);
       if (armed) closeRef.current?.();
     };
   }, [open]);
@@ -366,22 +387,13 @@ export default function FilterSheet({
 
   const phoneHasAreaPicker = separatePhoneFulfillment && window.matchMedia(`(max-width: ${phoneBelow - 1}px)`).matches;
 
-  const onHandleTouchStart = (e) => {
-    dragStartY.current = e.touches[0].clientY;
-  };
-  const onHandleTouchEnd = (e) => {
-    if (dragStartY.current == null) return;
-    const dy = e.changedTouches[0].clientY - dragStartY.current;
-    dragStartY.current = null;
-    if (dy > DRAG_CLOSE_PX) onClose();
-  };
-
   // Every choice in the panel is the same selection button (MEH-3080, 22/12):
-  // a pill, or a full row when it carries an explaining line.
+  // a pill, with an ⓘ at its end when it carries an explaining line.
   const renderOption = (chip, { note = null, describedBy = undefined } = {}) => (
     <FilterOption key={chip.key} label={chip.label} {...countProps(chip.key)} icon={chipIcon(chip.key)} active={!!chipState[chip.key]}
       onToggle={() => onToggleChip(chip.key)} testId={`chip-${chip.key}`}
-      note={note} noteId={`chip-subtext-${chip.key}`} describedBy={describedBy} />
+      note={note} noteId={`chip-subtext-${chip.key}`} noteLabel={t("filters.sheet.info_aria", { label: chip.label })}
+      describedBy={describedBy} />
   );
 
   // MEH-4239: how many businesses the choice leaves, when the server said.
@@ -392,6 +404,7 @@ export default function FilterSheet({
   // MEH-4239 (Sapir 22/12): a choice that would leave nothing is not offered.
   // A lit one stays, so it can be switched off; no number is not a 0.
   const leavesSome = (chip) => !!chipState[chip.key] || facetCountFor(optionCounts, chip.key) !== 0;
+  const refinementsOf = (chip) => chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c));
 
   const overlay = (
     <div>
@@ -401,7 +414,7 @@ export default function FilterSheet({
         type="button"
         aria-label={t("filters.sheet.close_aria")}
         onClick={onClose}
-        className="fixed inset-0 z-filter-sheet bg-black/40 lg:bg-transparent"
+        className="fixed inset-0 z-filter-sheet bg-black/40 enter-scrim lg:bg-transparent"
       />
       <div
         ref={panelRef}
@@ -409,7 +422,6 @@ export default function FilterSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby="filter-sheet-title"
-        dir="rtl"
         // MEH-1945: the panel's bottom padding moves ONTO the sticky footer
         // below. `position: sticky; bottom-0` resolves against the scrollport —
         // the container's PADDING box — so a padding-bottom here parks the
@@ -421,13 +433,16 @@ export default function FilterSheet({
         // the footer's own pb, where it sits UNDER the footer instead of under
         // a scrolling body. Desktop
         // too: its restored 16px showed the next option under the buttons.
-        className={`vv-pin fixed inset-x-0 bottom-0 z-filter-sheet rounded-t-xl border-t border-border bg-background p-4 pb-0 max-h-[80dvh] overflow-y-auto overscroll-contain lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${align === "start" ? "lg:start-0" : "lg:end-0"} lg:mt-2 lg:w-96 lg:rounded-xl lg:border lg:shadow-lg lg:max-h-[min(600px,calc(100svh-220px))]`}
+        className={`vv-pin enter-sheet lg:enter-popover fixed inset-x-0 bottom-0 z-filter-sheet rounded-t-xl border-t border-border bg-background p-4 pb-0 max-h-[80dvh] overflow-y-auto overscroll-contain lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${align === "start" ? "lg:start-0 lg:origin-top-right" : "lg:end-0 lg:origin-top-left"} lg:mt-2 lg:w-96 lg:rounded-xl lg:border lg:shadow-lg lg:max-h-[min(600px,calc(100svh-220px))]`}
       >
-        {/* Drag handle — mobile-only close affordance (MapBottomSheet 44×5 chrome). */}
+        {/* Drag handle — mobile-only close affordance (MapBottomSheet 44×5 chrome).
+            MEH-4467: the sheet follows the finger. The negative margin with the
+            same padding gives the finger the whole top strip without moving the
+            line; touch-none keeps the browser from scrolling instead. */}
         <div
-          className="flex justify-center pb-2 cursor-grab lg:hidden"
-          onTouchStart={onHandleTouchStart}
-          onTouchEnd={onHandleTouchEnd}
+          className="flex justify-center -mx-4 -mt-4 pt-4 pb-2 cursor-grab touch-none lg:hidden"
+          data-testid="filter-sheet-handle"
+          {...dragHandle}
           aria-hidden="true"
         >
           <div className="w-11 h-[5px] rounded-full bg-[#D4C5A9]" />
@@ -448,9 +463,9 @@ export default function FilterSheet({
           <X size={18} weight="regular" aria-hidden="true" />
         </Pressable>
 
-        <h2 id="filter-sheet-title" className="font-headline-md text-lg font-bold text-text m-0 pe-11 lg:pe-0">
+        <Heading level={2} size={3} id="filter-sheet-title" className="m-0 pe-11 lg:pe-0">
           {title ?? t("filters.sheet.title")}
-        </h2>
+        </Heading>
 
         {leading}
         {!phoneHasAreaPicker && beforeGroups}
@@ -476,8 +491,16 @@ export default function FilterSheet({
             group === "diet" ? groupChips.filter((chip) => chip.scope === "any-product") : [];
           const rest = groupChips.filter((chip) => !dietAnyProduct.includes(chip));
           return (
-          <FilterSheetSection key={group} title={t(`filters.sheet.group_${group}`)}>
+          <FilterSheetSection
+            key={group}
+            title={t(`filters.sheet.group_${group}`)}
+            // Up to ten bodies, so the panel stays short (spec 76): one row until tapped.
+            fold={group === "supervisor"}
+            startOpen={groupChips.some((chip) => chipState[chip.key])}
+            testId={`filter-fold-${group}`}
+          >
             {extra}
+            {group === "supervisor" && <SupervisorFilterNote id="filter-supervisor-note" />}
             {/* MEH-2169 / MEH-1508: the scope line is said once for the
                 any-product pills and stands above them only. A business-scope
                 diet pill (none ships today, MEH-2677) carries its own line. */}
@@ -490,17 +513,22 @@ export default function FilterSheet({
               </div>
             )}
             {rest.length > 0 && <div className={GRID} data-testid={`filter-group-${group}`}>
-              {rest.map((chip) => {
+              {rest.map((chip, at) => {
                 // MEH-4379: the refinements of a picked option («מהדרין ומעלה»
                 // under «כשרות מאומתת»), only while it is on.
-                const children = chipState[chip.key]
-                  ? chips.filter((c) => FILTER_AXES[c.key]?.parent === chip.key && leavesSome(c)).map(withChipCopy) : [];
+                const refinements = refinementsOf(chip);
+                const children = chipState[chip.key] ? refinements.map(withChipCopy) : [];
+                // An option with refinements takes the row, so its own open
+                // under it; one left alone above such a row takes its row too.
+                const fullRow = takesRow(rest, at, (c) => refinementsOf(c).length > 0);
                 return (
                   <Fragment key={chip.key}>
-                    {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy) })}
+                    <div data-testid={`chip-cell-${chip.key}`} className={`min-w-0 ${fullRow ? "col-span-full" : ""}`}>
+                      {renderOption(chip, { note: chipSubtext(chip, withBadgeCopy), describedBy: group === "supervisor" ? "filter-supervisor-note" : undefined })}
+                    </div>
                     {children.length > 0 && (
                       <div role="group" aria-label={chip.label} data-testid={`chip-children-${chip.key}`}
-                        className={`col-span-2 ps-4 ${GRID}`}>
+                        className={`col-span-full ps-4 ${GRID}`}>
                         {children.map((c) => renderOption(c))}
                       </div>
                     )}

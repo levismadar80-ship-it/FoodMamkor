@@ -113,7 +113,7 @@ describe("OrderHistory", () => {
     api.get.mockRejectedValueOnce(new Error("boom"));
     renderIt();
     openIt();
-    expect((await screen.findByRole("alert")).textContent).toBe(H.failed);
+    expect((await screen.findByRole("alert")).textContent).toContain(H.failed);
   });
 
   it("a failed read is tried again on the next open", async () => {

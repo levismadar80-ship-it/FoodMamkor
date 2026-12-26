@@ -1,5 +1,5 @@
 // @ts-check
-import { SITE_URL } from "./seo";
+import { SITE_URL } from "./env";
 import { COLOR } from "./color-tokens";
 
 /**
@@ -15,7 +15,9 @@ import { COLOR } from "./color-tokens";
  *           would be a backend + analytics change.
  * Related:  components/producer/BusinessQrCard.jsx (the dashboard card);
  *           app/[locale]/producer/dashboard/qr-card/page.js (the A6 print
- *           card); lib/seo.js:33 (SITE_URL re-export).
+ *           card). SITE_URL comes from lib/env.js, not lib/seo.js: seo.js
+ *           is server code (it reads the English town list, MEH-4467) and
+ *           this file runs in the browser.
  * History:  MEH-2785 (creation)
  */
 

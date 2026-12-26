@@ -211,10 +211,10 @@ def test_waitlist_emails_copy(monkeypatch):
         "https://x/events/1",
     )
     (s1, b1), (s2, b2) = out
-    assert s1 == 'נכנסתם לרשימת ההמתנה ל-"יום פתוח"'
+    assert s1 == "נכנסתם לרשימת ההמתנה ל«יום פתוח»"
     assert "יציאה מרשימת ההמתנה: https://x/registration/t" in b1
-    assert s2 == 'התפנה מקום ב-"יום פתוח"'
-    assert 'התפנה מקום ב-"יום פתוח" אצל מאפיית הגליל.' in b2
+    assert s2 == "התפנה מקום ב«יום פתוח»"
+    assert "התפנה מקום ב«יום פתוח» אצל מאפיית הגליל." in b2
     assert "להרשמה: https://x/events/1" in b2
 
 
@@ -250,7 +250,7 @@ def test_no_offer_once_the_event_has_started_today(client, db, mail, monkeypatch
     ev = _full_event(client, db, mail)
     _join(client, ev, "w1@example.com")
     first = db.query(Registration).filter_by(email="first@example.com").one()
-    monkeypatch.setattr(r, "_has_started", lambda day, at: True)
+    monkeypatch.setattr(wl, "has_started", lambda day, at: True)
     mail.clear()
     client.post(f"/registrations/{first.cancel_token}/cancel")
     assert [m for m in mail if m[0] == "offer"] == []

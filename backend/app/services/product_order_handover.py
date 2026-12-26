@@ -88,6 +88,25 @@ def _is_real_wall_time(local: datetime) -> bool:
     return roundtrip.replace(tzinfo=None) == local.replace(tzinfo=None)
 
 
+def _refuse_bad_window(local_start: datetime, local_end: datetime) -> None:
+    """End after start, on both clocks, at hours that exist, and not passed."""
+    start_utc, end_utc = local_start.astimezone(UTC), local_end.astimezone(UTC)
+    if local_end <= local_start:
+        raise _handover_refusal(HANDOVER_ORDER_DETAIL)
+    if not (_is_real_wall_time(local_start) and _is_real_wall_time(local_end)):
+        raise _handover_refusal(HANDOVER_CLOCK_DETAIL)
+    if end_utc <= start_utc:
+        raise _handover_refusal(HANDOVER_ORDER_DETAIL)
+    if start_utc <= utc_now():
+        raise _handover_refusal(HANDOVER_PASSED_DETAIL)
+
+
+def _agreed_hour_touches_night(local_start: datetime, local_end: datetime) -> bool:
+    return local_start.time() < ALCOHOL_NIGHT_ENDS or (
+        local_end.date() > local_start.date() or local_end.time() > ALCOHOL_NIGHT_STARTS
+    )
+
+
 def handover_window(  # noqa: PLR0913 — the hour, its day, and the business's rule
     order: ProductOrder,
     starts: time | None,
@@ -113,25 +132,13 @@ def handover_window(  # noqa: PLR0913 — the hour, its day, and the business's 
         if ends is not None
         else local_start + DEFAULT_HANDOVER
     )
-    start_utc = local_start.astimezone(UTC)
-    end_utc = local_end.astimezone(UTC)
-    if local_end <= local_start:
-        raise _handover_refusal(HANDOVER_ORDER_DETAIL)
-    if not (_is_real_wall_time(local_start) and _is_real_wall_time(local_end)):
-        raise _handover_refusal(HANDOVER_CLOCK_DETAIL)
-    if end_utc <= start_utc:
-        raise _handover_refusal(HANDOVER_ORDER_DETAIL)
-    if start_utc <= utc_now():
-        raise _handover_refusal(HANDOVER_PASSED_DETAIL)
+    _refuse_bad_window(local_start, local_end)
     if shabbat_observant and is_rest_time(local_start, local_end):
         raise _handover_refusal(HANDOVER_REST_DETAIL)
     has_alcohol = any(line.contains_alcohol for line in order.items)
-    night = local_start.time() < ALCOHOL_NIGHT_ENDS or (
-        local_end.date() > day or local_end.time() > ALCOHOL_NIGHT_STARTS
-    )
-    if has_alcohol and night:
+    if has_alcohol and _agreed_hour_touches_night(local_start, local_end):
         raise _handover_refusal(HANDOVER_NIGHT_DETAIL)
-    return start_utc, end_utc
+    return local_start.astimezone(UTC), local_end.astimezone(UTC)
 
 
 def set_handover(  # noqa: PLR0913 — same arguments as the shared calculation

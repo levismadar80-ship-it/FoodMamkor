@@ -31,18 +31,23 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 from html import escape
-from typing import Any
+from typing import Any, Literal
 
 from app.config import settings
+from app.market import MARKET
 from app.sentry import capture_background_exception
 from app.services.email_layout import text_to_html
+from app.services.email_log import record_send
 from app.services.outbound_guard import (
     REDIRECT_BODY_PREFIX,
     route_email,
     scheduled_send_blocked,
 )
+from app.services.hour_ranges import text_ranges_ltr  # MEH-4467
 from app.services.resend_client import configure_resend
+from app.utils.pii import mask_email_for_log
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +61,27 @@ _SENTRY_TASK = "email_send"
 # anything else would make the send fail, so it goes out as "other" instead.
 DEFAULT_KIND = "other"
 KIND_RE = re.compile(r"^[a-z0-9_-]{1,40}$")
+
+# MEH-2113: the address the site promises publicly: the contact page renders it
+# (frontend/messages/he.json "item_email") and the dashboard's support window
+# offers it. Its test reads he.json, so the two cannot drift. Not an env var:
+# it is already hardcoded on the surfaces it mirrors (regression rule 8).
+SUPPORT_REPLY_TO = f"contact@{MARKET.site_domain}"
+
+
+# Resend's error names when the plan's emails for the day or month are used up
+# (resend.com/docs/api-reference/errors). Free plan: 100 a day.
+_QUOTA_ERRORS = frozenset({"daily_quota_exceeded", "monthly_quota_exceeded"})
+# Per thread: a queue asks about the send it has just made itself.
+_last_send = threading.local()
+
+
+def quota_was_reached() -> bool:
+    """Was this thread's last send refused because the plan's quota is used up?
+
+    A queue asks after a "failed": the quota comes back hours later, so
+    retries minutes apart would all be spent before it does."""
+    return bool(getattr(_last_send, "quota_reached", False))
 
 
 def _kind_tag(kind: str | None) -> list[dict[str, str]]:
@@ -71,19 +97,7 @@ def _kind_tag(kind: str | None) -> list[dict[str, str]]:
 _missing_key_reported = False
 
 
-def _mask(to: str | None) -> str:
-    """Domain-only rendering of a recipient, for logs and Sentry.
-
-    MEH-1613 privacy bar: presence and domain, never the full address and
-    never the local part (local parts are frequently a person's full name).
-    This is deliberately stricter than the pre-MEH-1613 lines it replaces —
-    :28 and :55 logged the address in FULL, and the success line rendered
-    the local part with the DOMAIN masked, which is the wrong half.
-    """
-    if not to:
-        return "<no-recipient>"
-    _, _, domain = to.rpartition("@")
-    return f"***@{domain}" if domain else "***"
+_mask = mask_email_for_log
 
 
 _RESERVED_DOMAINS = frozenset({"example.com", "example.net", "example.org"})
@@ -195,7 +209,7 @@ def _route_outside_production(
         # (email-structure doc 13/12). Production never shows it.
         html = (
             '<p dir="rtl" style="margin:0;padding:6px 12px;font-size:12px;'
-            'color:#5C584F;background:#F5F0E8;font-family:Arial,sans-serif;">'
+            'color:#4B4840;background:#F5F0E8;font-family:Arial,sans-serif;">'
             f"{escape(note.strip())}</p>{html}"
         )
     return route.to, route.subject, route.reply_to, note + body, html
@@ -239,16 +253,11 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
 
     MEH-3587: `html` defaults to the branded frame built from `body`.
 
-    MEH-2112: `reply_to` is OPTIONAL and defaults to None, so all 20 existing
-    call sites keep their exact current behaviour — nothing is added to the
-    Resend payload unless a caller asks for it.
-
-    It exists because the sender is a `noreply@` address
-    (config.py:88 — `.co.il` since MEH-2123; the TLD is not the point, the
-    `noreply` mailbox is). Any email whose copy invites a reply — as the submission
-    confirmation's "אפשר פשוט להשיב למייל הזה" does — is making a promise the
-    default sender cannot keep, and a bounced reply from a business owner is
-    worse than never having invited one.
+    MEH-2112, MEH-4467: an answer to any email reaches SUPPORT_REPLY_TO
+    unless `reply_to` names someone else (the visitor who wrote to us). The
+    sender is a `noreply@` address, and until 24/12/2026 each email had to ask
+    for a reply address itself: one did, while about ten others said «אפשר
+    להשיב למייל הזה» and their answers went nowhere.
 
     MEH-2952: `test_cause=True` means the send was caused by a test business
     or a test user (`producers.is_test` / `users.is_test`). Nothing is sent —
@@ -258,7 +267,7 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
     unchanged.
 
     MEH-3212: `headers` adds extra MIME headers (List-Unsubscribe). Omitted
-    from the payload when unset, like `reply_to`.
+    from the payload when unset.
 
     MEH-3839: `kind` names the email ("order_new", "weekly_summary") and is
     sent as a Resend tag; omitted or invalid → "other".
@@ -280,7 +289,12 @@ def send_email(  # noqa: PLR0913 — +test_cause, the MEH-2952 send-layer switch
     if _skipped_in_scheduled_job(to, subject):
         return
 
-    _deliver(to, subject, body, html, reply_to, headers, kind)
+    outcome = _deliver(to, subject, body, html, reply_to, headers, kind)
+    if outcome == "failed" and quota_was_reached():
+        # Lazy: email_quota_wait imports this module.
+        from app.services.email_quota_wait import keep_for_later
+
+        keep_for_later(kind, to, subject, body, html, reply_to)
 
 
 def send_email_result(  # noqa: PLR0913 — the same arguments as send_email
@@ -292,6 +306,7 @@ def send_email_result(  # noqa: PLR0913 — the same arguments as send_email
     test_cause: bool = False,
     kind: str | None = None,
     headers: dict[str, str] | None = None,
+    sender: str | None = None,
 ) -> str:
     """MEH-3296: `send_email`, answering what happened, for a caller that
     retries (the order outbox): "sent", "failed" (worth another try),
@@ -299,7 +314,10 @@ def send_email_result(  # noqa: PLR0913 — the same arguments as send_email
     test domain). Same fail-open contract: it never raises.
 
     MEH-4210: `headers` as in send_email (the holiday campaign's
-    List-Unsubscribe), so a bulk sender can count what really left."""
+    List-Unsubscribe), so a bulk sender can count what really left.
+
+    Refs MEH-4467: `sender` replaces the "from" address for this one email
+    (bulk mail has its own domain); unset → `settings.email_from_address`."""
     if test_cause:
         logger.info(
             "[EMAIL] skipped: caused by a test row (to=%s, subject=%r)",
@@ -309,7 +327,9 @@ def send_email_result(  # noqa: PLR0913 — the same arguments as send_email
         return "skipped_test"
     if _skipped_in_scheduled_job(to, subject):
         return "skipped"
-    return _deliver(to, subject, body, html, reply_to, headers, kind=kind)
+    return _deliver(
+        to, subject, body, html, reply_to, headers, kind=kind, sender=sender
+    )
 
 
 def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
@@ -320,7 +340,14 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
     reply_to: str | None,
     headers: dict[str, str] | None = None,
     kind: str | None = None,
+    sender: str | None = None,
 ) -> str:
+    _last_send.quota_reached = False
+    # MEH-4443: text a business or customer typed (a business name, a
+    # customer's name, an event title) reaches ~20 subjects, and only some
+    # callers flattened it. One place for all: a line break or tab in a
+    # subject becomes one space, as Django refuses multi-line headers.
+    subject = " ".join(subject.split())
     # MEH-1613 swallow point 1/3 — empty recipient. Was a bare `return` with
     # ZERO logging: a caller passing an unset settings.admin_email produced no
     # trace anywhere. Almost always a config or caller bug, so it is reported
@@ -367,29 +394,36 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
 
     # MEH-3587: every email goes out in the one branded frame. A caller that
     # wrote only text gets it built from the text (links become buttons);
-    # the text part itself is sent unchanged. DO NOT make this opt-in per
+    # the text part keeps its words. DO NOT make this opt-in per
     # caller — 49 of 73 call sites were text-only when this landed.
     html = html or _branded_html(to, subject, body)
+    body = text_ranges_ltr(body)  # MEH-4467: «10:00–11:00» in reading order
 
     # MEH-3402: outside production a real person never receives mail.
     # DO NOT move this below the Resend call or make it opt-in per caller.
-    routed = _route_outside_production(to, subject, reply_to, body, html)
+    routed = _route_outside_production(
+        to, subject, reply_to or SUPPORT_REPLY_TO, body, html
+    )
     if routed is None:
         return "skipped"
+    # MEH-3404: the log names whom the email was for, not the redirect target.
+    meant_for = to
+    sent_outcome: Literal["sent", "redirected"] = (
+        "sent" if routed[0] == to else "redirected"
+    )
     to, subject, reply_to, body, html = routed
+    tags = _kind_tag(kind)
     try:
         # MEH-2886 chunk 4: key + 10 s HTTP timeout (the SDK default is 30 s).
         resend = configure_resend(settings.resend_api_key)
         params: dict[str, Any] = {
-            "from": settings.email_from_address,
+            "from": sender or settings.email_from_address,
             "to": to,
             "subject": subject,
             "text": body,
-            "tags": _kind_tag(kind),
+            "tags": tags,
         }
-        # MEH-2112: omitted entirely when unset, rather than sent as None —
-        # the key's absence is what keeps every pre-existing caller's payload
-        # byte-identical to what it sent before this parameter existed.
+        # Empty only outside production, where the guard above dropped it.
         if reply_to:
             params["reply_to"] = reply_to
         if html:
@@ -406,15 +440,19 @@ def _deliver(  # noqa: PLR0913 — +headers (MEH-3212)
         # MEH-3212: caller headers merge on top; absent → payload unchanged.
         if headers:
             params["headers"] = {**params.get("headers", {}), **headers}
-        resend.Emails.send(params)
+        response = resend.Emails.send(params)
         # MEH-1613: was `to.split("@")[0] + "***"` — that masks the DOMAIN and
         # prints the local part, the wrong half. _mask does the inverse.
         logger.info("[EMAIL] Sent to %s", _mask(to))
-        return "sent"
     except Exception as e:  # noqa: BLE001 — fail-open by design
         # MEH-1613 swallow point 3/3 — the real delivery failure (expired key,
         # Resend 5xx, network). Was logger.warning WITH THE FULL ADDRESS and no
         # Sentry event. Reported every time: it fires only on actual failures,
         # so there is no flood to latch against.
+        _last_send.quota_reached = getattr(e, "error_type", None) in _QUOTA_ERRORS
         _report(e, to=to, subject=subject, stage="send-failed")
+        record_send(meant_for, tags[0]["value"], "failed", error=type(e).__name__)
         return "failed"
+    # Outside the try: the email has left, so nothing here may read as a failure.
+    record_send(meant_for, tags[0]["value"], sent_outcome, response=response)
+    return "sent"

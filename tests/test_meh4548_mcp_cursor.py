@@ -44,12 +44,13 @@ def test_walking_by_cursor_sees_every_business_once_while_one_joins(client, db):
 
 
 def test_control_offset_still_works_and_shows_the_repeat(client, db):
+    # Newest first: a business that joins lands on top and pushes the rest down.
     _seed(db, 5)
-    first = _call(client, {"limit": 2})
+    first = _call(client, {"sort": "newest", "limit": 2})
     assert first["structuredContent"]["next_offset"] == 2
     make_producer(db, name="עסק חדש שהצטרף")
     db.commit()
-    second = _call(client, {"limit": 2, "offset": 2})
+    second = _call(client, {"sort": "newest", "limit": 2, "offset": 2})
     assert second["isError"] is False
     assert set(_names(first)) & set(_names(second))
 
@@ -112,3 +113,17 @@ def test_a_cursor_at_the_tool_limit_still_works(client, db):
 
 def test_a_non_string_cursor_is_a_tool_error(client, db):
     assert _call(client, {"cursor": 5})["isError"] is True
+
+
+def test_a_sort_the_assistant_asked_for_is_kept(client, db):
+    """The daily order is the default only: «best rated» must not be shuffled."""
+    _seed(db, 6)
+    for n, name in enumerate(["ארבע כוכבים", "חמישה כוכבים"]):
+        rated_business = make_producer(db, name=name)
+        rated_business.avg_rating, rated_business.reviews_count = 4.0 + n, 9
+    db.commit()
+    rated = _names(_call(client, {"sort": "rating", "limit": 2}))
+    assert rated == ["חמישה כוכבים", "ארבע כוכבים"]
+    newest = _names(_call(client, {"sort": "newest"}))
+    rest = [p["name"] for p in client.get("/producers?sort=newest").json()]
+    assert newest == rest

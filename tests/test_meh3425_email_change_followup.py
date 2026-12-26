@@ -134,16 +134,16 @@ class TestOtherDevicesSignedOut:
         assert client.get("/auth/me", headers=old_headers).status_code == 401
 
         # This device recovers: the NEW cookies refresh, the old one does not.
-        new_refresh = _set_cookie(res, "refresh_token")
+        new_refresh = _set_cookie(res, "__Secure-Refresh")
         new_fp = _set_cookie(res, "__Secure-Fgp")
         assert new_refresh and new_fp
         ok = client.post(
-            "/auth/refresh", cookies={"refresh_token": new_refresh, "__Secure-Fgp": new_fp}
+            "/auth/refresh", cookies={"__Secure-Refresh": new_refresh, "__Secure-Fgp": new_fp}
         )
         assert ok.status_code == 200, ok.text
         stale = client.post(
             "/auth/refresh",
-            cookies={"refresh_token": old_refresh, "__Secure-Fgp": new_fp},
+            cookies={"__Secure-Refresh": old_refresh, "__Secure-Fgp": new_fp},
         )
         assert stale.status_code == 401, stale.text
 

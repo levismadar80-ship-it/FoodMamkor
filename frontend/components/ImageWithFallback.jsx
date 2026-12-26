@@ -6,6 +6,7 @@ import Image from "next/image";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
 import { optimizeCloudinary } from "@/lib/cloudinary";
+import { softPhoto } from "@/lib/soft-photo";
 
 /**
  * ImageWithFallback — drop-in replacement for next/image that gracefully
@@ -84,8 +85,11 @@ export default function ImageWithFallback({
     );
   }
 
+  // The photo a page is measured by shows as soon as it can (LCP).
+  const urgent = priority || rest.preload || rest.loading === "eager" || rest.fetchPriority === "high";
   return (
     <Image
+      ref={urgent ? undefined : softPhoto}
       src={optimized}
       alt={alt}
       fill={fill}

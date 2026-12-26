@@ -119,7 +119,7 @@ const rows = (n, order_window) =>
   Array.from({ length: n }, (_, i) => ({
     id: i + 1,
     order_window,
-    kashrut_verified_at: "2026-11-25T10:00:00Z",
+    has_current_kashrut: true,
   }));
 
 // MEH-2767: the gate counts the snapshot — make it the rendered fixture.

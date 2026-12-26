@@ -20,17 +20,18 @@
 "use client";
 
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
-import { useEffect, useRef, useState } from "react";
+import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
+import { useEffect, useMemo, useRef, useState } from "react";
 // MEH-2491: focus trap + return for the two confirm dialogs below.
-import useDialogFocus from "@/hooks/useDialogFocus";
+import Dialog from "@/components/ui/Dialog";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Package, Pencil, Plus, Star, Trash, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
-import { MAX_UPLOAD_BYTES } from "@/lib/upload-limits";
-import { prepareUpload } from "@/lib/prepare-upload";
+import useImageUpload from "@/lib/image-upload";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
+import { useUndoDelete } from "@/lib/use-undo-delete";
 import AlertReachLine from "@/components/producer/AlertReachLine"; // MEH-4281
 // MEH-1140: canonical shekel format ("35\u00A0₪", MEH-3816) — one owner in lib/utils.
 import ProductVariantsField from "@/components/dashboard/ProductVariantsField";  // MEH-3617
@@ -41,6 +42,10 @@ import { costErrors, costFormFields, costPayload } from "@/components/dashboard/
 import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
+import Heading from "@/components/ui/Heading";
+import { Link } from "@/i18n/navigation";
+import InlineMessage from "@/components/ui/InlineMessage";
+import revealOnMount from "@/lib/reveal-on-mount";
 import MenuImport from "@/components/MenuImport";
 import { clearPendingImport, usePendingImport } from "@/lib/signup-import"; // MEH-297
 import CatalogSync from "@/components/CatalogSync";
@@ -48,15 +53,21 @@ import ProductOrganizer from "@/components/ProductOrganizer";
 import OptionGroupsPanel from "@/components/dashboard/options/OptionGroupsPanel"; // MEH-4572
 import ProductOptionGroupsField from "@/components/dashboard/options/ProductOptionGroupsField"; // MEH-4572
 import { orderProducts } from "@/lib/product-display-order";
+import { hasNumericPrice } from "@/lib/product-price";
 import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
+import { SkeletonList } from "@/components/Skeleton";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import { useSeen, withSeen } from "@/lib/use-seen";
+import { scrollBehavior } from "@/lib/reduced-motion";
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
 // together (not one-at-a-time via a setError chain) and lands on its field.
+const SKELETON_MAX = 6;
 const PRODUCT_FIELD_ORDER = ["name", "price_min", "price_max", "cost_materials", "cost_labour"];
 const PRODUCT_FIELD_ID_SUFFIX = { name: "name", price_min: "price-min", price_max: "price-max", cost_materials: "cost-materials", cost_labour: "cost-labour" };
 
@@ -87,7 +98,7 @@ function focusFirstInvalidProductField(errors, idPrefix) {
   if (!first) return;
   const el = document.getElementById(`${idPrefix}-${PRODUCT_FIELD_ID_SUFFIX[first]}`);
   el?.focus();
-  el?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  el?.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
 }
 
 // MEH-3261: the backend's own Hebrew sentence for a refused save (409 cap,
@@ -120,6 +131,7 @@ function clearFieldError(setErrors, field) {
 // instead of leaving it stale until reload.
 /**
  * @typedef {{
+ *   id?: string,
  *   name: string, description: string, image_url: string,
  *   price_min: string | number, price_max: string | number, price_unit: string,
  *   is_gluten_free: boolean, is_vegan: boolean, is_vegetarian: boolean,
@@ -134,6 +146,7 @@ function clearFieldError(setErrors, field) {
 /**
  * @param {{
  *   embedded?: boolean,
+ *   expectedCount?: number,
  *   onCountChange?: (count: number) => void,
  *   topProductName?: string | null,
  *   topProductId?: string | number | null,
@@ -142,10 +155,13 @@ function clearFieldError(setErrors, field) {
  *   onDelivery?: ((rows: import("@/lib/menu-delivery").DeliveryRow[]) => void) | null,
  *   onOpenDelivery?: (() => void) | null,
  *   accountEmail?: string | null,
+ *   hasWorkshops?: boolean,
  * }} [props]
  */
 export default function ProductsSection({
   embedded = false,
+  // How many products the page already knows of: the rows held while they load.
+  expectedCount = 0,
   onCountChange,
   topProductName = null,
   // MEH-2137 chunk 3: the vote by IDENTITY. Nullable on purpose — the chunk-1
@@ -160,12 +176,18 @@ export default function ProductsSection({
   onDelivery = null,
   onOpenDelivery = null,
   accountEmail = null,
+  hasWorkshops = false, // MEH-4467: she already found the other way to start
 } = {}) {
   const t = useTranslations("settings.products");
   const tForm = useTranslations("settings.products.form");
   const tErr = useTranslations("settings.products.errors");
+  const tCommon = useTranslations("a11y");
   const tPrice = useTranslations("product_price"); // MEH-2924
-  const [products, setProducts] = useState(null);
+  // MEH-4467: every row the server has; a deleted one is only hidden until its
+  // DELETE is sent, so a list that loads meanwhile cannot bring it back.
+  const [rows, setProducts] = useState(null);
+  const [goneIds, setGoneIds] = useState(/** @type {string[]} */ ([]));
+  const products = useMemo(() => rows && rows.filter((p) => !goneIds.includes(p.id)), [rows, goneIds]);
   // MEH-297: products a new owner imported at signup, waiting for her review.
   // MEH-4590: and where they came from (a Wolt read shows the Wolt notes).
   const signupImport = usePendingImport(accountEmail);
@@ -173,18 +195,17 @@ export default function ProductsSection({
   const [cameFromSignup, setCameFromSignup] = useState(false);
   if (signupRows && !cameFromSignup) setCameFromSignup(true);
   const [adding, setAdding] = useState(false);
+  const [justAddedId, setJustAddedId] = useState(/** @type {unknown} */ (null));
   const [form, setForm] = useState({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null });
-  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [formErrors, setFormErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [editingId, setEditingId] = useState(null);
+  const seen = useSeen(null); // MEH-3625: the product as it was when its edit form opened
   const [editForm, setEditForm] = useState(/** @type {Partial<ProductForm>} */ ({}));
   const [editFormErrors, setEditFormErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [savingEdit, setSavingEdit] = useState(false);
-  // UIS-026 (MEH-776): in-flight delete guard — blocks rapid-click
-  // double-delete of the same product and disables the row's trash button.
-  const [deletingId, setDeletingId] = useState(null);
+  const undoDelete = useUndoDelete();
   const [confirmDelete, setConfirmDelete] = useState(null); // MEH-1447: { id, name } | null
   // MEH-2137 chunk 3: the duplicate-name confirm, as a state flag rather than
   // `window.confirm`. The native dialog is suppressible — and this one gates a
@@ -193,7 +214,6 @@ export default function ProductsSection({
   // where false is the safe answer; here it is the destructive one. Same
   // direction MEH-1250 already took in GroupBuyDetailClient.
   const [confirmDuplicate, setConfirmDuplicate] = useState(false);
-  const [editUploading, setEditUploading] = useState(false);
   // MEH-1261 F1: a failed catalog fetch is NOT an empty catalog. `loadError`
   // renders a distinct error card + retry instead of the "no products yet"
   // EmptyState; `reloadKey` re-fires the mount fetch on retry.
@@ -279,7 +299,12 @@ export default function ProductsSection({
 
   useEffect(() => {
     let alive = true;
-    api.get("/producers/me/products")
+    // A delete still waiting for «ביטול» goes first, or the list brings it back.
+    const load = async () => {
+      await undoDelete.flush();
+      return await api.get("/producers/me/products");
+    };
+    load()
       .then((r) => {
         if (!alive) return;
         setProducts(orderProducts(r.data || [])); // MEH-3055: owner order
@@ -291,47 +316,25 @@ export default function ProductsSection({
     return () => {
       alive = false;
     };
-  }, [reloadKey]);
+  }, [reloadKey, undoDelete]);
 
   // MEH-1116: single reporting point — fires on fetch, add, and delete alike.
   useEffect(() => {
     if (products !== null) onCountChange?.(products.length);
   }, [products, onCountChange]);
 
-  const handleImageUpload = async (e) => {
-    const picked = e.target.files?.[0];
-    if (!picked) return;
-    // MEH-3400: a big camera photo is shrunk first, so the size check below
-    // only refuses what still is too large after that.
-    const file = await prepareUpload(picked);
-    const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-    if (!ALLOWED.includes(file.type)) {
-      setError(tErr("upload_type"));
-      e.target.value = "";
-      return;
-    }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setError(tErr("upload_size"));
-      e.target.value = "";
-      return;
-    }
-    setUploading(true);
-    setError("");
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post("/upload/image", fd, { headers: { "Content-Type": "multipart/form-data" } });
-      // MEH-1261 F3: no auto-persist here (unlike the edit form) — the product
-      // doesn't exist yet, so there is nothing to PUT until the Add submit
-      // creates it. Closing the form discards the whole draft, image included.
-      setForm((f) => ({ ...f, image_url: r.data.url }));
-    } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || tErr("upload_failed_fallback"));
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
+  const uploadOptions = {
+    words: { failed: tErr("upload_failed_fallback"), type: tErr("upload_type"), size: tErr("upload_size") },
+    // The form was left meanwhile: a toast, so the line of another product's form stays clean.
+    onError: (/** @type {string | null} */ m, /** @type {() => boolean} */ stillOpen) => (stillOpen() ? setError(m ?? "") : showToast.error(m)),
   };
+  const { uploading, pick } = useImageUpload({ ...uploadOptions, form: adding });
+  const { uploading: editUploading, pick: pickEdit } = useImageUpload({ ...uploadOptions, form: editingId });
+
+  // MEH-1261 F3: no auto-persist here (unlike the edit form) — the product
+  // doesn't exist yet, so there is nothing to PUT until the Add submit
+  // creates it. Closing the form discards the whole draft, image included.
+  const handleImageUpload = (e) => pick(e, (image_url) => setForm((f) => ({ ...f, image_url })));
 
   const handleAdd = async (e) => {
     e.preventDefault();
@@ -394,8 +397,11 @@ export default function ProductsSection({
         no_allergens: !!form.no_allergens, // MEH-3445
         available_weekdays: form.available_weekdays ?? null, // MEH-3618
       };
+      const deleting = undoDelete.flush(); // the server counts the row until then
+      if (deleting) await deleting;
       const r = await api.post("/producers/me/products", body);
       setProducts((p) => [...(p || []), r.data]);
+      setJustAddedId(r.data.id);
       setForm({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null });
       setAdding(false);
       showToast.success(t("toast_added")); // MEH-1446
@@ -410,8 +416,10 @@ export default function ProductsSection({
   };
 
   const startEdit = (product) => {
+    seen.open(product);
     setEditingId(product.id);
     setEditForm({
+      id: product.id, // whose values these are
       name: product.name,
       description: product.description || "",
       image_url: product.image_url || "",
@@ -440,36 +448,21 @@ export default function ProductsSection({
     setEditFormErrors({});
   };
 
+  // A row's late answer (its stamp photo still going up) changes only its own form.
+  const setFormOf = (/** @type {any} */ id) => (/** @type {(f: any) => any} */ next) =>
+    setEditForm((f) => (f.id === id ? next(f) : f));
+
   const cancelEdit = () => {
     setEditingId(null);
     setError("");
     setEditFormErrors({});
   };
 
-  const handleEditImageUpload = async (e) => {
-    const picked = e.target.files?.[0];
-    if (!picked) return;
-    // MEH-3400: a big camera photo is shrunk first, so the size check below
-    // only refuses what still is too large after that.
-    const file = await prepareUpload(picked);
-    const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-    if (!ALLOWED.includes(file.type)) {
-      setError(tErr("upload_type"));
-      e.target.value = "";
-      return;
-    }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setError(tErr("upload_size"));
-      e.target.value = "";
-      return;
-    }
-    setEditUploading(true);
-    setError("");
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post("/upload/image", fd, { headers: { "Content-Type": "multipart/form-data" } });
-      setEditForm((f) => ({ ...f, image_url: r.data.url }));
+  const handleEditImageUpload = (e) =>
+    pickEdit(e, async (image_url, stillOpen) => {
+      // The photo is saved on the product that was open when it was picked. The
+      // form, its opening values and its error line may belong to another one by now.
+      setFormOf(editingId)((f) => ({ ...f, image_url }));
       // MEH-1261 F3: kill the upload≠save trap on the edit form — the image
       // used to persist only on the explicit Save, so closing via X orphaned
       // the upload and the change looked lost. Auto-persist the image alone
@@ -477,22 +470,18 @@ export default function ProductsSection({
       // removal keeps the explicit-Save intent too).
       // REUSES: edit/cards.jsx ImagesCard uploadFiles (MEH-1236, PR #1787).
       try {
-        const saved = await api.put(`/producers/me/products/${editingId}`, {
-          image_url: r.data.url,
-        });
+        const image = { image_url };
+        const body = stillOpen() ? seen.add(image) : withSeen(image, products.find((x) => x.id === editingId));
+        const saved = await api.put(`/producers/me/products/${editingId}`, body);
+        if (stillOpen()) seen.saved(image, saved);
         setProducts((p) => p.map((x) => (x.id === editingId ? saved.data : x)));
       } catch {
         // Uploaded to Cloudinary but the product save failed — the form still
         // holds the image (dirty), so the explicit Save can retry. Never silent.
-        setError(tErr("image_autosave_failed"));
+        if (stillOpen()) setError(tErr("image_autosave_failed"));
+        else showToast.error(tErr("upload_failed_fallback")); // no «שמירה» to press any more
       }
-    } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || tErr("upload_failed_fallback"));
-    } finally {
-      setEditUploading(false);
-      e.target.value = "";
-    }
-  };
+    });
 
   const handleEdit = async (productId, e) => {
     e.preventDefault();
@@ -538,7 +527,7 @@ export default function ProductsSection({
         no_allergens: !!editForm.no_allergens, // MEH-3445
         available_weekdays: editForm.available_weekdays ?? null, // MEH-3618
       };
-      const r = await api.put(`/producers/me/products/${productId}`, body);
+      const r = await api.put(`/producers/me/products/${productId}`, seen.add(body));
       setProducts((p) => p.map((x) => (x.id === productId ? r.data : x)));
       setEditingId(null);
       showToast.success(t("toast_updated")); // MEH-1446
@@ -549,60 +538,39 @@ export default function ProductsSection({
     }
   };
 
-  const handleDelete = async (id) => {
-    if (deletingId) return; // UIS-026: drop overlapping delete clicks
-    setDeletingId(id);
-    setError("");
-    try {
-      await api.delete(`/producers/me/products/${id}`);
-      setProducts((p) => p.filter((pr) => pr.id !== id));
-      showToast.success(t("toast_deleted")); // MEH-1446
-      setConfirmDelete(null); // MEH-1447: close the dialog only on a successful DELETE
-    } catch {
-      setError(tErr("delete_failed")); // MEH-1447: failure keeps the dialog open
-    } finally {
-      setDeletingId(null);
-    }
+  // MEH-4467: the row goes at once and «ביטול» in the toast brings it back;
+  // the DELETE is sent when the toast closes (lib/use-undo-delete.js).
+  const handleDelete = (id) => {
+    const at = rows.findIndex((p) => p.id === id);
+    const removed = rows[at];
+    setConfirmDelete(null);
+    if (!removed) return;
+    setGoneIds((g) => [...g, id]);
+    undoDelete.start({
+      send: () => api.delete(`/producers/me/products/${id}`, { keepalive: true }).catch((err) => {
+        if (err?.response?.status !== 404) throw err; // 404: deleted elsewhere, nothing to bring back
+      }),
+      restore: () => {
+        setGoneIds((g) => g.filter((x) => x !== id));
+        // A saved order (ProductOrganizer) writes a list without the hidden row.
+        setProducts((p) => (p.some((x) => x.id === id) ? p : [...p.slice(0, at), removed, ...p.slice(at)]));
+      },
+      focusBack: () => sectionRef.current?.focus({ preventScroll: true }),
+      failed: () => showToast.error(tErr("delete_failed")),
+      message: t("toast_deleted"), // MEH-1446
+      label: t("toast_deleted_undo"),
+    });
   };
 
-  // MEH-2491: both dialogs declare aria-modal; this keeps Tab inside them and
-  // returns focus to the button that opened them (the row's delete, or the
-  // add form's submit).
-  const deleteDialogRef = useRef(null);
-  const duplicateDialogRef = useRef(null);
   // A confirmed delete removes the row, and its button, before close: focus
   // falls back to the products section rather than the top of the page (the
   // section, not its heading: embedded mode renders no heading).
   const sectionRef = useRef(null);
-  useDialogFocus(deleteDialogRef, !!confirmDelete, () => sectionRef.current);
-  useDialogFocus(duplicateDialogRef, confirmDuplicate, () => sectionRef.current);
 
-  // MEH-1447: Escape closes the delete-confirm dialog unless a delete is in
-  // flight. Mirrors admin/producers DeleteConfirmDialog (MEH-1023/1027).
-  useEffect(() => {
-    if (!confirmDelete) return undefined;
-    const onKey = (e) => {
-      if (e.key === "Escape" && deletingId == null) setConfirmDelete(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [confirmDelete, deletingId]);
-
-  // MEH-2137 chunk 3: same Escape contract for the duplicate-name dialog.
-  // Escape means "let me rename it", so it declines — the form stays filled
-  // and nothing is sent, exactly as declining the old native confirm did.
-  useEffect(() => {
-    if (!confirmDuplicate) return undefined;
-    const onKey = (e) => {
-      if (e.key === "Escape" && !saving) setConfirmDuplicate(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [confirmDuplicate, saving]);
-
-  // MEH-4590: only the first read draws nothing. A reload keeps the list, and
-  // the import with its result, on screen until the new rows arrive.
-  if (loading && !products) return null;
+  // MEH-4590: a reload keeps the list, and the import with its result, on
+  // screen until the new rows arrive. MEH-4467: the first read holds the
+  // list's place; an open card with nothing in it pushed the page down.
+  if (loading && !products) return <SkeletonList count={Math.min(Math.max(expectedCount, 1), SKELETON_MAX)} label={tCommon("loading")} testId="products-loading" />;
 
   return (
     <div
@@ -612,14 +580,16 @@ export default function ProductsSection({
     >
       <div className={embedded ? "flex items-center justify-end mb-4" : "flex items-center justify-between mb-4"}>
         {!embedded && (
-          <h3 className="font-headline-md text-lg font-bold text-text">{t("section_heading")}</h3>
+          <Heading level={3} size={3}>{t("section_heading")}</Heading>
         )}
         {/* MEH-1097 F14: the top add button is redundant with the EmptyState CTA
             while empty — show it only once products exist (or restores after the
             first add). Empty state → the EmptyState CTA is the single button. */}
         {!adding && products?.length > 0 && (
-          // MEH-4606: the shared outlined pill, like every other action on this tab.
-          <Button type="submit" variant="outlined" size="sm" leadingIcon={<Plus size={14} />}
+          // The one filled action here; the ways to import are outlined (Sapir 23/12/2026).
+          <Button type="submit" size="sm" leadingIcon={<Plus size={14} />}
+            // On a phone it fills the row, as the import buttons under it do.
+            className={embedded ? "w-full sm:w-auto" : ""}
             onClick={() => { setAdding(true); setError(""); setFormErrors({}); }}
           >
             {t("add_cta")}
@@ -632,7 +602,7 @@ export default function ProductsSection({
           name, description and price all surface in the same public list. */}
       <p className="text-xs text-fg-muted mb-3">{t("where")}</p>
 
-      {/* MEH-3430: «העלו תפריט» — a strip at 0–2 products, a button at 3+.
+      {/* MEH-3430: «העלאת תפריט» — a strip at 0–2 products, a button at 3+.
           Steps aside while a product form is open; a review in progress stays. */}
       {products && !loadError && (
         <MenuImport
@@ -647,6 +617,7 @@ export default function ProductsSection({
           initialSource={signupImport?.source ?? null}
           initialReadInfo={signupImport?.readInfo ?? null}
           onClosed={signupRows ? clearPendingImport : undefined}
+          beforeWrite={undoDelete.flush}
           onPublished={() => setReloadKey((k) => k + 1)}
           onDelivery={onDelivery}
           onOpenDelivery={onOpenDelivery}
@@ -658,6 +629,7 @@ export default function ProductsSection({
       {products && !loadError && (
         <CatalogSync
           hidden={adding || editingId !== null}
+          beforeWrite={undoDelete.flush}
           onSynced={() => setReloadKey((k) => k + 1)}
         />
       )}
@@ -672,7 +644,7 @@ export default function ProductsSection({
         </p>
       )}
 
-      {error && <p className="text-sm text-error mb-3">{error}</p>}
+      {error && <InlineMessage ref={revealOnMount} className="mb-3">{error}</InlineMessage>}
 
       {/* MEH-1261 F1: load failure gets its own state — never the EmptyState
           (which invites adding a product to a catalog that may already exist). */}
@@ -694,6 +666,7 @@ export default function ProductsSection({
       )}
 
       {products?.length === 0 && !adding && (
+        <>
         <EmptyState
           title={t("empty.title")}
           description={t("empty.description")}
@@ -703,7 +676,7 @@ export default function ProductsSection({
             // MEH-1172: no floating decorative icon — the example card IS the
             // visual (Carbon empty-state pattern). Full opacity, slightly wider.
             <div className="w-full max-w-sm text-start">
-              <p className="text-2xs text-fg-muted mb-1">{t("empty.sample_label")}</p>
+              <p className="text-xs text-fg-muted mb-1">{t("empty.sample_label")}</p>
               <div className="border border-border rounded-md p-3 bg-surface-card flex items-center gap-3">
                 <div className="w-14 h-14 rounded-sm bg-green-50 flex items-center justify-center shrink-0">
                   <Package size={24} className="text-fg-muted" aria-hidden="true" />
@@ -716,6 +689,16 @@ export default function ProductsSection({
             </div>
           }
         />
+        {/* MEH-4467: a workshop counts like a first product (submission_gate
+            `_has_offering`), and every «מוצר ראשון או סדנה» row lands here. */}
+        {!hasWorkshops && (
+          <p className="text-center -mt-6 mb-4">
+            <Link href="/producer/dashboard/experiences/new" className="min-h-touch inline-flex items-center text-sm text-primary underline underline-offset-2 hover:text-primary-dark focus-ring rounded">
+              {t("empty.workshop_link")}
+            </Link>
+          </p>
+        )}
+        </>
       )}
 
       <div className="space-y-3 mb-4">
@@ -774,6 +757,7 @@ export default function ProductsSection({
                     onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
                   />
                   <ProductDescriptionSuggest idPrefix={`edit-product-${product.id}`} input={editForm} onUse={(d) => setEditForm((f) => ({ ...f, description: d }))} />
+                  <OrganicHint texts={[editForm.name, editForm.description]} className="mt-1" />
                 </div>
               </div>
 
@@ -803,8 +787,9 @@ export default function ProductsSection({
                   error={editFormErrors.price_max}
                 />
               </div>
+              <PriceVatHint />
               {/* MEH-4007: unit, sizes, diet, allergens, storage, days — behind «פרטים נוספים». */}
-              <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setEditForm} tForm={tForm} tErr={tErr} variants={product.variants}>
+              <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setFormOf(product.id)} tForm={tForm} tErr={tErr} variants={product.variants}>
                 {/* MEH-3617: sizes or flavours, saved on their own button. */}
                 <ProductVariantsField productId={product.id} variants={product.variants}
                   onSaved={(v) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, variants: v } : x)))} />
@@ -813,26 +798,28 @@ export default function ProductsSection({
                     onSaved={(g) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, option_groups: g } : x)))} />
                 )}
               </ProductMoreFields>
-              <div className="flex gap-2">
+              <ActionRow>
                 <Button
                   type="submit"
                   disabled={savingEdit || editUploading}
-                  variant="primary" size="sm" className="flex-1"
+                  variant="primary" size="sm"
                 >
                   {savingEdit ? t("save_edit_saving") : t("save_edit_cta")}
                 </Button>
-                <Pressable
+                <Button
                   type="button"
                   onClick={cancelEdit}
-                  className="px-4 bg-surface border border-border text-text rounded-sm py-2 text-sm font-medium hover:bg-green-50 transition"
+                  variant="outlined" size="sm"
                 >
                   {t("cancel_edit_cta")}
-                </Pressable>
-              </div>
+                </Button>
+              </ActionRow>
             </form>
           ) : (
             <div
               key={product.id}
+              // The long form closes above the new row, so the page would stay far below it.
+              ref={product.id === justAddedId ? revealOnMount : undefined}
               data-testid={isTopProduct(product) ? "product-row-top" : "product-row"}
               // MEH-2094: the marked row is distinguishable AT REST (ring +
               // tinted fill), not only on hover — a hover-only cue is invisible
@@ -867,19 +854,19 @@ export default function ProductsSection({
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm text-text truncate">{product.name}</p>
                 {isTopProduct(product) && (
-                  <p className="text-2xs font-medium text-primary">{t("card.top_product_badge")}</p>
+                  <p className="text-xs font-medium text-primary">{t("card.top_product_badge")}</p>
                 )}
                 {/* MEH-3926: the admin hid it; she sees why it is not on her page. */}
                 {product.hidden_by_admin_at && (
-                  <p className="text-2xs font-medium text-error" data-testid="product-hidden-by-admin">
+                  <p className="text-xs font-medium text-error" data-testid="product-hidden-by-admin">
                     {t("card.hidden_by_admin")}
                   </p>
                 )}
                 {(() => {
-                  if (product.price_min != null)
-                    return <p className="text-xs text-accent"><ProductPrice product={product} /></p>;
+                  if (hasNumericPrice(product))
+                    return <p className="text-xs text-text"><ProductPrice product={product} /></p>;
                   if (product.price_range)
-                    return <p className="text-xs text-accent">{priceLabelText(product.price_range)}</p>;
+                    return <p className="text-xs text-text">{priceLabelText(product.price_range)}</p>;
                   // MEH-2924: no price at all = a seasonal price, said in words.
                   return <p className="text-xs text-fg-muted">{tPrice("varies")}</p>;
                 })()}
@@ -908,7 +895,7 @@ export default function ProductsSection({
                       : "card.top_product_mark_aria_template",
                     { name: product.name },
                   )}
-                  className={`p-1.5 rounded-full transition disabled:opacity-50 ${
+                  className={`tap-area p-1.5 rounded-full transition disabled:opacity-50 ${
                     isTopProduct(product)
                       ? "text-primary hover:bg-primary/10"
                       : "text-fg-muted hover:text-primary hover:bg-primary/5"
@@ -924,15 +911,14 @@ export default function ProductsSection({
               <Pressable type="submit"
                 onClick={() => startEdit(product)}
                 aria-label={t("card.edit_aria_template", { name: product.name })}
-                className="p-1.5 rounded-full text-fg-muted hover:text-primary hover:bg-primary/5 transition"
+                className="tap-area p-1.5 rounded-full text-fg-muted hover:text-primary hover:bg-primary/5 transition"
               >
                 <Pencil size={16} aria-hidden="true" />
               </Pressable>
               <Pressable type="submit"
                 onClick={() => { setError(""); setConfirmDelete({ id: product.id, name: product.name }); }}
-                disabled={deletingId === product.id}
                 aria-label={t("card.delete_aria_template", { name: product.name })}
-                className="p-1.5 rounded-full text-fg-muted hover:text-error hover:bg-danger-50 transition disabled:opacity-50"
+                className="tap-area p-1.5 rounded-full text-fg-muted hover:text-error hover:bg-danger-50 transition disabled:opacity-50"
               >
                 <Trash size={16} aria-hidden="true" />
               </Pressable>
@@ -944,7 +930,7 @@ export default function ProductsSection({
       {/* MEH-3055: order + groups, under the rows they act on. Hidden while a
           row is being edited or added, so two forms never compete. */}
       {products && !adding && editingId == null && (
-        <ProductOrganizer products={products} onProductsChange={setProducts} />
+        <ProductOrganizer products={products} onProductsChange={setProducts} beforeOrder={undoDelete.flush} />
       )}
       {products && takesOrders && !adding && editingId == null && <OptionGroupsPanel products={products} onProductsChange={setProducts} />}
 
@@ -995,6 +981,7 @@ export default function ProductsSection({
                 placeholder={tForm("description_placeholder")}
               />
               <ProductDescriptionSuggest idPrefix="new-product" input={form} onUse={(d) => setForm((f) => ({ ...f, description: d }))} />
+              <OrganicHint texts={[form.name, form.description]} className="mt-1" />
             </div>
           </div>
 
@@ -1029,6 +1016,7 @@ export default function ProductsSection({
             <p className="text-xs text-fg-muted">{tForm("price_hint")}</p>
             {/* MEH-2924: what an empty price does on the page. */}
             <p className="text-xs text-fg-muted">{tForm("price_optional_hint")}</p>
+            <PriceVatHint />
           </div>
 
           {/* MEH-4007: unit, diet, allergens, storage, days — behind «פרטים נוספים». */}
@@ -1045,89 +1033,67 @@ export default function ProductsSection({
         </form>
       )}
 
-      {/* MEH-1447: confirm before DELETE (replaces one-click delete). Contract
-          copied from admin/producers DeleteConfirmDialog (MEH-1023/1027):
-          aria-modal, Escape closes, buttons disabled while busy, failure keeps
-          the dialog open with the error shown. */}
+      {/* MEH-1447: confirm before DELETE (replaces one-click delete). A failure
+          is told in a toast. */}
       {confirmDelete && (
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 px-4">
-          <div
-            ref={deleteDialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="product-delete-title"
-            className="bg-surface rounded-lg shadow-xl p-6 max-w-sm w-full text-start space-y-3"
-          >
-            <p id="product-delete-title" className="font-medium text-base text-text">
-              {t("delete_confirm.title", { name: confirmDelete.name })}
-            </p>
-            <p className="text-sm text-fg-muted">{t("delete_confirm.body")}</p>
-            {error && <p className="text-sm text-danger-600">{error}</p>}
-            <div className="flex gap-3 justify-start pt-1">
-              <Button
-                type="button"
-                disabled={deletingId != null}
-                onClick={() => handleDelete(confirmDelete.id)}
-                variant="danger" size="sm"
-              >
-                {t("delete_confirm.confirm")}
-              </Button>
-              <Pressable
-                type="button"
-                data-autofocus
-                disabled={deletingId != null}
-                onClick={() => setConfirmDelete(null)}
-                className="px-4 py-2 rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
-              >
-                {t("delete_confirm.cancel")}
-              </Pressable>
-            </div>
-          </div>
-        </div>
+        <Dialog onClose={() => setConfirmDelete(null)} labelledBy="product-delete-title" size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current}>
+          <p id="product-delete-title" className="font-medium text-base text-text">
+            {t("delete_confirm.title", { name: confirmDelete.name })}
+          </p>
+          <p className="text-sm text-fg-muted">{t("delete_confirm.body")}</p>
+          <ActionRow>
+            <Button
+              type="button"
+              onClick={() => handleDelete(confirmDelete.id)}
+              variant="danger" size="sm"
+            >
+              {t("delete_confirm.confirm")}
+            </Button>
+            <Button
+              type="button"
+              data-autofocus
+              onClick={() => setConfirmDelete(null)}
+              variant="outlined" size="sm"
+            >
+              {t("delete_confirm.cancel")}
+            </Button>
+          </ActionRow>
+        </Dialog>
       )}
 
-      {/* MEH-2137 chunk 3: SOFT duplicate-name confirm — same dialog contract as
-          the delete one above (aria-modal, Escape closes, buttons disabled while
-          busy). Confirming adds the product as-is; declining sends nothing and
-          leaves the form filled so the name can be changed. */}
+      {/* MEH-2137 chunk 3: SOFT duplicate-name confirm. Confirming adds the
+          product as-is; declining (Escape and the phone's Back too) sends
+          nothing and leaves the form filled so the name can be changed. */}
       {confirmDuplicate && (
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 px-4">
-          <div
-            ref={duplicateDialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="product-duplicate-title"
-            className="bg-surface rounded-lg shadow-xl p-6 max-w-sm w-full text-start space-y-3"
-          >
-            <p id="product-duplicate-title" className="font-medium text-base text-text">
-              {t("duplicate_name_confirm.title")}
-            </p>
-            <div className="flex gap-3 justify-start pt-1">
-              <Button
-                type="button"
-                data-testid="duplicate-confirm"
-                disabled={saving}
-                onClick={() => {
-                  setConfirmDuplicate(false);
-                  submitAdd();
-                }}
-                variant="primary" size="sm"
-              >
-                {t("duplicate_name_confirm.confirm")}
-              </Button>
-              <Pressable
-                type="button"
-                data-testid="duplicate-cancel"
-                data-autofocus
-                disabled={saving}
-                onClick={() => setConfirmDuplicate(false)}
-                className="px-4 py-2 rounded-full text-sm border border-border text-fg-muted hover:bg-background-alt transition disabled:opacity-50"
-              >
-                {t("duplicate_name_confirm.cancel")}
-              </Pressable>
-            </div>
-          </div>
-        </div>
+        <Dialog onClose={() => setConfirmDuplicate(false)} labelledBy="product-duplicate-title" size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current} dismissible={!saving}>
+          <p id="product-duplicate-title" className="font-medium text-base text-text">
+            {t("duplicate_name_confirm.title")}
+          </p>
+          <ActionRow>
+            <Button
+              type="button"
+              data-testid="duplicate-confirm"
+              busy={saving}
+              onClick={() => {
+                setConfirmDuplicate(false);
+                submitAdd();
+              }}
+              variant="primary" size="sm"
+            >
+              {t("duplicate_name_confirm.confirm")}
+            </Button>
+            <Button
+              type="button"
+              data-testid="duplicate-cancel"
+              data-autofocus
+              disabled={saving}
+              onClick={() => setConfirmDuplicate(false)}
+              variant="outlined" size="sm"
+            >
+              {t("duplicate_name_confirm.cancel")}
+            </Button>
+          </ActionRow>
+        </Dialog>
       )}
     </div>
   );
@@ -1196,12 +1162,13 @@ function UploadZone({ imageUrl, uploading, onUpload, onRemove, tForm }) {
           <input
             type="file"
             accept="image/*"
+            data-testid="product-image-input"
             className="sr-only"
             onChange={onUpload}
             disabled={uploading}
           />
         </label>
-        <Pressable type="button" onClick={onRemove} className="text-sm text-error underline decoration-[1.5px] underline-offset-[5px] decoration-error/35 hover:decoration-current">
+        <Pressable type="button" onClick={onRemove} className="min-h-touch md:min-h-0 text-sm text-error underline decoration-[1.5px] underline-offset-[5px] decoration-error/35 hover:decoration-current">
           {tForm("image_remove")}
         </Pressable>
       </div>
@@ -1216,6 +1183,7 @@ function UploadZone({ imageUrl, uploading, onUpload, onRemove, tForm }) {
       <input
         type="file"
         accept="image/*"
+        data-testid="product-image-input"
         className="sr-only"
         onChange={onUpload}
         disabled={uploading}

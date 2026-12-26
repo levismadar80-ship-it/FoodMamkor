@@ -22,6 +22,7 @@ import { useTranslations } from "next-intl";
 
 import ShareMessageActions from "@/components/ShareMessageActions";
 import ShowMore from "@/components/ui/ShowMore";
+import Card from "@/components/ui/Card";
 import { SITE_URL } from "@/lib/env";
 import { producerPath } from "@/lib/producer-path";
 import { greetingText } from "@/lib/whatsapp-greeting";
@@ -37,7 +38,7 @@ export default function WhatsAppGreetingCard({ business }) {
   if (!business?.name || !path) return null;
   const text = greetingText({ name: business.name, pageUrl: `${SITE_URL}${path}`, t });
   return (
-    <section className="rounded-lg border border-border bg-surface p-4" data-testid="wa-greeting">
+    <Card as="section" data-testid="wa-greeting">
       <ShowMore size="inline" label={t("title")} expanded={open} onClick={() => setOpen(!open)} aria-controls={panelId} />
       <div id={panelId} className="pt-2 space-y-3" hidden={!open}>
         {open && (
@@ -59,6 +60,6 @@ export default function WhatsAppGreetingCard({ business }) {
           </>
         )}
       </div>
-    </section>
+    </Card>
   );
 }

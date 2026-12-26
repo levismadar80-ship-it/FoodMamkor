@@ -13,11 +13,15 @@ import {
 import { LocateMeIcon } from "@/lib/location-icons";
 import { CATEGORY_LEGEND } from "@/lib/category-registry";
 import MapKey from "./MapKey";
+import { VisitRoutePill } from "./VisitRoute";
+import { useRouteStops } from "@/lib/visit-route";
 import { SkeletonBlock } from "@/components/Skeleton";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import IconButton from "@/components/ui/IconButton";
+import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
+import { catInk } from "@/lib/category-ink";
 
 // NearMePill sits at sheet-edge + 12px and is 44px tall; +12px again clears it.
 const NEAR_ME_STACK_OFFSET_PX = 68;
@@ -118,6 +122,8 @@ export default function MapPane({
   viewportCategoryCounts,
 }) {
   const t = useTranslations();
+  const hasRoute = useRouteStops().length > 0;
+  const showSearchArea = Boolean(mapMoved && onSearchThisArea);
   return (
     <div className="relative w-full h-full">
       <MapComponent
@@ -153,20 +159,28 @@ export default function MapPane({
           swallow drags and clicks on the map underneath across the whole pane.
           Same shield idiom as BottomNav.jsx:358 and the Header.
 
-          13/11: the pickup notice left with the layer toggle, so the
-          search-area pill is the slot's only child for now. */}
+          13/11: the pickup notice left with the layer toggle. MEH-4784: the
+          route pill comes first, so it stays put when the search-area pill
+          appears and goes. */}
       {/* MEH-2148: gated so the strip is absent from the DOM when nothing
           renders in it, which is the common case. `pointer-events-none` already made
           an empty wrapper harmless, but harmless is not absent -- a full-width
           transparent element across the top of the pane is something a future
           hit-test or a11y sweep would still have to reason about. */}
-      {mapMoved && onSearchThisArea && (
+      {(hasRoute || showSearchArea) && (
         <div className="absolute top-4 inset-x-0 z-map-controls px-4 flex flex-col items-center gap-2 pointer-events-none">
+          {hasRoute && (
+            <div className="pointer-events-auto">
+              <VisitRoutePill />
+            </div>
+          )}
+          {showSearchArea && (
           <div className="pointer-events-auto">
             <Pressable type="button" data-testid="map-search-this-area" onClick={(e) => { e.stopPropagation(); onSearchThisArea(); }} className="bg-surface-floating border border-border rounded-full px-5 py-2.5 text-sm font-medium hover:bg-green-50 transition flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-primary">
                 {t("map.pane.search_this_area")}
               </Pressable>
           </div>
+          )}
         </div>
       )}
       {!mapMoved && visibleProducers.length === 0 && allProducers.length > 0 && (
@@ -180,7 +194,7 @@ export default function MapPane({
               offers to clear them instead. */}
           {filtered && onResetFilters ? (
             <>
-              <h3 className="font-headline-md text-lg font-bold text-text mb-4" data-testid="map-pane-filtered-empty">{t("map.bottom_sheet.count_filtered_zero")}</h3>
+              <Heading level={3} size={3} className="mb-4" data-testid="map-pane-filtered-empty">{t("map.bottom_sheet.count_filtered_zero")}</Heading>
               <Button variant="primary" size="sm" type="button" onClick={onResetFilters}>{t("map.bottom_sheet.reset_filters")}</Button>
             </>
           ) : (
@@ -189,7 +203,7 @@ export default function MapPane({
             // buy; pitching her business registration answers a question she
             // did not ask, and the sheet underneath already offers the nearest
             // businesses. Only the statement of fact survives.
-            <h3 className="font-headline-md text-lg font-bold text-text" data-testid="map-pane-empty">{t("map.pane.empty.heading")}</h3>
+            <Heading level={3} size={3} data-testid="map-pane-empty">{t("map.pane.empty.heading")}</Heading>
           )}
         </div>
       )}
@@ -259,7 +273,7 @@ export default function MapPane({
                       aria-hidden="true"
                     >
                       {/* MEH-3076: the WCAG-safe tint (textColor) where the pin colour is too light for a 12px glyph. */}
-                      <Icon size={12} weight="fill" style={{ color: cat.textColor ?? cat.color }} />
+                      <Icon size={12} weight="fill" className="cat-ink" style={catInk(cat.textColor ?? cat.color)} />
                     </span>
                     <span className="text-xs text-text">{t(`map_category_chips.${cat.key}`)}</span>
                   </Pressable>

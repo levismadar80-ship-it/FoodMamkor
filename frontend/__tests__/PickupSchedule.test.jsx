@@ -46,7 +46,7 @@ const point = (extra = {}) => ({
 function renderBlock(locations) {
   return render(
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}} timeZone="Asia/Jerusalem">
-      <DeliveryBlock nationwide={false} areas={[]} pickup producer={{ locations }} />
+      <DeliveryBlock nationwide={false} areas={[]} part="pickup" producer={{ locations }} />
     </NextIntlClientProvider>,
   );
 }

@@ -76,20 +76,32 @@ def prepay_link(info: Any) -> str | None:
 
 
 def reservation_timing(info: Any) -> str:
-    """The value stored on a new reservation: the business's timing when it
-    shows a prepay link right now, else "counter"."""
-    if prepay_link(info) is None:
-        return "counter"
-    return str(info["timing"])
+    """The value stored on a new reservation, or on an order the business takes
+    on: its timing when it asks for the money ahead right now, with a link or
+    without (as refund_timing), else "counter"."""
+    return refund_timing(None, info) or "counter"
 
 
 def refund_timing(stored: str | None, info: Any) -> str | None:
     """How a cancelled reservation may have been paid ahead: "advance",
-    "deposit", or None (paid at the counter, nothing to return). The stored
-    terms stored when it was made count, and so do today's: the buyer's page
-    and reminders read the business's live link, so a reservation made at the
-    counter may still have been paid through a link added later. Missing a
+    "deposit", or None (paid at the counter, nothing to return). The terms
+    stored when it was made count, and so do today's: the buyer's page
+    and reminders read the business's live settings, so a reservation made at
+    the counter may still have been paid ahead later. No link is needed: a
+    business may ask for the money ahead by a Bit number or a call. Missing a
     refund costs a buyer money; an extra note only says «אם … התקבל»."""
     if stored in PREPAY_TIMINGS:
         return stored
-    return str(info["timing"]) if prepay_link(info) is not None else None
+    timing = info.get("timing") if isinstance(info, dict) else None
+    return str(timing) if timing in PREPAY_TIMINGS else None
+
+
+def shown_timing(stored: str | None, info: Any, paid: bool) -> str | None:
+    """MEH-4467: refund_timing as a screen or a reminder shows it. Terms that
+    were not stored count only while the business still shows its link, or once
+    this bag was marked paid: a maybe is for a refund note, not for a fact."""
+    if stored in PREPAY_TIMINGS:
+        return stored
+    if not paid and prepay_link(info) is None:
+        return None
+    return refund_timing(stored, info)

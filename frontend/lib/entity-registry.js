@@ -145,6 +145,8 @@ export const NON_ENTITY_ROUTES = {
   // path instead of a JWT.
   "app/[locale]/v/[token]": "short read-only preview link for an unpublished draft",
   "app/[locale]/c/[token]": "short one-time claim link",
+  // MEH-4783. The list behind a shared favourites link (noindex).
+  "app/[locale]/favorites/shared/[token]": "a user's shared list of saved businesses, not one entity",
   // MEH-3216 stage 5a. One buyer's private order (noindex), opened by the
   // token in the link; not a public entity page.
   "app/[locale]/order/[id]": "private order status page for one buyer",

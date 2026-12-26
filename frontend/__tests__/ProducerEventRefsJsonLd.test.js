@@ -50,6 +50,13 @@ describe("producer `event` references (MEH-3953)", () => {
     expect(producerEventRefs({ events: [], experiences: [noDate, noCity] })).toEqual([]);
   });
 
+  it("a by-arrangement workshop is not announced: its date is a placeholder and its page emits no Event", () => {
+    const exp = { id: "x4", title: "סדנה בתיאום", event_date: "2020-01-01", city: "נחלים", by_arrangement: true };
+    const page = buildExperienceJsonLd(exp, "he")["@graph"].map((n) => n["@type"]);
+    expect(page).not.toContain("Event");
+    expect(producerEventRefs({ events: [], experiences: [exp] })).toEqual([]);
+  });
+
   it("a failed activities read (null) emits nothing", () => {
     expect(producerEventRefs(null)).toEqual([]);
   });

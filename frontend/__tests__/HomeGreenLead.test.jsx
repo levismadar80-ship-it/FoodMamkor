@@ -83,8 +83,9 @@ describe("MEH-2441 — featured business on the green band", () => {
     render(<HomeFeaturedProducer featured={FEATURED} />);
     const place = screen.getByTestId("home-featured-place");
     expect(place.textContent).toBe("בנימינה · לחמים ואפייה");
-    // gold-on-dark on bg-primary is 4.04:1 — under AA for 13px text.
-    expect(classes(place)).toContain("text-background/90");
+    // gold-on-dark on bg-primary is 4.04:1 — under AA for 13px text. Full cream,
+    // not /90: on the lighter green of dark mode 90% falls under 4.5 (MEH-4467).
+    expect(classes(place)).toContain("text-background");
     expect(classes(place)).not.toContain("text-gold-on-dark");
     const name = screen.getByText(FEATURED.name);
     expect(place.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -127,7 +128,7 @@ describe("MEH-2441 — featured business on the green band", () => {
   it("attribution → its line in AA cream; none → no empty line", () => {
     const attribution = "דנה כהן · מאפיית השדה, בנימינה";
     const { unmount } = render(<HomeFeaturedProducer featured={{ ...FEATURED, attribution }} />);
-    expect(classes(screen.getByText(attribution))).toContain("text-background/90");
+    expect(classes(screen.getByText(attribution))).toContain("text-background");
     unmount();
     const { container } = render(<HomeFeaturedProducer featured={FEATURED} />);
     expect(container.querySelectorAll("p.text-sm:not([data-testid=home-featured-place])")).toHaveLength(0);

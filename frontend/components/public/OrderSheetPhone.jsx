@@ -6,7 +6,8 @@
  *           number, «שליחת קוד», then the six-digit code field. A guest, and a
  *           logged-in buyer on any other phone, proves it with the code.
  *           A signed-in buyer ordering to her own verified phone gets the
- *           number alone: no code step (MEH-3680).
+ *           number alone: no code step (MEH-3680), and so does a guest who
+ *           proved the number on this device in the last 30 days (MEH-3684).
  * Does NOT: send the order or check the code — the order route checks it
  *           with the order (POST /product-orders), so a code is tried once.
  * Related:  components/public/OrderSheet.jsx, lib/order-sheet.js::askPhoneCode,
@@ -17,17 +18,17 @@
  *           wrong number says why once she leaves the field
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import OneTimeCodeInput, { CODE_DIGITS } from "@/components/ui/OneTimeCodeInput";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { askPhoneCode } from "@/lib/order-sheet";
 import { usePreviewMode } from "@/lib/preview-mode";
 import { stripDirectionMarks, validateIsraeliPhone } from "@/lib/validators";
-import SHARED from "@/lib/server-constants.json";
 
 /**
  * @param {{
@@ -42,6 +43,8 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
   const t = useTranslations("producer.detail.order_sheet");
   const apiError = useTranslations("error.api");
   const [sentTo, setSentTo] = useState(/** @type {string | null} */ (null));
+  // MEH-4467: the robot check's tick box, when there is one, shows in here.
+  const box = useRef(/** @type {HTMLDivElement | null} */ (null));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   // Baymard 20/12: a wrong number said in words, not only a grey button.
@@ -59,7 +62,7 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
     setBusy(true);
     setError(null);
     try {
-      await askPhoneCode(producerId, phone);
+      await askPhoneCode({ producerId, phone }, box.current);
       setSentTo(phone.trim());
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("code_failed"));
@@ -69,32 +72,34 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-end gap-2">
-        <Input
-          label={t("phone")}
-          required
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          dir="ltr"
-          value={phone}
-          onChange={(e) => {
-            // MEH-4015: a pasted number's hidden direction marks never reach the server.
-            onChange({ phone: stripDirectionMarks(e.target.value), code: "" });
-            setSentTo(null);
-          }}
-          onBlur={() => setLeft(true)}
-          error={badNumber ? apiError("order_destination_bad_phone") : undefined}
-          className="flex-1"
-          // With an error, Input ties the field to it; a prop here, even
-          // undefined, would override that.
-          {...(badNumber || sentTo || verified ? {} : { "aria-describedby": "order-sheet-phone-help" })}
-          data-testid="order-sheet-phone"
-        />
+    <div ref={box} className="space-y-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-1 basis-32">
+          <Input
+            label={t("phone")}
+            required
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            dir="ltr"
+            value={phone}
+            onChange={(e) => {
+              // MEH-4015: a pasted number's hidden direction marks never reach the server.
+              onChange({ phone: stripDirectionMarks(e.target.value), code: "" });
+              setSentTo(null);
+            }}
+            onBlur={() => setLeft(true)}
+            error={badNumber ? apiError("order_destination_bad_phone") : undefined}
+            className="flex-1"
+            // With an error, Input ties the field to it; a prop here, even
+            // undefined, would override that.
+            {...(badNumber || sentTo || verified ? {} : { "aria-describedby": "order-sheet-phone-help" })}
+            data-testid="order-sheet-phone"
+          />
+        </div>
         {/* MEH-3680: one tree either way, so the field keeps focus when
             `verified` flips while she types. */}
-        {!verified && <Button type="button" variant="outlined" disabled={preview || !valid || busy} onClick={ask} className="shrink-0 whitespace-nowrap" data-testid="order-sheet-send-code">
+        {!verified && <Button type="button" variant="outlined" busy={busy} disabled={preview || !valid} onClick={ask} className="shrink-0 whitespace-nowrap" data-testid="order-sheet-send-code">
           {t(sentTo ? "send_code_again" : "send_code")}
         </Button>}
       </div>
@@ -102,17 +107,13 @@ export default function OrderSheetPhone({ producerId, phone, code, verified = fa
       {!badNumber && !sentTo && !verified && <p id="order-sheet-phone-help" className="text-xs text-fg-muted" data-testid="order-sheet-phone-help">{t("phone_help")}</p>}
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
       {sentTo && !verified && (
-        <Input
+        <OneTimeCodeInput
           label={t("code")}
           helperText={t("code_sent")}
           required
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9]{6}"
-          maxLength={SHARED.one_time_code_digits}
-          dir="ltr"
+          pattern={`[0-9]{${CODE_DIGITS}}`}
           value={code}
-          onChange={(e) => onChange({ code: e.target.value.replace(/\D/g, "") })}
+          onChange={(next) => onChange({ code: next })}
           data-testid="order-sheet-code"
         />
       )}

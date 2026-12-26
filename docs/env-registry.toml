@@ -76,7 +76,7 @@ integration = "anthropic"
 secret = true
 status = "active"
 set_in = []
-purpose = "CI visual reviewer (pr-screenshots.yml), a key of its own capped workspace. Not set until Sapir adds it."
+purpose = "CI visual reviewer (pr-screenshots.yml), a key of its own capped workspace."
 
 [vars.ANTHROPIC_MODEL]
 owner = "api"
@@ -118,6 +118,14 @@ status = "active"
 set_in = ["vercel:all"]
 purpose = "API origin for Next rewrites (server side)."
 
+[vars.BATCH_FULL_TESTS]
+owner = "ci"
+integration = "github"
+secret = false
+status = "active"
+set_in = ["github:variable"]
+purpose = "Optional repo variable: off stops merge-queue batches from running the full test suite; unset means they run it (MEH-3694)."
+
 [vars.CI_MODE]
 owner = "ci"
 integration = "github"
@@ -132,7 +140,7 @@ integration = "anthropic"
 secret = true
 status = "active"
 set_in = ["github:secret"]
-purpose = "Claude review workflow (off since 08/11)."
+purpose = "Claude review workflow (off since 08/11); the visual reviewer when ANTHROPIC_API_KEY_CI gave no answer."
 
 [vars.CLOUDINARY_API_KEY]
 owner = "api"
@@ -268,7 +276,15 @@ integration = "resend"
 secret = false
 status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
-purpose = "Sender address for all mail."
+purpose = "Sender address for all mail; holiday campaigns use EMAIL_MARKETING_FROM_ADDRESS when it is set."
+
+[vars.EMAIL_MARKETING_FROM_ADDRESS]
+owner = "api"
+integration = "resend"
+secret = false
+status = "active"
+set_in = []
+purpose = "Sender address for holiday campaigns only (services/holiday_campaigns.py campaign_sender): «מהמקור <news@news.mehamakor.co.il>». Empty = campaigns go out from EMAIL_FROM_ADDRESS. Set it only after the domain is Verified in Resend. Sapir approved 23/12."
 
 [vars.ENV]
 owner = "api"
@@ -374,13 +390,21 @@ status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
 purpose = "Server Places API key for the Google rating line (MEH-1490)."
 
+[vars.HTTPS_PROXY]
+owner = "ops"
+integration = "http"
+secret = false
+status = "active"
+set_in = []
+purpose = "The machine's own outgoing proxy, a system variable nobody sets for us; the passive scan passes it on to ZAP."
+
 [vars.JWT_SECRET_KEY]
 owner = "api"
 integration = "auth"
 secret = true
 status = "active"
 set_in = []
-purpose = "JWT signing key. JWT_SECRET_KEY wins over SECRET_KEY; a missing key in production stops boot."
+purpose = "JWT signing key. SECRET_KEY is read first and JWT_SECRET_KEY only when it is missing or empty; a missing, empty or blank key in production stops boot."
 
 [vars.K6_CLOUD_PROJECT_ID]
 owner = "ci"
@@ -574,6 +598,14 @@ status = "active"
 set_in = []
 purpose = "PostHog host; code default (EU) used."
 
+[vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY]
+owner = "site"
+integration = "http"
+secret = false
+status = "active"
+set_in = ["vercel:production+preview"]
+purpose = "Cloudflare Turnstile site key for the hidden robot check on public forms (MEH-4467); public by design. Unset = no script is loaded and no token is sent. Inlined at build, so a change needs a redeploy. Set BEFORE TURNSTILE_SECRET_KEY. Not set yet on 23/12/2026: `set_in` is where it goes. Sapir approved the name 23/12/2026."
+
 [vars.NEXT_PUBLIC_POSTHOG_KEY]
 owner = "site"
 integration = "posthog"
@@ -659,8 +691,8 @@ owner = "api"
 integration = "outbox"
 secret = false
 status = "active"
-set_in = []
-purpose = "true = the outbox-worker service runs the dispatchers, not the web process (MEH-3535). Not set anywhere yet."
+set_in = ["railway:api:production", "railway:api:staging"]
+purpose = "true = the outbox-worker service runs the dispatchers, not the web process (MEH-3535). On in both environments (boot logs, 25/12), so only the worker sends the email queue and runs the order tick: never delete it as a duplicate."
 
 [vars.PAGE_FRESHNESS_ENABLED]
 owner = "api"
@@ -780,7 +812,7 @@ integration = "railway"
 secret = false
 status = "active"
 set_in = []
-purpose = "Injected by Railway on every deploy."
+purpose = "Injected by Railway on every deploy. Used as ENV when ENV is missing (production, staging)."
 
 [vars.RAILWAY_GIT_BRANCH]
 owner = "platform"
@@ -829,6 +861,14 @@ secret = false
 status = "active"
 set_in = []
 purpose = "JWT lifetime and algorithm; code defaults are the policy (security.md), not set in any environment."
+
+[vars.TURNSTILE_SECRET_KEY]
+owner = "api"
+integration = "http"
+secret = true
+status = "active"
+set_in = ["railway:api:production"]
+purpose = "Cloudflare Turnstile secret: the API checks that a public form was sent by a person (services/human_check.py, MEH-4467). Unset = the check is off. Not set yet on 23/12/2026: `set_in` is where it goes. Set it LAST, after the CSP and the site key are live, or every public form answers 403; to turn the check off, remove this one first. Not set on staging (scripts there post straight to the API). Sapir approved the name 23/12/2026."
 
 [vars.REVALIDATE_SECRET]
 owner = "api"
@@ -892,7 +932,7 @@ integration = "auth"
 secret = true
 status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
-purpose = "JWT signing key. JWT_SECRET_KEY wins over SECRET_KEY; a missing key in production stops boot."
+purpose = "JWT signing key. SECRET_KEY is read first and JWT_SECRET_KEY only when it is missing or empty; a missing, empty or blank key in production stops boot."
 
 [vars.SENTRY_DSN]
 owner = "site"
@@ -1059,8 +1099,8 @@ owner = "ci"
 integration = "vercel"
 secret = true
 status = "active"
-set_in = ["github:secret"]
-purpose = "Vercel Deployment Protection bypass for automated runs (MEH-3607). Never in a browser context's headers."
+set_in = ["github:secret", "railway:api:staging"]
+purpose = "Vercel Deployment Protection bypass for automated runs (MEH-3607). Never in a browser context's headers. The API reads it too, to refresh staging's cached pages past the login wall (services/page_revalidate.py, MEH-4758); Sapir approved it for railway:api:staging on 24/12/2026, never production."
 
 [vars.VERCEL_ENV]
 owner = "platform"
@@ -1301,3 +1341,11 @@ secret = true
 status = "active"
 set_in = ["github:secret"]
 purpose = "Private key of the same GitHub App; mints a one-hour installation token scoped to this repository (MEH-4440)."
+
+[vars.SENTRY_RELEASE_READ_TOKEN]
+owner = "ci"
+integration = "sentry"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "Read-only Sentry token of the hourly release check; request counts per release (MEH-4448, docs/ACCESS.md §4)."

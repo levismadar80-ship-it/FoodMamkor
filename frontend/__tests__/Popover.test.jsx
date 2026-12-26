@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import Popover from "@/components/ui/Popover";
+import { expectBackCloses, expectBackLeavesPage, screenWidth, standOnPage } from "./helpers/phone-back";
 
 // MEH-800: contract tests for the click-popover primitive. The dismissal
 // contract (document mousedown + window keydown) mirrors what the BadgeRow
@@ -44,7 +45,7 @@ describe("ui/Popover", () => {
     expect(screen.getByTestId("pop-content")).toBeInTheDocument();
     fireEvent.keyDown(globalThis, { key: "Escape" });
     expect(screen.queryByTestId("pop-content")).not.toBeInTheDocument();
-    expect(document.activeElement).toBe(btn);
+    expect(btn).toHaveFocus();
   });
 
   it("stops propagation: tap on the trigger inside a card Link does not navigate", () => {
@@ -158,7 +159,7 @@ describe("ui/Popover", () => {
         expect(close).toHaveAttribute("aria-label", "סגור");
         fireEvent.click(close);
         expect(screen.queryByTestId("pop-content")).not.toBeInTheDocument();
-        expect(document.activeElement).toBe(trigger);
+        expect(trigger).toHaveFocus();
       } finally {
         restore();
       }
@@ -191,7 +192,7 @@ describe("ui/Popover", () => {
         fireEvent.click(btn);
         fireEvent.keyDown(globalThis, { key: "Escape" });
         expect(screen.queryByTestId("pop-content")).not.toBeInTheDocument();
-        expect(document.activeElement).toBe(btn);
+        expect(btn).toHaveFocus();
       } finally {
         restore();
       }
@@ -214,7 +215,7 @@ describe("ui/Popover", () => {
         const last = screen.getByText("אחרון");
         last.focus();
         fireEvent.keyDown(globalThis, { key: "Tab" });
-        expect(document.activeElement).toBe(screen.getByText("ראשון"));
+        expect(screen.getByText("ראשון")).toHaveFocus();
       } finally {
         restore();
       }
@@ -462,11 +463,11 @@ describe("ui/Popover sheet — focus (MEH-3271)", () => {
       const trigger = screen.getByText("פתחי");
       fireEvent.click(trigger);
       // control: the sheet really took focus away from the trigger
-      expect(document.activeElement).toBe(screen.getByTestId("pop-content"));
+      expect(screen.getByTestId("pop-content")).toHaveFocus();
 
       fireEvent.click(screen.getByTestId("pop-content-backdrop"));
       expect(screen.queryByTestId("pop-content")).not.toBeInTheDocument();
-      expect(document.activeElement).toBe(trigger);
+      expect(trigger).toHaveFocus();
     } finally {
       restore();
     }
@@ -495,13 +496,35 @@ describe("ui/Popover sheet — focus (MEH-3271)", () => {
       screen.getByText("בחוץ").focus();
 
       fireEvent.keyDown(window, { key: "Tab" });
-      expect(document.activeElement).toBe(screen.getByText("ראשון"));
+      expect(screen.getByText("ראשון")).toHaveFocus();
 
       screen.getByText("בחוץ").focus();
       fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
-      expect(document.activeElement).toBe(screen.getByText("אחרון"));
+      expect(screen.getByText("אחרון")).toHaveFocus();
     } finally {
       restore();
     }
+  });
+});
+
+// MEH-4467: every badge, photo and link explanation on a phone is this sheet.
+describe("the phone's Back (MEH-4467)", () => {
+  const isOpen = () => screen.queryByTestId("pop-content") !== null;
+
+  it("closes the sheet and stays on the page", async () => {
+    screenWidth(375);
+    standOnPage();
+    renderPopover({ sheetOnMobile: true });
+    fireEvent.click(screen.getByText("פתחי"));
+    await expectBackCloses(isOpen);
+  });
+
+  it("an anchored panel does not cover the page: Back is the page's", async () => {
+    screenWidth(1440);
+    standOnPage();
+    renderPopover({ sheetOnMobile: true });
+    fireEvent.click(screen.getByText("פתחי"));
+    expect(isOpen()).toBe(true);
+    await expectBackLeavesPage();
   });
 });

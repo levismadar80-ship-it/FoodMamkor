@@ -35,9 +35,9 @@
  *           the list is still to load near the card (a page that landed
  *           after Back grew the held page height by 1085px, WebKit).
  */
-import { test, expect } from "./_cloudinary-stub";
+import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
 import { installFrame, onDrawnPage, openDrawn } from "./_drawn-page";
-import { stableCatalog } from "./_stable-catalog";
+import { RUN_FIXTURE_NAME, stableCards, stableCatalog } from "./_stable-catalog";
 import { hydrated } from "./_hydrated";
 import { CHANGED, findFlashes, recordStrips } from "./_flash-detect";
 
@@ -251,7 +251,7 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
             if (!el) return "-";
             const tid = el.closest("[data-testid]")?.getAttribute("data-testid") ?? el.tagName.toLowerCase();
             const img = el instanceof HTMLImageElement ? `:img${el.complete && el.naturalWidth > 0 ? "" : "(loading)"}` : "";
-            const busy = el.closest('[aria-busy="true"], .animate-pulse') ? ":busy" : "";
+            const busy = el.closest('[aria-busy="true"], .skeleton-box, .skeleton-pulse') ? ":busy" : "";
             const hidden = el.closest('[hidden], [style*="display: none"]') ? ":hidden" : "";
             return tid + img + busy + hidden;
           };
@@ -476,6 +476,17 @@ test("mobile home, directory and map show the same active services above categor
 });
 
 
+/** Press home's «show more» until `card` is drawn or the button is gone. */
+async function showMoreUntil(page: Page, card: Locator) {
+  const more = page.getByTestId("home-results-more").getByRole("button");
+  const cards = page.getByTestId("home-producers-grid").getByTestId("producer-card");
+  while ((await card.count()) === 0 && (await more.count()) > 0) {
+    const drawn = await cards.count();
+    await more.click();
+    await expect.poll(() => cards.count()).toBeGreaterThan(drawn);
+  }
+}
+
 test("mobile card keeps its intact description and place across home, business and Back", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
@@ -483,14 +494,15 @@ test("mobile card keeps its intact description and place across home, business a
   await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
   const grid = page.getByTestId("home-producers-grid");
   await expect(grid.getByTestId("producer-card").first()).toBeVisible();
-  const tagged = grid.getByTestId("producer-card").filter({ has: page.getByTestId("card-mobile-tagline") }).first();
-  // The demo seed writes a description for every business: no tagged card is a failure.
+  const tagged = stableCards(grid).filter({ has: page.getByTestId("card-description") }).first();
+  // The list changes order every day (MEH-4467), so a card with a description
+  // may be past the first page.
+  await showMoreUntil(page, tagged);
   await expect(tagged, "a home card must carry its short description").toBeVisible();
   const context = tagged.getByTestId("card-context");
-  const description = context.getByTestId("card-mobile-tagline");
+  const description = tagged.getByTestId("card-description");
   await expect(description).toBeVisible();
   await expect(context.getByTestId("location-line")).toBeHidden();
-  await expect(tagged.getByTestId("card-description")).toBeHidden();
   const published = (await description.innerText()).trim();
   const dimensions = await context.evaluate(el => {
     const row = el.getBoundingClientRect();
@@ -506,8 +518,9 @@ test("mobile card keeps its intact description and place across home, business a
   await heading.click();
   const profile = page.getByTestId("producer-header");
   await expect(profile).toBeVisible();
-  // The full accepted teaser is also present in the business page.
-  await expect(profile.getByText(published, { exact: false }).first()).toBeVisible();
+  // The full text is on the business page too: the short description under the
+  // name or, for a business without one, its leading product with the products.
+  await expect(page.locator("main").getByText(published, { exact: false }).filter({ visible: true }).first()).toBeVisible();
   await page.goBack({ waitUntil: "commit" });
   await expect(tagged.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(description).toHaveText(published);
@@ -603,7 +616,11 @@ for (const width of [320, 390]) for (const count of [1, 3]) {
     // While page content (not the footer) is still under the rail, the rail is
     // pinned right under the header. The last 32px of <main> are its own
     // bottom padding, where the rail starts leaving with the page.
-    const slid = measured.filter(m => m.mainBelow > 40 && (m.gap < -2 || m.gap > 24));
+    // Above its own place in the page (a notice can be the page's first line)
+    // the rail has not reached the header yet.
+    const restingY = measured[0].gap;
+    const slid = measured.filter(m => m.y >= restingY && m.mainBelow > 40 && (m.gap < -2 || m.gap > 24));
+    expect(measured.at(-1)!.y, "the page scrolls past the rail's own place").toBeGreaterThan(restingY);
     expect(slid).toEqual([]);
     await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     await expect(category).toBeInViewport();
@@ -636,7 +653,6 @@ test("login and registration keep the shared mobile search and flower geometry",
 test("group-buy hero never renders a translation key when home shelf copy changes", async ({ page }) => {
   await page.goto("/group-buys");
   await expect(page.getByRole("heading", { level: 1, name: "קבוצות רכישה", exact: true })).toBeVisible();
-  await expect(page.getByText("קרוב לבית", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/home\.whats_on\.eyebrow|nav\.hub_near_home/)).toHaveCount(0);
 });
 
@@ -644,7 +660,7 @@ test("a cached home hero cannot hide the mobile header after browser Back", asyn
   await page.setViewportSize({ width: 390, height: 740 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   const grid = page.getByTestId("home-producers-grid");
-  const cards = grid.getByTestId("producer-card");
+  const cards = stableCards(grid);
   const compact = page.locator("[data-home-category-overlay]");
   const card = cards.nth(4);
   // The rail shows itself from a frame after the scroll, so a page the browser
@@ -777,7 +793,7 @@ test("mobile business controls do not peek out of the sticky header on scroll or
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   await page.goto("/producers");
   // A business with a photo has the gallery controls this test is about.
-  const card = page.getByTestId("producers-grid").getByTestId("producer-card").filter({ has: page.locator("[data-card-photo]") }).first();
+  const card = stableCards(page.getByTestId("producers-grid")).filter({ has: page.locator("[data-card-photo]") }).first();
   await expect(card).toBeVisible();
   await card.getByRole("heading").click();
   await expect(page.getByTestId("producer-detail-root")).toBeVisible();
@@ -900,7 +916,13 @@ test("home Back works independently for each side of the second card row", async
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
   const cards = page.getByTestId("home-producers-grid").filter({ visible: true }).getByTestId("producer-card");
-  for (const index of [2, 3]) {
+  await expect(cards.nth(3)).toBeVisible();
+  // Both sides of one row: the second row, or the next one when a business of
+  // another run (deleted by the time it is tapped) stands in it.
+  const names = await cards.getByRole("heading", { level: 3 }).allInnerTexts();
+  const row = [2, 4, 6].find((i) => names.slice(i, i + 2).every((n) => !RUN_FIXTURE_NAME.test(n)));
+  expect(row, "a card row without another run's temporary business").toBeDefined();
+  for (const index of [row!, row! + 1]) {
     const card = cards.nth(index);
     const heading = card.getByRole("heading", { level: 3 });
     await expect(heading).toBeVisible();
@@ -984,6 +1006,36 @@ test("phone home: «כל הקטגוריות» ends the category shelf and the ma
   await expect(all).toBeFocused();
 });
 
+// MEH-4821: four whole tiles filled a 375px phone, so nothing said the row goes on.
+test("phone home: the category shelf ends in a tile cut at the edge", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const shelf = page.getByTestId("home-category-shelf");
+  for (const width of [375, 390, 430]) {
+    await page.setViewportSize({ width, height: 812 });
+    // How much of each tile is on screen, from the first to the last.
+    const shown = () => shelf.evaluate((el) => {
+      const row = el.getBoundingClientRect();
+      return [...el.children].map((tile) => {
+        const t = tile.getBoundingClientRect();
+        return Math.max(0, Math.min(t.right, row.right) - Math.max(t.left, row.left)) / t.width;
+      });
+    });
+    await expect.poll(async () => (await shown()).filter((part) => part > 0.99).length, `whole tiles at ${width}`).toBe(4);
+    const cut = (await shown())[4];
+    expect(cut, `the fifth tile at ${width}`).toBeGreaterThan(0.4);
+    expect(cut, `the fifth tile at ${width}`).toBeLessThan(0.7);
+    // The narrower tile must not push the cards down: a name stays on one line.
+    const names = await shelf.getByTestId("home-category-caption").evaluateAll((els) => els.map((el) => {
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      return Math.round(text.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+    }));
+    expect(names, `lines per name at ${width}`).toEqual(names.map(() => 1));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `page overflow at ${width}`).toBeLessThanOrEqual(0);
+  }
+});
+
 test("home and sticky location open the same single fulfillment picker", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
@@ -1058,7 +1110,11 @@ test("typing a search in the directory keeps it through category and map changes
   await expect(page.locator('[data-discovery-chrome-route="/map"]')).toBeAttached();
   await expect(header).toContainText(mapKeyword);
   await page.getByTestId("map-matching-list").filter({ visible: true }).click();
-  await expect(page.getByTestId("active-search-chip")).toContainText(mapKeyword);
+  // No business matches both, so once the list answers the empty state takes the
+  // strip's place and carries the same removable tag. The strip's own test id is
+  // on screen only until then: waiting for it failed 2 runs of 20.
+  await expect(page.locator('[data-discovery-chrome-route="/producers"]')).toBeAttached();
+  await expect(page.getByRole("button", { name: `הסירו סינון ${mapKeyword}` })).toBeVisible();
 });
 
 // Same filters and browser session; compare the shared control, not map pins,

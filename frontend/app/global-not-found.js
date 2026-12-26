@@ -20,16 +20,19 @@
  */
 
 import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
+import { PREHYDRATION_TAP_SCRIPT } from "@/lib/prehydration-tap-inline";
 import "./globals.css";
 import { Suspense } from "react";
 import { FONT_VARIABLES } from "./fonts";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { buildEntityTitle } from "@/lib/i18n-seo";
+import { rootClientMessages } from "@/lib/client-messages";
 import { AuthProvider } from "@/lib/auth-context";
 import Header from "@/components/Header";
 import FooterSlot from "@/components/FooterSlot";
 import BottomNav from "@/components/BottomNav";
+import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 import NotFound from "./[locale]/not-found";
 
 // Next injects noindex on the global 404 automatically; declare it explicitly
@@ -62,6 +65,17 @@ export async function generateMetadata() {
 const HTML_LOCALE_SCRIPT =
   "(function(){if(/^\\/en(\\/|$)/.test(location.pathname)){var d=document.documentElement;d.lang='en';d.dir='ltr'}})()";
 
+/**
+ * Something to paint while the content streams in. React shows a streamed part
+ * in a requestAnimationFrame, and Safari gives an empty page no frame until all
+ * its scripts have loaded, so an iPhone showed a blank 404 (MEH-4467, 25/12).
+ * Safari counts a drawing of 32x32 px or more, also a transparent one; a short
+ * text does not count. Guard: e2e/flows/87-finger-tap-main-buttons.spec.ts.
+ */
+function FirstPaint() {
+  return <svg aria-hidden="true" width="40" height="40" className="pointer-events-none absolute opacity-0" />;
+}
+
 export default function GlobalNotFound() {
   return (
     <html lang="he" dir="rtl" className={FONT_VARIABLES} suppressHydrationWarning>
@@ -70,9 +84,11 @@ export default function GlobalNotFound() {
         {/* MEH-4353: the same pre-paint flags as the locale layout, so a
             visitor who chose dark gets a dark 404 from the first frame. */}
         <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_FLAGS_SCRIPT }} />
+        {/* MEH-4467: the header's buttons keep an early tap here too. */}
+        <script dangerouslySetInnerHTML={{ __html: PREHYDRATION_TAP_SCRIPT }} />
       </head>
       <body className="font-body-md bg-background text-text min-h-svh flex flex-col pb-[var(--bottom-inset)]">
-        <Suspense fallback={null}>
+        <Suspense fallback={<FirstPaint />}>
           <GlobalNotFoundContent />
         </Suspense>
       </body>
@@ -87,7 +103,7 @@ async function GlobalNotFoundContent() {
 
   return (
     <div lang={locale} dir={dir} className="contents">
-      <NextIntlClientProvider locale={locale} messages={messages}>
+      <NextIntlClientProvider locale={locale} messages={rootClientMessages(messages)}>
         <AuthProvider>
           <Header />
           <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
@@ -95,6 +111,8 @@ async function GlobalNotFoundContent() {
           </main>
           <FooterSlot />
           <BottomNav />
+          {/* The header, the search and the account menu open it (MEH-4821). */}
+          <Suspense fallback={null}><ChatWidgetLazy /></Suspense>
         </AuthProvider>
       </NextIntlClientProvider>
     </div>

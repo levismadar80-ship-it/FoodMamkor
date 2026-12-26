@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Run the self-test of scripts/ci/staging_health.py, which decides
+#           the required Staging health status, and check that Mergify uses
+#           the same fix label (MEH-4440).
+#
 # staging-health-selftest.sh — BLOCKING (MEH-4440).
 #
 # Runs the self-test of scripts/ci/staging_health.py, the script behind the

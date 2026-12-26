@@ -12,20 +12,23 @@
  */
 
 import { serverTextLimit } from "@/lib/server-text-limit";
+import { OrganicHint } from "@/components/dashboard/ListingHints";
 import { useState, useEffect, useId } from "react";
 import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import { MIN_ESTABLISHED_YEAR, currentIsraelYear } from "@/lib/established-year";
 import Input from "@/components/ui/Input";
-import Button from "@/components/ui/Button";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Textarea from "@/components/ui/Textarea";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import SHARED from "@/lib/server-constants.json";
 // The server's owner_bio cap (limits.py), generated: no copy to keep in sync.
 import { OWNER_BIO_MAX } from "@/lib/business-text-limits";
+import { useSeen } from "@/lib/use-seen";
 
 // ============================================================
 // MEH-1335 chunk 3: owner-story editor — the data source for the public
@@ -42,6 +45,7 @@ import { OWNER_BIO_MAX } from "@/lib/business-text-limits";
 // Exported for isolation tests (EditTabOwnerStoryCard.test.jsx) — see CategoriesCard.
 export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.owner_story");
+  const seen = useSeen(profile); // MEH-3625
   const bioId = useId(); // MEH-3351: ties the visible label to its textarea
   const [bio, setBio] = useState(profile.owner_bio || "");
   const [savedBio, setSavedBio] = useState(profile.owner_bio || "");
@@ -57,9 +61,14 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
   const [year, setYear] = useState(profile.established_year ?? "");
   const [savedYear, setSavedYear] = useState(profile.established_year ?? "");
   const [photoUrl, setPhotoUrl] = useState(profile.owner_photo_url || "");
-  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // Back to «שמירה» after 3 seconds, as on the other cards.
+  useEffect(() => {
+    if (!saved) return undefined;
+    const id = setTimeout(() => setSaved(false), 3000);
+    return () => clearTimeout(id);
+  }, [saved]);
   const [error, setError] = useState("");
 
   const dirty =
@@ -74,24 +83,12 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
   // The endpoint saves owner_photo_url itself (atomic, MEH-375 fixed-slot
   // overwrite) — success here needs no explicit Save click, mirroring the
   // ImagesCard MEH-1236 "upload≠save trap" fix.
-  const uploadPhoto = async (e) => {
-    const file = (e.target.files || [])[0];
-    e.target.value = "";
-    if (!file) return;
-    setError("");
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post("/upload/owner-photo", fd);
-      setPhotoUrl(r.data.url);
-      onSave({ owner_photo_url: r.data.url });
-    } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || t("upload_error"));
-    } finally {
-      setUploading(false);
-    }
-  };
+  const { uploading, pick } = useImageUpload({ to: "ownerPhoto", words: { failed: t("upload_error") }, onError: (m) => setError(m ?? "") });
+  const uploadPhoto = (e) =>
+    pick(e, (url) => {
+      setPhotoUrl(url);
+      onSave({ owner_photo_url: url });
+    });
 
   const save = async () => {
     if (!dirty) return;
@@ -104,7 +101,8 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
     const established_year =
       String(year).trim() === "" ? null : Number(year);
     try {
-      await api.put("/producers/me", { owner_bio, contact_name, established_year });
+      const payload = { owner_bio, contact_name, established_year };
+      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       onSave({ owner_bio, contact_name, established_year });
       // Track (and show) the normalized value that was actually persisted —
       // storing the raw textarea value would leave a phantom-dirty gap when
@@ -151,7 +149,6 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
       <Input
         type="number"
         label={t("year_label")}
-        helperText={t("year_helper")}
         value={year}
         onChange={(e) => {
           setYear(e.target.value);
@@ -202,7 +199,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
       <div className="space-y-1.5">
         <div className="flex items-baseline gap-2">
           <label htmlFor={bioId} className="text-sm font-medium">{t("bio_label")}</label>
-          <span className="text-2xs text-fg-muted">{t("bio_where")}</span>
+          <span className="text-xs text-fg-muted">{t("bio_where")}</span>
         </div>
         <Textarea
           tone="tinted"
@@ -215,6 +212,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
           maxLength={OWNER_BIO_MAX}
           data-testid="owner-bio-input"
         />
+        <OrganicHint texts={[bio]} className="mt-1" />
         <div className="flex items-center justify-end">
           <span className="text-xs text-fg-muted tabular-nums" dir="ltr">
             {bio.length}/{OWNER_BIO_MAX}
@@ -223,15 +221,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
       </div>
 
       {/* ONE explicit save for the bio (the photo self-persists on upload). */}
-      <Button
-        onClick={save}
-        disabled={saving || !dirty}
-        variant="primary" size="sm"
-      >
-        <span aria-live="polite" aria-atomic="true">
-          {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-        </span>
-      </Button>
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={save} disabled={!dirty} />
 
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">

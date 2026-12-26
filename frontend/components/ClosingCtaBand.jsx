@@ -27,13 +27,14 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
+import { buttonLook } from "@/components/ui/button-look";
 
 const LOGO_MARK_PX = 56;
 
 const CTA_CLASS =
-  "inline-flex items-center gap-2 min-h-[52px] px-8 py-3.5 bg-background text-primary rounded-lg font-semibold text-base hover:bg-background-alt transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary";
+  `${buttonLook("onDark", "lg")} font-semibold focus-visible:ring-2 focus-visible:ring-gold-on-dark focus-visible:ring-offset-2 focus-visible:ring-offset-primary`;
 
-const BODY_CLASS = "text-base leading-relaxed text-background/90 max-w-[46ch] mx-auto";
+const BODY_CLASS = "text-base leading-relaxed text-background max-w-[46ch] mx-auto";
 
 // «שאלה לפני? כתבו לנו» → /contact. Its own component so the hook only runs
 // where the line is shown.
@@ -111,7 +112,7 @@ export default function ClosingCtaBand({
             {ctaLabel}
           </BusinessCtaLink>
         </div>
-        {meta && <p className="mt-3 text-sm text-background/90">{meta}</p>}
+        {meta && <p className="mt-3 text-sm text-background">{meta}</p>}
         {contact && <ContactLine />}
       </div>
     </section>

@@ -42,7 +42,7 @@ test.describe("Map", () => {
     );
 
     if (center) {
-      // MEH-932: default center is the Israel producer band [32.4, 34.95] zoom 8
+      // MEH-932: default center is the Israel producer band [32.28, 35.02] zoom 8
       // (was Jerusalem [31.7683, 35.2137]). Pin lat to the producer band so a
       // regression back to the southern Jerusalem center (lat ~31.77) fails here,
       // and assert lon stays within Israel (34–36).
@@ -154,7 +154,7 @@ test.describe("Map", () => {
     expect(typeof saved.lng).toBe("number");
     expect(typeof saved.zoom).toBe("number");
     // The drag moved the camera off the default; both coordinates must differ.
-    expect(Math.abs(saved.lat - 32.4) + Math.abs(saved.lng - 34.95)).toBeGreaterThan(0.01);
+    expect(Math.abs(saved.lat - 32.28) + Math.abs(saved.lng - 35.02)).toBeGreaterThan(0.01);
   });
 
   test.describe("«חזרה למפה»", () => {
@@ -236,12 +236,15 @@ test.describe("Map", () => {
     page,
   }) => {
     const DIET_CHIP_MIN = 5; // lib/producer-filters.js:80 — pinned, not imported (spec stays free of app modules)
-    const FIELD: Record<string, string> = {
-      vegan: "has_vegan_products",
-      vegetarian: "has_vegetarian_products",
-      gluten_free: "has_gluten_free_products",
-      lactose_free: "has_lactose_free_products",
-      no_added_sugar: "has_no_added_sugar_products",
+    // As lib/producer-filters.js GATED_AXIS_PREDICATES counts: a «הכל טבעוני»
+    // declaration is on the vegan and the vegetarian switch too (MEH-4237, MEH-4459).
+    type Row = Record<string, unknown>;
+    const CARRIES: Record<string, (p: Row) => boolean> = {
+      vegan: (p) => !!p.has_vegan_products || p.vegan_scope === "all",
+      vegetarian: (p) => !!p.has_vegetarian_products || p.vegetarian_scope === "all" || p.vegan_scope === "all",
+      gluten_free: (p) => !!p.has_gluten_free_products,
+      lactose_free: (p) => !!p.has_lactose_free_products,
+      no_added_sugar: (p) => !!p.has_no_added_sugar_products,
     };
     // The SAME request the app's mount fetch issues (useProducersFeed.js —
     // api.get("/producers", { params: {} })): no explicit limit, so both sides
@@ -252,8 +255,8 @@ test.describe("Map", () => {
     const feed = (await res.json()) as Array<Record<string, unknown>>;
     expect(feed.length, "control: an empty catalog would make every 'absent' below vacuous").toBeGreaterThan(0);
     const expected: Record<string, boolean> = {};
-    for (const [key, field] of Object.entries(FIELD)) {
-      expected[key] = feed.filter((p) => p && p[field]).length >= DIET_CHIP_MIN;
+    for (const [key, carries] of Object.entries(CARRIES)) {
+      expected[key] = feed.filter((p) => p && carries(p)).length >= DIET_CHIP_MIN;
     }
 
     // The snapshot is set from the mount fetch's RESPONSE, not from map init —
@@ -285,7 +288,7 @@ test.describe("Map", () => {
 
     const readSet = async () => {
       const out: Record<string, number> = {};
-      for (const key of Object.keys(FIELD)) out[key] = await panel.getByTestId(`chip-${key}`).count();
+      for (const key of Object.keys(CARRIES)) out[key] = await panel.getByTestId(`chip-${key}`).count();
       return out;
     };
     const before = await readSet();

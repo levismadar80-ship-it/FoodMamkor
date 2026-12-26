@@ -84,7 +84,6 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi
 vi.mock("@/lib/toast", () => ({
   showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
-vi.mock("@/lib/post-login-action", () => ({ enqueueFavoriteOnLogin: vi.fn() }));
 vi.mock("@/lib/favorites-cache", () => ({
   ensureFavoritesLoaded: () => Promise.resolve(new Set()),
   isFavorited: () => false,
@@ -105,6 +104,7 @@ vi.mock("@/hooks/useUserLocation", () => ({ useUserLocation: () => null, default
 // ── Leaflet stub, per repo convention (MapMarkerColorEscape.test.jsx) ────────
 vi.mock("@/lib/category-registry", () => ({
   styleForProducer: () => ({ color: "#2e6853", icon: () => null }),
+  resolveCategoryGlyph: () => ({ glyph: () => null, isFallback: true }),
 }));
 vi.mock("@/lib/marker-glyph", () => ({ categoryGlyphSvg: () => "<svg></svg>" }));
 
@@ -188,8 +188,8 @@ describe("MEH-2010 — the c_fill call sites deliver an explicitly-sized image",
 
     expect(src).toContain("c_fill");
     expect(src).toContain(`w_${EXPECTED.producerCard}`);
-    // The ratio is load-bearing (MEH-1229) and must survive the width.
-    expect(src).toContain("ar_4:3");
+    // The ratio is load-bearing (MEH-1229; 1:1 since 23/12, the taller photo) and must survive the width.
+    expect(src).toContain("ar_1:1");
     expect(src).toContain("g_auto");
     // c_limit must NOT appear — that would mean the crop silently changed.
     expect(src).not.toContain("c_limit");

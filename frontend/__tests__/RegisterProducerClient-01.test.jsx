@@ -77,6 +77,9 @@ vi.mock("@/lib/auth-context", () => ({
 }));
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+// MEH-4467: Cloudflare is not reached here; the submit tests read what was asked.
+const humanCheck = vi.hoisted(() => vi.fn(async () => [{ headers: { "X-Human-Check": "t" } }]));
+vi.mock("@/lib/human-check", () => ({ humanCheck }));
 
 // CitySearch stub — emits a string via onChange (MEH-853 contract), so the test
 // can set `city` without the real /cities fetch. Mirrors ModalFocusReturn:62.
@@ -266,7 +269,7 @@ async function renderWizard() {
 async function fillAccountToDetails() {
   fireEvent.change(ph("name"), { target: { value: "טסט" } });
   fireEvent.change(ph("email"), { target: { value: "t@example.com" } });
-  fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } }); // ≥12 (passwordValid)
+  fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } }); // ≥12 (passwordValid)
   fireEvent.click(nextBtn());
   await screen.findByText(`${K}.steps.business.title`); // DETAILS marker
 }
@@ -303,7 +306,7 @@ describe("RegisterProducerClient — wizard nav + submit body (MEH-866)", () => 
     expect(await screen.findByText(`${K}.steps.account.title`)).toBeInTheDocument();
     fireEvent.change(ph("name"), { target: { value: "טסט" } });
     fireEvent.change(ph("email"), { target: { value: "not-an-email" } });
-    fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } });
+    fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } });
     fireEvent.click(nextBtn());
     // Still on ACCOUNT — invalid email surfaces the validation message.
     expect(screen.getByText(`${K}.steps.account.title`)).toBeInTheDocument();
@@ -337,8 +340,13 @@ describe("RegisterProducerClient — wizard nav + submit body (MEH-866)", () => 
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
 
     await waitFor(() => expect(registerPosts(api.post)).toHaveLength(1));
-    const [url, body] = registerPosts(api.post)[0];
+    const [url, body, config] = registerPosts(api.post)[0];
     expect(url).toBe("/auth/register/producer");
+    // MEH-4467: a new account carries the robot check, shown inside this step.
+    expect(config).toEqual({ headers: { "X-Human-Check": "t" } });
+    const [form, host] = humanCheck.mock.calls[0];
+    expect(form).toBe("business_signup");
+    expect(host.dataset.testid).toBe("register-frame-category");
     // Chunk C + D fields ride along, plus the pre-existing frozen fields.
     expect(body).toMatchObject({
       producer_name: "העסק שלי",
@@ -385,9 +393,11 @@ describe("RegisterProducerClient — error-state a11y (MEH-883/886)", () => {
     await screen.findByText(`${K}.steps.account.title`);
     fireEvent.change(ph("name"), { target: { value: "טסט" } });
     fireEvent.change(ph("email"), { target: { value: "not-an-email" } });
-    fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } });
+    fireEvent.change(screen.getByTestId("register-account-password"), { target: { value: "Abcdefgh1234" } });
     fireEvent.click(nextBtn());
-    expect(screen.getByRole("alert")).toHaveTextContent(`${K}.validation.email_invalid`);
+    // 23/12/2026: the alert counts; the reason sits on the field it is about.
+    expect(screen.getByRole("alert")).toHaveTextContent(`${K}.validation.missing_count 1`);
+    expect(ph("email")).toHaveAccessibleDescription(`${K}.validation.email_invalid`);
   });
 
   it("phone field exposes aria-invalid + aria-describedby only when invalid", async () => {
@@ -413,7 +423,9 @@ describe("RegisterProducerClient — error-state a11y (MEH-883/886)", () => {
     await fillDetailsToStory();
     // submit without checking the declaration boxes → blocked at the ToS gate
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
-    expect(screen.getByRole("alert")).toHaveTextContent(`${K}.validation.terms_required`);
+    expect(screen.getByRole("alert")).toHaveTextContent(`${K}.validation.missing_count 2`);
+    expect(screen.getByTestId("register-consent-terms")).toHaveAccessibleDescription(`${K}.validation.terms_required`);
+    expect(screen.getByTestId("register-consent-declaration")).toHaveAccessibleDescription(`${K}.validation.declaration_required`);
     expect(registerPosts(api.post)).toHaveLength(0);
   });
 });
@@ -492,6 +504,8 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
     expect(screen.queryByText(`${K}.success.inbox_title`)).not.toBeInTheDocument();
     expect(localStorage.getItem("token")).toBe("tok-123");
     expect(refreshUser).toHaveBeenCalled();
+    // MEH-4467: a signed-in person is not asked to prove she is not a robot.
+    expect(humanCheck).not.toHaveBeenCalled();
   });
 
   // MEH-1814: the regression test. The two tests above pass on the BROKEN code
@@ -545,12 +559,12 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
   // whether the CTA exists, and it always did (as an outline button two blocks
   // below the founder signature, tied in weight with the WhatsApp share). What
   // Sapir hit was ordering and weight, so that is what this pins:
-  //   green next-box → dashboard CTA (primary solid) → share (secondary) →
-  //   signature → tier_trust
-  // Demonstrated failing against the old markup: `share before signature` and
-  // both class assertions go red (the old CTA was `border-2 … bg-transparent`
-  // and signature/tier_trust sat ABOVE the button row).
-  it("success screen puts the primary dashboard CTA directly under the next-steps box (MEH-2136)", async () => {
+  //   next steps → approval line → signature → dashboard CTA (primary solid)
+  //   → share (secondary). The two text lines moved above the buttons on
+  //   24/12 (MEH-4467): under them they read as leftovers.
+  // Demonstrated failing against the old markup: `signature before the CTA` and
+  // both class assertions go red (the old CTA was `border-2 … bg-transparent`).
+  it("success screen ends in the primary dashboard CTA, then the share (MEH-2136)", async () => {
     authState.user = { email: "p@example.com" };
     api.post.mockResolvedValue({ data: { access_token: "tok-123", whatsapp_sent: true } });
     await renderWizard();
@@ -571,8 +585,8 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
 
     expect(precedes(nextBox, cta), "next-steps box before the dashboard CTA").toBe(true);
     expect(precedes(cta, share), "dashboard CTA before the share").toBe(true);
-    expect(precedes(share, signature), "share before the founder signature").toBe(true);
-    expect(precedes(signature, tierTrust), "signature before the tier-trust line").toBe(true);
+    expect(precedes(tierTrust, signature), "approval line before the signature").toBe(true);
+    expect(precedes(signature, cta), "signature before the dashboard CTA").toBe(true);
 
     // Weight: the CTA is the only solid button (ui/Button primary since
     // MEH-4467's pills codemod); share stays outline.
@@ -582,8 +596,8 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
     // Full-width on mobile (the stack is `flex-col`, capped at sm+).
     expect(cta.className).toContain("w-full");
     // MEH-2827 PR 8: share is the generic outlined button, not WhatsApp-green.
-    expect(share.className).toContain("border-border");
-    expect(share.className).not.toContain("bg-primary");
+    expect(share.className).toContain("border-action-primary");
+    expect(share.className).not.toContain("bg-action-primary");
     expect(share.className).toContain("w-full");
     // MEH-2827 PR 8: the phone's share sheet, not a wa.me link.
     expect(document.querySelector('a[href^="https://wa.me/?text="]')).toBeNull();
@@ -793,7 +807,7 @@ describe("RegisterProducerClient — cross-step validation (MEH-1807)", () => {
       `${K}.validation.producer_name_required`,
     );
     // focus landed on the offending field
-    expect(document.activeElement).toBe(nameInput);
+    expect(nameInput).toHaveFocus();
   });
 
   it("clears the inline error as soon as the field is corrected (Baymard)", async () => {
@@ -877,7 +891,7 @@ describe("RegisterProducerClient — cross-step validation (MEH-1807)", () => {
     expect(screen.queryByTestId("register-frame-category")).not.toBeInTheDocument();
     // focused, marked, and explained
     const nameInput = screen.getByTestId("register-details-name");
-    expect(document.activeElement).toBe(nameInput);
+    expect(nameInput).toHaveFocus();
     expect(nameInput).toHaveAttribute("aria-invalid", "true");
     expect(
       document.getElementById(nameInput.getAttribute("aria-describedby")),
@@ -911,7 +925,7 @@ describe("RegisterProducerClient — cross-step validation (MEH-1807)", () => {
     expect(notice).toHaveTextContent(`${K}.validation.producer_name_required`);
     expect(notice).toHaveTextContent(`${K}.validation.city_required`);
     // wizard order decides the landing field: producer_name precedes city
-    expect(document.activeElement).toBe(screen.getByTestId("register-details-name"));
+    expect(screen.getByTestId("register-details-name")).toHaveFocus();
   });
 
   // MEH-3656 (fresh review): a business no longer sees the story fields or the

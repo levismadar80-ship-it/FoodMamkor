@@ -55,6 +55,7 @@ why the baseline is written from CI.
    it is filled; after its `fill_by` date (28/12) an empty baseline fails the
    step, so it cannot stay empty. The first staging-based run after #7054 merges prints the bytes;
    a follow-up PR writes them with `--write` (`page-weight-baseline.json`).
+   Filled 24/12 from run 51552968625: staging's frontend, the numbers of its log.
 2. The baseline only goes down. A PR that has to add weight raises it in the
    same PR with the reason in its body; that is Sapir's call (rule 32).
 

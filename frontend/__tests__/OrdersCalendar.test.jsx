@@ -126,6 +126,12 @@ describe("orders by date", () => {
     expect(within(coming).getByTestId("calendar-day-sheet-link").getAttribute("href")).toContain("/producer/dashboard/orders/day?d=2026-12-10");
   });
 
+  it("a parcel's row shows no hour: its slot is the whole working day (MEH-4293)", async () => {
+    answer([order({ fulfilment: "shipping" })]);
+    await openCalendar();
+    expect((await screen.findByTestId("calendar-order-row")).textContent).not.toMatch(/\d\d:\d\d/);
+  });
+
   it("a row opens its full card and closes again", async () => {
     answer([order()]);
     await openCalendar();
@@ -136,6 +142,23 @@ describe("orders by date", () => {
     expect(screen.getByTestId("order-card")).toBeInTheDocument();
     fireEvent.click(row);
     expect(screen.queryByTestId("order-card")).toBeNull();
+  });
+
+  it("an order answered in «מחכות לטיפול» above the view reads as answered here too", async () => {
+    const waiting = order({ status: "pending", customer_name: "דנה" });
+    answer([waiting]);
+    const view = (now) => (
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrdersViewSwitch orders={[now]} onChanged={() => {}} />
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(view(waiting));
+    fireEvent.click(screen.getByRole("radio", { name: T.mode_date }));
+    fireEvent.click(await screen.findByTestId("calendar-order-row"));
+    expect(screen.getByTestId("order-action-confirm")).toBeInTheDocument();
+    rerender(view({ ...waiting, status: "confirmed" }));
+    expect(screen.queryByTestId("order-action-confirm")).toBeNull();
+    expect(screen.getByTestId("order-status")).toHaveTextContent("מאושרת");
   });
 
   it("the arrows move a week, and «היום» comes back", async () => {

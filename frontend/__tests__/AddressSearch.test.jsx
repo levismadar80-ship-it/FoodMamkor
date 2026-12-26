@@ -52,11 +52,11 @@ const PLACE = {
   displayName: "שרה, זכרון יעקב",
 };
 
-function Harness({ onSelect }) {
+function Harness({ onSelect, ...rest }) {
   const [v, setV] = useState("");
   return (
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-      <AddressSearch id="addr" value={v} onChange={setV} onSelect={onSelect} />
+      <AddressSearch id="addr" value={v} onChange={setV} onSelect={onSelect} {...rest} />
     </NextIntlClientProvider>
   );
 }
@@ -70,6 +70,22 @@ beforeEach(() => {
 });
 
 describe("AddressSearch (MEH-1234)", () => {
+  it("MEH-4467: the arrows tell a screen reader which address they are on", async () => {
+    autocompleteAddresses.mockResolvedValue([
+      { id: 1, primary: "שרה", provider: "nominatim", raw: PLACE },
+      { id: 2, primary: "שרה אהרונסון", provider: "nominatim", raw: PLACE },
+    ]);
+    render(<Harness onSelect={vi.fn()} />);
+    const input = screen.getByRole("combobox");
+    input.focus();
+    fireEvent.change(input, { target: { value: "שרה" } });
+    const rows = await screen.findAllByRole("option", {}, { timeout: 2000 });
+    expect(input).toHaveAttribute("aria-activedescendant", rows[0].id);
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(input).toHaveAttribute("aria-activedescendant", rows[1].id);
+    expect(rows[1].id).not.toBe("");
+  });
+
   it("typing ≥3 chars triggers autocomplete and renders the suggestion", async () => {
     render(<Harness onSelect={vi.fn()} />);
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "שרה" } });
@@ -316,5 +332,26 @@ describe("AddressSearch — city scoping + auto-open guard (MEH-2181)", () => {
     // Results refreshed (above) — but the dropdown must NOT have opened itself.
     expect(screen.queryByRole("option")).not.toBeInTheDocument();
     expect(screen.getByRole("combobox")).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
+describe("AddressSearch — hideNoResultsHint (MEH-2944)", () => {
+  const type = () => fireEvent.change(screen.getByRole("combobox"), { target: { value: "דרך הכרמים" } });
+
+  it("the «no suggestions» line shows by default and is dropped when the caller has its own", async () => {
+    autocompleteAddresses.mockResolvedValue([]);
+    const { rerender } = render(<Harness onSelect={vi.fn()} />);
+    type();
+    expect(await screen.findByTestId(HINT_TESTID, {}, { timeout: 2000 })).toBeInTheDocument();
+    // Same completed lookup, only the prop differs.
+    rerender(<Harness onSelect={vi.fn()} hideNoResultsHint />);
+    expect(screen.queryByTestId(HINT_TESTID)).toBeNull();
+  });
+
+  it("the «provider is down» line stays", async () => {
+    autocompleteAddresses.mockRejectedValue(rejection403());
+    render(<Harness onSelect={vi.fn()} hideNoResultsHint />);
+    type();
+    expect(await screen.findByTestId(DOWN_TESTID, {}, { timeout: 2000 })).toBeInTheDocument();
   });
 });

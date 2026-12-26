@@ -28,6 +28,9 @@ from app.models.models import OutreachLead, User
 from app.rate_limit import limiter
 from app.schemas.schemas import BusinessSuggestionAck, BusinessSuggestionCreate
 from app.services.auth_notifications import notify_admin_new_business_suggestion
+from app.services.human_check import require_human  # MEH-4467
+from app.services.listing_delivery_filters import _city_matches
+from app.services.producer_duplicates import phone_key
 from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
@@ -66,7 +69,7 @@ def _norm(s: str | None) -> str:
 
     REUSES: backend/app/routers/admin_outreach.py:38 — the same normalisation
     the admin create path uses, so a community suggestion and an admin-typed
-    lead collide on exactly the same (lower(name), lower(city)) pairs. Copied
+    lead collide on exactly the same name and town. Copied
     rather than imported to keep this public router free of any dependency on
     a require_admin module.
     """
@@ -75,13 +78,18 @@ def _norm(s: str | None) -> str:
 
 def _find_existing_lead(db: Session, name: str, city: str) -> OutreachLead | None:
     """The soft-uniqueness lookup from admin_outreach.create_lead (:74-79),
-    unchanged: case-and-trim insensitive on name AND city, with NULL city
-    coalesced to "" so a city-less legacy row still matches a city-less query.
+    unchanged: case-and-trim insensitive on the name, any spelling of the town,
+    and a request with no town matches only a lead with no town.
     """
+    same_town = (
+        _city_matches(OutreachLead.city, city)
+        if city
+        else func.coalesce(OutreachLead.city, "") == ""
+    )
     return (
         db.query(OutreachLead)
         .filter(func.lower(OutreachLead.name) == name)
-        .filter(func.lower(func.coalesce(OutreachLead.city, "")) == city)
+        .filter(same_town)
         .first()
     )
 
@@ -133,6 +141,8 @@ def submit_business_suggestion(
     # either — the point is that nobody is bothered by this traffic.
     if (body.company or "").strip():
         return BusinessSuggestionAck()
+
+    require_human(request, "business_suggestion")  # MEH-4467
 
     if body.own_business:
         _submit_own_business(db, body, background_tasks)
@@ -271,13 +281,16 @@ def _update_existing_for_own_request(
     number of their choosing.
     """
     lead.source = SELF_REQUEST_SOURCE  # type: ignore[assignment]
+    # MEH-4841: a repeat request may change no other column, and the two-year
+    # purge of leads counts from here.
+    lead.updated_at = utc_now()  # type: ignore[assignment]
     if lead.status == "declined":
         lead.status = "new"  # type: ignore[assignment]
         lead.status_changed_at = utc_now()  # type: ignore[assignment]  # MEH-2638
     note = OWN_REQUEST_NOTE
     if not lead.phone:
         lead.phone = body.phone  # type: ignore[assignment]
-    elif body.phone and body.phone != lead.phone:
+    elif body.phone and phone_key(body.phone) != phone_key(str(lead.phone)):
         note = f"{OWN_REQUEST_NOTE}: {body.phone}"
     if not lead.instagram and body.instagram:
         lead.instagram = body.instagram  # type: ignore[assignment]

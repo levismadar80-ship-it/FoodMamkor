@@ -1,0 +1,12 @@
+rule	name	why_accepted
+10015	Re-examine Cache-control Directives	public pages are meant to be cached
+10027	Suspicious Comments	ordinary comments in sw.js («user», «from»); no secret, read 25/12/2026
+10050-2	Retrieved from Cache	the Age header of the CDN
+10055-3	CSP: Notices	report-uri is kept for browsers without report-to (docs/SECURITY.md)
+10055-5	CSP: script-src unsafe-inline	Sapir's decision of 04/12/2026 (docs/SECURITY.md, MEH-4280)
+10055-6	CSP: style-src unsafe-inline	Sapir's decision of 04/12/2026 (docs/SECURITY.md, MEH-4280)
+10096	Timestamp Disclosure	the render time of a cached page
+10098	Cross-Domain Misconfiguration	Access-Control-Allow-Origin: * on static files only (sw.js, the 404 page); nothing private there
+10109	Modern Web Application	a description, not a finding
+10202	Absence of Anti-CSRF Tokens	no cookie authorizes a write and the refresh cookie is SameSite=Lax (docs/SECURITY.md, MEH-326)
+90003	Sub Resource Integrity Attribute Missing	image preloads from our own image host

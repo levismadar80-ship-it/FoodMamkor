@@ -32,7 +32,9 @@ How a word is corrected
    substitute, or swap two neighbours = 1). A word is accepted at distance 1,
    or 2 when the typed word has LONG_LEN letters or more (4 and 8 are
    Algolia's documented defaults, minWordSizefor1Typo / minWordSizefor2Typos).
-   Ties go to the word that appears in more names.
+   Ties go to the word that appears in more names. In a word under SHORT_LEN
+   letters a changed letter counts only when the two sound alike (ט/ת) or are
+   neighbours on the keyboard (MEH-4821: «קסדה» showed results for «קאדה»).
 4. MEH-4562, checked before step 3 (it needs no edit): a word may be two to
    MAX_RUN catalog words typed without the spaces («שמןזית»). It is split
    only into words that stand next to each other in one candidate name
@@ -52,7 +54,7 @@ dropped letter, an added י/ו, a neighbour key, two swapped letters). Result:
 distance («אגוס» → «אגס», not «אגוז»), 8% left alone. SHORTLIST 0.2 (0.3 and
 0.4 recovered fewer, 0.1 no more). Not measured: a REAL word that is not in
 the catalog is also rewritten when a catalog word is one step away («פיצה» →
-«פיתה», «תפוז» → «תפוח»); the dropdown says so («מציגים תוצאות עבור …») and
+«פיתה», neighbour keys; «תפוז» → «תפוח» no longer, MEH-4821); the dropdown says so («מציגים תוצאות עבור …») and
 offers «לחפש בכל זאת». Re-calibrate on the zero-result card of
 /admin/analytics once it has real rows.
 """
@@ -72,6 +74,7 @@ from app.utils.hebrew_search import MAX_TOKENS, normalise, strip_hebrew_prefix
 
 MIN_LEN = 4
 LONG_LEN = 8
+SHORT_LEN = 6  # under it, one changed letter must be a likely slip (MEH-4821)
 SHORTLIST = 0.2
 CANDIDATES = 30
 MIN_PART = 2  # «יין», «שמן», «זית» are 3; two letters is the floor of a word
@@ -103,6 +106,39 @@ def edit_distance(a: str, b: str) -> int:
     return rows[-1][-1]
 
 
+# Hebrew letters that sound the same, so one is written for the other.
+_SOUND_ALIKE = ("אהע", "טת", "כקח", "בו", "סשצ", "דט")
+# The Israeli keyboard, row by row; each row sits half a key to the right of
+# the one above it, so a key touches two keys of the row above.
+_KEY_ROWS = ("/'קראטוןםפ", "שדגכעיחלךף", "זסבהנמצתץ")
+
+
+def _slip_pairs() -> frozenset[frozenset[str]]:
+    pairs = {frozenset((a, b)) for group in _SOUND_ALIKE for a in group for b in group}
+    for r, row in enumerate(_KEY_ROWS):
+        above = _KEY_ROWS[r - 1] if r else ""
+        for i, key in enumerate(row):
+            pairs |= {frozenset((key, near)) for near in row[i + 1 : i + 2]}
+            pairs |= {frozenset((key, near)) for near in above[i : i + 2]}
+    return frozenset(pairs)
+
+
+_SLIPS = _slip_pairs()
+
+
+def _is_other_word(token: str, word: str) -> bool:
+    """A short word that differs in one letter nobody writes or hits for the
+    other («קסדה» / «קאדה») is another word, not a misspelling. A missing,
+    extra or swapped letter is always a slip."""
+    if len(token) >= SHORT_LEN or len(token) != len(word):
+        return False
+    # «גבינע» / «גבינת»: a word ending in the «ה» sound, in its «of» form.
+    if token[:-1] == word[:-1] and token[-1] in "אהע" and word[-1] == "ת":
+        return False
+    changed = [frozenset(pair) for pair in zip(token, word) if pair[0] != pair[1]]
+    return len(changed) == 1 and changed[0] not in _SLIPS
+
+
 def best_word(token: str, names: list[str]) -> str | None:
     """The closest word in `names` within the allowed distance, or None."""
     max_distance = 2 if len(token) >= LONG_LEN else 1
@@ -112,7 +148,7 @@ def best_word(token: str, names: list[str]) -> str | None:
         if word == token or abs(len(word) - len(token)) > max_distance:
             continue
         distance = edit_distance(token, word)
-        if distance <= max_distance:
+        if distance <= max_distance and not _is_other_word(token, word):
             scored.append((distance, -count, word))
     return min(scored)[2] if scored else None
 

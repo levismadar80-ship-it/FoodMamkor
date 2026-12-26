@@ -24,7 +24,7 @@ from app.auth import require_producer, require_verified_producer
 from app.database import get_db
 from app.services.producer_listing import is_business  # MEH-2459
 from app.models import Producer, ProducerRecipe, Product, User
-from app.rate_limit import limiter
+from app.rate_limit import limiter, public_read_key
 from app.schemas.schemas import (
     ProducerRecipeCreate,
     ProducerRecipeOut,
@@ -35,6 +35,7 @@ from app.services import indexnow  # MEH-2852
 from app.services import retired_slugs  # MEH-3342
 from app.services.auth_notifications import notify_admin_new_recipe
 from app.services.producer_recipe_moderation import validate_producer_recipe
+from app.services.edit_conflict import merge_row_edit  # MEH-3625
 from app.services.content_publish import publish_recipe  # MEH-4150
 from app.services.moderation_common import auto_publishable  # MEH-4150
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
@@ -380,6 +381,14 @@ def update_recipe_for(
     """The edit route's work on a recipe the caller owns, shared with the
     owner MCP tool: re-moderation of changed text, publish or admin ping,
     IndexNow. Returns the serialized recipe."""
+    data = merge_row_edit(  # MEH-3625
+        db,
+        recipe,
+        data,
+        ProducerRecipeOut,
+        unordered=("product_ids",),
+        read=_serialize,
+    )
     payload = data.model_dump(exclude_unset=True)
     assert_own_new_images(user, payload.get("image_url"), recipe.image_url)  # MEH-3247
     # MEH-1000: remember where the recipe stood BEFORE this edit — a
@@ -546,7 +555,8 @@ SEASONAL_RECIPES_LIMIT = 6
 
 
 @router.get("/recipes/in-season", response_model=list[SeasonalRecipeOut])
-@limiter.limit("120/minute")  # same as the other public recipe reads
+# Same limit as the other public recipe reads.
+@limiter.limit("120/minute", key_func=public_read_key)
 def list_in_season_recipes(
     request: Request,
     db: Session = Depends(get_db),
@@ -581,7 +591,7 @@ def list_in_season_recipes(
     "/producers/{slug}/recipes",
     response_model=list[ProducerRecipeOut],
 )
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def list_public_recipes(
     request: Request,
     slug: str,
@@ -610,7 +620,7 @@ def list_public_recipes(
     "/producers/{slug}/recipes/{recipe_id}",
     response_model=ProducerRecipeOut,
 )
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def get_public_recipe(
     request: Request,
     slug: str,

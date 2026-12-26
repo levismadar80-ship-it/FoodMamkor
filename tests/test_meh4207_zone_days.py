@@ -26,6 +26,7 @@ flag_on = route.flag_on
 sent = route.sent
 
 SHARON = "השרון"
+NOW = datetime.now(UTC)
 
 
 def _delivers(db, shop, cities=("חדרה", "נתניה")):
@@ -193,10 +194,10 @@ def test_for_city_keeps_pickup_and_the_hours_that_reach_the_city():
     tuesday = days.CityDays(zone=None, days=frozenset({2}))
     anywhere = days.CityDays(zone=None, days=frozenset())
 
-    assert days.for_city([shared, zoned, pickup], in_zone) == [zoned, pickup]
-    assert days.for_city([shared, zoned, pickup], wednesday) == [pickup]
-    assert days.for_city([shared, zoned, pickup], tuesday) == [shared, pickup]
-    assert days.for_city([shared, zoned, pickup], anywhere) == [shared, pickup]
+    assert days.for_city([shared, zoned, pickup], in_zone, NOW) == [zoned, pickup]
+    assert days.for_city([shared, zoned, pickup], wednesday, NOW) == [pickup]
+    assert days.for_city([shared, zoned, pickup], tuesday, NOW) == [shared, pickup]
+    assert days.for_city([shared, zoned, pickup], anywhere, NOW) == [shared, pickup]
 
 
 def test_the_business_adding_an_order_may_pick_any_delivery_hour(client, db, flag_on):

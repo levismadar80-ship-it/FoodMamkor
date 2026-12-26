@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { Link } from "@/i18n/navigation";
 import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk";
 // MEH-2245: the tab is the ROUTE (/events vs /experiences). MEH-3463: the URL
@@ -13,7 +12,6 @@ import {
   ArrowCounterClockwise,
   ArrowRight,
   CalendarBlank,
-  CalendarX,
   Faders,
   Plus,
   Rows,
@@ -21,8 +19,8 @@ import {
 import { useTranslations, useLocale } from "next-intl";
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryBar from "@/components/DiscoveryBar";
-import { ExperienceIcon } from "@/lib/fulfillment-icons";
 import LocationModal from "@/components/LocationModal";
+import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import { unstable_serialize, useSWRConfig } from "swr";
 import { apiKey, useApi } from "@/lib/use-api";
 import { formatEventDate } from "@/lib/format-date";
@@ -30,7 +28,7 @@ import AppliedFilterPill from "@/components/AppliedFilterPill";
 import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
 import { useScopedSearch } from "@/lib/use-scoped-search";
 import FilterSheetSection from "@/components/FilterSheetSection";
-// eslint-disable-next-line structural/saved-city-render -- only passed to the city dialog, which is closed until she taps
+// eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps, and the city button offers it from the first frame (spec 49)
 import { useUserCityInRender } from "@/lib/use-user-city";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { WHEN_CHIP_PREFIX, WHEN_KEYS, matchesWhen } from "@/lib/event-date-filter";
@@ -51,12 +49,16 @@ import { presentCategories, visibleCategoryChips } from "@/lib/event-category-ga
 // it reads as a plausible line either way.
 import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import HubShell from "@/components/HubShell";
+import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
+import { FEW_ROWS } from "@/lib/empty-page-businesses";
 import HostAddCta from "@/components/HostAddCta";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
-import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
+import { FILTER_TRIGGER_CLASS, DISCOVERY_SWITCH, DISCOVERY_SWITCH_TAB } from "@/components/ui/discovery-chip";
+import { useCityLabel } from "@/lib/place-names-context";
+import { releaseOfferCityGate } from "@/lib/offer-city-gate-inline";
 
 // MEH-134: S10 "The Almanac" visual port. Events API + filter logic +
 // date formatting (lib/format-date.js) untouched — layout layer only.
@@ -66,8 +68,6 @@ import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 // merge deleted its last route consumer, the old /experiences client, and
 // MEH-2248 deleted the component itself). MEH-2771: the calendar view
 // lists its month through the same EventEntryRow (renderItem).
-
-// MEH-3013: the MEH-788 hero (photo + scrim) moved to components/HubShell.jsx.
 
 // MEH-869: category sets moved to the shared lib/event-categories.js
 // (were duplicated across 5 call-sites). withAll() prepends the "all" chip.
@@ -80,6 +80,7 @@ const EXPERIENCE_CATEGORY_KEYS = withAll(EXPERIENCE_CATEGORIES);
 // MEH-2847: clearing an already-empty selection keeps the SAME array, so it
 // is not a state change and does not refetch — as setCategory("") on "" was.
 const clearCategories = (prev) => (prev.length ? [] : prev);
+const ELSEWHERE_ROWS = 3;
 
 // MEH-2980: which hub tab a pathname names — null for anything else (tests
 // render on "/"). Works with or without the /en prefix.
@@ -100,9 +101,10 @@ const categoriesFor = (tab, values) => {
 // MEH-3626: useLayoutEffect in the browser, useEffect on the server (no warning).
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/** @param {{ initialTab?: string, initialRows?: { events?: any[] | null, experiences?: any[] | null } }} props */
-export default function EventsPage({ initialTab = "events", initialRows = undefined }) {
+/** @param {{ initialTab?: string, initialRows?: { events?: any[] | null, experiences?: any[] | null }, initialBusinesses?: import("@/lib/empty-page-businesses").StripBusiness[] | null }} props */
+export default function EventsPage({ initialTab = "events", initialRows = undefined, initialBusinesses = null }) {
   const t = useTranslations("events.list");
+  const cityLabel = useCityLabel();
   const tWhen = useTranslations("experiences.new"); // MEH-4020
   const tErr = useTranslations("error");
   const tFilters = useTranslations("filters");
@@ -170,6 +172,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     // tab with no filter shows its known list (the read below has it cached).
     if (readTab !== null) setView("list");
     setReadTab(tab);
+    releaseOfferCityGate(); // the row itself is drawn before the next paint
   }, [tab, readTab, setSearchQuery]);
 
   // A tab tap: the filters belong to the old tab's vocabulary, so they reset
@@ -371,12 +374,22 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const isZero = !busy && !loadError && events.length === 0;
   const datasetEmpty = isZero && !filtersActive;
   const filteredToZero = isZero && filtersActive;
+  // Only a town is picked: the empty line can name it.
+  const onlyCityFilters = Boolean(city) && !categories.length && !when && !searchQuery;
+  // MEH-3080 (Sapir 23/12): on a phone the chat launcher lay over a row's save
+  // heart and its link, so it steps aside while rows (or their skeletons) are
+  // on screen. A screen with nothing in it keeps the chat: help is useful there.
+  const elsewhereShown = filteredToZero && !searchQuery && Boolean(serverRows?.length);
+  const feedHasRows = busy || !(loadError || isZero) || elsewhereShown;
+  // Sapir 23/12/2026: one or two rows leave most of the page blank, so places
+  // to visit follow them. The whole tab only: a filter is a narrower question.
+  const fewRows = !busy && !loadError && !filtersActive && view === "list" && rows.length > 0 && rows.length <= FEW_ROWS;
 
   // MEH-3124: hide a category chip with no results here (a picked one stays).
   // With nothing picked, the last set for this tab stands in while a new city
   // loads (no flicker); with a category picked, only this city's set counts.
   const presentKnown =
-    present.tab === tab && (!categories.length || present.city === city);
+    present.tab === tab && (!categories.length || present.city === city); // guard-ok: is the answer on screen the one for the town now picked
   const shownChips = /** @type {typeof chips} */ (visibleCategoryChips({
     chips,
     vocabulary: new Set((isExp ? EXPERIENCE_CATEGORIES : EVENT_CATEGORIES).map((c) => c.key)),
@@ -425,12 +438,13 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const gatedCategoryChips = gatedChips.filter((c) => !c.key.startsWith(WHEN_CHIP_PREFIX));
   // «הכל» alone filters nothing — then the row is not drawn at all.
   const showChipRow = gatedChips.some((c) => c.key !== "all");
+  const savedCityOffered = useSavedCityOffer(savedCity, setCity);
   const mobileFilters = useMobileDiscoveryPanel({
     route: pathname || `/${initialTab}`,
     filterLabel: tFilters("button"),
     ...searchPanelFor(!settled || rows.length > 0),
-    scopeLabel: city || undefined,
-    locationLabel: city || null, onLocation: () => setLocationOpen(true),
+    scopeLabel: cityLabel(city) || undefined,
+    locationLabel: cityLabel(city) || null, onLocation: () => setLocationOpen(true), savedCity: savedCityOffered,
     count: categories.length + Number(Boolean(when)),
     // MEH-3080: no chip to offer (after load) → no «סינון» button with an empty
     // sheet. An empty list still registers its city: the header shows the city
@@ -472,12 +486,15 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       city: `max-md:col-span-2 max-md:row-start-2 ${hideOnConnectedPhone}`,
       filter: hideOnConnectedPhone,
       chipRow: `max-md:col-span-2 ${hideOnConnectedPhone}`,
-      end: "max-md:col-start-2 max-md:row-start-1 max-md:self-center",
+      // ms-auto: when the tabs need the whole line, this switch sits on the next
+      // one, first beside the fallback city control and then alone. Without it the
+      // switch jumped 170px across as that control left (MEH-4821).
+      end: "max-md:ms-auto max-md:col-start-2 max-md:row-start-1 max-md:self-center",
     }}
       city={<div data-discovery-fallback="whats-on">
         {/* MEH-3080 (Sapir 15/12): the city row and dialog of every discovery page. */}
         <DiscoveryEntryRow city={city || null} showFulfillment={false}
-          onPick={() => setLocationOpen(true)} testId="events-bar-location" chip />
+          onPick={() => setLocationOpen(true)} testId="events-bar-location" savedCity={savedCityOffered} chip />
       </div>}
       filter={showChipRow && hasWhenChips && <>
         <Pressable type="button" data-discovery-fallback="whats-on"
@@ -511,7 +528,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
               <div
                 role="tablist"
                 aria-label={t("view_mode_label")}
-                className="inline-flex shrink-0 rounded-full border border-border bg-surface-card overflow-hidden"
+                className={DISCOVERY_SWITCH}
                 onKeyDown={onViewTabsKeyDown}
               >
                 <Pressable
@@ -524,7 +541,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   // accessible name on every viewport (MEH-134 — a11y + E2E locator).
                   aria-label={t("view_list")}
                   onClick={() => setView("list")}
-                  className={`inline-flex items-center justify-center gap-1.5 min-w-11 px-3 py-2 min-h-touch md:px-4 text-sm font-medium transition ${
+                  className={`${DISCOVERY_SWITCH_TAB} ${
                     view === "list" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
                   }`}
                 >
@@ -538,7 +555,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   tabIndex={view === "calendar" ? 0 : -1}
                   aria-label={t("view_calendar")}
                   onClick={() => setView("calendar")}
-                  className={`inline-flex items-center justify-center gap-1.5 min-w-11 px-3 py-2 min-h-touch md:px-4 text-sm font-medium transition ${
+                  className={`${DISCOVERY_SWITCH_TAB} ${
                     view === "calendar" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
                   }`}
                 >
@@ -558,7 +575,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           (/producers, /group-buys) carries one, and «בית › חוויות» on a
           first-level page only repeats the bottom nav. Detail pages keep theirs. */}
 
-      {/* MEH-3013: hero + tab row come from the shared HubShell, so all four
+      {/* MEH-3013: head + tab row come from the shared HubShell, so all four
           hub tabs keep one frame (components/HubShell.jsx). */}
       {/* MEH-2859: the row is now the shared four-tab hub row (events ·
           experiences · group buys · surprise baskets) in
@@ -568,7 +585,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           are plain route changes. The add link moves in as `action`. */}
       <HubShell
         active={isExp ? "experiences" : "events"}
-        eyebrow={isExp ? t("eyebrow_experiences") : t("eyebrow_events")}
         title={isExp ? t("h1_experiences") : t("title")}
         subtitle={isExp ? t("subtitle_experiences") : t("subtitle")}
         onSelect={switchTab}
@@ -584,9 +600,10 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           {searchQuery && <div className="max-w-5xl mx-auto px-4 pt-2" aria-live="polite"><AppliedFilterPill
             label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
             testId="events-active-search" /></div>}
+          <div data-offer-city-slot="">
           {(city || appliedChips.length > 0) && (
             <div className={`max-w-5xl mx-auto px-4 pt-2 flex flex-wrap gap-2 ${city || when ? "" : "md:hidden"}`} data-testid="events-applied-filters">
-              {city && <AppliedFilterPill label={city} onRemove={() => setCity("")} testId="events-active-city" />}
+              {city && <AppliedFilterPill label={cityLabel(city)} onRemove={() => setCity("")} testId="events-active-city" />}
               {appliedChips.map((chip) => (
                 <AppliedFilterPill key={chip.key} label={chip.label} onRemove={() => onChipClick(chip.key)}
                   // From md the category row is on screen with the picked ones pressed.
@@ -595,6 +612,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
               ))}
             </div>
           )}
+          </div>
         </>
       )}
 
@@ -617,17 +635,35 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       />}
 
       {/* Feed */}
-      <section className="max-w-5xl mx-auto px-4 pt-4 pb-16">
+      <section className="max-w-5xl mx-auto px-4 pt-4 pb-16" data-testid="events-feed" data-chat-hide={feedHasRows ? "" : undefined}>
         {busy ? (
-          <SkeletonRows srLabel={isExp ? t("loading_experiences") : t("loading_events")} />
+          <EventListSkeleton srLabel={isExp ? t("loading_experiences") : t("loading_events")} />
         ) : loadError ? (
           <LoadError tErr={tErr} onRetry={() => load()} />
         ) : filteredToZero && searchQuery ? (
           <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="events-search-empty" />
         ) : filteredToZero ? (
-          <NoResults t={t} onReset={resetFilters} />
+          <>
+            <NoResults
+              title={onlyCityFilters ? t(isExp ? "no_experiences_in_city" : "no_events_in_city", { city: cityLabel(city) }) : t("no_results_title")}
+              t={t} onReset={resetFilters} />
+            {/* 24/12/2026: what is on elsewhere, so a town or category with
+                nothing is not the end of the page. */}
+            {serverRows?.length > 0 && (
+              <section data-testid="events-elsewhere">
+                <SectionHeading size="content" className="leading-none pb-1.5">
+                  {onlyCityFilters
+                    ? t(isExp ? "more_experiences_elsewhere" : "more_events_elsewhere")
+                    : t(isExp ? "more_experiences_heading" : "more_events_heading")}
+                </SectionHeading>
+                {serverRows.slice(0, ELSEWHERE_ROWS).map((row) => (
+                  <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} />
+                ))}
+              </section>
+            )}
+          </>
         ) : datasetEmpty ? (
-          <EmptyState tab={tab} t={t} />
+          <EmptyState tab={tab} t={t} businesses={initialBusinesses} />
         ) : view === "calendar" ? (
           <CalendarView
             items={events}
@@ -638,7 +674,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           />
         ) : (
           <div className="space-y-2">
-            {groupedByMonth.map((group) => (
+            {groupedByMonth.map((group, groupIndex) => (
               <section key={group.key}>
                 <div className="flex items-baseline gap-2.5 pt-6 pb-1.5">
                   {/* MEH-858 F4: month divider is the h2 rung (was a span) so
@@ -652,13 +688,23 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   <span className="flex-1 h-px bg-border" />
                 </div>
                 <div>
-                  {group.items.map((row) => (
-                    <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} />
+                  {group.items.map((row, index) => (
+                    <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} lead={groupIndex === 0 && index === 0} />
                   ))}
                 </div>
               </section>
             ))}
           </div>
+        )}
+        {fewRows && (
+          <EmptyPageBusinesses
+            kind="visit"
+            more
+            cols={3}
+            initial={initialBusinesses}
+            exclude={rows.map((row) => row.producer_id ?? row.host?.producer_id)}
+            className="mt-10"
+          />
         )}
       </section>
 
@@ -702,45 +748,36 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
 // one state whose whole point is that there is nothing to filter. The heading
 // and body are untouched. What replaces it is the one forward action that is
 // real on BOTH tabs when the shelf is bare: go look at the businesses.
-function EmptyState({ tab, t }) {
+function EmptyState({ tab, t, businesses }) {
   const isExp = tab === "experiences";
-  const Icon = isExp ? ExperienceIcon : CalendarX; // 15/12: the experiences glyph, as in lib/chip-icons.js
   return (
-    <div data-testid="events-empty-dataset" className="flex flex-col items-center text-center px-6 py-16">
-      {/* MEH-3466: the shared ui/EmptyState disc (green-50, w-20, size md) —
-          the three «מה קורה» tabs show one empty look, not two. */}
-      <div className="grid place-items-center w-20 h-20 rounded-full bg-green-50 text-primary" aria-hidden="true">
-        <Icon size={32} />
-      </div>
-      {/* MEH-858 F4: empty-state title is h2 (was h4) — only heading under the
-          page h1 when the feed is empty, so h1 → h2 with no skip. */}
-      <SectionHeading size="content" className="mt-5 max-w-[22ch] leading-snug">
-        {isExp ? t("empty_experiences_title") : t("empty_events_title")}
-      </SectionHeading>
-      <p className="text-sm text-fg-muted mt-2.5 max-w-[30ch] leading-relaxed">
-        {isExp ? t("empty_experiences_body") : t("empty_events_body")}
-      </p>
-      <div className="mt-6 flex flex-col items-center gap-4 w-full">
+    <div className="pt-6 pb-4">
+      <div data-testid="events-empty-dataset">
+        {/* 24/12/2026: two lines at the start of the page, no icon in a circle,
+            so the businesses under them are in the first screen. */}
+        {/* MEH-858 F4: h2 under the page's h1, with no skipped level. */}
+        <SectionHeading size="content" className="leading-snug">
+          {isExp ? t("empty_experiences_title") : t("empty_events_title")}
+        </SectionHeading>
+        <p className="text-base text-fg-muted mt-1">
+          {isExp ? t("empty_experiences_body") : t("empty_events_body")}
+        </p>
         {isExp && (
           <HostAddCta
             href="/producer/dashboard/experiences/new"
             kind="experiences"
             testId="events-empty-add-cta"
-            className="w-full max-w-[260px]"
-            leadingIcon={<Plus size={18} weight="bold" aria-hidden="true" />}
+            variant="text"
+            size="sm"
+            className="mt-1 -ms-3 hover:underline"
+            leadingIcon={<Plus size={16} weight="bold" aria-hidden="true" />}
           >
             {t("empty_experiences_cta")}
           </HostAddCta>
         )}
-        <Link
-          href="/producers"
-          data-testid="events-browse-producers"
-          className="min-h-touch inline-flex items-center text-sm font-semibold text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
-        >
-          {t("empty_browse_producers")}
-        </Link>
       </div>
-      <span aria-hidden="true" className="mt-6 w-9 h-0.5 bg-accent/50 rounded-full" />
+      {/* Sapir 23/12/2026: shops to walk into today, then the way to the list. */}
+      <EmptyPageBusinesses kind="visit" initial={businesses} className="mt-7" />
     </div>
   );
 }
@@ -773,19 +810,18 @@ function LoadError({ tErr, onRetry }) {
 // matched none of them. Deliberately NOT the editorial empty state above: the
 // filter controls stay on screen alongside this, so all it owes the reader is
 // the fact and the undo. Same tab, same chrome, one click back to results.
-function NoResults({ t, onReset }) {
+function NoResults({ title, t, onReset }) {
   return (
-    <div data-testid="events-no-results" className="flex flex-col items-center text-center px-6 py-16">
-      <SectionHeading size="content" className="max-w-[22ch] leading-snug">
-        {t("no_results_title")}
+    <div data-testid="events-no-results" className="pt-4 pb-6">
+      <SectionHeading size="content" className="leading-snug">
+        {title}
       </SectionHeading>
       <Button
         type="button"
         onClick={onReset}
         data-testid="events-clear-filters"
-        variant="primary" size="sm" className="mt-6"
+        variant="text" size="sm" className="mt-1 -ms-3 underline"
       >
-        <ArrowCounterClockwise size={18} />
         {t("no_results_cta")}
       </Button>
     </div>
@@ -794,13 +830,13 @@ function NoResults({ t, onReset }) {
 
 // Loading skeleton — mirrors the rail geometry so the layout doesn't jump
 // on hydrate. Cream-toned (opacity-on-cream per ADR-019), not gray blocks.
-function SkeletonRows({ srLabel }) {
+function EventListSkeleton({ srLabel }) {
   return (
     // MEH-1957: role="status" is what makes aria-label permitted here. Without
     // a role this is a generic div, and aria-label on one is `aria-prohibited-attr`
     // (serious) — only reachable while the skeleton is on screen, so warm loads
     // never showed it. Mirrors app/[locale]/loading.js:8-12.
-    <div role="status" aria-busy="true" aria-label={srLabel}>
+    <div role="status" aria-busy="true" aria-label={srLabel} className="skeleton-reveal">
       {[0, 1, 2, 3, 4].map((i) => (
         <div key={i} className="grid grid-cols-[64px_1fr] md:grid-cols-[104px_1fr] border-b border-border">
           <div className="py-5 grid justify-items-center content-start gap-2">

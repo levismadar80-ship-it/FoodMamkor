@@ -70,6 +70,8 @@ const ROUTES = {
   "/categories": { kind: "indexed", linkedFrom: ["app/[locale]/producers/[category]/page.js", "href: CATEGORIES_PAGE_PATH"] },
   "": { kind: "home" },
   "/about": { kind: "indexed" },
+  "/help": { kind: "indexed" },
+  "/help/cancel": { kind: "indexed" },
   "/about/badges": { kind: "indexed" },
   "/about/for-businesses": { kind: "indexed" },
   "/about/for-businesses/guides": { kind: "indexed" },
@@ -99,6 +101,8 @@ const ROUTES = {
   "/join/group-buys": { kind: "indexed", linkedFrom: ["lib/business-features.js", "guide: GROUP_BUYS_GUIDE_PATH"] },
   // MEH-4024: the full tool list, moved off /join.
   "/join/tools": { kind: "indexed", linkedFrom: ["components/join/JoinBenefits.jsx", "href={JOIN_TOOLS_PATH}"] },
+  // MEH-4574: the comparison's own page, linked from the block on /join and /join/tools.
+  "/join/compare": { kind: "indexed", linkedFrom: ["components/join/JoinCompare.jsx", "href={JOIN_COMPARE_PATH}"] },
   // MEH-4619: one page per food type, linked from the row at the bottom of /join.
   "/join/for/[type]": { kind: "family", sitemap: "joinTypePath(t.slug)", linkedFrom: ["components/join/JoinTypeLinks.jsx", "joinTypePath(type.slug)"] },
   // MEH-4407: the presence check. MEH-4619 (22/12): indexed, linked from the
@@ -111,6 +115,7 @@ const ROUTES = {
   "/mcp": { kind: "indexed" },
   "/register/producer": { kind: "indexed" },
   "/terms": { kind: "indexed" },
+  "/terms/business": { kind: "indexed", linkedFrom: ["app/[locale]/terms/page.js", "href={BUSINESS_TERMS_PATH}"] }, // MEH-4815
   // /producers is emitted by the paginated index walk in app/sitemap.js.
   "/producers": { kind: "family", sitemap: '"/producers"', linkedFrom: ["components/Footer.jsx", '"/producers"'] },
   "/events": { kind: "hub" },
@@ -157,7 +162,7 @@ const ROUTES = {
   "/freshness/confirm": { kind: "noindex" },
   "/holiday-hours/confirm": { kind: "noindex" },
   "/login": { kind: "noindex" },
-  "/messages": { kind: "noindex" },
+  "/messages": { kind: "redirect" }, // → /about#faq (23/12)
   "/my-group-buys": { kind: "redirect" }, // MEH-3698: → /my-orders (MEH-3609 page)
   "/my-orders": { kind: "noindex" }, // MEH-3525: signed-in only
   "/cart": { kind: "noindex" }, // MEH-4069: browser-local carts
@@ -166,6 +171,7 @@ const ROUTES = {
   "/order/[id]": { kind: "noindex" },
   "/order/handover": { kind: "noindex" }, // MEH-4232: opened only by the link the owner sends
   "/order-destinations/verify": { kind: "noindex" }, // MEH-4432
+  "/favorites/shared/[token]": { kind: "noindex" },
   "/owner-invite": { kind: "noindex" },
   "/owner-invite/[token]": { kind: "noindex" },
   "/staff-invite": { kind: "noindex" }, // MEH-3526

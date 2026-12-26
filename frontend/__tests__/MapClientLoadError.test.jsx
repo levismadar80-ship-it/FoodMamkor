@@ -220,10 +220,12 @@ describe("MapClient — the error and «נסו שוב» show once on a phone (fi
     expect(sheet()).toHaveAttribute("data-has-retry", "true");
   });
 
-  it.each(["peek", "half"])("sheet at %s: the list inside the sheet carries neither", async (snap) => {
+  // An error with no retry is what MapCardList draws nothing for: not the error
+  // twice, and not «לא נמצאו עסקים» under it (MapCardListLoadingGate).
+  it.each(["peek", "half"])("sheet at %s: the list inside the sheet knows of the error and has no retry", async (snap) => {
     h.sheetSnap = snap;
     await renderMap();
-    expect(sheetList()).toHaveAttribute("data-load-error", "false");
+    expect(sheetList()).toHaveAttribute("data-load-error", "true");
     expect(sheetList()).toHaveAttribute("data-has-retry", "false");
   });
 

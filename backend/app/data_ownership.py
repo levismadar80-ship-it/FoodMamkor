@@ -38,7 +38,6 @@ DEPRECATED_OWNER_WRITE_FIELDS = frozenset(
         # only fields whose column still exists (test_data_ownership.py asserts
         # exactly that). A dropped column cannot be re-opened by accident.
         "name",
-        "is_available_today",
         # MEH-1938 batch: B4 and B3 respectively
         "kosher",
         "opening_hours",

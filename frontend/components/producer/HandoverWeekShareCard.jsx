@@ -20,6 +20,7 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 
 import Heading from "@/components/ui/Heading";
+import Card from "@/components/ui/Card";
 import ShareMessageActions from "@/components/ShareMessageActions";
 import { useNextDateText, useWeekdayName } from "@/components/NextDeliveryLine";
 import { handoverOptions } from "@/lib/handover-options";
@@ -49,8 +50,8 @@ export default function HandoverWeekShareCard({ business }) {
     dayName,
   });
   return (
-    <section
-      className="rounded-lg border border-border bg-surface p-4 space-y-3"
+    <Card as="section"
+      className="space-y-3"
       aria-labelledby="days-share-title"
       data-testid="days-share"
     >
@@ -69,6 +70,6 @@ export default function HandoverWeekShareCard({ business }) {
       ) : (
         <p className="text-sm text-fg-muted" data-testid="days-share-empty">{t("empty")}</p>
       )}
-    </section>
+    </Card>
   );
 }

@@ -64,5 +64,183 @@
     "phone": "0527077260"
    }
   }
+ ],
+ "_about_chat": "Questions for the site's chat (MEH-4407, Sapir 24/12: nobody asked it anything since the weekly pass of 16/12 stopped). `says`: one of the words in every inner list has to be in the answer. `never`: words that make it wrong. The questions are written for the check, not copied from visitors; the facts are the site's.",
+ "chat": [
+  {
+   "id": "chat-join",
+   "question": "איך מצרפים בית עסק למהמקור?",
+   "says": [
+    [
+     "/register/producer"
+    ]
+   ],
+   "never": [
+    "150 ש",
+    "דמי הרשמה"
+   ]
+  },
+  {
+   "id": "chat-approval-time",
+   "question": "כמה זמן לוקח עד שמאשרים את העסק שלי?",
+   "says": [
+    [
+     "3",
+     "שלושה",
+     "שלושת"
+    ],
+    [
+     "ימי עסקים"
+    ]
+   ],
+   "never": []
+  },
+  {
+   "id": "chat-visitor-cost",
+   "question": "האתר עולה כסף למי שמחפש אוכל?",
+   "says": [
+    [
+     "חינם",
+     "לא עולה",
+     "לא גוב"
+    ]
+   ],
+   "never": []
+  },
+  {
+   "id": "chat-owner-cost",
+   "question": "כמה עולה לבית עסק להיות באתר?",
+   "says": [
+    [
+     "חינם"
+    ],
+    [
+     "/join/pricing"
+    ]
+   ],
+   "never": [
+    "אין עמלה"
+   ]
+  },
+  {
+   "id": "chat-order",
+   "question": "איך אני מזמינה מבית עסק שמצאתי באתר?",
+   "says": [
+    [
+     "ישירות",
+     "ישירה",
+     "ישיר"
+    ]
+   ],
+   "never": [
+    "משלמים למהמקור"
+   ]
+  },
+  {
+   "id": "chat-delivery",
+   "question": "איך אני יודעת אם בית עסק שולח לעיר שלי?",
+   "says": [
+    [
+     "בדיקת משלוח לפי עיר",
+     "בעמוד"
+    ]
+   ],
+   "never": []
+  },
+  {
+   "id": "chat-review",
+   "question": "מי יכול לכתוב ביקורת על בית עסק?",
+   "says": [
+    [
+     "להתחבר",
+     "מחובר"
+    ],
+    [
+     "קישור"
+    ]
+   ],
+   "never": []
+  },
+  {
+   "id": "chat-bag-limit",
+   "question": "כמה סלי הפתעה אפשר לשריין?",
+   "says": [
+    [
+     "שני",
+     "2",
+     "שניים"
+    ]
+   ],
+   "never": []
+  },
+  {
+   "id": "chat-group-buys",
+   "question": "איפה רואים קבוצות רכישה פתוחות?",
+   "says": [
+    [
+     "/group-buys"
+    ]
+   ],
+   "never": []
+  },
+  {
+   "id": "chat-experiences",
+   "question": "איפה מוצאים סדנאות?",
+   "says": [
+    [
+     "/experiences"
+    ]
+   ],
+   "never": []
+  },
+  {
+   "id": "chat-report",
+   "question": "מצאתי טעות בפרטים של בית עסק, מה עושים?",
+   "says": [
+    [
+     "טעות בפרטים",
+     "דיווח",
+     "/contact"
+    ]
+   ],
+   "never": []
+  },
+  {
+   "id": "chat-kashrut",
+   "question": "אתם בודקים שהאוכל כשר?",
+   "says": [
+    [
+     "תעוד",
+     "בית העסק"
+    ]
+   ],
+   "never": [
+    "אנחנו מפקחים"
+   ]
+  },
+  {
+   "id": "chat-contact",
+   "question": "איך יוצרים איתכם קשר?",
+   "says": [
+    [
+     "/contact"
+    ]
+   ],
+   "never": []
+  },
+  {
+   "id": "chat-unknown",
+   "question": "מה שעות הפתיחה של המשרד שלכם ביום שישי?",
+   "says": [
+    [
+     "לא ",
+     "/contact"
+    ]
+   ],
+   "never": [
+    "08:00",
+    "09:00"
+   ]
+  }
  ]
 }

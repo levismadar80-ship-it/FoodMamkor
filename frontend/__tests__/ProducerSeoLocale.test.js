@@ -14,26 +14,26 @@ const p = {
 
 describe("producer SEO copy — en", () => {
   it("title in English, Latin brand", () => {
-    expect(buildTitle(p, "en")).toBe("Shikma Farm — Dairy in Rehovot | Mehamakor");
+    expect(buildTitle(p, "en")).toBe("Shikma Farm, Dairy in Rehovot | Mehamakor");
     expect(buildTitle({ ...p, categories: [] }, "en")).toBe("Shikma Farm in Rehovot | Mehamakor");
-    expect(buildTitle({ ...p, city: null }, "en")).toBe("Shikma Farm — Dairy | Mehamakor");
+    expect(buildTitle({ ...p, city: null }, "en")).toBe("Shikma Farm, Dairy | Mehamakor");
     expect(buildTitle({ ...p, city: null, categories: [] }, "en")).toBe("Shikma Farm | Mehamakor");
   });
 
   it("fallback description in English", () => {
-    expect(buildDescription(p, "en")).toBe("Shikma Farm — a local business in Rehovot. Dairy");
-    expect(buildDescription({ ...p, city: null, categories: [] }, "en")).toBe("Shikma Farm — a local business");
+    expect(buildDescription(p, "en")).toBe("Shikma Farm, a local business in Rehovot. Dairy");
+    expect(buildDescription({ ...p, city: null, categories: [] }, "en")).toBe("Shikma Farm, a local business");
   });
 
   it("metadata and JSON-LD carry the locale's title", () => {
     expect(buildProducerMetadata(null, "en")).toEqual({ title: "Business not found | Mehamakor" });
-    expect(buildProducerMetadata(p, "en").title).toBe("Shikma Farm — Dairy in Rehovot | Mehamakor");
+    expect(buildProducerMetadata(p, "en").title).toBe("Shikma Farm, Dairy in Rehovot | Mehamakor");
     const crumbs = buildJsonLd(p, "en")["@graph"].find((e) => e["@type"] === "BreadcrumbList");
     expect(crumbs.itemListElement[0].name).toBe("Israel");
   });
 
   it("an unknown locale falls back to Hebrew, never a raw key", () => {
-    expect(buildTitle(p, "fr")).toBe("Shikma Farm — Dairy בRehovot | מהמקור");
+    expect(buildTitle(p, "fr")).toBe("Shikma Farm, Dairy בRehovot | מהמקור");
   });
 });
 

@@ -33,6 +33,7 @@ const overview = (rows, phase = "launch") => ({
   businesses_over_two_months: 0,
   start_billing_businesses: 10,
   start_billing_months: 2,
+  notice_days: 60,
   would_pay_total_agorot: 0,
   phase,
   year: { year: 2026, income_agorot: 0, ceiling_agorot: 12283300, ceiling_year: 2026, percent: 0, alert_percent: 0 },

@@ -17,7 +17,7 @@ vi.mock("next-intl", () => ({
       submit: "שלחי בקשה",
       submit_loading: "שולחת...",
       close: "סגרי",
-      "toasts.success": "תודה! הבקשה התקבלה. בינתיים, בחרי את הקטגוריה הקרובה ביותר.",
+      "toasts.success": "תודה, הבקשה התקבלה. בינתיים, בחרי את הקטגוריה הקרובה ביותר.",
       "toasts.error": "שגיאה בשליחת הבקשה — נסי שוב",
     };
     return flat[key] ?? key;
@@ -62,6 +62,8 @@ describe("CategoryRequestModal (MEH-141)", () => {
     render(<CategoryRequestModal open={true} onClose={() => {}} />);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("איזו קטגוריה חסרה?")).toBeInTheDocument();
+    // A phone sheet, like the other forms a visitor opens (MEH-4467).
+    expect(screen.getByTestId("dialog-sheet-handle")).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/שם הקטגוריה/)).toBeInTheDocument();
   });
 

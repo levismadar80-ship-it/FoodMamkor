@@ -14,28 +14,28 @@
  * RTL: logical properties only — see .claude/rules/rtl.md.
  */
 
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
 import { useAuth } from "@/lib/auth-context";
-import { showToast } from "@/lib/toast";
-import { Bread } from "@phosphor-icons/react";
+import { Bread, Plus } from "@phosphor-icons/react";
 import EmptyState from "@/components/ui/EmptyState";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
+import ListFirstLoad from "@/components/ui/ListFirstLoad";
 import RecipeForm from "@/components/RecipeForm";
 import RecipeStatusBadge from "@/components/RecipeStatusBadge";
+import ManageRowActions from "@/components/dashboard/ManageRowActions";
+import TeamNote from "@/components/dashboard/TeamNote";
 // MEH-999: shared back link — one owner for target + arrow direction.
-// MEH-1640: shared status colours across the four tools spokes.
-import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
-import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import DashboardPage from "@/components/ui/DashboardPage";
 import { useAdminList } from "@/lib/use-admin-list";
-import Pressable from "@/components/ui/Pressable";
+import { useUndoRows } from "@/lib/use-undo-rows";
 
 export default function ProducerRecipesPage() {
   const t = useTranslations("recipes.dashboard");
+  const tRow = useTranslations("dashboard.producer.manage_experiences"); // «עריכה» / «מחיקה», one key for the row actions
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [showForm, setShowForm] = useState(false);
@@ -47,23 +47,24 @@ export default function ProducerRecipesPage() {
   }, [user, authLoading, router]);
 
   // MEH-4467: the list is a cached read (useAdminList), not a load() that an
-  // effect calls; `reload` after a write. A failed read shows the empty
-  // state, as before.
+  // effect calls; `reload` after a write. A failed first read says so with
+  // «נסו שוב», never «עדיין אין מתכונים»; a failed re-read keeps the list.
   const list = useAdminList(isProducer ? "/producers/me/recipes" : null);
+  const { shown, remove, flush } = useUndoRows(list.rows);
   /** @type {any[] | null} null = no answer yet (skeleton) */
-  const items = list.loading ? null : list.rows;
+  const items = list.data === undefined ? null : shown;
   const load = list.reload;
 
-  const handleDelete = async (recipeId) => {
-    if (!window.confirm(t("delete_confirm"))) return;
-    try {
-      await api.delete(`/producers/me/recipes/${recipeId}`);
-      showToast.success(t("toast_deleted"));
-      load();
-    } catch (err) {
-      showToast.error(detailToMessage(err.response?.data?.detail) || t("toast_delete_error"));
-    }
-  };
+  // No question: «ביטול המחיקה» in the toast brings it back. `update`, not a
+  // re-read: it also drops a read that left before the delete did.
+  const handleDelete = (recipeId) =>
+    remove({
+      id: recipeId,
+      url: `/producers/me/recipes/${recipeId}`,
+      message: t("toast_deleted"),
+      failed: t("toast_delete_error"),
+      after: () => list.update((rows) => rows.filter((recipe) => recipe.id !== recipeId)),
+    });
 
   if (authLoading || !user || user.role !== "producer") return null;
 
@@ -78,7 +79,7 @@ export default function ProducerRecipesPage() {
            once recipes exist, or while the create form is open (rendering
            as "close"). MEH-1655: also hidden while loading. */
         items !== null && !(items.length === 0 && !showForm) ? (
-          <Button onClick={() => setShowForm((v) => !v)} variant="primary" size="sm">
+          <Button onClick={() => setShowForm((v) => !v)} variant={showForm ? "secondary" : "primary"} size="sm" leadingIcon={showForm ? undefined : <Plus size={18} weight="bold" aria-hidden="true" />}>
             {showForm ? t("btn_close_form") : t("btn_open_form")}
           </Button>
         ) : null
@@ -92,6 +93,7 @@ export default function ProducerRecipesPage() {
         <div className="mb-8">
           <RecipeForm
             mode="create"
+            beforeCreate={flush} // a recipe she just deleted still counts toward the 50 until it leaves
             emailUnverified={user?.email_verified === false}
             onSaved={() => {
               setShowForm(false);
@@ -103,20 +105,20 @@ export default function ProducerRecipesPage() {
       )}
 
       {items === null ? (
-        <SkeletonList count={4} label={t("loading")} className="py-4" />
+        <ListFirstLoad failed={Boolean(list.error) && !list.validating} onRetry={load} testId="manage-recipes-error" label={t("loading")} />
       ) : items.length === 0 ? (
         // MEH-996: empty state and the open create form are mutually
         // exclusive — never mounted together (settings/page.jsx precedent).
         !showForm && (
-          <EmptyState
+          <EmptyState headingLevel={2}
             icon={Bread}
             title={t("empty_title")}
             description={t("empty_description")}
             ctaLabel={t("empty_cta")}
             ctaOnClick={() => setShowForm(true)}
             example={
-              <div className="w-full max-w-xs text-start opacity-70">
-                <p className="text-2xs text-fg-muted mb-1">{t("sample_label")}</p>
+              <div className="w-full max-w-xs text-start">
+                <p className="text-xs text-fg-muted mb-1">{t("sample_label")}</p>
                 <div className="border border-border rounded-md p-3 bg-surface-card flex items-center gap-3">
                   <div className="w-14 h-14 rounded-sm bg-green-50 flex items-center justify-center shrink-0">
                     <Bread size={24} className="text-fg-muted" aria-hidden="true" />
@@ -133,15 +135,17 @@ export default function ProducerRecipesPage() {
       ) : (
         <div className="space-y-4">
           {items.map((r) => (
-            <div
+            <Card padding="lg"
               key={r.id}
-              className="bg-surface rounded-lg border border-border p-5"
+              data-owner-row={r.id}
+              tabIndex={-1}
+              className="focus-ring scroll-mt-40"
             >
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <div className="min-w-0">
-                  <h2 className="font-semibold text-text break-words">
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-3">
+                <div className="flex-1 min-w-24">
+                  <Heading level={2} size={4} className="break-words">
                     {r.title}
-                  </h2>
+                  </Heading>
                   {r.description && (
                     <p className="text-xs text-fg-muted mt-0.5 line-clamp-2">
                       {r.description}
@@ -159,38 +163,21 @@ export default function ProducerRecipesPage() {
                 </p>
               )}
               {r.moderation_status === "needs_revision" && r.moderation_notes && (
-                <div className={`rounded-sm p-3 text-sm mb-3 border ${STATUS_CLASSES.warning}`}>
-                  <strong>{t("notes_needs_revision")}</strong> {r.moderation_notes}
-                </div>
+                <TeamNote kind="changes" text={r.moderation_notes} className="mt-3" />
               )}
               {r.moderation_status === "rejected" && r.moderation_notes && (
-                <div className={`rounded-sm p-3 text-sm mb-3 border ${STATUS_CLASSES.error}`}>
-                  <strong>{t("notes_rejected")}</strong> {r.moderation_notes}
-                </div>
+                <TeamNote kind="rejected" text={r.moderation_notes} className="mt-3" />
               )}
 
-              <div className="flex items-center gap-4 text-xs text-fg-muted">
-                <span>
-                  {r.published ? t("published") : t("not_published")}
-                </span>
-                <span>·</span>
-                <Link
-                  href={`/producer/dashboard/recipes/${r.id}/edit`}
-                  className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
-                >
-                  {t("edit")}
-                </Link>
-                <span>·</span>
-                {/* A real 44px box on a phone, no .tap-area: its ::before overlapped
-                    «עריכה» next door, and delete won the overlap (MEH-4482 review). */}
-                <Pressable
-                  onClick={() => handleDelete(r.id)}
-                  className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
-                >
-                  {t("delete")}
-                </Pressable>
+              <div className="mt-3">
+                <ManageRowActions
+                  t={tRow}
+                  title={r.title}
+                  editHref={`/producer/dashboard/recipes/${r.id}/edit`}
+                  onDelete={() => handleDelete(r.id)}
+                />
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}

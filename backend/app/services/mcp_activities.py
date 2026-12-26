@@ -8,13 +8,12 @@ Touches:  events, experiences, group_buys, rescue_offers, producer_recipes, prod
 Does NOT: speak the protocol (services/mcp_protocol.py), rate-limit or route
           (routers/mcp.py), or decide what is public. Every tool starts from
           the query the site's own public list uses, so it can never show
-          more than the site: routers/events.py public_event_feed_query,
-          routers/experiences.py _public_listing_query,
-          routers/group_buys.py _status_tab_query, services/rescue_reads.py
+          more than the site: services/offer_supply.py public_event_feed_query,
+          services/offer_supply.py listed_experiences_query,
+          services/offer_supply.py group_buy_tab_query, services/rescue_reads.py
           public_offers, and is_business() + published/approved for recipes
           (routers/producer_recipes.py list_public_recipes).
-Related:  services/mcp_directory.py (the business tools, shared helpers) ·
-          services/offer_supply.py:75 (the same call-time imports).
+Related:  services/mcp_directory.py (the business tools, shared helpers).
 History:  MEH-2109 (creation, Sapir 03/12: «מאשרת את כל ההמלצות»; experiences
           added the same evening, «וגם חוויות צריך»).
 """
@@ -30,11 +29,22 @@ from sqlalchemy.orm import Query, Session, joinedload, selectinload
 from app.market import MARKET  # MEH-4444
 from app.models import Event, Producer
 from app.models.events import GroupBuy
+from app.constants import EVENT_CATEGORIES as SITE_EVENT_CATEGORIES
 from app.models.recipes import ProducerRecipe
-from app.routers.events import EVENT_CATEGORIES as SITE_EVENT_CATEGORIES
 from app.schemas.experiences import EXPERIENCE_CATEGORIES
 from app.services import mcp_apps
+from app.services.offer_supply import (
+    group_buy_tab_query,
+    listed_experiences_query,
+    public_event_feed_query,
+)
+from app.services.rescue_reads import (
+    public_offers,
+    rescue_bags_enabled,
+    rescue_cities,
+)
 from app.services.group_buy_pickup_text import is_delivery_only
+from app.services.listing_delivery_filters import _city_matches  # MEH-2602
 from app.services.mcp_directory import (
     ToolInputError,
     _clip,
@@ -124,7 +134,7 @@ def _event_filters(query: Query[Event], arguments: dict[str, Any]) -> Query[Even
         query = query.filter(_text_match(text, Event.title, Event.description))
     city = _optional_text(arguments, "city")
     if city:
-        query = query.filter(Event.city == city)
+        query = query.filter(_city_matches(Event.city, city))
     category = _optional_text(arguments, "category")
     if category:
         if category not in EVENT_CATEGORIES:
@@ -232,7 +242,7 @@ def _event_row(ev: Any) -> dict[str, Any]:
 
 def search_events(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Upcoming public events (markets, picking days, tastings), soonest first."""
-    from app.routers.events import _serialize_many, public_event_feed_query
+    from app.routers.events import _serialize_many
 
     _reject_unknown(
         arguments,
@@ -311,7 +321,7 @@ def search_experiences(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
     """Experiences hosted by businesses (workshops, food tours, tastings):
     upcoming or recurring ones, dated first."""
     from app.models import Experience
-    from app.routers.experiences import _public_listing_query, _serialize_list
+    from app.routers.experiences import _serialize_list
     from app.services.registrations import registered_counts
 
     _reject_unknown(
@@ -319,7 +329,7 @@ def search_experiences(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
     )
     limit = _limit(arguments)
     offset = offset_of(arguments)
-    query = _public_listing_query(db)
+    query = listed_experiences_query(db)
     text = _optional_text(arguments, "query")
     if text:
         query = query.filter(
@@ -327,7 +337,7 @@ def search_experiences(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
         )
     city = _optional_text(arguments, "city")
     if city:
-        query = query.filter(func.lower(Experience.city) == city.lower())
+        query = query.filter(_city_matches(Experience.city, city))
     category = _optional_text(arguments, "category")
     if category:
         if category not in EXPERIENCE_CATEGORIES:
@@ -391,7 +401,10 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
         if data.get("next_tier")
         else None,
         "participants": {
-            "joined": data["commits_count"],
+            # MEH-4802: everyone in the group, and how many of them joined
+            # off the site.
+            "joined": data["commits_count"] + data["outside_participants"],
+            "joined_outside_site": data["outside_participants"] or None,
             "needed": gb.min_participants,
         },
         "units_left": data["units_left"],
@@ -434,12 +447,10 @@ def _group_buy_pickup(data: dict[str, Any]) -> dict[str, Any] | None:
 
 def search_group_buys(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Open group buys of live businesses, nearest deadline first."""
-    from app.routers.group_buys import _status_tab_query
-
     _reject_unknown(arguments, frozenset({"query", "city", "limit", "offset"}))
     limit = _limit(arguments)
     offset = offset_of(arguments)
-    query = _status_tab_query(db, "open", _optional_text(arguments, "city"))
+    query = group_buy_tab_query(db, "open", _optional_text(arguments, "city"))
     text = _optional_text(arguments, "query")
     if text:
         query = query.filter(
@@ -510,9 +521,6 @@ def _bag_row(row: dict[str, Any]) -> dict[str, Any]:
 def search_rescue_bags(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Surprise bags of surplus food for today and tomorrow that still have
     stock, earliest pickup first."""
-    from app.routers.rescue import rescue_bags_enabled, rescue_cities
-    from app.services.rescue_reads import public_offers
-
     _reject_unknown(arguments, frozenset({"city", "limit", "offset"}))
     limit = _limit(arguments)
     offset = offset_of(arguments)
@@ -801,6 +809,7 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "producer_id": "An internal id; business.url names the business.",
             "max_participants": "spots_left already says how many places are left.",
             "registered_count": "spots_left already says how many places are left.",
+            "participants_count": "spots_left already says how many places are left.",
         },
     ),
     ToolFields(
@@ -854,6 +863,7 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "price_tiers": "price_tiers",
             "next_tier": "next_tier",
             "commits_count": "participants.joined",
+            "outside_participants": "participants.joined_outside_site",
             "min_participants": "participants.needed",
             "units_left": "units_left",
             "joins_closed": "joins_closed",
@@ -877,6 +887,7 @@ ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
             "price_per_unit_group": "The base group price; price_per_unit.group is the price now (MEH-4416).",
             "final_price_per_unit": "Set only once a buy closes; the tool lists open buys only.",
             "max_units": "units_left already says how many units can still be joined.",
+            "outside_units": "units_left already says how many units can still be joined.",
             "units_total": "units_left already says how many units can still be joined.",
             "max_participants": "participants.needed and units_left say what a buyer needs to know.",
             "payment_open": "Whether the page shows the payment link; the tool gives no payment link, paying happens on the page.",

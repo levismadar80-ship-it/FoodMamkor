@@ -48,13 +48,15 @@ No extra secrets needed — only the auto-provided `GITHUB_TOKEN`.
 
 **One E2E run at a time (MEH-2398).** The steps above are older than MEH-1044: the job now builds the frontend on `localhost`, but every run still calls the **one** staging backend (`NEXT_PUBLIC_API_URL` in `e2e.yml`). Parallel runs from several PRs filled its connection pool and ended with 0 tests executed ("ZERO COVERAGE"). The Chromium job and the WebKit shadow job each sit in a job-level concurrency group (`e2e-staging-backend`, `e2e-staging-backend-webkit`, `cancel-in-progress: false`), so runs queue instead of overlapping. The blocking WebKit core job (MEH-3153) joins `e2e-staging-backend-webkit` on a push or manual run; on a PR it gets its own group, like the Chromium shards on a PR.
 
-**Burn-in of changed specs (MEH-4371).** On a PR in public CI mode, the `e2e-burn-in` job runs the specs the PR adds or changes (at most 3, most changed lines first) ten times on desktop and mobile with retries 0, fewer times when they hold many tests (cap ~800 executions). It has its own group per run and is not in `E2E gate`: a red burn-in shows on the PR without blocking it, and is fixed under the flaky rule (MEH-4365). Its report is the `e2e-burn-in-report` artifact.
+**Burn-in of changed specs (MEH-4371).** On a ready PR with `merge-queue` or `run-e2e`, and on a queue batch, in public CI mode (MEH-4782), the `e2e-burn-in` job runs the specs the PR adds or changes (at most 3, most changed lines first) ten times on desktop and mobile with retries 0, fewer times when they hold many tests (cap ~800 executions). It has its own group per run and is not in `E2E gate`: a red burn-in shows on the PR without blocking it, and is fixed under the flaky rule (MEH-4365). Its report is the `e2e-burn-in-report` artifact.
 
 GitHub keeps only **one pending** job per group. With 3+ PRs waiting, an older pending E2E job is cancelled by a newer one. A `cancelled` E2E on a PR therefore means "superseded in the queue", not a pass and not a failure (workflow rule 21): re-run it when the queue clears. E2E carries no merge vote, so this never blocks a merge.
 
 **On a PR, E2E runs when the diff touches the frontend or backend paths, or with the `run-e2e` label (MEH-2956; label-only from MEH-2779 until then).** `E2E gate` then requires `success` from a suite the paths said should run: `skipped` or `cancelled` no longer pass. The history of the label-only period follows. Running it on every push of every PR, behind that one-at-a-time queue, made jobs wait up to 14 hours (measured 4–6/11/2026), and most were cancelled before anyone read them. Now a PR gets the suite when someone adds the `run-e2e` label (and on every later push while the label stays). Adding any other label does not start it. A push to `staging` still runs it; a burst of merges collapses to one running and one pending run (workflow-level group `e2e-staging-push`). A UI PR that needs the VRT verdict (workflow rule 23) adds the label once its code is ready.
 
 **Only the related specs on a labeled PR (MEH-4467, Sapir 15/12).** A full staging run records which pages each spec opens (`frontend/e2e/flows/_route-map.ts`, on when `E2E_ROUTE_MAP` is set) and uploads the map as `e2e-route-map-<shard>`. On a PR run, `scripts/ci/e2e-select-specs.mjs --base HEAD^1` maps the changed files to the specs that reach them and runs only those, on as few shards as they need (Lighthouse then runs on shard 1). A change it cannot place (shared code, config, a missing map) runs the whole suite; a change that reaches no spec skips the suite and `E2E gate` passes on mode `none`. A Mergify batch (`mergify/merge-queue/*`), a push to staging, the nightly and a manual run always run everything. The workflow half is `docs/ci/e2e-smart-select.patch.md`.
+
+**Only the related unit tests on a labeled PR (MEH-4467, Sapir 25/12/2026).** `scripts/ci/select-unit-tests.mjs --base HEAD^1` picks the vitest and pytest files a PR runs: the ones that import a changed file, name it, quote a changed wording, or walk the source tree. Backend code, manifests, shared test files and `pr-checks.yml` run the whole suite, and so does a selector that fails. The batch, a release PR and a manual run always run everything, with the coverage floors. Measured that day: 153 full runs on PRs used 38% of the runner minutes, and 6 failed.
 
 ### Adding a new test
 
@@ -178,7 +180,7 @@ route `loading.js` files, it sampled the loader instead.
 
 - **Targets:** the two staging hosts and a local stack only (`goldenTargetAllowed` in `frontend/e2e/golden-selection.ts`); production and Vercel URLs are refused before the first login. Until 09/12 the check refused `staging.mehamakor.co.il` too (MEH-2892).
 - **Where it runs:** `.github/workflows/golden-path.yml`, Monday 04:00 UTC and by hand (Actions → «Golden path»), staging only. A failed scheduled run opens a `ci-alert` issue that reaches Linear (`docs/MONITORING.md` §7).
-- **The public page is cached for 60 s** (`next: { revalidate: 60 }` in `frontend/app/[locale]/[slug]/page.js`), so a spec that checks a write on it goes through `expectOnPublicPage` (`frontend/e2e/golden/public-page.ts`), which reloads until it shows, up to 150 s. The first staging run (11/12) failed two tests that expected it on the first load.
+- **The public page is not awaited after a write.** Business pages are cached for an hour and refreshed by the backend on a save (MEH-4637), and on staging the host's login wall answers that refresh call with 401, so a change can take up to an hour to show there. The specs check the public API the page is built from (`GET /producers/by-slug/{slug}`, `GET /producers/{id}/reviews`). The run of 21/12 failed two tests that waited 150 s for the page.
 - **Not in the default suite.** The project is defined only when the command line says `--project=golden` (`frontend/e2e/golden-selection.ts`), and every other project ignores `e2e/golden/`. A bare `npx playwright test` (what CI runs) lists the same tests as before. Guard: `frontend/__tests__/GoldenProjectSelection.test.js`.
 - **Logins are serial**, one worker, each through `withRateLimitRetry` (`e2e/login-retry.ts`, MEH-2895): `/auth/login` is 5/minute per IP, plus 10 failed attempts per address in 15 minutes (MEH-3372; a successful login is not counted). A golden-only run skips global-setup's demo-role logins. Never run it while an E2E job is running on staging.
 - **Read-mostly and self-cleaning.** What a spec creates (a product, an event, a group buy, a rescue bag and its reservation, a favourite, a review) it deletes or cancels in `finally`. Group buys and rescue bags have no delete route, so they end `cancelled`, under a golden business only.
@@ -251,6 +253,16 @@ python scripts/test_related.py backend/app/routers/admin_kashrut.py
 
 צד לקוח: `vitest related`. צד שרת: מפת ה-imports של `backend/app` (צעד אחד למעלה; `--deep` לכל הגרף). הכלל המלא: `.claude/rules/testing.md`.
 
+## חסימה בשרת שאף טסט לא הגיע אליה (MEH-4467)
+
+אחוז הכיסוי לא מראה בדיקת הרשאה אחת שאין לה טסט. אחרי הרצה מלאה של pytest עם `--cov=backend/app`:
+
+```bash
+backend/.venv/bin/python scripts/ci/untested_refusals.py   # קורא את .coverage
+```
+
+הסקריפט מדפיס קובץ ושורה לכל מקום שעונה 401, 403, 429 או 503, או שעוצר את עליית השרת, ושאף טסט לא הריץ. מוסיפים טסט שנחסם שם (דוגמאות: `tests/test_refusals_out_of_reach.py`), או כותבים על השורה `guard-ok: <סיבה>` כשאי אפשר להגיע אליה. מה הוא לא רואה כתוב בראש הסקריפט. ב-CI הוא רץ רק בהרצה מלאה (`merge-queue`, `run-e2e`, batch או release), אחרי איחוד הכיסוי, ב-job בשם `pytest` של `pr-checks.yml`, וחסימה בלי טסט מפילה אותו.
+
 ## בדיקות לפי פיצ'ר — הרץ בסדר הזה
 
 ### 1. עיצוב ו-UI
@@ -286,6 +298,7 @@ python scripts/test_related.py backend/app/routers/admin_kashrut.py
 □ שגיאה ברורה אם אימייל כבר קיים
 □ JWT נשמר ב-localStorage
 □ logout מנקה את ה-token
+□ אחרי logout, בלי רענון, שום עמוד, הצ'אט או טופס ההזמנה לא נפתחים עם מה שהוקלד בהם קודם, ו-/login ו-/register נפתחים ריקים (`SignInPagesForgetPassword.test.jsx`)
 ```
 
 ### 4. מהמטבח של השכן + מודרציה
@@ -632,14 +645,15 @@ npx @lhci/cli@0.17.0 assert  --config=scripts/checks/lighthouserc.cjs
 
 ## טסטים שעוברים מהסיבה הלא נכונה (MEH-3295)
 
-ארבע בדיקות אוטומטיות, הכללים ב-[.claude/rules/testing.md](../.claude/rules/testing.md) «Tests that pass for the wrong reason»:
+הבדיקות האוטומטיות, והכללים ב-[.claude/rules/testing.md](../.claude/rules/testing.md) «Tests that pass for the wrong reason»:
 
 | מה | איפה | מתי |
 |---|---|---|
 | טסט vitest בלי `expect` נכשל | `frontend/vitest.config.js` (`expect.requireAssertions`) | כל ריצה |
 | טסט pytest חדש בלי בדיקה, skip/xfail בלי כרטיס, xfail לא strict, `.only` | `scripts/checks/test-honesty-guard.sh` | Repo guards, חוסם |
-| בדיקת מוטציות על קבצי הכסף וההרשאות | `bash scripts/mutation/run.sh` · `[tool.mutmut]` ב-`backend/pyproject.toml` · הסברים ב-`backend/mutation-survivors.txt` | PR שנוגע בקבצים (`mutation-guard.sh` חוסם, ודורש את טבלת הדוח, MEH-4448) + הסריקה השבועית (חמישי) |
+| בדיקת מוטציות על קבצי הכסף וההרשאות | `bash scripts/mutation/run.sh` · `[tool.mutmut]` ב-`backend/pyproject.toml` · הסברים ב-`backend/mutation-survivors.txt` | PR שנוגע בקבצים (`mutation-guard.sh` חוסם, ודורש את טבלת הדוח, MEH-4448) + הרצה חודשית (`recurring-checks.yml`, job mutation) |
 | טסטים מבוססי-תכונות (Hypothesis) לעמלות ולימי עסקים | `tests/test_meh3295_properties.py` | כל ריצה |
+| בקשות אקראיות לכל כתובות השרת (Schemathesis): אף אחת לא נגמרת ב-500 | `bash scripts/ops/api_fuzz.sh` · `tests/test_fuzz_schemathesis.py` | שבועי (`recurring-checks.yml`, job api_fuzz) |
 | טסט vitest שבודק דרך עזר שלא בודק כלום, `expect` בתוך `if`, `waitFor` סביב `getBy`, ניקוי ידני (MEH-4467) | כללי `vitest/*` ו-`testing-library/*` ב-`frontend/eslint.config.mjs`, נעולים ב-`scripts/checks/eslint-ratchet.mjs` (המספר רק יורד) | כל PR |
 
 תוצאות הריצה הראשונה: [docs/research/mutation-testing.md](./research/mutation-testing.md).

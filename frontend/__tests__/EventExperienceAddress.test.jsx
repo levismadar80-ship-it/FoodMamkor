@@ -35,9 +35,10 @@ vi.mock("@/i18n/navigation", () => ({
     <a href={typeof href === "string" ? href : "#"} {...rest}>{children}</a>
   ),
 }));
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: { id: "u1", role: "producer" }, loading: false }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: { id: "u1", role: "producer" }, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 vi.mock("@/lib/toast", () => ({
   showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));

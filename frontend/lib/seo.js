@@ -38,6 +38,7 @@ import { israelToday } from "./israel-date";
 import { PAYMENT_METHODS } from "./payment-info";
 // Review #3726: deadlines are naive UTC — parse as UTC, never as local time.
 import { parseNaiveUtc } from "./dates";
+import { groupBuyJoined } from "./group-buy-progress"; // MEH-4802
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { toE164Phone } from "./utils";
 import { variantsOf } from "@/lib/product-variants";  // MEH-3617
@@ -48,6 +49,7 @@ import { categoryHref } from "./region-pages"; // MEH-4605
 import { formatDate } from "./format-date"; // MEH-4605
 import { formatTimeRange } from "./time-range"; // MEH-4605
 import { optimizeCloudinary, r2OgUrl } from "./cloudinary"; // MEH-4190: JSON-LD images and og:image from the R2 copies
+import { cityLabelFor } from "@/lib/city-label-server";
 export { SITE_URL };
 
 // HOT-006 (MEH-778): JSON-LD must declare the page's actual locale instead of
@@ -136,7 +138,7 @@ export function buildTitle(producer, locale = "he") {
   if (!producer?.name) return brandFor(locale);
 
   const category = localCategory(producer, locale);
-  const city = producer.city || "";
+  const city = cityLabelFor(locale, producer.city) || "";
   const shape = category && city ? "full" : city ? "city" : category ? "category" : "name";
   return producerSeoT(locale)(`title_${shape}`, { name: producer.name, category, city, brand: brandFor(locale) });
 }
@@ -167,6 +169,28 @@ function trimEdges(text, chars, { start: fromStart = true } = {}) {
   while (fromStart && start < end && chars.has(text[start])) start++;
   while (end > start && chars.has(text[end - 1])) end--;
   return text.slice(start, end);
+}
+
+// A comma or dash left hanging at the end is not a sentence end.
+const HANGING = new Set([" ", "\n", "\t", "\u00A0", ",", ";", "\u2013", "\u2014", "-"]);
+// A mark inside a closing quote («טרי.») is a sentence end.
+const CLOSERS = new Set(['"', "'", "»", "”", ")", "\u200F"]);
+
+/**
+ * Two texts an owner wrote separately, read as two sentences: a full stop
+ * between them unless the first already ends in one.
+ * @param {(string | null | undefined)[]} parts
+ */
+export function joinSentences(parts) {
+  return parts
+    .map((s) => s?.trim())
+    .filter(Boolean)
+    .reduce((out, s) => {
+      if (!out) return s;
+      const head = trimEdges(out, HANGING, { start: false });
+      const ended = /[.!?…:]$/.test(trimEdges(head, CLOSERS, { start: false }));
+      return `${head}${ended ? "" : "."} ${s}`;
+    }, "");
 }
 
 /**
@@ -209,11 +233,11 @@ export function buildDescription(producer, locale = "he") {
   // MEH-2474: the card tagline is the owner's own one-line summary — it leads
   // when present, joined to the description (audit MEH-2470 finding 11).
   const tagline = producer.short_description?.trim() || "";
-  const text = [tagline, producer.description?.trim() || ""].filter(Boolean).join(" — ");
+  const text = joinSentences([tagline, producer.description]);
   const own = clampDescription(text);
   if (own) return own;
   const category = localCategory(producer, locale);
-  const city = producer.city || "";
+  const city = cityLabelFor(locale, producer.city) || "";
   const shape = category && city ? "full" : city ? "city" : category ? "category" : "name";
   const fallback = producerSeoT(locale)(`description_${shape}`, { name: producer.name, category, city });
   const names = productNames(producer);
@@ -538,6 +562,8 @@ export function producerEventRefs(activities) {
       .filter((it) => it && it.id && it.title && it.is_active !== false)
       .filter((it) => typeof it.event_date === "string" && ISO_DATE.test(it.event_date))
       .filter((it) => typeof it.city === "string" && it.city.trim())
+      // MEH-4020: a by-arrangement workshop's date is a placeholder (often past).
+      .filter((it) => !it.by_arrangement)
       .map((it) => {
         const url = `${SITE_URL}/${base}/${it.id}`;
         return {
@@ -649,11 +675,12 @@ export function buildJsonLd(producer, locale = "he", activities = null, category
     }
   }
   // MEH-2474: the owner's social profiles are part of the entity's identity
-  // (schema.org sameAs). Instagram is stored as a handle; Facebook as a URL
-  // and only an http(s) one is emitted.
+  // (schema.org sameAs). Instagram is stored as a handle; Facebook and TikTok
+  // as a URL, and only an http(s) one is emitted.
   const social = [
     instagramUrl(producer.instagram),
     /^https?:\/\//i.test(producer.facebook?.trim() || "") ? producer.facebook.trim() : null,
+    /^https?:\/\//i.test(producer.tiktok || "") ? producer.tiktok : null,
   ].filter(Boolean);
   // Deduped: an owner may enter the same URL as website and Facebook.
   if (social.length) business.sameAs = [...new Set([...(business.sameAs || []), ...social])];
@@ -732,7 +759,7 @@ export function buildJsonLd(producer, locale = "he", activities = null, category
   }
   if (city) {
     crumbs.push({
-      name: city,
+      name: cityLabelFor(locale, city),
       item: `${SITE_URL}/producers?city=${encodeURIComponent(city)}`,
     });
   }
@@ -1226,6 +1253,7 @@ export function buildOrganizerJsonLd(organizer, locale = "he") {
     website ? (/^https?:\/\//i.test(website) ? website : `https://${website}`) : null,
     instagramUrl(organizer.instagram),
     /^https?:\/\//i.test(facebook) ? facebook : null,
+    /^https?:\/\//i.test(organizer.tiktok || "") ? organizer.tiktok : null,
   ].filter(Boolean);
   if (sameAs.length) org.sameAs = [...new Set(sameAs)];
   const crumbs = [
@@ -1254,7 +1282,7 @@ export function isGroupBuyLive(groupBuy, now = new Date()) {
 /** Review #3726: commits at the cap — joining is refused, so it is not InStock. */
 function isGroupBuyFull(groupBuy) {
   const max = Number(groupBuy?.max_participants);
-  return Number.isFinite(max) && max > 0 && Number(groupBuy?.commits_count ?? 0) >= max;
+  return Number.isFinite(max) && max > 0 && groupBuyJoined(groupBuy) >= max;
 }
 
 /**

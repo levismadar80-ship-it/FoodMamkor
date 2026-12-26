@@ -54,7 +54,7 @@ BUYER_PASSWORD_ENV = "DEMO_CONSUMER_PASSWORD"
 # A valid Israeli ID / business number (the check digit holds), not a real one.
 BUSINESS_ID_NUMBER = "000000018"
 OPEN, CLOSE = time(8, 0), time(20, 0)
-DEMO_IMAGE = "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/demo/ruach-hasadeh-hero"
+DEMO_IMAGE = "https://res.cloudinary.com/dfzpscjks/image/upload/v1784235898/mehamakor/demo/ruach-hasadeh-hero.jpg"
 PERSONA_DEMO_MARKER = "MEH-3962: E2E persona demo (local runs only)."
 
 FARM_SLUG = "farm-by-weight-demo"

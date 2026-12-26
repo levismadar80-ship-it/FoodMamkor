@@ -20,6 +20,8 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { CaretLeft, CheckCircle, Circle } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 
 const EDIT_HREF = "/producer/dashboard/edit";
 
@@ -95,10 +97,10 @@ export default function OrderSetupChecklist({
   if (!missing) {
     if (!sawMissing) return null;
     return (
-      <p
+      <Card as="p" tone="highlight"
         role="status"
         data-testid="order-setup-done"
-        className="flex items-center gap-2 rounded-lg border border-primary bg-surface p-4 text-text"
+        className="flex items-center gap-2 text-text"
       >
         <CheckCircle
           size={20}
@@ -107,18 +109,18 @@ export default function OrderSetupChecklist({
           className="shrink-0 text-primary"
         />
         {t("done")}
-      </p>
+      </Card>
     );
   }
   return (
-    <section
+    <Card as="section" tone="highlight"
       aria-labelledby="order-setup-title"
       data-testid="order-setup"
-      className="rounded-lg border border-primary bg-surface p-4 space-y-2"
+      className="space-y-2"
     >
-      <h2 id="order-setup-title" className="font-bold text-lg text-text">
+      <Heading level={2} size={3} id="order-setup-title">
         {t("title")}
-      </h2>
+      </Heading>
       <ul className="space-y-1">
         {steps.map((step) => {
           // A step on this page is an in-page jump; «עריכה» is another page.
@@ -172,6 +174,6 @@ export default function OrderSetupChecklist({
           );
         })}
       </ul>
-    </section>
+    </Card>
   );
 }

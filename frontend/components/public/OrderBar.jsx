@@ -30,16 +30,20 @@ import { shekelsText } from "@/lib/product-orders";
 import { withReferralParams } from "@/lib/utils";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Button from "@/components/ui/Button";
+import RollingAmount from "@/components/ui/RollingAmount";
+import MinOrderProgress from "@/components/public/MinOrderProgress";
+import { formatAgorot } from "@/lib/money";
 
 /**
  * @param {{
  *   producer: any,
  *   count: number,
  *   totalAgorot: number,
+ *   minimumAgorot?: number | null,
  *   onOpen: () => void,
  * }} props
  */
-export default function OrderBar({ producer, count, totalAgorot, onOpen }) {
+export default function OrderBar({ producer, count, totalAgorot, minimumAgorot = null, onOpen }) {
   const t = useTranslations();
   // MEH-3816: on «הוספת הזמנה» the owner orders for her customer; her own
   // contact button beside the bar is no use there.
@@ -47,21 +51,47 @@ export default function OrderBar({ producer, count, totalAgorot, onOpen }) {
   if (count < 1) return null;
   return (
     <div
-      className="vv-pin fixed bottom-0 inset-x-0 z-sticky-bar flex justify-center gap-3 px-[14px] pointer-events-none"
+      // From md the cookie banner sits on the same edge, so the bar stands on it.
+      className="vv-pin fixed bottom-0 md:bottom-[var(--cookie-banner-h,0px)] inset-x-0 z-sticky-bar flex justify-center gap-3 px-[14px] pointer-events-none"
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
       data-testid="order-bar"
       data-chat-hide=""
     >
       {!manual && <ContactCircle producer={producer} className="lg:hidden shadow-lg" testId="order-bar-contact" />}
-      <Button
-        size="lg"
-        onClick={onOpen}
-        data-testid="order-bar-open"
-        className="pointer-events-auto w-full max-w-md shadow-lg"
-      >
-        {t("producer.detail.order_cart.bar", { count, total: shekelsText(totalAgorot) })}
-      </Button>
+      <div className="relative w-full max-w-md">
+        {/* Over the button, not above it in the flow: it comes and goes, and
+            the button must stay where the finger is. */}
+        <MinOrderProgress
+          leaves
+          total={totalAgorot}
+          minimum={manual ? null : minimumAgorot}
+          shortText={t("producer.detail.order_cart.min_short", { sum: formatAgorot((minimumAgorot ?? 0) - totalAgorot) })}
+          className="pointer-events-auto absolute inset-x-0 bottom-full mb-2 rounded-lg border border-border bg-surface px-4 py-2.5 shadow-lg"
+        />
+        <OpenOrderButton
+          count={count}
+          totalAgorot={totalAgorot}
+          onOpen={onOpen}
+          testId="order-bar-open"
+          className="pointer-events-auto w-full shadow-lg"
+        />
+      </div>
     </div>
+  );
+}
+
+/**
+ * «להזמנה · N פריטים» and the total: opens the order sheet. In the bar above, and in
+ * the product sheet, which covers the bar (MEH-4821).
+ * @param {{ count: number, totalAgorot: number, onOpen: () => void, testId: string, variant?: string, className?: string }} props
+ */
+export function OpenOrderButton({ count, totalAgorot, onOpen, testId, variant = "primary", className = "" }) {
+  const t = useTranslations();
+  const total = shekelsText(totalAgorot);
+  return (
+    <Button variant={variant} size="lg" onClick={onOpen} data-testid={testId} className={className}>
+      <RollingAmount text={t("producer.detail.order_cart.bar", { count, total })} amount={total} />
+    </Button>
   );
 }
 
@@ -81,20 +111,26 @@ export function takesSiteOrdersFirst(producer) {
 /** MEH-4001: «להזמנה» scrolls to the products, where «הוספה» starts an order. */
 export function scrollToProducts() {
   const el = typeof document !== "undefined" ? document.getElementById(PRODUCTS_SECTION_ID) : null;
-  el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (!el) return;
+  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  // MEH-4467: the keyboard goes where the eye does.
+  el.setAttribute("tabindex", "-1");
+  el.focus({ preventScroll: true });
 }
 
 /**
  * The business's primary contact as a 48px round icon: the same href, label
  * and tracking as its contact button. In the owner's preview it stays visible
- * and does not act (MEH-2916).
- * @param {{ producer: any, className?: string, testId?: string }} props
+ * and does not act (MEH-2916). `contact` = the link the caller already worked
+ * out (the product sheet's, whose WhatsApp message names the product).
+ * @param {{ producer: any, className?: string, testId?: string, contact?: { method: string, href: string, label: string, external: boolean } }} props
  */
-export function ContactCircle({ producer, className = "", testId = "contact-circle" }) {
+export function ContactCircle({ producer, className = "", testId = "contact-circle", contact }) {
   const t = useTranslations();
   const isPreview = usePreviewMode();
-  const method = getPrimaryMethod(producer);
-  const raw = getPrimaryContactHref(producer, t("contact_cta.wa_greeting", { name: producer?.name || "" }));
+  const method = contact?.method ?? getPrimaryMethod(producer);
+  const raw = contact?.href ?? getPrimaryContactHref(producer, t("contact_cta.wa_greeting", { name: producer?.name || "" }));
   if (!raw) return null;
   const isWebsite = method === "website";
   const variant = getCtaVariant(method, producer);
@@ -102,9 +138,9 @@ export function ContactCircle({ producer, className = "", testId = "contact-circ
   return (
     <ExternalLink
       href={isPreview ? undefined : isWebsite ? withReferralParams(raw) : raw}
-      {...(isPreview ? { "aria-disabled": "true", tabIndex: -1 } : {})}
-      aria-label={getPrimaryContactLabel(producer, t)}
-      {...(!isPreview && isPrimaryExternal(producer)
+      {...(isPreview ? { role: "link", "aria-disabled": "true", tabIndex: -1 } : {})}
+      aria-label={contact?.label ?? getPrimaryContactLabel(producer, t)}
+      {...(!isPreview && (contact?.external ?? isPrimaryExternal(producer))
         ? { target: "_blank", rel: isWebsite ? "noopener" : "noopener noreferrer" }
         : {})}
       onClick={(e) => {

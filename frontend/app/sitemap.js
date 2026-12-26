@@ -431,7 +431,7 @@ async function buildSitemap() {
 
   // MEH-2478: experience detail pages. GET /experiences is the hub's own feed
   // and already returns only approved, upcoming, not-cancelled experiences of
-  // an approved business (experiences.py _public_listing_query), so every id
+  // an approved business (offer_supply.py listed_experiences_query), so every id
   // it returns is listable — pending/hidden/past never reach this list.
   let experiencePages = [];
   try {

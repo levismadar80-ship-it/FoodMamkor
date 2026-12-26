@@ -10,7 +10,11 @@
  * Two checks:
  *   1. a <Link>/<a> whose text is t("…back…") is a hand-rolled back link;
  *   2. a back-label message value carries no typed arrow.
- * Blind spot: a back link whose key does not start with "back".
+ *   3. one label names one place (MEH-4467): «חזרה לשיתוף» led to the
+ *      dashboard's first page from two screens that borrowed the QR card's
+ *      label, whose words had changed since.
+ * Blind spot: a back link whose key does not start with "back"; for 3, a
+ * href or a namespace that is not written as a string.
  */
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
@@ -28,7 +32,7 @@ const EXEMPT_FILES = new Set([
   "app/[locale]/experiences/[id]/ExperienceDetailClient.jsx",
 ]);
 const EXEMPT_KEYS = new Set([
-  "events.detail.back_to_all", "events.detail.all_events", // #4422
+  "events.detail.back_to_all", // #4422
   "experiences.detail.back_to_all", "experiences.detail.all_experiences", // #4422
   "group_buys.detail.back_to_list_arrow", // unused key, no caller
 ]);
@@ -42,7 +46,9 @@ export function handRolledBackLinks(src) {
       if (name !== "Link" && name !== "a") return;
       // A link dressed as a button (green fill or outline) is an ACTION that
       // happens to go home — ActionShapeGuard owns its shape, not this guard.
-      const cls = p.node.openingElement.attributes.find((a) => a.name?.name === "className")?.value?.value ?? "";
+      const value = p.node.openingElement.attributes.find((a) => a.name?.name === "className")?.value;
+      if (value?.type === "JSXExpressionContainer" && /^\{`?(?:\$\{)?buttonLook\((?:\)|"(?:primary|outlined|secondary|onDark|danger)")/.test(src.slice(value.start, value.end))) return;
+      const cls = value?.value ?? "";
       if (/(?:^|\s)(?:bg|border)-primary(?:-dark)?(?:\s|$)/.test(cls)) return;
       p.traverse({
         CallExpression(c) {
@@ -68,6 +74,23 @@ function arrowedBackLabels(messages, prefix = "") {
   return out;
 }
 
+/** Every back link written with a plain href: [label text, href]. */
+export function backTargets(src, messages) {
+  const names = Object.fromEntries([...src.matchAll(/const (\w+) = (?:await )?(?:use|get)Translations\("([\w.]*)"\)/g)].map((m) => [m[1], m[2]]));
+  const links = src.matchAll(/(?:back=\{\{\s*|<BackLink\b[^>]*?)href(?::\s*|=)"([^"]+)"[^>]*?label(?::\s*|=\{)(\w+)\("([\w.]+)"/g);
+  return [...links].flatMap(([, href, t, key]) => {
+    const text = `${names[t]}.${key}`.split(".").reduce((node, part) => node?.[part], messages);
+    return typeof text === "string" ? [[text, href]] : [];
+  });
+}
+
+/** Labels that lead to more than one place. */
+function labelsWithTwoTargets(pairs) {
+  const places = new Map();
+  for (const [text, href] of pairs) places.set(text, (places.get(text) ?? new Set()).add(href));
+  return [...places].filter(([, hrefs]) => hrefs.size > 1).map(([text, hrefs]) => `${text}: ${[...hrefs].join(" , ")}`);
+}
+
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, e.name);
@@ -87,6 +110,10 @@ describe("MEH-3060 — back links are <BackLink>", () => {
     expect(handRolledBackLinks('const X = () => <button onClick={f}>{t("back")}</button>;')).toEqual([]);
     // an action-styled link (RegisterClient email_sent «חזרה לדף הראשי») is an action, not a back link
     expect(handRolledBackLinks('const X = () => <Link href="/" className="block border-2 border-primary-dark text-primary-dark">{t("back_home")}</Link>;')).toEqual([]);
+    expect(handRolledBackLinks('const X = () => <Link href="/" className={buttonLook()}>{t("back_cta")}</Link>;')).toEqual([]);
+    // a text or ghost look is still a hand-made back link
+    expect(handRolledBackLinks('const X = () => <Link href="/" className={buttonLook("text")}>{t("back_cta")}</Link>;')).toEqual(["Link(back_cta)@1"]);
+    expect(handRolledBackLinks('const X = () => <Link href="/" className={look}>{t("back_cta")}</Link>;')).toEqual(["Link(back_cta)@1"]);
     expect(handRolledBackLinks('const X = () => <Link href="/">{t("background_title")}</Link>;')).toEqual([]);
     expect(arrowedBackLabels({ recipes: { edit: { back: "→ חזרה למתכונים" } } })).toEqual(["recipes.edit.back: → חזרה למתכונים"]);
     expect(arrowedBackLabels({ recipes: { edit: { back: "חזרה למתכונים" } } })).toEqual([]);
@@ -104,6 +131,16 @@ describe("MEH-3060 — back links are <BackLink>", () => {
     }
     expect(offenders).toEqual([]);
   }, 60_000);
+
+  it("a back label names the place it leads to: one label, one place", () => {
+    const messages = JSON.parse(fs.readFileSync(path.join(ROOT, "messages", "he.json"), "utf8"));
+    const borrowed = 'const tQr = useTranslations("qr_card"); <DashboardPage back={{ href: "/producer/dashboard", label: tQr("back") }} />';
+    const own = 'const t = useTranslations("qr_card"); <BackLink href="/producer/dashboard/share" label={t("back")} />';
+    expect(labelsWithTwoTargets([borrowed, own].flatMap((src) => backTargets(src, messages)))).toHaveLength(1);
+    const pairs = ["app", "components"].flatMap((d) => walk(path.join(ROOT, d))).flatMap((f) => backTargets(fs.readFileSync(f, "utf8"), messages));
+    expect(pairs.length, "corpus control").toBeGreaterThan(20);
+    expect(labelsWithTwoTargets(pairs)).toEqual([]);
+  });
 
   it("no back label carries a typed arrow (BackLink draws it)", () => {
     for (const lang of ["he", "en"]) {

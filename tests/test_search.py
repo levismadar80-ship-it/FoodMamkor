@@ -217,6 +217,15 @@ class TestSmartSearchAutocomplete:
         assert hits[0]["slug"] == cat.slug
         assert hits[0]["slug"] is not None
 
+    def test_search_category_matches_on_the_regular_form_of_a_final_letter(
+        self, client, db
+    ):
+        """«שמן» ends in a final ן that «שמנים» does not have."""
+        make_category(db, name="שמנים")
+        resp = client.get("/search?q=שמן")
+        assert resp.status_code == 200
+        assert [c["name"] for c in resp.json()["categories"]] == ["שמנים"]
+
     def test_empty_query_returns_empty(self, client):
         resp = client.get("/search?q=")
         assert resp.status_code == 200

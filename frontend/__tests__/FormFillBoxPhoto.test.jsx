@@ -54,6 +54,13 @@ describe("FormFillBox photo", () => {
     apiMock.state.photoError = null;
   });
 
+  it("says where a photo is sent above the button, since a picked photo is sent at once", () => {
+    renderBox();
+    const notice = screen.getByTestId("form-fill-experience-notice");
+    expect(notice).toBeVisible();
+    expect(notice.compareDocumentPosition(screen.getByTestId("form-fill-experience-photo")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("offers no photo button without the photo prop", () => {
     renderBox({ photo: false });
     expect(screen.queryByTestId("form-fill-experience-photo")).toBeNull();

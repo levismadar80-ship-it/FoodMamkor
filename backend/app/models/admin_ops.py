@@ -25,7 +25,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import backref, relationship
 from sqlalchemy.types import Date
-from app.models.utc_datetime import UtcDateTime
+from app.models.utc_datetime import CreatedAt, UpdatedAt, UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -63,7 +63,7 @@ class OutreachLead(Base):
     status = Column(
         String(20), default="new"
     )  # new | contacted | replied | registered | declined
-    # Prefill token — minted on demand for "הכן פרופיל". Single-use is
+    # Prefill token — minted on demand for "קישור הרשמה". Single-use is
     # not enforced; the token expires 30 days after mint and is rotated
     # whenever the admin clicks the button again.
     prefill_token = Column(String(64), unique=True, nullable=True, index=True)
@@ -100,7 +100,7 @@ class OutreachLead(Base):
     updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now)
 
 
-class PhoneOtpToken(Base):
+class PhoneOtpToken(UpdatedAt, Base):
     """MEH-51: one-time WhatsApp OTP for phone verification."""
 
     __tablename__ = "phone_otp_tokens"
@@ -133,7 +133,7 @@ class PhoneOtpToken(Base):
     )
 
 
-class UserPhoneOtpToken(Base):
+class UserPhoneOtpToken(UpdatedAt, Base):
     """MEH-3301 (D14): one-time WhatsApp code that verifies a USER's phone.
 
     The sibling of PhoneOtpToken (which verifies a business phone), kept as
@@ -171,7 +171,7 @@ class UserPhoneOtpToken(Base):
     )
 
 
-class KashrutBadgeRequest(Base):
+class KashrutBadgeRequest(UpdatedAt, Base):
     """MEH-51: producer uploads cert → admin approves → badge activates."""
 
     __tablename__ = "kashrut_badge_requests"
@@ -197,9 +197,12 @@ class KashrutBadgeRequest(Base):
     notes = Column(Text, nullable=True)
     created_at = Column(UtcDateTime, default=utc_now, nullable=False)
     # MEH-4159: the expiry printed on an approved certificate badge (organic,
-    # olive oil). Kashrut rows leave it NULL and keep the business's one
-    # producers.kashrut_expires_at. Paired migration: d8a3f6c2b1e4.
+    # olive oil). Since MEH-4467 on a kashrut badge too; older kashrut rows are
+    # NULL. The page shows the business's one producers.kashrut_expires_at. Paired migration: d8a3f6c2b1e4.
     expires_on = Column(Date, nullable=True)
+    # MEH-4467 «מי משגיח»: the name of a supervising body that is not on the
+    # closed list (badge_code sup-other). Paired migration: b7e2c9f4a1d6.
+    supervisor_name = Column(String(80), nullable=True)
 
     # MEH-773 (Chunk B): passive_deletes defers to DB ON DELETE CASCADE —
     # closes the latent NotNullViolation on producer delete (kashrut_requests
@@ -210,7 +213,7 @@ class KashrutBadgeRequest(Base):
     reviewer = relationship("User", backref="kashrut_reviews")
 
 
-class CategoryRequest(Base):
+class CategoryRequest(UpdatedAt, Base):
     """MEH-141: producer signals a missing category during registration."""
 
     __tablename__ = "category_requests"
@@ -232,7 +235,7 @@ class CategoryRequest(Base):
     producer = relationship("Producer", backref="category_requests")
 
 
-class ProducerNameChangeRequest(Base):
+class ProducerNameChangeRequest(UpdatedAt, Base):
     """MEH-1872: an owner's request to change her business name, held for
     re-moderation instead of written straight onto ``producers.name``.
 
@@ -279,15 +282,15 @@ class ProducerNameChangeRequest(Base):
     )
 
 
-class InboundMessage(Base):
+class InboundMessage(CreatedAt, UpdatedAt, Base):
     """MEH-509 PR2b — durable record of inbound WhatsApp messages.
 
     Populated by the future PR2c webhook receiver (Meta sends POST to
     /webhook/whatsapp). Consumed by the auto-reply watchdog in
     app/services/auto_reply_watchdog.py, which scans every 5 min for
     rows with `bot_replied=False AND human_replied=False` received in
-    the last 30 min, then dispatches `vacation_response_he_v2` or
-    `after_hours_response_he` and flips `bot_replied=True`.
+    the last 30 min, then dispatches `vacation_response_he_v3` or
+    `after_hours_response_he_v2` and flips `bot_replied=True`.
 
     `meta_message_id` is UNIQUE for webhook idempotency (Meta delivers
     at-least-once). `bot_template_sent` is audit-trail-only so we can
@@ -369,7 +372,7 @@ class OutboundMessage(Base):
     updated_at = Column(UtcDateTime, nullable=True)
 
 
-class AdminChecklistItem(Base):
+class AdminChecklistItem(CreatedAt, Base):
     """MEH-1399: one row of the pre-approval review checklist, editable by the
     admin without a deploy.
 
@@ -405,7 +408,7 @@ class AdminChecklistItem(Base):
     )
 
 
-class ProducerReviewCheck(Base):
+class ProducerReviewCheck(CreatedAt, UpdatedAt, Base):
     """MEH-1399: the audit record — this item was ticked for this producer, by
     this admin, at this time.
 
@@ -473,7 +476,7 @@ class ProducerReviewCheck(Base):
     item = relationship("AdminChecklistItem")
 
 
-class AlembicLineage(Base):
+class AlembicLineage(CreatedAt, UpdatedAt, Base):
     """MEH-2903 — every Alembic revision a booted image has applied here.
 
     `alembic_version` holds only the current head, so an OLDER image booting on
@@ -494,7 +497,7 @@ class AlembicLineage(Base):
     )
 
 
-class AdminAuditLog(Base):
+class AdminAuditLog(UpdatedAt, Base):
     """MEH-3306 — one row per successful change an admin made.
 
     Append-only: the app adds a row (services/admin_audit.py) and reads it

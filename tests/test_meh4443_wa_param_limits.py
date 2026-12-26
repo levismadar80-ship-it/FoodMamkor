@@ -100,11 +100,11 @@ def test_a_cut_keeps_letters_and_emoji_whole() -> None:
 
 
 def test_literal_braces_in_business_name_are_not_rendered_as_parameters():
-    body = META_BODIES[wt.ProducerChangesRequestedV1.name]
+    body = META_BODIES[wt.ProducerChangesRequestedV2.name]
     # Placeholder-looking text is transmitted as a literal parameter.
     values = ["עסק {{2}}", "א" * 550]
     assert len(re.sub(r"\{\{([12])\}\}", lambda m: values[int(m[1]) - 1], body)) <= 1024
-    template = wt.ProducerChangesRequestedV1(
-        **dict(zip(wt.ProducerChangesRequestedV1.model_fields, values))
+    template = wt.ProducerChangesRequestedV2(
+        **dict(zip(wt.ProducerChangesRequestedV2.model_fields, values))
     )
     assert _sent_params(template) == values

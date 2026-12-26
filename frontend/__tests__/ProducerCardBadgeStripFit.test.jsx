@@ -40,8 +40,8 @@ vi.mock("next-intl", () => ({
     if (flat[key]) return flat[key];
     if (key === "producer.card.aria.image_missing") return `${values.name} — תמונה חסרה`;
     if (key === "producer.card.favorites_count_short") {
-      // Match the HE plural rendering for `{count} שמרו` (one/two/other).
-      return `${values.count} שמרו`;
+      // Match the HE plural rendering for «נשמר # פעמים».
+      return `נשמר ${values.count} פעמים`;
     }
     // MEH-1678: mirrors the real he.json shape ("משלוח: {amount}") so the
     // component's AMOUNT_SENTINEL split behaves identically under test —
@@ -89,14 +89,13 @@ vi.mock("next/navigation", () => ({
 }));
 
 // ---- Heart / auth wiring: mock-all-the-things so each test can set state ----
-const { authState, apiMock, toastSpy, enqueueSpy, favCache } = vi.hoisted(() => ({
+const { authState, apiMock, toastSpy, favCache } = vi.hoisted(() => ({
   authState: { user: null },
   apiMock: {
     post: vi.fn(),
     delete: vi.fn(),
   },
   toastSpy: vi.fn(),
-  enqueueSpy: vi.fn(),
   favCache: { ids: new Set() },
 }));
 
@@ -117,9 +116,6 @@ vi.mock("@/lib/toast", () => ({
   },
 }));
 
-vi.mock("@/lib/post-login-action", () => ({
-  enqueueFavoriteOnLogin: (...args) => enqueueSpy(...args),
-}));
 
 vi.mock("@/lib/favorites-cache", () => ({
   ensureFavoritesLoaded: () => Promise.resolve(favCache.ids),

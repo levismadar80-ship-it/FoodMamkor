@@ -73,7 +73,7 @@ name_status() {
   [ -n "${GITHUB_BASE_REF:-}" ] || return 1
   exact_pr_diff --name-status && return 0
   git fetch --no-tags --quiet --depth=100 origin "$GITHUB_BASE_REF" 2>/dev/null || true
-  git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
+  git merge-base "origin/$GITHUB_BASE_REF" HEAD >/dev/null 2>&1 || git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
   git diff --name-status "origin/$GITHUB_BASE_REF...HEAD" 2>/dev/null
 }
 
@@ -136,7 +136,7 @@ check() {
     echo "announced-guard: no PR body to read — nothing to check."
     return 2
   fi
-  if printf '%s\n' "$body" | has_line; then
+  if has_line <<<"$body"; then
     echo "announced-guard: OK — the PR body has an Announced: line."
     return 0
   fi

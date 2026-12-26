@@ -15,7 +15,7 @@ import EmailLinkUnsubscribe from "@/components/EmailLinkUnsubscribe";
 // read from the signed token on the server.
 const KINDS = new Set(["tips", "info_reminders", "customer_activity"]);
 // The weekly summary's own landing already words these; reused, not copied.
-const SHARED = new Set(["loading", "error_title", "error_body", "cta_home"]);
+const SHARED = new Set(["loading", "error_title", "cta_home"]);
 
 /**
  * Notifications audit 10/12/2026: stop one category of owner emails.

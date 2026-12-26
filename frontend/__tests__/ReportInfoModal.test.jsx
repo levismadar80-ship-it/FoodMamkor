@@ -11,13 +11,13 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key) => {
     const flat = {
       title: "עדכון פרטים",
-      placeholder: "מה לא מדויק? שעות, טלפון, כתובת — כל פרט עוזר",
+      placeholder: "מה לא מדויק? שעות, טלפון, כתובת. כל פרט עוזר",
       email_label: "מייל לעדכון חוזר (לא חובה)",
       submit: "שליחה",
       submit_loading: "בשליחה…",
       close: "סגרו",
-      "toasts.success": "תודה! נבדוק ונעדכן בהקדם",
-      "toasts.error": "שגיאה בשליחה — נסו שוב",
+      "toasts.success": "תודה, נבדוק תוך 3 ימי עסקים",
+      "toasts.error": "שגיאה בשליחה. נסו שוב",
     };
     return flat[key] ?? key;
   },
@@ -53,6 +53,8 @@ describe("ReportInfoModal (MEH-1443)", () => {
     render(<ReportInfoModal open={true} onClose={() => {}} producerSlug={SLUG} />);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("עדכון פרטים")).toBeInTheDocument();
+    // A phone sheet, like the other forms a visitor opens (MEH-4467).
+    expect(screen.getByTestId("dialog-sheet-handle")).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/מה לא מדויק/)).toBeInTheDocument();
   });
 
@@ -154,10 +156,10 @@ describe("ReportInfoModal dialog contract (MEH-2039)", () => {
 
     last.focus();
     fireEvent.keyDown(document, { key: "Tab" });
-    expect(document.activeElement).toBe(first);
+    expect(first).toHaveFocus();
 
     fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
-    expect(document.activeElement).toBe(last);
+    expect(last).toHaveFocus();
   });
 
   it("locks body scroll while open and restores it on unmount", () => {

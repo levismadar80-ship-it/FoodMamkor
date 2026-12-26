@@ -26,7 +26,7 @@ def test_system_prompt_follows_the_revenue_model():
     assert "₪" not in chat.SYSTEM_PROMPT
     assert "ש\"ח" not in chat.SYSTEM_PROMPT
     assert "המחירון המלא מופיע באתר" in chat.SYSTEM_PROMPT
-    assert "ההרשמה והעמוד באתר חינם" in chat.SYSTEM_PROMPT
+    assert "ההרשמה והחנות שלכם במהמקור חינם" in chat.SYSTEM_PROMPT
 
 
 def test_system_prompt_does_not_name_raw_milk():
@@ -46,7 +46,7 @@ def test_system_prompt_instruction_is_feminine():
 def test_system_prompt_knows_market_stands_and_events():
     # MEH-2457: the fixed knowledge covers market stands (producer_locations
     # kind=market_stand) and the /events page. Headings verbatim from the card.
-    assert "אנחנו מוכרים בשווקים או בדוכנים — איך מוסיפים את זה?" in chat.SYSTEM_PROMPT
+    assert "אנחנו מוכרים בשווקים או בדוכנים. איך מוסיפים את זה?" in chat.SYSTEM_PROMPT
     assert "איפה רואים שווקים ואירועים?" in chat.SYSTEM_PROMPT
     assert "«דוכן שוק»" in chat.SYSTEM_PROMPT
 

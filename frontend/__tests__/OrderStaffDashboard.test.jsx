@@ -1,5 +1,5 @@
 /**
- * MEH-3526 — order staff see the «הזמנות» tab and nothing else.
+ * MEH-3526 — order staff see the orders and nothing else.
  *
  * Staff are not producers (role stays consumer); `/auth/me` carries
  * `staff_of`. The layout must neither show them the "not a business" denied
@@ -48,16 +48,16 @@ beforeEach(() => {
 });
 
 describe("MEH-3526 the dashboard for order staff", () => {
-  it("shows only the orders tab, with its counter, and no denied state", async () => {
+  it("shows the orders with no tab row (one tab is no choice), and no denied state", async () => {
     authState.user = STAFF;
     render(<DashboardLayout><div data-testid="child" /></DashboardLayout>);
     expect(screen.queryByTestId("access-denied")).toBeNull();
     expect(screen.getByTestId("child")).toBeInTheDocument();
-    await waitFor(() => expect(tabKeys()).toEqual(["orders"]));
+    expect(tabKeys()).toEqual([]);
+    expect(screen.queryByRole("navigation")).toBeNull();
     expect(screen.queryByTestId("dashboard-view-page")).toBeNull();
     // The settings route is the owner's: staff never call it.
     expect(loadSettings).not.toHaveBeenCalled();
-    expect(await screen.findByTestId("dashboard-orders-count")).toBeInTheDocument();
   });
 
   it("lets staff open the day sheet linked from «מה להכין» (MEH-4201)", () => {

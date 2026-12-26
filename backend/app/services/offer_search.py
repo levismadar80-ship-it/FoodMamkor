@@ -6,9 +6,9 @@ Purpose:  The offers a general search also finds: upcoming events, listed
           so «סדנה» or a market's name found nothing (Sapir 22/12/2026).
 Does NOT: define what is public. Each kind starts from the ONE query its own
           public list uses, so search never shows an offer that list hides:
-            - events: events.public_event_feed_query
-            - experiences: experiences._public_listing_query
-            - group buys: group_buys._status_tab_query(db, "open", None)
+            - events: public_event_feed_query
+            - experiences: listed_experiences_query
+            - group buys: group_buy_tab_query(db, "open", None)
             - bags: rescue_reads.public_offers_query (off outside the pilot)
           tests/test_offer_search.py pins each kind against its list.
 Related:  services/product_search.py token_conditions (the same Hebrew word
@@ -32,6 +32,16 @@ from app.models.models import (
     RescueOffer,
 )
 from app.schemas.schemas import OfferHit
+from app.services.offer_supply import (
+    group_buy_tab_query,
+    listed_experiences_query,
+    public_event_feed_query,
+)
+from app.services.rescue_reads import (
+    public_offers_query,
+    rescue_bags_enabled,
+    rescue_cities,
+)
 from app.services.product_search import token_conditions
 from app.utils.clock import israel_today
 from app.utils.hebrew_search import strip_hebrew_prefix
@@ -68,8 +78,6 @@ def _ranked(query: Query[Any], kind: str, tokens: list[str], columns: list[Any])
 
 
 def _events(db: Session, tokens: list[str]) -> list[OfferHit]:
-    from app.routers.events import public_event_feed_query
-
     rows = (
         _ranked(
             public_event_feed_query(db).options(contains_eager(Event.producer)),
@@ -95,11 +103,9 @@ def _events(db: Session, tokens: list[str]) -> list[OfferHit]:
 
 
 def _experiences(db: Session, tokens: list[str]) -> list[OfferHit]:
-    from app.routers.experiences import _public_listing_query
-
     rows = (
         _ranked(
-            _public_listing_query(db).add_columns(Producer.name),
+            listed_experiences_query(db).add_columns(Producer.name),
             "experience",
             tokens,
             [Experience.title, Experience.category, Experience.city, Producer.name],
@@ -124,11 +130,9 @@ def _experiences(db: Session, tokens: list[str]) -> list[OfferHit]:
 
 
 def _group_buys(db: Session, tokens: list[str]) -> list[OfferHit]:
-    from app.routers.group_buys import _status_tab_query
-
     rows = (
         _ranked(
-            _status_tab_query(db, "open", None).add_columns(Producer.name),
+            group_buy_tab_query(db, "open", None).add_columns(Producer.name),
             "group_buy",
             tokens,
             [GroupBuy.title, GroupBuy.product_name, GroupBuy.city, Producer.name],
@@ -150,9 +154,6 @@ def _group_buys(db: Session, tokens: list[str]) -> list[OfferHit]:
 
 
 def _rescue_bags(db: Session, tokens: list[str]) -> list[OfferHit]:
-    from app.routers.rescue import rescue_bags_enabled, rescue_cities
-    from app.services.rescue_reads import public_offers_query
-
     query = (
         public_offers_query(db, today=israel_today(), pilot=rescue_cities())
         if rescue_bags_enabled()

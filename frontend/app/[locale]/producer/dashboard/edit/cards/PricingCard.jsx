@@ -18,9 +18,10 @@ import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import Input from "@/components/ui/Input";
-import Button from "@/components/ui/Button";
+import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SHARED from "@/lib/server-constants.json";
+import { useSeen } from "@/lib/use-seen";
 
 // ============================================================
 // MEH-1242 PR3: producer-facing price-range editor.
@@ -44,6 +45,7 @@ import SHARED from "@/lib/server-constants.json";
 // Exported for isolation tests (EditTabPricingCard.test.jsx).
 export function PricingCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.pricing");
+  const seen = useSeen(profile); // MEH-3625
   const seedPrice = profile?.price_range ?? "";
   const [priceRange, setPriceRange] = useState(seedPrice);
   const [saving, setSaving] = useState(false);
@@ -68,7 +70,7 @@ export function PricingCard({ profile, onSave, reportDirty = () => {} }) {
       // untouched. Sending null here would silently CLEAR the owner's signature
       // product every time she saved a price.
       const payload = { price_range: priceRange.trim() || null };
-      await api.put("/producers/me", payload);
+      seen.saved(payload, await api.put("/producers/me", seen.add(payload)));
       onSave(payload);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
@@ -82,7 +84,6 @@ export function PricingCard({ profile, onSave, reportDirty = () => {} }) {
   return (
     <div>
       {/* Chrome + heading live in the EditAccordionCard header (MEH-1116). */}
-      <p className="text-xs text-fg-muted mb-1">{t("subtitle")}</p>
       {/* MEH-1539 T2: what "top product" means + where the pair surfaces. */}
       <p className="text-xs text-fg-muted mb-4">{t("scope_helper")}</p>
 
@@ -105,15 +106,7 @@ export function PricingCard({ profile, onSave, reportDirty = () => {} }) {
         </InlineMessage>
       )}
 
-      <Button
-        onClick={handleSave}
-        disabled={saving || !dirty}
-        variant="primary" size="sm" className="mt-4"
-      >
-        <span aria-live="polite" aria-atomic="true">
-          {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
-        </span>
-      </Button>
+      <CardSaveButton t={t} saving={saving} saved={saved} onClick={handleSave} disabled={!dirty} className="mt-4" />
     </div>
   );
 }

@@ -31,11 +31,10 @@ const GROUP_LINKS = {
   "self-declared": "/contact?topic=correction",
 };
 
-// Design pass 3 (10/12): one card per group with a line between badges, not
-// a card per badge. Most badges are one line of text, and 20 separate boxes
-// made the page 4,700px at 390.
-const LIST_CLASS = "rounded-lg border border-border bg-surface-card divide-y divide-border";
-const ITEM_CLASS = "grid gap-1.5 p-4";
+// Plain rows with a line between them, no box around a group: the badge at the
+// start and what it says beside it, under it on a phone.
+const LIST_CLASS = "divide-y divide-border border-y border-border";
+const ITEM_CLASS = "grid gap-x-6 gap-y-1.5 py-4 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-start sm:[&>*:not(:first-child)]:col-start-2";
 const ITEM_TEXT_CLASS = "text-base leading-[1.7] text-text/85";
 
 // MEH-3667: the three badges /about used to explain in full cards keep that
@@ -60,10 +59,10 @@ function EditorsPickBody() {
     <>
       <p className={ITEM_TEXT_CLASS}>{t("body_1")}</p>
       <p className={ITEM_TEXT_CLASS}>{t("list_lead")}</p>
-      <ul className="grid gap-2">
+      <ul className="grid gap-2 max-w-read">
         {["item_1", "item_2"].map((item) => (
           <li key={item} className={`flex gap-2.5 ${ITEM_TEXT_CLASS}`}>
-            <span aria-hidden="true" className="mt-[0.7em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+            <span aria-hidden="true" className="mt-[0.7em] h-1.5 w-1.5 shrink-0 rounded-full bg-current text-accent" />
             <span>{t(item)}</span>
           </li>
         ))}
@@ -92,7 +91,7 @@ function CommunityLeaderItem() {
           with the real TrustBadge: AboutTrustCards.test.jsx. */}
       <span
         data-testid="community-chip"
-        className="justify-self-start inline-flex items-center rounded-full border font-medium text-xs px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200"
+        className="justify-self-start inline-flex items-center rounded-full border font-medium text-compact px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200"
       >
         {tTrust("tier_4.label")}
       </span>
@@ -111,7 +110,7 @@ function BadgeFace({ badge, icon }) {
   if (badge.key === "verified") return <VerifiedChip label={badge.label} className="justify-self-start" />;
   return (
     <span
-      className={`justify-self-start inline-flex items-center gap-1 px-2.5 text-xs py-0.5 rounded-full font-medium ${COLOR_CLASSES[badge.color] || COLOR_CLASSES.muted}`}
+      className={`justify-self-start inline-flex items-center gap-1 px-2.5 text-compact py-0.5 rounded-full font-medium ${COLOR_CLASSES[badge.color] || COLOR_CLASSES.muted}`}
     >
       {icon && <span aria-hidden="true" className="inline-flex">{icon}</span>}
       {badge.label}
@@ -134,7 +133,7 @@ export default function BadgesExplainer() {
 
   return (
     <section className="min-h-svh bg-background text-text">
-      <article data-testid="badges-explainer" className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+      <article data-testid="badges-explainer" className="read-lines max-w-read-page mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <header className="mb-8 sm:mb-10">
           <PageTitle kind="page" tone="primary" className="mb-5">
             {t("h1")}

@@ -8,23 +8,35 @@ Touches:  group_buys (pickup_reminder_sent_at), group_buy_commits + users
 Does NOT: remind a group with no pickup window, a delivery-only group, an open
           or closed one, or a business that is no longer public; never mails
           the business (it set the time).
-Related:  startup._run_group_buy_pickup_reminder_job (17:00 Israel) ·
+Related:  startup.register_scheduler_jobs · hebrew_calendar.py (the hour) ·
           registration_reminders.py (the evening-before shape, MEH-3312) ·
           group_buy_expiry.py (lock + outbox shape)
-History:  MEH-3610 (creation)
+History:  MEH-3610 (creation); MEH-4467 (its job moved here from
+          startup.py; Shabbat and festivals)
 """
 
 from __future__ import annotations
 
 import logging
 from datetime import datetime, time, timedelta, timezone
+from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
+from app.models.models import GroupBuy, Producer
+from app.sentry import capture_background_exception
+from app.services.group_buy_expiry import member_emails
 from app.services.group_buy_notifications import notify_pickup_reminder
-from app.services.group_buy_pickup_place import place_line
-from app.services.group_buy_pickup_text import is_delivery_only, pickup_lines
+from app.services.group_buy_pickup_place import pickup_text
+from app.services.group_buy_pickup_text import is_delivery_only
+from app.services.hebrew_calendar import is_evening_run
+from app.services.job_heartbeat import (
+    EVENING_REMINDER_HOUR,
+    GROUP_BUY_PICKUP_REMINDER_CRON,
+    GROUP_BUY_PICKUP_REMINDER_TZ,
+    cron_monitor_config,
+    heartbeat,
+)
 from app.services.producer_listing import is_business
 from app.utils.clock import ISRAEL_TZ, utc_now
 from app.models.utc_datetime import as_utc
@@ -33,7 +45,7 @@ logger = logging.getLogger(__name__)
 
 
 def _until_end_of_tomorrow(now: datetime) -> datetime:
-    """Naive UTC for the end of tomorrow on the Israel clock: a 17:00 run
+    """Naive UTC for the end of tomorrow on the Israel clock: a run
     covers tomorrow's pickups, and any later today it has not mailed yet."""
     local = as_utc(now).astimezone(ISRAEL_TZ)
     end_local = datetime.combine(local.date() + timedelta(days=2), time(0), ISRAEL_TZ)
@@ -73,29 +85,18 @@ def send_pickup_reminders(db: Session, now: datetime | None = None) -> int:
             continue  # nobody comes to pick up; stamped so it is not re-read
         reminded += 1
         producer = gb.producer
-        pickup = place_line(gb.pickup_location) + pickup_lines(
-            gb.pickup_starts_at,  # type: ignore[arg-type]
-            gb.pickup_ends_at,  # type: ignore[arg-type]
-            gb.pickup_note,  # type: ignore[arg-type]
-            gb.delivery_note,  # type: ignore[arg-type]
-        )
-        for (email,) in (
-            db.query(User.email)
-            .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
-            .filter(GroupBuyCommit.group_buy_id == gb.id)
-            .all()
-        ):
-            if email:
-                outbox.append(
-                    (
-                        email,
-                        str(gb.title),
-                        str(producer.name if producer else ""),
-                        str(gb.id),
-                        pickup,
-                        bool(producer and producer.is_test),  # MEH-2952
-                    )
+        pickup = pickup_text(gb)
+        for email in member_emails(db, gb):
+            outbox.append(
+                (
+                    email,
+                    str(gb.title),
+                    str(producer.name if producer else ""),
+                    str(gb.id),
+                    pickup,
+                    bool(producer and producer.is_test),  # MEH-2952
                 )
+            )
     db.commit()
     for email, title, name, gb_id, pickup, test_cause in outbox:
         try:
@@ -107,3 +108,49 @@ def send_pickup_reminders(db: Session, now: datetime | None = None) -> int:
     if reminded:
         logger.info("[group-buy] pickup reminders for %d group buy(s)", reminded)
     return reminded
+
+
+# MEH-3610: the evening reminder before a group buy's pickup.
+@heartbeat(
+    "group-buy-pickup-reminder-daily",
+    cron_monitor_config(
+        GROUP_BUY_PICKUP_REMINDER_CRON, timezone=GROUP_BUY_PICKUP_REMINDER_TZ
+    ),
+)
+def run_group_buy_pickup_reminder_job() -> None:
+    """MEH-3610: mail each participant of a funded group before its pickup. At
+    the day's one hour (hebrew_calendar). Fresh session per run; any exception is
+    swallowed so the scheduler thread never dies. The stamp makes a rerun send
+    nothing twice."""
+    if not is_evening_run(EVENING_REMINDER_HOUR, late=3):
+        return
+    from app.database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        count = send_pickup_reminders(db)
+        logger.info("[GROUP-BUY-PICKUP] daily run complete reminded=%s", count)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="group_buy_pickup_reminder")
+        logger.error("[GROUP-BUY-PICKUP] daily run crashed", exc_info=True)
+    finally:
+        db.close()
+
+
+def register_pickup_reminders(scheduler: Any) -> None:
+    """Add the job to the scheduler (startup.register_scheduler_jobs)."""
+    from apscheduler.triggers.cron import CronTrigger
+
+    # MEH-3610: the group-buy pickup reminder, at MEH-3312's hours.
+    scheduler.add_job(
+        run_group_buy_pickup_reminder_job,
+        CronTrigger.from_crontab(
+            GROUP_BUY_PICKUP_REMINDER_CRON, timezone=GROUP_BUY_PICKUP_REMINDER_TZ
+        ),
+        id="meh_3610_group_buy_pickup_reminder_daily",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=3 * 3600,
+    )

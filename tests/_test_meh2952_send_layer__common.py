@@ -28,7 +28,7 @@ from app.models.models import (
 from app.utils.clock import israel_today, utc_now
 from app.services import email as email_module
 from app.services import whatsapp as whatsapp_module
-from app.services.whatsapp_templates import OtpCodeV1, ProducerApprovedV1
+from app.services.whatsapp_templates import OtpCodeV1, ProducerApprovedV2
 from tests.conftest import (
     SUBMIT_READY_IMAGE,
     auth_header,
@@ -235,13 +235,19 @@ def _notifier_calls():
         (
             "other_owner_merged",
             lambda tc: dm.send_other_owner_merged(
-                "o@example.com", "x", dm.MergedPage("y", "k***@example.com", True), test_cause=tc
+                "o@example.com",
+                "x",
+                dm.MergedPage("y", "k***@example.com", True),
+                test_cause=tc,
             ),
         ),
         (
             "keep_owner_merged",
             lambda tc: dm.send_keep_owner_merged(
-                "o@example.com", "x", dm.MergedPage("y", "o***@example.com", False), test_cause=tc
+                "o@example.com",
+                "x",
+                dm.MergedPage("y", "o***@example.com", False),
+                test_cause=tc,
             ),
         ),
     ]
@@ -254,11 +260,10 @@ def _notifier_calls():
 
 @pytest.fixture
 def digest_gates(monkeypatch):
-    from app.routers import rescue as rescue_module
     from app.services import rescue_digest as digest_module
 
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
     monkeypatch.setattr(digest_module, "digest_enabled", lambda: True)
 
 
@@ -624,10 +629,15 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "producer.is_test (visitor + owner emails)",
     ),
-    ("routers/registrations.py", "register_for_experience", "_queue_mail"): (
-        2,
+    ("routers/registrations.py", "_queue_experience_visitor_mail", "_queue_mail"): (
+        1,
         CON,
-        "host_test_cause(host) (visitor + owner emails)",
+        "host_test_cause(host) (visitor email)",
+    ),
+    ("routers/registrations.py", "_queue_host_mail", "_queue_mail"): (
+        1,
+        CON,
+        "host_test_cause(host) (owner email)",
     ),
     ("routers/registrations.py", "_queue_mail", "enqueue_email"): (
         1,
@@ -650,6 +660,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "a row caused by a test row is never queued (enqueue_email, MEH-2952)",
     ),
+    ("services/email_quota_wait.py", "keep_for_later", "enqueue_email"): (
+        1,
+        NONE,
+        "send_email drops a test row's email before the quota can refuse it",
+    ),
     # --- MEH-3933: weekly repeat orders, a skipped or stopped week ---
     # Each mails the business and the buyer; both read producer.is_test.
     ("services/product_order_repeat.py", "_mail_skipped", "enqueue_email"): (
@@ -662,6 +677,17 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         BUS,
         "_is_test(db, producer)",
     ),
+    # MEH-4467: the block of the buyer's account, in the business and the buyer.
+    ("services/product_order_repeat.py", "_mail_stopped_by_block", "enqueue_email"): (
+        2,
+        BUS,
+        "_is_test(db, producer)",
+    ),
+    ("services/blocked_customer_orders.py", "_mail_cancelled", "enqueue_email"): (
+        2,
+        BUS,
+        "user.is_test (the customer) / producer.is_test or user.is_test (the business)",
+    ),
     # --- MEH-4000 follow-up: «לעדכן אותי», one email per waiting buyer ---
     ("services/product_restock.py", "take_due", "enqueue_email"): (
         1,
@@ -673,6 +699,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         CON,
         "test_cause = producer.is_test or buyer.is_test (MEH-2952)",
+    ),
+    # --- Refs MEH-4467 (23/12): a new order nobody at the business heard about ---
+    ("services/product_order_unreached_alert.py", "_alert_one", "enqueue_email"): (
+        1,
+        BUS,
+        "order_people(): producer.is_test or owner.is_test or buyer.is_test",
     ),
     # --- MEH-3296: the on-site order outbox (business and buyer alike) ---
     ("services/product_order_outbox.py", "_wa.send", "send_template_result"): (
@@ -793,6 +825,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         AUTH,
         "wrapper param ← user.is_test (users_me.change_password, auth.reset_password)",
     ),
+    # MEH-4467: a passkey was added to or removed from a business account.
+    ("services/auth_emails.py", "send_passkey_notice", "send_email"): (
+        1,
+        AUTH,
+        "wrapper param ← user.is_test (owner_passkey.owner_register_verify, delete_owner_passkey)",
+    ),
     # MEH-2109 admin MCP: «עוזרת AI חוברה לחשבון המנהלת» after an approval.
     ("services/auth_emails.py", "send_admin_connection_notice", "send_email_result"): (
         1,
@@ -912,6 +950,13 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         BUS,
         "same",
     ),
+    # MEH-3404: only an email that was really sent has a Resend id to send again,
+    # and a test cause is never sent.
+    ("services/email_log.py", "resend", "send_email_result"): (
+        1,
+        NONE,
+        "an admin sends one logged email again; test-caused sends are never logged",
+    ),
     # --- schedulers / unwired ---
     # MEH-4148: the admin's morning digest. Its lines were written only by
     # notifiers that skip a test cause before `defer`, and the overdue line
@@ -939,6 +984,33 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "aggregate admin email; billing_summary excludes test businesses (MEH-3413)",
     ),
+    # --- MEH-3180: the written billing notices (start, end of the reduced rate) ---
+    ("services/billing_notice.py", "_send_letter", "send_email_result"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test (always False: a test owner is refused before it, NoOwnerEmail)",
+    ),
+    # The approval, the reminder and «paid orders stopped» all go through it.
+    ("services/billing_notice.py", "_queue_letter", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
+    ("services/billing_month.py", "_send_statement", "send_email_result"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
+    ("services/billing_report.py", "answer_report", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
+    ("services/billing_unmarked_orders.py", "_follow_up", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test or producer.is_test",
+    ),
     # MEH-4190: ops alert to the admin when the R2 image bucket passes 8GB —
     # about storage, not about any business or user, so no test cause.
     ("services/image_mirror.py", "check_bucket_size", "send_email"): (
@@ -960,6 +1032,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     ),
     # MEH-4189: Cloudinary quota alert to the admin; about the system, no business or user row.
     ("services/cloudinary_usage_alert.py", "_send_alert", "send_email"): (
+        1,
+        NONE,
+        "ops alert to the admin; no business or user row behind it",
+    ),
+    ("services/cloudinary_usage_alert.py", "_send_jump_alert", "send_email"): (
         1,
         NONE,
         "ops alert to the admin; no business or user row behind it",
@@ -1048,6 +1125,16 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "wrapper param ← producer.is_test",
     ),
+    ("services/content_notifications.py", "notify_name_approved", "send_email"): (
+        1,
+        OWN,
+        "wrapper param ← producer.is_test",
+    ),
+    ("services/content_notifications.py", "notify_name_rejected", "send_email"): (
+        1,
+        OWN,
+        "wrapper param ← producer.is_test",
+    ),
     ("services/content_notifications.py", "notify_owner_new_review", "send_email"): (
         1,
         OWN,
@@ -1063,7 +1150,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "wrapper param ← producer.is_test or owner.is_test (MEH-3327)",
     ),
-    ("services/content_notifications.py", "notify_admin_brand_post_failed", "send_email"): (
+    (
+        "services/content_notifications.py",
+        "notify_admin_brand_post_failed",
+        "send_email",
+    ): (
         1,
         NONE,
         "admin notice; a test business is never queued, so never published (MEH-3327)",
@@ -1111,6 +1202,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "notify_producer_funded",
         "_send_email",
     ): (1, OWN, "wrapper param ← gb.producer.is_test"),
+    (
+        "services/group_buy_notifications.py",
+        "send_business_news",
+        "_send_email",
+    ): (1, OWN, "wrapper param ← gb.producer.is_test (MEH-4467)"),
     (
         "services/group_buy_notifications.py",
         "notify_participant_funded",
@@ -1270,7 +1366,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         "wrapper param ← producer.is_test / host_test_cause(host)",
     ),
     # MEH-3904: a course's later meetings changed — same caller as «moved».
-    ("services/registration_emails.py", "send_registrant_course_changed", "send_email"): (
+    (
+        "services/registration_emails.py",
+        "send_registrant_course_changed",
+        "send_email",
+    ): (
         1,
         CON,
         "wrapper param ← is_test_item(item) via notify_item_moved",

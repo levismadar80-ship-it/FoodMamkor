@@ -30,7 +30,9 @@ it("the phone's Back after «restart» shows the result that was there", async (
   window.history.replaceState(null, "", "/he/join/check");
   renderHe(<PresenceCheck />);
   fireEvent.click(screen.getByTestId("presence-start"));
-  for (let i = 0; i < QUESTIONS.length; i += 1) fireEvent.click(screen.getByTestId(`presence-answer-${QUESTIONS[i].answers[0].id}`));
+  while (screen.queryByTestId("presence-question")) {
+    fireEvent.click(screen.getByTestId(`presence-answer-${QUESTIONS.find((q) => q.id === question()).answers[0].id}`));
+  }
   const restart = screen.getByTestId("presence-restart");
   const before = document.body.textContent;
   fireEvent.click(restart);

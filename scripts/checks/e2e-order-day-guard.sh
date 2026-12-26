@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 #
+# Purpose:  Fail when an E2E spec picks a day in the order sheet by its
+#           position instead of its calendar date (MEH-4186).
+#
 # e2e-order-day-guard.sh — BLOCKING guard (MEH-4186): an E2E spec picks a day
 # in the order sheet by its calendar date, never by its position.
 #

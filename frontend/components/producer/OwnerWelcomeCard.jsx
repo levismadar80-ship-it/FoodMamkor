@@ -16,17 +16,19 @@
  * History:  MEH-3200 (creation) · MEH-3720 (question line opens the support
  *           sheet) · MEH-4467 (Sapir 9/12: one card with stages and the
  *           checklist inside; «צוות מהמקור»; no «להשלמת העמוד» on a complete
- *           page; copy approved word for word).
+ *           page; copy approved word for word) · MEH-4467 (23/12: once live,
+ *           one line, «שיתוף העמוד» and «סגירה». The page is one tap away in
+ *           the tabs and the team in «צריכים עזרה?» at the end of the home).
  */
 
 import Pressable from "@/components/ui/Pressable";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
 const STAGES = /** @type {const} */ (["draft", "pending", "live"]);
 
-const PRIMARY =
-  "min-h-touch inline-flex items-center rounded-full px-4 bg-primary text-background text-sm font-medium hover:bg-primary-dark transition focus-ring";
 const OUTLINED =
   "min-h-touch inline-flex items-center rounded-full px-4 border border-primary text-primary text-sm font-medium hover:bg-primary/5 transition focus-ring";
 
@@ -63,27 +65,54 @@ function StageBar({ stage }) {
  *   onClose: () => void,
  *   onSupport?: () => void,
  *   stage?: "draft" | "pending" | "live" | null,
- *   pageHref?: string | null,
  *   children?: import("react").ReactNode,
  * }} props
  * `stage` null (a status outside the three, e.g. rejected) shows no stage bar,
- * no stage text and no stage buttons. `pageHref` is the public page of a live
- * business. `children` is the setup checklist while it has something to do.
+ * no stage text and no stage buttons. `children` is the setup checklist while it has something to do.
  */
-export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, pageHref = null, children = null }) {
+export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, children = null }) {
   const t = useTranslations("dashboard.producer.welcome_card");
-  // The same words as the nav's «צפייה בעמוד» link: one key for one label.
-  const tNav = useTranslations("dashboard.producer.nav");
+  const close = (
+    <Pressable
+      type="button"
+      onClick={onClose}
+      data-testid="owner-welcome-close"
+      className="ms-auto min-h-touch inline-flex items-center px-2 rounded text-sm text-fg-muted hover:text-text focus-ring"
+    >
+      {t("close")}
+    </Pressable>
+  );
+  if (stage === "live") {
+    return (
+      <Card as="section"
+        data-testid="owner-welcome"
+        data-stage={stage}
+        aria-label={t("title")}
+        className="mb-4"
+      >
+        <p className="text-sm text-text" data-testid="owner-welcome-next">
+          {t("next.live")}
+        </p>
+        {children}
+        <div className="flex items-center gap-3 mt-3">
+          <Link href="/producer/dashboard/share" data-testid="owner-welcome-share" className={OUTLINED}>
+            {t("share")}
+          </Link>
+          {close}
+        </div>
+      </Card>
+    );
+  }
   return (
-    <section
+    <Card as="section" tone="highlight"
       data-testid="owner-welcome"
       data-stage={stage ?? undefined}
       aria-labelledby="owner-welcome-heading"
-      className="bg-surface border border-primary rounded-lg p-4 mb-6"
+      className="mb-6"
     >
-      <h2 id="owner-welcome-heading" className="font-semibold text-text">
+      <Heading level={2} size={4} id="owner-welcome-heading">
         {t("title")}
-      </h2>
+      </Heading>
       <p className="text-sm text-text mt-2">{t("body")}</p>
       {stage && <StageBar stage={stage} />}
       {children}
@@ -99,18 +128,6 @@ export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, pag
           </Link>
         </div>
       )}
-      {stage === "live" && (
-        <div className="flex flex-wrap items-center gap-3 mt-4">
-          <Link href="/producer/dashboard/share" data-testid="owner-welcome-share" className={PRIMARY}>
-            {t("share")}
-          </Link>
-          {pageHref && (
-            <Link href={pageHref} data-testid="owner-welcome-view" className={OUTLINED}>
-              {tNav("view_page")}
-            </Link>
-          )}
-        </div>
-      )}
       <div className="flex items-center gap-3 mt-3">
         {/* MEH-3720: opens the one «צרו קשר» sheet, every channel in it. */}
         {onSupport && (
@@ -123,15 +140,8 @@ export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, pag
             {t("question")}
           </Pressable>
         )}
-        <Pressable
-          type="button"
-          onClick={onClose}
-          data-testid="owner-welcome-close"
-          className="ms-auto min-h-touch inline-flex items-center px-2 rounded text-sm text-fg-muted hover:text-text focus-ring"
-        >
-          {t("close")}
-        </Pressable>
+        {close}
       </div>
-    </section>
+    </Card>
   );
 }

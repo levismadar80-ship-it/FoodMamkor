@@ -31,10 +31,11 @@ from typing import Any
 
 from fastapi import BackgroundTasks, HTTPException
 
-from app.config import AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs, settings
+from app.config import ai_fast_request_kwargs
+from app.services.ai_client import build_client
 from app.services.auth_notifications import _sanitize_wa_param, _skip_test_cause
 from app.services.moderation_fail_open import classify_failure, report_fail_open
-from app.services.moderation_prompt import wrap_submission
+from app.services.moderation_prompt import SITE_ROLE, wrap_submission
 from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
 
 log = logging.getLogger(__name__)
@@ -90,12 +91,14 @@ GROUP_BUY_TEXT_FIELDS = (
 LOCATION_TEXT_FIELDS = ("label", "address", "opening_hours", "pickup_note")
 RESCUE_ITEM_TEXT_FIELDS = ("item_name", "item_description")  # MEH-4421
 POST_TEXT_FIELDS = ("body",)  # MEH-4569: an update on the business page
+FAQ_TEXT_FIELDS = ("question", "answer")  # MEH-3506: always checked as a pair
 ITEM_CHECKS: dict[str, tuple[tuple[str, ...], str, str]] = {
     "event": (EVENT_TEXT_FIELDS, "event_content", "events"),
     "group_buy": (GROUP_BUY_TEXT_FIELDS, "group_buy_content", "group_buys"),
     "location": (LOCATION_TEXT_FIELDS, "location_content", "locations"),
     "rescue_item": (RESCUE_ITEM_TEXT_FIELDS, "rescue_item_content", "rescue_items"),
     "post": (POST_TEXT_FIELDS, "post_content", "posts"),
+    "faq": (FAQ_TEXT_FIELDS, "faq_content", "faqs"),
 }
 # MEH-4242: public text that arrives as a LIST of short names. kind → (the
 # name each entry gets in the AI prompt, Sentry surface, admin-line label key).
@@ -125,6 +128,7 @@ CONTENT_FIELD_LABELS: dict[str, str] = {
     "product_groups": "קבוצות מוצרים",
     "rescue_items": "שקית הצלה",
     "posts": "עדכונים",
+    "faqs": "שאלות ותשובות",
 }
 
 # Hebrew in `detail=` is required — backend/app/routers/CLAUDE.md.
@@ -133,6 +137,8 @@ REJECTED_DETAIL = "הטקסט אינו עומד בהנחיות הקהילה של
 _VALID = {"APPROVED", "FLAGGED", "REJECTED"}
 _FIELD_NAMES = {
     "body": "עדכון מבית העסק",  # MEH-4569
+    "question": "שאלה שלקוחות שואלים",  # MEH-3506
+    "answer": "התשובה של בית העסק",
     "description": "תיאור",
     "short_description": "תיאור קצר",
     "owner_bio": "מאחורי העסק",
@@ -156,7 +162,7 @@ _FIELD_NAMES = {
     "address": "כתובת",
     "opening_hours": "שעות פתיחה",
 }
-_SYSTEM = """אתה מודרטור תוכן לאתר מהמקור — פלטפורמה לאוכל בריא ומקומי בישראל.
+_SYSTEM = """אתה מודרטור תוכן לאתר מהמקור — {site_role}.
 בעלת בית עסק מאושר שינתה טקסט שמופיע בעמוד הציבורי של העסק. בדוק את הטקסט ותחזיר JSON בלבד.
 
 {data_rule}
@@ -168,31 +174,21 @@ APPROVED אם: תיאור של העסק, המוצרים, אירוע, סדנה א
 FLAGGED אם: טענות בריאות מוגזמות, תוכן שלא קשור לעסק, טקסט לא ברור
 REJECTED אם: לשון גסה או מבזה, גזענות, תוכן מיני, טענה שמוצר מרפא או מונע מחלה, פעילות לא חוקית, פרסומת לעסק שאינו קשור לעסק הזה או הפניית לקוחות למתחרה"""
 
+# The call runs inside the owner PUT, under the business's advisory lock
+# (MEH-3261): a slow AI must not hold it, so a short wait and no retry
+# (MEH-4717). A timeout fails open.
+_LOCKED_SAVE_TIMEOUT_S = 10.0
+
 _client: Any = None
 
 
 def _get_client() -> Any:
-    # REUSES: services/experience_moderation.py:_get_client — lazy, fail-open.
     global _client
-    if _client is not None:
-        return _client
-    if not settings.anthropic_api_key:
-        return None
-    try:
-        import anthropic
-
-        _client = anthropic.Anthropic(
-            api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
-            # The call runs inside the owner's save, under the business's
-            # advisory lock (MEH-3261): remove extra retry/backoff (MEH-4717).
-            # The 10 s transport phase timeout is not a total deadline.
-            max_retries=0,
+    if _client is None:
+        _client = build_client(
+            "[approved-edit]", timeout_s=_LOCKED_SAVE_TIMEOUT_S, max_retries=0
         )
-        return _client
-    except Exception:  # pragma: no cover — defensive
-        log.warning("[approved-edit] anthropic client init failed", exc_info=True)
-        return None
+    return _client
 
 
 def _norm(value: object) -> str:
@@ -232,10 +228,8 @@ def moderate(texts: dict[str, str], surface: str) -> str | None:
         msg = client.messages.create(
             **ai_fast_request_kwargs(json_schema=REVIEW_VERDICT_SCHEMA),
             max_tokens=300,  # same headroom as reviews (MEH-2335)
-            # MEH-3261: the call runs inside the owner PUT, under the business's
-            # advisory lock — a slow AI must not hold it. A timeout fails open.
-            timeout=10.0,
-            system=_SYSTEM.format(data_rule=data_rule),
+            timeout=_LOCKED_SAVE_TIMEOUT_S,
+            system=_SYSTEM.format(site_role=SITE_ROLE, data_rule=data_rule),
             messages=[{"role": "user", "content": user_content}],
         )
         if getattr(msg, "stop_reason", None) == "refusal":

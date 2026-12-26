@@ -18,7 +18,7 @@ vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...p }) => <a href={href} {...p}>{children}</a>,
 }));
-vi.mock("@phosphor-icons/react", () => ({ ShoppingCart: () => null }));
+vi.mock("@phosphor-icons/react", () => ({ Truck: () => null }));
 
 describe("FridayDeliveryStrip source (MEH-2759)", () => {
   beforeEach(() => getSpy.mockClear());

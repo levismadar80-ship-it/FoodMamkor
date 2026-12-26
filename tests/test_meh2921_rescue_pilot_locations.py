@@ -12,16 +12,16 @@ History:  MEH-2921 (creation).
 import pytest
 from conftest import auth_header, make_producer, make_user
 
+from app.config import settings
 from app.models.models import ProducerLocation
-from app.routers import rescue as rescue_module
 
 URL = "/producers/me/rescue/pilot-locations"
 
 
 @pytest.fixture
 def rescue_on(monkeypatch):
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
 
 
 def _loc(db, producer, city):
@@ -71,7 +71,7 @@ def test_none_in_pilot_is_an_empty_list(client, db, rescue_on):
 
 
 def test_flag_off_is_404(client, db, monkeypatch):
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: False)
+    monkeypatch.setattr(settings, "rescue_bags_enabled", False, raising=False)
     mine = make_producer(db, name="מאפייה כבויה", city="חיפה")
     owner = _owner(db, mine, "off-owner@example.com")
     assert client.get(URL, headers=auth_header(owner)).status_code == 404

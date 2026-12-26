@@ -300,7 +300,7 @@ test.describe("producer_locations — multi-location E2E (MEH-1388)", () => {
     test.setTimeout(120_000);
     const producers = await fetchProducers(page);
     // MEH-1451: :66 previously counted `.mehamakor-cluster` at the FIXED initial
-    // viewport (center [32.4,34.95] zoom 8, MapComponent.jsx:411), where the
+    // viewport (center [32.28,35.02] zoom 8, MapComponent.jsx:411), where the
     // seeded זכרון יעקב pins aren't guaranteed materialised → clusterCount=0.
     // Bring them into view with the SAME near-me flow :96 uses, then zoom out so
     // the co-located per-location pins collapse into one cluster.

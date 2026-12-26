@@ -41,9 +41,9 @@ describe("business chat card placement", () => {
     expect(chat).toBeGreaterThan(at('id="section-products"'));
     expect(chat).toBeLessThan(at('id="recipes"'));
   });
-  it("comes before reviews and the delivery block", () => {
+  it("comes before reviews and the practical facts", () => {
     const chat = at("<BusinessQuestions");
     expect(chat).toBeLessThan(at('id="reviews"'));
-    expect(chat).toBeLessThan(at('id="section-delivery"'));
+    expect(chat).toBeLessThan(at("<BusinessInfo"));
   });
 });

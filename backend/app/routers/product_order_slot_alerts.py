@@ -29,7 +29,7 @@ from app.models.models import Producer, User
 from app.models.product_order_slot_alerts import ProductOrderSlotAlert
 from app.models.utc_datetime import as_utc
 from app.rate_limit import limiter
-from app.routers.product_orders import require_product_orders_enabled
+from app.services.product_order_guards import require_product_orders_enabled
 from app.schemas.product_order_offer import Fulfilment
 from app.schemas.product_order_slot_alerts import MySlotAlertsOut, SlotAlertIn
 from app.services import product_order_slot_alerts as alerts

@@ -116,6 +116,39 @@ def _drop_worker_database(base_url_str: str, worker: str) -> None:
         engine.dispose()
 
 
+def _skip_crash_safety(base_url_str: str) -> bool:
+    """Tell CI's throwaway Postgres not to wait for the disk (MEH-4467).
+
+    `_clean_tables` gives every table a new file before every test, and
+    Postgres waits for each one to reach the disk, so that a crash loses
+    nothing. A database that lives for one CI job has nothing to lose.
+    Measured 25/12/2026 on 1,279 tests: 218 s with the wait, 135 s without.
+    The settings are the ones in postgresql.org/docs/current/non-durability.html.
+
+    They apply to the whole server, so this runs only on a machine GitHub
+    hosts and only against a server on it: never on a developer's computer,
+    also when that computer is a self-hosted runner.
+    """
+    from sqlalchemy import text
+    from sqlalchemy.engine import make_url
+
+    url = make_url(base_url_str)
+    if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+        return False
+    if url.host not in ("localhost", "127.0.0.1"):
+        return False
+
+    engine = _maintenance_engine(url)
+    try:
+        with engine.connect() as conn:
+            for setting in ("fsync", "synchronous_commit", "full_page_writes"):
+                conn.execute(text(f"ALTER SYSTEM SET {setting} = off"))
+            conn.execute(text("SELECT pg_reload_conf()"))
+    finally:
+        engine.dispose()
+    return True
+
+
 os.environ["DATABASE_URL"] = (
     _provision_worker_database(_BASE_DATABASE_URL, _XDIST_WORKER)
     if _XDIST_WORKER
@@ -231,6 +264,8 @@ def pytest_sessionfinish(session, exitstatus):
 @pytest.fixture(scope="session", autouse=True)
 def _bootstrap_schema():
     """Build a clean schema once per test session."""
+    # Here and not at import: a collect-only run may have no database at all.
+    _skip_crash_safety(_BASE_DATABASE_URL)
     # Drop everything (including admin_settings/static_pages) and recreate.
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
@@ -266,7 +301,8 @@ def _listing_cache_off():
 @pytest.fixture(autouse=True)
 def _mcp_fields_documented(monkeypatch):
     """08/12 (MEH-2109): every field an MCP tool returns, in any test, has a
-    line in services/mcp_output_docs.py. An assistant read a field by its name
+    line in services/mcp_output_docs.py (owner tools:
+    mcp_output_docs_owner.py). An assistant read a field by its name
     alone (sells_on_site as "takes orders"); a new field without a
     description fails the test that first returns it."""
     from app.services import mcp_output_docs, mcp_sdk
@@ -291,7 +327,8 @@ def _mcp_fields_documented(monkeypatch):
     monkeypatch.setattr(mcp_sdk, "call_tool", checked)
     yield
     assert not missing, (
-        "MCP fields with no description in services/mcp_output_docs.py, "
+        "MCP fields with no description in services/mcp_output_docs.py "
+        "or mcp_output_docs_owner.py, "
         "or answers over MAX_RESULT_BYTES (services/mcp_protocol.py): "
         + ", ".join(sorted(set(missing)))
     )

@@ -23,6 +23,25 @@ export function orderCardOf(page: Page, name: string): Locator {
   return page.getByTestId("order-card").filter({ hasText: name });
 }
 
+/**
+ * @public
+ * The open card of one buyer's order in «מחכות לטיפול», the section above the
+ * lists. Another order that waits (a repeat of the same spec, a seed row) can
+ * hold the open card, and past five the rest are folded, so this opens both.
+ */
+export async function waitingCardOf(page: Page, name: string): Promise<Locator> {
+  const section = page.getByTestId("orders-waiting");
+  const card = section.getByTestId("order-card").filter({ hasText: name });
+  const row = section.getByTestId("orders-waiting-row").filter({ hasText: name });
+  await expect(section).toBeVisible({ timeout: 20_000 });
+  const all = section.getByTestId("orders-waiting-all");
+  if ((await all.getAttribute("aria-expanded", { timeout: 1000 }).catch(() => null)) === "false") await all.click();
+  await expect(card.or(row)).toBeVisible();
+  if (await row.isVisible()) await row.click();
+  await expect(card).toHaveAttribute("data-status", "pending");
+  return card;
+}
+
 /** @public On «הוספת הזמנה»: the first menu product, then the sheet. */
 export async function openManualSheet(page: Page): Promise<Locator> {
   const add = page.getByTestId("order-add").first();

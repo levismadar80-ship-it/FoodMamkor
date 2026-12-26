@@ -55,7 +55,7 @@ class TestRefreshTokenFlow:
         res = self._login(client, "t1@test.com")
         assert res.status_code == 200
         cookies = self._refresh_cookies(res)
-        refresh = next((c for c in cookies if c.startswith("refresh_token=")), None)
+        refresh = next((c for c in cookies if c.startswith("__Secure-Refresh=")), None)
         assert refresh is not None, "No refresh_token Set-Cookie header"
         low = refresh.lower()
         assert "httponly" in low
@@ -73,10 +73,10 @@ class TestRefreshTokenFlow:
 
         make_user(db, email="t2@test.com", password="Zx7Yp9Mq2Lr4")  # guard-ok: test-fixture password, moved verbatim from tests/test_api.py (MEH-3540)
         login_res = self._login(client, "t2@test.com")
-        refresh_cookie = login_res.cookies.get("refresh_token")
+        refresh_cookie = login_res.cookies.get("__Secure-Refresh")
         assert refresh_cookie, "Login did not return a refresh_token cookie"
 
-        res = client.post("/auth/refresh", cookies={"refresh_token": refresh_cookie})
+        res = client.post("/auth/refresh", cookies={"__Secure-Refresh": refresh_cookie})
         assert res.status_code == 200
         access_token = res.json().get("access_token")
         assert access_token
@@ -95,13 +95,13 @@ class TestRefreshTokenFlow:
         from app.auth import create_access_token
         user = make_user(db, email="t4@test.com")
         access_token = create_access_token(user.id, user.token_version)
-        res = client.post("/auth/refresh", cookies={"refresh_token": access_token})
+        res = client.post("/auth/refresh", cookies={"__Secure-Refresh": access_token})
         assert res.status_code == 401
 
     def test_refresh_rejects_after_token_version_bump(self, client, db):
         make_user(db, email="t5@test.com", password="Zx7Yp9Mq2Lr4")  # guard-ok: test-fixture password, moved verbatim from tests/test_api.py (MEH-3540)
         login_res = self._login(client, "t5@test.com")
-        refresh_cookie = login_res.cookies.get("refresh_token")
+        refresh_cookie = login_res.cookies.get("__Secure-Refresh")
 
         # Fetch the user and bump token_version directly
         from app.models.models import User
@@ -109,20 +109,20 @@ class TestRefreshTokenFlow:
         user.token_version = (user.token_version or 1) + 1
         db.commit()
 
-        res = client.post("/auth/refresh", cookies={"refresh_token": refresh_cookie})
+        res = client.post("/auth/refresh", cookies={"__Secure-Refresh": refresh_cookie})
         assert res.status_code == 401
 
     def test_refresh_rejects_blocked_user(self, client, db):
         make_user(db, email="t6@test.com", password="Zx7Yp9Mq2Lr4")  # guard-ok: test-fixture password, moved verbatim from tests/test_api.py (MEH-3540)
         login_res = self._login(client, "t6@test.com")
-        refresh_cookie = login_res.cookies.get("refresh_token")
+        refresh_cookie = login_res.cookies.get("__Secure-Refresh")
 
         from app.models.models import User
         user = db.query(User).filter(User.email == "t6@test.com").first()
         user.is_blocked = True
         db.commit()
 
-        res = client.post("/auth/refresh", cookies={"refresh_token": refresh_cookie})
+        res = client.post("/auth/refresh", cookies={"__Secure-Refresh": refresh_cookie})
         assert res.status_code == 403
 
     def test_refresh_rate_limited(self, client):
@@ -164,7 +164,7 @@ class TestRefreshTokenFlow:
         assert res.status_code == 204
 
         cookies = self._refresh_cookies(res)
-        refresh = next((c for c in cookies if "refresh_token" in c), None)
+        refresh = next((c for c in cookies if "__Secure-Refresh" in c), None)
         assert refresh is not None, "No Set-Cookie header for refresh_token on logout"
         low = refresh.lower()
         # Defensive: accept Max-Age=0 OR an expires in the past
@@ -173,7 +173,7 @@ class TestRefreshTokenFlow:
     def test_logout_all_devices_rotates_refresh_cookie(self, client, db):
         make_user(db, email="t10@test.com", password="Zx7Yp9Mq2Lr4")  # guard-ok: test-fixture password, moved verbatim from tests/test_api.py (MEH-3540)
         login_res = self._login(client, "t10@test.com")
-        old_refresh = login_res.cookies.get("refresh_token")
+        old_refresh = login_res.cookies.get("__Secure-Refresh")
         access_token = login_res.json()["access_token"]
         fp_value = self._fp_value(login_res)
         assert fp_value is not None, "Login did not return __Secure-Fgp cookie"
@@ -184,7 +184,7 @@ class TestRefreshTokenFlow:
             cookies={"__Secure-Fgp": fp_value},
         )
         assert res.status_code == 200
-        new_refresh = res.cookies.get("refresh_token")
+        new_refresh = res.cookies.get("__Secure-Refresh")
         assert new_refresh is not None, "logout-all-devices did not set a new refresh cookie"
         assert new_refresh != old_refresh, "refresh cookie was not rotated"
 
@@ -196,7 +196,7 @@ class TestRefreshTokenFlow:
         from fastapi.testclient import TestClient
         from app.main import app as _app
         fresh_client = TestClient(_app)
-        res2 = fresh_client.post("/auth/refresh", cookies={"refresh_token": old_refresh})
+        res2 = fresh_client.post("/auth/refresh", cookies={"__Secure-Refresh": old_refresh})
         assert res2.status_code == 401
 
 

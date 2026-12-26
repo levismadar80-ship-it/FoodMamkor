@@ -38,12 +38,12 @@ vi.mock("next-intl", () => {
     "nav.lang_switch_to_en": "Switch to English",
     "nav.add_business": "הוסיפו את העסק שלך",
     "nav.favorites": "מועדפים",
-    "account.menu.view_page": "צפייה בדף",
+    "account.menu.view_page": "צפייה בחנות שלכם",
     "account.menu.settings": "הגדרות",
     "account.menu.dashboard": "לוח הבקרה שלי",
     "account.menu.admin": "ממשק אדמין",
     "account.menu.logout": "התנתקות",
-    "account.menu.aria": "תפריט — {name}",
+    "account.menu.aria": "תפריט של {name}",
     "account.sheet.connected": "החשבון מחובר",
     "my_orders.title": "ההזמנות שלי",
     "my_orders.title_business": "הקניות שלי",
@@ -70,8 +70,8 @@ vi.mock("next/image", () => ({
 // Every icon renders as <svg data-phosphor="Name">, so a test can read WHICH
 // icon a row drew without depending on Phosphor's SVG paths.
 vi.mock("@phosphor-icons/react", () => {
-  const names = ["MagnifyingGlass", "SealCheck", "Globe", "User", "ArrowUpLeft", "X",
-    "Basket", "ShoppingBag", "Gauge", "Gear", "Heart", "Lock", "Receipt", "SignIn", "SignOut", "Storefront"];
+  const names = ["MagnifyingGlass", "Sparkle", "SealCheck", "Globe", "User", "ArrowUpLeft", "X",
+    "Basket", "ShoppingCartSimple", "ShoppingBagOpen", "ShoppingBag", "Gauge", "Gear", "Heart", "Lock", "Receipt", "SignIn", "SignOut", "Storefront"];
   return Object.fromEntries(
     names.map((n) => [n, ({ className }) => <svg data-phosphor={n} className={className} />]),
   );
@@ -93,7 +93,7 @@ const iconOf = (el) => el.querySelector("svg[data-phosphor]")?.getAttribute("dat
 
 function openDesktopMenu() {
   render(<Header />);
-  fireEvent.click(screen.getByRole("button", { name: /^תפריט — / }));
+  fireEvent.click(screen.getByRole("button", { name: /^תפריט של / }));
   return within(screen.getByRole("menu")).getAllByRole("menuitem");
 }
 

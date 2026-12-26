@@ -10,6 +10,7 @@ import { SWRConfig } from "swr";
 import he from "../messages/he.json";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+// eslint-disable-next-line design-system/no-html-anchor -- a test double, not a control on the site
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children }) => <a href={href}>{children}</a> }));
 
 import api from "@/lib/api";
@@ -74,6 +75,11 @@ describe("OrderPickupDay", () => {
     expect(textOf("here")).toBe("היי, כאן דנה. הגעתי לאסוף את ההזמנה שלי מאתר מהמקור.");
     expect(textOf("late")).toContain("אאחר קצת לאיסוף");
     expect(screen.getByTestId("order-pickup-day").textContent).toContain("המאפייה של רותי");
+  });
+
+  it("nothing once she wrote that she can't come", async () => {
+    await show({ cant_come: true });
+    expect(screen.queryByTestId("order-pickup-day")).toBeNull();
   });
 
   it("nothing on another day", async () => {

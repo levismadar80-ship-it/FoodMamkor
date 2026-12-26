@@ -247,14 +247,14 @@ describe("the business dashboard", () => {
     });
   }
 
-  it("the counters and the code box are today's; tomorrow's orders get their own list", async () => {
+  it("the counters and the code box are today's; tomorrow's codes sit in the «מחר» card", async () => {
     mockDashboard({
       orders: [order({ id: "a" }), order({ id: "t", date: TOMORROW, offer_id: "o2", pickup_code: "9999" })],
       offers: [offer(), offer({ id: "o2", date: TOMORROW })],
     });
     render(<RescueTab />);
-    const tomorrow = await screen.findByTestId("rescue-orders-tomorrow");
-    expect(within(tomorrow).getByText(r.dashboard.orders_title_tomorrow)).toBeTruthy();
+    const tomorrow = await screen.findByTestId("rescue-schedule-strip");
+    expect(within(tomorrow).getByText(r.dashboard.tomorrow_title)).toBeTruthy();
     expect(within(tomorrow).getByTestId("rescue-order-code").textContent).toBe("9999");
     // Handed over on its own day: no buttons on tomorrow's row.
     expect(within(tomorrow).queryByTestId("rescue-order-hand")).toBeNull();
@@ -262,18 +262,18 @@ describe("the business dashboard", () => {
     expect(screen.getAllByTestId("rescue-order-hand")).toHaveLength(1);
   });
 
-  it("a bag for tomorrow with no orders yet says so", async () => {
-    mockDashboard({ offers: [offer({ id: "o2", date: TOMORROW })] });
+  it("only a bag for tomorrow: its line, and no code box or counters", async () => {
+    mockDashboard({ offers: [offer({ id: "o2", date: TOMORROW, qty_left: 4 })] });
     render(<RescueTab />);
-    expect((await screen.findByTestId("rescue-orders-tomorrow-empty")).textContent).toBe(r.dashboard.orders_empty_tomorrow);
-    expect(screen.getByTestId("rescue-offers-tomorrow-title").textContent).toBe(r.dashboard.offers_title_tomorrow);
+    expect((await screen.findByTestId("rescue-tomorrow-line")).textContent).toContain("שוריינו 0 מתוך 4");
+    expect(screen.queryByTestId("rescue-code-box")).toBeNull();
+    expect(screen.queryByTestId("rescue-counters")).toBeNull();
   });
 
-  it("no bag for tomorrow: no tomorrow section at all", async () => {
+  it("no bag for tomorrow: no tomorrow card at all", async () => {
     mockDashboard({ orders: [order()], offers: [offer()] });
     render(<RescueTab />);
     await screen.findAllByTestId("rescue-order-row");
-    expect(screen.queryByTestId("rescue-orders-tomorrow")).toBeNull();
-    expect(screen.queryByTestId("rescue-offers-tomorrow-title")).toBeNull();
+    expect(screen.queryByTestId("rescue-schedule-strip")).toBeNull();
   });
 });

@@ -21,6 +21,7 @@ vi.mock("@/lib/use-israel-today", () => ({ default: () => "2026-12-09", useNow: 
 import api from "@/lib/api";
 import OrderPayments from "@/components/dashboard/orders/OrderPayments";
 import OrderPaidControl from "@/components/dashboard/orders/OrderPaidControl";
+import { confirmAsked } from "./helpers/ask-first";
 
 const T = he.dashboard.producer.orders.payments;
 const ID = "0a000000-0000-4000-8000-000000000001";
@@ -134,6 +135,7 @@ describe("the payment log", () => {
     api.delete.mockResolvedValue({ data: answer({ payments: [], paid_agorot: 0 }) });
     wrap(<OrderPayments order={order({ payments: [pay(1, 10000)], paid_agorot: 10000 })} onChanged={onChanged} />);
     fireEvent.click(screen.getByRole("button", { name: T.delete }));
+    confirmAsked(api.delete);
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(api.delete).toHaveBeenCalledWith(`/producers/me/product-orders/${ID}/payments/${pay(1, 0).id}`);
   });

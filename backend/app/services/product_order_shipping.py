@@ -3,14 +3,16 @@ Module:   product_order_shipping
 Purpose:  «משלוח לכל הארץ» — an order sent by post or courier: whether a
           business offers it, its dispatch days, its fee, and which products
           may go in it.
-Touches:  Reads products and producer_order_settings. Writes nothing.
+Touches:  Reads products and producer_order_settings. Writes only the parcel's
+          price, and only in `price_follows_page` (the caller commits).
 Does NOT: talk to a carrier (no API, no tracking number, no label: the
           business sends the parcel herself; a courier link is MEH-4293 steps
           1-6). Does NOT price local delivery — product_order_delivery.py does.
 Related:  app/services/product_order_menu.py::offered_slots (adds these days),
           app/services/product_order_create.py (the order route),
           app/services/product_order_quote.py, app/services/product_order_slots.py
-History:  MEH-4293 stage 0 (creation, 14/12/2026)
+History:  MEH-4293 stage 0 (creation, 14/12/2026); Refs MEH-4467 (one price
+          for nationwide delivery: the parcel's follows the page's)
 """
 
 from collections.abc import Iterable
@@ -19,10 +21,12 @@ from types import SimpleNamespace
 from typing import Any
 
 from fastapi import HTTPException, status
+from sqlalchemy import inspect
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
-from app.models.models import Product
+from app.models.models import Producer, Product
+from app.models.product_orders import ProducerOrderSettings
 from app.services.product_order_slots import (
     DAY_SPAN_ENDS,
     DAY_SPAN_STARTS,
@@ -140,3 +144,48 @@ def refuse_unshippable(db: Session, product_ids: Iterable[Any]) -> None:
                 "shipping_product_not_shipped", NOT_SHIPPABLE_DETAIL
             ),
         )
+
+
+_AGOROT = 100
+
+
+def _agorot(shekels: int | None) -> int | None:
+    return None if shekels is None else int(shekels) * _AGOROT
+
+
+def _was(producer: Producer, field: str) -> Any:
+    """The value before this save (the row's own history)."""
+    old = inspect(producer).attrs[field].history.deleted
+    return old[0] if old else getattr(producer, field)
+
+
+def price_follows_page(db: Session, producer: Producer) -> None:
+    """She changed what nationwide delivery costs on her page: a parcel that
+    cost the same goes on costing the same. A parcel with a price of its own
+    is left alone, and so is one whose page price was cleared (a parcel with
+    no price is not offered). Called before the flush, whoever saves: the
+    editor, an admin, or an assistant (MCP)."""
+    fee = _agorot(producer.delivery_fee)  # type: ignore[arg-type]
+    if fee is None or not (producer.offers_delivery and producer.delivery_nationwide):
+        return
+    before = (
+        _agorot(_was(producer, "delivery_fee")),
+        _agorot(_was(producer, "free_delivery_above")) or None,
+    )
+    now = (fee, _agorot(producer.free_delivery_above) or None)  # type: ignore[arg-type]
+    if now == before or not _was(producer, "delivery_nationwide"):
+        return
+    with db.no_autoflush:
+        row = (
+            db.query(ProducerOrderSettings)
+            .filter(
+                ProducerOrderSettings.producer_id == producer.id,
+                ProducerOrderSettings.shipping_enabled.is_(True),
+            )
+            .first()
+        )
+    if row is None:
+        return
+    same_free = before[0] == 0 or row.shipping_free_above_agorot == before[1]
+    if row.shipping_fee_agorot == before[0] and same_free:
+        row.shipping_fee_agorot, row.shipping_free_above_agorot = now  # type: ignore[assignment]

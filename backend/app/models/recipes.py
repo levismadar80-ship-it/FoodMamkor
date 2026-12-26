@@ -45,6 +45,15 @@ producer_recipe_products = Table(
         ForeignKey("products.id", ondelete="CASCADE"),
         primary_key=True,
     ),
+    # MEH-4467: nullable, a pair older than the columns has no date.
+    Column("created_at", UtcDateTime, default=utc_now, server_default=text("now()")),
+    Column(
+        "updated_at",
+        UtcDateTime,
+        default=utc_now,
+        onupdate=utc_now,
+        server_default=text("now()"),
+    ),
     Index("ix_producer_recipe_products_product_id", "product_id"),
 )
 

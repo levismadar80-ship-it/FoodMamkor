@@ -340,6 +340,20 @@ def _dot(a: tuple[float, ...], b: list[float]) -> float:
     return sum(x * y for x, y in zip(a, b))
 
 
+def _live_vectors(db: Session) -> list[tuple[Any, list[float]]]:
+    """(business id, its vector) for every live business that has a usable one."""
+    stored = db.execute(
+        select(Producer.id, Producer.search_embedding).where(
+            is_business(), Producer.search_embedding.is_not(None)
+        )
+    ).all()
+    return [
+        (pid, vec)
+        for pid, vec in stored
+        if isinstance(vec, list) and len(vec) == DIMENSIONS
+    ]
+
+
 def rank(db: Session, text: str, top_k: int = RANK_CAP) -> list[tuple[Any, float]]:
     """Live businesses that stand out for `text` (_score_cutoff), best first,
     each with its centred score (small, can be negative; only for ordering).
@@ -352,16 +366,7 @@ def rank(db: Session, text: str, top_k: int = RANK_CAP) -> list[tuple[Any, float
     query = _query_vector(text)
     if query is None:
         return []
-    stored = db.execute(
-        select(Producer.id, Producer.search_embedding).where(
-            is_business(), Producer.search_embedding.is_not(None)
-        )
-    ).all()
-    vectors = [
-        (pid, vec)
-        for pid, vec in stored
-        if isinstance(vec, list) and len(vec) == DIMENSIONS
-    ]
+    vectors = _live_vectors(db)
     centre = _centre(db)
     scored = _centred_scores(query, vectors, centre)
     relative_cut = _score_cutoff([centred for _, _, centred in scored])

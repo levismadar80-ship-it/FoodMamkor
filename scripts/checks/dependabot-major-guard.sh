@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+#
+# Purpose:  Fail a dependabot PR that crosses a major version with no
+#           migration work on the branch and no major-reviewed label
+#           (MEH-3726).
+#
 # dependabot-major-guard.sh — MEH-3726
 #
 # A dependabot PR that bumps a dependency across a MAJOR version may not land

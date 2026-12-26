@@ -21,11 +21,12 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn
 vi.mock("@/lib/toast", () => ({ showToast: toast }));
 vi.mock("@/lib/order-cart", async (actual) => ({ ...(await actual()), loadOrderMenu: (id) => menuRead(id) }));
 
-import { CART_PARAM, parseCartParam, takeCartLink } from "@/lib/order-link";
+import { CART_PARAM, openOrderPath, parseCartParam, takeCartLink, takeOpenOrder } from "@/lib/order-link";
 import { stashOrderAgain, takeOrderAgain } from "@/lib/order-again";
 import { MAX_LINES, MAX_QTY_PER_ITEM } from "@/lib/order-cart";
 import { saveCart } from "@/lib/order-cart-saved";
 import { useOrderCart } from "@/lib/use-order-cart";
+import useOrderSheetOpen from "@/lib/use-order-sheet-open";
 
 const SHOP = "1a000000-0000-4000-8000-000000000001";
 const BREAD = "2b000000-0000-4000-8000-000000000002";
@@ -205,5 +206,101 @@ describe("the business page cart (useOrderCart) takes the link", () => {
     await act(async () => {});
     expect(result.current.count).toBe(2);
     expect(toast.success).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * MEH-4821: «להמשך ההזמנה» on /cart lands with the order sheet open. Cells:
+ * cart restored / every line gone / menu read failed / no parameter / the
+ * sheet closed and the menu read again.
+ */
+describe("«להמשך ההזמנה» opens the order sheet (?order=open)", () => {
+  const takes = { id: SHOP, takes_site_orders: true };
+  // What ProducerDetail does with the two hooks.
+  const usePage = () => {
+    const cart = useOrderCart(takes);
+    const [open, setOpen] = useOrderSheetOpen(cart.count, cart.openRequests);
+    return { cart, open, setOpen };
+  };
+
+  it("the link: the business page with the parameter, null without a page", () => {
+    expect(openOrderPath("/rutis-bakery")).toBe("/rutis-bakery?order=open");
+    expect(openOrderPath(null)).toBeNull();
+  });
+
+  it("read once, only that parameter leaves the address, another value opens nothing", () => {
+    openAt("?utm=chat&order=open#menu");
+    expect(takeOpenOrder()).toBe(true);
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe("/he/bakery?utm=chat#menu");
+    expect(takeOpenOrder()).toBe(false);
+    openAt("?order=5");
+    expect(takeOpenOrder()).toBe(false);
+  });
+
+  it("the restored cart opens in the sheet, and the address is clean", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread] });
+    saveCart(SHOP, { [BREAD]: 2 });
+    openAt("?order=open");
+    const { result } = renderHook(usePage, { wrapper });
+    expect(result.current.open).toBe(false); // nothing to show before the menu
+    await waitFor(() => expect(result.current.open).toBe(true));
+    expect(result.current.cart.count).toBe(2);
+    expect(window.location.search).toBe("");
+  });
+
+  it("closed by the buyer: a second menu read does not open it again", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread] });
+    saveCart(SHOP, { [BREAD]: 2 });
+    openAt("?order=open");
+    const { result } = renderHook(usePage, { wrapper });
+    await waitFor(() => expect(result.current.open).toBe(true));
+    act(() => result.current.setOpen(false));
+    act(() => result.current.cart.reload());
+    await waitFor(() => expect(menuRead).toHaveBeenCalledTimes(2));
+    await act(() => menuRead.mock.results[1].value);
+    expect(result.current.open).toBe(false);
+  });
+
+  it("every line left the menu: no sheet, now or after a later «הוספה»", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread] });
+    saveCart(SHOP, { [CHEESE]: 1 });
+    openAt("?order=open");
+    const { result } = renderHook(usePage, { wrapper });
+    await waitFor(() => expect(window.location.search).toBe(""));
+    expect(result.current.cart.count).toBe(0);
+    act(() => result.current.cart.change(BREAD, 1));
+    expect(result.current.cart.count).toBe(1);
+    expect(result.current.open).toBe(false);
+  });
+
+  it("back from /cart to the page kept behind it: the sheet shows the cart as /cart left it", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread] });
+    saveCart(SHOP, { [BREAD]: 1 });
+    const { result } = renderHook(usePage, { wrapper });
+    await waitFor(() => expect(result.current.cart.count).toBe(1));
+    saveCart(SHOP, { [BREAD]: 4 }); // on /cart, while this page is hidden
+    openAt("?order=open");
+    act(() => result.current.cart.reload()); // the page is shown again: its effects run again
+    await waitFor(() => expect(result.current.open).toBe(true));
+    expect(result.current.cart.picks).toEqual({ [BREAD]: 4 });
+  });
+
+  it("an old «להזמין שוב» left behind does not replace the cart she saw on /cart", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread, cheese] });
+    stashOrderAgain(SHOP, [{ product_id: CHEESE, variant_id: BIG, name: "גבינה", qty: 1 }]);
+    saveCart(SHOP, { [BREAD]: 4 });
+    openAt("?order=open");
+    const { result } = renderHook(usePage, { wrapper });
+    await waitFor(() => expect(result.current.open).toBe(true));
+    expect(result.current.cart.picks).toEqual({ [BREAD]: 4 });
+    expect(takeOrderAgain(SHOP)).toBeNull(); // spent, so it does not come back later
+  });
+
+  it("no parameter: a restored cart shows the bar only", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread] });
+    saveCart(SHOP, { [BREAD]: 2 });
+    const { result } = renderHook(usePage, { wrapper });
+    await waitFor(() => expect(result.current.cart.count).toBe(2));
+    expect(result.current.open).toBe(false);
   });
 });

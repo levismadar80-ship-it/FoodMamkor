@@ -18,10 +18,11 @@ from uuid import uuid4
 from conftest import make_producer, make_user
 
 from app.models import Event, Experience, Product
-from app.models.catalog import DeliveryArea
+from app.models.catalog import DeliveryArea, ProductVariant
 from app.models.events import GroupBuy
 from app.services import chat_business_context as ctx
 from app.services import chat_business_extras as extras
+from app.services.product_order_slots import ClosedDays
 from app.utils.clock import ISRAEL_TZ, israel_today
 
 
@@ -33,35 +34,44 @@ def _at(weekday_sun0, hour, minute=0):
 TUESDAY_ORDERS = {"tuesday": [{"open": "08:00", "close": "18:00"}]}
 
 
-# ---------- next delivery (pure) ----------
+# ---------- next delivery: the business page's rule, one copy of it ----------
 
 
-def test_no_order_cutoff_the_next_delivery_day_from_tomorrow():
-    # Sunday 10:00, delivers Sunday and Wednesday → Wednesday (today never counts).
-    got = extras.next_delivery(["ראשון", "רביעי"], None, False, _at(0, 10))
-    assert got == {"date": "2026-11-25", "day": "רביעי"}
+def _area(days, cutoff=(None, None)):
+    return SimpleNamespace(
+        delivery_days=days, order_cutoff_day=cutoff[0], order_cutoff_time=cutoff[1]
+    )
 
 
-def test_one_order_day_the_first_delivery_on_or_after_it():
-    # Orders close Tuesday 18:00; delivery Tuesday and Thursday.
-    days = ["שלישי", "חמישי"]
-    before = extras.next_delivery(days, TUESDAY_ORDERS, False, _at(2, 17, 59))
+OPEN = ClosedDays()
+
+
+def test_the_business_window_closes_the_day():
+    days = _area(["שלישי", "חמישי"])
+    before = extras.next_delivery(days, TUESDAY_ORDERS, OPEN, _at(2, 17, 59))
     assert before == {"date": "2026-11-24", "day": "שלישי"}
-    after = extras.next_delivery(days, TUESDAY_ORDERS, False, _at(2, 18, 0))
+    after = extras.next_delivery(days, TUESDAY_ORDERS, OPEN, _at(2, 18, 0))
     assert after == {"date": "2026-12-01", "day": "שלישי"}
-    sunday = extras.next_delivery(["חמישי"], TUESDAY_ORDERS, False, _at(0, 9))
-    assert sunday == {"date": "2026-11-26", "day": "חמישי"}
 
 
-def test_two_order_days_are_ambiguous_so_from_tomorrow():
-    window = {**TUESDAY_ORDERS, "thursday": [{"open": "08:00", "close": "12:00"}]}
-    got = extras.next_delivery(["שני"], window, False, _at(0, 10))
-    assert got == {"date": "2026-11-23", "day": "שני"}
+def test_the_areas_own_deadline_wins_over_the_business_window():
+    area = _area(["חמישי"], ("ראשון", "12:00"))
+    got = extras.next_delivery(area, TUESDAY_ORDERS, OPEN, _at(0, 13))
+    assert got == {"date": "2026-12-03", "day": "חמישי"}
 
 
-def test_vacation_or_no_day_gives_no_date():
-    assert extras.next_delivery(["רביעי"], None, True, _at(0, 10)) is None
-    assert extras.next_delivery([], None, False, _at(0, 10)) is None
+def test_a_holiday_and_a_closed_date_are_never_named():
+    # Monday 21/9/2026 is Yom Kippur; the owner closed Monday 28/9.
+    now = datetime(2026, 9, 20, 10, 0, tzinfo=ISRAEL_TZ)
+    closed = ClosedDays(dates=frozenset({date(2026, 9, 28)}))
+    got = extras.next_delivery(_area(["שני"]), None, closed, now)
+    assert got == {"date": "2026-10-05", "day": "שני"}
+
+
+def test_an_open_ended_vacation_or_no_day_gives_no_date():
+    away = ClosedDays(open_ended=True)
+    assert extras.next_delivery(_area(["רביעי"]), None, away, _at(0, 10)) is None
+    assert extras.next_delivery(_area([]), None, OPEN, _at(0, 10)) is None
 
 
 # ---------- facts ----------
@@ -99,14 +109,13 @@ def test_a_multi_day_city_carries_all_days_zone_and_the_next_date(db):
     assert area["next_delivery"] == {"date": "2026-11-25", "day": "רביעי"}
 
 
-def test_on_vacation_no_city_has_a_next_date(db):
-    p = _business(
-        db,
-        availability_state="on_vacation",
-        vacation_until=israel_today() + timedelta(days=5),
-    )
+def test_on_vacation_the_next_date_is_after_it_as_on_the_page(db):
+    p = _business(db, availability_state="on_vacation", vacation_until=None)
     areas = ctx.facts(p, "מתי משלוח?", now=_at(0, 10))["delivery"]["areas"]
     assert areas and all(a["next_delivery"] is None for a in areas)
+    p.vacation_until = date(2026, 11, 26)
+    areas = ctx.facts(p, "מתי משלוח?", now=_at(0, 10))["delivery"]["areas"]
+    assert [a["next_delivery"]["date"] for a in areas] == ["2026-11-29"]
 
 
 def test_the_price_unit_is_the_page_word_and_the_group_is_named(db):
@@ -130,6 +139,44 @@ def test_the_price_unit_is_the_page_word_and_the_group_is_named(db):
     assert items["מארז עוגיות"]["per"] == "למארז"
     assert items["מארז עוגיות"]["group"] == "עוגות"
     assert items["לחם"]["per"] == "לק״ג" and "group" not in items["לחם"]
+
+
+def test_a_product_sold_in_sizes_reaches_the_chat_with_every_size(db):
+    """24/12/2026, live: a box at 55 and a bigger one at 75. The chat was given
+    «55» and no sizes, so it could only answer that the product costs 55."""
+    p = make_producer(db, name="מאפיית הדגמה")
+    box = Product(producer_id=p.id, name="חיתוכיות", price_min=55, price_unit="unit")
+    box.variants = [
+        ProductVariant(name="קופסה 6-8 יחידות", price_agorot=5500, position=0),
+        ProductVariant(name="קופסה 10-12 יחידות", price_agorot=7500, position=1),
+        ProductVariant(name="מגש", price_agorot=None, position=2, in_stock=False),
+    ]
+    db.add_all([box, Product(producer_id=p.id, name="לחם", price_min=20)])
+    db.commit()
+    db.refresh(p)
+    items = {i["name"]: i for i in ctx.facts(p, "מה יש?")["products"]}
+    assert items["חיתוכיות"]["price"] == "55.00 ₪ עד 75.00 ₪"
+    assert items["חיתוכיות"]["sizes_or_flavours"] == [
+        {"name": "קופסה 6-8 יחידות", "price": "55.00 ₪"},
+        {"name": "קופסה 10-12 יחידות", "price": "75.00 ₪"},
+        {"name": "מגש", "sold_out": True},
+    ]
+    assert items["לחם"]["price"] == "20.00 ₪"
+    assert "sizes_or_flavours" not in items["לחם"]
+
+
+def test_a_size_with_no_price_makes_the_price_a_from_price(db):
+    p = make_producer(db, name="מאפיית הדגמה")
+    box = Product(producer_id=p.id, name="מארז")
+    box.variants = [
+        ProductVariant(name="קטן", price_agorot=5500, position=0),
+        ProductVariant(name="גדול", position=1),
+    ]
+    db.add(box)
+    db.commit()
+    db.refresh(p)
+    [item] = ctx.facts(p, "מה יש?")["products"]
+    assert item["price"] == "החל מ-55.00 ₪"
 
 
 # ---------- activities ----------
@@ -284,8 +331,11 @@ def test_a_producer_without_a_db_session_gives_no_activities_or_reviews():
         delivery_areas=[area],
         delivery_fee=None,
         free_delivery_above=None,
+        special_hours=None,
+        availability_state="accepting_orders",
+        vacation_until=None,
     )
-    got = ctx._delivery(producer, False, _at(0, 10))["areas"][0]
+    got = ctx._delivery(producer, _at(0, 10))["areas"][0]
     assert got["zone"] is None and got["free_above"] is None
     assert got["next_delivery"] == {"date": "2026-11-23", "day": "שני"}
 

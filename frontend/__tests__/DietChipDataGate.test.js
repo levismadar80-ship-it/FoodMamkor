@@ -24,7 +24,7 @@
  * would pass against any shipped number at all.
  */
 import { describe, it, expect } from "vitest";
-import { FILTER_AXES, MAP_ONLY_GROUPS, CUISINE_STYLE_CODES, cuisineAxisKey } from "@/lib/filter-taxonomy";
+import { FILTER_AXES, MAP_ONLY_GROUPS, CUISINE_STYLE_CODES, cuisineAxisKey, SUPERVISOR_CODES, supervisorAxisKey } from "@/lib/filter-taxonomy";
 import {
   CHIPS_CONFIG,
   DIET_CHIP_MIN,
@@ -51,10 +51,11 @@ describe("MEH-1934 — diet chip data gate", () => {
       [
         "event", // MEH-3824: the four map-only offer switches, gated at 1
         "experience",
+        "free_delivery", // MEH-4074: gated at 1, on the delivery terms
         "gluten_free",
         "grass_fed",
         "group_buy",
-        "kosher", // MEH-4237: gated at 1, on kashrut_verified_at
+        "kosher", // MEH-4237: gated at 1, on has_current_kashrut
         "lactose_free",
         "no_added_sugar",
         "no_kashrut_certificate", // MEH-4476: owner statement, gated at 1
@@ -63,9 +64,10 @@ describe("MEH-1934 — diet chip data gate", () => {
         "open_saturday", // MEH-4475: gated at 1, on open_saturday
         "vegan",
         "vegetarian",
-        "verified", // MEH-4237: gated at 1, on verified_at
+        "verified", // MEH-4237: gated at 1, on verification_tier
         // MEH-4368: each «סגנון מטבח» style, gated at 1 on cuisine_styles.
         ...CUISINE_STYLE_CODES.map(cuisineAxisKey),
+        ...SUPERVISOR_CODES.map(supervisorAxisKey), // MEH-4467: «מי משגיח»
       ].sort(),
     );
     // MEH-2047: and the withdrawn axis is not gated either — it is GONE. A

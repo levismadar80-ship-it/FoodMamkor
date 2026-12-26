@@ -63,7 +63,8 @@ describe("experience page — spots", () => {
     [3, "נשארו 3 מקומות"],
     [2, "נשארו 2 מקומות"],
     [1, "נשאר מקום אחרון"],
-    [0, "הסדנה מלאה"],
+    // Full is said once, above the sign-up button.
+    [0, "עד 8 משתתפים"],
   ])("spots_left %i → «%s»", async (spots, text) => {
     await page({ spots_left: spots, participants_count: 8 - spots });
     expect(screen.getByTestId("experience-capacity").textContent).toBe(text);
@@ -87,7 +88,7 @@ describe("experience page — spots", () => {
     await page({ spots_left: 0, participants_count: 8 });
     const cta = screen.getByTestId("registration-waitlist");
     expect(cta.textContent).toBe("לרשימת ההמתנה בוואטסאפ"); // MEH-2837 PR 2
-    expect(decodeURIComponent(cta.getAttribute("href"))).toContain('היי! אשמח להיכנס לרשימת ההמתנה של "סדנת מחמצת"');
+    expect(decodeURIComponent(cta.getAttribute("href"))).toContain('היי, אשמח להיכנס לרשימת ההמתנה של "סדנת מחמצת"');
   });
 
   it("host-cancelled → no sign-up or waitlist CTA", async () => {

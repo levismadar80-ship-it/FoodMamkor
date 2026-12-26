@@ -28,10 +28,6 @@ vi.mock("../lib/favorites-cache.js", () => ({
   resetFavoritesCache: vi.fn(),
   setFavoritedLocal: vi.fn(),
 }));
-vi.mock("../lib/post-login-action.js", () => ({
-  readPendingAction: vi.fn(() => null),
-  clearPendingAction: vi.fn(),
-}));
 
 const TICKET = { passkey_required: true, ticket: "tk", options: { challenge: "c" } };
 let auth;

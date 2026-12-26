@@ -13,10 +13,11 @@ Does NOT: take the status token in a URL — it travels in the POST body, and
           Does NOT notify the business of a new order (stage 3 of MEH-3216).
 Related:  app/services/product_order_create.py, product_order_actions.py,
           product_order_phone.py, product_order_views.py;
-          app/routers/product_orders.py (the flag gate)
+          app/services/product_order_guards.py (the flag gate)
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933
           (POST /product-orders/status/repeat/stop); MEH-4390
-          (POST /product-orders/custom)
+          (POST /product-orders/custom); MEH-3684
+          (POST /product-orders/phone-known, the device cookie)
 """
 
 import logging
@@ -25,29 +26,39 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
+from app import pricing  # MEH-3180
 from app.auth import get_current_user, get_current_user_optional
 from app.database import get_db
 from app.models.models import Producer, User
-from app.models.product_orders import ProducerOrderSettings, ProductOrder
+from app.models.product_orders import ProductOrder
 from app.rate_limit import limiter
 from app.routers.producer_me_review import _otp_test_code_for, _send_whatsapp_otp
-from app.routers.product_orders import require_product_orders_enabled
+from app.services.product_order_guards import (
+    order_settings,
+    require_product_orders_enabled,
+)
 from app.schemas.product_order_buy import (
     BuyerOrderOut,
     BuyerOrdersOut,
     BuyerRefIn,
+    BuyerReportIn,
     OrderCreatedOut,
     OrderCreateIn,
     OrderQuoteIn,
     OrderQuoteOut,
     PhoneCodeIn,
+    PhoneKnownIn,
+    PhoneKnownOut,
 )
 from app.schemas.product_order_custom import CustomRequestIn
 from app.services import product_order_actions as actions
 from app.services import product_order_phone as phone_codes
+from app.services import product_order_device as order_device  # MEH-3684
 from app.services import whatsapp
+from app.services.human_check import require_human  # MEH-4467
 from app.services.one_time_secret import token_hash
-from app.services.product_order_create import create_order
+from app.services.product_order_buyer_answer import record_answer  # MEH-3180
+from app.services.product_order_create import create_order, guest_device_proves
 from app.services.product_order_custom import create_custom_request  # MEH-4390
 from app.services.product_order_quote import quote_order
 from app.services.product_order_repeat import stop_repeat  # MEH-3933
@@ -56,7 +67,7 @@ from app.services.product_order_buyer_scope import (
     own_orders_clause,
     visible_after_close,
 )
-from app.services.product_order_menu import takes_orders
+from app.services.product_order_menu import is_test_run, takes_orders
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
     BUYER_VIEW_AFTER_CLOSE,
@@ -90,6 +101,7 @@ def _private(response: Response) -> None:
 def send_order_phone_code(
     request: Request,
     body: PhoneCodeIn,
+    user: User | None = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     """Send a six-digit code to the phone a buyer wants to order with.
@@ -99,19 +111,19 @@ def send_order_phone_code(
     is no way to prove a phone, so there is no order.
     """
     phone = phone_codes.canonical_phone(body.phone)
-    producer = db.query(Producer).filter(Producer.id == body.producer_id).first()
-    row = (
-        db.query(ProducerOrderSettings)
-        .filter(ProducerOrderSettings.producer_id == body.producer_id)
-        .first()
-    )
-    if not takes_orders(producer, row):
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
-        )
     # REUSES: backend/app/routers/producer_me.py::send_phone_otp — the same
     # test-number path (MEH-2231) and the same template sender (MEH-754).
     test_code = _otp_test_code_for(body.phone)
+    # MEH-4467: before the first query, so no database connection waits for
+    # Cloudflare. A test number sends nothing.
+    if test_code is None:
+        require_human(request, "order_phone_code")
+    producer = db.query(Producer).filter(Producer.id == body.producer_id).first()
+    row = order_settings(db, body.producer_id)
+    if not takes_orders(producer, row, user):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
+        )
     if test_code is None and not whatsapp.is_configured():
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -122,9 +134,14 @@ def send_order_phone_code(
         _send_whatsapp_otp(
             f"+{phone}",
             code,
-            # MEH-2952: takes_orders() already refuses a test business; the
-            # flag is passed so the send layer holds this site too.
-            test_cause=bool(producer is not None and producer.is_test),
+            # MEH-2952: takes_orders() refuses a test business to everyone but
+            # an admin, whose own code does go out; the flag is passed so the
+            # send layer holds this site too.
+            test_cause=bool(
+                producer is not None
+                and producer.is_test
+                and not is_test_run(producer, user)
+            ),
         )
     else:
         log.warning(
@@ -133,6 +150,26 @@ def send_order_phone_code(
             body.producer_id,
         )
     return {"detail": CODE_SENT_DETAIL}
+
+
+@router.post(
+    "/product-orders/phone-known", response_model=PhoneKnownOut, dependencies=_GATE
+)
+@limiter.limit("60/minute")
+def phone_known(
+    request: Request,
+    response: Response,
+    body: PhoneKnownIn,
+    user: User | None = Depends(get_current_user_optional),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-3684: may this browser order to this phone without a code? Answers
+    from the caller's own cookie, so it says nothing about any other phone.
+    A read, sent as POST so the phone stays out of the URL."""
+    _private(response)
+    phone = phone_codes.canonical_phone(body.phone)
+    device = request.cookies.get(order_device.COOKIE)
+    return {"known": guest_device_proves(db, user, device, phone)}
 
 
 @router.post(
@@ -150,8 +187,12 @@ def send_order(
     db: Session = Depends(get_db),
 ) -> Any:
     """Send an order request. The phone is proved with a code, except for a
-    logged-in buyer ordering to her own verified account phone (MEH-3680)."""
-    created = create_order(db, body, user)
+    logged-in buyer ordering to her own verified account phone (MEH-3680) and
+    a guest whose browser proved this phone in the last 30 days (MEH-3684)."""
+    device = request.cookies.get(order_device.COOKIE)
+    created = create_order(db, body, user, device=device)
+    if created.guest_proof_id is not None:
+        order_device.remember(response, created.guest_proof_id)
     _private(response)
     return {**buyer_view(db, created.order), "status_token": created.status_token}
 
@@ -172,7 +213,10 @@ def send_custom_request(
 ) -> Any:
     """MEH-4390: a custom request («בקשה להזמנה אישית»). The same phone proof,
     caps and status token as an order; the business answers with a price."""
-    created = create_custom_request(db, body, user)
+    device = request.cookies.get(order_device.COOKIE)
+    created = create_custom_request(db, body, user, device)
+    if created.guest_proof_id is not None:
+        order_device.remember(response, created.guest_proof_id)
     _private(response)
     return {**buyer_view(db, created.order), "status_token": created.status_token}
 
@@ -183,12 +227,13 @@ def quote_order_route(
     request: Request,
     response: Response,
     body: OrderQuoteIn,
+    user: User | None = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ) -> Any:
     """MEH-3216 stage 5c: the goods, the delivery fee and the total before
     the buyer sends. Writes nothing; refuses as the order route would."""
     _private(response)
-    return quote_order(db, body)
+    return quote_order(db, body, buyer=user)
 
 
 def _own_order(db: Session, body: BuyerRefIn, user: User | None) -> ProductOrder:
@@ -274,6 +319,29 @@ def accept_proposed_change(
 ) -> Any:
     order = _own_order(db, body, user)
     order = actions.buyer_accept_change(db, order, _buyer(order))
+    db.commit()
+    _private(response)
+    return buyer_view(db, order)
+
+
+@router.post(
+    "/product-orders/status/report", response_model=BuyerOrderOut, dependencies=_GATE
+)
+@limiter.limit("30/hour")
+def report_own_order(
+    request: Request,
+    response: Response,
+    body: BuyerReportIn,
+    user: User | None = Depends(get_current_user_optional),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-3180: what happened with the order, in the buyer's words."""
+    if not pricing.BUYER_REPORTS_OPEN:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=actions.NOT_FOUND_DETAIL
+        )
+    order = _own_order(db, body, user)
+    order = record_answer(db, order.id, body.answer)
     db.commit()
     _private(response)
     return buyer_view(db, order)

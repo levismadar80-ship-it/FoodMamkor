@@ -48,7 +48,7 @@ import { openDrawn } from "../_drawn-page";
  * detail page, which is what the case needs.
  */
 // `intent`: the card prefetches its page only on intent (pointer, touch or
-// focus), not on sight (ProducerCard, MEH-4088: viewport prefetch on every
+// focus, or a swipe that stopped by it), not on sight (ProducerCard, MEH-4088: viewport prefetch on every
 // card cost ~85 KB of JS per load). The warm path is a reader whose finger
 // or pointer rests on the card before the tap.
 type List = { name: string; path: string; cards: string; grows?: boolean; intent?: boolean };

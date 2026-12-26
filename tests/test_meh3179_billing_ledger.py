@@ -11,10 +11,12 @@ Nothing is charged. These tests pin what is COUNTED:
   - the row carries no personal data.
 """
 
-from datetime import timedelta
+from datetime import time, timedelta
 
 import pytest
 
+from app.config import settings
+from app import pricing
 from app.models.billing import BillableEvent
 from app.models.models import GroupBuyCommit, ProducerLocation, Registration
 from app.services import billing_ledger
@@ -45,10 +47,9 @@ def _no_emails(monkeypatch):
 @pytest.fixture
 def bag_shop(db, monkeypatch):
     """The rescue pilot switched on for Haifa, and a business with a pickup point."""
-    import app.routers.rescue as rescue_module
 
-    monkeypatch.setattr(rescue_module, "rescue_bags_enabled", lambda: True)
-    monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+    monkeypatch.setattr(settings, "rescue_bags_enabled", True, raising=False)
+    monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
     producer = make_producer(db, name="מאפיית היומן", city="חיפה")
     owner = make_user(db, email="ledger-owner@example.com", role="producer")
     owner.producer_id = producer.id
@@ -89,7 +90,8 @@ class TestRegistrations:
             owner.producer_id,
         )
         assert (row.base_amount_agorot, row.fee_agorot) == (20000, 1000)
-        assert (row.status, row.quantity, row.price_list_version) == ("counted", 1, 1)
+        assert (row.status, row.quantity) == ("counted", 1)
+        assert row.price_list_version == pricing.current_price_list().version
 
     def test_free_event_signup_is_counted_with_no_fee(self, client, db):
         owner = _owner(db)
@@ -159,6 +161,24 @@ class TestRegistrations:
         (row,) = _rows(db)
         assert row.status == "counted"
 
+    @pytest.mark.parametrize("how", ["delete", "visitor cancels"])
+    def test_an_event_that_started_today_stays_counted(self, client, db, how):
+        """MEH-4467: by the day alone, deleting the event the same evening took
+        its bookings, and their fee, back."""
+        owner = _owner(db)
+        ev = _event(db, owner, price=200)
+        client.post(f"/events/{ev.id}/registrations", json=_signup())
+        reg = db.query(Registration).filter_by(event_id=ev.id).one()
+        ev.event_date, ev.event_time = israel_today(), time(0, 0)
+        db.commit()
+        if how == "delete":
+            r = client.delete(f"/events/{ev.id}", headers=auth_header(owner))
+        else:
+            r = client.post(f"/registrations/{reg.cancel_token}/cancel")
+        assert r.status_code in (200, 204), r.text
+        (row,) = _rows(db)
+        assert row.status == "counted"
+
     def test_deleting_an_upcoming_experience_voids_its_rows(self, client, db):
         host = _owner(db)
         ex = _experience(db, host, price_per_person=120)
@@ -174,7 +194,7 @@ class TestRegistrations:
         """A negative fee breaks ck_billable_events_amounts INSIDE the
         savepoint: the row is refused, the sign-up still commits."""
         seen = []
-        monkeypatch.setattr(billing_ledger, "booking_fee_agorot", lambda base: -1)
+        monkeypatch.setattr(billing_ledger, "booking_fee_agorot", lambda base, pl: -1)
         monkeypatch.setattr(
             billing_ledger,
             "capture_background_exception",
@@ -268,7 +288,7 @@ class TestRegistrations:
         def boom(*a, **kw):
             raise RuntimeError("ledger down")
 
-        monkeypatch.setattr(billing_ledger, "current_price_list", boom)
+        monkeypatch.setattr(billing_ledger.billing_track, "price_list_for", boom)
         monkeypatch.setattr(
             billing_ledger, "capture_background_exception", lambda *a, **kw: None
         )
@@ -373,6 +393,7 @@ def test_the_ledger_holds_no_personal_data():
         "producer_id",
         "producer_ref",
         "kind",
+        "item_date",
         "source_id",
         "occurred_at",
         "quantity",
@@ -382,6 +403,7 @@ def test_the_ledger_holds_no_personal_data():
         "status",
         "voided_at",
         "created_at",
+        "updated_at",
     }
 
 

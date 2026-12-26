@@ -164,6 +164,27 @@ export function parseHours(raw, { allowOvernight = false } = {}) {
 }
 
 /**
+ * MEH-4467: did parseHours read every group of this text? It skips an English
+ * group it cannot read («Fri 9:00-13:00») and keeps only the first day of a
+ * span that crosses Saturday («Thu-Sun»), so a day missing from its map is
+ * «closed» only when this is true. The Hebrew grammar is all or nothing.
+ * @param {string} raw
+ */
+export function readsWholeWeek(raw) {
+  if (HEBREW_LETTER_RE.test(raw)) return parseHours(raw) !== null;
+  const day = (/** @type {string} */ name) => DAY_KEYS.indexOf(name.toLowerCase());
+  return raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .every((entry) => {
+      const match = entry.match(ENTRY_RE);
+      if (!match || day(match[1]) === -1) return false;
+      return !match[2] || day(match[2]) >= day(match[1]);
+    });
+}
+
+/**
  * MEH-2803 — are two parsed weekly maps (dayIndex → [{open, close}]) the same
  * fact? Same open days, same ranges, compared in minutes and in time order, so
  * «7:00» and «07:00», or two ranges typed in either order, still match. Either

@@ -15,9 +15,9 @@ vi.mock("next/navigation", () => ({ redirect: (...a) => redirect(...a) }));
 
 import ProducerVanityRedirect from "@/app/[locale]/p/[slug]/page";
 
-const call = (slug, searchParams) =>
+const call = (slug, searchParams, locale = "he") =>
   ProducerVanityRedirect({
-    params: Promise.resolve({ locale: "he", slug }),
+    params: Promise.resolve({ locale, slug }),
     searchParams: Promise.resolve(searchParams),
   });
 
@@ -32,6 +32,11 @@ describe("/p/[slug] redirect keeps the query string", () => {
   it("the review-invite token survives the redirect", async () => {
     await call("meshek", { rt: "eyJ.a.b" });
     expect(redirect).toHaveBeenCalledWith("/meshek?rt=eyJ.a.b");
+  });
+
+  it("an English visitor stays in English (MEH-4467)", async () => {
+    await call("meshek", { rt: "eyJ.a.b" }, "en");
+    expect(redirect).toHaveBeenCalledWith("/en/meshek?rt=eyJ.a.b");
   });
 
   it("every param survives, including repeated keys", async () => {

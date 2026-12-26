@@ -8,12 +8,13 @@
  * conversation survives a reload and «שיחה חדשה» clears it; an unanswered
  * question is counted by screen only; the home nudge opens it on a question.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { contractRow } from "./helpers/contract-row";
+import { expectBackCloses, expectBackLeavesPage, screenWidth, standOnPage } from "./helpers/phone-back";
 import { GetMyProducerProducersMeGetResponse } from "@/lib/generated/api.zod";
 import { ownerSectionFor, splitOwnerLinks } from "@/lib/owner-pages";
 
@@ -31,6 +32,8 @@ const { trackEvent } = await import("@/lib/analytics");
 const { default: OwnerAssistantNudge } = await import("@/components/owner-assistant/OwnerAssistantNudge");
 
 const { default: OwnerAssistant } = await import("@/components/owner-assistant/OwnerAssistant");
+
+const { MISSING_EMAIL_VERIFIED, MISSING_PHONE_VERIFIED, submissionMissingItems } = await import("@/lib/submission-gate");
 
 const A = he.owner_assistant;
 const EMPTY_DRAFT = {
@@ -68,6 +71,43 @@ describe("ownerSectionFor", () => {
     expect(ownerSectionFor("/producer/dashboard/events/new")).toBe("/producer/dashboard/events");
     expect(ownerSectionFor("/producer/dashboard/recipes/0b8c1f7e-3a2d-4c5e-9f10-1a2b3c4d5e6f/edit")).toBe("/producer/dashboard/recipes");
     expect(ownerSectionFor("/admin")).toBeNull();
+  });
+});
+
+describe("where the button sits (seven names did not fit the row at 390)", () => {
+  const withWidth = (phone) =>
+    vi.stubGlobal("matchMedia", (query) => ({
+      matches: query === "(min-width: 640px)" ? !phone : false,
+      media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }));
+  const renderWithHeader = () =>
+    render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <span id="header-owner-tools" data-testid="header-slot" />
+        <nav data-testid="row"><OwnerAssistant /></nav>
+      </NextIntlClientProvider>,
+    );
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("on a phone: in the site header, named, one button only, and it opens and closes the panel", () => {
+    withWidth(true);
+    renderWithHeader();
+    const button = screen.getByTestId("owner-assistant-open");
+    expect(screen.getByTestId("header-slot")).toContainElement(button);
+    expect(screen.getByTestId("row")).toBeEmptyDOMElement();
+    expect(button).toHaveAccessibleName(A.button);
+    fireEvent.click(button);
+    expect(screen.getByTestId("owner-assistant-input")).toBeInTheDocument();
+    expect(button).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("from sm: in the tab row, with its word", () => {
+    withWidth(false);
+    renderWithHeader();
+    const button = screen.getByTestId("owner-assistant-open");
+    expect(screen.getByTestId("row")).toContainElement(button);
+    expect(button).toHaveTextContent(A.button);
+    expect(screen.getByTestId("header-slot")).toBeEmptyDOMElement();
   });
 });
 
@@ -290,19 +330,50 @@ describe("OwnerAssistant", () => {
 describe("OwnerAssistantNudge", () => {
   const draft = (extra) => contractRow(GetMyProducerProducersMeGetResponse, { status: "draft", images: [], products: [], categories: [], ...extra });
 
+  it("only the phone and the email to confirm: none, the assistant cannot do that", () => {
+    const ready = {
+      images: [{ id: 1, url: "https://res.cloudinary.com/x/image/upload/a.jpg" }], products: [{ id: 1, name: "חלה" }],
+      categories: [{ id: 3, name: "לחמים" }], has_physical_location: true,
+      locations: [{ id: 1, kind: "branch", is_primary: true, lat: 32.8, lng: 35 }],
+      phone: "0501234567", phone_verified: false, owner_email_verified: false,
+    };
+    const producer = { ...draft(), ...ready };
+    expect(submissionMissingItems(producer)).toEqual([MISSING_PHONE_VERIFIED, MISSING_EMAIL_VERIFIED]); // control
+    renderIt(<OwnerAssistantNudge producer={producer} />);
+    expect(screen.queryByTestId("owner-assistant-nudge")).toBeNull();
+  });
+
   it("none for a business that is not a draft", () => {
     renderIt(<OwnerAssistantNudge producer={{ ...draft(), status: "approved" }} />);
     expect(screen.queryByTestId("owner-assistant-nudge")).toBeNull();
   });
 
-  it("a draft with items left: says how many and opens the assistant on the next step", async () => {
+  it("a draft with items left: says so and opens the assistant on the next step", async () => {
     api.post.mockResolvedValue({ data: { reply: "קודם תמונה" } });
     renderIt(<OwnerAssistantNudge producer={draft()} />);
     const nudge = screen.getByTestId("owner-assistant-nudge");
-    expect(nudge.textContent).toMatch(/\d/);
+    expect(nudge.textContent).toContain(A.nudge.body);
     fireEvent.click(screen.getByText(A.nudge.cta));
     await screen.findByText("קודם תמונה");
     expect(api.post.mock.calls[0][1].messages).toEqual([{ role: "user", content: A.prompts.next_step }]);
   });
 });
 
+
+describe("the phone's Back (MEH-4467)", () => {
+  it("closes the panel that covers the page", async () => {
+    screenWidth(375);
+    standOnPage();
+    renderIt();
+    openPanel();
+    await expectBackCloses(() => screen.queryByTestId("owner-assistant-panel") !== null);
+  });
+
+  it("on a computer the panel sits beside the page: Back is the page's", async () => {
+    screenWidth(1440);
+    standOnPage();
+    renderIt();
+    openPanel();
+    await expectBackLeavesPage();
+  });
+});

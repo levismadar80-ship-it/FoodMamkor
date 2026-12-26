@@ -11,6 +11,8 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import api from "@/lib/api";
 import { renderToString } from "react-dom/server";
 
+// Its own request is not this list's; it has its own file (EmptyPageBusinesses.test.jsx).
+vi.mock("@/components/EmptyPageBusinesses", () => ({ default: () => null }));
 vi.mock("@/lib/israel-date", () => ({ israelToday: () => "2026-11-18" }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => ({ get: () => null, getAll: () => [] }),

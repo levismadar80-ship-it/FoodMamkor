@@ -63,6 +63,8 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("@/components/ProducerCard", () => ({ default: () => null }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
+// Reads its text from the page's i18n provider, which this test does not mount.
+vi.mock("@/components/BusinessListHeading", () => ({ default: () => null }));
 
 // Lets a single spec make t.raw(".faq") return something other than an array,
 // to reproduce next-intl's missing-message behaviour. Default (undefined) keeps
@@ -723,7 +725,7 @@ describe("MEH-1935 copy contract", () => {
   it("keeps the no-added-sugar intro verbatim (MEH-1935, health claim cut in MEH-2527)", async () => {
     const he = (await import("@/messages/he.json")).default;
     expect(he.diet_pages.pages.no_added_sugar.intro).toBe(
-      "מתוקים, לחמים וממרחים שבתי העסק סימנו כ״ללא סוכר מוסף״. כל בית עסק כאן סימן לפחות מוצר אחד בקטלוג כך, בשביל מי שרוצה פחות סוכר בבית.",
+      "כל בית עסק כאן סימן לפחות מוצר אחד כ״ללא סוכר מוסף״.",
     );
   });
 

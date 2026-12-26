@@ -1,6 +1,6 @@
 ---
 name: launch-strategy
-description: "When the user wants to plan a product launch, feature announcement, or release strategy. Also use when the user mentions 'launch,' 'Product Hunt,' 'feature release,' 'announcement,' 'go-to-market,' 'beta launch,' 'early access,' 'waitlist,' 'product update,' 'how do I launch this,' 'launch checklist,' 'GTM plan,' or 'we're about to ship.' Use this whenever someone is preparing to release something publicly. For ongoing marketing after launch, see marketing-ideas."
+description: "Plan the launch of a product or feature: phases, announcement, waitlist, Product Hunt, launch checklist. Use for \"how do I launch this\", \"go-to-market\", \"we're about to ship\". For ideas after launch, see marketing-ideas; for directory listings, see directory-submissions."
 metadata:
   version: 1.1.0
 ---

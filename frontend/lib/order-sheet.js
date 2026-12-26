@@ -25,6 +25,7 @@ import { splitKey } from "@/lib/product-variants";
 import { rememberAddedOrder } from "@/lib/added-order";  // MEH-4200
 import { freeItemsBody } from "@/lib/manual-free-lines"; // MEH-4518
 import { nationalFor } from "@/lib/phone";  // MEH-4465
+import { humanCheck } from "@/lib/human-check"; // MEH-4467
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -88,6 +89,17 @@ export function cancelDeadline(slotStart, cutoffHours) {
   return new Date(start - cutoffHours * HOUR_MS).toISOString();
 }
 
+/**
+ * True when that moment is already behind her: ordering for tomorrow morning
+ * from a business with a 24-hour cutoff. The sheet then says so, and does not
+ * name a time that passed as one she can still cancel by.
+ * @param {string} deadline
+ * @param {number} now epoch ms
+ */
+export function cancelPassed(deadline, now) {
+  return Date.parse(deadline) <= now;
+}
+
 /** How close an order-by time must be before the sheet names it (MEH-4004). */
 const ORDER_BY_WINDOW_HOURS = 24;
 
@@ -145,11 +157,13 @@ export function quoteBody({ producerId, picks, fulfilment, city, free }) {
 /**
  * «{label}, {city}» for a pickup point, the city left off when the label is it.
  * @param {{ label?: string | null, address?: string | null, city?: string | null }} point
+ * @param {(city: string) => string} [cityLabel] MEH-4467: the town as the page shows it
  */
-function pointText(point) {
-  const name = (point.label || point.address || point.city || "").trim();
+function pointText(point, cityLabel = String) {
   const city = (point.city ?? "").trim();
-  return city && city !== name ? `${name}, ${city}` : name;
+  const name = (point.label || point.address || "").trim();
+  if (!city || city === name) return cityLabel(name);
+  return name ? `${name}, ${cityLabel(city)}` : cityLabel(city);
 }
 
 /**
@@ -158,25 +172,25 @@ function pointText(point) {
  * primary location (its city only for a home that hides the street, as the
  * public page shows it). Two points or more: null (she picks, pickupPlaces).
  * @param {MenuSlot[]} slots the pickup slots left after the cart and stock filters
- * @param {{ points: OrderMenu["pickup_points"] | undefined, locations: PlaceLocation[] | null | undefined }} where
+ * @param {{ points: OrderMenu["pickup_points"] | undefined, locations: PlaceLocation[] | null | undefined, cityLabel?: (city: string) => string }} where
  *   points: the menu's pickup points · locations: producer.locations
  * @returns {string | null}
  */
-export function onlyPickupPlace(slots, { points, locations }) {
+export function onlyPickupPlace(slots, { points, locations, cityLabel }) {
   const used = new Set(slots.map((slot) => slot.location_id).filter(Boolean));
   if (used.size > 1) return null;
-  if (used.size === 0) return homePlace(locations);
+  if (used.size === 0) return homePlace(locations, cityLabel);
   const point = (points ?? []).find((one) => used.has(one.id));
-  return point ? pointText(point) || null : null;
+  return point ? pointText(point, cityLabel) || null : null;
 }
 
 /** @typedef {{ label?: string | null, city?: string | null, is_primary?: boolean | null }} PlaceLocation */
 
-/** The business's primary location (else its first) as one line, or null. @param {PlaceLocation[] | null | undefined} locations */
-function homePlace(locations) {
+/** The business's primary location (else its first) as one line, or null. @param {PlaceLocation[] | null | undefined} locations @param {(city: string) => string} [cityLabel] */
+function homePlace(locations, cityLabel) {
   const all = locations ?? [];
   const home = all.find((loc) => loc?.is_primary) ?? all[0];
-  return home ? pointText({ label: home.label, city: home.city }) || null : null;
+  return home ? pointText({ label: home.label, city: home.city }, cityLabel) || null : null;
 }
 
 /** MEH-4231: how many served cities the «no delivery here» note names before «ועוד». */
@@ -204,14 +218,15 @@ export function servedCities(areas) {
  * placeless window to every point (order_places.expand_to_points, MEH-4187).
  * @param {MenuSlot[]} slots the pickup slots left after the cart and stock filters
  * @param {OrderMenu["pickup_points"] | undefined} points
+ * @param {(city: string) => string} [cityLabel] MEH-4467: the town as the page shows it
  * @returns {{ id: string, text: string }[]}
  */
-export function pickupPlaces(slots, points) {
+export function pickupPlaces(slots, points, cityLabel) {
   const used = new Set(slots.map((slot) => slot.location_id).filter(Boolean));
   if (used.size < 2) return [];
   return (points ?? [])
     .filter((point) => used.has(point.id))
-    .map((point) => ({ id: point.id, address: (point.address ?? "").trim(), text: pointText(point) }))
+    .map((point) => ({ id: point.id, address: (point.address ?? "").trim(), text: pointText(point, cityLabel) }))
     // Two points that read the same are told apart by the street.
     .map((point, _at, all) => ({
       id: point.id,
@@ -220,13 +235,13 @@ export function pickupPlaces(slots, points) {
 }
 
 /**
- * The order request. The idempotency key is made once per sheet, so a double
- * tap or a retry after a lost answer is one order on the server.
+ * The order request, without its idempotency key: lib/send-once.js adds one
+ * that belongs to this content, so a retry after a lost answer is one order.
  * @param {{
  *   producerId: string, picks: Record<string, number>, fulfilment: Fulfilment,
  *   slotStart: string, name: string, phone: string, code: string,
  *   city: string, address: string, note: string, ageDeclared: boolean,
- *   repeatWeekly?: boolean, key: string, lineNotes?: Record<string, string>,
+ *   repeatWeekly?: boolean, lineNotes?: Record<string, string>,
  *   pickupLocationId?: string, free?: import("@/lib/manual-free-lines").FreeLine[], channel?: string | null,
  * }} f
  */
@@ -250,7 +265,6 @@ export function orderBody(f) {
     age_declared: f.ageDeclared,
     // MEH-3933: «להזמין את זה שוב כל שבוע».
     ...(f.repeatWeekly ? { repeat_weekly: true } : {}),
-    idempotency_key: f.key,
     // MEH-4575: how she reached the business, when known (lib/order-channel.js).
     ...(f.channel ? { channel: f.channel } : {}),
   };
@@ -268,9 +282,13 @@ export function sameIlPhone(a, b) {
   return x !== null && x === nationalFor(b, "mobile");
 }
 
-/** @param {string} producerId @param {string} phone */
-export async function askPhoneCode(producerId, phone) {
-  await api.post("/product-orders/phone-code", { producer_id: producerId, phone: phone.trim() });
+/**
+ * @param {{ producerId: string, phone: string }} to
+ * @param {Element | null} [host] where the robot check may show its tick box (MEH-4467)
+ */
+export async function askPhoneCode({ producerId, phone }, host = null) {
+  const check = await humanCheck("order_phone_code", host);
+  await api.post("/product-orders/phone-code", { producer_id: producerId, phone: phone.trim() }, ...check);
 }
 
 /** @param {ReturnType<typeof quoteBody>} body */
@@ -309,9 +327,4 @@ export async function sendOrder(body) {
   const sent = SentOrder.parse(data);
   clearMyOrdersNavGate(); // MEH-3698: «ההזמנות שלי» now has something
   return `/order/${sent.id}#t=${encodeURIComponent(sent.status_token)}`;
-}
-
-/** A fresh idempotency key (one per opened sheet). */
-export function newOrderKey() {
-  return crypto.randomUUID();
 }

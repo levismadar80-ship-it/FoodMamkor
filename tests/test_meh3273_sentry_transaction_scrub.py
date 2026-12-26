@@ -53,6 +53,51 @@ def test_hook_scrubs_query_token():
     assert out["request"]["query_string"] == "lang=he&token=[token]"
 
 
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        ("q=%D7%9C%D7%97%D7%9D&limit=20", "q=[search]&limit=20"),
+        ("limit=20&q=bread", "limit=20&q=[search]"),
+        ("faq=1&seq=2&q=", "faq=1&seq=2&q="),
+        # As the SDK hands it over: already decoded.
+        ("q=לחם מחמצת & גבינה&limit=20", "q=[search]&limit=20"),
+        ("from=search&st=לחם מלא", "from=search&st=[search]"),
+    ],
+)
+def test_hook_scrubs_search_words(raw, expected):
+    """MEH-4467: /privacy promises 90 days for what someone searched for."""
+    from app.sentry import before_send_transaction
+
+    event = _transaction_event("https://api.example.com/producers", raw)
+    event["request"]["headers"] = {
+        "Referer": f"https://mehamakor.co.il/producers?{raw}"
+    }
+    out = before_send_transaction(event, {})
+    assert out["request"]["query_string"] == expected
+    assert out["request"]["headers"]["Referer"].endswith(f"?{expected}")
+
+
+def test_hook_scrubs_encoded_search_words():
+    from app.utils.pii import redact_url_tokens
+
+    raw = "/login?redirect=%2Fproducers%3Fq%3D%D7%9C%26city%3Dx"
+    assert redact_url_tokens(raw) == (
+        "/login?redirect=%2Fproducers%3Fq%3D[search]%26city%3Dx"
+    )
+
+
+def test_a_database_error_does_not_print_its_values(db):
+    """MEH-4467: the error's text is sent to Sentry, so no typed value in it."""
+    from sqlalchemy import text
+    from sqlalchemy.exc import DBAPIError
+
+    from app.database import engine
+
+    with engine.connect() as conn, pytest.raises(DBAPIError) as err:
+        conn.execute(text("SELECT 1 / 0 WHERE :q <> ''"), {"q": "לחם מחמצת"})
+    assert "לחם מחמצת" not in str(err.value)
+
+
 def test_hook_fails_open_on_malformed_event():
     from app.sentry import before_send_transaction
 
@@ -174,6 +219,10 @@ def test_real_app_trace_carries_no_token_anywhere(db):
         ),
         (f"https://x.example/he/verify-email?token={TOKEN}&a=1", "https://x.example/he/verify-email?token=[token]&a=1"),
         (f"lang=he&reset_token={TOKEN}", "lang=he&reset_token=[token]"),
+        # MEH-4467: the owner's review-invite link.
+        ("https://x.example/some-farm?rt=a.b-c_d#reviews", "https://x.example/some-farm?rt=[token]#reviews"),
+        ("/register/producer?prefill=a-b_c&x=1", "/register/producer?prefill=[token]&x=1"),
+        ("/p?art=1&sort=2", "/p?art=1&sort=2"),
         # 40-char floor: a build artifact is left alone.
         ("/rate/page-8f21c0.js", "/rate/page-8f21c0.js"),
         # a param that merely contains "token" mid-name after ? is still a token

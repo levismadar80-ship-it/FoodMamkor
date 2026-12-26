@@ -15,7 +15,10 @@ import he from "../messages/he.json";
 const get = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => get(...a), put: vi.fn(), delete: vi.fn() } }));
 const AUTH = { user: { id: "u1", role: "producer", email_verified: true }, loading: false };
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => AUTH }));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => AUTH;
+  return { useAuth, useOptionalAuth: useAuth };
+});
 const ROUTER = { push: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => ROUTER }));
 vi.mock("@/i18n/navigation", () => ({

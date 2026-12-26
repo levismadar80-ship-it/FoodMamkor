@@ -30,13 +30,13 @@
  *           a screen there: CONNECTORS_SCREEN.
  * Does NOT: hold the address (app/[locale]/mcp/page.js passes it) or the words
  *           (the page passes them, from `mcp_docs.install`).
- * Related:  app/[locale]/mcp/page.js (the one caller), components/mcp/ServerUrl.jsx,
+ * Related:  app/[locale]/mcp/page.js (the editor buttons), components/mcp/McpGuide.jsx
+ *           (OpenAssistant), components/mcp/ServerUrl.jsx,
  *           __tests__/McpInstallLinks.test.jsx.
  * History:  MEH-3200 (Sapir 12/12/2026: «a link that makes it really easy»).
  */
 import ExternalLink from "@/components/ui/ExternalLink";
 import { buttonLook } from "@/components/ui/Button";
-import { assistantsWithScreen } from "@/lib/ai-assistants";
 import { copyText } from "@/lib/clipboard";
 
 /** The server's name in the editor's MCP list. */
@@ -60,58 +60,61 @@ export function vscodeInstallHref(name, url) {
   return `https://vscode.dev/redirect?url=${encodeURIComponent(link)}`;
 }
 
+// Each label sits in one <span>: «הוספה ל-» and the <bdi> around the English
+// name are two text runs, and as direct children of the inline-flex button
+// each became a flex item with gap-2 between them (22/12 screenshot).
+/** @param {{ children: import("react").ReactNode, newWindow?: string }} props */
+const Label = ({ children, newWindow }) => (
+  <>
+    <span>{children}</span>
+    {/* The comma leads, so no engine's whitespace trimming glues the hint to
+        the label in the accessible name. */}
+    {newWindow && <span className="sr-only">, {newWindow}</span>}
+  </>
+);
+
+/**
+ * «פתיחה ב-Claude»: copies the address and opens the assistant's screen.
+ * @param {{ name: string, href: string, url: string, label: import("react").ReactNode, newWindow: string }} props
+ */
+export function OpenAssistant({ name, href, url, label, newWindow }) {
+  return (
+    <ExternalLink
+      href={href}
+      newTab
+      className={`${buttonLook("primary", "sm")} gap-2 mb-2`}
+      data-testid={`mcp-open-${name.toLowerCase()}`}
+      // copyText never throws and starts the write in this tick, so the click
+      // keeps its user activation and the tab always opens.
+      onClick={() => {
+        copyText(url);
+      }}
+    >
+      <Label newWindow={newWindow}>{label}</Label>
+    </ExternalLink>
+  );
+}
+
 /**
  * @param {{
  *   url: string,
- *   labels: { title: import("react").ReactNode, cursor: import("react").ReactNode, vscode: import("react").ReactNode, note: import("react").ReactNode, open: Record<string, import("react").ReactNode>, chatNote: import("react").ReactNode, newWindow: string },
+ *   labels: { cursor: import("react").ReactNode, vscode: import("react").ReactNode, note: import("react").ReactNode, newWindow: string },
  *   className?: string,
  * }} props
  */
 export default function InstallLinks({ url, labels, className = "" }) {
-  // Each label sits in one <span>: «הוספה ל-» and the <bdi> around the
-  // English name are two text runs, and as direct children of the inline-flex
-  // button each became a flex item with gap-2 between them (22/12 screenshot).
   const look = `${buttonLook("outlined", "sm")} gap-2`;
   return (
     <div className={className} data-testid="mcp-install">
-      <p className="mb-2 font-medium">{labels.title}</p>
       <div className="flex flex-wrap gap-2">
         <ExternalLink href={cursorInstallHref(SERVER_NAME, url)} className={look} data-testid="mcp-install-cursor">
-          <span>{labels.cursor}</span>
+          <Label>{labels.cursor}</Label>
         </ExternalLink>
-        <ExternalLink
-          href={vscodeInstallHref(SERVER_NAME, url)}
-          newTab
-          className={look}
-          data-testid="mcp-install-vscode"
-        >
-          <span>{labels.vscode}</span>
-          {/* The comma leads, so no engine's whitespace trimming glues the hint
-              to the label in the accessible name. */}
-          <span className="sr-only">, {labels.newWindow}</span>
+        <ExternalLink href={vscodeInstallHref(SERVER_NAME, url)} newTab className={look} data-testid="mcp-install-vscode">
+          <Label newWindow={labels.newWindow}>{labels.vscode}</Label>
         </ExternalLink>
       </div>
       <p className="mt-2 text-sm text-fg-muted">{labels.note}</p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {assistantsWithScreen().map((a) => (
-          <ExternalLink
-            key={a.name}
-            href={a.href}
-            newTab
-            className={look}
-            data-testid={`mcp-open-${a.name.toLowerCase()}`}
-            // copyText never throws and starts the write in this tick, so the
-            // click keeps its user activation and the tab always opens.
-            onClick={() => {
-              copyText(url);
-            }}
-          >
-            <span>{labels.open[a.name] ?? a.name}</span>
-            <span className="sr-only">, {labels.newWindow}</span>
-          </ExternalLink>
-        ))}
-      </div>
-      <p className="mt-2 text-sm text-fg-muted">{labels.chatNote}</p>
     </div>
   );
 }

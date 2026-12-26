@@ -5,7 +5,7 @@
  * Each persona is a business of that type with everything filled in that her
  * kind of business CAN fill in. The walkthrough of 09/12 found screens that
  * asked an owner for something her business does not have (visitor hours from
- * a delivery-only producer, «העלו תפריט» from a workshop host whose checklist
+ * a delivery-only producer, «העלאת תפריט» from a workshop host whose checklist
  * already said ✓). So the questions here are:
  *
  *   1. Complete persona → the completeness card asks for nothing.

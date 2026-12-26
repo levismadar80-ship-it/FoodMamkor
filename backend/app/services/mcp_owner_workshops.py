@@ -24,6 +24,7 @@ from __future__ import annotations
 from typing import Any, Callable
 from uuid import UUID
 
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models import Experience
@@ -38,6 +39,7 @@ from app.schemas.experiences import (
     ExperienceCreate,
     ExperienceUpdate,
 )
+from app.services import experience_sessions as sessions_svc
 from app.services.registrations import registered_counts
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_page import _READ, _require
@@ -192,6 +194,19 @@ def _review_note(ex: Experience, changes: dict[str, Any]) -> str | None:
     return "This sends the workshop back to Mehamakor for review."
 
 
+def _refuse_uncounted_tally(ex: Experience, asked: dict[str, Any]) -> None:
+    """MEH-4799: the save refuses it too; said here, before she approves a
+    preview that cannot be applied."""
+    try:
+        sessions_svc.refuse_uncounted_tally(ex, asked)
+    except HTTPException:
+        raise ToolInputError(
+            "This workshop has dates and each one has its own places: send "
+            "the count as participants_count inside sessions, for every date "
+            "it belongs to (list all the upcoming dates)."
+        ) from None
+
+
 def tool_update_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     allowed = (*_EDITABLE, *_ON_EDIT_ONLY)
     _known_page_args(arguments, {"workshop_id", *allowed, "clear"})
@@ -202,7 +217,9 @@ def tool_update_workshop(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     if not picked:
         raise ToolInputError("Nothing to change: give at least one field.")
     edit: ExperienceUpdate = _page_validated(ExperienceUpdate, picked)
-    changes = _json_safe(edit.model_dump(exclude_unset=True))
+    asked = edit.model_dump(exclude_unset=True)
+    _refuse_uncounted_tally(ex, asked)
+    changes = _json_safe(asked)
     name = "update_workshop"
     args = {"workshop_id": str(ex.id), **changes}
     what = f"Change the workshop «{ex.title}»"
@@ -397,7 +414,10 @@ WORKSHOP_TOOLS: list[dict[str, Any]] = [
             "Mehamakor's check again (dates, sign-up counts and cancelling do "
             "not). is_active=false cancels it and tells the people who signed "
             "up. participants_count is her own count of people who signed up "
-            "off the site. clear lists fields to empty."
+            "off the site, for a workshop without dates; with dates, each date "
+            "in sessions has its own participants_count. sessions replaces the "
+            "whole list: a date left out is removed and its sign-ups are "
+            "cancelled. clear lists fields to empty."
             + _HOW_TO
             + " Preview first, then confirm."
         ),

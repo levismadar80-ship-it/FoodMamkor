@@ -17,19 +17,22 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { loadSettings } from "@/lib/product-orders";
+import { isolate } from "@/lib/bidi";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { inviteStaff, listStaff, removeStaff } from "@/lib/staff";
 
 /** The server's Hebrew reason, or our own fallback. */
 const reason = (/** @type {any} */ err, /** @type {string} */ fallback) =>
   detailToMessage(err?.response?.data?.detail) || fallback;
 
-/** @param {{ row: any, onRemove: (id: string) => void, onResend: (email: string) => void, busy: boolean }} props */
+/** @param {{ row: any, onRemove: () => void, onResend: (email: string) => void, busy: boolean }} props */
 function StaffRow({ row, onRemove, onResend, busy }) {
   const t = useTranslations("dashboard.producer.staff");
   const statusKey = row.status === "active" ? "status_active" : row.expired ? "status_expired" : "status_pending";
@@ -41,15 +44,15 @@ function StaffRow({ row, onRemove, onResend, busy }) {
       </div>
       <div className="flex gap-2">
         {row.expired && (
-          <Button variant="outlined" size="sm" disabled={busy} onClick={() => onResend(row.email)} data-testid="staff-resend">
+          <Button variant="outlined" size="sm" busy={busy} onClick={() => onResend(row.email)} data-testid="staff-resend">
             {t("resend")}
           </Button>
         )}
         <Button
           variant="outlined"
           size="sm"
-          disabled={busy}
-          onClick={() => onRemove(row.id)}
+          busy={busy}
+          onClick={onRemove}
           aria-label={t("remove_aria", { email: row.email })}
           data-testid="staff-remove"
         >
@@ -113,17 +116,23 @@ function InviteForm({ onSend, busy, full }) {
         />
         </AutofillScope>
       </div>
-      <Button type="submit" loading={busy} disabled={busy} data-testid="staff-invite-submit">
+      <Button type="submit" busy={busy} data-testid="staff-invite-submit">
         {t("invite")}
       </Button>
     </form>
   );
 }
 
+/** The card's address: /producer/dashboard/tools#staff (lib/whats-new.js UPDATE_LINKS). */
+const STAFF_ANCHOR = "staff";
+
 export default function StaffCard() {
   const t = useTranslations("dashboard.producer.staff");
   const tErr = useTranslations("dashboard.producer.section_errors");
+  const tFailed = useTranslations("dashboard.producer.orders.actions");
   const tGroups = useTranslations("dashboard.producer.quick_links.groups");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const { state, reload } = useStaff();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(/** @type {{ tone: "error" | "success", text: string } | null} */ (null));
@@ -137,13 +146,20 @@ export default function StaffCard() {
       await reload();
       return true;
     } catch (err) {
-      setMessage({ tone: "error", text: reason(err, tErr("tools")) });
+      setMessage({ tone: "error", text: reason(err, tFailed("failed")) });
       return false;
     } finally {
       setBusy(false);
     }
   };
   const send = (/** @type {string} */ email) => run(() => inviteStaff(email), t("sent", { email }));
+
+  // The card mounts after its read, past the browser's own jump to the hash
+  // («מה חדש» links here).
+  const shown = Boolean(state?.on);
+  useEffect(() => {
+    if (shown && window.location.hash === `#${STAFF_ANCHOR}`) document.getElementById(STAFF_ANCHOR)?.scrollIntoView({ block: "start" });
+  }, [shown]);
 
   if (!state || !state.on) return null;
   // An expired invite stops counting toward the cap (producer_staff.py `_counted`).
@@ -152,9 +168,9 @@ export default function StaffCard() {
     // MEH-4031: its own «צוות» group on the tab, so it no longer reads as part
     // of «תוכן» above it. The heading lives here, not in the page, so it hides
     // with the card (organizer, ordering off) and never stands alone.
-    <section data-testid="tools-group-staff" className="mt-8">
+    <section id={STAFF_ANCHOR} data-testid="tools-group-staff" className="mt-8 scroll-mt-40">
       <Heading level={2} className="text-lg mb-4">{tGroups("staff_heading")}</Heading>
-      <div data-testid="staff-card" className="bg-surface border border-border rounded-lg p-5 space-y-4">
+      <Card padding="lg" data-testid="staff-card" className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <Heading level={3} className="text-lg">{t("heading")}</Heading>
           {!state.failed && <span data-testid="staff-count" className="text-sm text-fg-muted">{t("count", { count: counted, max: state.max })}</span>}
@@ -172,7 +188,12 @@ export default function StaffCard() {
             ) : (
               <ul className="divide-y divide-border" data-testid="staff-list">
                 {state.staff.map((row) => (
-                  <StaffRow key={row.id} row={row} busy={busy} onRemove={(id) => run(() => removeStaff(id), null)} onResend={send} />
+                  <StaffRow key={row.id} row={row} busy={busy} onRemove={() => ask({
+                    title: tAsk("staff.title", { email: isolate(row.email) }),
+                    body: tAsk(row.status === "active" ? "staff.body" : "staff.body_invite"),
+                    confirm: tAsk("staff.confirm"),
+                    run: () => run(() => removeStaff(row.id), null),
+                  })} onResend={send} />
                 ))}
               </ul>
             )}
@@ -180,7 +201,8 @@ export default function StaffCard() {
           </>
         )}
         {message && <InlineMessage tone={message.tone} data-testid="staff-message">{message.text}</InlineMessage>}
-      </div>
+        {question}
+      </Card>
     </section>
   );
 }

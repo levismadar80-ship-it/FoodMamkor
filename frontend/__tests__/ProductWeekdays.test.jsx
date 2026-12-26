@@ -7,7 +7,7 @@ import { useState } from "react";
 
 import he from "@/messages/he.json";
 
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(() => new Promise(() => {})) } }));
 
 import OrderSheet from "@/components/public/OrderSheet";
@@ -131,7 +131,7 @@ describe("ProductWeekdaysField", () => {
 
   it("names each day chip in full for a screen reader", () => {
     render(withIntl(<Field initial={bit(FRI)} />));
-    expect(screen.getByRole("button", { name: "שישי" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "ו׳, שישי" }).getAttribute("aria-pressed")).toBe("true");
   });
 });
 

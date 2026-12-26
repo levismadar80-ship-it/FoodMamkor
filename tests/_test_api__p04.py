@@ -6,6 +6,8 @@ their node ids stay `tests/test_api.py::...`. Run them with
 `pytest tests/test_api.py` (add `-k <ClassName>` to narrow).
 """
 
+from sqlalchemy import text
+
 from app.models.models import ProducerReview
 from app.models.models import ProducerWhatsAppClick
 from app.models.models import User
@@ -788,7 +790,10 @@ class TestVacationBadgeClear:
         """
         from datetime import timedelta
         producer = make_producer(db)
-        producer.availability_status = "vacation"
+        db.execute(
+            text("UPDATE producers SET availability_status = 'vacation' WHERE id = :id"),
+            {"id": producer.id},
+        )
         producer.vacation_until = israel_today() + timedelta(days=3)
         db.commit()
         assert producer.availability_state == "accepting_orders"

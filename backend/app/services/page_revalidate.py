@@ -5,7 +5,8 @@ Purpose:  After a commit that changed what a business page shows, tell the
           site to drop its cached business pages, so the change is on the page
           seconds later while the pages stay cached for an hour otherwise.
 Touches:  outbound HTTPS POST to {frontend_url}/revalidate.json (httpx), with
-          the shared secret REVALIDATE_SECRET in a header. No DB writes.
+          the shared secret REVALIDATE_SECRET in a header, and outside
+          production the host's bypass secret. No DB writes.
 Does NOT: refresh one page by slug (one tag, «producers», covers them all:
           the listing, the category pages and every business page read it) ·
           retry a failed call (the hourly expiry is the fallback) · decide
@@ -16,7 +17,9 @@ Related:  frontend/app/revalidate.json/route.js (the receiver);
           a global listener cannot miss a write path).
 History:  MEH-4637 (creation, cut Vercel ISR writes: a 60 s timer became an
           hour plus a refresh on change); 22/12/2026 a missing secret in
-          production is an ops alert at boot, not a silent no-op.
+          production is an ops alert at boot, not a silent no-op; 24/12/2026
+          staging passes the host's login wall, which had refused every call
+          since the first one (MEH-4758).
 """
 
 from __future__ import annotations
@@ -61,11 +64,13 @@ PUBLIC_TABLES = frozenset(
         "group_buy_commits",  # the commit count on the page
         "registrations",  # spots left on an event or workshop
         "producer_posts",
+        "producer_faqs",
         "producer_recipes",
         "producer_order_settings",
         "producer_order_windows",
         "rescue_offers",
         "retired_slugs",
+        "kashrut_badge_requests",  # MEH-4467: certificates and «מי משגיח»
     }
 )
 TAGS = ("producers",)
@@ -79,6 +84,20 @@ def _secret() -> str:
     # Read from the environment, not Settings: one optional secret, read on
     # every send so a value set on Railway takes effect without a code change.
     return os.getenv("REVALIDATE_SECRET", "").strip()
+
+
+def _refresh_headers(secret: str) -> dict[str, str]:
+    """The refresh secret, and on staging the way past the host's login wall.
+
+    Vercel answers 401 there before our route runs, so without its header no
+    refresh ever reached staging (MEH-4758). Never sent in production, which
+    has no wall. httpx does not follow redirects, so it stays on our own host.
+    """
+    headers = {"x-revalidate-secret": secret}
+    bypass = os.getenv("VERCEL_AUTOMATION_BYPASS_SECRET", "").strip()
+    if bypass and not is_production():
+        headers["x-vercel-protection-bypass"] = bypass
+    return headers
 
 
 def touches_public(session: Session) -> bool:
@@ -163,6 +182,27 @@ def request_refresh() -> None:
     _sender.request()
 
 
+def _refusal_level(resp: httpx.Response) -> int:
+    """How loud a refusal is. A wrong secret or URL is an error, so it reaches
+    Sentry instead of failing quietly for an hour.
+
+    One is known and not ours: staging sits behind the host's login wall, which
+    answers 401 or 403 before revalidate.json runs. To a call like ours it
+    answers JSON too, with `error` as an object; our route's `error` is text.
+    In production that wall would be a real fault, so there it stays an error.
+    """
+    if resp.status_code not in _CONFIG_ERRORS:
+        return logging.WARNING
+    if resp.status_code in (401, 403) and not is_production():
+        try:
+            body = resp.json()
+        except ValueError:
+            body = None
+        if not (isinstance(body, dict) and isinstance(body.get("error"), str)):
+            return logging.WARNING
+    return logging.ERROR
+
+
 def send_now() -> bool:
     """POST the refresh. Fail-open: logs and returns False, never raises."""
     secret = _secret()
@@ -173,17 +213,16 @@ def send_now() -> bool:
         resp = httpx.post(
             url,
             json={"tags": list(TAGS)},
-            headers={"x-revalidate-secret": secret},
+            headers=_refresh_headers(secret),
             timeout=TIMEOUT_SECONDS,
         )
     except httpx.HTTPError as exc:
         logger.warning("page_revalidate: call failed: %s", type(exc).__name__)
         return False
     if resp.status_code != 200:
-        # 401/403/404/503 mean a wrong secret or URL: an error, so it reaches
-        # Sentry instead of failing quietly for an hour.
-        level = logging.ERROR if resp.status_code in _CONFIG_ERRORS else logging.WARNING
-        logger.log(level, "page_revalidate: site answered %s", resp.status_code)
+        logger.log(
+            _refusal_level(resp), "page_revalidate: site answered %s", resp.status_code
+        )
         return False
     return True
 

@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { uuidFor } from "./helpers/contract-row";
 import GroupBuyPickupList from "@/components/group-buy/GroupBuyPickupList";
+import { confirmAsked } from "./helpers/ask-first";
+import { getToasts } from "@/lib/toast";
 
 // MEH-3735 — the owner's pickup-code list on /producer/dashboard/group-buys.
 // Codes and quantities only, never a name (MEH-1651). Cells: closed (nothing
@@ -104,9 +106,20 @@ describe("GroupBuyPickupList", () => {
     render(<GroupBuyPickupList gb={GB} />);
     openList();
     fireEvent.click(await screen.findByTestId("group-buy-pickup-no-show"));
+    confirmAsked(apiMock.post);
     await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith(`/group-buys/${GB.id}/commits/${one.id}/no-show`));
     expect(await screen.findByText("rescue.dashboard.status.no_show")).toBeTruthy();
     expect(apiMock.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("a failed «לא הגיע» is a toast, since the list may be scrolled away", async () => {
+    apiMock.get.mockResolvedValue(payload([row(1)]));
+    apiMock.post.mockRejectedValueOnce({ response: { data: { detail: "כבר סומן" } } });
+    render(<GroupBuyPickupList gb={GB} />);
+    openList();
+    fireEvent.click(await screen.findByTestId("group-buy-pickup-no-show"));
+    confirmAsked(apiMock.post);
+    await waitFor(() => expect(getToasts().at(-1)).toMatchObject({ message: "כבר סומן", type: "error" }));
   });
 
   it("MEH-4446: a row shows its unit price once the server sends one, none before", async () => {

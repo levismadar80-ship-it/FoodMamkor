@@ -36,7 +36,7 @@ export default function DiscoveryMapLink({ href, label, view = "map", testId, fl
         aria-describedby={label ? describedBy : undefined}
         data-floating-map=""
         // eslint-disable-next-line no-restricted-syntax -- rtl-ok: the centring idiom (left-1/2 -translate-x-1/2), not a direction
-        className="focus-ring fixed bottom-6 left-1/2 z-40 hidden -translate-x-1/2 items-center gap-2 rounded-full bg-text px-5 py-3 text-sm font-semibold text-white shadow-lg transition-transform hover:scale-[1.03] motion-reduce:transition-none md:inline-flex">
+        className="focus-ring fixed bottom-[calc(1.5rem+var(--cookie-banner-h,0px))] left-1/2 z-40 hidden -translate-x-1/2 items-center gap-2 rounded-full bg-text px-5 py-3 text-sm font-semibold text-white shadow-lg transition-transform hover:scale-[1.03] motion-reduce:transition-none md:inline-flex">
         <Icon size={18} weight="bold" aria-hidden="true" />
         {visibleLabel}
       </Link>

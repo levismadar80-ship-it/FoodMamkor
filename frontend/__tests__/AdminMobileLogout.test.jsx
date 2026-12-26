@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
 // MEH-2533: below md the header avatar menu is hidden and BottomNav is gated
 // off /admin (MEH-2359), so the admin layout carries its own «התנתקות» —
@@ -12,8 +12,7 @@ const nav = vi.hoisted(() => ({ pathname: "/admin" }));
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: authState.user, loading: false, logout: authState.logout }),
 }));
-vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>,  usePathname: () => nav.pathname }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>,  usePathname: () => nav.pathname, useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...p }) => <a href={typeof href === "string" ? href : "#"} {...p}>{children}</a>,
 }));
@@ -21,6 +20,9 @@ vi.mock("next-intl", () => ({
   useTranslations: (scope) => (key) => (scope ? `${scope}.${key}` : key),
   useLocale: () => "he",
 }));
+
+// MEH-4467: stands for the admin address, where "/" is the admin itself.
+vi.mock("@/lib/admin-host", () => ({ publicHome: () => "https://public.example" }));
 
 import AdminLayout from "@/app/[locale]/admin/AdminLayoutClient";
 
@@ -46,6 +48,16 @@ describe("MEH-2533 logout on the mobile admin", () => {
     render(<AdminLayout><div /></AdminLayout>);
     expect(screen.getByTestId("access-denied")).toBeInTheDocument();
     expect(screen.queryByTestId("admin-mobile-logout")).toBeNull();
+  });
+
+  it("both «home» links lead to the public site (MEH-4467)", () => {
+    authState.user = { id: "c1", role: "consumer" };
+    const { unmount } = render(<AdminLayout><div /></AdminLayout>);
+    expect(within(screen.getByTestId("access-denied")).getByRole("link")).toHaveAttribute("href", "https://public.example");
+    unmount();
+    authState.user = { id: "a1", role: "admin", name: "ספיר" };
+    render(<AdminLayout><div /></AdminLayout>);
+    expect(screen.getByRole("link", { name: /back_home/ })).toHaveAttribute("href", "https://public.example");
   });
 
   // MEH-2728: once, on the panel's home, and not in red.

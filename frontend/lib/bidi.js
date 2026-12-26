@@ -11,3 +11,15 @@
 export function isolate(text) {
   return `⁨${text ?? ""}⁩`;
 }
+
+/**
+ * The two ends of a number or hour range, as one left-to-right run, for a
+ * message that puts the dash between them («{min}–{max}»). Without it a Hebrew
+ * line shows 50–70 as 70–50, because the dash takes the line's direction.
+ * @param {string | number | null | undefined} low
+ * @param {string | number | null | undefined} high
+ * @returns {[string, string]}
+ */
+export function rangePair(low, high) {
+  return [`\u2066${low ?? ""}`, `${high ?? ""}\u2069`];
+}

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Faders } from "@phosphor-icons/react";
 
-import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
+import DiscoveryAppliedFilters, { AppliedFiltersNote } from "@/components/DiscoveryAppliedFilters";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { resolveCategoryGlyph } from "@/lib/category-registry";
 import FilterSheet from "@/components/FilterSheet";
@@ -45,12 +45,12 @@ export default function FilterChipsBar(props) {
 
 /** @param {any} allProps — useMapFilters state and handlers, passed through to the layout. */
 function RegisteredMobileBar(allProps) {
-  const { scopeLabel, searchQuery, onSearch, openSheet, locationLabel, onLocation, ...props } = allProps;
+  const { scopeLabel, searchQuery, onSearch, openSheet, locationLabel, onLocation, savedCity, ...props } = allProps;
   const tFilters = useTranslations("filters");
   const connected = useMobileDiscoveryToolbar({
     route: "/map",
     filterLabel: tFilters("button"),
-    scopeLabel, searchQuery, onSearch, locationLabel, onLocation,
+    scopeLabel, searchQuery, onSearch, locationLabel, onLocation, savedCity,
     open: props.sheetOpen,
     onOpen: openSheet,
     count: props.activeFilterTags.length + Number(Boolean(props.chipState.site_orders)) + Number(Boolean(props.whenOn)),
@@ -170,7 +170,6 @@ function FilterChipsBarLayout({
   const tagStrip = (inRow) =>
     activeTags.length > 0 && (
       <div
-        dir="rtl"
         data-testid="map-active-filter-tags"
         className={`${inRow ? "" : "mb-2 "}flex flex-wrap items-center gap-1.5`}
         aria-live="polite"
@@ -185,6 +184,7 @@ function FilterChipsBarLayout({
         >
           {t("producers.filters.clear_all")}
         </Pressable>}
+        <AppliedFiltersNote applied={activeTags} />
       </div>
     );
 
@@ -272,7 +272,7 @@ function FilterChipsBarLayout({
   ) : null;
 
   return (
-    <div dir="rtl" className="min-w-0">
+    <div className="min-w-0">
       {originTag || committedScopePills ? (
         // mt-3 / mb-1: the origin ✕ keeps a 44px hit area that reaches 12px
         // past the tag on both sides — clear of the buttons above, and inside

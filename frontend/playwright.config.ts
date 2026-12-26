@@ -157,6 +157,9 @@ export default defineConfig({
     navigationTimeout: 30_000,
     reducedMotion: "reduce",
     ignoreHTTPSErrors: true,
+    // MEH-4793: every visitor now gets public/sw.js, and page.route does not see
+    // a request a service worker makes. 87-offline-page.spec.ts turns it on.
+    serviceWorkers: "block",
     // MEH-484 — flake visibility: keep trace + video small by default,
     // capture rich evidence only when a test fails or retries.
     screenshot: "only-on-failure",

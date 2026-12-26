@@ -45,7 +45,7 @@ def register_order_repeats(scheduler: Any) -> bool:
     """Add the job while on-site ordering is on (PRODUCT_ORDERS_ENABLED)."""
     from apscheduler.triggers.cron import CronTrigger
 
-    from app.routers.product_orders import product_orders_enabled
+    from app.services.product_order_guards import product_orders_enabled
 
     if not product_orders_enabled():
         return False

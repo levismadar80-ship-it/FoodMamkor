@@ -26,7 +26,9 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Switch from "@/components/ui/Switch";
+import { IosAddToHomeSteps, useIosBrowserTab } from "@/components/InstallPrompt";
 import api from "@/lib/api";
+import { setPushOffHere } from "@/lib/app-badge";
 import { useHydrated } from "@/lib/use-client-store";
 import { requestPushPermission, subscribeToPush } from "@/lib/push";
 
@@ -54,6 +56,8 @@ async function readState() {
   const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   const res = await api.get("/producers/me/push-subscription", { params: { endpoint: `sha256:${hex}` } });
   if (typeof res?.data?.subscribed !== "boolean") throw new Error("Invalid push subscription status");
+  // The server is the truth for the app icon too, e.g. a lost response.
+  setPushOffHere(!res.data.subscribed);
   return res.data.subscribed;
 }
 
@@ -63,12 +67,15 @@ async function turnOn() {
   const sub = await subscribeToPush();
   if (!sub?.endpoint) return false;
   await api.post("/producers/me/push-subscription", sub);
+  setPushOffHere(false);
   return true;
 }
 
 async function turnOff() {
   const sub = await currentSubscription();
   if (sub) await api.delete("/producers/me/push-subscription", { data: { endpoint: sub.endpoint } });
+  // No push will update the number on the app icon from here on.
+  setPushOffHere(true);
 }
 
 /** The switch's state: on, busy, why it cannot be turned on, a failed save. */
@@ -140,6 +147,7 @@ export default function OrdersPushRow() {
   const { on, busy, unavailable, failed, readFailed, retryRead, toggle } = usePushSwitch();
 
   const reading = on === null && !unavailable && !readFailed;
+  const iosTab = useIosBrowserTab();
 
   return (
     <div className="space-y-1" data-testid="orders-push-row" aria-busy={reading}>
@@ -163,6 +171,11 @@ export default function OrdersPushRow() {
       {unavailable && (
         <p className="text-sm text-fg-muted" data-testid="orders-push-unavailable">
           {t("push_unavailable")}
+        </p>
+      )}
+      {unavailable && iosTab && (
+        <p className="text-sm text-fg-muted" data-testid="orders-push-ios-steps">
+          <IosAddToHomeSteps />
         </p>
       )}
       {failed && <InlineMessage tone="error">{t("push_save_error")}</InlineMessage>}

@@ -28,7 +28,7 @@ from app.api_errors import detail_text
 
 # The exact string the endpoint must return. Locked by the MEH-1588 spec —
 # if this test needs editing to pass, the copy changed and that needs sign-off.
-EXPECTED_DETAIL = "תודה! נחזור אליכם תוך 3 ימי עסקים"
+EXPECTED_DETAIL = "תודה, נחזור אליכם תוך 3 ימי עסקים"
 
 
 def _payload(**overrides):

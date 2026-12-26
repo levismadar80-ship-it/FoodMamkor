@@ -3,8 +3,8 @@
 
 /**
  * Module:   AdminKashrutPanel
- * Purpose:  Attach a kashrut certificate the business sent the admin and turn
- *           its badge on, from the business's admin edit page. For businesses
+ * Purpose:  Attach a certificate the business sent the admin (kashrut, organic,
+ *           olive oil) and turn its badge on, from the business's admin edit page. For businesses
  *           with no owner account, which cannot file the request themselves.
  * Touches:  POST /upload/kashrut-cert (the photo) ·
  *           POST /admin/producers/{id}/kashrut {badge_code, cert_url, expires_on}.
@@ -14,6 +14,8 @@
  *           owner's side of the same upload) · AdminVerifiedPanel.jsx (shape).
  * History:  MEH-3081 (creation): 19 businesses wrote «כשר» in their about text,
  *           18 had no account, and no screen could attach their certificate.
+ *           MEH-4159 chunk B: organic and olive-oil certificates too. They
+ *           never join the kashrut strip; each keeps its own expiry.
  */
 
 import { useState } from "react";
@@ -23,15 +25,18 @@ import { SealCheck } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { KashrutGrantSchema } from "@/lib/api-responses";
 import { detailToMessage } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
+import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import DateField from "@/components/ui/DateField";
 import InlineMessage from "@/components/ui/InlineMessage";
-import KashrutBadgeStrip, { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
+import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
+import { CERT_CODES, KASHRUT_CODES, MAX_SUPERVISOR_NAME, OTHER_SUPERVISOR, SUPERVISOR_REQUEST_CODES, isSupervisorCode, useBadgeCodeLabel } from "@/lib/use-badge-code-label";
 import { isKashrutCurrent } from "@/lib/badges";
 
-
-const CODES = Object.keys(CODE_TO_KEY);
 
 /**
  * @param {{
@@ -44,7 +49,6 @@ const CODES = Object.keys(CODE_TO_KEY);
  */
 export default function AdminKashrutPanel({ producerId, kind = "producer", badges = [], verifiedAt = null, expiresAt = null }) {
   const t = useTranslations("admin.producers.kashrut_grant");
-  const tBadges = useTranslations("kashrut.badges");
   // The owner card's strings, where the words are the same (messages-hygiene).
   const tOwner = useTranslations("dashboard.producer.kashrut");
   const [state, setState] = useState({ badges: badges || [], verifiedAt, expiresAt });
@@ -59,18 +63,18 @@ export default function AdminKashrutPanel({ producerId, kind = "producer", badge
     isKashrutCurrent({ kashrut_verified_at: state.verifiedAt, kashrut_expires_at: state.expiresAt });
 
   return (
-    <section data-testid="kashrut-grant-panel" className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl">
-      <h2 className="font-semibold text-lg mb-2 text-primary flex items-center gap-2">
-        <SealCheck size={20} aria-hidden="true" /> {tOwner("heading")}
-      </h2>
+    <Card as="section" padding="wide" data-testid="kashrut-grant-panel" className="mb-6 max-w-4xl">
+      <Heading level={2} size={3} className="mb-2 text-primary flex items-center gap-2">
+        <SealCheck size={20} aria-hidden="true" /> {t("heading")}
+      </Heading>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>
       {current ? (
         <KashrutBadgeStrip badges={state.badges} verified_at={state.verifiedAt} expires_at={state.expiresAt} />
       ) : (
         <p className="text-sm mb-4" data-testid="kashrut-grant-none">{t("none")}</p>
       )}
-      <GrantForm form={form} t={t} tOwner={tOwner} tBadges={tBadges} producerId={producerId} />
-    </section>
+      <GrantForm form={form} t={t} tOwner={tOwner} producerId={producerId} />
+    </Card>
   );
 }
 
@@ -82,6 +86,7 @@ export default function AdminKashrutPanel({ producerId, kind = "producer", badge
  */
 function useGrantForm(producerId, t, tOwner, setState) {
   const [code, setCode] = useState("");
+  const [bodyName, setBodyName] = useState(""); // MEH-4467: a body off the list
   const [certUrl, setCertUrl] = useState("");
   const [expiresOn, setExpiresOn] = useState("");
   // MEH-4238: true while the date on screen came from the AI reading, so a
@@ -94,32 +99,22 @@ function useGrantForm(producerId, t, tOwner, setState) {
     setDateFromCert(true);
     return true;
   };
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [done, setDone] = useState(false);
 
-  const upload = async (/** @type {any} */ e) => {
-    const file = (e.target.files || [])[0];
-    e.target.value = "";
-    if (!file) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post("/upload/kashrut-cert", fd);
+  const { uploading, pick } = useImageUpload({ to: "kashrutCert", words: { failed: tOwner("upload_error") }, onError: setError });
+  const busy = uploading || saving;
+  const upload = (/** @type {any} */ e) =>
+    pick(e, (url) => {
       // A date the previous photo's reading filled belongs to that photo.
       if (dateFromCert) typeDate("");
-      setCertUrl(r.data.url);
-    } catch (err) {
-      setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tOwner("upload_error"));
-    } finally {
-      setBusy(false);
-    }
-  };
+      setCertUrl(url);
+    });
 
+  const needsName = code === OTHER_SUPERVISOR;
   const submit = async () => {
-    setBusy(true);
+    setSaving(true);
     setError(null);
     setDone(false);
     try {
@@ -127,29 +122,34 @@ function useGrantForm(producerId, t, tOwner, setState) {
         badge_code: code,
         cert_url: certUrl,
         expires_on: expiresOn,
+        ...(needsName ? { supervisor_name: bodyName.trim() } : {}),
       });
       const granted = KashrutGrantSchema.safeParse(r.data); // rule 19
       if (!granted.success) throw new Error("unexpected grant response");
       setState(await readBack(producerId, granted.data.badge_code));
       setCode("");
       setCertUrl("");
+      setBodyName("");
       typeDate("");
       setDone(true);
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("error"));
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   };
 
-  const ready = Boolean(code && certUrl && expiresOn) && !busy;
-  return { code, setCode, certUrl, expiresOn, setExpiresOn: typeDate, fillFromCert, busy, error, done, upload, submit, ready };
+  const ready = Boolean(code && certUrl && expiresOn && (!needsName || bodyName.trim())) && !busy;
+  return { code, setCode, bodyName, setBodyName, needsName, certUrl, expiresOn, setExpiresOn: typeDate, fillFromCert, busy, error, done, upload, submit, ready };
 }
 
 /**
- * @param {{ form: ReturnType<typeof useGrantForm>, t: (k: string) => string, tOwner: (k: string) => string, tBadges: (k: string) => string, producerId: string }} props
+ * @param {{ form: ReturnType<typeof useGrantForm>, t: (k: string) => string, tOwner: (k: string) => string, producerId: string }} props
  */
-function GrantForm({ form, t, tOwner, tBadges, producerId }) {
+function GrantForm({ form, t, tOwner, producerId }) {
+  const labelOf = useBadgeCodeLabel();
+  const tApprove = useTranslations("admin.kashrut.approve_modal");
+  const tSupervisors = useTranslations("dashboard.producer.supervisors");
   return (
     <div className="mt-4 space-y-3 border-t border-border pt-4">
       <Select
@@ -160,11 +160,31 @@ function GrantForm({ form, t, tOwner, tBadges, producerId }) {
         className="sm:w-64"
         disabled={form.busy}
       >
-        <option value="">{tOwner("select_placeholder")}</option>
-        {CODES.map((c) => (
-          <option key={c} value={c}>{tBadges(`${CODE_TO_KEY[c]}.label`)}</option>
-        ))}
+        <option value="">{t("badge_placeholder")}</option>
+        <optgroup label={t("group_kashrut")}>
+          {KASHRUT_CODES.map((c) => <option key={c} value={c}>{labelOf(c)}</option>)}
+        </optgroup>
+        <optgroup label={t("group_certificates")}>
+          {CERT_CODES.map((c) => <option key={c} value={c}>{labelOf(c)}</option>)}
+        </optgroup>
+        <optgroup label={t("group_supervisors")}>
+          {SUPERVISOR_REQUEST_CODES.map((c) => <option key={c} value={c}>{labelOf(c)}</option>)}
+        </optgroup>
       </Select>
+      {form.needsName && (
+        <Input
+          label={tSupervisors("name_label")}
+          value={form.bodyName}
+          onChange={(e) => form.setBodyName(e.target.value)}
+          maxLength={MAX_SUPERVISOR_NAME}
+          disabled={form.busy}
+          data-testid="kashrut-grant-body-name"
+          className="sm:w-64"
+        />
+      )}
+      {isSupervisorCode(form.code) && (
+        <p className="text-xs text-fg-muted" data-testid="grant-supervisor-hint">{tApprove("supervisor_hint")}</p>
+      )}
       <CertUpload form={form} t={t} tOwner={tOwner} />
       {/* MEH-4238: the AI reads the photo she just uploaded and fills the date. */}
       {form.certUrl && (
@@ -185,6 +205,10 @@ function GrantForm({ form, t, tOwner, tBadges, producerId }) {
         className="w-full sm:w-64"
         disabled={form.busy}
       />
+      {/* MEH-4159: a lab analysis usually carries no printed expiry. */}
+      {form.code === "olive-oil-lab" && (
+        <p className="text-xs text-fg-muted" data-testid="grant-lab-hint">{tApprove("lab_hint")}</p>
+      )}
       <Button type="button" variant="primary" size="sm" onClick={form.submit} disabled={!form.ready} data-testid="kashrut-grant-submit">
         {form.busy ? tOwner("submitting") : t("submit")}
       </Button>
@@ -202,11 +226,15 @@ function GrantForm({ form, t, tOwner, tBadges, producerId }) {
  * @param {string} code
  */
 async function readBack(producerId, code) {
+  // MEH-4159: a certificate badge is not kashrut, so it never joins the strip;
+  // nor does a supervising body (MEH-4467).
+  const added = KASHRUT_CODES.includes(code) ? [code] : [];
   try {
     const res = await api.get(`/admin/producers/${producerId}`);
     const p = res.data || {};
-    return () => ({ badges: p.kashrut_badges || [code], verifiedAt: p.kashrut_verified_at, expiresAt: p.kashrut_expires_at });
+    return () => ({ badges: p.kashrut_badges || added, verifiedAt: p.kashrut_verified_at, expiresAt: p.kashrut_expires_at });
   } catch {
+    if (!added.length) return (/** @type {any} */ s) => s;
     return (/** @type {any} */ s) => ({ ...s, badges: [...new Set([...s.badges, code])], verifiedAt: new Date().toISOString() });
   }
 }

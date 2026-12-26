@@ -93,18 +93,23 @@ def _line(p: StalePage) -> str:
     when = "לא נבדק אף פעם" if p.days is None else f"נבדק לפני {p.days} ימים"
     who = "" if p.has_owner_email else " · אין מייל של בעלים"
     where = f" ({p.city})" if p.city else ""
-    return f"- {p.name}{where} — {when}{who}"
+    return f"- {p.name}{where}: {when}{who}"
 
 
 def build_email(pages: list[StalePage]) -> tuple[str, str]:
-    if len(pages) == 1:
+    one = len(pages) == 1
+    if one:
         subject = "מהמקור - עמוד אחד לא נבדק יותר מ-60 יום"
     else:
         subject = f"מהמקור - {len(pages)} עמודים לא נבדקו יותר מ-60 יום"
     body = (
-        "בעלי העמודים האלה לא אישרו יותר מ-60 יום שהפרטים נכונים:\n"
+        (
+            "בעל העמוד הזה לא אישר יותר מ-60 יום שהפרטים נכונים:\n"
+            if one
+            else "בעלי העמודים האלה לא אישרו יותר מ-60 יום שהפרטים נכונים:\n"
+        )
         + "\n".join(_line(p) for p in pages)
-        + "\n\nכדאי להתקשר אליהם ולוודא שהעמוד עדיין מעודכן.\n"
+        + f"\n\nכדאי להתקשר {'אליו' if one else 'אליהם'} ולוודא שהעמוד עדיין מעודכן.\n"
         + f"לרשימה באדמין: {settings.frontend_url.rstrip('/')}/admin/producers"
     )
     return subject, body
@@ -142,6 +147,6 @@ def send_stale_digest(db: Session, now: datetime | None = None) -> int:
         logger.warning("[PAGE-FRESHNESS] ADMIN_EMAIL not set — stale digest skipped")
         return 0
     subject, body = build_email(pages)
-    send_email(settings.admin_email, subject, body)
+    send_email(settings.admin_email, subject, body, kind="admin_stale_pages")
     logger.info("[PAGE-FRESHNESS] stale digest sent, %d page(s) listed", len(pages))
     return len(pages)

@@ -18,7 +18,8 @@ from datetime import timedelta
 
 import pytest
 
-from app.models.billing import BillableEvent
+from app import pricing
+from app.models.billing import BillableEvent, BusinessBilling
 from app.pricing import booking_fee_agorot
 from app.services import billing_ledger, billing_summary, freshness_month_numbers
 from app.utils.clock import utc_now
@@ -62,6 +63,22 @@ def test_a_handed_order_counts_once_on_its_confirmed_goods_total(client, db):
     assert row.fee_agorot == booking_fee_agorot(8000) == 400
 
 
+def test_a_business_with_closed_paid_tools_still_pays_the_commission_on_a_product_order(
+    client, db, monkeypatch
+):
+    """MEH-3180: business terms §4 «unpaid» and the price page say so. A closed state
+    stops new paid sign-ups and group buys, never product orders."""
+    monkeypatch.setattr(pricing, "BILLING_PHASE", "billing")
+    shop = Shop(db)
+    db.add(BusinessBilling(producer_id=shop.producer.id, state="unpaid"))
+    db.commit()
+    order = stored_order(db, shop, "ready", pickup_code="4821", final_total_agorot=8000)
+    assert _hand_over(client, shop, order).status_code == 200
+    assert [(r.kind, r.fee_agorot) for r in _rows(db)] == [
+        ("product_order", booking_fee_agorot(8000))
+    ]
+
+
 def test_an_order_without_a_confirmed_total_counts_on_the_estimate(client, db):
     shop = Shop(db)
     order = stored_order(
@@ -95,10 +112,10 @@ def test_a_wrong_code_and_a_no_show_write_no_row(client, db):
 
 
 def test_a_ledger_failure_does_not_fail_the_handover(client, db, monkeypatch):
-    def broken():
+    def broken(*_args):
         raise RuntimeError("price list unavailable")
 
-    monkeypatch.setattr(billing_ledger, "current_price_list", broken)
+    monkeypatch.setattr(billing_ledger.billing_track, "price_list_for", broken)
     shop = Shop(db)
     order = stored_order(db, shop, "ready", pickup_code="4821")
     res = _hand_over(client, shop, order)

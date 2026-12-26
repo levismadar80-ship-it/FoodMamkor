@@ -28,7 +28,18 @@ export const STEP = { ACCOUNT: 1, DETAILS: 2, CATEGORY: 3, STORY: 4, CONFIRM: 5 
 // could never fire. «nothing ticked» is "" — the required gate's empty answer.
 // MEH-4423 (T9): «דוכן בשוק» is a fourth axis — it pairs with any other, and
 // alone it is a stand-only business (no place, no delivery).
-const FULFILMENT_AXES = ["onsite", "arranged", "delivery", "market"];
+// MEH-4467: «נמכר דרך חנויות אחרות» is a fifth, with the same pairing; the
+// dashboard and the admin form already had it (MEH-3977).
+// Each answer and the server field it fills; the test holds the fields equal to
+// the server's list of ways (SHARED.location_ways), so none can be missing.
+export const AXIS_FIELD = {
+  onsite: "has_physical_location",
+  arranged: "has_physical_location",
+  delivery: "offers_delivery",
+  market: "sells_at_markets",
+  stores: "partner_stores",
+};
+const FULFILMENT_AXES = Object.keys(AXIS_FIELD);
 const EXCLUSIVE = { onsite: "arranged", arranged: "onsite" };
 
 /** @param {string} value @returns {string[]} */
@@ -106,36 +117,48 @@ function marketStandStarted(stand) {
 }
 
 /**
- * MEH-4423: a stand row the server will take — a name with at least three
- * letters (backend/app/schemas/market_stands.py) and a town.
- * @param {{ label?: string, city?: string }} stand
+ * MEH-4423: the name the server will take has at least three letters
+ * (backend/app/schemas/market_stands.py).
+ * @param {{ label?: string }} stand
  */
-function marketStandComplete(stand) {
-  return ((stand?.label || "").trim().match(LETTER) || []).length >= 3 && !!(stand?.city || "").trim();
+function marketStandNamed(stand) {
+  return ((stand?.label || "").trim().match(LETTER) || []).length >= 3;
 }
 
 /**
- * MEH-4423 (review F3, F7): what stops «הבא» on the stand rows, and which rows
- * it points at. A town CitySearch cannot vouch for has no centre on the map
- * (the server answers 422), so it is held here like the business's own town.
+ * MEH-4423 (review F3, F7): what stops «הבא» on the stand rows, and every
+ * field it points at. A town CitySearch cannot vouch for has no centre on the
+ * map (the server answers 422), so it is held here like the business's own town.
  * @param {Array<{ label?: string, city?: string, city_known?: boolean }>} stands
- * @returns {{ messageKey: string, badRows: number[], badField: "label" | "city" } | null}
+ * @returns {{ messageKeys: string[], bad: Array<{ row: number, field: "label" | "city" }> } | null}
  */
 export function marketStandsProblem(stands) {
   const rows = stands && stands.length > 0 ? stands : [EMPTY_MARKET_STAND];
-  const started = rows.map((stand, index) => ({ stand, index })).filter(({ stand }) => marketStandStarted(stand));
-  if (started.length === 0) {
-    return { messageKey: "market_stands.required_none", badRows: [0], badField: "label" };
+  if (!rows.some(marketStandStarted)) {
+    return {
+      messageKeys: ["market_stands.required_none"],
+      bad: [{ row: 0, field: "label" }, { row: 0, field: "city" }],
+    };
   }
-  const half = started.filter(({ stand }) => !marketStandComplete(stand)).map(({ index }) => index);
-  if (half.length > 0) {
-    return { messageKey: "market_stands.required_row", badRows: half, badField: "label" };
-  }
-  const unknown = started.filter(({ stand }) => stand.city_known !== true).map(({ index }) => index);
-  if (unknown.length > 0) {
-    return { messageKey: "auth.register.producer.validation.city_pick_from_list", badRows: unknown, badField: "city" };
-  }
-  return null;
+  /** @type {Set<string>} */
+  const messageKeys = new Set();
+  /** @type {Array<{ row: number, field: "label" | "city" }>} */
+  const bad = [];
+  rows.forEach((stand, row) => {
+    if (!marketStandStarted(stand)) return;
+    if (!marketStandNamed(stand)) {
+      bad.push({ row, field: "label" });
+      messageKeys.add("market_stands.required_row");
+    }
+    if (!(stand.city || "").trim()) {
+      bad.push({ row, field: "city" });
+      messageKeys.add("market_stands.required_row");
+    } else if (stand.city_known !== true) {
+      bad.push({ row, field: "city" });
+      messageKeys.add("auth.register.producer.validation.city_pick_from_list");
+    }
+  });
+  return bad.length > 0 ? { messageKeys: [...messageKeys], bad } : null;
 }
 
 /**
@@ -151,6 +174,22 @@ export function marketStandsForPayload(stands) {
       city: (s.city || "").trim(),
       opening_hours: (s.opening_hours || "").trim() || null,
     }));
+}
+
+/**
+ * MEH-4467: what stops «הבא» on the store names, as a message key. The same
+ * limits the server keeps (backend/app/schemas/partner_stores.py), said here
+ * and not two steps later.
+ * @param {string[] | null | undefined} names
+ * @returns {string | null}
+ */
+export function partnerStoresProblem(names) {
+  const list = names || [];
+  if (list.length === 0) return "partner_stores.names_missing";
+  if (list.length > SHARED.max_partner_stores) return "partner_stores.names_too_many";
+  if (list.some((name) => name.length > SHARED.max_partner_store_name)) return "partner_stores.name_too_long";
+  if (list.some((name) => (name.match(LETTER) || []).length < SHARED.min_partner_store_name)) return "partner_stores.name_letters";
+  return null;
 }
 
 /**
@@ -311,6 +350,8 @@ export const EMPTY_FORM = {
   fulfilment: "",
   // MEH-4423: the «דוכן בשוק» rows, asked only when that box is ticked.
   market_stands: [],
+  // MEH-4467: the names under «נמכר דרך חנויות אחרות», sent only when it is ticked.
+  partner_stores: [],
   // MEH-2938: the online-store / order-form link (optional, step 2).
   external_order_form: "",
   // MEH-297: filled only by the import opener (lib/signup-import.js

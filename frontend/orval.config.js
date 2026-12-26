@@ -43,9 +43,13 @@
 // defineConfig is orval's documented typed wrapper (an identity function); it
 // also makes the orval dependency visible to knip (MEH-4489).
 const { defineConfig } = require("orval");
+const { join } = require("node:path");
 
 module.exports = defineConfig({
   api: {
+    // MEH-4467: one file per operation, so a page downloads only the schemas it
+    // reads (scripts/split-generated.mjs says why orval's own modes don't).
+    hooks: { afterAllFilesWrite: `node "${join(__dirname, "scripts/split-generated.mjs")}"` },
     input: {
       // The COMMITTED artifact, never a live URL: the spec is the reviewable
       // contract and generation must be reproducible offline, in CI, with no
@@ -55,9 +59,8 @@ module.exports = defineConfig({
     output: {
       target: "./lib/generated/api.zod.js",
       client: "zod",
-      // One file, not a directory split: the whole point is that a human never
-      // opens it. A split buys navigability nobody needs and multiplies the
-      // paths the drift gate has to hash.
+      // One file: scripts/split-generated.mjs cuts it per operation afterwards.
+      // orval's own splits go by tag, so a page would still get a whole tag.
       mode: "single",
       fileExtension: ".js",
       override: {

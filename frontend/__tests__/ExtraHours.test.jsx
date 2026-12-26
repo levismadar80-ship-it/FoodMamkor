@@ -88,6 +88,11 @@ describe("ExtraHoursEditor — 0 / 1 / many × form closed / open", () => {
     expect(screen.getByTestId("extra-hours-add").textContent).toBe("add_link");
   });
 
+  it("1, closed: the hours are one left-to-right run, so the start hour is read first", () => {
+    renderEditor([FRIDGE_DAYTIME]);
+    expect(screen.getByTestId("extra-hours-row").textContent).toContain("\u206606:00–20:00\u2069");
+  });
+
   it("0, open: the form with the select and the 24/7 box ticked; saving sends the list", async () => {
     const onSave = vi.fn();
     renderEditor(null, onSave);
@@ -99,7 +104,7 @@ describe("ExtraHoursEditor — 0 / 1 / many × form closed / open", () => {
     expect(screen.queryByTestId("extra-hours-add")).toBeNull();
     fireEvent.click(screen.getByTestId("extra-hours-save"));
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
-    expect(api.put).toHaveBeenCalledWith("/producers/me", { extra_hours: [FRIDGE_24_7] });
+    expect(api.put).toHaveBeenCalledWith("/producers/me", { extra_hours: [FRIDGE_24_7], seen: { extra_hours: null } });
     expect(onSave).toHaveBeenCalledWith({ extra_hours: [FRIDGE_24_7] });
   });
 
@@ -139,7 +144,7 @@ describe("ExtraHoursEditor — 0 / 1 / many × form closed / open", () => {
   it("1, delete sends null", async () => {
     renderEditor([FRIDGE_24_7]);
     fireEvent.click(screen.getByTestId("extra-hours-delete"));
-    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me", { extra_hours: null }));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me", { extra_hours: null, seen: { extra_hours: [{ always_open: true, hours: null, kind: "self_service" }] } }));
   });
 
   it("many, closed: every service is a row, in the stored order", () => {
@@ -147,6 +152,8 @@ describe("ExtraHoursEditor — 0 / 1 / many × form closed / open", () => {
     renderEditor([FRIDGE_24_7, kitchen]);
     const rows = screen.getAllByTestId("extra-hours-row");
     expect(rows.map((r) => r.dataset.kind)).toEqual(["self_service", "kitchen"]);
+    // Isolated, or Hebrew draws 06:00–20:00 as 20:00–06:00.
+    expect(screen.getByText("06:00–20:00").getAttribute("dir")).toBe("ltr");
   });
 
   it("many, open (edit the second): only that row turns into the form; saving keeps the first", async () => {
@@ -159,6 +166,7 @@ describe("ExtraHoursEditor — 0 / 1 / many × form closed / open", () => {
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         extra_hours: [FRIDGE_24_7, { kind: "kitchen", always_open: true, hours: null }],
+        seen: { extra_hours: [{ always_open: true, hours: null, kind: "self_service" }, { always_open: false, hours: { thursday: [{ close: "20:00", open: "06:00" }] }, kind: "kitchen" }] },
       }),
     );
   });

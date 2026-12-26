@@ -6,13 +6,14 @@ string, `<= 0` vs `< 0` at zero) are explained in backend/mutation-survivors.txt
 """
 
 from dataclasses import replace
+from datetime import date
 
 import pytest
 
+from app import pricing
 from app.limits import cap_list
 from app.pricing import (
     booking_fee_agorot,
-    current_price_list,
     subscriber_bag_fee_agorot,
     subscriber_booking_fee_agorot,
 )
@@ -20,7 +21,7 @@ from app.pricing import (
 # A price list that is NOT the current one: every rate differs, so a function
 # that ignores the list it was given (`price_list and current_price_list()`)
 # answers with the current rates and the test sees it.
-_CUR = current_price_list()
+_CUR = pricing.PRICE_LISTS[1]
 _OTHER = replace(
     _CUR,
     version=_CUR.version + 1000,
@@ -88,3 +89,71 @@ def test_subscriber_booking_fee_on_one_agora_is_charged():
     # is 0.5, rounded half up to 1.
     half = replace(_CUR, subscriber_booking_percent=50)
     assert subscriber_booking_fee_agorot(1, half) == 1
+
+
+def test_exempt_dealer_ceiling_picks_the_row_for_the_year(monkeypatch):
+    """MEH-3739: each year gets its own row, a later year the last one, and a
+    year before the table the first (kills `<=` → `<` and a lost default)."""
+    monkeypatch.setattr(
+        pricing, "EXEMPT_DEALER_CEILINGS_AGOROT", {2026: 100, 2027: 200}
+    )
+    got = {y: pricing.exempt_dealer_ceiling(y) for y in (2025, 2026, 2027, 2028)}
+    assert got == {
+        2025: (2026, 100),
+        2026: (2026, 100),
+        2027: (2027, 200),
+        2028: (2027, 200),
+    }
+
+
+# MEH-3180: a price change on 15/3/2027, with a fractional percent.
+@pytest.fixture
+def version_2(monkeypatch):
+    v2 = replace(
+        pricing.PRICE_LISTS[1],
+        version=2,
+        effective_from="2027-03-15",
+        paid_booking_percent=4.5,
+        threshold_paid_bookings_agorot=150000,
+    )
+    monkeypatch.setitem(pricing.PRICE_LISTS, 2, v2)
+    return v2
+
+
+@pytest.mark.parametrize(
+    ("day", "version"),
+    [
+        (date(2020, 1, 1), 1),  # before the first list
+        (date(2026, 11, 14), 1),
+        (date(2027, 3, 14), 1),
+        (date(2027, 3, 15), 2),
+        (date(2030, 1, 1), 2),
+    ],
+)
+def test_a_new_list_takes_over_on_its_own_day(version_2, day, version):
+    assert pricing.price_list_on(day).version == version
+
+
+def test_the_ledgers_default_rate_follows_the_israel_day(version_2, monkeypatch):
+    monkeypatch.setattr(pricing, "israel_today", lambda: date(2027, 3, 14))
+    assert pricing.booking_fee_agorot(10000) == 500
+    monkeypatch.setattr(pricing, "israel_today", lambda: date(2027, 3, 15))
+    assert pricing.booking_fee_agorot(10000) == 450
+
+
+@pytest.mark.parametrize(
+    ("base", "percent", "fee"),
+    [
+        (10000, 6.5, 650),
+        (1000, 4.5, 45),
+        (110, 4.5, 5),  # 4.95
+        (100, 4.5, 5),  # 4.5 exactly: half goes up
+        (99, 4.5, 4),  # 4.455
+        (1000, 1.15, 12),  # 11.5 exactly; 1.15 itself is not exact in binary
+        (10, 5, 1),  # 0.5 exactly, as before
+        (9, 5, 0),
+    ],
+)
+def test_a_fractional_percent_is_rounded_half_up(base, percent, fee):
+    pl = replace(pricing.PRICE_LISTS[1], paid_booking_percent=percent)
+    assert pricing.booking_fee_agorot(base, pl) == fee

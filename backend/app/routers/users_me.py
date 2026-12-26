@@ -40,11 +40,15 @@ from app.rate_limit import limiter
 # boundary, but the alternative is duplicating refresh + fingerprint
 # cookie attributes — the single-source-of-truth wins. Future refactor:
 # move both helpers to app/auth_cookies.py.
-from app.services.account_guards import is_super_admin  # MEH-3104, MEH-3248
+from app.services.account_guards import (  # MEH-3104, MEH-3248
+    is_owner_address,
+    is_super_admin,
+)
 from app.services import email_change_guard  # MEH-3425
 from app.services.signup_race import user_by_email  # Refs MEH-4259
 from app.services.email_failure_digest import email_undeliverable  # Refs MEH-4259
 from app.routers.auth import (
+    me_out,
     _commit_and_refresh,
     _set_fingerprint_cookie,
     _set_refresh_cookie,
@@ -56,7 +60,7 @@ from app.schemas.schemas import (
     UserOut,
     UserPhoneOtpConfirmIn,
 )
-from app.services import one_time_secret, user_phone_verify
+from app.services import one_time_secret, owner_passkey, user_phone_verify
 from app.services.business_identity import (  # MEH-4077
     alert_after_edit,
     snapshot_before_edit,
@@ -69,6 +73,7 @@ from app.services.auth_emails import (
 )
 from app.services.password_policy import validate_password
 from app.utils.clock import utc_now
+from app.utils.db_worker import run_db_worker_for_session
 
 router = APIRouter(prefix="/users/me", tags=["users"])
 
@@ -116,7 +121,9 @@ def _change_email(
         current_password,
     )
     existing = user_by_email(db, new_email)
-    if existing and existing.id != user.id:
+    # Refs MEH-4467: the owner's address is what makes the owner account, so
+    # nobody moves onto it, also when no account holds it yet.
+    if (existing and existing.id != user.id) or is_owner_address(new_email):
         raise HTTPException(status_code=409, detail="המייל כבר בשימוש")
     user.email = new_email  # type: ignore[assignment]
     user.email_verified = False  # type: ignore[assignment]
@@ -178,7 +185,7 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
     response: Response,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> UserOut | User:
+) -> UserOut:
     """Update the current user's name and/or email.
 
     - Name is trimmed and must be non-empty.
@@ -272,7 +279,7 @@ def update_profile(  # noqa: PLR0913 — FastAPI-injected; MEH-3425 added respon
 
         destroy_image(old_avatar, context="users_me.update_profile avatar", db=db)  # type: ignore[arg-type]
 
-    return user
+    return me_out(db, user)
 
 
 @router.patch("/password", status_code=status.HTTP_204_NO_CONTENT)
@@ -331,6 +338,8 @@ async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
     result = await validate_password(data.new_password, current_hash=user.password_hash)  # type: ignore[arg-type]
     if not result.ok:
         raise HTTPException(status_code=422, detail={"failures": result.failures})
+    # Read before the commit: a failure here then leaves nothing half done.
+    passkeys = await run_db_worker_for_session(db, owner_passkey.count, db, user)
     # MEH-306: bcrypt hash also blocks; offload.
     user.password_hash = await asyncio.to_thread(hash_password, data.new_password)  # type: ignore[arg-type]
     # MEH-306: stamp the column → MEH-305 invalidates all sessions whose
@@ -344,6 +353,7 @@ async def change_password(  # noqa: PLR0913 — +background_tasks (MEH-3591)
         send_password_changed_notice,
         user.email,  # type: ignore[arg-type]
         test_cause=bool(user.is_test),
+        passkeys=passkeys,
     )
     # MEH-306: Set-Cookie on the 204 response. Body stays empty (frontend
     # auth-context.js:145 contract preserved); fresh cookies arrive in the

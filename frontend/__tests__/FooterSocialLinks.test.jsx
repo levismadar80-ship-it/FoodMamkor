@@ -58,16 +58,16 @@ const PROFILES = {
 
 const APPROVED = {
   he: {
-    instagram_aria: "עמוד האינסטגרם של מהמקור — נפתח בחלון חדש",
-    facebook_aria: "עמוד הפייסבוק של מהמקור — נפתח בחלון חדש",
-    tiktok_aria: "עמוד הטיקטוק של מהמקור — נפתח בחלון חדש",
-    youtube_aria: "ערוץ היוטיוב של מהמקור — נפתח בחלון חדש",
+    instagram_aria: "עמוד האינסטגרם של מהמקור (נפתח בחלון חדש)",
+    facebook_aria: "עמוד הפייסבוק של מהמקור (נפתח בחלון חדש)",
+    tiktok_aria: "עמוד הטיקטוק של מהמקור (נפתח בחלון חדש)",
+    youtube_aria: "ערוץ היוטיוב של מהמקור (נפתח בחלון חדש)",
   },
   en: {
-    instagram_aria: "Mehamakor's Instagram page — opens in new tab",
-    facebook_aria: "Mehamakor's Facebook page — opens in new tab",
-    tiktok_aria: "Mehamakor's TikTok page — opens in new tab",
-    youtube_aria: "Mehamakor's YouTube channel — opens in new tab",
+    instagram_aria: "Mehamakor's Instagram page (opens in new tab)",
+    facebook_aria: "Mehamakor's Facebook page (opens in new tab)",
+    tiktok_aria: "Mehamakor's TikTok page (opens in new tab)",
+    youtube_aria: "Mehamakor's YouTube channel (opens in new tab)",
   },
 };
 

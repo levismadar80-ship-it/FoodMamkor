@@ -44,7 +44,10 @@ def without_consent(data: BaseModel) -> dict[str, Any]:
     """The fields the caller actually sent, minus `owner_consent` — so the
     owner shape rebuilt from it keeps the same `model_fields_set` (an update
     applies only what was sent)."""
-    return data.model_dump(exclude_unset=True, exclude={"owner_consent"})
+    sent = data.model_dump(exclude_unset=True, exclude={"owner_consent"})
+    # MEH-3625: `seen` is kept out of every dump, and the rebuilt shape needs it.
+    seen = getattr(data, "seen", None)
+    return {**sent, "seen": seen} if seen else sent
 
 
 class _DraftableConsentMixin(BaseModel):

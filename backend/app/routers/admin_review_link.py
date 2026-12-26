@@ -2,7 +2,7 @@
 Module:   admin_review_link
 Purpose:  Let an admin mint an approved business's «request a review» link, so
           she can send it to the owner ready-made (MEH-4026). The same URL the
-          owner gets from «בקשו ביקורת מלקוחה» on her dashboard.
+          owner gets from «בקשו ביקורת מלקוחות» on her dashboard.
 Touches:  nothing (reads one Producer row, signs a JWT). No DB write.
 Does NOT: build the URL or sign the token — services/review_invite.py does,
           for the owner route too (one builder, MEH-3620). Does not verify a

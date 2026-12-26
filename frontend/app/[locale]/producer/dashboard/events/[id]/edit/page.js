@@ -9,14 +9,11 @@
  */
 
 import { useRouter } from "@/i18n/navigation";
-import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import api from "@/lib/api";
-import { useAuth } from "@/lib/auth-context";
+import { useOwnerItem } from "@/lib/use-owner-item";
+import OwnerItemState from "@/components/dashboard/OwnerItemState";
 import EventForm from "@/components/EventForm";
-// MEH-999: shared back link — one owner for target + arrow direction.
-import { SkeletonForm } from "@/components/Skeleton";
 import DashboardPage from "@/components/ui/DashboardPage";
 
 const LIST_HREF = "/producer/dashboard/events";
@@ -26,31 +23,14 @@ export default function EditEventPage() {
   const router = useRouter();
   const params = useParams();
   const eventId = params?.id;
-  const { user, loading: authLoading } = useAuth();
-  const [event, setEvent] = useState(null);
-  const [error, setError] = useState("");
+  const { allowed, item: event, problem, retry } = useOwnerItem(`/events/${eventId}`);
 
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user || user.role !== "producer") {
-      router.push("/login");
-      return;
-    }
-    api
-      .get(`/events/${eventId}`)
-      .then((r) => setEvent(r.data))
-      .catch(() => setError(t("not_found")));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, authLoading, eventId]);
-
-  if (authLoading || !user) return null;
+  if (!allowed) return null;
 
   return (
     <DashboardPage template="form" back={{ href: LIST_HREF, label: t("back") }} title={t("edit_heading")}>
       {/* MEH-999: entered from the events list, so back goes there. */}
-      {error ? (
-        <p className="text-fg-muted">{error}</p>
-      ) : event ? (
+      {event ? (
         <EventForm
           mode="edit"
           initial={event}
@@ -58,7 +38,7 @@ export default function EditEventPage() {
           cancelHref={LIST_HREF}
         />
       ) : (
-        <SkeletonForm fields={5} label={t("loading")} className="py-4" />
+        <OwnerItemState problem={problem} onRetry={retry} missingText={t("not_found")} loadingText={t("loading")} />
       )}
     </DashboardPage>
   );

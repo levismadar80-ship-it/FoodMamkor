@@ -4,7 +4,7 @@
 **Date:** 2026-11-07
 **Deciders:** Smadar Levi
 **Source:** MEH-2804 (approved 07/11/2026); narrows the numeral half of MEH-2488
-**Amended:** 2026-12-15 — the face of every text role, the price token included, is Rubik (MEH-3080, see «Amendment 2026-12-15»). 2026-12-08 — times of day, the `/events` year and the rescue row price join the upright Frank Ruhl face (MEH-4487, see «Amendment 2026-12-08»). 2026-11-07 — scope narrowed to the price token; the trust-band half was built (#4143), rejected on the phone the same evening, and replaced (see «Amendment» below)
+**Amended:** 2026-12-24 — the price token is `text-text`, not `text-primary` or the row's gold (Sapir, see «Amendment 2026-12-24»). 2026-12-15 — the face of every text role, the price token included, is Rubik (MEH-3080, see «Amendment 2026-12-15»). 2026-12-08 — times of day, the `/events` year and the rescue row price join the upright Frank Ruhl face (MEH-4487, see «Amendment 2026-12-08»). 2026-11-07 — scope narrowed to the price token; the trust-band half was built (#4143), rejected on the phone the same evening, and replaced (see «Amendment» below)
 
 ## Context
 Two places on the site carry a number that IS the message: the home trust band
@@ -98,3 +98,9 @@ are outside the rule.
 The token stacks in `tailwind.config.js` still name the old families and
 are dead behind the rule for these roles. Moving the tokens to Rubik and
 deleting the rule is the follow-up, tracked on MEH-3080.
+
+## Amendment 2026-12-24 — prices are the dark text colour
+Sapir approved one colour for every price on the site: `text-text`. Event prices
+were `text-primary` and experience prices gold; both now read like the product
+prices. Everything else here (upright, bold, the display step, `dir="ltr"`, one
+token for free and paid) still holds. Guard: `frontend/__tests__/PriceColorGuard.test.js`.

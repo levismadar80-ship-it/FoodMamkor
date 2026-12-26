@@ -15,6 +15,7 @@ History:  MEH-2088 (creation, post-Release-#2 smoke for MEH-1909 / MEH-2083);
           MEH-3555 (--quick, run by the uptime probe every 30 minutes);
           MEH-3151 (WhatsApp link-preview check, scripts/checks/link_preview.py;
           the Sentry line names the thread + connector, not Sapir);
+          MEH-953 (the maps' own background);
           MEH-2109 (the MCP ordering journey, scripts/checks/mcp_journey.py)
 
 Usage
@@ -26,8 +27,8 @@ Usage
 
 ``--quick`` (MEH-3555) is the version the uptime probe runs every 30 minutes:
 the same control and the same journey (readiness, the catalog, home /
-producers / map / one real business page, a Cloudinary image, the WhatsApp
-link preview), without the two parts that fetch a URL per row — the full
+producers / map / one real business page, a Cloudinary image, a piece of the
+map background, the WhatsApp link preview), without the two parts that fetch a URL per row — the full
 sitemap crawl and the fixture slugs. Those stay in the post-deploy run.
 
 Exit codes
@@ -63,9 +64,11 @@ import argparse
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import vercel_count  # MEH-2864: sibling module, prints «requests to Vercel: N» at exit
@@ -77,6 +80,17 @@ SEED_FILE = REPO_ROOT / "backend" / "seed_data.py"
 
 DEFAULT_BASE_URL = "https://mehamakor.co.il"
 TIMEOUT_S = 25
+
+# Our own map background (MEH-953; frontend/lib/basemap.js builds the same
+# address). Cloudflare's edge keeps a tile for a year, so asking for one fixed
+# tile would stay green after the files behind it are gone. The run therefore
+# asks for another tile every 30 minutes: 24x48 tiles between Jerusalem and
+# the Sharon, 24 days without a repeat. Each holds at least 3 KB; a tile the
+# Worker has no drawing for is a blank of about 100 bytes, answered 200.
+MAP_TILES = "https://img.mehamakor.co.il/tiles/v1/he/14"
+MAP_TILE_X, MAP_TILE_COLUMNS = 9778, 24
+MAP_TILE_Y, MAP_TILE_ROWS = 6632, 48
+MAP_TILE_MIN_BYTES = 1000
 
 # A path that must never exist. Used by the control, and by nothing else.
 CONTROL_404_PATH = "/__smoke-control-must-404__"
@@ -90,6 +104,17 @@ STATIC_SITEMAP_PATHS = {
     "/about/process", "/about/for-businesses", "/about/why-local",
     "/register/producer", "/terms", "/producers",
 }
+
+# A list page (/producers/region/south) that is not in the cache, as after every
+# release, makes the site's server read the API some 26 times. This walk at full
+# speed used up the API's limit after each release of 21-23/12/2026, and the
+# pages answered 500 to visitors too (MEH-4467). DO NOT remove the wait.
+LIST_PAGE_WAIT_S = 3
+
+# A photo address of our own image host, as the pages carry it (an address inside
+# a script is cut at the backslash; one inside `_next/image?url=` is encoded).
+OUR_PHOTO = re.compile(r"https://img\.mehamakor\.co\.il/(?:o|og|4x3|16x10|1x1|16x9)/w\d+/v\d+/[A-Za-z0-9_./-]+")
+PHOTO_CHECK_WORKERS = 6
 
 PASS, FAIL, INFO, SKIP = "PASS", "FAIL", "INFO", "SKIP"
 
@@ -246,7 +271,7 @@ def check_pages(base: str, board: Board, detail_slug: str | None) -> None:
 
 
 def check_sitemap(base: str, board: Board) -> None:
-    """Fetch sitemap.xml, then fetch every URL it lists. Any 404 is a FAIL.
+    """Fetch sitemap.xml, then fetch every URL it lists. Any 404 or 5xx is a FAIL.
 
     This is the check that catches a build-pinned sitemap. sitemap.js is
     generated at build time and served from Vercel's edge, so suspending a
@@ -284,15 +309,64 @@ def check_sitemap(base: str, board: Board) -> None:
     )
 
     broken = []
+    photos: set[str] = set()
     for url in urls:
-        st, _, _ = fetch(url)
-        if st == 404:
-            broken.append(f"{url} → 404")
+        if "/producers/" in url:
+            time.sleep(LIST_PAGE_WAIT_S)
+        st, page, _ = fetch(url)
+        photos |= photo_addresses(page)
+        if st == 404 or st >= 500:
+            broken.append(f"{url} → {st}")
     board.add(
         FAIL if broken else PASS,
         f"every sitemap URL resolves ({len(urls)} fetched)",
         "; ".join(broken) if broken
-        else f"all {len(urls)} returned non-404 — nothing advertised to Google is missing",
+        else f"all {len(urls)} returned neither 404 nor 5xx — nothing advertised to Google is missing",
+    )
+    check_photos_are_ours(board, photos)
+
+
+def photo_addresses(page: bytes) -> set[str]:
+    text = urllib.parse.unquote(page.decode("utf-8", "replace"))
+    return set(OUR_PHOTO.findall(text))
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *_args, **_kwargs):
+        return None
+
+
+def photo_status(url: str) -> int:
+    """The image host's own answer: 302 means it has no copy and sent the visitor
+    to Cloudinary. HEAD, so nothing is downloaded. 0 = no answer."""
+    ask = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "mehamakor-smoke/1.0"})
+    try:
+        with urllib.request.build_opener(_NoRedirect()).open(ask, timeout=TIMEOUT_S) as res:
+            return res.status
+    except urllib.error.HTTPError as err:
+        return err.code
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return 0
+
+
+def check_photos_are_ours(board: Board, photos: set[str]) -> None:
+    """Every photo on the pages comes from our own storage (MEH-4190).
+
+    Without a copy the visitor still sees the photo, from Cloudinary, so nobody
+    notices: one such photo sat on four pages for three days (23-26/12/2026). A photo whose original was replaced is simply broken.
+    """
+    name = "every photo on the pages comes from our own storage"
+    if not photos:
+        board.add(SKIP, name, "no page carried a photo address. NOT a pass.")
+        return
+    listed = sorted(photos)
+    with ThreadPoolExecutor(PHOTO_CHECK_WORKERS) as pool:
+        answers = list(zip(listed, pool.map(photo_status, listed), strict=True))
+    missing = [f"{url} → {status}" for url, status in answers if status != 200]
+    board.add(
+        FAIL if missing else PASS,
+        f"{name} ({len(listed)} asked)",
+        "; ".join(missing) if missing else "all answered 200",
     )
 
 
@@ -361,6 +435,31 @@ def check_cloudinary_image(base: str, board: Board, producers: list[dict]) -> No
         f"no image URL found on any of the {len(producers)} catalog producers "
         "(images[], product image_url, owner_photo_url, story_card_url all "
         "empty) — there was nothing to fetch. NOT a pass.",
+    )
+
+
+def map_tile_url(now: float) -> str:
+    """The map tile this half hour asks for (see MAP_TILES)."""
+    row, column = divmod(
+        int(now // 1800) % (MAP_TILE_COLUMNS * MAP_TILE_ROWS), MAP_TILE_COLUMNS
+    )
+    return f"{MAP_TILES}/{MAP_TILE_X + column}/{MAP_TILE_Y + row}.webp"
+
+
+def check_map_background(board: Board) -> None:
+    """Fetch one piece of our own map background.
+
+    When it stops loading nobody sees an error: the maps fall back to
+    OpenStreetMap. This line is what says so.
+    """
+    url = map_tile_url(time.time())
+    status, body, headers = fetch(url)
+    kind = headers.get("content-type", "?")
+    ok = status == 200 and kind.startswith("image/") and len(body) >= MAP_TILE_MIN_BYTES
+    board.add(
+        PASS if ok else FAIL,
+        "our own map background loads (else the maps show OpenStreetMap)",
+        f"HTTP {status} · content-type {kind} · {len(body):,} bytes · {url}",
     )
 
 
@@ -502,6 +601,7 @@ def main(argv: list[str] | None = None) -> int:
             [s.strip() for s in args.slugs.split(",")] if args.slugs else seed_slugs(),
         )
     check_cloudinary_image(base, board, detail_producers(base, listing))
+    check_map_background(board)
     # MEH-3151: replaces «send yourself the link on WhatsApp and look».
     check_link_preview(base, board, fetch, "/", "home")
     if listing and listing[0].get("slug"):

@@ -60,7 +60,7 @@ describe("pickupNoteText", () => {
 
 describe("DeliveryBlock pickup rows", () => {
   const rows = (locations) =>
-    wrap(<DeliveryBlock nationwide={false} areas={[]} pickup producer={{ ...producer, locations }} />);
+    wrap(<DeliveryBlock nationwide={false} areas={[]} part="pickup" producer={{ ...producer, locations }} />);
 
   it("one link per point that has a group, none for a point without one", () => {
     rows([point(), point({ label: "אבן יהודה", city: "אבן יהודה", pickup_note: null, pickup_group_url: null })]);

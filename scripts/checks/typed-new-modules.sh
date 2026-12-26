@@ -7,8 +7,9 @@
 #               listed in [tool.mypy].files (backend/pyproject.toml) — the
 #               backend-mypy ratchet then holds it to --strict;
 #           (2) every frontend source .js/.jsx not in the frozen legacy list
-#               must carry `// @ts-check` in its first 5 lines — the vitest
-#               test frontend/__tests__/ts-check-files.test.js then type-checks it.
+#               must carry `// @ts-check` in its first 5 lines — CI's
+#               «Frontend tsc strict» job then type-checks it
+#               (frontend/scripts/ts-check-files.mjs).
 # Touches:  nothing — reads tracked files, prints file:line, exits 0/1.
 # Does NOT: ask anyone to type legacy files, convert JS to TypeScript, or
 #           check tests, e2e, generated or config files.

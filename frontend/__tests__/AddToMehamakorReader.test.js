@@ -431,6 +431,8 @@ describe("admin-bridge.js loads on the form the extension opens (MEH-4087)", () 
   it.each([
     "https://mehamakor.co.il/admin/producers/new",
     "https://mehamakor.co.il/en/admin/producers/new",
+    "https://admin.mehamakor.co.il/admin/producers/new",
+    "https://admin.mehamakor.co.il/en/admin/producers/new",
     "https://staging.mehamakor.co.il/admin/producers/new",
     "https://staging.mehamakor.co.il/en/admin/producers/new",
   ])("%s loads the bridge", (url) => {

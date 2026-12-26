@@ -57,6 +57,7 @@ _SHOWN = (
     "city",
     "status",
     "commits_count",
+    "outside_participants",
     "units_left",
     "pickup_starts_at",
     "pickup_ends_at",
@@ -93,6 +94,7 @@ def _group_buy_view(gb: GroupBuy) -> dict[str, Any]:
         if view[key] is not None:
             view[key] = float(view[key])
     view["units_total"] = sum(c.quantity or 0 for c in gb.commits)
+    view["outside_units"] = gb.outside_units or 0
     view["url"] = site_url(f"group-buys/{gb.id}")
     return view
 

@@ -80,7 +80,7 @@ _SCHEMA: dict[str, object] = {
 
 _PROMPT = """An owner of a small Israeli food business wrote the text below about her business, in Hebrew.
 Fill the fields of her business page from it. Use ONLY what the text says. A field the text does not state is null (or an empty list).
-- description: 2-4 sentences in Hebrew, warm and plain, about what the business makes and how. Only facts from the text. No exclamation marks, no slogans.
+- description: 2-4 sentences in Hebrew, warm and plain, about what the business makes and how. Only facts from the text. No exclamation marks, no long dashes, no slogans.
 - category_ids: ids from this list that clearly fit what the business sells. Never an id that is not in the list.
 {categories}
 - delivery_cities: Israeli cities or towns she says she delivers to, in Hebrew, as written in the text.
@@ -200,7 +200,10 @@ def to_draft(data: dict[str, Any], source: str, allowed_ids: set[int]) -> PageDr
     description = data.get("description")
     if isinstance(description, str) and description.strip():
         description = (
-            ai_text.drop_unbacked(description, source, _TERMS, DESCRIPTION_MAX) or None
+            ai_text.drop_unbacked(
+                ai_text.clean_for_reader(description), source, _TERMS, DESCRIPTION_MAX
+            )
+            or None
         )
     else:
         description = None

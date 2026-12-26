@@ -193,7 +193,9 @@ test.describe("images card", () => {
 
   // MT:MEH-1099:4 — three tips, Hebrew, no emoji.
   test("three photo tips render under the zone, in Hebrew, without emoji", async ({ page }) => {
-    await stubEdit(page);
+    // From five photos on (components/dashboard/PhotoIdeas.jsx); below that the
+    // same place holds ideas for what to photograph.
+    await stubEdit(page, { profile: { ...BASE, images: ["a", "b", "c", "d", "e"].map((n) => IMG.replace("p.jpg", `${n}.jpg`)) } });
     await openAt(page, "images");
     const b = body(page, "images");
     for (const tip of ["אור טבעי, בלי פלאש", "תוצרת אמיתית כמו שהיא, בלי עיצוב מוגזם"]) await expect(b.getByText(tip)).toBeVisible();
@@ -214,7 +216,7 @@ test.describe("images card", () => {
     const dt = await dataTransferWith(page, "photo.jpg", "image/jpeg");
     await zone(page).dispatchEvent("drop", { dataTransfer: dt });
     await expect.poll(() => writes.filter((w) => w.method === "PUT").length, { message: "no PUT followed the upload" }).toBe(1);
-    expect(writes.find((w) => w.method === "PUT")!.body).toEqual({ images: [IMG, IMG2] });
+    expect(writes.find((w) => w.method === "PUT")!.body).toEqual({ images: [IMG, IMG2], seen: { images: [IMG] } });
   });
 });
 
@@ -240,7 +242,7 @@ test.describe("diet semantics in the edit tab", () => {
   test("the new-product form explains the diet chips and guides name, description and price", async ({ page }) => {
     await stubEdit(page);
     await openAt(page, "products");
-    await body(page, "products").getByRole("button", { name: "הוסיפו מוצר" }).click();
+    await body(page, "products").getByRole("button", { name: "הוספת מוצר" }).click();
     const b = body(page, "products");
     // MEH-4007: the diet helper sits behind «פרטים נוספים» on a new product.
     await b.getByTestId("product-more-details-toggle").click();
@@ -358,7 +360,7 @@ test.describe("hours in the completeness card", () => {
     // unrouteAll also dropped the fixture's email-status stub; its 401 ended the fake
     // session at random (flaky on #6226, 10/12; same cause as dashboard-edit-cards).
     await overview(page, { ...BASE, locations: [LOC_WITH_HOURS] }, "pending");
-    await expect(cardRoot(page)).toContainText("העמוד מלא");
+    await expect(cardRoot(page)).toContainText("החנות שלכם מלאה");
     await expect(cardRoot(page).getByTestId("completeness-counter")).toHaveCount(0);
   });
 });

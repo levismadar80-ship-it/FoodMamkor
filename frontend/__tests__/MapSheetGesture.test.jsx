@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, it, expect } from "vitest";
 
-import { sheetClaimsGesture, PEEK, HALF } from "@/components/MapBottomSheet";
+import { sheetClaimsGesture, restingSnap, PEEK, HALF } from "@/components/MapBottomSheet";
 
 const UP = 40;    // startY - clientY > 0  => finger moved UP
 const DOWN = -40; // finger moved DOWN
@@ -67,6 +67,24 @@ describe("MEH-2148 — sheetClaimsGesture", () => {
     // If these ever collapsed to one value, `snap === PEEK` would be true for
     // every sheet state and case 5 would silently start claiming.
     expect(PEEK).not.toBe(HALF);
+  });
+});
+
+describe("MEH-4467 — where the sheet rests after a drag", () => {
+  const FAST = 1;
+
+  it("a short quick flick goes the way it was flicked", () => {
+    expect(restingSnap(HALF - 4, 35, FAST)).toBe(PEEK);
+    expect(restingSnap(PEEK + 4, -35, -FAST)).toBe(HALF);
+  });
+
+  it("the same short distance, slowly, goes back to the nearer height", () => {
+    expect(restingSnap(HALF - 4, 35, 0.05)).toBe(HALF);
+    expect(restingSnap(PEEK + 4, -35, -0.05)).toBe(PEEK);
+  });
+
+  it("dragged down and flicked back up opens", () => {
+    expect(restingSnap(PEEK + 2, 200, -FAST)).toBe(HALF);
   });
 });
 

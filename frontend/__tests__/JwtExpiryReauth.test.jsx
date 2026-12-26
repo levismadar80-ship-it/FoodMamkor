@@ -12,7 +12,7 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key) =>
     ({
       favoriteSaved: "נשמר למועדפים ❤️",
-      sessionExpired: "פג תוקף ההתחברות — נא להתחבר מחדש",
+      sessionExpired: "פג תוקף ההתחברות. נא להתחבר מחדש",
       loginAgainCta: "התחברי",
     }[key] ?? key),
 }));
@@ -32,10 +32,6 @@ vi.mock("../lib/favorites-cache.js", () => ({
   setFavoritedLocal: vi.fn(),
 }));
 
-vi.mock("../lib/post-login-action.js", () => ({
-  readPendingAction: vi.fn(() => null),
-  clearPendingAction: vi.fn(),
-}));
 
 const toastSpy = vi.fn();
 // MEH-685: showToast gained semantic methods. AuthProvider now calls
@@ -100,6 +96,23 @@ describe("auth:expired event (MEH-156)", () => {
     // call = ["info", message, { duration, action }]
     const call = toastSpy.mock.calls[0];
     expect(call[2].action.href).toContain("/login");
+  });
+
+  // MEH-4467: the link dropped the query (a filtered list came back unfiltered).
+  it("brings her back to the same page, with its query", async () => {
+    localStorage.setItem("token", "expired-jwt");
+    window.history.replaceState(null, "", "/en/producers?city=x");
+    render(
+      <AuthProvider>
+        <UserDisplay />
+      </AuthProvider>
+    );
+    await act(async () => {
+      window.dispatchEvent(new CustomEvent("auth:expired"));
+    });
+    const { href } = toastSpy.mock.calls[0][2].action;
+    expect(new URL(href, "https://x.test").searchParams.get("redirect")).toBe("/en/producers?city=x");
+    window.history.replaceState(null, "", "/");
   });
 
   it("does not show toast when no token was present (unauthenticated 401)", async () => {

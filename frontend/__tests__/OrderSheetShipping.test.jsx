@@ -6,14 +6,14 @@ import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
 
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
 import { orderBody, withShippable } from "@/lib/order-sheet";
 import { progressSteps, statusView } from "@/lib/buyer-order";
-import { shippingBody } from "@/components/dashboard/orders/ShippingSettings";
+import { shippingBody } from "@/lib/order-delivery-terms";
 import { splitKey } from "@/lib/product-variants";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
@@ -126,8 +126,8 @@ describe("shippingBody (the owner's settings)", () => {
     });
   });
 
-  it("keeps the numbers while off, and refuses a free-above of 0 or words", () => {
-    expect(shippingBody({ shipping_enabled: false, shippingFee: "35", shippingFreeAbove: "200" }).body).toMatchObject({ shipping_enabled: false, shipping_fee_agorot: 3500, shipping_free_above_agorot: 20000 });
+  it("off sends only the switch, so the server keeps the numbers; on refuses a free-above of 0 or words", () => {
+    expect(shippingBody({ shipping_enabled: false, shippingFee: "35", shippingFreeAbove: "200" }).body).toEqual({ shipping_enabled: false });
     expect(shippingBody({ shipping_enabled: true, shippingFee: "35", shippingFreeAbove: "0" })).toEqual({ problem: "bad_amount" });
     expect(shippingBody({ shipping_enabled: true, shippingFee: "שלושים", shippingFreeAbove: "" })).toEqual({ problem: "bad_amount" });
   });

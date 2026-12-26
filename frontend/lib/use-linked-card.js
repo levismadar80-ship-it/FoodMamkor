@@ -12,6 +12,7 @@
  */
 
 import { useEffect, useRef } from "react";
+import { openFoldsAround } from "@/lib/reveal-row";
 import useQueryParam from "@/lib/use-query-param";
 
 /**
@@ -28,6 +29,7 @@ export default function useLinkedCard(param, drawn) {
     const card = /** @type {HTMLElement | null} */ (document.querySelector(`[data-group-buy-card="${CSS.escape(linked)}"]`));
     if (!card) return;
     done.current = true;
+    openFoldsAround(card); // an ended group buy sits in a closed section
     card.scrollIntoView({ block: "start" });
     card.focus({ preventScroll: true });
     // A group buy's codes sit behind «קודי איסוף»: the link came for them.

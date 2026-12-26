@@ -26,7 +26,7 @@ def _capture(monkeypatch):
     sent = []
     monkeypatch.setattr(
         "app.services.rescue_emails.send_email",
-        lambda to, subject, body, html=None, reply_to=None, test_cause=False: (
+        lambda to, subject, body, html=None, reply_to=None, test_cause=False, kind=None: (
             sent.append({"to": to, "subject": subject, "body": body, "html": html})
         ),
     )

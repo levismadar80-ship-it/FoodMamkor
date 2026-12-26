@@ -4,7 +4,7 @@
  * «Mehamakor» on /en and «מהמקור» on /he (Sapir 07/12/2026, supersedes Q6).
  * Same harness as LayoutMetadataLocale.test.js.
  */
-import { describe, it, expect, vi } from "vitest";
+import { beforeAll, describe, it, expect, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { createTranslator } from "next-intl";
@@ -30,9 +30,16 @@ for (const m of [
 
 const params = (locale) => ({ params: Promise.resolve({ locale }) });
 
+// Loading the root layout cold takes seconds: it belongs to the setup, not to
+// the 5 s of whichever test runs first.
+let layout;
+beforeAll(async () => {
+  layout = await import("@/app/[locale]/layout");
+}, 30_000);
+
 describe("site name per locale (MEH-4380)", () => {
   it("root layout: og:site_name, home-screen title and manifest on /en", async () => {
-    const { generateMetadata } = await import("@/app/[locale]/layout");
+    const { generateMetadata } = layout;
     const m = await generateMetadata(params("en"));
     expect(m.openGraph.siteName).toBe("Mehamakor");
     expect(m.appleWebApp.title).toBe("Mehamakor");
@@ -40,7 +47,7 @@ describe("site name per locale (MEH-4380)", () => {
   });
 
   it("root layout: unchanged on /he", async () => {
-    const { generateMetadata } = await import("@/app/[locale]/layout");
+    const { generateMetadata } = layout;
     const m = await generateMetadata(params("he"));
     expect(m.openGraph.siteName).toBe("מהמקור");
     expect(m.appleWebApp.title).toBe("מהמקור");

@@ -48,7 +48,7 @@ test("Hebrew mobile: no results explains the state and clears the search", async
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   const empty = page.getByTestId("producers-filter-empty");
   await expect(empty.getByRole("status").getByRole("heading")).toContainText(query);
-  const recover = empty.getByRole("button", { name: "ניקוי הכל והצגת כל בתי העסק" });
+  const recover = empty.getByRole("button", { name: "ניקוי הכול והצגת כל בתי העסק" });
   await expect(recover).toBeEnabled();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   await recover.focus();

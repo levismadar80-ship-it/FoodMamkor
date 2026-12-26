@@ -31,12 +31,8 @@ router = APIRouter(prefix="/admin/ai-visibility", tags=["admin-ai-visibility"])
 MODEL_NAMES = {"gemini": "Gemini", "claude": "Claude"}
 
 
-@router.post("/runs")
-def start_runs(
-    body: RunRequest,
-    db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
-) -> dict[str, Any]:
+def _models_ready_to_run(db: Session) -> list[str]:
+    """The connected models, or 503 with none and 409 while a run is on."""
     models = runner.configured_models()
     if not models:
         raise HTTPException(
@@ -53,12 +49,19 @@ def start_runs(
                 "ai_visibility_running", "בדיקה כבר רצה. אפשר להתחיל חדשה כשהיא תסתיים."
             ),
         )
-    slugs = [s.strip().lower() for s in body.slugs if s.strip()]
+    return models
+
+
+def _live_businesses(db: Session, slugs: list[str]) -> list[Producer]:
+    """The live businesses behind the slugs, or 404 naming the missing ones."""
+    wanted = [s.strip().lower() for s in slugs if s.strip()]
     # Only a live public business: its page is what the questions are built
     # from, and a pending, rejected or draft page is never sent outside.
-    producers = db.query(Producer).filter(Producer.slug.in_(slugs), is_business()).all()
+    producers = (
+        db.query(Producer).filter(Producer.slug.in_(wanted), is_business()).all()
+    )
     found = {p.slug for p in producers}
-    missing = [s for s in slugs if s not in found]
+    missing = [s for s in wanted if s not in found]
     if missing:
         raise HTTPException(
             404,
@@ -68,6 +71,17 @@ def start_runs(
                 slugs=", ".join(missing),
             ),
         )
+    return producers
+
+
+@router.post("/runs")
+def start_runs(
+    body: RunRequest,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_admin),
+) -> dict[str, Any]:
+    models = _models_ready_to_run(db)
+    producers = _live_businesses(db, body.slugs)
     planned = {
         m: sum(len(build_questions(p)) for p in producers) * body.repeats
         for m in models

@@ -12,6 +12,7 @@ import { render } from "@testing-library/react";
 import MapComponent from "@/components/MapComponent";
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "he",
   useTranslations: () => (k) => k,
 }));
 

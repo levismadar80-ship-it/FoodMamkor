@@ -26,6 +26,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from sqlalchemy.exc import IntegrityError
 
+from app.config import settings
 from app.models.models import DeliveryArea
 from app.models.product_orders import (
     ProducerOrderSettings,
@@ -143,7 +144,9 @@ def test_a_day_sooner_than_the_lead_is_refused_and_the_boundary_is_open(
     soon = (israel_today() + timedelta(days=3)).isoformat()
     refused = _send(client, shop, sent, day=soon)
     assert refused.status_code == 409
-    assert refused.json()["detail"] == custom.custom_request_too_soon_detail(4)
+    assert refused.json()["detail"] == custom.custom_request_too_soon_detail(
+        israel_today() + timedelta(days=4)
+    )
 
     edge = (israel_today() + timedelta(days=4)).isoformat()
     assert _send(client, shop, sent, day=edge).status_code == 201
@@ -295,7 +298,7 @@ def test_the_owner_switches_custom_requests_on_and_an_older_form_keeps_it(
 def test_the_business_page_carries_the_lead_days_only_while_the_switch_is_on(
     client, db, flag_on, monkeypatch
 ):
-    monkeypatch.setattr(custom.settings, "product_orders_enabled", True, raising=False)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
     shop = _shop(db, custom_lead_days=5)
     page = client.get(f"/producers/{shop.id}").json()
     assert page["custom_request_lead_days"] == 5

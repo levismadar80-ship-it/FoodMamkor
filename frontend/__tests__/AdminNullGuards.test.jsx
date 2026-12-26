@@ -205,6 +205,6 @@ describe("CategoriesEditor — empty state (MEH-147)", () => {
     };
     const { default: AdminContentPage } = await import("@/app/[locale]/admin/content/page");
     render(<AdminContentPage />);
-    expect(await screen.findByDisplayValue("חלב ומוצריו")).toBeInTheDocument();
+    expect(await screen.findByText("חלב ומוצריו")).toBeInTheDocument();
   });
 });

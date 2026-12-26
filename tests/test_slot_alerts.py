@@ -19,7 +19,6 @@ from app.config import settings
 from app.models.email_outbox import EmailOutbox
 from app.models.product_order_slot_alerts import ProductOrderSlotAlert
 from app.models.product_orders import ProducerOrderSettings
-from app.routers import product_orders as orders_module
 from app.services import product_order_slot_alerts as alerts
 from app.utils.clock import utc_now
 from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
@@ -32,9 +31,7 @@ from tests.conftest import auth_header, make_producer, make_user
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    """Ordering on for the routes and for the tick: the service reads the
-    setting itself (as product_restock), not the routers' switch."""
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    """Ordering on, for the routes and for the tick."""
     monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
 
 

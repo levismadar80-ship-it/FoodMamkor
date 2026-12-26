@@ -81,14 +81,16 @@ vi.mock("@phosphor-icons/react", () => {
   const Stub = () => null;
   return Object.fromEntries(
     [
-      "ArrowCounterClockwise", "ArrowRight", "Basket", "CalendarBlank",
+      "ArrowCounterClockwise", "ArrowRight", "Basket", "ShoppingBagOpen", "CalendarBlank",
       "CalendarX", "Faders", "CookingPot", "ChalkboardTeacher", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
-      "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck", "X",
+      "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck", "X", "UsersThree",
     ].map((name) => [name, Stub]),
   );
 });
 // The row's save heart reads the auth context; not the subject here.
 vi.mock("@/components/SaveButton", () => ({ default: () => null }));
+// Not under test here; it has its own file (EmptyPageBusinesses.test.jsx).
+vi.mock("@/components/EmptyPageBusinesses", () => ({ default: () => null }));
 vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: (u) => u }));
 // MEH-3626: one row per category, so the chip row is drawn once the list is
 // in (a loading list no longer draws every chip, then drops the empty ones).
@@ -154,6 +156,9 @@ afterEach(() => {
   cleanup();
 });
 
+// The page also asks for the tabs' counts; the list is the «/events» read.
+const listReads = () => api.get.mock.calls.filter(([path]) => path === "/events");
+
 describe("/events shown again (Back)", () => {
   it("keeps the filtered list on screen and refreshes it quietly", async () => {
     // MEH-4467: the list is an SWR read, which skips a request for the same key
@@ -169,7 +174,7 @@ describe("/events shown again (Back)", () => {
     );
     const { rerender } = render(<Page mode="visible" />);
     await waitFor(() => expect(screen.getAllByText("event 1").length).toBeGreaterThan(0));
-    const before = api.get.mock.calls.length;
+    const before = listReads().length;
 
     // the refresh on reshow never answers: whatever shows is what the reshow drew
     api.get.mockImplementation(() => new Promise(() => {}));
@@ -177,9 +182,9 @@ describe("/events shown again (Back)", () => {
     await act(async () => rerender(<Page mode="hidden" />));
     await act(async () => rerender(<Page mode="visible" />));
 
-    await waitFor(() => expect(api.get.mock.calls.length).toBe(before + 1));
+    await waitFor(() => expect(listReads().length).toBe(before + 1));
     vi.useRealTimers();
-    expect(api.get.mock.calls.at(-1)[1].params.city).toBe("חיפה");
+    expect(listReads().at(-1)[1].params.city).toBe("חיפה");
     expect(screen.getAllByText("event 1").length).toBeGreaterThan(0);
   });
 

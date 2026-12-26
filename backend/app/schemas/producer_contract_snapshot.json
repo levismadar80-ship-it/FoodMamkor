@@ -43,6 +43,7 @@
     "free_delivery_above",
     "gluten_free_facility",
     "grass_fed",
+    "has_current_kashrut",
     "has_delivery",
     "has_gluten_free_products",
     "has_lactose_free_products",
@@ -64,6 +65,7 @@
     "kashrut_certs",
     "kashrut_dairy",
     "kashrut_expires_at",
+    "kashrut_supervision",
     "kashrut_verified_at",
     "kind",
     "lactose_free_facility",
@@ -147,11 +149,13 @@
     "external_order_form",
     "extra_hours",
     "facebook",
+    "faqs",
     "favorites_count",
     "free_delivery_above",
     "gluten_free_facility",
     "google_place_id",
     "grass_fed",
+    "has_current_kashrut",
     "has_delivery",
     "has_gluten_free_products",
     "has_lactose_free_products",
@@ -173,6 +177,7 @@
     "kashrut_certs",
     "kashrut_dairy",
     "kashrut_expires_at",
+    "kashrut_supervision",
     "kashrut_verified_at",
     "kind",
     "lactose_free_facility",
@@ -223,6 +228,7 @@
     "story_card_url",
     "takes_site_orders",
     "testimonial_images",
+    "tiktok",
     "top_product_id",
     "top_product_name",
     "trust_tier",
@@ -278,8 +284,17 @@
       "upcoming",
       "zone_name"
     ],
+    "ProducerDetailOut.faqs": [
+      "answer",
+      "id",
+      "question"
+    ],
     "ProducerDetailOut.kashrut_certs": [
       "badge_code"
+    ],
+    "ProducerDetailOut.kashrut_supervision": [
+      "bodies",
+      "kosher_shown"
     ],
     "ProducerDetailOut.locations": [
       "city",
@@ -400,6 +415,10 @@
     ],
     "ProducerListOut.kashrut_certs": [
       "badge_code"
+    ],
+    "ProducerListOut.kashrut_supervision": [
+      "bodies",
+      "kosher_shown"
     ],
     "ProducerListOut.locations": [
       "city",

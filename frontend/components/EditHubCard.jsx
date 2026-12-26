@@ -70,7 +70,7 @@ export default function EditHubCard({
                 Contract: slot 0 must be a short, fixed-shape preview — the
                 caller's HUB_PREVIEW_KEYS allowlist (edit/page.js) guarantees it. */}
             {previews.map((node, i) => (
-              <span key={i} className={i === 0 ? "shrink-0" : "min-w-0 overflow-hidden"}>
+              <span key={i} className={i === 0 ? "max-w-full shrink-0" : "min-w-0 overflow-hidden"}>
                 {node}
               </span>
             ))}

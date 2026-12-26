@@ -71,7 +71,10 @@ def test_price_to_without_from_is_a_coded_422(client, db):
 
 def test_duplicate_badge_request_speaks_hebrew_only(client, db):
     user = _owner(db, email="owner-1943badge@example.com")
-    payload = {"badge_code": "rabanut"}
+    payload = {
+        "badge_code": "rabanut",
+        "cert_url": "https://res.cloudinary.com/demo/image/upload/v1/cert.jpg",
+    }
     client.post("/producers/me/kashrut-request", json=payload, headers=auth_header(user))
     r = client.post("/producers/me/kashrut-request", json=payload, headers=auth_header(user))
     assert r.status_code == 409, r.text
@@ -105,7 +108,12 @@ def test_order_date_errors_keep_plain_legacy_payloads(monkeypatch):
     for lead in (1, 2):
         with pytest.raises(HTTPException) as too_soon:
             custom._check_day(None, SimpleNamespace(custom_lead_days=lead), today)
-        details.append((too_soon.value.detail, "custom_request_too_soon", lead))
+        # MEH-4467: the first possible day, not «לפחות 1 ימים».
+        assert too_soon.value.detail == {
+            "code": "custom_request_too_soon",
+            "message": HE_API["custom_request_too_soon"].format(day=f"{17 + lead}/12"),
+            "params": {"day": f"{17 + lead}/12"},
+        }
 
     for actual, code, days in details:
         assert actual == {

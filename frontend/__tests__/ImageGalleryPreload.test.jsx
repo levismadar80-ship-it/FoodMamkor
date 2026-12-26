@@ -22,6 +22,7 @@ vi.mock("@/components/ImageWithFallback", () => ({
       data-src={props.src}
       data-loading={props.loading ?? ""}
       data-priority={String(Boolean(props.priority))}
+      data-fetch-priority={props.fetchPriority ?? ""}
       aria-hidden={props["aria-hidden"]}
       className={props.className}
     />
@@ -35,12 +36,16 @@ const carousel = () => screen.getByTestId("gallery-carousel");
 const slides = () => within(carousel()).getAllByTestId("slide");
 const visible = () => slides().filter((el) => !el.className.includes("opacity-0"));
 
-function swipeNext() {
+function swipe(fromX, toX, { dy = 0, secondFinger = false } = {}) {
   const el = carousel();
-  fireEvent.touchStart(el, { touches: [{ clientX: 300 }] });
-  fireEvent.touchMove(el, { touches: [{ clientX: 100 }] });
+  fireEvent.touchStart(el, { touches: [{ clientX: fromX, clientY: 0 }] });
+  if (secondFinger) fireEvent.touchStart(el, { touches: [{ clientX: fromX, clientY: 0 }, { clientX: 0, clientY: 0 }] });
+  fireEvent.touchMove(el, { touches: [{ clientX: toX, clientY: dy }] });
   fireEvent.touchEnd(el);
 }
+
+/** The next photo on a Hebrew page: the finger moves right (MEH-4467). */
+const swipeNext = () => swipe(100, 300);
 
 describe("carouselSlides — which slides stay mounted", () => {
   it("0 photos: none", () => expect(carouselSlides(0, 0)).toEqual([]));
@@ -79,6 +84,44 @@ describe("ImageGallery phone carousel preloads its neighbours", () => {
     expect(slides().map((el) => el.dataset.src)).toContain(OUR(2));
   });
 
+  it.each([
+    ["rtl", "right", 100, 300],
+    ["ltr", "left", 300, 100],
+  ])("%s: a finger moving %s shows the next photo, like the full-screen view", (dir, _way, from, to) => {
+    document.documentElement.setAttribute("dir", dir);
+    try {
+      render(<ImageGallery images={[OUR(0), OUR(1), OUR(2), OUR(3)]} producerName="x" />);
+      swipe(from, to);
+      expect(visible()[0].dataset.src).toBe(OUR(1));
+      swipe(to, from);
+      expect(visible()[0].dataset.src).toBe(OUR(0));
+    } finally {
+      document.documentElement.removeAttribute("dir");
+    }
+  });
+
+  it.each([
+    ["a scroll that drifted sideways", { dy: 260 }],
+    ["two fingers", { secondFinger: true }],
+  ])("%s does not change the photo", (_what, gesture) => {
+    render(<ImageGallery images={[OUR(0), OUR(1), OUR(2), OUR(3)]} producerName="x" />);
+    swipe(100, 300, gesture);
+    expect(visible()[0].dataset.src).toBe(OUR(0));
+  });
+
+  it("one finger on a zoomed-in page moves around the photo, it does not change it (MEH-4467)", () => {
+    vi.stubGlobal("visualViewport", { ...window.visualViewport, scale: 2 });
+    try {
+      render(<ImageGallery images={[OUR(0), OUR(1), OUR(2), OUR(3)]} producerName="x" />);
+      swipeNext();
+      expect(visible()[0].dataset.src).toBe(OUR(0));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    swipeNext();
+    expect(visible()[0].dataset.src).toBe(OUR(1));
+  });
+
   it("one photo: one slide, visible", () => {
     render(<ImageGallery images={[OUR(0)]} producerName="x" />);
     expect(slides()).toHaveLength(1);
@@ -95,5 +138,12 @@ describe("ImageGallery phone carousel preloads its neighbours", () => {
   it("not one of our uploads: no background (it would be the full original)", () => {
     render(<ImageGallery images={["https://images.unsplash.com/photo-1"]} producerName="x" />);
     expect(carousel().style.backgroundImage).toBe("");
+  });
+
+  // MEH-4467: Next 16 preloads a `priority` photo but no longer asks for it
+  // ahead of the scripts; only the first photo asks.
+  it("only the first photo is fetched ahead of the rest", () => {
+    render(<ImageGallery images={[OUR(0), OUR(1), OUR(2), OUR(3)]} producerName="x" />);
+    expect(slides().filter((el) => el.dataset.fetchPriority === "high").map((el) => el.dataset.src)).toEqual([OUR(0)]);
   });
 });

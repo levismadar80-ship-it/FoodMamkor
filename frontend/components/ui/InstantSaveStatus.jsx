@@ -16,7 +16,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 export default function InstantSaveStatus({ saved, savedText, errorMsg }) {
   return (
     <>
-      <p aria-live="polite" className="text-xs text-primary min-h-[1rem]">
+      <p aria-live="polite" className="text-xs text-primary min-h-5 md:min-h-4">
         {saved ? savedText : ""}
       </p>
       {errorMsg && (

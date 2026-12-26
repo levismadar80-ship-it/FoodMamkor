@@ -101,6 +101,7 @@ describe("Edit page unsaved-changes guard (MEH-1100)", () => {
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
         custom_questions: ["מה כשר אצלכם?"],
+        seen: expect.any(Object),
       }),
     );
     await waitFor(
@@ -144,10 +145,23 @@ describe("Edit page unsaved-changes guard (MEH-1100)", () => {
     await screen.findByTestId("unsaved-banner");
     // Both dirty cards named as links, with the reused heading strings.
     expect(screen.getByTestId("unsaved-jump-bio")).toHaveTextContent(D.heading);
-    expect(screen.getByTestId("unsaved-jump-questions")).toHaveTextContent(Q.heading);
+    expect(screen.getByTestId("unsaved-jump-questions")).toHaveTextContent(Q.wa_heading);
 
     // Click a name → open + scroll path runs (scrollIntoView on the anchor id).
     fireEvent.click(screen.getByTestId("unsaved-jump-bio"));
     expect(scrollSpy).toHaveBeenCalled();
+  });
+
+  it("names the owner-story card in the banner", async () => {
+    params.group = "profile";
+    render(
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <EditPage />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.change(await screen.findByTestId("owner-established-year-input"), { target: { value: "2015" } });
+    expect(await screen.findByTestId("unsaved-jump-ownerStory")).toHaveTextContent(
+      he.dashboard.producer.owner_story.heading,
+    );
   });
 });

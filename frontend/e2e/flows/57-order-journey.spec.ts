@@ -3,6 +3,7 @@ import { request, type Browser, type BrowserContext } from "@playwright/test";
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { expectSeen } from "./_seen";
 import { pickDay, israelDayPlus } from "./_delivery-days-shared";
+import { orderCardOf, waitingCardOf } from "./_manual-order";
 import { ensureFreshFixture, fixtureExists, fixturePath } from "../auth-fixture";
 import { loginFailureMessage, withRateLimitRetry } from "../login-retry";
 
@@ -58,12 +59,12 @@ test.describe("order journey (MEH-4084)", () => {
     try {
       const board = await owner.newPage();
       await board.goto("/producer/dashboard/orders?tab=orders");
-      const card = board.getByTestId("order-card").filter({ hasText: buyerName });
-      await expect(card).toHaveAttribute("data-status", "pending", { timeout: 20_000 });
-      await card.getByTestId("order-action-confirm").click();
+      const waiting = await waitingCardOf(board, buyerName);
+      await waiting.getByTestId("order-action-confirm").click();
       // Confirmed, it leaves «מחכות לטיפול» for «מאושרות».
-      await expect(card).toHaveCount(0);
+      await expect(waiting).toHaveCount(0);
       await board.getByTestId("orders-tab-confirmed").click();
+      const card = orderCardOf(board, buyerName);
       await expect(card).toHaveAttribute("data-status", "confirmed");
     } finally {
       await owner.close();
@@ -109,6 +110,26 @@ test.describe("order journey (MEH-4084)", () => {
     } finally {
       await context.close();
     }
+  });
+
+  // MEH-4467: at 200% text the amount control stood outside the window, so a
+  // customer could not change how many she orders.
+  test("at 200% text the amount control stays inside the order window", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+    await page.goto(`/${SLUG}`);
+    await page.getByTestId("order-add").first().click();
+    await expect(page.getByTestId("order-bar-open")).toBeInViewport();
+    await page.getByTestId("order-bar-open").click();
+    const sheet = page.getByTestId("order-sheet");
+    const stepper = sheet.getByTestId("order-stepper").first();
+    await expect(stepper).toBeVisible();
+    await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+    await expect(sheet.getByTestId("order-plus").first(), "control: the text really doubled").toHaveCSS("height", "88px");
+    const [box, frame] = [await stepper.boundingBox(), await sheet.boundingBox()];
+    expect(box!.x).toBeGreaterThanOrEqual(frame!.x);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(frame!.x + frame!.width);
+    await sheet.getByTestId("order-plus").first().click();
+    await expect(sheet.getByTestId("order-qty").first()).toHaveText("2");
   });
 
   test("on a phone turned sideways the send row does not cover the form", async ({ page }) => {

@@ -24,8 +24,11 @@ import { useTranslations } from "next-intl";
 import { CaretDown, CaretRight, ClipboardText } from "@phosphor-icons/react";
 import ReviewEvidence from "./ReviewEvidence";
 import GooglePlaceLink from "./GooglePlaceLink";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import Checkbox from "@/components/ui/Checkbox";
+import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
+import { SkeletonRows } from "@/components/Skeleton";
 
 const CARET_SIZE = 16;
 const HEADER_ICON_SIZE = 18;
@@ -39,6 +42,8 @@ export default function AdminReviewChecklist({
   items,
   itemsError,
   onReloadItems,
+  checksRead,
+  onReloadChecks,
   saving,
   producer,
   onGooglePlaceLinked,
@@ -64,7 +69,7 @@ export default function AdminReviewChecklist({
         type="button"
         onClick={onToggleOpen}
         aria-expanded={open}
-        className="inline-flex items-center gap-2 text-xs font-medium text-primary hover:underline"
+        className="inline-flex min-h-touch md:min-h-8 items-center gap-2 text-xs font-medium text-primary hover:underline"
       >
         <Caret size={CARET_SIZE} weight="bold" aria-hidden="true" />
         <ClipboardText size={HEADER_ICON_SIZE} aria-hidden="true" />
@@ -76,17 +81,17 @@ export default function AdminReviewChecklist({
             ? "(…)"
             : ticksKnown
               ? `(${doneCount}/${list.length})`
-              : `(?/${list.length})`}
+              : `(${list.length})`}
         </span>
-        {saving && <span className="text-2xs text-muted">{t("saving")}</span>}
+        {saving && <span className="text-xs text-muted">{t("saving")}</span>}
       </Pressable>
 
       {open && (
         <>
-          {loading && <p className="mt-2 text-xs text-muted">{t("loading")}</p>}
+          {loading && <SkeletonRows rowClassName="py-1" className="mt-2" label={t("loading")} />}
 
           {itemsError && (
-            <p className="mt-2 text-xs text-error">
+            <InlineMessage size="xs" className="mt-2">
               {t("load_error")}{" "}
               <Pressable
                 type="button"
@@ -95,7 +100,7 @@ export default function AdminReviewChecklist({
               >
                 {t("retry")}
               </Pressable>
-            </p>
+            </InlineMessage>
           )}
 
           {/* Distinct from the loading state above: this is a real, loaded,
@@ -106,6 +111,8 @@ export default function AdminReviewChecklist({
               {t("empty")}
             </p>
           )}
+
+          {checksRead === "failed" && <AdminLoadError onRetry={onReloadChecks} testId="review-checks-error" />}
 
           {list.length > 0 && (
             <ul className="mt-2 space-y-2 max-w-xl">
@@ -118,6 +125,7 @@ export default function AdminReviewChecklist({
                       className="flex items-start gap-2 text-xs"
                       boxClassName="mt-0.5"
                       checked={isChecked}
+                      disabled={checksRead !== "ok"}
                       onChange={() => onToggleItem(item.id)}
                     >
                       <span className="flex flex-col">
@@ -129,7 +137,7 @@ export default function AdminReviewChecklist({
                           {item.label}
                         </span>
                         {item.hint && (
-                          <span className="text-2xs text-muted">
+                          <span className="text-xs text-muted">
                             {item.hint}
                           </span>
                         )}

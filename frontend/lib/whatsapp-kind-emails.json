@@ -1,0 +1,8 @@
+{
+  "producer_approved": "producer_approved",
+  "producer_changes_requested": "producer_changes_requested",
+  "product_order_new": "order_new_order",
+  "product_order_waiting": "order_business_reminder",
+  "product_order_confirmed": "order_confirmed",
+  "product_order_ready": "order_ready"
+}

@@ -12,7 +12,8 @@
  *    timeout and the server's list shows.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { useLayoutEffect } from "react";
+import { render, renderHook } from "@testing-library/react";
 
 vi.mock("@/lib/route-memory", async (importOriginal) => ({
   ...(await importOriginal()),
@@ -92,6 +93,22 @@ describe("useHomeFilterGate", () => {
     expect(flagged()).toBe(false);
     expect(html.hasAttribute(HOME_FILTER_READY_ATTR)).toBe(true);
     expect(html.hasAttribute("data-home-city-filtered")).toBe(false);
+  });
+
+  it("a card's layout effect in that commit already sees the list shown", () => {
+    html.setAttribute(HOME_FILTER_GATE_ATTR, "");
+    const seen = [];
+    function Card() {
+      useLayoutEffect(() => { seen.push(flagged()); });
+      return null;
+    }
+    function Home({ loading }) {
+      useHomeFilterGate(loading);
+      return loading ? null : <Card />;
+    }
+    const { rerender } = render(<Home loading />);
+    rerender(<Home loading={false} />);
+    expect(seen).toEqual([false]);
   });
 
   it("flagged but not loading yet stays held; an unflagged page has nothing to hold", () => {

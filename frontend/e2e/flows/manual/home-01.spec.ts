@@ -7,7 +7,7 @@ import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse,
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
 import { R2_IMAGE_HOST } from "../../../lib/cloudinary.js";
 import { CategoriesResponseSchema, StatsSchema } from "../../../lib/api-responses.js";
-import { CUISINE_STYLE_CODES, FILTER_AXES } from "../../../lib/filter-taxonomy.js";
+import { CUISINE_STYLE_CODES, FILTER_AXES, SUPERVISOR_CODES } from "../../../lib/filter-taxonomy.js";
 import { CHIPS_CONFIG } from "../../../lib/producer-filters.js";
 import { SERVICE_CHIP_KEYS } from "../../../lib/map-chips.js";
 import {
@@ -65,6 +65,7 @@ import {
 } from "./_home-shared";
 import { icu } from "./_map-shared";
 import { layoutSettled } from "../_layout-settled";
+import { assistantEntry, openAndCloseAssistant } from "../_assistant";
 
 
 test.beforeAll(() => {
@@ -102,6 +103,9 @@ test.beforeAll(() => {
   const styles = new Set(PRODUCERS.flatMap((p) => (p.cuisine_styles as string[] | undefined) ?? []));
   if ((CUISINE_STYLE_CODES as string[]).some((code) => !styles.has(code)))
     throw new Error("every «סגנון מטבח» code needs one fixture business declaring it, or its gated chip is absent (MEH-4368)");
+  const bodies = new Set(PRODUCERS.flatMap((p) => ((p.kashrut_supervision as { bodies: { code: string }[] } | undefined)?.bodies ?? []).map((b) => b.code)));
+  if ((SUPERVISOR_CODES as string[]).some((code) => !bodies.has(code)))
+    throw new Error("every «מי משגיח» body needs one fixture business, or its gated chip is absent (MEH-4467)");
   const onSite = PRODUCERS.filter((p) => p.sells_on_site).length;
   if (onSite < 5)
     throw new Error(`DIET_CHIP_MIN = 5 businesses selling on site are needed to un-gate on_site, got ${onSite}`);
@@ -109,6 +113,8 @@ test.beforeAll(() => {
     throw new Error("«מאומת» is promoted again — MT:1418:2 below asserts it lives in the sheet only (MEH-2598)");
   if (!PRODUCERS.some((p) => p.open_saturday))
     throw new Error("open_saturday is gated (gateMin 1): one fixture business must be open on Saturday (MEH-4475)");
+  if (!PRODUCERS.some((p) => p.offers_delivery && p.delivery_nationwide && p.free_delivery_above))
+    throw new Error("free_delivery is gated (gateMin 1): one fixture business must deliver free (MEH-4074)");
   const windowed = PRODUCERS.filter((p) => p.order_window).length;
   if (windowed < 5)
     throw new Error(`OPEN_NOW_CHIP_MIN = 5 declared windows are needed to un-gate open_for_orders_now, got ${windowed}`);
@@ -273,23 +279,19 @@ test.describe("manual › hero search placeholders (MEH-1800)", () => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-test.describe("manual › chat launcher on mobile (MEH-2499)", () => {
-  // The launcher sits above the BottomNav pill and stays put through scrolling
-  // (it hid on scroll-down until 4/11 — on a phone that read as broken).
-  test("mobile: visible at the top, after scrolling down, and after scrolling up", async ({ page }, info) => {
-    mobileOnly(info, "the launcher position above the BottomNav is mobile-only");
+test.describe("manual › the assistant on a phone (MEH-4821)", () => {
+  test("mobile: no floating button; the button beside the search opens it, at the top and after a scroll", async ({ page }, info) => {
+    mobileOnly(info, "from 768px up the assistant is the corner button");
     await consent(page);
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
-    const launcher = page.getByTestId("chat-launcher");
-    await expect(launcher).toBeVisible(FIRST_PAINT);
-    for (const y of [900, 600]) {
-      await page.evaluate((top) => window.scrollTo(0, top), y);
-      await expect(launcher).toBeVisible();
-      await expect(launcher).toHaveCSS("opacity", "1");
-      await expect(launcher).toHaveCSS("pointer-events", "auto");
-    }
+    await expect(assistantEntry(page)).toHaveAttribute("data-testid", "header-assistant", FIRST_PAINT);
+    await openAndCloseAssistant(page);
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await expect(assistantEntry(page)).toBeInViewport();
+    await openAndCloseAssistant(page);
+    await expect(page.getByTestId("chat-launcher")).toHaveCount(0);
   });
 });
 
@@ -465,8 +467,8 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
   //
   //   DRIFT: the row describes a permanent muted line UNDER each toggle. MEH-2169
   //   replaced that with two shapes, and the split is by GROUP, not by axis:
-  //     · non-diet rows  → MEH-4237: a line under the label (`chip-subtext-<key>`)
-  //                        carrying the string (was an ⓘ Popover) (FilterSheet.jsx:390); `verified` has no
+  //     · non-diet rows  → an ⓘ (`chip-<key>-info`) that opens the string
+  //                        under the option (`chip-subtext-<key>`, Sapir 23/12) (FilterSheet.jsx:390); `verified` has no
   //                        subtext of its own and falls back to the badge tooltip
   //                        (`chipSubtext`, :68-70), so it gets one too.
   //     · the diet group → a 2-col pill grid with NO per-row ⓘ and ONE group-level
@@ -518,10 +520,25 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
       await panel.getByTestId(`chip-${parent}`).click();
       await expect(panel.getByTestId(`chip-children-${parent}`)).toHaveCount(0);
     }
-    // Non-diet rows: MEH-4237 prints the explanation under the label, no tap.
+    // Non-diet rows: the explanation is behind an ⓘ (Sapir 23/12). A tap opens
+    // it under the option and leaves the filter as it was.
     const withInfo = rows.find((c) => AXES[c.key]?.subtext);
     if (!withInfo) throw new Error("no non-diet home axis declares a subtext — the premise is gone");
-    await expect(panel.getByTestId(`chip-subtext-${withInfo.key}`)).toHaveText(String(AXES[withInfo.key].subtext));
+    const line = panel.getByTestId(`chip-subtext-${withInfo.key}`);
+    const info = panel.getByTestId(`chip-${withInfo.key}-info`);
+    await expect(line).toBeHidden();
+    await info.click();
+    await expect(line).toBeVisible();
+    await expect(line).toHaveText(String(AXES[withInfo.key].subtext));
+    await expect(panel.getByTestId(`chip-${withInfo.key}`)).toHaveAttribute("aria-checked", "false");
+    const box = await info.boundingBox();
+    const hit = await info.evaluate((el) => {
+      const s = getComputedStyle(el, "::before");
+      return { width: parseFloat(s.width), height: parseFloat(s.height) };
+    });
+    for (const side of ["width", "height"] as const) {
+      expect(Math.max(box?.[side] ?? 0, hit[side]), `the ⓘ is a 44px target (${side})`).toBeGreaterThanOrEqual(44);
+    }
     // The diet group carries its one shared scope line for the any-product pills
     // instead of per-row ones.
     const dietAnyProduct = diet.filter((c) => AXES[c.key]?.scope === "any-product");
@@ -556,14 +573,13 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     const target = HOME_CHIPS.find((c) => AXES[c.key]?.group !== "diet" && AXES[c.key]?.subtext);
     if (!target) throw new Error("no non-diet home axis declares a subtext — the premise is gone");
     const row = sheetPanel(page).getByTestId(`chip-${target.key}`);
-    // MEH-4237: the explanation sits inside the row, so the name is held by
-    // aria-label and the explanation is the description.
+    // The explanation is the switch's description, open or closed.
     await expect(row, "the accessible name is the label alone").toHaveAccessibleName(target.label);
     await expect(row).toHaveAccessibleDescription(String(AXES[target.key].subtext));
     // The glyph beside the label is hidden from the name.
     await expect(row.locator("[aria-hidden='true']").first()).toBeAttached();
-    // The explanation is on screen under the label.
-    await expect(sheetPanel(page).getByTestId(`chip-subtext-${target.key}`)).toBeVisible();
+    // Its text is on screen only after a tap on the ⓘ.
+    await expect(sheetPanel(page).getByTestId(`chip-subtext-${target.key}`)).toBeHidden();
   });
 
   // MT:T12:4 + MT:T12:5 — inactive vs active presentation of the pickup

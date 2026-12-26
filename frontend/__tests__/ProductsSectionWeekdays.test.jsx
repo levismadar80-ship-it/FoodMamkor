@@ -62,6 +62,18 @@ describe("ProductsSection — days the product is made (MEH-3618)", () => {
     expect(body.available_weekdays).toBe(FRIDAY_ONLY);
   });
 
+  it("the new row is brought into view after the form closes", async () => {
+    const seen = vi.fn();
+    const before = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () { seen(this.textContent); };
+    api.post.mockResolvedValue({ data: { id: "p1", name: "חלה", available_weekdays: null } });
+    await openAddForm();
+    fireEvent.click(screen.getByText(P.add_submit_cta));
+    expect(await screen.findByTestId("product-row")).toBeInTheDocument();
+    expect(seen.mock.calls.flat().some((x) => x.includes("חלה"))).toBe(true);
+    Element.prototype.scrollIntoView = before;
+  });
+
   it("an add left on «כל הימים» sends null", async () => {
     api.post.mockResolvedValue({ data: { id: "p1", name: "חלה", available_weekdays: null } });
     await openAddForm();

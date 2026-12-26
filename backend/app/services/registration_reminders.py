@@ -9,10 +9,11 @@ Touches:  registrations (reminder_sent_at stamp), events / experiences
 Does NOT: remind a recurring workshop's sign-up with no date — "tomorrow" is
           unknown. One booked for a date is reminded the evening before that
           date (MEH-3441). Does not decide the hour
-          (startup.py, REGISTRATION_REMINDER_CRON).
+          (services/hebrew_calendar.py, REGISTRATION_REMINDER_CRON).
 Related:  services/booking_cancellations.py::registrant_message (same values
-          as every registrant email); startup.py::_run_registration_reminder_job
-History:  MEH-3312 (creation); MEH-3441 (dated workshop sign-ups)
+          as every registrant email); startup.py::register_scheduler_jobs
+History:  MEH-3312 (creation); MEH-3441 (dated workshop sign-ups);
+          MEH-4467 (its job moved here from startup.py; Shabbat and festivals)
 """
 
 from __future__ import annotations
@@ -24,7 +25,16 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.models.models import Event, Experience, Registration
+from app.sentry import capture_background_exception
 from app.services.booking_cancellations import is_test_item, registrant_message
+from app.services.hebrew_calendar import is_evening_run
+from app.services.job_heartbeat import (
+    EVENING_REMINDER_HOUR,
+    REGISTRATION_REMINDER_CRON,
+    REGISTRATION_REMINDER_TZ,
+    cron_monitor_config,
+    heartbeat,
+)
 from app.services.registration_emails import send_registration_reminder
 from app.utils.clock import israel_today, utc_now
 
@@ -106,3 +116,49 @@ def send_registration_reminders(db: Session, today: date | None = None) -> int:
         except Exception:  # noqa: BLE001 — logged; the next row still goes out
             logger.exception("registration reminder failed")
     return sent
+
+
+# MEH-3155: Sentry Crons heartbeat — a missed evening raises an issue.
+@heartbeat(
+    "registration-reminder-daily",
+    cron_monitor_config(REGISTRATION_REMINDER_CRON, timezone=REGISTRATION_REMINDER_TZ),
+)
+def run_registration_reminder_job() -> None:
+    """MEH-3312: the evening-before reminder to on-site registrants. At the
+    day's one hour (hebrew_calendar). Fresh session per run; any exception is
+    swallowed so the scheduler thread never dies."""
+    if not is_evening_run(EVENING_REMINDER_HOUR, late=3):
+        return
+    from app.database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        sent = send_registration_reminders(db)
+        logger.info("[REG-REMINDER] daily run complete sent=%s", sent)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="registration_reminder")
+        logger.error("[REG-REMINDER] daily run crashed", exc_info=True)
+    finally:
+        db.close()
+
+
+def register_registration_reminders(scheduler: Any) -> None:
+    """Add the job to the scheduler (startup.register_scheduler_jobs)."""
+    from apscheduler.triggers.cron import CronTrigger
+
+    # MEH-3312: evening-before reminder, 17:00 Israel, noon before a rest day and
+    # 21:00 when it is over (the zone travels with the schedule, so DST moves the
+    # UTC fire time). coalesce + a 3h grace: a deploy over the hour sends it a
+    # little late rather than skipping the day.
+    scheduler.add_job(
+        run_registration_reminder_job,
+        CronTrigger.from_crontab(
+            REGISTRATION_REMINDER_CRON, timezone=REGISTRATION_REMINDER_TZ
+        ),
+        id="meh_3312_registration_reminder_daily",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=3 * 3600,
+    )

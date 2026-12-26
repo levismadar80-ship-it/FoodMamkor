@@ -76,7 +76,7 @@ describe("deliveryTimeMessage", () => {
     expect(deliveryTimeMessage(null, 5)).toEqual({ key: "business_days_upto", values: { max: 5 } });
     expect(deliveryTimeMessage(3, null)).toEqual({ key: "business_days_exact", values: { days: 3 } });
     expect(deliveryTimeMessage(3, 3)).toEqual({ key: "business_days_exact", values: { days: 3 } });
-    expect(deliveryTimeMessage(3, 5)).toEqual({ key: "business_days_range", values: { min: 3, max: 5 } });
+    expect(deliveryTimeMessage(3, 5)).toEqual({ key: "business_days_range", values: { min: "\u20663", max: "5\u2069" } });
   });
 });
 
@@ -109,12 +109,14 @@ describe("business page (MEH-3511)", () => {
     // The top fee line stays the country-wide fee, not «מ-30₪».
     expect(screen.getByTestId("delivery-fee-line").textContent).toBe("משלוח: 30\u00A0₪");
     const zone = screen.getByTestId("nationwide-zone");
+    // MEH-4467: the zones carry no frame, so the line between them is the list's.
+    expect(zone.parentElement?.className).toContain("divide-y");
     expect(zone.textContent).toContain("גוש דן, אקספרס");
     expect(zone.textContent).toContain("רמת גן");
     // Same row as every area (Sapir 20/11): towns titled, the zone a tag.
     expect(within(zone).getByTestId("area-zone-tag").textContent).toBe("גוש דן, אקספרס");
     expect(within(zone).getByTestId("area-fee").textContent).toBe("משלוח: 40\u00A0₪");
-    expect(within(zone).getByTestId("area-terms-time").textContent).toBe("מגיע תוך 1–2 ימי עסקים");
+    expect(within(zone).getByTestId("area-terms-time").textContent).toBe("מגיע תוך \u20661–2\u2069 ימי עסקים");
     expect(within(zone).getByTestId("area-terms-cutoff").textContent).toBe(
       "מקבלים הזמנות עד יום שני 12:00",
     );
@@ -128,7 +130,7 @@ describe("business page (MEH-3511)", () => {
       delivery_areas: [EXPRESS, { id: "h", city: "חיפה", delivery_day: "שלישי", min_order: 80 }],
     });
     const times = screen.getAllByTestId("area-terms-time");
-    expect(times.map((el) => el.textContent)).toEqual(["מגיע תוך 1–2 ימי עסקים"]);
+    expect(times.map((el) => el.textContent)).toEqual(["מגיע תוך \u20661–2\u2069 ימי עסקים"]);
     expect(screen.getAllByTestId("area-terms-cutoff")).toHaveLength(1);
   });
 });

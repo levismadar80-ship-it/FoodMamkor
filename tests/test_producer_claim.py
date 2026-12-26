@@ -775,7 +775,7 @@ class TestDraftClaimedMessage:
         monkeypatch.setattr(n.settings, "admin_email", "admin@example.com")
         monkeypatch.setattr(n.settings, "admin_whatsapp_to", "+972500000000")
         monkeypatch.setattr(
-            n, "send_email", lambda to, subject, body, test_cause=False: sent.append(("email", to, subject, body))
+            n, "send_email", lambda to, subject, body, test_cause=False, kind=None: sent.append(("email", to, subject, body))
         )
         return n, sent
 

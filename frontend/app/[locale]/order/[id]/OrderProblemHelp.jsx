@@ -24,6 +24,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import PrimaryContactButton from "@/components/PrimaryContactButton";
 import ShowMore from "@/components/ui/ShowMore";
+import Card from "@/components/ui/Card";
 import { isolate } from "@/lib/bidi";
 
 import { useOrderBusiness } from "./OrderBusinessLinks";
@@ -52,12 +53,12 @@ export default function OrderProblemHelp({ producerId, customerName = null, day 
         data-testid="order-problem-toggle"
       />
       {open && (
-        <div id={panelId} className="mt-2 space-y-3 rounded-lg border border-border bg-surface p-4" data-testid="order-problem-panel">
+        <Card id={panelId} className="mt-2 space-y-3" data-testid="order-problem-panel">
           {producer && (
             <>
               <p className="text-text">{t("business_first", { business_name: isolate(producer.name) })}</p>
               {/* Not a new lead: she is already their customer (no contact-click count). */}
-              <PrimaryContactButton producer={producer} waMessage={waMessage} track={false} />
+              <PrimaryContactButton producer={producer} waMessage={waMessage} track={false} quiet />
             </>
           )}
           <p className="text-fg-muted">
@@ -66,7 +67,7 @@ export default function OrderProblemHelp({ producerId, customerName = null, day 
               {tContact("contact_link")}
             </Link>
           </p>
-        </div>
+        </Card>
       )}
     </div>
   );

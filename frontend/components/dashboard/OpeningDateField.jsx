@@ -20,6 +20,8 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { detailToMessage } from "@/lib/errors";
+import { withSeen } from "@/lib/use-seen";
 import { showToast } from "@/lib/toast";
 import { isOpeningSoon } from "@/lib/availability";
 import { israelToday } from "@/lib/israel-date";
@@ -50,15 +52,15 @@ export default function OpeningDateField({ openingDate = null, onSaved }) {
     setError("");
     setBusy(true);
     try {
-      await api.put("/producers/me", { opening_date: next });
+      await api.put("/producers/me", withSeen({ opening_date: next }, { opening_date: openingDate }));
       showToast.success(next ? t("opening_date_saved") : t("opening_date_removed"));
       onSaved?.(next);
       if (next === null) {
         setValue("");
         setOpen(false);
       }
-    } catch {
-      showToast.error(t("opening_date_error"));
+    } catch (err) {
+      showToast.error(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("opening_date_error"));
     } finally {
       setBusy(false);
     }
@@ -95,14 +97,14 @@ export default function OpeningDateField({ openingDate = null, onSaved }) {
         {soon && (
           <IconButton
             onClick={() => save(null)}
-            disabled={busy}
+            busy={busy}
             className="text-fg-muted hover:text-danger-600 transition inline-flex"
             label={t("opening_date_remove")}
           >
             <X size={14} weight="bold" aria-hidden="true" />
           </IconButton>
         )}
-        <Button type="button" onClick={() => save(value)} disabled={busy} variant="primary" size="sm">
+        <Button type="button" onClick={() => save(value)} busy={busy} variant="primary" size="sm">
           {t("vacation_confirm")}
         </Button>
       </div>

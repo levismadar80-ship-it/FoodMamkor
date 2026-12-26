@@ -35,15 +35,18 @@ vi.mock("@/lib/use-israel-today", async (importOriginal) => {
 vi.mock("@/components/CitySearch", () => ({ default: ({ value, onChange, onSubmit, onClear }) => (
   <div>
     <input data-testid="rescue-city-draft" value={value} onChange={(e) => onChange(e.target.value)} />
+    {/* eslint-disable-next-line design-system/no-html-button -- a test double, not a control on the site */}
     <button type="button" data-testid="rescue-city-suggestion" onClick={() => {
       onChange("חיפה");
       onSubmit("חיפה");
     }}>חיפה</button>
+    {/* eslint-disable-next-line design-system/no-html-button -- a test double, not a control on the site */}
     <button type="button" data-testid="rescue-city-clear" onClick={() => { onChange(""); onClear(); }}>ניקוי יעד</button>
   </div>
 ) }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => (
+    // eslint-disable-next-line design-system/no-html-anchor -- a test double, not a control on the site
     <a href={typeof href === "string" ? href : "#"} {...rest}>
       {children}
     </a>
@@ -111,6 +114,8 @@ it("keeps bag imagery compact without hiding pickup, price, or stock", async () 
   expect(screen.getByTestId("rescue-row-stock")).toBeVisible();
 });
 
+const dayAfterToday = () => new Date(Date.parse(`${israelToday()}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
 describe("RescueList filters", () => {
   it("0 bags: no button, the empty state", async () => {
     fetchOffers.mockResolvedValue([]);
@@ -175,8 +180,7 @@ describe("RescueList filters", () => {
   });
 
   it("a choice that the data moved away from: a «no match» line and the way back, never a blank", async () => {
-    const today = israelToday();
-    const tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    const tomorrow = dayAfterToday();
     const rows = [
       offer("1", { category_slug: "bread" }),
       { ...offer("2", { category_slug: "veg" }), date: tomorrow },
@@ -240,6 +244,19 @@ describe("shared mobile Rescue toolbar", () => {
     await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBeUndefined());
     expect(trigger.textContent).toBe(he.home.location.choose_locality);
   });
+  // MEH-3080 (Sapir 23/12): the header's city button offers the saved city, as on the other lists.
+  it("hands the header the saved city, and one tap filters by it", async () => {
+    localStorage.setItem("user_city", "חיפה");
+    fetchOffers.mockResolvedValue(MANY);
+    function Offer() {
+      const saved = useHeaderDiscoveryToolbar("/rescue")?.savedCity;
+      return saved?.ready && <Pressable onClick={() => saved.onPick(saved.city)}>{`${saved.city}?`}</Pressable>;
+    }
+    render(<><Offer /><RescueList /></>);
+    fireEvent.click(await screen.findByRole("button", { name: "חיפה?" }));
+    await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBe("חיפה"));
+    localStorage.removeItem("user_city");
+  });
   it.each([["zero", []], ["one", [MANY[0]]]])("%s offers: leaves city to the Area picker and hides sort and non-actionable filters", async (_label, offers) => {
     fetchOffers.mockResolvedValue(offers);
     render(<><RescueHeaderProbe /><RescueList /></>);
@@ -257,7 +274,7 @@ describe("shared mobile Rescue toolbar", () => {
   });
 
   it("many offers: available day, type/diet and sort stay independent of the selected area", async () => {
-    const tomorrow = new Date(Date.parse(`${israelToday()}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    const tomorrow = dayAfterToday();
     fetchOffers.mockResolvedValue([...MANY, { ...offer("4", { category_slug: "bread" }), date: tomorrow }]);
     render(<><RescueHeaderProbe /><RescueList initialCity="חיפה" /></>);
     await screen.findByText("עסק 4");
