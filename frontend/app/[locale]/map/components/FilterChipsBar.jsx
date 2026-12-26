@@ -1,5 +1,5 @@
 // @ts-check
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Faders } from "@phosphor-icons/react";
 
@@ -68,26 +68,6 @@ function RegisteredMobileBar(allProps) {
     return () => desktop.removeEventListener?.("change", closeOnDesktop);
   }, [closeSheet, sheetOpen]);
   return <FilterChipsBarLayout {...props} connected={connected} />;
-}
-
-/**
- * The phone's location tag opens a row when the location answer comes, seconds
- * after the tap, and that row pushed the whole map down. Its height goes to
- * --map-top-cover on the shell: MapClient keeps the map where it was and lets
- * the taller bar cover its top strip. Set before paint, only while the tag is
- * alone in the row (a filter's row follows a tap at once).
- * @param {boolean} alone
- */
-function useRowOverMap(alone) {
-  const row = useRef(/** @type {HTMLDivElement | null} */ (null));
-  useLayoutEffect(() => {
-    const shell = /** @type {HTMLElement | null | undefined} */ (row.current?.closest("[data-map-shell]"));
-    if (!alone || !shell || !row.current) return undefined;
-    const { height } = row.current.getBoundingClientRect();
-    shell.style.setProperty("--map-top-cover", `calc(${height}px + 0.5rem)`); // 0.5rem: the row's mb-2
-    return () => shell.style.removeProperty("--map-top-cover");
-  });
-  return row;
 }
 
 function FilterChipsBarLayout({
@@ -187,7 +167,6 @@ function FilterChipsBarLayout({
     ? [...SERVICE_CHIP_KEYS.filter((key) => chipState[key]).map((key) => ({ key, kind: "toggle" })), ...activeFilterTags]
     : [...deskSheetServices, ...activeFilterTags];
   const sheetCount = activeFilterTags.length + deskSheetServices.length + Number(whenOn);
-  const originRow = useRowOverMap(Boolean(singleRow && originTag && !committedScopePills && !matchingListLink && activeTags.length === 0));
   const tagStrip = (inRow) =>
     activeTags.length > 0 && (
       <div
@@ -300,7 +279,7 @@ function FilterChipsBarLayout({
         // the bar's measured height below (else the map takes those pixels).
         // min-w-0 max-w-full: a long city truncates instead of pushing the ✕
         // off-screen in this flex-wrap row (320px, «מודיעין-מכבים-רעות»).
-        <div ref={originRow} data-testid="map-origin-row" className="mb-2 flex flex-wrap items-center gap-1.5">
+        <div data-testid="map-origin-row" className="mb-2 flex flex-wrap items-center gap-1.5">
           {originTag && <div className="min-w-0 max-w-full">{originTag}</div>}
           {committedScopePills}
           {tagStrip(true)}

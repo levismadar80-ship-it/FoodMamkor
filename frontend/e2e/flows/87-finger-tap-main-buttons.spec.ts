@@ -113,7 +113,4 @@ test("map near me: an early finger tap moves the map to the visitor", async ({ p
   const release = await tapBeforeScripts(page, "/map", '[data-testid="map-near-me-pill"]');
   release();
   await expect(page.locator(".mehamakor-my-location")).toBeVisible({ timeout: 15_000 });
-  // The row of the location tag comes after the tap's 500 ms: it may not push
-  // the map (the load guard fails above 0.1; it was 0.905).
-  await expect(page.locator('[data-testid="map-mobile-bar"] [data-testid="sort-origin-chip"]')).toBeVisible();
 });

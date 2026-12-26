@@ -140,7 +140,8 @@ export function forgetPersonalStorage({ thisTabOnly = false } = {}) {
   forgetIn(() => globalThis.sessionStorage);
   notifyClientStore();
   // The number on the app icon is her business's, and outlives the page too.
-  showWaitingOnIcon(0);
+  // Shared by the whole device, so a tab that only follows a sign-out leaves it.
+  if (!thisTabOnly) showWaitingOnIcon(0);
 }
 
 const LEFT_OPEN_BY = "mehamakor.left_open_by";

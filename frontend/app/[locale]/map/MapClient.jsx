@@ -1165,8 +1165,7 @@ export default function MapPage({ initialChipGate = null }) {
             OSM attribution (globals.css, rides the sheet edge) ended under the
             sheet and the nav pill. */}
         <div
-          // overflow-clip, not hidden: no scroll box and no stacking context.
-          className="w-full flex-1 min-h-0 overflow-clip [&_.leaflet-container]:!min-h-0"
+          className="w-full flex-1 min-h-0 [&_.leaflet-container]:!min-h-0"
           // MEH-3820: globals.css reserves the banner strip from the first
           // paint while the visitor has not answered; the inline style below
           // covers a banner re-opened from the footer.
@@ -1188,9 +1187,7 @@ export default function MapPage({ initialChipGate = null }) {
               : {}),
           }}
         >
-          {/* The location tag's row covers the map's top strip instead of
-              pushing the map (FilterChipsBar useRowOverMap). */}
-          <div className="h-[calc(100%+var(--map-top-cover,0px))] -mt-[var(--map-top-cover,0px)]">{mapPane}</div>
+          {mapPane}
         </div>
 
         {/* MEH-970 chunk 2-lite: quiet persistent "קרוב אליי" pill — floats
