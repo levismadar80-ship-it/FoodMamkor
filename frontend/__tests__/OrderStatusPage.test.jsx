@@ -529,8 +529,9 @@ describe("how to keep each dish, once handed (MEH-4866)", () => {
     cleanup();
     show(order({ status: "handed", can_cancel: false, items: [dish("חלה", "בקירור, עד 3 ימים"), dish("עוגה", null), dish("כדורים", "לשמור בהקפאה")] }));
     expect(rows()).toEqual(["אחסון ותוקף: ⁨בקירור, עד 3 ימים⁩", "אחסון ותוקף: ⁨לשמור בהקפאה⁩"]);
-    const items = screen.getByTestId("order-lines").querySelectorAll("li");
-    expect(items[1].querySelector('[data-testid="order-line-storage"]')).toBeNull();
+    const items = within(screen.getByTestId("order-lines")).getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    expect(within(items[1]).queryByTestId("order-line-storage")).toBeNull();
   });
 });
 
