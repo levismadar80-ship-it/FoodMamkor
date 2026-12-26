@@ -45,7 +45,7 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 | Topic | Out of date | Current |
 |---|---|---|
 | Plan before code | a plan and «go» for every task | workflow rule 4: a queue card is the approved spec; other work, a plan and «go» |
-| Who merges | one thread runs a merge train (30/11) | the merge queue (08/12, below), after workflow rule 38's self-check. An Alembic revision, a `do-not-merge` label or copy she has not approved still waits for her; `main` only with her word |
+| Who merges | one thread runs a merge train (30/11) | the merge queue (08/12, below), after workflow rule 38's self-check. A `do-not-merge` label or copy she has not approved still waits for her; so does an Alembic revision that deletes or changes existing data, while an addition waits only for its two CI checks (24/12, db.md); `main` only with her word |
 | A business without a licence | «licensed businesses only», «home cooking without a licence stays out» | listed, approved, no «מאומת» badge (ADR-022 amendments 21/11 and 24/11; Sapir 17/11, 24/11, MEH-3743) |
 | Fees | «no fees, no commissions» | a commission on bookings and site orders is allowed (ADR-042, 14/11) |
 | «אוכל ביתי» | banned in all marketing | allowed since 27/11; «שכנות מבשלות מהבית» and «מהמטבח של השכן» still banned |
