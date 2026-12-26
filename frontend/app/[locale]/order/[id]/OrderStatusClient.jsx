@@ -336,7 +336,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
   const confirmChange = async (/** @type {import("./OrderChangeScope").ChangeScope} */ scope) => {
     // A second tap while the cancel runs must not reach the clear below.
     if (inFlight.current) return;
-    if (!stashOrderAgain(order.producer_id, order.items, "change")) {
+    if (!stashOrderAgain(order.producer_id, order.items, "change", false, Boolean(order.gift_recipient_name))) {
       setState({ changing: true, error: t("change_no_storage") });
       return;
     }

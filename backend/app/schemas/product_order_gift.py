@@ -33,6 +33,13 @@ _MIN_LETTERS = 2
 _NATIONAL_LENGTHS = (8, 9)
 
 
+def _dialled(national: str) -> bool:
+    """Whether the number is whole: a mobile with a digit missing has the
+    length of a landline, and no landline area starts with 5."""
+    short_mobile = len(national) == _NATIONAL_LENGTHS[0] and national[0] == "5"
+    return len(national) in _NATIONAL_LENGTHS and not short_mobile
+
+
 class GiftIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -56,7 +63,7 @@ class GiftIn(BaseModel):
         if (
             parts is None
             or parts[0] != MARKET.phone_country_code
-            or len(parts[1]) not in _NATIONAL_LENGTHS
+            or not _dialled(parts[1])
         ):
             raise ValueError(GIFT_PHONE_DETAIL)
         return parts[0] + parts[1]

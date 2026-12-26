@@ -98,7 +98,7 @@ import { splitKey } from "@/lib/product-variants";
 import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
 import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
 import Checkbox from "@/components/ui/Checkbox";
-import { forgetRepeat, opensRepeating } from "@/lib/repeat-mark"; // MEH-4467
+import { forgetGift, forgetRepeat, opensAsGift, opensRepeating } from "@/lib/repeat-mark"; // MEH-4467
 import { forgetChosenWay, noteChosenWay, openingWay } from "@/lib/chosen-way";
 import { QuoteError, SendError } from "@/components/public/OrderErrors";
 import { loadOrderMenu, loadOwnerMenuPreview } from "@/lib/order-cart";
@@ -123,7 +123,7 @@ const SLOT_GONE_DETAIL = SHARED.order_slot_gone_detail;
 // slot and the age box are not kept: each belongs to one attempt.
 // MEH-4073: the dish notes are kept with the order note.
 // MEH-3080: `wayPicked` tells her own pick from the way the sheet opened on.
-const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "wayPicked", "place", "city", "address", "name", "phone", "note", "lineNotes", "gift", "runsOut"]);
+const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "wayPicked", "place", "city", "address", "name", "phone", "note", "lineNotes", "gift", "ownPlace", "runsOut"]);
 /** @type {Map<string, Record<string, any>>} */
 const drafts = new Map();
 
@@ -199,9 +199,11 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // Removing the last menu line closes the sheet only when no free line is left.
   const closeWhenEmpty = free.length > 0 ? keepOpen : onClose;
   const [form, setForm] = useState(() => {
+    // MEH-4876: a gift order she cancelled to change opens as a gift, on a way that delivers.
+    const giftWay = !manual && opensAsGift(producer.id) ? ways.find((way) => way !== "pickup") : undefined;
     const blank = {
       // MEH-3080: the way she already chose in this visit, when it is offered here.
-      fulfilment: (manual ? ways[0] : openingWay(ways)) ?? "pickup",
+      fulfilment: giftWay ?? (manual ? ways[0] : openingWay(ways)) ?? "pickup",
       wayPicked: false,
       place: "", // MEH-4191: the pickup point, when there are two or more
       slot: "",
@@ -209,14 +211,15 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       // the field; read when the sheet opens on her tap, so nothing moves
       // under her eyes (MEH-3857). Never on the owner's own order (MEH-4200).
       // eslint-disable-next-line structural/saved-city-render -- the sheet mounts on her tap, after the load
-      city: manual ? "" : (readUserCity() ?? ""),
+      city: manual || giftWay ? "" : (readUserCity() ?? ""),
       address: "",
       name: me?.name ?? "",
       phone: me?.phone_verified ? (me.phone ?? "") : "",
       code: "",
       note: "",
       lineNotes: /** @type {Record<string, string>} */ ({}), // MEH-4073
-      gift: NO_GIFT, // MEH-4876
+      gift: { ...NO_GIFT, on: Boolean(giftWay) }, // MEH-4876
+      ownPlace: /** @type {{ city: string, address: string } | null} */ (null), // her own, set aside while the box is ticked
       runsOut: /** @type {import("@/components/public/OrderSheetRunsOut").RunsOut} */ ("remove"), // MEH-4875
       age: false,
       repeat: !manual && opensRepeating(producer.id), // MEH-4467
@@ -358,6 +361,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       }
       drafts.delete(producer.id);
       forgetRepeat();
+      forgetGift();
       clearSavedCart(producer.id); // the cart was sent; the next visit starts empty
       if (manual) clearFreeLines(); // MEH-4518
       sentRef.current = true;
@@ -390,14 +394,13 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     if (!manual) noteChosenWay(way);
     set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), wayPicked: true, slot: "" });
   };
-  // MEH-4876: her own saved city is not where the gift goes; it comes back when
-  // the box is cleared before she typed another.
+  // MEH-4876: her own city and address are not where the gift goes, and the
+  // recipient's are not hers: ticking sets hers aside, clearing brings them back.
   const changeGift = (/** @type {typeof form.gift} */ next) => {
     if (next.on === form.gift.on) return set({ gift: next });
-    const mine = readUserCity() ?? "";
-    const untouched = form.city === mine && !form.address; // guard-ok: is the prefilled text still as the sheet wrote it
-    const city = next.on ? (untouched ? "" : form.city) : form.city || mine;
-    set({ gift: next, city, slot: "" });
+    if (!next.on) forgetGift();
+    const mine = form.ownPlace ?? { city: readUserCity() ?? "", address: "" };
+    set({ gift: next, slot: "", ...(next.on ? { city: "", address: "", ownPlace: { city: form.city, address: form.address } } : { ...mine, ownPlace: null }) });
   };
   const toPickup = () => pickWay("pickup");
   const deadline = slot ? cancelDeadline(slot, menu.cancel_cutoff_hours) : null;

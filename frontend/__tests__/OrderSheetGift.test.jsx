@@ -17,6 +17,8 @@ import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
 import GiftFacts from "@/components/dashboard/orders/GiftFacts";
 import OrderDayRow from "@/components/dashboard/orders/OrderDayRow";
+import { stashOrderAgain, takeOrderAgain } from "@/lib/order-again";
+import { opensAsGift } from "@/lib/repeat-mark";
 import { giftBody, giftPhoneText, giftProblem, NO_GIFT } from "@/lib/order-gift";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
@@ -79,6 +81,32 @@ describe("the gift in the order sheet", () => {
     expect(screen.getByTestId("order-sheet-city")).toHaveValue("חיפה");
   });
 
+  it("her own address and the recipient's never stand in for each other", () => {
+    sheet();
+    go("delivery");
+    type("city", "חיפה");
+    type("address", "הבית שלי 5");
+    fireEvent.click(screen.getByTestId("order-sheet-gift"));
+    expect(screen.getByTestId("order-sheet-address")).toHaveValue("");
+    type("city", "עכו");
+    type("address", "הרצל 1");
+    fireEvent.click(screen.getByTestId("order-sheet-gift"));
+    expect(screen.getByTestId("order-sheet-city")).toHaveValue("חיפה");
+    expect(screen.getByTestId("order-sheet-address")).toHaveValue("הבית שלי 5");
+  });
+
+  it("a gift order cancelled to change opens as a gift, on a delivery", () => {
+    stashOrderAgain(PRODUCER, [], "change", false, true);
+    takeOrderAgain(PRODUCER);
+    sheet();
+    expect(screen.getByTestId("order-sheet-gift")).toBeChecked();
+    expect(screen.getByTestId("order-sheet-city")).toHaveValue("");
+    // The next ordinary hand-off does not.
+    stashOrderAgain(PRODUCER, []);
+    takeOrderAgain(PRODUCER);
+    expect(opensAsGift(PRODUCER)).toBe(false);
+  });
+
   const fill = async () => {
     sheet();
     go("delivery");
@@ -124,6 +152,8 @@ describe("lib/order-gift", () => {
   it("names the first field the server would refuse, and reads a landline", () => {
     expect(giftProblem(NO_GIFT)).toBe("name");
     expect(giftProblem({ ...NO_GIFT, name: "נועה", phone: "12" })).toBe("phone");
+    // A mobile one digit short is as long as a landline.
+    expect(giftProblem({ ...NO_GIFT, name: "נועה", phone: "050-123-456" })).toBe("phone");
     expect(giftProblem({ ...NO_GIFT, name: "נועה", phone: "+972 52-987-6543" })).toBeNull();
     expect(giftBody({ ...NO_GIFT, name: "נועה" })).toEqual({});
     expect(giftPhoneText("97248123456")).toBe("04-812-3456");
