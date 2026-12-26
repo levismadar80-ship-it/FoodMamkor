@@ -49,7 +49,9 @@ def test_one_pending_order_is_stamped_and_the_buyer_is_told(client, db, flag_on)
     assert _seen_at(db, order) is not None
     # A look is not a change: the assistants' confirm tokens hold updated_at.
     assert db.get(ProductOrder, order.id).updated_at == changed
-    assert buyer_view(db, db.get(ProductOrder, order.id))["seen_by_business"] is True
+    seen = buyer_view(db, db.get(ProductOrder, order.id))
+    assert seen["seen_by_business"] is True
+    assert "seen_at" not in seen  # the orders guide promises owners this
 
 
 def test_only_pending_unseen_orders_of_this_business_are_stamped(client, db, flag_on):

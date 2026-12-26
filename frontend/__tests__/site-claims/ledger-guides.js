@@ -224,6 +224,14 @@ export const GUIDE_CLAIMS = {
       { says: "a paid sign-up", check: "pytest:tests/test_meh4467_seller_details.py::test_a_paid_event_names_its_seller_only_when_asked" },
     ],
   },
+  "orders_guide.owner_seen": {
+    sha: "26dc28c3cba8",
+    claims: [
+      { says: "the customer's order page has that exact line", check: () => he.orders_guide.owner_seen.includes(`«${he.order_status.progress.seen}»`) },
+      { says: "a waiting order on the business's screen is reported, one off screen or already accepted is not", check: "vitest:__tests__/OrderSeen.test.jsx::sends the pending cards in one request, and an accepted one not at all" },
+      { says: "the customer is told it was seen, and not when", check: "pytest:tests/test_meh4858_order_seen.py::test_one_pending_order_is_stamped_and_the_buyer_is_told" },
+    ],
+  },
   "orders_guide.styles_title": {
     sha: "70453b76779f",
     claims: [{ says: "there are three ways", check: () => ORDER_STYLE_IDS.length === 3 }],
