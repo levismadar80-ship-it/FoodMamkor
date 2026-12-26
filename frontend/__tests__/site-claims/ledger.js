@@ -54,6 +54,7 @@ export const SITE_CLAIMS = {
   ...COMPARE_CLAIMS,
   ...FEATURE_CLAIMS,
   ...ORDER_AND_PRICE_CLAIMS,
+  "mcp_docs.heading": { sha: "3222a4935088", noClaim: "the page's title; the goals and connect steps under it say what can be done" },
   "shopper_faq.items.how.a": {
     sha: "c78eb5ac3d8a",
     claims: [
