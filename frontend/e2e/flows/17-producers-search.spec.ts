@@ -157,7 +157,8 @@ test.describe("Search on the English site stays in English", () => {
     await page.goto("/en/producers");
     const sheet = await openSearch(page);
     await sheet.getByRole("combobox").fill(business!.name);
-    await sheet.getByRole("option").filter({ hasText: business!.name }).first().click();
+    // The first row, «Search for “…”», holds the typed name too.
+    await sheet.getByRole("option").filter({ hasText: business!.name, hasNot: page.getByTestId("hero-search-query") }).first().click();
     await page.waitForURL((url) => decodeURI(url.pathname) === `/en/${business!.slug}`);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
   });
