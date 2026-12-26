@@ -281,6 +281,7 @@ def test_out_of_stock_toggle_saves(client, db, flag_on):  # noqa: F811
 def test_out_of_stock_on_a_synced_product_is_kept_by_the_next_sync(client, db, flag_on):  # noqa: F811
     # ADR-044 §4 «owner edits win»: the lock the sync reads is recorded here too.
     from app.models.catalog_sync import CatalogConnection
+    from app.utils.clock import utc_now
 
     shop, token = _token(client, db)
     conn = CatalogConnection(
@@ -289,6 +290,7 @@ def test_out_of_stock_on_a_synced_product_is_kept_by_the_next_sync(client, db, f
         source_url="https://docs.google.com/spreadsheets/d/x",
         source_key="x",
         status="active",
+        consent_at=utc_now(),
     )
     db.add(conn)
     db.flush()
