@@ -38,7 +38,7 @@ describe("AdminSearchMisses", () => {
     const items = screen.getAllByRole("listitem");
     expect(items.map((li) => li.textContent)).toEqual(["kombucha3 פעמים", "שמן זית אשדודפעמיים"]);
     expect(screen.queryByText(copy.search_misses_empty)).toBeNull();
-    expect(screen.queryByText(/ערים שנבחרו/)).toBeNull(); // an answer from before the towns
+    expect(screen.queryByText(/חיפשו בעיר/)).toBeNull(); // an answer from before the towns
   });
 
   it("the towns chosen in a search, and no line when none was", () => {
@@ -47,7 +47,7 @@ describe("AdminSearchMisses", () => {
       { query: "טמפה", count: 1, cities: [] },
     ]);
     const [first, second] = screen.getAllByRole("listitem");
-    expect(first).toHaveTextContent("ערים שנבחרו: רחובות (2), אשדוד (1)");
-    expect(second).not.toHaveTextContent("ערים");
+    expect(first).toHaveTextContent("חיפשו בעיר: רחובות (2), אשדוד (1)");
+    expect(second).not.toHaveTextContent("בעיר");
   });
 });
