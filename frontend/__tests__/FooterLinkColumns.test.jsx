@@ -112,9 +112,9 @@ describe("Footer link groups sit side by side on desktop (MEH-4467)", () => {
   });
 
   it.each([
-    ["0 gated hubs", ALL_OFF, 4],
-    ["1 gated hub", { ...ALL_OFF, events: true }, 5],
-    ["every hub", ALL_ON, 8],
+    ["0 gated hubs", ALL_OFF, 5],
+    ["1 gated hub", { ...ALL_OFF, events: true }, 6],
+    ["every hub", ALL_ON, 9],
   ])("«גלו» with %s is not taller than its neighbours, so the row keeps its height", (_, supply, rows) => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "true"); // the rescue link is behind a flag too
     const { container } = renderWith(supply);

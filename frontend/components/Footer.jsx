@@ -173,6 +173,13 @@ export default function Footer({ year }) {
     // skeleton — and only for someone about to tap. prefetch={false} stays.
     { href: "/producers", label: t("nav.footer.producers"), intentPrefetch: true },
     { href: "/map", label: t("nav.map") },
+    // Sapir 26/12: the season hub (MEH-4406) and the category index (MEH-4615)
+    // were reachable only from one home section and the category pages. The
+    // labels repeat each page's approved heading (season_page.heading,
+    // producers.filters.category_all). Each discover page has a footer
+    // decision in PublicPageReachabilityGuard.test.js FOOTER.
+    { href: "/categories", label: t("nav.footer.categories") },
+    { href: "/producers/season", label: t("nav.footer.season") },
     // MEH-4785: a guest on a computer has no account menu, so this is her way
     // back to what she saved.
     { href: "/favorites", label: t("nav.favorites") },
@@ -186,15 +193,17 @@ export default function Footer({ year }) {
       : []),
     ...(showGroupBuys ? [{ href: "/group-buys", label: t("nav.footer.group_buys") }] : []),
     ...(showRescue ? [{ href: "/rescue", label: t("nav.footer.rescue") }] : []),
-    // MEH-2109: customers search and order through their own assistant
-    // (customer MCP); the business twin sits in «לבתי עסק».
-    { href: "/mcp#customers", label: t("nav.footer.ai_order") },
   ];
   const aboutLinks = [
     { href: "/about", label: t("nav.footer.about") },
     // MEH-4506: what a customer can do beyond searching (alerts, orders,
     // restock, waitlist), the /about block of components/about/WhatYouCanDo.jsx.
     { href: `/about#${WHAT_YOU_CAN_DO_ID}`, label: t("nav.footer.how_it_works") },
+    // MEH-2109: customers search and order through their own assistant
+    // (customer MCP); the business twin sits in «לבתי עסק». Next to «מה אפשר
+    // לעשות כאן» since 26/12: with the season and category links «גלו» would
+    // outgrow its neighbours once the hubs arrive (FooterLinkColumns.test.jsx).
+    { href: "/mcp#customers", label: t("nav.footer.ai_order") },
     // MEH-1289: reader-facing "why local" editorial page.
     { href: "/about/why-local", label: t("nav.footer.why_local") },
     // MEH-3265: the badges explainer was linked only from /about and the badge
