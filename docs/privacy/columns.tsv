@@ -22,19 +22,19 @@ admin_checklist_items.label	not-personal	text of the admin review checklist; no 
 admin_checklist_items.position	not-personal	text of the admin review checklist; no person
 admin_checklist_items.updated_at	not-personal	text of the admin review checklist; no person
 admin_checklist_items.created_at	not-personal	text of the admin review checklist; no person
-admin_passkeys.aaguid	technical	an admin's sign-in passkey
-admin_passkeys.backup_eligible	technical	an admin's sign-in passkey
-admin_passkeys.backup_state	technical	an admin's sign-in passkey
-admin_passkeys.created_at	technical	an admin's sign-in passkey
-admin_passkeys.credential_id	technical	an admin's sign-in passkey
-admin_passkeys.id	technical	an admin's sign-in passkey
-admin_passkeys.last_used_at	technical	an admin's sign-in passkey
-admin_passkeys.name	technical	an admin's sign-in passkey
-admin_passkeys.public_key	technical	an admin's sign-in passkey
-admin_passkeys.sign_count	technical	an admin's sign-in passkey
-admin_passkeys.transports	technical	an admin's sign-in passkey
-admin_passkeys.user_id	technical	an admin's sign-in passkey
-admin_passkeys.updated_at	technical	an admin's sign-in passkey
+admin_passkeys.aaguid	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.backup_eligible	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.backup_state	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.created_at	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.credential_id	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.id	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.last_used_at	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.name	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.public_key	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.sign_count	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.transports	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.user_id	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.updated_at	technical	a sign-in passkey of an admin or a business owner
 admin_recovery_codes.code_hash	technical	an admin's hashed recovery codes
 admin_recovery_codes.created_at	technical	an admin's hashed recovery codes
 admin_recovery_codes.id	technical	an admin's hashed recovery codes

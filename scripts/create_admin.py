@@ -64,10 +64,13 @@ def main() -> int:
     db = SessionLocal()
     try:
         # Refs MEH-4259: one address in any letter case is one account.
+        from app.services.admin_passkey import forget_all
         from app.services.signup_race import user_by_email
 
         existing = user_by_email(db, email)
         if existing:
+            # A key that signed the owner in alone must not become an admin's.
+            forget_all(db, existing)
             existing.role = "admin"
             existing.password_hash = hash_password(password)
             existing.is_blocked = False

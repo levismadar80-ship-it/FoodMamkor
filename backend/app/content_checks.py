@@ -612,6 +612,10 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d("not_content", "name city", f"{PERSON_NAME}; {CITY_ETC}"),
     ),
     "POST /auth/apple": (d("not_content", "name", PERSON_NAME),),
+    # The name of a device on its owner's own list: no one else is shown it.
+    "POST /auth/owner-passkey/register/verify": (
+        d("not_content", "name", "the name of a device, shown only to its owner"),
+    ),
     "POST /auth/register/producer/oauth": (d("not_content", "name", PERSON_NAME),),
     "POST /producer-access-request": (
         d("admin_review", "name", "an access request reaches only the admin"),

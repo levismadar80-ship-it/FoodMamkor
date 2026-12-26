@@ -68,6 +68,7 @@ from app.routers import (
     producer_me_review,
     producer_me_weekly_summary,
     owner_email_unsubscribe,
+    owner_passkey,  # MEH-4467
     producer_name_check,
     producer_access_request,
     producer_identity_check,
@@ -398,6 +399,7 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(auth_register_producer.router)  # MEH-3293: split out of auth.py
     # MEH-3305: /auth/passkey/* — the admin second factor.
     app.include_router(admin_passkey.router)
+    app.include_router(owner_passkey.router)
     app.include_router(cities.router)
     app.include_router(partner_stores.router)  # MEH-4272
     _include_signup_checks(app)

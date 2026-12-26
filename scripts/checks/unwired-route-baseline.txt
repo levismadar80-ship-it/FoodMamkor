@@ -112,3 +112,11 @@ GET	/shared-favorites/{_}	scanner-miss	frontend/app/[locale]/favorites/shared/[t
 POST	/rescue/orders/{_}/no_show	unused	MEH-3711
 GET	/admin/pages/{_}	unused	MEH-4467
 PUT	/admin/pages/{_}	unused	MEH-4467
+#
+# --- the owners' passkeys: the server ships first, off by OWNER_PASSKEYS_ON; the settings card and login button wire them
+GET	/auth/owner-passkey	pending-ui	MEH-4467
+POST	/auth/owner-passkey/register/options	pending-ui	MEH-4467
+POST	/auth/owner-passkey/register/verify	pending-ui	MEH-4467
+POST	/auth/owner-passkey/{_}/delete	pending-ui	MEH-4467
+POST	/auth/owner-passkey/login/options	pending-ui	MEH-4467
+POST	/auth/owner-passkey/login/verify	pending-ui	MEH-4467

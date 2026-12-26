@@ -54,6 +54,7 @@ EMAIL_KINDS: dict[str, bool] = {
     "verify_email": False,
     "password_reset": False,
     "password_changed": False,
+    "passkey_changed": False,
     "email_changed": False,
     "duplicate_signup": False,
     "account_deleted": False,
