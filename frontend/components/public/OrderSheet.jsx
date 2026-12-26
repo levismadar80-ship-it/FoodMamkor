@@ -100,6 +100,7 @@ import { QuoteError, SendError } from "@/components/public/OrderErrors";
 import { loadOrderMenu, loadOwnerMenuPreview } from "@/lib/order-cart";
 import { clearSavedCart } from "@/lib/order-cart-saved";
 import { onSignOut } from "@/lib/sign-out-cleanup";
+import { asksForAWeek } from "@/lib/order-repeat";
 import { markOrderSent } from "@/lib/order-sent-mark";
 import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
 import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4518
@@ -277,6 +278,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // The business adding an order she agreed by phone may pick any hour.
   const delivery = fulfilment === "delivery";
   const shipping = fulfilment === "shipping"; // MEH-4293: a parcel, the first dispatch day
+  const canRepeat = Boolean(me) && !shipping && !asksForAWeek(menu); // MEH-3933
   const byCity = delivery && !manual;
   const cityFirst = byCity && deliveryVariesByCity(producer.delivery_areas) && !form.city.trim();
   const reachSlots = byCity ? deliverySlotsForCity(openSlots, producer.delivery_areas, form.city, now) : openSlots;
@@ -339,7 +341,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     try {
       const [kind, send] = manual ? SEND.owner : SEND.customer; // MEH-4200
       const href = await sendOnce(
-        { kind, body: orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me) && !shipping, free }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
+        { kind, body: orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && canRepeat, free }) }, // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
         send,
       );
       if ((delivery || shipping) && addressChoice && saveChoice === addressChoice) {
@@ -489,9 +491,10 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
         <Input label={t("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="order-sheet-name" />
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
-        {/* MEH-4293: a parcel is not repeated weekly (the server refuses it).
+        {/* MEH-4293: a parcel is not repeated weekly, nor an order from a business
+            that asks for a week's notice (the server refuses both).
             Kept mounted, drawing nothing, so the offer is counted once per form. */}
-        <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me) && !shipping} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />
+        <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={canRepeat} onChange={(repeat) => { if (!repeat) forgetRepeat(); set({ repeat }); }} />
         {!inert && !manual && <OrderSheetCartReminder producerId={producer.id} picks={picks} />}
         {hasAlcohol && (
           <Checkbox

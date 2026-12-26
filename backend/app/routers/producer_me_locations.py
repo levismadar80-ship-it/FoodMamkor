@@ -18,6 +18,7 @@ from app.database import get_db
 from app.services import pickup_schedule  # MEH-3512
 from app.services import approved_edit_moderation  # MEH-4242
 from app.services.city_centroid import city_centroid, follow_town  # MEH-2480
+from app.services.product_order_repeat import stop_repeats_at_point  # MEH-4467
 from app.services.same_town_label import reject_same_city_without_label
 from app.services.edit_conflict import LOCATION_LINKED, merge_row_edit  # MEH-3625
 from app.rate_limit import limiter
@@ -644,6 +645,7 @@ def delete_my_location(
     # brackets this handler. Note what the refusal above means for it: a
     # rejected delete promotes nothing and moves no city, so it must ping
     # nothing either. That is asserted, not assumed.
+    stop_repeats_at_point(db, loc.id)  # MEH-4467
     db.delete(loc)
     db.commit()
     _maybe_fire_location_signal(background_tasks, db, user.producer_id, signal_before)  # type: ignore[arg-type]

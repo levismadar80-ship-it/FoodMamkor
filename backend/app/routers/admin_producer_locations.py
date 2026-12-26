@@ -29,6 +29,7 @@ from app.models import Producer, ProducerLocation, User
 from app.rate_limit import limiter
 from app.services import pickup_schedule  # MEH-3512
 from app.services.city_centroid import follow_town
+from app.services.product_order_repeat import stop_repeats_at_point  # MEH-4467
 from app.services.same_town_label import reject_same_city_without_label
 from app.services.edit_conflict import LOCATION_LINKED, merge_row_edit  # MEH-3625
 from app.routers.producer_me import (
@@ -228,5 +229,6 @@ def admin_delete_location(
         )
         if others_remain:
             raise HTTPException(status_code=422, detail=ONE_PRIMARY_REQUIRED_DETAIL)
+    stop_repeats_at_point(db, loc.id)  # MEH-4467
     db.delete(loc)
     db.commit()
