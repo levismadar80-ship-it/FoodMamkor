@@ -12,8 +12,8 @@ Does NOT: change an order's status. Does NOT compose its own text: the
           business message is product_order_outbox._business_text, the same
           one the owner gets. Does NOT reach the owner's own route
           (`producers.phone` + the owner's email), which stays in
-          product_order_notifications. Does NOT verify a destination: phase 1
-          adds them through the admin route only (routers/admin_order_destinations.py).
+          product_order_notifications. Does NOT verify a destination
+          (order_destination_verify.py).
 Related:  app/models/order_destinations.py, app/services/product_order_outbox.py
           (_owe_born and _owe_for_move call in here),
           app/startup.py (the order tick runs dispatch_copies_due),
@@ -409,7 +409,7 @@ def dispatch_copies_due(
 # --- the copy email's unsubscribe link (MEH-4429) ------------------------------
 # A staff inbox did not ask Mehamakor for these emails; the business added it.
 # So every copy says why it came and carries a one-click way out, and the way
-# out is final: the admin cannot resume an `opted_out` destination.
+# out is final: nothing resumes an `opted_out` destination.
 
 UNSUBSCRIBE_SCOPE = "order_destination_unsubscribe"
 UNSUBSCRIBE_PATH = "/unsubscribe/order-copies"
@@ -454,7 +454,7 @@ def _unsubscribe_headers(token: str) -> dict[str, str]:
 def opt_out_by_token(db: Session, token: str) -> bool:
     """Stop the destination the token names, for good. False = a bad token.
     Idempotent, and silent about a destination that is gone. An opt-out
-    replaces a failure pause, so an admin resume cannot undo it."""
+    replaces a failure pause, so removing and re-adding cannot undo it."""
     destination_id = destination_from_token(token)
     if destination_id is None:
         return False

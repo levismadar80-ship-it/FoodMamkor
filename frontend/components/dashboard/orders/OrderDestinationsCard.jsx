@@ -10,9 +10,9 @@
  *           confirm request again, remove) via lib/order-destinations.js.
  * Does NOT: confirm an address (the person does, from their own phone or
  *           inbox: backend/app/services/order_destination_verify.py), or
- *           resume one paused for failures (admin only).
- * Related:  OrderDestinationForm.jsx (the form and the next step);
- *           backend/app/routers/admin_order_destinations.py (the admin twin)
+ *           resume one paused for failures (the owner removes it and adds it
+ *           again, and the person confirms again).
+ * Related:  OrderDestinationForm.jsx (the form and the next step)
  * History:  MEH-4432 (creation, 08/12/2026)
  */
 
