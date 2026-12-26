@@ -777,7 +777,7 @@ export default function HeroSearch({
           )}
         </div>
         {/* Outside the listbox, which may hold only options. */}
-        {onAskAssistant && <AssistantRow phoneOnly onClick={() => onAskAssistant("search")} />}
+        {onAskAssistant && <AssistantRow onClick={() => onAskAssistant("search")} />}
         </div>
       )}
     </div>

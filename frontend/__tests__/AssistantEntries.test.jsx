@@ -89,14 +89,10 @@ describe("the assistant on a phone (MEH-4821)", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it("the row leaves a computer only where nothing was typed", () => {
-    const { rerender } = render(intl(<AssistantRow onClick={() => {}} />));
+  it("the row is on a computer too: the search covers the corner button there", () => {
+    render(intl(<AssistantRow onClick={() => {}} />));
     expect(screen.getByTestId("search-ask-assistant")).not.toHaveClass("md:hidden");
-    rerender(intl(<AssistantRow phoneOnly onClick={() => {}} />));
-    expect(screen.getByTestId("search-ask-assistant")).toHaveClass("md:hidden");
   });
-
-  const sheet = (props) => render(intl(<><AccountSheet open onClose={props.onClose ?? (() => {})} user={{ name: "דנה כהן", role: "user" }} logout={() => {}} {...props} /><ChatWidget launcher={false} /></>));
 
   it.each([["before the panel has loaded", ""], ["with the panel loaded", "loaded"], ["with the window already open", "open"]])(
     "the words of a search that found nothing are asked as the panel opens, and not counted: %s",
@@ -111,6 +107,8 @@ describe("the assistant on a phone (MEH-4821)", () => {
       expect(trackEvent).toHaveBeenCalledWith("assistant_opened", { from: "no_results", about: "site" });
     },
   );
+
+  const sheet = (props) => render(intl(<><AccountSheet open onClose={props.onClose ?? (() => {})} user={{ name: "דנה כהן", role: "user" }} logout={() => {}} {...props} /><ChatWidget launcher={false} /></>));
 
   it("the account menu has the row, and it closes the menu", async () => {
     const onClose = vi.fn();
