@@ -53,6 +53,20 @@ export function mostOrderedIds(catalogue, ids) {
 }
 
 /**
+ * Does this product carry the mark now? Not while it reads «אזל»: marked out,
+ * its daily stock used up (`left`), or every size of it one of the two.
+ * @param {Set<string>} marked mostOrderedIds
+ * @param {string | number} id
+ * @param {{ in_stock: boolean, left?: number | null, variants?: { in_stock: boolean, left?: number | null }[] } | null} [orderable] its row in the order menu
+ */
+export function isMostOrdered(marked, id, orderable) {
+  if (!marked.has(String(id))) return false;
+  if (!orderable) return true;
+  const sizes = orderable.variants?.length ? orderable.variants : [orderable];
+  return orderable.in_stock && orderable.left !== 0 && sizes.some((size) => size.in_stock && size.left !== 0);
+}
+
+/**
  * @param {{ name?: string | null, description?: string | null }} product
  * @param {string} query
  */

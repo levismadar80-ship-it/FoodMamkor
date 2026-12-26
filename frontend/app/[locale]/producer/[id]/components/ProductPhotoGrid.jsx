@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
 
 import RowOrderControl from "@/components/public/RowOrderControl";
 import MostOrderedMark from "@/components/public/MostOrderedMark";
+import { isMostOrdered } from "@/lib/product-menu-filter";
 import ProductStampLine from "@/components/public/ProductStampLine";
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine";
 import ProductPrice from "@/components/ProductPrice";
@@ -102,7 +103,7 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
           )}
           <p className={lead ? "font-headline-md text-xl font-bold leading-snug text-text" : "font-medium leading-snug text-text"} lang={hebrewLang(product.name)}><bdi>{product.name}</bdi></p>
           {/* The leading product has its own label above the name. */}
-          <MostOrderedMark show={!eyebrow && mostOrdered.has(String(product.id)) && orderable?.in_stock !== false} />
+          <MostOrderedMark show={!eyebrow && isMostOrdered(mostOrdered, product.id, orderable)} />
           {lead && product.description && (
             <p className="mt-0.5 text-sm text-fg-muted line-clamp-2" lang={hebrewLang(product.description)}><bdi>{product.description}</bdi></p>
           )}

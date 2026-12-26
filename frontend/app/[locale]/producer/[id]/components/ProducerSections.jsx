@@ -63,7 +63,7 @@ import { rowEstimateAgorot, rowEstimateKey } from "@/lib/order-cart";
 import ProductGroupChips, { POPULAR, UNGROUPED } from "@/components/public/ProductGroupChips";
 import { ProductSearchEmpty, ProductSearchField } from "@/components/public/ProductSearch";
 import { usePreviewMode } from "@/lib/preview-mode";
-import { POPULAR_MIN, SEARCH_FROM, mostOrderedIds, popularProducts, visibleProducts } from "@/lib/product-menu-filter";
+import { POPULAR_MIN, SEARCH_FROM, isMostOrdered, mostOrderedIds, popularProducts, visibleProducts } from "@/lib/product-menu-filter";
 import { chipGroups, hasUngrouped, orderProducts } from "@/lib/product-display-order";
 import ReportButton from "@/components/ReportButton";
 // MEH-1460: the "טעות בפרטים?" correction link relocated here from
@@ -613,7 +613,7 @@ export default function ProducerSections({
                     {anyPhoto && <ProductThumb src={product.image_url} name={product.name} px={80} className="w-20 h-20 max-w-[80px] max-h-[80px] rounded-md" />}
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-text" lang={hebrewLang(product.name)}><bdi>{product.name}</bdi></p>
-                      <MostOrderedMark show={mostOrdered.has(String(product.id)) && orderable?.in_stock !== false} />
+                      <MostOrderedMark show={isMostOrdered(mostOrdered, product.id, orderable)} />
                       <ProductWeekdaysLine product={product} />{/* MEH-3618 */}
                       {/* MEH-1901: the row clamp goes from one line to two. One
                           line was too little to judge whether the sheet is worth

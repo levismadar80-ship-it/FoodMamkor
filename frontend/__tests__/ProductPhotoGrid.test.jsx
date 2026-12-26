@@ -73,16 +73,20 @@ describe("ProductPhotoGrid", () => {
   });
 
   // MEH-4863
-  it("«הכי מוזמן» is on a product in the set, not on one that is sold out", () => {
-    show({
-      products: [product("a"), product("b"), product("c")],
-      menu: [orderable("a"), orderable("b", { in_stock: false }), orderable("c")],
-      mostOrdered: new Set(["a", "b"]),
-    });
-    const [a, b, c] = screen.getAllByTestId("product-row");
-    expect(a).toHaveTextContent("הכי מוזמן");
-    expect(b).not.toHaveTextContent("הכי מוזמן");
-    expect(c).not.toHaveTextContent("הכי מוזמן");
+  const size = (id, over = {}) => ({ id, label: id, in_stock: true, price_min_agorot: 2500, price_max_agorot: 2500, ...over });
+  it.each([
+    ["can be ordered", {}, true],
+    ["a few left today", { left: 2 }, true],
+    ["marked out", { in_stock: false }, false],
+    ["daily stock used up", { left: 0 }, false],
+    ["its only size used up", { variants: [size("s", { left: 0 })] }, false],
+    ["one size out, one left", { variants: [size("s", { in_stock: false }), size("l")] }, true],
+    ["every size out", { variants: [size("s", { in_stock: false }), size("l", { left: 0 })] }, false],
+  ])("«הכי מוזמן» on a product in the set: %s", (_name, over, marked) => {
+    show({ products: [product("a"), product("b")], menu: [orderable("a", over), orderable("b")], mostOrdered: new Set(["a"]) });
+    const [a, b] = screen.getAllByTestId("product-row");
+    expect(within(a).queryAllByTestId("product-most-ordered")).toHaveLength(marked ? 1 : 0);
+    expect(within(b).queryByTestId("product-most-ordered")).not.toBeInTheDocument();
   });
 
   it("the leading product keeps its one label", () => {
