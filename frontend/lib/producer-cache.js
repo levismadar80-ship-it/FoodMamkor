@@ -22,7 +22,7 @@ export const REVALIDATE_TAGS = Object.freeze([PRODUCERS_TAG]);
 export const PRODUCER_REVALIDATE_S = 3600;
 
 /** Activities (events, workshops) end with time, so a shorter clock too. */
-export const ACTIVITY_REVALIDATE_S = 600;
+const ACTIVITY_REVALIDATE_S = 600;
 
 /** `fetch` options for a business read. */
 export const PRODUCER_CACHE = Object.freeze({
@@ -39,7 +39,9 @@ export const ACTIVITY_CACHE = Object.freeze({
  * with a shorter clock rebuilds the whole page on that clock, and Vercel bills
  * each rebuild, so they all use this. The page lists activities, so their clock.
  */
-export const HOME_CACHE = ACTIVITY_CACHE;
+export const HOME_CACHE = Object.freeze({
+  next: { revalidate: ACTIVITY_REVALIDATE_S, tags: [PRODUCERS_TAG] },
+});
 
 /** The home page's cache scope, on the same clock as its reads. */
 export const HOME_LIFE = Object.freeze({ stale: 60, revalidate: ACTIVITY_REVALIDATE_S, expire: 3600 });
