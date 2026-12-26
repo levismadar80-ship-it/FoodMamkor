@@ -429,6 +429,11 @@ describe("buildJsonLd", () => {
 
   // MEH-452 — Gap 1: openingHoursSpecification ------------------------
 
+  it("leaves out «00:00-00:00», which Google reads as closed all day (MEH-4467)", () => {
+    const business = getBusiness(buildJsonLd({ ...fullProducer, opening_hours: "Sun 00:00-00:00, Mon 09:00-18:00" }));
+    expect(business.openingHoursSpecification.map((h) => h.dayOfWeek)).toEqual(["Monday"]);
+  });
+
   it("emits openingHoursSpecification parsed from opening_hours", () => {
     const business = getBusiness(buildJsonLd(fullProducer));
     // "Sun-Thu 09:00-18:00, Fri 09:00-14:00" → 6 days (Sun..Fri), Sat omitted.

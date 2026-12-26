@@ -324,6 +324,9 @@ function parseOpeningHoursSpec(raw) {
     // several OpeningHoursSpecification entries sharing one dayOfWeek — there
     // is no "two windows in one entry" form — so a lunch break emits two.
     for (const range of map[i] ?? []) {
+      // «00:00-00:00» is how Google writes a closed day, the opposite of what
+      // an owner who typed it meant.
+      if (range.open === range.close) continue;
       spec.push({
         "@type": "OpeningHoursSpecification",
         dayOfWeek: DAY_FULL[i],
