@@ -65,15 +65,21 @@ export async function layoutSettled(target: Locator, frames = 10): Promise<void>
         // a page got no frame at all in 10 s, and the gate called it «moving».
         const next = () => {
           let done = false;
-          const once = (fromRaf: boolean) => {
+          const once = () => {
             if (done) return;
             done = true;
-            if (fromRaf) rafTicks++;
-            else timerTicks++;
             tick();
           };
-          requestAnimationFrame(() => once(true));
-          setTimeout(() => once(false), 100);
+          // Every frame counts, also one that comes after the timer: a slow
+          // frame is still a frame, and only zero frames is the stall.
+          requestAnimationFrame(() => {
+            rafTicks++;
+            once();
+          });
+          setTimeout(() => {
+            if (!done) timerTicks++;
+            once();
+          }, 100);
         };
         const tick = () => {
           const r = el.getBoundingClientRect();
