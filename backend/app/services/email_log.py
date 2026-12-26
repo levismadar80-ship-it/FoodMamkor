@@ -121,6 +121,8 @@ EMAIL_KINDS: dict[str, bool] = {
     "order_repeat_skipped_buyer": True,
     "order_repeat_stopped_business": True,
     "order_repeat_stopped_buyer": True,
+    "blocked_orders_customer": True,
+    "blocked_orders_business": True,
     "owner_orders_tomorrow": False,
     "prepay_refund": False,
     "cart_reminder": False,

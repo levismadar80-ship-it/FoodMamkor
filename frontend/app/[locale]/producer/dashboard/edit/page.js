@@ -398,6 +398,9 @@ function EditPageInner() {
       // below opens + scrolls once the target group renders.
       if (g && g !== groupRef.current) {
         pendingAnchorRef.current = key;
+        // Open before the group shows, or it is drawn closed and then pushes
+        // everything under it down (CLS 0.24–0.30 on a phone).
+        setOpenKey(OPEN_KEY_FOR(key));
         router.replace({ pathname, query: { group: g } }, { scroll: false });
         return;
       }
@@ -948,6 +951,7 @@ function EditPageInner() {
           <ProductsSection
             key={productsKey}
             embedded
+            expectedCount={profile.products?.length ?? 0}
             onCountChange={setProductsCount}
             topProductName={profile.top_product_name}
             topProductId={profile.top_product_id}

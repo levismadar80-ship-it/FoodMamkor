@@ -18,8 +18,8 @@ it("asks nothing: the row goes, and nothing is sent while «ביטול המחי�
   api.get.mockResolvedValue({ data: [{ id: "r1", title: "עוגת שמרים", status: "approved", created_at: "2026-12-01T10:00:00Z" }] });
   render(<NextIntlClientProvider locale="he" messages={he} onError={() => {}}><RecipesPage /></NextIntlClientProvider>, { wrapper: FreshSwr });
   await screen.findByText("עוגת שמרים");
-  const trash = screen.getAllByRole("button").find((b) => /מחיק|מחק/.test(b.textContent + b.getAttribute("aria-label")));
-  fireEvent.click(trash);
+  fireEvent.click(screen.getByRole("button", { name: "אפשרויות עבור: עוגת שמרים" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: he.dashboard.producer.manage_experiences.action_delete }));
   expect(screen.queryByRole("dialog")).toBeNull();
   await waitFor(() => expect(screen.queryByText("עוגת שמרים")).toBeNull());
   expect(api.delete).not.toHaveBeenCalled();

@@ -192,6 +192,12 @@ _PRODUCT: Docs = {
     "products[].kosher_stamp": "The kashrut supervisor named on its packaging; null when none.",
 }
 
+# MEH-4293: without it an AI app tells her the parcel comes 08:00-20:00.
+_FULFILMENT = (
+    "pickup, delivery or shipping (a parcel sent anywhere in Israel). For "
+    "shipping, slot_start is only the day it is sent: never state an hour."
+)
+
 _BUYER_ORDER_FIELDS: Docs = {
     "id": "The order's id, for get_my_order, cancel_my_order, accept_order_change.",
     "business": "The business the order went to.",
@@ -202,7 +208,7 @@ _BUYER_ORDER_FIELDS: Docs = {
         "expired, no_show: closed."
     ),
     "status_he": "The status in the words of her orders page; say this one to her.",
-    "fulfilment": "pickup or delivery.",
+    "fulfilment": _FULFILMENT,
     "slot_start": "When the pickup or delivery window starts (ISO 8601, Israel time with its offset).",
     "slot_end": "When it ends (ISO 8601, Israel time with its offset).",
     "time_coordinated": (
@@ -265,7 +271,7 @@ _OWNER_ORDER_FIELDS: Docs = {
         "declined, cancelled, expired, no_show: closed."
     ),
     "status_text": "The status in the dashboard's Hebrew words; say this one to her.",
-    "fulfilment": "pickup or delivery.",
+    "fulfilment": _FULFILMENT,
     "slot_start": "When the window starts (ISO 8601, Israel time with its offset).",
     "slot_end": "When it ends (ISO 8601, Israel time with its offset).",
     "time_coordinated": (
@@ -747,6 +753,10 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "items[].text": "The line as one phrase (weight for weighed goods): say this.",
             "items[].name": "The product.",
             "items[].variant": "The size or flavour; null when none.",
+            "items[].options": "The add-ons she picked.",
+            "items[].options[].group": "The add-on group, as the business named it.",
+            "items[].options[].name": "The add-on.",
+            "items[].options[].qty": "How many of it on each unit.",
             "items[].qty": "How many (kilos, or steps of 100 g, for weighed goods).",
             "items[].price_unit": "unit, kg or 100g.",
             "items[].unit_price": f"Price of one, as text with a {_CUR} sign.",

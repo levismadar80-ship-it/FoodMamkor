@@ -29,8 +29,10 @@ describe("intl-cache", () => {
     for (const o of cases) {
       // MEH-4124 follow-up (20/12): an instant is printed in Israel time, so
       // the oracle names the zone too.
+      // MEH-4467: English digits are day first; a month in words keeps en-US.
+      const tag = "month" in o ? "en-US" : "en-GB";
       // eslint-disable-next-line no-restricted-syntax -- the old call, as the oracle
-      expect(formatEventDate(iso, "en", o)).toBe(new Date(iso).toLocaleDateString("en-US", { ...o, timeZone: "Asia/Jerusalem" }));
+      expect(formatEventDate(iso, "en", o)).toBe(new Date(iso).toLocaleDateString(tag, { ...o, timeZone: "Asia/Jerusalem" }));
     }
   });
 

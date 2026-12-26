@@ -267,7 +267,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
             {ex.title}
           </Pressable>
           {ex.is_active === false && (
-            <StatePill tone="warning" className="ms-2">{tHost("badge_inactive")}</StatePill>
+            <StatePill tone="neutral" className="ms-2">{tHost("badge_inactive")}</StatePill>
           )}
         </td>
         <td className="p-3 text-fg-muted" data-label={t("experiences.columns.host")}>{ex.host?.name || "—"}</td>

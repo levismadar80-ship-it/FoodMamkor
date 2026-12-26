@@ -33,6 +33,8 @@ const { default: OwnerAssistantNudge } = await import("@/components/owner-assist
 
 const { default: OwnerAssistant } = await import("@/components/owner-assistant/OwnerAssistant");
 
+const { MISSING_EMAIL_VERIFIED, MISSING_PHONE_VERIFIED, submissionMissingItems } = await import("@/lib/submission-gate");
+
 const A = he.owner_assistant;
 const EMPTY_DRAFT = {
   description: null, category_ids: [], delivery_cities: [], opening_hours: null, phone: null,
@@ -328,16 +330,29 @@ describe("OwnerAssistant", () => {
 describe("OwnerAssistantNudge", () => {
   const draft = (extra) => contractRow(GetMyProducerProducersMeGetResponse, { status: "draft", images: [], products: [], categories: [], ...extra });
 
+  it("only the phone and the email to confirm: none, the assistant cannot do that", () => {
+    const ready = {
+      images: [{ id: 1, url: "https://res.cloudinary.com/x/image/upload/a.jpg" }], products: [{ id: 1, name: "חלה" }],
+      categories: [{ id: 3, name: "לחמים" }], has_physical_location: true,
+      locations: [{ id: 1, kind: "branch", is_primary: true, lat: 32.8, lng: 35 }],
+      phone: "0501234567", phone_verified: false, owner_email_verified: false,
+    };
+    const producer = { ...draft(), ...ready };
+    expect(submissionMissingItems(producer)).toEqual([MISSING_PHONE_VERIFIED, MISSING_EMAIL_VERIFIED]); // control
+    renderIt(<OwnerAssistantNudge producer={producer} />);
+    expect(screen.queryByTestId("owner-assistant-nudge")).toBeNull();
+  });
+
   it("none for a business that is not a draft", () => {
     renderIt(<OwnerAssistantNudge producer={{ ...draft(), status: "approved" }} />);
     expect(screen.queryByTestId("owner-assistant-nudge")).toBeNull();
   });
 
-  it("a draft with items left: says how many and opens the assistant on the next step", async () => {
+  it("a draft with items left: says so and opens the assistant on the next step", async () => {
     api.post.mockResolvedValue({ data: { reply: "קודם תמונה" } });
     renderIt(<OwnerAssistantNudge producer={draft()} />);
     const nudge = screen.getByTestId("owner-assistant-nudge");
-    expect(nudge.textContent).toMatch(/\d/);
+    expect(nudge.textContent).toContain(A.nudge.body);
     fireEvent.click(screen.getByText(A.nudge.cta));
     await screen.findByText("קודם תמונה");
     expect(api.post.mock.calls[0][1].messages).toEqual([{ role: "user", content: A.prompts.next_step }]);

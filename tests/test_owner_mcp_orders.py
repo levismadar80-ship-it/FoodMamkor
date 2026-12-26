@@ -377,3 +377,14 @@ def test_get_order_shows_the_add_ons_of_each_line(client, db, flag_on):
     db.add(ProductOrderItem(order_id=plain.id, product_id=shop.bread.id, name="כריך", unit_price_agorot=3000, qty=1))
     db.commit()
     assert _ok(_call(client, token, "get_order", {"order_id": str(plain.id)}))["items"][0]["options"] == []
+
+
+def test_a_refused_change_reads_as_the_validator_wrote_it(client, db, flag_on):
+    # MEH-4467: this file had its own copy of the check, which left pydantic's
+    # «Value error, » in front of the Hebrew sentence.
+    shop, token = _shop_and_token(client, db)
+    order = stored_order(db, shop)
+    args = {"order_id": str(order.id), "note": "אי", "total_agorot": 100}
+    text = _error(_call(client, token, "propose_order_change", args))
+    assert "Value error" not in text
+    assert "note: " in text

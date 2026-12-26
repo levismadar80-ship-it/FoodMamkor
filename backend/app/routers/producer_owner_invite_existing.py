@@ -92,6 +92,7 @@ from app.services.owner_invite_google import (  # MEH-3675
 )
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
+from app.services.social_post_queue import queue_social_post_after_commit
 from app.services.staff_membership import end_staff_membership
 
 logger = structlog.get_logger(__name__)
@@ -271,6 +272,8 @@ def accept_owner_invite_existing(  # noqa: PLR0913 — FastAPI-injected paramete
     )
     if published:
         indexnow.schedule(background_tasks, p_urls)
+        # The same as `/accept` (MEH-3327): the page went live in this request.
+        queue_social_post_after_commit(db, p_id)
     background_tasks.add_task(
         notify_admin_owner_invite_accepted,
         p_name,  # type: ignore[arg-type]

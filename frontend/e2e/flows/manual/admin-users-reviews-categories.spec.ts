@@ -238,7 +238,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<Stub> {
   });
   // MEH-3375: «חסום» first reads what the block would take down. None of these
   // users owns a business, so the confirm shows the plain sentence.
-  await page.route(/\/api\/admin\/users\/([^/]+)\/block-impact$/, (r) => json(r, { business_name: null, open_bookings: 0 }));
+  await page.route(/\/api\/admin\/users\/([^/]+)\/block-impact$/, (r) => json(r, { business_name: null, open_bookings: 0, own_orders: 0, own_repeats: 0 }));
   await page.route(/\/api\/admin\/users\/([^/]+)\/block$/, (r) => {
     rec(r, writes);
     const id = new URL(r.request().url()).pathname.match(/users\/([^/]+)\/block$/)![1];

@@ -28,7 +28,7 @@ import { telHref } from "@/lib/contact-method";
 import { addressLine } from "@/lib/address-line";
 import { addressNavLinks } from "@/lib/nav-links";
 import { isOwed } from "@/lib/order-paid";
-import { estimateKind, handoverOf, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { dayLabel, estimateKind, handoverOf, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 import { isolate } from "@/lib/bidi";
@@ -55,11 +55,21 @@ function DeliveryWhere({ order }) {
   );
 }
 
-/** «09:00–10:00», one left-to-right run (lib/product-orders.js rangeEnds). */
-function slotText(/** @type {any} */ order, /** @type {string} */ coordinated) {
-  // MEH-4012: a day order whose hour is not agreed yet.
+/**
+ * When the order goes out: «09:00–10:00», one left-to-right run
+ * (lib/product-orders.js rangeEnds). MEH-4293: a parcel has a day to send it
+ * and no hour, in the order card's own words. MEH-4012: a day order whose hour
+ * is not agreed yet says so.
+ * @param {{ order: any }} props
+ */
+function SlotText({ order }) {
+  const t = useTranslations("dashboard.producer.orders.card");
+  // «השעה בתיאום» lives once, under settings (messages-hygiene: no duplicate values).
+  const tSettings = useTranslations("dashboard.producer.orders.settings");
+  const locale = useLocale();
+  if (order.fulfilment === "shipping") return t("slot_shipping", { day: dayLabel(order.slot_start, locale) });
   const when = handoverOf(order);
-  if (when.open) return coordinated;
+  if (when.open) return tSettings("time_coordinated");
   const { from, until } = rangeEnds(when.start, when.end);
   return `${from}–${until}`;
 }
@@ -105,8 +115,6 @@ export default function OrderDayRow({ order }) {
   const weighed = useWeighedLine();
   const tPaid = useTranslations("dashboard.producer.orders.paid");
   const tStatus = useTranslations("order_status");
-  // «השעה בתיאום» lives once, under settings (messages-hygiene: no duplicate values).
-  const tSettings = useTranslations("dashboard.producer.orders.settings");
   const phone = localPhone(order.customer_phone);
   const call = order.customer_phone ? telHref(`+${order.customer_phone}`) : null;
   return (
@@ -117,7 +125,7 @@ export default function OrderDayRow({ order }) {
         {order.customer_phone && <span className="text-sm text-fg-muted" dir="ltr">{phone}</span>}
       </div>
       <p className="text-xs text-fg-muted">
-        {slotText(order, tSettings("time_coordinated"))}
+        <SlotText order={order} />
         {isOwed(order) && (
           <span className="ms-2" data-testid="order-day-owed">
             <Badge size="sm">{tPaid("unpaid")}</Badge>

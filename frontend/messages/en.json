@@ -2105,17 +2105,17 @@
       "back": "Back to tools",
       "heading": "My recipes",
       "btn_close_form": "Close",
-      "btn_open_form": "+ Publish new recipe",
+      "btn_open_form": "New recipe",
       "loading": "Loading…",
       "empty_title": "You haven't published any recipes yet",
       "empty_description": "A recipe promotes your products. Share how your customers use them at home.",
-      "empty_cta": "+ Publish new recipe",
+      "empty_cta": "Publish your first recipe",
       "sample_label": "Example: how your recipe will look",
       "sample_title": "Tahini & date cookies",
       "sample_meta": "Baking · 30 min",
       "notes_needs_revision": "Reviewer note:",
       "notes_rejected": "Rejection reason:",
-      "pending_eta": "We usually approve within 3 business days",
+      "pending_eta": "We usually review within 3 business days",
       "edit": "Edit",
       "delete": "Delete",
       "toast_deleted": "Recipe deleted",
@@ -2256,13 +2256,12 @@
       "back": "Back to tools",
       "heading": "My group buys",
       "btn_close_form": "Close",
-      "btn_open_form": "+ New group buy",
       "approval_required_hint": "Opening a group buy will be available once the business is approved",
       "loading": "Loading…",
       "none_active": "No active group buy right now.",
       "empty_title": "No group buys yet",
       "empty_description": "A lower price for customers who order together. You set how many need to join and by when. If the minimum isn't reached, no one pays. Good for a weekly veggie box or harvest olive oil.",
-      "empty_cta": "+ Create first group",
+      "empty_cta": "Create your first group buy",
       "progress_label": "{commits} / {min} participants",
       "units_ordered": "{count, plural, one {Total ordered: 1 unit} other {Total ordered: # units}}",
       "units_ordered_with_unit": "Total ordered: {count} (unit: {unit})",
@@ -3513,6 +3512,10 @@
         "block_many": "{count, plural, one {# open booking will be cancelled, and the customer will get an email.} other {# open bookings will be cancelled, and each customer will get an email.}}",
         "block_restore": "Lifting the block doesn't bring the business back. Restore it with «Activate» on the businesses page.",
         "block_submit": "Block",
+        "block_own_orders": "{count, plural, one {This account has # open order with a business.} other {This account has # open orders with businesses.}}",
+        "block_own_orders_cancel": "{count, plural, one {Cancel the open order too} other {Cancel the open orders too}}",
+        "block_own_orders_hint": "If ticked, the customer and the business get an email. Unblocking doesn't restore cancelled orders.",
+        "block_own_repeats": "{count, plural, one {# repeat order will stop.} other {# repeat orders will stop.}}",
         "block_impact_error": "We couldn't check for open bookings. Try again."
       },
       "pagination": {
@@ -3530,6 +3533,7 @@
         "blocked_badge": "Blocked from group buys ({count} no-shows)"
       },
       "role_toast": "Role updated",
+      "blocked_orders": "{count, plural, one {Account blocked, and # order cancelled} other {Account blocked, and # orders cancelled}}",
       "blocked_toast": "Account blocked"
     },
     "recipes": {
@@ -3708,7 +3712,6 @@
       "modal_wa": {
         "title": "WhatsApp message to {name}",
         "preparing": "Preparing profile link…",
-        "copy": "Copy",
         "open": "Open in WhatsApp",
         "close": "Close"
       },
@@ -4219,6 +4222,8 @@
         "order_repeat_skipped_business": "Repeat order skipped, to the business",
         "order_repeat_skipped_buyer": "Repeat order skipped, to the customer",
         "order_repeat_stopped_business": "Repeat order stopped, to the business",
+        "blocked_orders_customer": "Orders cancelled because the account is blocked, to the customer",
+        "blocked_orders_business": "Order cancelled by Mehamakor, to the business",
         "order_repeat_stopped_buyer": "Repeat order stopped, to the customer",
         "owner_orders_tomorrow": "Tomorrow's orders",
         "page_hidden": "Business page hidden or removed, to the business",
@@ -4682,7 +4687,7 @@
           "steps": [
             "Only the main admin can. On “Users”, search by email or name.",
             "In the ⋮ menu, “Make admin” or “Remove access”. Only after verifying identity outside the site.",
-            "“Block” prevents login. “Unblock” reverses it.",
+            "“Block” prevents login and stops repeat orders. If there are open orders, the dialog asks whether to cancel them too. “Unblock” restores login, not what was stopped or cancelled.",
             "“Delete” removes the user and her business. Cannot be undone."
           ]
         },
@@ -5978,7 +5983,7 @@
     "title": "Sign-up to Mehamakor's emails",
     "body": "We will send your address emails from Mehamakor: updates and advertising for the site and the businesses on it, for example before holidays. Pressing the button is consent to get them. You can cancel with the link in every email.",
     "button": "Consent to get the emails",
-    "success_title": "You're signed up.",
+    "success_title": "You're signed up",
     "success_body": "We'll write when there's something worth telling."
   },
   "order_copies_unsubscribe": {
@@ -9511,9 +9516,9 @@
         "none_active": "No active workshop or experience right now.",
         "heading": "My workshops and experiences",
         "create_cta": "New workshop or experience",
+        "empty_cta": "Add your first workshop",
         "empty_title": "No workshops or experiences yet",
         "empty_description": "A session people sign up for in advance, such as a workshop, a tour or a tasting. What you add will appear in your shop.",
-        "empty_cta": "New workshop or experience",
         "loading": "Loading…",
         "back_to_tools": "Back to tools",
         "back": "Back to my workshops and experiences",
@@ -10140,10 +10145,8 @@
           "resend_whatsapp": "New confirm link",
           "resend_email": "Send the confirm email again",
           "sample": "Send a sample order",
-          "sample_aria": "Send a sample order to {who}",
           "sample_sent": "We sent a sample order. Check with the person who got it that it arrived.",
           "sample_failed": "We couldn't send the sample order. Try again in a few minutes.",
-          "resend_aria": "New confirm request for {who}",
           "remove_aria": "Remove {who} from the list",
           "wa_no_link": "We couldn't prepare the confirm link. Tap «New confirm link» in a few minutes.",
           "too_many": "You've reached today's number of requests. Try again tomorrow."
@@ -10734,7 +10737,7 @@
       "empty": {
         "title": "Add your first product",
         "description": "Add 3 popular products with a photo and price. It takes 5 minutes, and customers instantly see what you offer.",
-        "cta": "+ Add first product",
+        "cta": "Add first product",
         "workshop_link": "Don't sell products? Add a workshop instead",
         "sample_label": "Example: how your product will look",
         "sample_name": "Spelt sourdough loaf",
@@ -11033,7 +11036,7 @@
       "add_heading": "New location",
       "edit_heading": "Edit location",
       "empty_title": "No locations yet",
-      "empty_cta": "+ Add your first location",
+      "empty_cta": "Add your first location",
       "load_failed": "Couldn't load locations",
       "load_retry_cta": "Try again",
       "primary_badge": "Primary",
@@ -13488,9 +13491,8 @@
   "my_orders": {
     "title": "My orders",
     "title_business": "My purchases",
-    "row_no_status": "{business} · {date}",
     "items_more": "{name} and {count} more",
-    "empty": "You haven't ordered through Mehamakor yet.",
+    "empty": "You haven't ordered through Mehamakor yet",
     "empty_cta": "Browse businesses",
     "load_error": "We couldn't load your orders.",
     "status": {
@@ -13671,7 +13673,7 @@
       "submitted": "Your shop was sent for review."
     },
     "nudge": {
-      "body": "{count, plural, one {One thing is left} other {# things are left}} before you send your page for review. The assistant can help with that, right here.",
+      "body": "Your page is not ready to send for review yet. The assistant can help you fill in what is missing, right here.",
       "cta": "Finish with the assistant"
     },
     "photo": {

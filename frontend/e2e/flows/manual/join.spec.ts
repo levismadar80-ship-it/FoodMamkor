@@ -106,11 +106,13 @@ async function isOnTop(el: Locator): Promise<boolean> {
   });
 }
 
-/** «פותחים חנות» controls whose box is on screen and painted (the sticky bar fades, so opacity counts). */
+/** «פותחים חנות» controls a visitor can press: painted, on screen, and at least half out from under the
+ * sticky header, where the bar already takes over (MEH-4821). The sticky bar fades, so opacity counts. */
 async function visibleJoinCtas(page: Page): Promise<number> {
   return page.evaluate(() => {
     const ids = ["join-cta", "join-sticky-cta", "join-closing-cta"];
     const vh = window.innerHeight;
+    const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0;
     let n = 0;
     for (const id of ids) {
       for (const el of document.querySelectorAll(`#main-content [data-testid="${id}"]`)) {
@@ -122,7 +124,7 @@ async function visibleJoinCtas(page: Page): Promise<number> {
           if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) < 0.5) painted = false;
           node = node.parentElement;
         }
-        if (painted && r.height > 0 && r.bottom > 0 && r.top < vh) n += 1;
+        if (painted && r.height > 0 && r.bottom > header + r.height / 2 && r.top < vh) n += 1;
       }
     }
     return n;

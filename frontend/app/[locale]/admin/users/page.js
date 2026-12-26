@@ -88,10 +88,17 @@ export default function AdminUsersPage() {
       setConfirm(null);
     });
 
-  const toggleBlock = (id) =>
+  const toggleBlock = (id, { cancelOrders = false } = {}) =>
     run(`block:${id}`, async () => {
-      const r = await api.post(`/admin/users/${id}/block`);
-      showToast.success(t(blockedToast(r.data)));
+      const r = await api.post(`/admin/users/${id}/block`, null, {
+        params: cancelOrders ? { cancel_orders: true } : undefined,
+      });
+      const count = r.data?.orders_cancelled ?? 0;
+      showToast.success(
+        count > 0 && !r.data.business_hidden
+          ? t("users.blocked_orders", { count })
+          : t(blockedToast(r.data))
+      );
       setBlockTarget(null);
       load();
     });
@@ -436,7 +443,7 @@ export default function AdminUsersPage() {
           key={blockTarget.id}
           user={blockTarget}
           busy={isBusy(`block:${blockTarget.id}`)}
-          onConfirm={() => toggleBlock(blockTarget.id)}
+          onConfirm={(choice) => toggleBlock(blockTarget.id, choice)}
           onClose={() => setBlockTarget(null)}
         />
       )}

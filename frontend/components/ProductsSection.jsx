@@ -59,6 +59,7 @@ import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; 
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
+import { SkeletonList } from "@/components/Skeleton";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { useSeen, withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
@@ -66,6 +67,7 @@ import { scrollBehavior } from "@/lib/reduced-motion";
 
 // MEH-1809: unified submit-validation — every required/range check runs
 // together (not one-at-a-time via a setError chain) and lands on its field.
+const SKELETON_MAX = 6;
 const PRODUCT_FIELD_ORDER = ["name", "price_min", "price_max", "cost_materials", "cost_labour"];
 const PRODUCT_FIELD_ID_SUFFIX = { name: "name", price_min: "price-min", price_max: "price-max", cost_materials: "cost-materials", cost_labour: "cost-labour" };
 
@@ -144,6 +146,7 @@ function clearFieldError(setErrors, field) {
 /**
  * @param {{
  *   embedded?: boolean,
+ *   expectedCount?: number,
  *   onCountChange?: (count: number) => void,
  *   topProductName?: string | null,
  *   topProductId?: string | number | null,
@@ -157,6 +160,8 @@ function clearFieldError(setErrors, field) {
  */
 export default function ProductsSection({
   embedded = false,
+  // How many products the page already knows of: the rows held while they load.
+  expectedCount = 0,
   onCountChange,
   topProductName = null,
   // MEH-2137 chunk 3: the vote by IDENTITY. Nullable on purpose — the chunk-1
@@ -176,6 +181,7 @@ export default function ProductsSection({
   const t = useTranslations("settings.products");
   const tForm = useTranslations("settings.products.form");
   const tErr = useTranslations("settings.products.errors");
+  const tCommon = useTranslations("a11y");
   const tPrice = useTranslations("product_price"); // MEH-2924
   // MEH-4467: every row the server has; a deleted one is only hidden until its
   // DELETE is sent, so a list that loads meanwhile cannot bring it back.
@@ -561,9 +567,10 @@ export default function ProductsSection({
   // section, not its heading: embedded mode renders no heading).
   const sectionRef = useRef(null);
 
-  // MEH-4590: only the first read draws nothing. A reload keeps the list, and
-  // the import with its result, on screen until the new rows arrive.
-  if (loading && !products) return null;
+  // MEH-4590: a reload keeps the list, and the import with its result, on
+  // screen until the new rows arrive. MEH-4467: the first read holds the
+  // list's place; an open card with nothing in it pushed the page down.
+  if (loading && !products) return <SkeletonList count={Math.min(Math.max(expectedCount, 1), SKELETON_MAX)} label={tCommon("loading")} testId="products-loading" />;
 
   return (
     <div

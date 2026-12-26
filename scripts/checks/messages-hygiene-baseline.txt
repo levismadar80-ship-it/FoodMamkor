@@ -27,7 +27,6 @@ duplicate	15	טלפון
 duplicate	15	שמירה
 duplicate	18	מייל
 duplicate	2	(חובה)
-duplicate	2	+ פרסום מתכון חדש
 duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון' = Claude סימן בעיה אבל לא חסם. 'ממתין' = עבר pre-check, מחכה לאישור ידני שלך.
 duplicate	2	{commits} הצטרפו
 duplicate	2	{commits} מתוך {min} הצטרפו

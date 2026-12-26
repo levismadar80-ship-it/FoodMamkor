@@ -677,6 +677,17 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         BUS,
         "_is_test(db, producer)",
     ),
+    # MEH-4467: the block of the buyer's account, in the business and the buyer.
+    ("services/product_order_repeat.py", "_mail_stopped_by_block", "enqueue_email"): (
+        2,
+        BUS,
+        "_is_test(db, producer)",
+    ),
+    ("services/blocked_customer_orders.py", "_mail_cancelled", "enqueue_email"): (
+        2,
+        BUS,
+        "user.is_test (the customer) / producer.is_test or user.is_test (the business)",
+    ),
     # --- MEH-4000 follow-up: «לעדכן אותי», one email per waiting buyer ---
     ("services/product_restock.py", "take_due", "enqueue_email"): (
         1,

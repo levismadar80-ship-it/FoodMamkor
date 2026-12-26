@@ -202,6 +202,10 @@ def _next_in_line(
             GroupBuyWaitlist.offered_at.is_(None),
             GroupBuyWaitlist.offered_at < utc_now() - REOFFER_AFTER,
         ),
+        # MEH-4467: a blocked account cannot sign in to take the place.
+        GroupBuyWaitlist.user_id.in_(
+            db.query(User.id).filter(User.is_blocked.isnot(True))
+        ),
     )
     if skip:
         q = q.filter(GroupBuyWaitlist.id.notin_(skip))

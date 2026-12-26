@@ -13,7 +13,7 @@ import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
-import { UsersThree } from "@phosphor-icons/react";
+import { Plus, UsersThree } from "@phosphor-icons/react";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
@@ -874,8 +874,9 @@ export default function ProducerGroupBuysPage() {
           <Button
             onClick={() => setShowForm((v) => !v)}
             variant="primary" size="sm" className="w-full sm:w-auto"
+            leadingIcon={showForm ? undefined : <Plus size={18} weight="bold" aria-hidden="true" />}
           >
-            {showForm ? t("btn_close_form") : t("btn_open_form")}
+            {showForm ? t("btn_close_form") : t("form.heading")}
           </Button>
         )}
         {/* MEH-4316: how group buys work, in plain words (/join/group-buys).

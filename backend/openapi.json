@@ -4086,11 +4086,21 @@
           "open_bookings": {
             "title": "Open Bookings",
             "type": "integer"
+          },
+          "own_orders": {
+            "title": "Own Orders",
+            "type": "integer"
+          },
+          "own_repeats": {
+            "title": "Own Repeats",
+            "type": "integer"
           }
         },
         "required": [
           "business_name",
-          "open_bookings"
+          "open_bookings",
+          "own_orders",
+          "own_repeats"
         ],
         "title": "BlockImpactOut",
         "type": "object"
@@ -48341,6 +48351,16 @@
               "format": "uuid",
               "title": "User Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cancel_orders",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Cancel Orders",
+              "type": "boolean"
             }
           }
         ],

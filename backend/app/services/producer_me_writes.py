@@ -23,17 +23,46 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.data.cities import canonical_city  # MEH-3475
 from app.models import DeliveryArea, Producer, ProducerOffer, Product
 from app.schemas.schemas import clean_display_city
 from app.services import delivery_zones  # MEH-3484
 
 
 def _apply_delivery_cities(db: Session, producer: Producer, cities: list[str]) -> None:
-    """Replace all delivery areas for this producer with the given city list."""
+    """Replace the delivery areas with this flat city list. A city that stays
+    keeps its day, minimum and fee; only new cities start empty (MEH-3475: the
+    admin form sends the list on every save and wiped them). One body for the
+    owner's save and the admin's."""
+    kept = {
+        # Keyed canonically: a row stored before MEH-2602 may carry another
+        # spelling of the same city.
+        (canonical_city(str(a.city)) or str(a.city)): (
+            a.delivery_day,
+            a.min_order,
+            a.delivery_fee,
+            a.delivery_days,  # MEH-3484
+        )
+        for a in db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer.id)
+    }
     db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer.id).delete()
     for city in cities:
-        if city:
-            db.add(DeliveryArea(producer_id=producer.id, city=city))
+        city = (city or "").strip()
+        if not city:
+            continue
+        day, min_order, fee, days = kept.get(
+            canonical_city(city) or city, (None, None, None, None)
+        )
+        db.add(
+            DeliveryArea(
+                producer_id=producer.id,
+                city=city,
+                delivery_day=day,
+                min_order=min_order,
+                delivery_fee=fee,
+                delivery_days=days,
+            )
+        )
 
 
 def _sync_delivery_areas(

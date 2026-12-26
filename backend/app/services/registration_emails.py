@@ -248,6 +248,14 @@ class OwnerCancelEmail:
     title: str
     name: str
     manage_url: str
+    # MEH-4467: we cancelled it (the account was blocked), so nobody told the
+    # business yet to return what the customer paid it.
+    refund_note: bool = False
+
+
+OWNER_CANCEL_REFUND = (
+    "אם כבר קיבלתם תשלום על ההרשמה, צריך להחזיר אותו באותה דרך שבה שולם."
+)
 
 
 def send_owner_cancellation(
@@ -255,11 +263,11 @@ def send_owner_cancellation(
 ) -> None:
     title = _one_line(m.title)
     subject = f"ביטול הרשמה ל«{title}»"
-    body = f"{subject}\n\nשם: {m.name}\n\n{OWNER_LIST_LABEL}: {m.manage_url}\n\nצוות מהמקור"
+    note = f"\n{OWNER_CANCEL_REFUND}" if m.refund_note else ""
+    body = f"{subject}\n\nשם: {m.name}{note}\n\n{OWNER_LIST_LABEL}: {m.manage_url}\n\nצוות מהמקור"
     e = html_escape
-    html = _shell(
-        e(subject), f"<b>שם:</b> {e(m.name)}", _button(m.manage_url, OWNER_LIST_LABEL)
-    )
+    rows = f"<b>שם:</b> {e(m.name)}" + (f"<br>\n{e(note.strip())}" if note else "")
+    html = _shell(e(subject), rows, _button(m.manage_url, OWNER_LIST_LABEL))
     send_email(
         to,
         subject,

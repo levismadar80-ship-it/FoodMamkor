@@ -76,7 +76,8 @@ describe("Edit-tab KashrutCard (isolation)", () => {
     renderCard();
     // Scope to the requests list — the badge label also appears in the select.
     const list = await screen.findByTestId("kashrut-requests");
-    expect(within(list).getByText(K.status_pending)).toBeInTheDocument();
+    // Waiting looks like waiting, not like the green of an approved badge.
+    expect(within(list).getByText(K.status_pending)).toHaveClass("text-warning-800");
     expect(within(list).getByText(BADGES.badatz.label)).toBeInTheDocument();
   });
 

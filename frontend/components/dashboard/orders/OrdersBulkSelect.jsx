@@ -28,7 +28,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { isOwed } from "@/lib/order-paid";
-import { actMany, dayLabel, handoverOf, hhmm, shekelsText, toPayAgorot, totalKey } from "@/lib/product-orders";
+import { actMany, dayLabel, handoverOf, hasNoHour, hhmm, shekelsText, toPayAgorot, totalKey } from "@/lib/product-orders";
 
 /**
  * The list each move is for, and which orders it is open to. «לאשר» in bulk
@@ -56,7 +56,7 @@ function BulkOrderRow({ order, on, toggle }) {
   const t = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
   const hand = handoverOf(order);
-  const when = hand.open ? dayLabel(order.slot_start, locale) : `${dayLabel(order.slot_start, locale)}, ${hhmm(hand.start)}`;
+  const when = hasNoHour(order) ? dayLabel(order.slot_start, locale) : `${dayLabel(order.slot_start, locale)}, ${hhmm(hand.start)}`;
   return (
     <li className="rounded-md border border-border bg-surface px-3" data-testid="orders-bulk-row">
       <Checkbox

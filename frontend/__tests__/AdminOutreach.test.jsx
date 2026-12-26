@@ -78,8 +78,8 @@ vi.mock("next-intl", () => {
     "admin.outreach.modal_add.submit": "הוסיפי",
     "admin.outreach.modal_wa.title": "הודעת וואטסאפ אל {name}",
     "admin.outreach.modal_wa.preparing": "מכינה לינק פרופיל...",
-    "admin.outreach.modal_wa.copy": "העתק",
-    "admin.outreach.modal_wa.open": "פתח בוואטסאפ",
+    "admin.producers.claim.copy": "העתקה",
+    "admin.outreach.modal_wa.open": "פתיחה בוואטסאפ",
     "admin.outreach.modal_wa.close": "סגור",
     "admin.outreach.call_script": '1. פתיחה חמה: "היי, אני מדברת ממהמקור, זה שם טוב?"',
     "admin.common.cancel": "ביטול",
@@ -248,7 +248,7 @@ describe("AdminOutreachPage", () => {
     await waitFor(() => screen.getByText("וואטסאפ"));
     fireEvent.click(screen.getByText("וואטסאפ"));
     expect(await screen.findByText("הרשמה")).toBeInTheDocument();
-    expect(screen.getAllByText("העתק")).toHaveLength(1);
+    expect(screen.getAllByText("העתקה")).toHaveLength(1);
     // The preview reads like the message that goes out, never with raw {name}.
     const preview = screen.getByText(/register\/producer\?prefill=/);
     expect(preview).toHaveTextContent(`היי ${sampleLead.name},`);
@@ -263,9 +263,9 @@ describe("AdminOutreachPage", () => {
     const opened = vi.spyOn(window, "open").mockReturnValue(null);
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
     fireEvent.click(await screen.findByText("וואטסאפ"));
-    fireEvent.click((await screen.findAllByText("העתק"))[0]);
+    fireEvent.click((await screen.findAllByText("העתקה"))[0]);
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining(link)));
-    fireEvent.click(screen.getAllByText("פתח בוואטסאפ")[0]);
+    fireEvent.click(screen.getAllByText("פתיחה בוואטסאפ")[0]);
     await waitFor(() => expect(decodeURIComponent(opened.mock.calls[0]?.[0] ?? "")).toContain(link));
     opened.mockRestore();
     api.post.mockResolvedValue({ data: {} });
@@ -273,7 +273,7 @@ describe("AdminOutreachPage", () => {
 
   // Each request makes a new link and cancels the one before it, so the link of
   // a first press was dead by the time the second one answered.
-  it.each(["העתק", "פתח בוואטסאפ"])("«%s» pressed twice makes one link", async (label) => {
+  it.each(["העתקה", "פתיחה בוואטסאפ"])("«%s» pressed twice makes one link", async (label) => {
     let answer;
     api.post.mockClear();
     api.post.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
@@ -295,7 +295,7 @@ describe("AdminOutreachPage", () => {
     api.post.mockRejectedValueOnce(new Error("offline"));
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
     fireEvent.click(await screen.findByText("וואטסאפ"));
-    fireEvent.click((await screen.findAllByText("העתק"))[0]);
+    fireEvent.click((await screen.findAllByText("העתקה"))[0]);
     await waitFor(() => expect(showToast.error).toHaveBeenCalledWith("admin.outreach.toasts.prefill_failed"));
   });
 

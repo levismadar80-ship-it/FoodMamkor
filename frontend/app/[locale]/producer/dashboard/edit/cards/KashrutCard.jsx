@@ -139,7 +139,7 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
                 key={r.id}
                 label={labelOf(r.badge_code)}
                 status={t(`status_${r.status}`)}
-                tone={closed ? "bad" : "good"}
+                tone={closed ? "error" : r.status === "pending" ? "warning" : "success"}
                 note={closed ? r.notes : null}
               />
             );

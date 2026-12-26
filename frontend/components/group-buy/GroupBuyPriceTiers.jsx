@@ -11,6 +11,7 @@
  * final_price_per_unit (backend/app/routers/group_buys.py, MEH-4416/MEH-4426).
  */
 import { useTranslations } from "next-intl";
+import { isolate } from "@/lib/bidi";
 import { formatPrice } from "@/lib/utils";
 
 /** @param {unknown} value */
@@ -21,7 +22,7 @@ export default function GroupBuyPriceTiers({ gb, showNext = true }) {
   const t = useTranslations("group_buys.detail");
   const tiers = Array.isArray(gb.price_tiers) ? gb.price_tiers : [];
   if (tiers.length === 0) return null;
-  const unit = gb.unit || t("unit_fallback");
+  const unit = isolate(gb.unit || t("unit_fallback"));
   const finalPrice = hasValue(gb.final_price_per_unit) ? Number(gb.final_price_per_unit) : null;
   if (finalPrice !== null) {
     return (

@@ -366,7 +366,31 @@ def with_price_line(db: Session, order: ProductOrder, body: str, reader: str) ->
     return f"{opening}\n{line}\n{rest}"
 
 
-def _stop(db: Session, repeat: ProductOrderRepeat, by: str, now: datetime) -> None:
+def active_repeats_query(db: Session, user_id: Any) -> Any:
+    """The weekly repeats of one account that still make orders."""
+    return db.query(ProductOrderRepeat).filter(
+        ProductOrderRepeat.user_id == user_id, ProductOrderRepeat.state == "active"
+    )
+
+
+def stop_blocked_buyer_repeats(db: Session, user_id: Any) -> int:
+    """MEH-4467: a blocked account makes no new orders (no commit). Lifting the
+    block does not bring them back; the buyer sets a new one. Orders already
+    made stay as they are."""
+    rows = active_repeats_query(db, user_id).order_by(ProductOrderRepeat.id)
+    repeats = rows.with_for_update().all()
+    for repeat in repeats:
+        _stop(db, repeat, "system", utc_now(), blocked=True)
+    return len(repeats)
+
+
+def _stop(
+    db: Session,
+    repeat: ProductOrderRepeat,
+    by: str,
+    now: datetime,
+    blocked: bool = False,
+) -> None:
     repeat.state = "stopped"  # type: ignore[assignment]
     repeat.stopped_by = by  # type: ignore[assignment]
     repeat.stopped_at = now  # type: ignore[assignment]
@@ -378,7 +402,10 @@ def _stop(db: Session, repeat: ProductOrderRepeat, by: str, now: datetime) -> No
     # does not see an in-place edit).
     lines: list[dict[str, Any]] = list(repeat.items or [])
     repeat.items = [{k: v for k, v in item.items() if k != "note"} for item in lines]  # type: ignore[assignment]
-    _mail_stopped(db, repeat, by)
+    if blocked:
+        _mail_stopped_by_block(db, repeat)
+    else:
+        _mail_stopped(db, repeat, by)
 
 
 # ---- emails -----------------------------------------------------------------------
@@ -516,6 +543,37 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             f"לעמוד של בית העסק: {_page_link(producer)}",
             test_cause=test,
         )
+
+
+def _mail_stopped_by_block(db: Session, repeat: ProductOrderRepeat) -> None:
+    """The business is not told why: a block is between us and the account."""
+    from app.services.product_order_outbox import business_link
+
+    producer = db.get(Producer, repeat.producer_id)
+    name = producer.name if producer is not None else ""
+    test = _is_test(db, producer)
+    enqueue_email(
+        db,
+        "order_repeat_stopped_business",
+        owner_email(db, repeat.producer_id),
+        BUSINESS_SUBJECT.format(
+            business_name=name, subject=f"הזמנה קבועה נעצרה: {repeat.customer_name}"
+        ),
+        f"ההזמנה הקבועה של {repeat.customer_name} נעצרה על ידי צוות מהמקור. "
+        "מעכשיו לא תיווצר ממנה הזמנה חדשה כל שבוע.\n"
+        f"לכל ההזמנות: {business_link()}",
+        test_cause=test,
+    )
+    enqueue_email(
+        db,
+        "order_repeat_stopped_buyer",
+        _buyer_email(db, repeat),
+        f"ההזמנה הקבועה אצל {name} נעצרה",
+        f"החשבון שלכם במהמקור נחסם, ולכן ההזמנה הקבועה אצל {name} נעצרה. "
+        "מעכשיו לא תיווצר ממנה הזמנה חדשה כל שבוע.\n"
+        "חושבים שזו טעות? השיבו למייל הזה, ונבדוק שוב.",
+        test_cause=test,
+    )
 
 
 # ---- the weekly run -------------------------------------------------------------
@@ -662,7 +720,21 @@ def _pass_over_missed_weeks(db: Session, repeat_id: Any, now: datetime) -> None:
     db.commit()
 
 
+def _stopped_for_block(db: Session, repeat_id: Any) -> bool:
+    """MEH-4467: an account blocked before a block stopped its repeats."""
+    repeat = db.get(ProductOrderRepeat, repeat_id)
+    buyer = db.get(User, repeat.user_id) if repeat and repeat.user_id else None
+    if buyer is None or not buyer.is_blocked:
+        return False
+    stop_blocked_buyer_repeats(db, buyer.id)
+    db.commit()
+    return True
+
+
 def _run_one(db: Session, repeat_id: Any, now: datetime, counters: RunCounters) -> None:
+    if _stopped_for_block(db, repeat_id):
+        counters.stopped += 1
+        return
     _pass_over_missed_weeks(db, repeat_id, now)
     for _ in range(2):
         repeat = db.get(ProductOrderRepeat, repeat_id)

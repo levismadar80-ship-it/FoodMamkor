@@ -26,6 +26,7 @@ import Button, { buttonLook } from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
+import StatePill from "@/components/ui/StatePill";
 
 /**
  * @typedef {{ id: string, badge_code: string, cert_url?: string | null,
@@ -74,22 +75,15 @@ export function hasNewerRequest(requests, r) {
   );
 }
 
-const TONES = {
-  bad: "bg-error/10 text-error",
-  good: "bg-primary/10 text-primary-dark",
-};
-
 /**
  * One request: badge name, status chip, and the reason when there is one.
- * @param {{ label: string, status: string, tone?: "good" | "bad", note?: string | null }} props
+ * @param {{ label: string, status: string, tone: import("@/components/ui/StatePill").StatusTone, note?: string | null }} props
  */
-export function BadgeRequestRow({ label, status, tone = "good", note }) {
+export function BadgeRequestRow({ label, status, tone, note }) {
   return (
     <li className="flex flex-wrap items-center gap-2 text-sm">
       <span className="font-medium">{label}</span>
-      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-compact font-medium ${TONES[tone]}`}>
-        {status}
-      </span>
+      <StatePill tone={tone}>{status}</StatePill>
       {note && <span className="text-xs text-fg-muted">{note}</span>}
     </li>
   );

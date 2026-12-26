@@ -103,6 +103,7 @@ export default function PrimaryContactButton({ producer, onClick, waMessage, tra
         ? { target: "_blank", rel: isWebsite ? "noopener" : "noopener noreferrer" }
         : {})}
       data-testid="primary-contact-button"
+      data-inline-cta=""
       data-method={method}
       className={quiet ? QUIET_ROW_CTA : `flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl transition font-semibold mb-2.5 focus-visible:ring-2 ${variant.className}`}
     >

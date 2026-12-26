@@ -756,7 +756,7 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
                   onClick={() => copyTemplate(tpl)}
                   className="text-xs px-2 py-1 rounded-lg border border-border hover:bg-green-50 min-h-touch md:min-h-8"
                 >
-                  {t("outreach.modal_wa.copy")}
+                  {t("producers.claim.copy")}
                 </Pressable>
                 <Pressable
                   type="button"

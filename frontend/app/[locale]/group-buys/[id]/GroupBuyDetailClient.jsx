@@ -21,6 +21,7 @@ import { detailToMessage, settleFailedLoad } from "@/lib/errors";
 import { FailedOrGone } from "@/components/LoadFailedPage";
 import { showToast } from "@/lib/toast";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
+import { isolate } from "@/lib/bidi";
 import { formatPrice } from "@/lib/utils";
 import { groupBuyDiscountPct, groupBuyGoalReached, groupBuyJoined, groupBuySpotsLeft } from "@/lib/group-buy-progress"; // MEH-2544 · MEH-3588
 import { GroupBuyProgressMark, SEEDS_BESIDE_TEXT } from "@/app/[locale]/producer/[id]/components/ProducerActivities"; // MEH-2827 PR 7: one mark, card + page
@@ -443,7 +444,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   const stacked = gb.min_participants > SEEDS_BESIDE_TEXT;
   const showRemaining = !expired && open && remaining > 0;
   const showGoalReached = joinable && goalReached;
-  const showSpots = joinable && spotsLeft !== null && spotsLeft > 0;
+  const showSpots = joinable && !joinsClosed && spotsLeft !== null && spotsLeft > 0;
   const hasMax = spotsLeft !== null;
   // MEH-3588: «how it works» stays while the group can be joined, and says the
   // group keeps filling past the goal (Groupon / Kickstarter: the deal stays on).
@@ -552,7 +553,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
               label={submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}
               barLabel={t("submit_join")}
               disabled={submitting || settling}
-              note={`${line.qty} ${gb.unit || t("unit_fallback")} · ${formatPrice(line.total)}`}
+              note={`${line.qty} ${isolate(gb.unit || t("unit_fallback"))} · ${formatPrice(line.total)}`}
             />
             {/* MEH-2999: the «יש להתחבר כדי להצטרף…» line under the button is
                 gone — the button already says «כניסה להצטרפות». */}
@@ -750,7 +751,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
               <AllergenSection allergens={gb.allergens} headingId="group-buy-allergens" testId="group-buy-allergens" />
 
               {/* MEH-2544: how a group buy works, while it can still be joined. */}
-              {joinable && !full && (
+              {joinable && !full && !joinsClosed && (
                 <HowSteps title={t("how_title")} steps={howLines} headingId="group-buy-how-title" testId="group-buy-how" />
               )}
 

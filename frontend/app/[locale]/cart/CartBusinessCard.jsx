@@ -124,7 +124,10 @@ export default function CartBusinessCard({ producerId, picks }) {
   // MEH-4467: nothing to pick in the order window, so the main button is the
   // business's own contact channel. The page stays one tap away, on its name.
   const noTimes = menu?.slots?.length === 0;
-  const canContact = Boolean(noTimes && producer && getPrimaryContactHref(producer));
+  const contactable = Boolean(producer && getPrimaryContactHref(producer));
+  const canContact = noTimes && contactable;
+  // No online order here any more: the way on is to ask the business itself.
+  const closed = !isLoading && !retryableError && !usable;
   const clear = () => {
     setAsking(false);
     dropCartUndo();
@@ -208,6 +211,7 @@ export default function CartBusinessCard({ producerId, picks }) {
       ) : (
         <p className="border-t border-border pt-3 text-base text-fg-muted" data-testid="cart-not-orderable">{menu ? t("all_gone") : t("not_taking")}</p>
       )}
+      {closed && contactable && <div className="mt-3"><PrimaryContactButton producer={producer} /></div>}
 
       {storageFailed && <p role="status" className="mt-2 text-base text-fg-muted">{tError("generic")}</p>}
       {usable && priced && <CartTotal total={priced.total} estimate={priced.estimate} />}

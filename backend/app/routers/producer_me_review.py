@@ -28,7 +28,13 @@ from app.kashrut_supervisors import MAX_PENDING_OTHER
 from app.models import Producer, User
 import logging
 from app.models.models import KashrutBadgeRequest
-from app.services.claim_phone_code import issue_claim_code, spend_claim_code
+from app.services.claim_phone_code import (
+    CODES_PER_DAY,
+    PHONE_CODE_DAILY_CAP,
+    codes_sent_today,
+    issue_claim_code,
+    spend_claim_code,
+)
 from app.schemas.schemas import (
     KashrutNoneIn,
     KashrutNoneOut,
@@ -71,7 +77,8 @@ def _send_whatsapp_otp(phone: str, code: str, test_cause: bool = False) -> bool:
 
     MEH-2122 B: a failed send where WhatsApp IS configured raises 503 — it
     used to answer «קוד נשלח» and the owner waited for nothing. Unconfigured
-    (dev / CI) and test rows still return False quietly. The token stays live.
+    (dev / CI) and test rows still return False quietly. The caller
+    (issue_claim_code) removes the code that was not sent.
 
     MEH-754: switched from `send_text` (free-form) to the Meta
     AUTHENTICATION template `producer_otp_v1`. Free-form text is only
@@ -166,6 +173,14 @@ def send_phone_otp(
         raise HTTPException(status_code=400, detail="לא נמצא מספר טלפון בפרופיל")
     if producer.phone_verified:
         return {"detail": "הטלפון כבר מאומת"}
+    # MEH-4467: the claim page's daily cap, per business. 3 per 10 minutes
+    # alone let one account send 432 WhatsApp messages a day. 429, as the shopper's own code
+    # answers: the card shows a 429's sentence. A test number sends nothing.
+    if (
+        _otp_test_code_for(str(producer.phone)) is None
+        and codes_sent_today(db, producer) >= CODES_PER_DAY
+    ):
+        raise HTTPException(status_code=429, detail=PHONE_CODE_DAILY_CAP)
 
     # MEH-2231: a TEST number gets the fixed code and NO WhatsApp send; every
     # other number takes exactly the path it took before this line existed.

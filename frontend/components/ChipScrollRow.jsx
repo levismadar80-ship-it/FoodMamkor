@@ -206,12 +206,13 @@ export default function ChipScrollRow({
   // ROVING TABINDEX. One chip is tabbable; the arrows move within the row. The
   // stop follows, in order: whatever the user last arrowed to, else the first
   // ACTIVE chip (so Tab lands on the selection a returning user cares about),
-  // else the first chip.
+  // else the first chip. A lit reset is no selection: where it ends the row
+  // (home), stopping on it would scroll the row to its far end.
   const [rovedKey, setRovedKey] = useState(null);
   const rovedStillPresent = rovedKey !== null && chips.some((c) => c.key === rovedKey);
   const tabStopKey =
     (rovedStillPresent ? rovedKey : null) ??
-    chips.find((c) => isActive(c))?.key ??
+    chips.find((c) => c.key !== "all" && isActive(c))?.key ??
     chips[0]?.key;
 
   // WHY THIS IS NOT `useTabsKeyboard` — the difference is behavioural, not

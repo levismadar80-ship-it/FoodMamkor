@@ -17,7 +17,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
-const st = vi.hoisted(() => ({ status: "approved", attention: {}, profile: {}, analytics: {}, producer: {}, settings: null, passkeys: false }));
+const st = vi.hoisted(() => ({ status: "approved", attention: {}, profile: {}, analytics: {}, producer: {}, settings: null, passkeys: false, holiday: null }));
 const AUTH = vi.hoisted(() => ({ user: { id: 1, name: "נועה", role: "producer", producer_id: "p1" }, loading: false }));
 
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => AUTH }));
@@ -27,8 +27,8 @@ vi.mock("@/i18n/navigation", async () => ({
   usePathname: () => "/producer/dashboard",
 }));
 vi.mock("@/lib/webauthn", () => ({ passkeysSupported: () => st.passkeys }));
-vi.mock("@/lib/holidays", () => ({ getUpcomingHoliday: () => null }));
-vi.mock("@/components/producer/HolidayHoursRow", () => ({ default: () => null }));
+vi.mock("@/lib/holidays", () => ({ getUpcomingHoliday: () => st.holiday }));
+vi.mock("@/components/producer/HolidayHoursRow", () => ({ default: () => (st.holiday ? <p data-testid="holiday-hours" /> : null) }));
 vi.mock("@/components/producer/EmailBouncedBanner", () => ({ default: () => null }));
 vi.mock("@/lib/api", () => {
   const get = (url) => {
@@ -93,7 +93,7 @@ beforeEach(() => {
   window.localStorage.clear();
   window.history.replaceState(null, "", "/producer/dashboard");
   Element.prototype.scrollIntoView = vi.fn();
-  Object.assign(st, { status: "approved", attention: {}, profile: { ...COMPLETE }, analytics: NUMBERS, producer: {}, passkeys: false });
+  Object.assign(st, { status: "approved", attention: {}, profile: { ...COMPLETE }, analytics: NUMBERS, producer: {}, passkeys: false, holiday: null });
 });
 
 afterEach(() => {
@@ -203,6 +203,14 @@ describe("a live business: the order (MEH-4467)", () => {
 describe("a page that is not live, or needs a fix, opens on that (MEH-4467)", () => {
   const ALL = ["owner-welcome", "changes-requested-banner", "status-pending-banner", "status-rejected-banner", "status-inactive-banner", "owner-attention", "dashboard-search"];
   const NEW = { ...COMPLETE, images: [], created_at: new Date(NOW).toISOString() };
+
+  // Nobody sees the shop yet: a holiday tip and holiday hours are for a live one.
+  it.each([["approved", true], ["draft", false], ["pending", false]])("a holiday is near, %s: the tip shows %s", async (status, shown) => {
+    Object.assign(st, { status, holiday: { key: "chanuka", icon: "Flame" } });
+    await show();
+    expect(Boolean(screen.queryByText(he.holidays.chanuka.dashboard_hint))).toBe(shown);
+    expect(Boolean(screen.queryByTestId("holiday-hours"))).toBe(shown);
+  });
 
   it.each([
     ["draft", {}, "owner-welcome"],

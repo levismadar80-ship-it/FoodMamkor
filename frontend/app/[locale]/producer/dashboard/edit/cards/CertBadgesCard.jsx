@@ -94,13 +94,13 @@ function DatedRequestsCard({ idPrefix, codes, t, liveNote = () => null, moreText
   const labelOf = useBadgeCodeLabel();
   const { requests, reload } = useBadgeRequests(codes);
 
-  /** @param {BadgeRequest} r @returns {{ status: string, tone: "good" | "bad" }} */
+  /** @param {BadgeRequest} r @returns {{ status: string, tone: import("@/components/ui/StatePill").StatusTone }} */
   const statusOf = (r) => {
-    if (isLiveRequest(r, today)) return { status: t("status_live", { date: formatDate(r.expires_on, locale) }), tone: "good" };
-    if (r.status === "approved") return { status: tCert("status_expired", { date: formatDate(r.expires_on, locale) }), tone: "bad" };
-    if (r.status === "revoked") return { status: tShared("status_revoked"), tone: "bad" };
-    if (r.status === "rejected") return { status: tShared("status_rejected"), tone: "bad" };
-    return { status: tShared("status_pending"), tone: "good" };
+    if (isLiveRequest(r, today)) return { status: t("status_live", { date: formatDate(r.expires_on, locale) }), tone: "success" };
+    if (r.status === "approved") return { status: tCert("status_expired", { date: formatDate(r.expires_on, locale) }), tone: "error" };
+    if (r.status === "revoked") return { status: tShared("status_revoked"), tone: "error" };
+    if (r.status === "rejected") return { status: tShared("status_rejected"), tone: "error" };
+    return { status: tShared("status_pending"), tone: "warning" };
   };
 
   const rows = currentRows(requests, today);

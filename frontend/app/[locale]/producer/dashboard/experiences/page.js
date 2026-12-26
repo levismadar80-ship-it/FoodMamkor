@@ -34,6 +34,7 @@ import DashboardPage from "@/components/ui/DashboardPage";
 import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
 import StatePill from "@/components/ui/StatePill";
+import TeamNote from "@/components/dashboard/TeamNote";
 import SignupCountField from "@/components/dashboard/SignupCountField";
 import WorkshopDateCounts, { countsPerDate } from "@/components/dashboard/WorkshopDateCounts";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
@@ -182,7 +183,7 @@ export default function ManageExperiencesPage() {
       key={ex.id}
       data-owner-row={ex.id}
       tabIndex={-1}
-      className={ended ? ENDED_ROW : `bg-surface border rounded-md p-4 focus-ring scroll-mt-40 ${cancelled ? "border-warning-300 bg-warning-50/40" : "border-border"}`}
+      className={ended ? ENDED_ROW : "bg-surface border border-border rounded-md p-4 focus-ring scroll-mt-40"}
     >
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
@@ -196,7 +197,7 @@ export default function ManageExperiencesPage() {
               <StatePill tone={STATUS_TONE[ex.status]}>{statusLabel(ex.status)}</StatePill>
             )}
             {cancelled && (
-              <StatePill tone="warning">{t("badge_inactive")}</StatePill>
+              <StatePill tone="neutral">{t("badge_inactive")}</StatePill>
             )}
           </div>
           <p className="text-xs text-fg-muted mt-1">
@@ -207,6 +208,14 @@ export default function ManageExperiencesPage() {
             {ex.city ? ` · ${ex.city}` : ""}
           </p>
         </div>
+        {/* What the team wrote back, above the buttons as in «מתכונים»: the
+            badge alone said «נדרשים תיקונים» and not which. */}
+        {ex.status === "changes_requested" && ex.admin_feedback && (
+          <TeamNote kind="changes" text={ex.admin_feedback} className="basis-full" />
+        )}
+        {ex.status === "rejected" && ex.rejection_reason && (
+          <TeamNote kind="rejected" text={ex.rejection_reason} className="basis-full" />
+        )}
         <ManageRowActions
           t={t}
           title={ex.title}
@@ -277,7 +286,7 @@ export default function ManageExperiencesPage() {
           icon={Ticket}
           title={t("empty_title")}
           description={t("empty_description")}
-          ctaLabel={t("empty_cta")}
+          ctaLabel={t("create_cta")}
           ctaHref="/producer/dashboard/experiences/new"
         />
       ) : (

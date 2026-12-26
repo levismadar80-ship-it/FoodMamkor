@@ -43,7 +43,7 @@ function VideoLine({ video, label }) {
         href={video.url}
         newTab
         dir="ltr"
-        className="text-primary underline [overflow-wrap:anywhere]"
+        className="tap-area inline-block text-primary underline [overflow-wrap:anywhere]"
       >
         {video.url}
       </ExternalLink>

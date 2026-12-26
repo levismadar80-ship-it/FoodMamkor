@@ -266,6 +266,10 @@ export function HomeProducersGrid({
   const categoryRow = useCategoryChips({ categories, visibleCategories, selected: filters.category });
   const categoryChips = categoryRow.chips;
   const tiles = categoryTiles(categoryRow.row, categoryChips);
+  // Sapir 26/12: the compact row is the photo shelf made small, so it keeps the
+  // shelf's order and «כל הקטגוריות» ends it. A tap on a lit chip clears it, so
+  // the reset may sit past the edge. /producers' own row still leads with it.
+  const compactChips = [...categoryChips.filter((c) => c.key !== "all"), ...categoryChips.filter((c) => c.key === "all")];
   const [filterBand, setFilterBand] = useState(/** @type {HTMLDivElement | null} */ (null));
   const [filterHeight, setFilterHeight] = useState(54);
   useEffect(() => {
@@ -555,7 +559,7 @@ export function HomeProducersGrid({
             inert={!showCompactCategories}
             className="absolute inset-x-0 bottom-0 bg-background py-1">
             <p className="sr-only">{t("producers.filters.category_label")}</p>
-            <ChipScrollRow variant="category" data-chip-gate="visibleCategories" chips={categoryChips}
+            <ChipScrollRow variant="category" data-chip-gate="visibleCategories" chips={compactChips}
               activeKeys={categoryRow.activeKeys} onChipClick={selectCompactCategory} className="px-4" />
           </div>
         </div>

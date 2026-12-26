@@ -255,6 +255,13 @@ export function handoverOf(order) {
   };
 }
 
+/**
+ * An order that has a day and no hour to show: a parcel (MEH-4293; its slot is
+ * the whole working day) or a day order whose hour is not agreed yet (MEH-4012).
+ * @param {{ fulfilment?: string, slot_start: string, slot_end: string, time_coordinated?: boolean, handover_start?: string | null }} order
+ */
+export const hasNoHour = (order) => order.fulfilment === "shipping" || handoverOf(order).open;
+
 /** «יום שישי 20.11» — the day of a slot, on the Israel clock. */
 export function dayLabel(iso, locale = "he") {
   const d = new Date(iso);

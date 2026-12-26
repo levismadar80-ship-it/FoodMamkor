@@ -29,7 +29,7 @@ Rules:
 from __future__ import annotations
 
 import logging
-from datetime import date, time
+from datetime import time
 from collections.abc import Callable
 from typing import Any
 import secrets
@@ -44,7 +44,7 @@ from app.database import get_db
 from app.models import Event, Experience, Producer, Registration, User
 from app.rate_limit import email_from_body, limiter
 from app.services import billing_ledger  # MEH-3179
-from app.services.date_rules import has_started, is_over
+from app.services.date_rules import has_started
 from app.services.producer_listing import is_live_owner_row  # MEH-2952
 from app.services.offer_supply import visible_experiences_query
 from app.schemas.schemas import (
@@ -56,7 +56,6 @@ from app.schemas.schemas import (
 )
 from app.services.experience_notifications import host_test_cause  # MEH-2952
 from app.services.registration_emails import (
-    OwnerCancelEmail,
     OwnerNewEmail,
     VisitorEmail,
     send_owner_cancellation,
@@ -70,6 +69,11 @@ from app.services.email_outbox import enqueue_email  # MEH-3535
 from app.sentry import capture_background_exception  # MEH-3535
 from app.services import registration_waitlist as waitlist  # MEH-3314
 from app.services.human_check import require_human  # MEH-4467
+from app.services.registration_cancel import (  # MEH-4467
+    cancel_signup,
+    signup_day,
+    signup_item,
+)
 from app.services.registrations import registered_counts
 from app.schemas.seller_details import SellerDetailsOut  # MEH-4467
 from app.services.seller_details import (  # MEH-4467
@@ -80,7 +84,6 @@ from app.services.seller_details import (  # MEH-4467
 )
 from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services import experience_interest as interest  # MEH-4019
-from app.utils.clock import utc_now
 from app.services.business_owner import owner_email as business_email
 from app.services.address_line import address_line  # MEH-3959
 from app.services.email_dates import day_he  # MEH-4467
@@ -665,63 +668,20 @@ def _by_token(db: Session, token: str, *, lock: bool = False) -> Registration:
     return reg
 
 
-def _item(reg: Registration) -> Any:
-    return reg.event if reg.event_id else reg.experience
-
-
-def _day(reg: Registration, item: Any) -> date:
-    """MEH-3441: the date she booked, else the item's own."""
-    return reg.session_date or item.event_date  # type: ignore[return-value]
-
-
-def _occasion(reg: Registration, item: Any) -> tuple[date, time | None]:
-    """The day and start time she booked."""
-    at = reg.session_time if reg.session_date else item.event_time
-    return _day(reg, item), at  # type: ignore[return-value]
-
-
 @router.get("/registrations/{token}", response_model=RegistrationCancelInfoOut)
 @limiter.limit("30/minute")
 def get_registration(
     request: Request, token: str, db: Session = Depends(get_db)
 ) -> RegistrationCancelInfoOut:
     reg = _by_token(db, token)
-    item = _item(reg)
+    item = signup_item(reg)
     return RegistrationCancelInfoOut(
         kind="event" if reg.event_id else "experience",
         item_id=item.id,
         title=item.title,
-        event_date=_day(reg, item),
+        event_date=signup_day(reg, item),
         status=reg.status,
     )
-
-
-def _tell_owner_of_cancel(
-    db: Session, background_tasks: BackgroundTasks, reg: Any, item: Any
-) -> None:
-    if reg.event_id:
-        owner_email = business_email(db, item.producer_id)
-        owner = db.get(Producer, item.producer_id)
-        test_cause = bool(owner and owner.is_test)  # MEH-2952
-    else:
-        host = db.get(User, item.host_user_id)
-        owner_email = host.email if host else None  # type: ignore[assignment]
-        test_cause = host_test_cause(host)  # MEH-2952
-    if owner_email:
-        background_tasks.add_task(
-            send_owner_cancellation,
-            owner_email,
-            OwnerCancelEmail(
-                title=item.title,
-                name=reg.name,
-                # MEH-2884: the tab that lists this item's registrations.
-                manage_url=(
-                    f"{settings.frontend_url}/producer/dashboard/"
-                    + ("events" if reg.event_id else "experiences")
-                ),
-            ),
-            test_cause=test_cause,
-        )
 
 
 @router.post("/registrations/{token}/cancel", response_model=RegistrationCancelInfoOut)
@@ -733,58 +693,22 @@ def cancel_registration(
     db: Session = Depends(get_db),
 ) -> RegistrationCancelInfoOut:
     reg = _by_token(db, token, lock=True)
-    item = _item(reg)
-    was_active = reg.status == "registered"
-    # MEH-3314: a waitlisted visitor leaves the list with the same link.
-    # MEH-4019: an interested one too («הסרה» in the date-opened email).
-    if was_active or reg.status in ("waitlisted", "interested"):
-        reg.status = "cancelled"  # type: ignore[assignment]
-        reg.cancelled_at = utc_now()  # type: ignore[assignment]
-    started = has_started(*_occasion(reg, item))
-    if was_active:
-        # MEH-3179: a cancel before the item took place is not a booking the
-        # business got. A late cancel of a past item stays counted.
-        if not started:
-            billing_ledger.void(
-                db,
-                kind=(
-                    "event_registration" if reg.event_id else "experience_registration"
-                ),
-                source_id=reg.id,
-            )
-    # A late cancel of a past item changes nothing for the owner — no email.
-    # MEH-3250: a recurring experience is never past by its first date, and a
-    # course not before its last meeting (MEH-4467).
-    is_upcoming = not started or (
-        reg.session_date is None
-        and (bool(getattr(item, "is_recurring", False)) or not is_over(item))
-    )
-    # MEH-3314: the freed spot goes to the first one waiting (stamped here,
-    # mailed after the commit). Flush first: the session does not autoflush,
-    # so without it the count below still sees the cancelled party.
-    db.flush()
-    offers = (
-        waitlist.offer_places(
-            db,
-            item,
-            waitlist.places_to_offer(db, item, reg.session_date, reg.session_time),  # type: ignore[arg-type]
-            *sessions_svc.scope(reg.session_date, reg.session_time),  # type: ignore[arg-type]
-        )
-        if was_active
-        else []
-    )
+    item = signup_item(reg)
+    mails = cancel_signup(db, reg)
     db.commit()
-    for to, message, url, test_offer in offers:
+    for to, message, url, test_offer in mails.offers:
         background_tasks.add_task(
             send_waitlist_offer, to, message, url, test_cause=test_offer
         )
-
-    if was_active and is_upcoming:
-        _tell_owner_of_cancel(db, background_tasks, reg, item)
+    if mails.owner is not None:
+        owner, cancelled, test_cause = mails.owner
+        background_tasks.add_task(
+            send_owner_cancellation, owner, cancelled, test_cause=test_cause
+        )
     return RegistrationCancelInfoOut(
         kind="event" if reg.event_id else "experience",
         item_id=item.id,
         title=item.title,
-        event_date=_day(reg, item),
+        event_date=signup_day(reg, item),
         status=reg.status,
     )

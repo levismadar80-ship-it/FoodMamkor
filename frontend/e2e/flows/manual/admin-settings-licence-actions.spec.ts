@@ -260,7 +260,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<{ items: () =
   await page.route("**/admin/producers/*/toggle-status*", async (r) => { rec(r, writes); await sleep(postDelayMs); return json(r, { ok: true }); });
   await page.route((u) => /\/api\/admin\/users\/?$/.test(u.pathname), (r) => json(r, users));
   // MEH-3375: «חסום» opens a confirm that first reads the block's impact.
-  await page.route("**/admin/users/*/block-impact", (r) => json(r, { business_name: null, open_bookings: 0 }));
+  await page.route("**/admin/users/*/block-impact", (r) => json(r, { business_name: null, open_bookings: 0, own_orders: 0, own_repeats: 0 }));
   await page.route("**/admin/users/*/block", async (r) => { rec(r, writes); await sleep(postDelayMs); return json(r, { ok: true }); });
 
   return { items: () => items };

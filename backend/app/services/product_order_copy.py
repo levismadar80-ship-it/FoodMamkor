@@ -11,8 +11,14 @@ Does NOT: decide when a message is owed or send it (product_order_outbox),
 Related:  product_order_outbox.py, product_order_customer_messages.py (shows
           these texts in the admin).
 History:  MEH-3296 on (the texts); MEH-4467 (moved as they were out of
-          product_order_outbox.py, which had reached the 1,500-line cap).
+          product_order_outbox.py, which had reached the 1,500-line cap);
+          MEH-4467 (order_item_text: one owner for an ordered item as text —
+          the «מחר אצלכם» email left out the size and the add-ons, and the
+          owner's calendar and AI app the add-ons).
 """
+
+import re
+from typing import Any
 
 from app.market import MARKET  # MEH-4443
 
@@ -286,3 +292,36 @@ def item_line_text(qty: int, name: str, price_unit: str | None) -> str:
             return ITEM_WEIGHT_G.format(grams=grams, name=name)
         return ITEM_WEIGHT_KG.format(kg=f"{grams / GRAMS_PER_KG:g}", name=name)
     return ITEM_LINE.format(qty=qty, name=name)
+
+
+# REUSES: backend/app/services/email_layout.py:43 — the pattern the email frame
+# turns into a button.
+_LINK = re.compile(r"https?://[^\s<>\"']+")
+
+
+def _no_links(text: str) -> str:
+    """Text a business wrote (a note, an item name), on one line and with any
+    link removed. DO NOT drop this — the email frame turns a link into a
+    branded button, so a note «https://…» would become a Mehamakor button to
+    another site (MEH-4066 review)."""
+    return " ".join(_LINK.sub("", text).split())
+
+
+def _option_label(option: dict[str, Any]) -> str:
+    name = _no_links(str(option.get("name", "")))
+    qty = int(option.get("qty", 1) or 1)
+    return ITEM_OPTION_QTY.format(qty=qty, name=name) if qty > 1 else name
+
+
+def order_item_text(item: Any) -> str:
+    """One ordered item as text, without its price: «2 × פיצה · גדולה · בלי
+    בצל». `item` is a ProductOrderItem. Every message, list and calendar that
+    writes an order's items as text calls this, so none of them can leave out
+    the size or the add-ons (tests/test_order_item_text.py checks it)."""
+    line = item_line_text(int(item.qty), _no_links(str(item.name)), item.price_unit)
+    if item.variant_name:
+        line += ITEM_VARIANT.format(variant=_no_links(str(item.variant_name)))
+    if item.options:  # MEH-4572
+        names = ", ".join(_option_label(o) for o in item.options)
+        line += ITEM_OPTIONS.format(options=names)
+    return line

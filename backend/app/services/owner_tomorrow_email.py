@@ -41,11 +41,10 @@ from app.models.product_orders import ProductOrder
 from app.services.business_owner import verified_owner
 from app.services.email_outbox import enqueue_email
 from app.services.hebrew_calendar import is_evening_hour
-from app.services.product_order_copy import item_line_text
+from app.services.product_order_copy import _no_links, order_item_text  # noqa: PLC2701
 from app.services.product_order_outbox import (
     _day,  # noqa: PLC2701 — «יום שישי 11.12», as the buyer's email writes it
     _hours_text,  # noqa: PLC2701 — the same hours the buyer's email shows
-    _no_links,  # noqa: PLC2701
     _to_pay,  # noqa: PLC2701
 )
 from app.services.product_order_paid import is_owed
@@ -94,13 +93,7 @@ def _buyer_first_name(order: ProductOrder) -> str:
 
 
 def _order_items_text(order: ProductOrder) -> str:
-    # «2 × חלה», as the order card writes it (a number before a singular
-    # noun reads wrong in Hebrew); a weighed line as its weight (MEH-3962).
-    parts = [
-        item_line_text(int(i.qty), _no_links(str(i.name)), i.price_unit)
-        for i in order.items
-    ]
-    return ", ".join(parts) if parts else "בקשה אישית"
+    return ", ".join(order_item_text(i) for i in order.items) or "בקשה אישית"
 
 
 def build_tomorrow_email(

@@ -318,3 +318,31 @@ class TestTheOtherThreeReaders:
             ).json()["top_cities"]
         }
         assert cities["חיפה"] == 2
+
+    def test_admin_top_cities_lists_a_town_once(self, client, db):
+        """MEH-4467: the owner's screen merged the spellings of a town and the
+        admin's did not, so one town took two lines there. The limit is applied
+        after the merge: with ten busier towns the two spellings of Tel Aviv
+        are each too small to be read, and together they come first."""
+        admin = make_user(db, email="admin-towns@test.com", role="admin")
+        p = make_producer(db)
+        towns = {"תל אביב": 3, "תל אביב-יפו": 3}
+        busier = ["חיפה", "ירושלים", "אשדוד", "נתניה", "חולון", "רמת גן"]
+        busier += ["רחובות", "עפולה", "אילת", "טבריה"]
+        towns.update(dict.fromkeys(busier, 4))
+        n = 0
+        for city, views in towns.items():
+            for _ in range(views):
+                n += 1
+                db.add(
+                    ProducerPageView(
+                        producer_id=p.id, viewer_ip_hash=f"{n:064d}", city=city
+                    )
+                )
+        db.commit()
+        rows = client.get("/admin/dashboard", headers=auth_header(admin)).json()[
+            "top_cities"
+        ]
+        assert rows[0] == {"city": "תל אביב-יפו", "count": 6}
+        assert len(rows) == 10
+        assert "תל אביב" not in [r["city"] for r in rows]

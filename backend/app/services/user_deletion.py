@@ -62,9 +62,13 @@ from app.services.signup_race import canonical_email
 logger = logging.getLogger(__name__)
 
 
-def _release_reserved_bags(
-    db: Session, user: User, background_tasks: BackgroundTasks
-) -> None:
+def release_reserved_bags(
+    db: Session,
+    user: User,
+    background_tasks: BackgroundTasks,
+    *,
+    upcoming_only: bool = False,
+) -> list[tuple[RescueOffer, RescueOrder, bool]]:
     """Return the bags of ``user``'s still-reserved orders to their offers.
 
     rescue_orders.user_id is ON DELETE CASCADE, so without this the order
@@ -76,7 +80,12 @@ def _release_reserved_bags(
     MEH-4467: a bag she may have paid for ahead gets the business the same
     refund note as that cancel. A task queued here runs only once the
     deletion has answered, so a failed commit sends nothing.
+
+    ``upcoming_only``: the block of an account (blocked_customer_orders) keeps
+    the row, so a bag whose pickup is over stays as the business left it.
+    Returns each released bag and whether its business got the refund note.
     """
+    released: list[tuple[RescueOffer, RescueOrder, bool]] = []
     order_ids = [
         (order_id, offer_id)
         for order_id, offer_id in db.query(RescueOrder.id, RescueOrder.offer_id)
@@ -102,13 +111,17 @@ def _release_reserved_bags(
         )
         if order.status != "reserved":
             continue
+        if upcoming_only and offer.pickup_end <= utc_now():
+            continue
         order.status = "cancelled"  # type: ignore[assignment]
         order.cancelled_at = utc_now()  # type: ignore[assignment]
         # MEH-3180: a past bag nobody marked may have been counted.
         billing_ledger.take_back(db, "rescue_bag", order.id)
         offer.qty_left = min(offer.qty_left + order.qty, offer.qty_total)  # type: ignore[arg-type]
-        _tell_bag_business(db, offer, order, background_tasks)
+        told = _tell_bag_business(db, offer, order, background_tasks)
+        released.append((offer, order, told))
     db.flush()
+    return released
 
 
 def _tell_bag_business(
@@ -116,22 +129,24 @@ def _tell_bag_business(
     offer: RescueOffer,
     order: RescueOrder,
     background_tasks: BackgroundTasks,
-) -> None:
-    """Fail-open, in a savepoint: a note never stops an account's deletion.
+) -> bool:
+    """Whether a note was queued. Fail-open, in a savepoint: a note never stops an account's deletion.
 
     Once the pickup is over the bag was collected or not come for: nothing to
     return, so nothing is sent. After `cancel_until` the note says so."""
     now = utc_now()
     if offer.pickup_end <= now:
-        return
+        return False
     try:
         with db.begin_nested():
-            queue_business_refund_email(
+            queued = queue_business_refund_email(
                 background_tasks, db, offer, order, late=bool(offer.cancel_until <= now)
             )
+        return queued > 0
     except Exception as exc:  # noqa: BLE001 — fail-open, as every other email
         capture_background_exception(exc, task="prepay_refund_email")
         logger.exception("[user-deletion] refund note not queued")
+        return False
 
 
 def delete_user_and_data(
@@ -220,7 +235,7 @@ def delete_user_and_data(
     withdraw_user_commits(db, user, background_tasks)
     # MEH-2871: her reserved surprise bags go back to stock before the rows
     # cascade away with her.
-    _release_reserved_bags(db, user, background_tasks)
+    release_reserved_bags(db, user, background_tasks)
 
     _delete_own_producer(db, user, producer_id, background_tasks)  # type: ignore[arg-type]
 

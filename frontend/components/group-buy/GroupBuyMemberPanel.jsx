@@ -21,6 +21,7 @@ import { cancelUntilText, pickupWindowText } from "@/lib/group-buy-pickup"; // M
 import { Link } from "@/i18n/navigation";
 import PrepayButton from "@/components/ui/PrepayButton";
 import RefundNote from "@/components/ui/RefundNote";
+import { isolate } from "@/lib/bidi";
 
 const QTY_MIN = 1;
 const QTY_MAX = 100;
@@ -43,7 +44,7 @@ function nextLine({ gb, joinable, cancelUntil, locale }, t) {
 /** How many she took. One, with no unit, goes without saying.
  * @param {string | null | undefined} unit @param {number} count @param {any} t */
 function committedCount(unit, count, t) {
-  if (unit) return t("committed_qty_unit", { count, unit });
+  if (unit) return t("committed_qty_unit", { count, unit: isolate(unit) });
   return count > 1 && t("committed_units", { count });
 }
 
@@ -131,7 +132,7 @@ export default function GroupBuyMemberPanel({ gb, joinable, full, cancelling, on
           <div className="flex-1">
             <Input
               type="number"
-              label={gb.unit ? t("quantity_label_unit", { unit: gb.unit }) : t("quantity_label")}
+              label={gb.unit ? t("quantity_label_unit", { unit: isolate(gb.unit) }) : t("quantity_label")}
               min={QTY_MIN}
               max={max}
               value={qty}

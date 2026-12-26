@@ -37,7 +37,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   apiMock.get.mockImplementation((url) => {
     const key = Object.keys(lists).find((k) => url.split("?")[0] === k);
-    return Promise.resolve({ data: key ? lists[key] : url.includes("block-impact") ? { business_name: null, open_bookings: 0 } : [] });
+    return Promise.resolve({ data: key ? lists[key] : url.includes("block-impact") ? { business_name: null, open_bookings: 0, own_orders: 0, own_repeats: 0 } : [] });
   });
   for (const verb of ["post", "put", "patch", "delete"]) apiMock[verb].mockResolvedValue({ data: {} });
 });
@@ -84,6 +84,7 @@ describe("an admin action says what it did", () => {
 
   it.each([
     [{ is_blocked: true }, "החשבון נחסם"],
+    [{ is_blocked: true, orders_cancelled: 3 }, "החשבון נחסם, ו־3 הזמנות בוטלו"],
     [{ is_blocked: false }, "החסימה שוחררה"],
     [{ is_blocked: true, business_hidden: true }, "החשבון נחסם, ובית העסק הוסתר."],
   ])("blocking and unblocking: %o", async (answer, sentence) => {

@@ -33,7 +33,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.catalog import Product
 from app.models.models import Producer, User
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import ProductOrder, ProductOrderItem
 from app.models.saved_carts import (
     CART_REMINDER_CONSENT_VERSIONS,
     CartReminderConsent,
@@ -52,7 +52,7 @@ from app.services.email import send_email_result
 from app.services.email_layout import button, frame, keep_quantities, note_row
 from app.services.mcp_orders import cart_link
 from app.services.product_order_clock import rest_end_if_inside
-from app.services.product_order_copy import item_line_text
+from app.services.product_order_copy import order_item_text
 from app.services.product_order_menu import menu_product_clause, takes_site_orders
 from app.services.product_variants import has_stock
 from app.utils.clock import utc_now
@@ -295,8 +295,9 @@ def _line_product_id(key: str) -> UUID | None:
 def orderable_lines(
     db: Session, producer: Producer, picks: dict[str, int]
 ) -> list[tuple[str, str, int]]:
-    """(key, product name, qty) for every line still on the menu and in stock
-    now, in the cart's order. Empty = nothing to remind her of."""
+    """(key, the line as an order writes it, qty) for every line still on the
+    menu and in stock now, in the cart's order. Empty = nothing to remind her
+    of."""
     ids = {pid for key in picks if (pid := _line_product_id(key)) is not None}
     if not ids:
         return []
@@ -317,15 +318,32 @@ def orderable_lines(
     for key, qty in picks.items():
         product = products.get(_line_product_id(key))
         if product is not None:
-            lines.append((key, str(product.name), int(qty)))
+            lines.append((key, _line_text(key, product, int(qty)), int(qty)))
     return lines
+
+
+def _line_text(key: str, product: Product, qty: int) -> str:
+    """The cart line in the order's own words: its weight for a weighed
+    product, and the size she picked. The key is `product~size~add-ons`
+    (frontend/lib/product-variants.js); the add-ons are not named here, the
+    button opens the cart that shows them."""
+    size = (key.split("~") + [""])[1].lower()
+    names = {str(v.id): v.name for v in product.variants}
+    return order_item_text(
+        ProductOrderItem(
+            name=product.name,
+            qty=qty,
+            price_unit=product.price_unit,
+            variant_name=names.get(size),
+        )
+    )
 
 
 # --- the email (copy under Sapir's «מאשרת לעשות הכל בנוסף», 14/12) -------------
 
 
 def _items_text(lines: list[tuple[str, str, int]]) -> str:
-    shown = [item_line_text(qty, name, None) for _, name, qty in lines[:SHOWN_ITEMS]]
+    shown = [line for _, line, _ in lines[:SHOWN_ITEMS]]
     more = len(lines) - SHOWN_ITEMS
     text = ", ".join(shown)
     return f"{text} ועוד {more}" if more > 0 else text

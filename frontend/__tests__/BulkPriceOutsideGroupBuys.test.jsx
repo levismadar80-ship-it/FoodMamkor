@@ -30,13 +30,13 @@ describe("CardBulkOffer (listing card)", () => {
     wrap(<Card offer={{ group_buy_id: "g", product_name: "קמח מלא", unit: "שק", min_units: 10, price_per_unit: "80.00" }} />);
     const line = screen.getByTestId("card-bulk-offer");
     expect(line.textContent).toContain("הנחת כמות על קמח מלא");
-    expect(line.textContent).toContain("10 שק");
+    expect(line.textContent).toContain("10 \u2068שק\u2069");
     expect(line.textContent).toContain("80");
   });
   it("no unit: the fallback unit", () => {
     wrap(<Card offer={{ group_buy_id: "g", unit: null, min_units: 5, price_per_unit: 9 }} />);
     const text = screen.getByTestId("card-bulk-offer").textContent;
-    expect(text).toContain(`5 ${he.producer.card.bulk_unit_fallback}`);
+    expect(text).toContain(`5 \u2068${he.producer.card.bulk_unit_fallback}\u2069`);
     expect(text.startsWith("הנחת כמות:")).toBe(true); // no product → no «על…»
   });
   it("a malformed offer promises nothing", () => {
@@ -58,7 +58,7 @@ const row = (gb) => wrap(
 describe("group-buy row on the business page", () => {
   it("open with a quantity price: the line shows", () => {
     row(GB);
-    expect(screen.getByTestId("group-buy-bulk-offer").textContent).toContain("6 צנצנת");
+    expect(screen.getByTestId("group-buy-bulk-offer").textContent).toContain("6 \u2068צנצנת\u2069");
   });
   it("joining closed: no line", () => {
     row({ ...GB, joins_closed: true });

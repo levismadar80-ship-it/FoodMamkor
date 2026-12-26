@@ -917,8 +917,8 @@ export default function ProducerDashboardPage() {
 
       {/* MEH-55: holiday hint — shown 28 days before (MEH-4283) and during a holiday.
           MEH-4467: one brand-gold look for every holiday (was a colour per holiday, Chanuka in off-brand blue).
-          MEH-2460: its CTA is the catalog — not for an organizer. */}
-      {!isOrganizer && (() => {
+          MEH-2460: its CTA is the catalog — not for an organizer. Only once the shop is live: before that nobody sees the catalog. */}
+      {isApproved && !isOrganizer && (() => {
         // eslint-disable-next-line no-restricted-syntax -- MEH-3861: the server renders null here (it returns null until auth is read in the browser)
         const h = getUpcomingHoliday();
         if (!h) return null;
@@ -945,7 +945,7 @@ export default function ProducerDashboardPage() {
       })()}
 
       {/* MEH-4568: «{חג}: אתם פתוחים כרגיל?», right after the holiday hint. */}
-      {!isOrganizer && <HolidayHoursRow />}
+      {isApproved && !isOrganizer && <HolidayHoursRow />}
 
       {/* MEH-2882 PR 1 (placement audit 2026-11): the QR card and «ערכת
           שיתוף» are one-time / occasional jobs, so they live in «כלים» →
