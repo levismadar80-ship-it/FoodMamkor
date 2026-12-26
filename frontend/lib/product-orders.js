@@ -34,8 +34,11 @@ import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { localMobile } from "@/lib/phone";  // MEH-4465
 import { dateTimeFormat } from "@/lib/intl-cache";
 import { addDays } from "@/lib/order-date";
+import { israelDay, isWeighedUnit } from "@/lib/order-basics";
 import { sumDigits } from "@/lib/utils";
 import { withSeen } from "@/lib/use-seen";
+
+export { israelDay, isWeighedUnit };
 
 const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
@@ -65,13 +68,6 @@ const GROUP_OF = {
   expired: "done",
   no_show: "done",
 };
-
-/** "YYYY-MM-DD" of an instant on the Israel clock. */
-export function israelDay(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return dateTimeFormat("en-CA", { timeZone: TZ }).format(d);
-}
 
 /** When an order is cancelled unless answered; one with no deadline is last. @param {any} order */
 function answerBy(order) {
@@ -133,14 +129,6 @@ export function shekelsPlain(agorot) {
 
 /** «12.50» and the currency sign: shekelsText with the market's sign, for a sum outside a message. */
 export const orderSumText = (/** @type {number} */ agorot) => `${shekelsText(agorot)}\u00A0${MARKET.currencySymbol}`;
-
-/** Price units whose amount is known only once the order is weighed (backend WEIGHED_PRICE_UNITS). */
-const WEIGHED_UNITS = new Set(["kg", "100g"]);
-
-/** @param {string | null | undefined} unit */
-export function isWeighedUnit(unit) {
-  return WEIGHED_UNITS.has(unit ?? "");
-}
 
 const GRAMS_PER_STEP = 100;
 const GRAMS_PER_KG = 1000;

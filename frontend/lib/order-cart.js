@@ -21,7 +21,7 @@ import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/gener
 import { mostLeft } from "@/lib/daily-stock";
 import { splitKey, variantFor, variantsOf } from "@/lib/product-variants";
 import { choiceValid, countsOf, groupsOf, optionsAgorot, pickedOptions } from "@/lib/dish-choice"; // MEH-4572
-import { isWeighedUnit } from "@/lib/product-orders";
+import { isWeighedUnit } from "@/lib/order-basics";
 
 // The caps and the pure pick sums live in lib/order-cart-picks.js, which the
 // header's cart link reads on every page without this file's menu schema.

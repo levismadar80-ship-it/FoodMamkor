@@ -434,9 +434,9 @@ test.describe("manual › /join (MEH-995)", () => {
       // playing it is correct. That read only passed when it beat hydration
       // (measured on staging, 01/12: 5/5 loads at 844 high requested the clip
       // within ~1.1–3 s; 3/3 at 400 high requested nothing). Since 24/12/2026
-      // the tools open the page and the clip sits at y≈366, so a 340-high
+      // the tools open the page and the clip sits at y≈337, so a 310-high
       // viewport keeps it below the fold, and the control below checks it.
-      await page.setViewportSize({ width: 390, height: 340 });
+      await page.setViewportSize({ width: 390, height: 310 });
       await gotoTools(page);
       // Gate on a real readiness signal: the features section is hydrated (its
       // selected card exists) before the "nothing yet" read is trusted.
