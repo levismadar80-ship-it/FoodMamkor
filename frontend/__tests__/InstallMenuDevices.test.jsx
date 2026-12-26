@@ -1,8 +1,8 @@
 // Sapir 26/12: «חשבתי שהוספתי את הכפתור של הוסף לדף הבית תחת החשבון». The row
 // is there in a browser tab on iPhone. It was missing on iPad (iPadOS Safari
 // says «Macintosh») and inside Instagram or Facebook, where the steps cannot work.
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 import { InstallMenuAction } from "@/components/InstallPrompt";
@@ -28,7 +28,6 @@ function renderRow() {
 }
 const row = () => screen.queryByRole("button", { name: he.modals.install_prompt.title });
 
-afterEach(cleanup);
 
 describe("«מהמקור במסך הבית» in the account menu", () => {
   it("shows on an iPad, whose Safari names itself Macintosh", () => {
