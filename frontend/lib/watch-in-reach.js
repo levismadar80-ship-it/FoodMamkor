@@ -34,7 +34,7 @@ export function watchInReach(block, onChange, { bottom = 0 } = {}) {
   /** @type {number | undefined} */
   let watched;
   const watch = () => {
-    const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0;
+    const header = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0;
     const topInset = Math.round(header) + HALF_BUTTON_PX;
     if (topInset === watched) return;
     watched = topInset;
@@ -42,7 +42,7 @@ export function watchInReach(block, onChange, { bottom = 0 } = {}) {
     io = new IntersectionObserver(
       (entries) => {
         // One call can carry several entries, oldest first; the last is now.
-        const entry = entries[entries.length - 1];
+        const entry = entries.at(-1);
         if (entry) onChange(entry.isIntersecting, entry, topInset);
       },
       { threshold: 0, rootMargin: `-${topInset}px 0px -${bottom}px 0px` },

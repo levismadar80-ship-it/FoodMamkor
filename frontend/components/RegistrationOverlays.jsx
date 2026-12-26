@@ -5,7 +5,7 @@
  * Module:   RegistrationOverlays
  * Purpose:  The two phone surfaces of the event / workshop sign-up (MEH-3043,
  *           Sapir 13/11 option ב): a sticky bar that keeps the sign-up action
- *           in reach while the inline one is off screen, and a full-screen
+ *           in reach while the inline one is out of reach, and a full-screen
  *           sheet with × that holds the form (Eventbrite's mobile checkout:
  *           "the button makes use of the full screen in mobile sizes").
  * Does NOT: decide which action is offered or render the form itself —

@@ -19,7 +19,12 @@ import { watchInReach } from "@/lib/watch-in-reach";
  * at ProducerDetail.jsx:428. Otherwise the IO observes a different
  * element and the bar fires at the wrong scroll position.
  */
-export function useStickyBar({ producerId }) {
+/**
+ * @param {{ producerId: string | null, buttonKey?: string | boolean }} options
+ *   `buttonKey` changes when the card swaps its button for another one, so the
+ *   bar watches the one on the page and not the one that was removed.
+ */
+export function useStickyBar({ producerId, buttonKey = "" }) {
   const inlineCTARef = useRef(null);
   const [isBarVisible, setIsBarVisible] = useState(false);
 
@@ -27,7 +32,7 @@ export function useStickyBar({ producerId }) {
     const el = inlineCTARef.current;
     if (!el) return;
     return watchInReach(el, (inReach) => setIsBarVisible(!inReach));
-  }, [producerId]);
+  }, [producerId, buttonKey]);
 
   return { inlineCTARef, isBarVisible };
 }

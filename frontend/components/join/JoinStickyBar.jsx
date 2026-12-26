@@ -13,7 +13,7 @@ import { watchInReach } from "@/lib/watch-in-reach";
 /**
  * Module:   JoinStickyBar
  * Purpose:  The /join sticky «פותחים חנות» bar (MEH-2799). It appears only after the
- *           hero CTA has left the viewport and hides again before the closing
+ *           hero CTA has gone under the header and hides again before the closing
  *           band arrives, so exactly one «פותחים חנות» is ever on screen — phone
  *           and desktop.
  * Does NOT: share code with StickyContactBar. That bar is bound to a producer

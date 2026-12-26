@@ -94,3 +94,23 @@ it.each([
   scrollTo(HEADER);
   expect(shown()).toBe("false");
 });
+
+// An admin's page paints with the contact button and gets «להזמנה» once the
+// menu answers. The bar must follow the new button, not the removed one.
+it("business page: the card swaps its button and the bar watches the new one", () => {
+  function Swap({ orders }) {
+    const { inlineCTARef, isBarVisible } = useStickyBar({ producerId: "p1", buttonKey: orders });
+    return (
+      <div ref={inlineCTARef}>
+        <button key={String(orders)} data-inline-cta="" data-testid="button" />
+        <output data-testid="bar">{String(isBarVisible)}</output>
+      </div>
+    );
+  }
+  const { rerender } = render(<Swap orders={false} />);
+  scrollTo(300);
+  rerender(<Swap orders />);
+  expect([...live].map((io) => io.el)).toEqual([screen.getByTestId("button")]);
+  scrollTo(300);
+  expect(screen.getByTestId("bar").textContent).toBe("false");
+});
