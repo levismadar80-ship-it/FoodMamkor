@@ -79,7 +79,9 @@
       "help": "Help"
     },
     "opportunities": "Finds",
-    "cart_aria": "{count, plural, =0 {My carts} one {My carts, 1 item} other {My carts, # items}}"
+    "cart_aria": "{count, plural, =0 {My carts} one {My carts, 1 item} other {My carts, # items}}",
+    "cart": "Cart",
+    "cart_items": "{count, plural, one {, 1 item} other {, # items}}"
   },
   "auth": {
     "verify": {

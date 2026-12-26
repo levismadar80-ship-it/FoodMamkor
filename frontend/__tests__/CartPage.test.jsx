@@ -266,7 +266,7 @@ describe("/cart", () => {
     expect(within(card).getByTestId("order-stepper").className).toContain("border");
     expect(within(card).getByTestId("cart-business-link").getAttribute("href")).toBe("/rutis-bakery");
     expect(within(card).queryByTestId("cart-min-short")).toBeNull(); // no minimum set
-    expect(within(card).getByTestId("cart-continue").getAttribute("href")).toBe("/rutis-bakery");
+    expect(within(card).getByTestId("cart-continue").getAttribute("href")).toBe("/rutis-bakery?order=open");
     expect(screen.queryByText(he.cart.empty_title)).toBeNull();
   });
 
