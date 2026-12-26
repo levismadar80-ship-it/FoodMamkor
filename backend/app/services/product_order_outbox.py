@@ -916,7 +916,8 @@ def _review_request(
     name = wa_param(str(producer.name))
     subject = REVIEW_REQUEST_SUBJECT.format(business_name=name)
     body = REVIEW_REQUEST_BODY.format(
-        business_name=name, link=review_invite_url(producer)
+        business_name=name,
+        link=review_invite_url(producer, order.handed_at or order.created_at),
     )
     return _Message(_mail(str(buyer.email), subject, body, test, "review_request"))
 

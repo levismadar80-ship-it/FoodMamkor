@@ -48,7 +48,7 @@ from app.services.billing_notice import (
 )
 from app.services.billing_statement import Account, Booking, Statement, Subscription
 from app.services.billing_summary import Month
-from app.services.email import send_email_result
+from app.services.email import idempotent_send, send_email_result
 from app.services.freshness_month_numbers import HEBREW_MONTHS
 from app.services.hebrew_calendar import is_rest_day
 from app.services.job_heartbeat import (
@@ -326,13 +326,15 @@ def _send_statement(db: Session, statement_id: Any) -> bool:
     prices = account_for(db, producer, month).price_list(month)
     until = today + timedelta(days=prices.dispute_days)
     subject, body = build_summary_email(str(producer.name), statement, until)
-    outcome = send_email_result(
-        str(owner.email),
-        subject,
-        body,
-        kind=KIND_SUMMARY,
-        test_cause=bool(owner.is_test or producer.is_test),
-    )
+    # The next run sends an unsent summary again; one that timed out may have left.
+    with idempotent_send(f"billing-month/{statement.id}"):
+        outcome = send_email_result(
+            str(owner.email),
+            subject,
+            body,
+            kind=KIND_SUMMARY,
+            test_cause=bool(owner.is_test or producer.is_test),
+        )
     if outcome != "sent":
         logger.error("[BILLING-MONTH] not sent: %s", outcome)
         return False

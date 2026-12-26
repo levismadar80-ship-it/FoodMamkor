@@ -48,7 +48,7 @@ from app.services.advertising_mail import (
     SENDER_LINE,
     sender_line_html,
 )
-from app.services.email import send_email_result
+from app.services.email import idempotent_send, send_email_result
 from app.services.email_layout import button, frame, keep_quantities, note_row
 from app.services.mcp_orders import cart_link
 from app.services.product_order_clock import rest_end_if_inside
@@ -489,16 +489,18 @@ def _send(db: Session, cart: SavedCart, now: datetime) -> str:
     plain, html = render_reminder(
         business, lines, page_link(producer, lines), _stop_url(token)
     )
-    outcome = send_email_result(
-        str(user.email),
-        reminder_subject(business),
-        plain,
-        html=html,
-        test_cause=bool(user.is_test) or bool(getattr(producer, "is_test", False)),
-        kind=EMAIL_KIND,
-        headers=reminder_unsubscribe_headers(token),
-        reply_to=ADVERTISING_REPLY_TO,
-    )
+    # A failed send is released and tried again; one that timed out may have left.
+    with idempotent_send(f"cart-reminder/{cart.id}"):
+        outcome = send_email_result(
+            str(user.email),
+            reminder_subject(business),
+            plain,
+            html=html,
+            test_cause=bool(user.is_test) or bool(getattr(producer, "is_test", False)),
+            kind=EMAIL_KIND,
+            headers=reminder_unsubscribe_headers(token),
+            reply_to=ADVERTISING_REPLY_TO,
+        )
     if outcome in _RETRY:
         _release(db, cart, before)  # type: ignore[arg-type]
     return outcome

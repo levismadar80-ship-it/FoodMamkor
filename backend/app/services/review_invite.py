@@ -12,14 +12,16 @@ History:  MEH-3620 (moved out of routers/producer_me_review.py so the order
           page builds the same URL)
 """
 
+from datetime import datetime
+
 from app.auth import create_review_invite_token
 from app.config import settings
 from app.models import Producer
 
 
-def review_invite_url(producer: Producer) -> str:
+def review_invite_url(producer: Producer, issued_at: datetime | None = None) -> str:
     """`{frontend_url}/p/{slug}?rt=<token>`, or `/producer/{id}` without a slug."""
     base = settings.frontend_url.rstrip("/")
     path = f"/p/{producer.slug}" if producer.slug else f"/producer/{producer.id}"
-    token = create_review_invite_token(producer.id)  # type: ignore[arg-type]
+    token = create_review_invite_token(producer.id, issued_at)  # type: ignore[arg-type]
     return f"{base}{path}?rt={token}"
