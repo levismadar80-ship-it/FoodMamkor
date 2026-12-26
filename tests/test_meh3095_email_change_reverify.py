@@ -14,7 +14,9 @@ from unittest.mock import patch
 
 from app.services import one_time_secret
 from app.auth import require_verified_email
+from app.database import SessionLocal
 from app.models.models import User
+from app.routers import users_me
 from conftest import auth_header, make_user
 
 SEND = "app.routers.users_me.send_verify_email"
@@ -52,6 +54,28 @@ class TestEmailChangeNeedsANewVerification:
             one_time_secret.token_hash(send.call_args.args[2])
             == user.email_verify_token
         )
+
+    def test_a_link_used_while_the_change_runs_does_not_vouch_for_it(
+        self, client, db, monkeypatch
+    ):
+        """MEH-4467: the old address is proved after this request read the row,
+        and the change wrote nothing over it because it had read False."""
+        user = make_user(db, email="old4@test.com", email_verified=False)
+        user_id = user.id
+        snapshot = users_me.snapshot_before_edit
+
+        def proved_meanwhile(*args):
+            with SessionLocal() as other:
+                other.get(User, user_id).email_verified = True
+                other.commit()
+            return snapshot(*args)
+
+        monkeypatch.setattr(users_me, "snapshot_before_edit", proved_meanwhile)
+        with patch(SEND):
+            res = _patch_email(client, user, "new4@test.com")
+        assert res.status_code == 200, res.text
+        db.refresh(user)
+        assert (user.email, user.email_verified) == ("new4@test.com", False)
 
     def test_the_verified_only_gate_refuses_after_the_change(self, client, db):
         user = make_user(db, email="old2@test.com", email_verified=True)

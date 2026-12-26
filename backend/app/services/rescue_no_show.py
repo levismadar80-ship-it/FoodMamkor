@@ -146,8 +146,12 @@ def _order_ends(db: Session, user: User, cutoff: datetime) -> list[datetime]:
 def record_tombstones(db: Session, user: User) -> int:
     """MEH-3225: before ``user`` is deleted, keep each no-show still counting
     against her as (email hash, pickup_end). Nothing else is kept. The caller
-    commits (with the deletion). Returns how many rows were added."""
-    if not user.email:
+    commits (with the deletion). Returns how many rows were added.
+
+    MEH-4467: only on a verified address. Reserving needs one, so an account
+    with no-shows and an unverified address moved to it later, and it may be
+    another person's: she is not blocked for them."""
+    if not user.email or not user.email_verified:
         return 0
     cutoff = utc_now() - timedelta(days=NO_SHOW_WINDOW_DAYS)
     ends = _order_ends(db, user, cutoff)
