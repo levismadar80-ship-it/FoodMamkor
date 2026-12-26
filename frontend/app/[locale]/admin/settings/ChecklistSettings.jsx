@@ -73,7 +73,7 @@ const LABEL_LETTER_RE = /[א-תa-zA-Z]/g;
 
 /** The fields wrap so a long item is read whole; an item is still one line.
  * @param {string} v */
-const withoutLineBreaks = (v) => v.replace(/\s*\n\s*/g, " ");
+const withoutLineBreaks = (v) => v.replace(/\s+/g, (gap) => (gap.includes("\n") ? " " : gap));
 
 const labelLetterCount = (label) =>
   ((label || "").trim().match(LABEL_LETTER_RE) || []).length;

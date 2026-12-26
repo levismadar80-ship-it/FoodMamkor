@@ -41,6 +41,7 @@ import {
 import { useHydrated, useStoredValue } from "@/lib/use-client-store";
 import { IdentityProof } from "@/components/IdentityReauth";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -103,6 +104,7 @@ function DeviceRow({ row, method, onOpen, onRemoved, onGone }) {
       const { data } = await api.post(`/auth/owner-passkey/${row.id}/delete`, proof);
       // Every other device was signed out with it; this one goes on, unless
       // she signed out while it was on its way: then the new session ends too.
+      // eslint-disable-next-line no-restricted-syntax -- after a tap, and nothing on screen depends on it
       if (localStorage.getItem("token")) localStorage.setItem("token", data.access_token);
       else api.post("/auth/logout").catch(() => {});
       onRemoved(row);
@@ -317,7 +319,7 @@ export default function OwnerPasskeyCard() {
   };
 
   return (
-    <section ref={cardRef} className="bg-surface border border-border rounded-lg p-6" data-testid="owner-passkey-card">
+    <Card as="section" padding="xl" ref={cardRef} data-testid="owner-passkey-card">
       <SectionHeading size="tool" className="mb-1">{t("heading")}</SectionHeading>
       <p className="text-sm text-fg-muted">{t("body")}</p>
       {/* Always mounted, so a screen reader announces the text when it lands. */}
@@ -364,7 +366,7 @@ export default function OwnerPasskeyCard() {
           />
         </div>
       )}
-    </section>
+    </Card>
   );
 }
 

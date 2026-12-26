@@ -13,7 +13,7 @@ import api from "../lib/api.js";
 import { AuthProvider, useAuth } from "../lib/auth-context.js";
 import { getPasskeyAssertion } from "../lib/webauthn.js";
 import { PASSKEY_DEVICE_KEY, deviceName } from "../lib/owner-passkey.js";
-import { PREHYDRATION_FLAGS_SCRIPT } from "../lib/prehydration-flags-inline.js";
+import { runFlagsScript } from "./helpers/run-flags-script";
 import PasskeyLoginButton from "../components/PasskeyLoginButton.jsx";
 
 const support = vi.hoisted(() => ({ on: true }));
@@ -88,20 +88,24 @@ describe("who sees the button", () => {
   });
 });
 
+/** What the browser kept. @param {string} key */
+// eslint-disable-next-line no-restricted-syntax -- a test reading what the screen stored, nothing on screen
+const kept = (key) => localStorage.getItem(key);
+
 describe("the first paint", () => {
   const html = document.documentElement;
   const flag = () => {
     html.removeAttribute("data-passkey-device");
-    new Function(PREHYDRATION_FLAGS_SCRIPT)();
+    runFlagsScript();
     return html.getAttribute("data-passkey-device");
   };
 
   it("the server draws it, marked for app/globals.css to hide", () => {
-    const text = renderToString(
+    const view = renderToString(
       <NextIntlClientProvider locale="he" messages={he}>{page()}</NextIntlClientProvider>,
     );
-    expect(text).toMatch(/^<div data-passkey-only="">/); // the outer box, so no gap is left on the page
-    expect(text).toMatch(/data-passkey-last=""/);
+    expect(view).toMatch(/^<div data-passkey-only="">/); // the outer box, so no gap is left on the page
+    expect(view).toMatch(/data-passkey-last=""/);
   });
 
   it("<html> says what this browser remembers, and only a value we wrote", () => {
@@ -128,8 +132,8 @@ describe("signing in", () => {
     fireEvent.click(button());
     await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(expect.objectContaining({ producer_id: "p" })));
     expect(api.post).toHaveBeenCalledWith("/auth/owner-passkey/login/verify", { ticket: "tk", credential: { id: "cred" } });
-    expect(localStorage.getItem("token")).toBe("tok");
-    expect(localStorage.getItem(PASSKEY_DEVICE_KEY)).toBe("last");
+    expect(kept("token")).toBe("tok");
+    expect(kept(PASSKEY_DEVICE_KEY)).toBe("last");
   });
 
   it("another way of signing in takes the mark off, and keeps the button", async () => {
@@ -137,7 +141,7 @@ describe("signing in", () => {
     api.post.mockResolvedValue({ data: { access_token: "tok" } });
     renderHe(page());
     await act(() => auth.current.login("a@example.com", "pw"));
-    expect(localStorage.getItem(PASSKEY_DEVICE_KEY)).toBe("added");
+    expect(kept(PASSKEY_DEVICE_KEY)).toBe("added");
   });
 
   it("the window was closed: nothing is said, the button waits", async () => {
@@ -148,7 +152,7 @@ describe("signing in", () => {
     fireEvent.click(button());
     await waitFor(() => expect(button().disabled).toBe(false));
     expect(screen.queryByTestId("passkey-login-error")).toBeNull();
-    expect(localStorage.getItem("token")).toBeNull();
+    expect(kept("token")).toBeNull();
   });
 
   it("removed in the settings: said, the button goes, the device is told", async () => {
@@ -166,7 +170,7 @@ describe("signing in", () => {
     expect((await screen.findByTestId("passkey-login-error")).textContent).toContain("אי אפשר יותר");
     await waitFor(() => expect(button()).toBeNull());
     expect(onStart).toHaveBeenCalledTimes(1);
-    expect(localStorage.getItem(PASSKEY_DEVICE_KEY)).toBeNull();
+    expect(kept(PASSKEY_DEVICE_KEY)).toBeNull();
     expect(signalUnknownCredential).toHaveBeenCalledWith({ rpId: "site", credentialId: "cred" });
   });
 });

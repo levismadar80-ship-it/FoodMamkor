@@ -21,6 +21,8 @@ import { useOwnerPasskeys } from "@/components/OwnerPasskeyCard";
 import { passkeysSupported } from "@/lib/webauthn";
 import { Link } from "@/i18n/navigation";
 import Button, { buttonLook } from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 
 /** How long the dashboard waits for the answer; after that, no offer this visit. */
 export const OFFER_WAIT_MS = 1000;
@@ -65,20 +67,21 @@ export default function OwnerPasskeyOffer({ onClose }) {
   const t = useTranslations("dashboard.producer.passkey_offer");
   const tOrders = useTranslations("dashboard.producer.orders.intro");
   return (
-    <section
+    <Card
+      as="section"
       aria-labelledby="passkey-offer-heading"
-      className="bg-surface border border-border rounded-lg p-4 mb-6 flex gap-3"
+      className="mb-6 flex gap-3"
       data-testid="passkey-offer"
     >
       <Fingerprint size={24} className="shrink-0 text-primary" aria-hidden="true" />
       <div className="min-w-0">
-        <h2 id="passkey-offer-heading" className="font-semibold text-text">{t("heading")}</h2>
+        <Heading level={2} size={4} id="passkey-offer-heading">{t("heading")}</Heading>
         <p className="mt-1 text-sm text-fg-muted">{t("body")}</p>
         <div className="mt-3 flex items-center gap-2">
           <Link href="/settings?tab=security" onClick={onClose} className={buttonLook("primary", "sm")}>{t("cta")}</Link>
           <Button size="sm" variant="text" onClick={onClose}>{tOrders("later")}</Button>
         </div>
       </div>
-    </section>
+    </Card>
   );
 }

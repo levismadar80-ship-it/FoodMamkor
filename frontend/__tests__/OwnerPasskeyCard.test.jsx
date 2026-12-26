@@ -51,9 +51,13 @@ const renderCard = () =>
       <OwnerPasskeyCard />
     </SWRConfig>,
   );
+/** What the browser kept. @param {string} key */
+// eslint-disable-next-line no-restricted-syntax -- a test reading what the screen stored, nothing on screen
+const kept = (key) => localStorage.getItem(key);
+
 const openAdd = async () => fireEvent.click(await screen.findByTestId("owner-passkey-add"));
 const typePassword = (scope, value) =>
-  fireEvent.change(scope.getByLabelText(new RegExp(he.settings.security.password.current_label), { selector: "input" }), { target: { value } });
+  fireEvent.change(within(scope).getByLabelText(new RegExp(he.settings.security.password.current_label), { selector: "input" }), { target: { value } });
 
 beforeEach(() => {
   api.get.mockReset();
@@ -154,14 +158,14 @@ describe("adding this device", () => {
     server();
     renderCard();
     await openAdd();
-    typePassword(screen, "pw");
+    typePassword(document.body, "pw");
     fireEvent.click(screen.getByRole("button", { name: C.proof_submit }));
     expect(await screen.findByText("Windows")).toBeTruthy();
     expect(screen.getByText(C.added_note)).toBeTruthy();
     expect(api.post).toHaveBeenNthCalledWith(1, "/auth/owner-passkey/register/options", { password: "pw" });
     expect(api.post).toHaveBeenNthCalledWith(2, "/auth/owner-passkey/register/verify",
       expect.objectContaining({ ticket: "tk", credential: { id: "cred" } }));
-    expect(localStorage.getItem(PASSKEY_DEVICE_KEY)).toBe("added");
+    expect(kept(PASSKEY_DEVICE_KEY)).toBe("added");
   });
 
   it("an empty password asks for it and sends nothing", async () => {
@@ -178,7 +182,7 @@ describe("adding this device", () => {
     api.post.mockRejectedValue(refuse(403, "הסיסמה שגויה"));
     renderCard();
     await openAdd();
-    typePassword(screen, "no");
+    typePassword(document.body, "no");
     fireEvent.click(screen.getByRole("button", { name: C.proof_submit }));
     expect(await screen.findByText("הסיסמה שגויה")).toBeTruthy();
     expect(device.create).not.toHaveBeenCalled();
@@ -203,7 +207,7 @@ describe("adding this device", () => {
     device.create.mockRejectedValueOnce(Object.assign(new Error("x"), { name: "NotAllowedError" }));
     renderCard();
     await openAdd();
-    typePassword(screen, "pw");
+    typePassword(document.body, "pw");
     fireEvent.click(screen.getByRole("button", { name: C.proof_submit }));
     fireEvent.click(await screen.findByRole("button", { name: C.ready_cta }));
     expect(await screen.findByText(C.added_note)).toBeTruthy();
@@ -216,11 +220,11 @@ describe("adding this device", () => {
     device.create.mockRejectedValue(Object.assign(new Error("x"), { name: "InvalidStateError" }));
     renderCard();
     await openAdd();
-    typePassword(screen, "pw");
+    typePassword(document.body, "pw");
     fireEvent.click(screen.getByRole("button", { name: C.proof_submit }));
     expect(await screen.findByText(C.already_here)).toBeTruthy();
     expect(await screen.findByTestId("owner-passkey-row")).toBeTruthy();
-    expect(localStorage.getItem(PASSKEY_DEVICE_KEY)).toBe("added");
+    expect(kept(PASSKEY_DEVICE_KEY)).toBe("added");
   });
 
   it("«ביטול» while Google is still answering: the late proof is not sent", async () => {
@@ -258,7 +262,7 @@ describe("adding this device", () => {
     api.post.mockResolvedValueOnce({ data: { ticket: "tk", options: { challenge: "c", rp: { id: "site" } } } }).mockRejectedValueOnce(refuse(400, "לא"));
     renderCard();
     await openAdd();
-    typePassword(screen, "pw");
+    typePassword(document.body, "pw");
     fireEvent.click(screen.getByRole("button", { name: C.proof_submit }));
     expect(await screen.findByText("לא")).toBeTruthy();
     expect(signalUnknownCredential).toHaveBeenCalledWith({ rpId: "site", credentialId: "cred" });
@@ -271,18 +275,19 @@ describe("removing a device", () => {
     api.get.mockResolvedValue(list([row("iPhone")]));
     api.post.mockResolvedValue({ data: { access_token: "new", token_type: "bearer" } });
     renderCard();
-    const line = within(await screen.findByTestId("owner-passkey-row"));
+    const device = await screen.findByTestId("owner-passkey-row");
+    const line = within(device);
     expect(line.queryByText(tpl(C.remove_prompt, { name: "iPhone" }))).toBeNull();
     fireEvent.click(line.getByText(C.remove));
     expect(line.getByText(tpl(C.remove_prompt, { name: "iPhone" }))).toBeTruthy();
-    typePassword(line, "pw");
+    typePassword(device, "pw");
     fireEvent.click(line.getByRole("button", { name: C.remove_submit }));
     expect(await screen.findByText(tpl(C.removed_note, { name: "iPhone" }))).toBeTruthy();
     expect(screen.queryByTestId("owner-passkey-row")).toBeNull();
     expect(api.post).toHaveBeenCalledWith(`/auth/owner-passkey/${uuidFor("iPhone")}/delete`, { password: "pw" });
-    expect(localStorage.getItem("token")).toBe("new");
+    expect(kept("token")).toBe("new");
     // The last one is gone: /login must not offer it any more.
-    expect(localStorage.getItem(PASSKEY_DEVICE_KEY)).toBeNull();
+    expect(kept(PASSKEY_DEVICE_KEY)).toBeNull();
   });
 
   it("one of two: this browser may be the other one, so /login keeps offering", async () => {
@@ -290,12 +295,13 @@ describe("removing a device", () => {
     api.get.mockResolvedValue(list([row("iPhone"), row("Windows")]));
     api.post.mockResolvedValue({ data: { access_token: "new" } });
     renderCard();
-    const line = within((await screen.findAllByTestId("owner-passkey-row"))[0]);
+    const [device] = await screen.findAllByTestId("owner-passkey-row");
+    const line = within(device);
     fireEvent.click(line.getByText(C.remove));
-    typePassword(line, "pw");
+    typePassword(device, "pw");
     fireEvent.click(line.getByRole("button", { name: C.remove_submit }));
     await waitFor(() => expect(screen.getAllByTestId("owner-passkey-row")).toHaveLength(1));
-    expect(localStorage.getItem(PASSKEY_DEVICE_KEY)).toBe("added");
+    expect(kept(PASSKEY_DEVICE_KEY)).toBe("added");
   });
 
   it("signed out before the answer came: she stays signed out", async () => {
@@ -306,10 +312,10 @@ describe("removing a device", () => {
     });
     renderCard();
     fireEvent.click(await screen.findByText(C.remove));
-    typePassword(screen, "pw");
+    typePassword(document.body, "pw");
     fireEvent.click(screen.getByRole("button", { name: C.remove_submit }));
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/auth/logout"));
-    expect(localStorage.getItem("token")).toBeNull();
+    expect(kept("token")).toBeNull();
   });
 
   it("removed already from another device: the list is read again", async () => {
@@ -317,7 +323,7 @@ describe("removing a device", () => {
     api.post.mockRejectedValue(refuse(404, "x"));
     renderCard();
     fireEvent.click(await screen.findByText(C.remove));
-    typePassword(screen, "pw");
+    typePassword(document.body, "pw");
     fireEvent.click(screen.getByRole("button", { name: C.remove_submit }));
     await waitFor(() => expect(screen.queryByTestId("owner-passkey-row")).toBeNull());
   });
@@ -327,10 +333,10 @@ describe("removing a device", () => {
     api.post.mockRejectedValue(refuse(403, "הסיסמה שגויה"));
     renderCard();
     fireEvent.click(await screen.findByText(C.remove));
-    typePassword(screen, "no");
+    typePassword(document.body, "no");
     fireEvent.click(screen.getByRole("button", { name: C.remove_submit }));
     expect(await screen.findByText("הסיסמה שגויה")).toBeTruthy();
     expect(screen.getByTestId("owner-passkey-row")).toBeTruthy();
-    expect(localStorage.getItem("token")).toBe("old");
+    expect(kept("token")).toBe("old");
   });
 });

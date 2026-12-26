@@ -16,6 +16,10 @@ vi.mock("@/lib/api", () => ({ default: api }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: 7, role: "producer" }, loading: false }) }));
 vi.mock("@/lib/webauthn", () => ({ passkeysSupported: () => support.on }));
 
+/** What the browser kept. @param {string} key */
+// eslint-disable-next-line no-restricted-syntax -- a test reading what the screen stored, nothing on screen
+const kept = (key) => localStorage.getItem(key);
+
 const C = he.dashboard.producer.passkey_offer;
 const answer = (extra = {}) => ({ data: { enabled: true, passkeys: [], proofs: ["password"], ...extra } });
 const device = { id: uuidFor("a"), name: "iPhone", created_at: "2026-12-20T10:00:00Z", last_used_at: null, synced: false };
@@ -80,7 +84,7 @@ describe("the offer to sign in without a password", () => {
     expect(screen.getByTestId("ready").textContent).toBe("true");
     await act(async () => { answerNow(answer()); await vi.advanceTimersByTimeAsync(50); });
     expect(screen.queryByTestId("passkey-offer")).toBeNull();
-    expect(localStorage.getItem(PASSKEY_OFFER_KEY)).toBeNull();
+    expect(kept(PASSKEY_OFFER_KEY)).toBeNull();
     vi.useRealTimers();
   });
 
@@ -95,7 +99,7 @@ describe("the offer to sign in without a password", () => {
     const view = renderHome();
     fireEvent.click(await screen.findByRole(role, { name }));
     expect(screen.queryByTestId("passkey-offer")).toBeNull();
-    expect(localStorage.getItem(PASSKEY_OFFER_KEY)).toBe("1");
+    expect(kept(PASSKEY_OFFER_KEY)).toBe("1");
     view.unmount();
     api.get.mockClear();
     renderHome();
