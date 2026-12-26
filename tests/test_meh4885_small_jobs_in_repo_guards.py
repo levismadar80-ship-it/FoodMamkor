@@ -31,9 +31,16 @@ def _bash(script: str, cwd: Path, **env: str) -> subprocess.CompletedProcess:
     )
 
 
-def _applies(step: dict, *, event: str = "pull_request", base: str = "staging", head: str = "feature/meh-1-x", cancelled: bool = False) -> bool:
+def _applies(step: dict, *, event: str = "pull_request", base: str = "staging", head: str = "feature/meh-1-x", cancelled: bool = False, fork: bool = False) -> bool:
     expr = step["if"].removeprefix("${{").removesuffix("}}").strip()
-    for key, value in {"github.event_name": event, "github.base_ref": base, "github.head_ref": head}.items():
+    values = {
+        "github.event.pull_request.head.repo.full_name": "someone/fork" if fork else "o/r",
+        "github.repository": "o/r",
+        "github.event_name": event,
+        "github.base_ref": base,
+        "github.head_ref": head,
+    }
+    for key, value in values.items():
         expr = expr.replace(key, repr(value))
     expr = expr.replace("cancelled()", str(cancelled)).replace("&&", " and ")
     return bool(eval(re.sub(r"!(?!=)", " not ", expr)))  # noqa: S307 - our own workflow file
@@ -102,6 +109,12 @@ def test_a_release_pr_is_exempt_and_nothing_else(step):
     assert _applies(step)
     assert _applies(step, base="main", head="feature/meh-1-x")
     assert _applies(step, head="mergify/merge-queue/abc")
+
+
+def test_the_release_back_merge_is_not_blocked_by_its_name():
+    assert not _applies(BRANCH, base="staging", head="main")
+    assert _applies(BRANCH, base="staging", head="main", fork=True)
+    assert _applies(SIZE, base="staging", head="main")
 
 
 def test_linear_mentions_never_block():

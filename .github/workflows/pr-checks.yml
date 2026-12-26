@@ -194,8 +194,10 @@ jobs:
       # `!cancelled()`: one that fails does not hide the ones after it.
       - name: Branch name matches the locked convention (MEH-1141)
         # Not on staging → main release PRs (MEH-1105): the head branch is always
-        # `staging`, which cannot match the feature/meh-* convention by design.
-        if: ${{ !cancelled() && github.head_ref && !(github.base_ref == 'main' && github.head_ref == 'staging') }}
+        # `staging`, which cannot match the feature/meh-* convention by design. Nor
+        # on this repo's own main → staging back-merge (scripts/release/release.py
+        # `finish`): this step blocks, and the old job was only a red mark there.
+        if: ${{ !cancelled() && github.head_ref && !(github.base_ref == 'main' && github.head_ref == 'staging') && !(github.base_ref == 'staging' && github.head_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository) }}
         env:
           BRANCH: ${{ github.head_ref }}
         run: |
