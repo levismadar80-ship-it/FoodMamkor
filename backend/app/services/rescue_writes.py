@@ -122,7 +122,7 @@ def require_bag_hand_over(db: Session, user: User, offer: RescueOffer) -> None:
     from app.services.order_access import may_hand_over  # noqa: PLC0415 — router-level import cycle
 
     location = offer.location
-    if location and may_hand_over(db, user, location.producer_id):
+    if location and may_hand_over(db, user, location.producer_id, location.id):
         return
     require_offer_owner(user, offer)
 

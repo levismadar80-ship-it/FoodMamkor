@@ -13,7 +13,8 @@
  *           resume one paused for failures (admin only).
  * Related:  OrderDestinationForm.jsx (the form and the next step);
  *           backend/app/routers/admin_order_destinations.py (the admin twin)
- * History:  MEH-4432 (creation, 08/12/2026)
+ * History:  MEH-4432 (creation, 08/12/2026) · MEH-4467 (a branch gets only its own
+ *           orders, or a courier deliveries only, 26/12)
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -27,13 +28,15 @@ import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import StatePill from "@/components/ui/StatePill";
 import { Link } from "@/i18n/navigation";
-import { destinationStatus, loadDestinations, removeDestination, resendDestination, sendSampleOrder } from "@/lib/order-destinations";
+import { changeDestination, destinationStatus, loadDestinations, removeDestination, resendDestination, sendSampleOrder } from "@/lib/order-destinations";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { isolate } from "@/lib/bidi";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { localPhone } from "@/lib/product-orders";
+import { orderGroups, scopeBody, scopeValue } from "@/lib/order-scope";
 
 import OrderDestinationForm, { NextStep, destinationError } from "./OrderDestinationForm";
+import OrderScopeSelect from "./OrderScopeSelect";
 
 /** @typedef {import("@/lib/order-destinations").OrderDestination} Dest */
 /** @typedef {import("@/lib/order-destinations").DestinationStarted} Started */
@@ -44,9 +47,9 @@ const STATUS_TONE = { live: "success", waiting: "warning", failing: "error" };
 /**
  * One address: who, its state, what the owner can do, and (after an add or a
  * resend of this row) the next step. A confirmed row drops the next step.
- * @param {{ dest: Dest, started: Started | null, onStarted: (s: Started) => void, onChanged: () => void }} props
+ * @param {{ dest: Dest, groups: import("@/lib/order-scope").OrderGroups, started: Started | null, onStarted: (s: Started) => void, onChanged: () => void }} props
  */
-function DestinationRow({ dest, started, onStarted, onChanged }) {
+function DestinationRow({ dest, groups, started, onStarted, onChanged }) {
   const t = useTranslations("dashboard.producer.orders.destinations");
   const tError = useTranslations("error");
   const tStaff = useTranslations("dashboard.producer.staff");
@@ -58,6 +61,8 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
   const status = destinationStatus(dest);
   const shown = dest.channel === "whatsapp" ? localPhone(dest.address) : dest.address;
   const who = dest.label || shown;
+  const [scope, setScope] = useState(scopeValue(dest));
+  const [saved, setSaved] = useState(false);
   const resendLabel = dest.channel === "whatsapp" ? "resend_whatsapp" : "resend_email";
 
   /** @param {() => Promise<unknown>} action */
@@ -74,6 +79,16 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
       .finally(() => setBusy(false));
   };
 
+  /** Shown at once; a refused save puts the saved choice back. @param {string} next */
+  const changeScope = (next) => {
+    setScope(next);
+    setSaved(false);
+    run(() => changeDestination(dest.id, scopeBody(next)).then(
+      () => { setSaved(true); return onChanged(); },
+      (err) => { setScope(scopeValue(dest)); throw err; },
+    ));
+  };
+
   return (
     <li className="space-y-2 border-b border-border py-3 last:border-b-0" data-testid="destinations-row" data-status={status}>
       <div className="flex flex-wrap items-center gap-2">
@@ -81,6 +96,9 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
         {dest.label && <span className="text-sm text-fg-muted">{dest.label}</span>}
         <StatePill tone={STATUS_TONE[status]}>{t(`status.${status}`)}</StatePill>
       </div>
+      {status !== "opted_out" && (
+        <OrderScopeSelect groups={groups} value={scope} onChange={changeScope} who={who} saved={saved} data-testid="destinations-which" />
+      )}
       {status === "failing" && <p className="text-xs text-fg-muted">{t("failing_hint")}</p>}
       {status === "opted_out" && <p className="text-xs text-fg-muted">{t("opted_out_hint")}</p>}
       <ActionRow>
@@ -145,8 +163,12 @@ function useDestinations(active) {
   return { rows, failed, reload, recordAdded };
 }
 
-/** @param {{ active: boolean }} props `active`: the tab holding the card is open. */
-export default function OrderDestinationsCard({ active }) {
+/**
+ * `active`: the tab holding the card is open. `groups`: how her orders split
+ * (lib/order-scope.js); with two groups or more she chooses who gets which.
+ * @param {{ active: boolean, groups?: import("@/lib/order-scope").OrderGroups }} props
+ */
+export default function OrderDestinationsCard({ active, groups = orderGroups({}) }) {
   const t = useTranslations("dashboard.producer.orders.destinations");
   const tError = useTranslations("error");
   const tList = useTranslations("registration.list");
@@ -182,12 +204,12 @@ export default function OrderDestinationsCard({ active }) {
       {rows && rows.length > 0 && (
         <ul data-testid="destinations-rows" aria-live="polite">
           {rows.map((d) => (
-            <DestinationRow key={d.id} dest={d} started={started?.destination.id === d.id ? started : null} onStarted={setStarted} onChanged={reload} />
+            <DestinationRow key={d.id} dest={d} groups={groups} started={started?.destination.id === d.id ? started : null} onStarted={setStarted} onChanged={reload} />
           ))}
         </ul>
       )}
       {adding ? (
-        <OrderDestinationForm onAdded={onAdded} onCancel={() => setAdding(false)} />
+        <OrderDestinationForm groups={groups} onAdded={onAdded} onCancel={() => setAdding(false)} />
       ) : (
         <Button variant="outlined" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} onClick={() => setAdding(true)} data-testid="destinations-open">
           {t("open")}

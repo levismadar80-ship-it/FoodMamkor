@@ -29,6 +29,10 @@
 * `frontend/app/[locale]/join/group-buys/` — «איך פותחים קבוצת רכישה דרך מהמקור» (MEH-4316): עמוד הסבר ציבורי לבתי עסק, ליד `/join/orders`, על התבנית המשותפת `frontend/components/join/ToolGuide.jsx`. הכתובת ב-`frontend/lib/tool-guides.js`. מקשרים אליו: אריח קבוצות הרכישה ב-/join (השדה `guide` ברישום), קבוצת «מדריכים» בלוח הבקרה (`frontend/lib/owner-guides.js`), דף המדריכים `/about/for-businesses/guides` (מ-22/12/2026) ומסך הניהול. לא בתפריט ולא בפוטר. טסט: `frontend/__tests__/ToolGuidePages.test.jsx`.
 
 **קבצים מרכזיים**
+* `backend/app/services/group_buy_state.py` — טבלת המעברים, ו-`move` שכותב את המצב. המקום היחיד שמשנה מצב של קבוצה; `scripts/checks/one-owner-per-job.sh` נכשל על מקום שני. השומר: `tests/test_group_buy_state.py`.
+* `backend/app/services/group_buy_writes.py` — פתיחה ושינוי מצב, הדרך היחידה ללוח הבקרה, לאדמין ולחיבורי ה-AI
+* `backend/app/services/group_buy_views.py` — איך קבוצת רכישה נראית בתשובה
+* `backend/app/services/group_buy_join_mails.py` — המיילים שהצטרפות שולחת
 * `backend/app/routers/group_buys.py` — כל המסלולים. שימו לב להערה על `selectinload`: היא שייכת למסלולי הרשימה ולא ל-`group_buy_tab_query`, כי מסלול ה-`/counts` חולק את אותה שאילתה ורק סופר.
 * `frontend/app/[locale]/group-buys/GroupBuysClient.jsx`
 * `frontend/app/[locale]/group-buys/page.js` — הרשימה הראשונה (סטטוס «פתוחה», בלי עיר) והמונים שלה נקראים בשרת דרך `frontend/lib/server-first-json.js` (ISR של 60 שניות), כך שה-HTML הראשון כבר מכיל את הכרטיסים. בלקוח הם ערך ברירת המחדל של המפתח «פתוחה, בלי עיר» ב-`useApi`, כל עוד אין לו תשובה שמורה; רשימה שכבר נקראה מוצגת מיד כשחוזרים אליה ומתרעננת בשקט, ורשימה שעוד לא נקראה מציגה שלד. כשל בשרת = הלקוח טוען בעצמו (MEH-2233).

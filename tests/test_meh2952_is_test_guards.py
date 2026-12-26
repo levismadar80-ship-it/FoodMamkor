@@ -278,7 +278,7 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "the owner's own dashboard: the business-community invite row "
         "(_community_invite_url), shown to the owner only, test row or not",
     ),
-    "backend/app/routers/group_buys.py": (1, "the owner opening a group buy"),
+    "backend/app/services/group_buy_writes.py": (1, "the owner opening a group buy"),
     "backend/app/services/product_order_outbox.py": (
         1,
         "the review email (MEH-3624): a test business still runs it, as a "

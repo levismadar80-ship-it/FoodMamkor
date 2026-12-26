@@ -7,7 +7,8 @@
  * and not sent · resend on a waiting row only · remove reloads · a failed
  * read · a refused add shows the server's sentence · a 429 · a resend with no
  * WhatsApp link and an email resend in the cooldown · removing the row just
- * added · a sample order on a live row only, sent and failed · tab open → closed → open reads once, coming back reads again. Rendered with the real
+ * added · a sample order on a live row only, sent and failed · tab open → closed → open reads once, coming back reads again ·
+ * which orders: the choice shows only where orders split in two groups or more (MEH-4467). Rendered with the real
  * he.json, so a missing key is read.
  *
  * Discrimination: reading on mount → the closed-tab case sees a call; a
@@ -20,8 +21,9 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "../messages/he.json";
+import { orderGroups } from "@/lib/order-scope";
 
-vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 import api from "@/lib/api";
 import OrderDestinationsCard from "@/components/dashboard/orders/OrderDestinationsCard";
 import { confirmAsked } from "./helpers/ask-first";
@@ -44,10 +46,10 @@ const row = (over = {}) => ({
   ...over,
 });
 
-function renderIt(active = true) {
+function renderIt(active = true, groups = undefined) {
   return render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderDestinationsCard active={active} />
+      <OrderDestinationsCard active={active} groups={groups} />
     </NextIntlClientProvider>,
   );
 }
@@ -155,7 +157,7 @@ describe("OrderDestinationsCard", () => {
     fireEvent.submit(form);
     const next = await screen.findByTestId("destinations-next-whatsapp");
     expect(screen.getByTestId("destinations-row").contains(next)).toBe(true);
-    expect(api.post).toHaveBeenCalledWith(URL, { channel: "whatsapp", address: "050-1234567", label: null });
+    expect(api.post).toHaveBeenCalledWith(URL, { channel: "whatsapp", address: "050-1234567", label: null, orders_scope: "all" });
     fireEvent.click(screen.getByTestId("destinations-share-whatsapp"));
     expect(open.mock.calls[0][0]).toContain("972501234567");
     const message = decodeURIComponent(open.mock.calls[0][0]);
@@ -204,6 +206,69 @@ describe("OrderDestinationsCard", () => {
     expect(screen.getAllByTestId("destinations-row")).toHaveLength(1);
     expect(screen.getByTestId("destinations-next-whatsapp")).toBeTruthy();
     expect(api.post).toHaveBeenCalledTimes(1);
+  });
+
+  // MEH-4467 (Sapir 26/12): a branch was sent every branch's orders, and a
+  // courier the pickup ones too, because the form had nowhere to choose.
+  const NORTH = { id: "00000000-0000-4000-8000-0000000000a1", label: "צפון", city: "חיפה" };
+  const SOUTH = { id: "00000000-0000-4000-8000-0000000000a2", label: null, city: "באר שבע" };
+  const S = he.dashboard.producer.orders.scope;
+  const ALL = he.home.order_again.all;
+  const only = (place) => S.one_point.replace("{place}", place);
+  const PICKUP = { fulfilment: "pickup", pickup_location_id: null };
+  const groups = (points, ...windows) => orderGroups({ points, windows });
+
+  it("2 pickup points: a branch can be added for its own orders", async () => {
+    const added = row({ verified_at: null, orders_scope: "point", pickup_location_id: NORTH.id });
+    api.get.mockResolvedValueOnce({ data: [row()] }).mockResolvedValue({ data: [added, row()] });
+    api.post.mockResolvedValue({ data: { destination: added, verify_link: "https://wa.me/972?text=x" } });
+    renderIt(true, groups([NORTH, SOUTH]));
+    expect((await screen.findByTestId("destinations-which")).value).toBe("all");
+    fireEvent.click(screen.getByTestId("destinations-open"));
+    const form = screen.getByTestId("destinations-form");
+    const which = within(form).getByLabelText(S.label);
+    expect([...which.options].map((o) => o.textContent)).toEqual([ALL, only("צפון, חיפה"), only("באר שבע")]);
+    fireEvent.change(which, { target: { value: NORTH.id } });
+    fireEvent.change(within(form).getByTestId("destinations-address"), { target: { value: "050-1234567" } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(screen.getAllByTestId("destinations-which").map((p) => p.value)).toEqual([NORTH.id, "all"]));
+    expect(api.post).toHaveBeenCalledWith(URL, { channel: "whatsapp", address: "050-1234567", label: null, orders_scope: "point", pickup_location_id: NORTH.id });
+  });
+
+  it("pickup at her address plus deliveries: a courier row changes to deliveries only", async () => {
+    const saved = row();
+    api.get.mockResolvedValue({ data: [saved] });
+    api.patch.mockResolvedValue({ data: { ...saved, orders_scope: "deliveries" } });
+    renderIt(true, groups([], PICKUP, { fulfilment: "delivery" }));
+    const which = await screen.findByTestId("destinations-which");
+    expect([...which.options].map((o) => o.textContent)).toEqual([ALL, S.deliveries]);
+    fireEvent.change(which, { target: { value: "deliveries" } });
+    await waitFor(() => expect(api.patch).toHaveBeenCalledWith(`${URL}/${saved.id}`, { orders_scope: "deliveries" }));
+    expect(await screen.findByTestId("destinations-which-saved")).toBeTruthy();
+    expect(which.value).toBe("deliveries");
+  });
+
+  it("a refused change goes back to what is saved, and says so", async () => {
+    api.get.mockResolvedValue({ data: [row()] });
+    api.patch.mockRejectedValue({ response: { status: 500 } });
+    renderIt(true, groups([NORTH, SOUTH]));
+    const which = await screen.findByTestId("destinations-which");
+    fireEvent.change(which, { target: { value: SOUTH.id } });
+    await waitFor(() => expect(which.value).toBe("all"));
+    expect(screen.getByTestId("destinations-row").querySelector('[role="alert"]')).not.toBeNull();
+  });
+
+  it.each([
+    ["1 pickup point", groups([NORTH])],
+    ["her address only", groups([], PICKUP)],
+    ["deliveries only", groups([], { fulfilment: "delivery" })],
+  ])("%s: nothing to choose, and the rows stay as they were", async (_, one) => {
+    api.get.mockResolvedValue({ data: [row()] });
+    renderIt(true, one);
+    await screen.findByTestId("destinations-row");
+    fireEvent.click(screen.getByTestId("destinations-open"));
+    expect(screen.queryByTestId("destinations-point")).toBeNull();
+    expect(screen.queryByTestId("destinations-which")).toBeNull();
   });
 
   it.each([

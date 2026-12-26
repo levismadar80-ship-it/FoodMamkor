@@ -245,7 +245,7 @@ class TestAnEditThatOpensAPlace:
         self, client, db, waiting, offered, monkeypatch
     ):
         monkeypatch.setattr(
-            "app.routers.experiences.auto_publishable", lambda *a, **k: False
+            "app.services.experience_writes.auto_publishable", lambda *a, **k: False
         )
         host, ex = waiting
         self._put(client, host, ex, max_participants=4)

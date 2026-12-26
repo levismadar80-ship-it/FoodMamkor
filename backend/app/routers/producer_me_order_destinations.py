@@ -32,7 +32,9 @@ from app.schemas.order_destinations import (
     OrderDestinationSampleOut,
     OrderDestinationStarted,
     OrderDestinationVerifyIn,
+    OrdersScopeChange,
 )
+from app.services.order_scope import set_scope
 from app.services import order_destination_outbox as outbox
 from app.services import order_destination_verify as verify
 from app.services import order_destinations as destinations
@@ -171,6 +173,28 @@ def send_my_order_destination_sample(
     return OrderDestinationSampleOut(
         sent=outbox.send_sample(db, producer, dest) == "sent"
     )
+
+
+@router.patch(
+    "/order-destinations/{destination_id}", response_model=OrderDestinationOut
+)
+@limiter.limit("60/hour")
+def change_my_order_destination(
+    request: Request,
+    destination_id: UUID,
+    data: OrdersScopeChange,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> ProducerOrderDestination:
+    """MEH-4467: which orders the address gets from now on. The address itself
+    never changes here, so its confirmation stands."""
+    producer = get_producer_or_404(db, user.producer_id)
+    producer_id = cast(UUID, producer.id)
+    dest = destinations.get_live(db, producer_id, destination_id)
+    set_scope(db, producer_id, dest, data)
+    db.commit()
+    db.refresh(dest)
+    return dest
 
 
 @router.delete("/order-destinations/{destination_id}", status_code=204)

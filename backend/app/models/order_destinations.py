@@ -38,6 +38,7 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from app.models.utc_datetime import check_in, UtcDateTime
 from app.database import Base
+from app.models.producer_staff import ORDER_SCOPES
 from app.models.product_orders import OutboxRowColumns
 from app.utils.clock import utc_now
 
@@ -88,6 +89,10 @@ class ProducerOrderDestination(Base):
             + " OR pause_reason IS NULL",
             name="producer_order_destinations_pause_reason_check",
         ),
+        CheckConstraint(
+            check_in("orders_scope", ORDER_SCOPES),
+            name="producer_order_destinations_orders_scope_check",
+        ),
         Index(
             "uq_producer_order_destinations_address",
             "producer_id",
@@ -111,6 +116,10 @@ class ProducerOrderDestination(Base):
     address = Column(String(254), nullable=False)
     label = Column(String(60), nullable=True)
     step = Column(SmallInteger, nullable=False, default=1, server_default=text("1"))
+    # MEH-4467: which orders it gets (services/order_scope.py).
+    orders_scope = Column(
+        String(10), nullable=False, default="all", server_default=text("'all'")
+    )
     # Only orders collected at this pickup point. CASCADE, not SET NULL as on
     # orders: a branch's destination must never widen to every order.
     pickup_location_id = Column(

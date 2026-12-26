@@ -8,8 +8,8 @@
 1 backend/app/routers/category_requests.py
 1 backend/app/routers/chat.py
 2 backend/app/routers/chat_owner.py
-8 backend/app/routers/events.py
-9 backend/app/routers/experiences.py
+7 backend/app/routers/events.py
+6 backend/app/routers/experiences.py
 1 backend/app/routers/favorites.py
 2 backend/app/routers/form_fill.py
 3 backend/app/routers/marketing.py
@@ -52,7 +52,9 @@
 6 backend/app/services/course_meetings.py
 2 backend/app/services/delivery_waitlist_requests.py
 3 backend/app/services/email_change_guard.py
+1 backend/app/services/event_writes.py
 3 backend/app/services/experience_sessions.py
+3 backend/app/services/experience_writes.py
 1 backend/app/services/farmer_declaration.py
 1 backend/app/services/image_ownership.py
 1 backend/app/services/invite_gate.py

@@ -215,6 +215,20 @@ def test_a_due_copy_is_sent_once_to_the_destination_address(db, monkeypatch):
     assert lane.dispatch_copies_due(db) == 0
 
 
+def test_a_copy_names_the_pickup_place_as_the_owners_own_message_does(db, monkeypatch):
+    """MEH-4467: a branch or a worker got «איסוף» with no word on where."""
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    mail = add_destination(db, shop)
+    phone = add_destination(db, shop, "whatsapp", STAFF_PHONE)
+    order = stored_order(db, shop, place_label="שוק הנמל, תל אביב")
+    owe_now(db, order, mail)
+    owe_now(db, order, phone)
+    assert lane.dispatch_copies_due(db) == 2
+    assert "שוק הנמל, תל אביב" in wire.mail[0][2]
+    assert "שוק הנמל, תל אביב" in str(wire.wa[0][1])
+
+
 def test_a_cancelled_paid_order_tells_the_destination_what_to_return(db, monkeypatch):
     wire = Wire(monkeypatch)
     shop = Shop(db)

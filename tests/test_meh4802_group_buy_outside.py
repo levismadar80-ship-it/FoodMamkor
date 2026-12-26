@@ -14,7 +14,7 @@ from decimal import Decimal
 import pytest
 from fastapi import BackgroundTasks
 
-import app.routers.group_buys as group_buys_router
+import app.services.group_buy_join_mails as group_buys_router
 import app.services.group_buy_capacity as capacity
 import app.services.group_buy_expiry as expiry
 import app.services.group_buy_goal_flap as goal_flap

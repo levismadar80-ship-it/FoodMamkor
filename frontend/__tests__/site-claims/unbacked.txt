@@ -1067,9 +1067,6 @@ orders_guide.faq_whatsapp_q b210ab157a94
 orders_guide.faq_wolt_q 07f2f66667e6
 orders_guide.h1 5595de9a6073
 orders_guide.late_title 1bbaac417291
-orders_guide.more_copy_body fb8718ad331d
-orders_guide.more_copy_title cc80b1722346
-orders_guide.more_courier_body 4b9b73b2be67
 orders_guide.more_courier_title 632c33d1beee
 orders_guide.more_lead 07e4d0fbd2ff
 orders_guide.more_staff_title 807f4189a2bf

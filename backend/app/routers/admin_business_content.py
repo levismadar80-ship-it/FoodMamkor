@@ -37,12 +37,10 @@ from app.database import get_db
 from app.models import Event, Experience, Producer, User
 from app.api_errors import api_error_detail
 from app.rate_limit import limiter
-from app.routers.events import _serialize_many, create_event_for, update_event_row
-from app.routers.experiences import (
-    _serialize_detail,
-    submit_experience_for,
-    update_experience_row,
-)
+from app.services.event_views import _serialize_many
+from app.services.event_writes import create_event_for, update_event_row
+from app.services.experience_views import _serialize_detail
+from app.services.experience_writes import submit_experience_for, update_experience_row
 from app.routers.producer_draft_preview import _ownerless_draft
 from app.schemas.admin_on_behalf import (
     AdminEventCreate,

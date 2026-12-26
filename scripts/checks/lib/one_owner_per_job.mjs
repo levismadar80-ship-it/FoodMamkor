@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 /**
  * Module:   one_owner_per_job
- * Purpose:  Fail when a second file starts doing a UI job that one file
- *           already owns (site search, city picker, geolocation, scroll lock,
- *           map markers, …), even when the new copy is written in other words.
- * Touches:  nothing — reads tracked source under frontend/{app,components,lib,hooks}.
+ * Purpose:  Fail when a second file starts doing a job that one file already
+ *           owns, even when the new copy is written in other words: a UI job
+ *           (site search, geolocation, scroll lock, …) or a server one (who
+ *           writes a group buy's status, what makes a recipe public, …).
+ * Touches:  nothing — reads tracked source under frontend/{app,components,lib,hooks}
+ *           and backend/app.
  * Does NOT: compare text (clone-ratchet.sh does), compare function names
  *           (duplicate-name-guard.sh does), or check the rendered page
  *           (discoveryChecks in frontend/e2e/_screen-checks.mjs does).
  * Related:  scripts/checks/one-owner-per-job.json (the jobs, owners and the
  *           frozen list of copies), scripts/checks/one-owner-per-job.sh.
  * History:  MEH-4467 (Sapir 15/12: two home search components shipped and no
- *           check caught them).
+ *           check caught them); 26/12 the server jobs and `count`.
  *
  * WHY A JOB, NOT A TEXT MATCH
  *   A re-implementation in other words passes a clone check and a name check.
@@ -26,6 +28,9 @@
  *   - `known` only shrinks. A `known` file that no longer matches is printed
  *     as a WARN (remove it), not a failure: the PR that folds a copy should
  *     not need to know about this file, and staging must not go red for a fix.
+ *   - A job is looked for only on its owner's side: frontend or backend.
+ *   - `count` (on a `known` file) and `ownerCount` cap how many times that file
+ *     does it, for a job whose old places may stay but not multiply.
  *   - Escape for one line: `guard-ok: <reason>` on that line or ±1.
  *
  * USAGE
@@ -37,8 +42,10 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const SCAN_DIRS = ["frontend/app", "frontend/components", "frontend/lib", "frontend/hooks"];
-const SKIP_RE = /(__tests__|\.test\.|\.spec\.|\/dev\/|\/generated\/|node_modules|\.next)/;
-const EXT_RE = /\.(js|jsx|ts|tsx|mjs)$/;
+const SKIP_RE = /(__pycache__|__tests__|\.test\.|\.spec\.|\/dev\/|\/generated\/|node_modules|\.next)/;
+const BACKEND_DIR = "backend/app";
+const EXT_RE = /\.(js|jsx|ts|tsx|mjs|py)$/;
+const PY_COMMENT_RE = /(^|\s)#.*$/;
 const OK_RE = /guard-ok:\s*\S/;
 // a doc comment that names the API («Does NOT: call navigator.geolocation») is not the job
 const COMMENT_RE = /^\s*(\*|\/\/|\/\*|\{\s*\/\*)/;
@@ -57,6 +64,11 @@ function walk(root, dir, out) {
   return out;
 }
 
+/** Is `rel` on the side (frontend or backend) that `job` is about? */
+export function appliesTo(job, rel) {
+  return (job.owner || "").startsWith("backend/") === rel.startsWith("backend/");
+}
+
 /**
  * First line of `text` that does the job keyed on `signal`, or 0. Shared with
  * the ESLint rule frontend/eslint-rules/one-owner.mjs, so the editor warning
@@ -64,9 +76,18 @@ function walk(root, dir, out) {
  * @returns {number} 1-based line, 0 when the text does not do the job
  */
 export function firstHitLine(text, signal) {
+  return hitLines(text, signal)[0] || 0;
+}
+
+/** Every line of `text` that does the job. `python`: comments start with «#». */
+function hitLines(text, signal, python = false) {
+  const hits = [];
   const re = signal instanceof RegExp ? signal : new RegExp(signal);
   // a trailing «// …» or «{/* … */}» names the API without doing the job
-  const lines = text.split("\n").map((l) => (COMMENT_RE.test(l) ? "" : l.replace(INLINE_COMMENT_RE, "")));
+  const lines = text.split("\n").map((l) => {
+    if (python) return l.replace(PY_COMMENT_RE, "");
+    return COMMENT_RE.test(l) ? "" : l.replace(INLINE_COMMENT_RE, "");
+  });
   for (let i = 0; i < lines.length; i++) {
     if (!lines[i]) continue;
     // A call or class list that Prettier wraps after «(» or mid-string sits on
@@ -77,18 +98,18 @@ export function firstHitLine(text, signal) {
     if (!m || m.index >= lines[i].trim().length) continue;
     const near = [text.split("\n")[i - 1], text.split("\n")[i], text.split("\n")[i + 1]].filter(Boolean).join("\n");
     if (OK_RE.test(near)) continue;
-    return i + 1;
+    hits.push(i + 1);
   }
-  return 0;
+  return hits;
 }
 
-/** @returns {{file:string,line:number}[]} first matching line per file */
+/** @returns {{file:string,line:number,count:number}[]} first matching line per file, and how many */
 function implementers(root, files, signal) {
   const re = new RegExp(signal);
   const hits = [];
   for (const f of files) {
-    const line = firstHitLine(readFileSync(join(root, f), "utf8"), re);
-    if (line) hits.push({ file: f, line });
+    const lines = hitLines(readFileSync(join(root, f), "utf8"), re, f.endsWith(".py"));
+    if (lines.length) hits.push({ file: f, line: lines[0], count: lines.length });
   }
   return hits;
 }
@@ -99,15 +120,19 @@ export function isScanned(rel) {
 }
 
 export function check(root, registry) {
-  const files = SCAN_DIRS.flatMap((d) => walk(root, d, []));
+  const files = [...SCAN_DIRS, BACKEND_DIR].flatMap((d) => walk(root, d, []));
   const errors = [];
   const warns = [];
   const report = [];
   for (const job of registry.jobs) {
-    const hits = implementers(root, files, job.signal);
+    const hits = implementers(root, files.filter((f) => appliesTo(job, f)), job.signal);
     const allowed = new Set([job.owner, ...(job.known || []).map((k) => k.file)].filter(Boolean));
     const found = new Set(hits.map((h) => h.file));
+    const caps = new Map((job.known || []).map((k) => [k.file, k.count]));
+    if (job.owner) caps.set(job.owner, job.ownerCount);
     for (const h of hits) {
+      const cap = caps.get(h.file);
+      if (cap !== undefined && h.count > cap) errors.push(`${h.file}: does the job "${job.id}" (${job.what}) ${h.count} times, and ${cap} are allowed. ${job.instead || `Use ${job.owner} instead`}.`);
       if (allowed.has(h.file)) continue;
       errors.push(`${h.file}:${h.line}: does the job "${job.id}" (${job.what}) itself. ` +
         `Use ${job.owner || "the shared one"} instead${job.known?.length ? `; ${job.known.length} older cop${job.known.length === 1 ? "y is" : "ies are"} frozen in one-owner-per-job.json and only shrink` : ""}.`);
@@ -154,6 +179,14 @@ function selfTest() {
     want(L('const x = 1; // api.get("/search") was removed') === 0, "a trailing // comment was counted");
     want(L('<p>{/* api.get("/search") */}</p>') === 0, "a JSX comment was counted");
     want(L('const u = "https://x.y/z"; api.get("/search")') === 1, "a URL's // ate the line");
+    // the server side: only its own files, «#» comments out, and a file's count capped
+    put("backend/app/state.py", "def move(gb, to):\n    gb.status = to\n");
+    put("backend/app/old.py", "gb.status = 1\ngb.status = 2\n");
+    put("backend/app/new.py", "x = 7 // 2\n# gb.status = 3\nif gb.status == 4:\n    gb.status = 5\n");
+    put("frontend/lib/other.js", "gb.status = 6;\n");
+    const server = (count) => check(root, { jobs: [{ id: "st", what: "status", owner: "backend/app/state.py", signal: "\\bgb\\.status\\s*=(?!=)", known: [{ file: "backend/app/old.py", count }] }] }).errors;
+    want(server(2).length === 1 && server(2)[0].startsWith("backend/app/new.py:4:"), `a server copy was not flagged at its line: ${server(2)}`);
+    want(server(1).some((e) => e.startsWith("backend/app/old.py: ")), "a frozen file that does the job once more was not flagged");
     // anchored to the real repo: every real job's owner still matches its signal
     const repo = fileURLToPath(new URL("../../..", import.meta.url));
     const realReg = JSON.parse(readFileSync(join(repo, "scripts/checks/one-owner-per-job.json"), "utf8"));

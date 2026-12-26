@@ -459,7 +459,11 @@ def test_kinds_built_at_runtime_are_listed():
     built = {
         *_COMPOSERS,
         *(f"onboarding_{step}" for step, *_ in onboarding_followup._FOLLOWUP_STEPS),
-        *(f"order_{k}" for k in product_order_outbox._BUSINESS_KINDS),
+        *(
+            f"order_{k}"
+            for k, row in product_order_outbox.KINDS.items()
+            if row.to_business
+        ),
         admin_digest.DIGEST_KIND,
         cart_reminder.EMAIL_KIND,
         document_expiry_email.KIND,

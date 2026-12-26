@@ -28,6 +28,9 @@ const isUsableCoord = (value) => typeof value === "number" && !isNaN(value);
 // toggle. `branch` is primary.
 const isSecondary = (kind) => kind === "pickup" || kind === "market_stand";
 
+/** «צפון, חיפה»: a pickup point in her own words. @param {{ label?: string | null, city?: string | null }} point @param {(city: any) => any} [cityLabel] the town as the page shows it */
+export const pickupPointName = (point, cityLabel = (city) => city) => [point.label, cityLabel(point.city)].filter(Boolean).join(", ");
+
 /** The pickup points and market stands a customer collects from. @param {any} producer */
 export function pickupPointsOf(producer) {
   return (producer?.locations || []).filter((/** @type {any} */ l) => l && isSecondary(l.kind));

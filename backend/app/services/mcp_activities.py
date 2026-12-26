@@ -11,7 +11,7 @@ Does NOT: speak the protocol (services/mcp_protocol.py), rate-limit or route
           more than the site: services/offer_supply.py public_event_feed_query,
           services/offer_supply.py listed_experiences_query,
           services/offer_supply.py group_buy_tab_query, services/rescue_reads.py
-          public_offers, and is_business() + published/approved for recipes
+          public_offers, and public_recipes_query for recipes
           (routers/producer_recipes.py list_public_recipes).
 Related:  services/mcp_directory.py (the business tools, shared helpers).
 History:  MEH-2109 (creation, Sapir 03/12: «מאשרת את כל ההמלצות»; experiences
@@ -37,6 +37,7 @@ from app.services.offer_supply import (
     group_buy_tab_query,
     listed_experiences_query,
     public_event_feed_query,
+    public_recipes_query,
 )
 from app.services.rescue_reads import (
     public_offers,
@@ -54,7 +55,6 @@ from app.services.mcp_directory import (
     site_url,
 )
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
-from app.services.producer_listing import is_business
 from app.utils.clock import israel_iso, israel_today
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
@@ -242,7 +242,7 @@ def _event_row(ev: Any) -> dict[str, Any]:
 
 def search_events(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Upcoming public events (markets, picking days, tastings), soonest first."""
-    from app.routers.events import _serialize_many
+    from app.services.event_views import _serialize_many
 
     _reject_unknown(
         arguments,
@@ -321,7 +321,7 @@ def search_experiences(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
     """Experiences hosted by businesses (workshops, food tours, tastings):
     upcoming or recurring ones, dated first."""
     from app.models import Experience
-    from app.routers.experiences import _serialize_list
+    from app.services.experience_views import _serialize_list
     from app.services.registrations import registered_counts
 
     _reject_unknown(
@@ -367,7 +367,7 @@ def _amount(value: Any) -> float | None:
 
 
 def _group_buy_row(gb: Any) -> dict[str, Any]:
-    from app.routers.group_buys import _enrich
+    from app.services.group_buy_views import _enrich
 
     data = _enrich(gb)
     return {
@@ -570,17 +570,8 @@ def search_recipes(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     _reject_unknown(arguments, frozenset({"query", "business", "limit", "offset"}))
     limit = _limit(arguments)
     offset = offset_of(arguments)
-    query = (
-        db.query(ProducerRecipe)
-        .join(Producer, ProducerRecipe.producer_id == Producer.id)
-        .filter(
-            is_business(),
-            # The recipe page is /<slug>/recipes/<id>: no slug, no page.
-            Producer.slug.isnot(None),
-            ProducerRecipe.published.is_(True),
-            ProducerRecipe.moderation_status == "approved",
-        )
-    )
+    # The recipe page is /<slug>/recipes/<id>: no slug, no page.
+    query = public_recipes_query(db).filter(Producer.slug.isnot(None))
     text = _optional_text(arguments, "query")
     if text:
         query = query.filter(

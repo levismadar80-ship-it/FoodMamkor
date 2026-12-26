@@ -3,7 +3,7 @@
 /**
  * Module:   OrderDestinationForm
  * Purpose:  The add form of «לשלוח הזמנות גם למישהו נוסף» (WhatsApp or email,
- *           an optional name), and what the owner does next once it is added:
+ *           an optional name, and which orders they get), and what the owner does next once it is added:
  *           forward the confirm link from her own WhatsApp, or wait for the
  *           confirm email to be clicked.
  * Touches:  POST /producers/me/order-destinations (via lib/order-destinations).
@@ -11,7 +11,7 @@
  *           WhatsApp message itself: the owner sends it from her phone
  *           (ShareMessageActions opens her WhatsApp on that number).
  * Related:  components/ShareMessageActions.jsx, lib/order-destinations.js
- * History:  MEH-4432 (creation, 08/12/2026)
+ * History:  MEH-4432 (creation, 08/12/2026) · MEH-4467 (one point only, 26/12)
  */
 
 import { serverTextLimit } from "@/lib/server-text-limit";
@@ -27,7 +27,10 @@ import ShareMessageActions from "@/components/ShareMessageActions";
 import { SITE_URL } from "@/lib/env";
 import { errorMessage } from "@/lib/errors";
 import { addDestination } from "@/lib/order-destinations";
+import { orderGroups, scopeBody } from "@/lib/order-scope";
 import SHARED from "@/lib/server-constants.json";
+
+import OrderScopeSelect from "./OrderScopeSelect";
 
 /**
  * The owner's sentence for a refused call: a daily cap gets its own line
@@ -68,8 +71,8 @@ export function NextStep({ started }) {
   );
 }
 
-/** @param {{ onAdded: (s: import("@/lib/order-destinations").DestinationStarted) => void, onCancel: () => void }} props */
-export default function OrderDestinationForm({ onAdded, onCancel }) {
+/** @param {{ groups?: import("@/lib/order-scope").OrderGroups, onAdded: (s: import("@/lib/order-destinations").DestinationStarted) => void, onCancel: () => void }} props */
+export default function OrderDestinationForm({ groups = orderGroups({}), onAdded, onCancel }) {
   const t = useTranslations("dashboard.producer.orders.destinations");
   const tError = useTranslations("error");
   const tOrders = useTranslations("dashboard.producer.orders");
@@ -77,6 +80,7 @@ export default function OrderDestinationForm({ onAdded, onCancel }) {
   const [channel, setChannel] = useState(/** @type {"whatsapp" | "email"} */ ("whatsapp"));
   const [address, setAddress] = useState("");
   const [label, setLabel] = useState("");
+  const [scope, setScope] = useState("all");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const wa = channel === "whatsapp";
@@ -86,7 +90,7 @@ export default function OrderDestinationForm({ onAdded, onCancel }) {
     e.preventDefault();
     setBusy(true);
     setError("");
-    addDestination({ channel, address, label })
+    addDestination({ channel, address, label, ...scopeBody(scope) })
       .then(onAdded)
       .catch((err) => setError(destinationError(err, t, tError)))
       .finally(() => setBusy(false));
@@ -114,6 +118,7 @@ export default function OrderDestinationForm({ onAdded, onCancel }) {
         data-testid="destinations-address"
       />
       <Input label={t("form.label_label")} placeholder={t("form.label_placeholder")} {...serverTextLimit(SHARED.field_max.OrderDestinationCreate.label)} value={label} onChange={(e) => setLabel(e.target.value)} data-testid="destinations-label" />
+      <OrderScopeSelect groups={groups} value={scope} onChange={setScope} data-testid="destinations-point" />
       {error && <InlineMessage>{error}</InlineMessage>}
       <ActionRow>
         <Button type="submit" size="sm" loading={busy} data-testid="destinations-submit">{t("form.submit")}</Button>

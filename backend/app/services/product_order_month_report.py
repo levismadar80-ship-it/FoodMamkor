@@ -32,6 +32,7 @@ from app.api_errors import api_error_detail
 from app.models.models import GroupBuy, GroupBuyCommit, ProducerLocation
 from app.models.product_order_payments import ProductOrderPayment
 from app.models.product_orders import (
+    NOT_A_SALE,
     PRODUCT_ORDER_CHANNELS,
     ProductOrder,
     ProductOrderEvent,
@@ -47,8 +48,6 @@ from app.services.product_order_payments import to_pay_agorot
 from app.utils.clock import ISRAEL_TZ
 from app.models.utc_datetime import as_utc
 
-# Not on the calendar at all (A's rule), and a no-show is not a sale.
-NOT_COUNTED = ("declined", "cancelled", "expired", "no_show")
 # One month of a small business; a cap keeps one response bounded.
 MAX_ORDERS = 5000
 MAX_PAYMENTS = 5000
@@ -125,7 +124,7 @@ def _orders(db: Session, producer_id: UUID, month: Month) -> list[Any]:
             ProductOrder.producer_id == producer_id,
             ProductOrder.slot_start >= _utc_naive(month.start()),
             ProductOrder.slot_start < _utc_naive(month.next().start()),
-            ProductOrder.status.notin_(NOT_COUNTED),
+            ProductOrder.status.notin_(NOT_A_SALE),
         )
         .order_by(ProductOrder.slot_start)
         .limit(MAX_ORDERS + 1)

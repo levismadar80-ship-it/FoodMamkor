@@ -56,10 +56,13 @@ from app.models.product_orders import (
     ProductOrderNotification,
 )
 from app.services.business_owner import owner_account
+from app.services import product_order_business_text as business_text
+from app.services import product_order_facts as facts
 from app.services import product_order_outbox as owner_lane
 from app.services.email_quota_wait import hold_order_email
 from app.services import email_link_token, whatsapp
 from app.services import whatsapp_templates as wt
+from app.services.order_scope import scope_of
 from app.services.outbound_guard import scheduled_send_blocked
 from app.services.product_order_clock import active_deadline
 from app.services.product_order_copy import BUSINESS_SUBJECT
@@ -78,17 +81,13 @@ def _live_destinations(
     db: Session, order: ProductOrder
 ) -> list[ProducerOrderDestination]:
     """The destinations of the order's business that may hear about it now."""
-    return (
+    live = (
         db.query(ProducerOrderDestination)
         .filter(
             ProducerOrderDestination.producer_id == order.producer_id,
             ProducerOrderDestination.verified_at.isnot(None),
             ProducerOrderDestination.paused_at.is_(None),
             ProducerOrderDestination.removed_at.is_(None),
-            or_(
-                ProducerOrderDestination.pickup_location_id.is_(None),
-                ProducerOrderDestination.pickup_location_id == order.pickup_location_id,
-            ),
             # A revoked staff member keeps her row (status «revoked»), so the
             # CASCADE never fires; her destination stops here (ADR-045 §2).
             or_(
@@ -101,6 +100,7 @@ def _live_destinations(
         .order_by(ProducerOrderDestination.created_at)
         .all()
     )
+    return [dest for dest in live if scope_of(dest).covers_order(order)]
 
 
 def _owe_copy(
@@ -124,7 +124,7 @@ def owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
     # MEH-4146: the same refusal as the owner lane, for the same reason.
     if scheduled_send_blocked():
         return
-    reminder_at = active_deadline(now, owner_lane.REMIND_BUSINESS_AFTER_HOURS)
+    reminder_at = active_deadline(now, business_text.REMIND_BUSINESS_AFTER_HOURS)
     for destination in _live_destinations(db, order):
         if order.is_custom and destination.channel != "email":
             continue  # MEH-4390: a custom request has no WhatsApp template
@@ -175,9 +175,15 @@ def _skip_code(
         return "paused"
     if destination.verified_at is None:
         return "unverified"
+    # The owner may narrow the address between owing and sending. News of an
+    # order it was already sent still goes: a courier must hear of the cancel.
     status = str(order.status)
-    if row.kind == "new_order" and int(destination.step) == 2 and status != "pending":
-        return "not_relevant"  # answered before the backup was needed
+    if row.kind == "new_order" and (
+        not scope_of(destination).covers_order(order)
+        # answered before the backup was needed
+        or (int(destination.step) == 2 and status != "pending")
+    ):
+        return "not_relevant"
     over = {  # MEH-3768, MEH-4467: as on the owner's route
         "new_order": ("cancelled", "declined", "expired"),
         "change_accepted": ("cancelled", "no_show"),
@@ -237,9 +243,9 @@ def by_fulfilment(
     with hours goes out only while Meta refuses the parcel's own. Both lanes
     use it; it lives here because product_order_outbox is at its size limit."""
     parcel = _PARCEL_TEMPLATES.get(type(template))
-    if parcel is None or not owner_lane._shipping(order):
+    if parcel is None or not facts._shipping(order):
         return template, ()
-    values = {**template.model_dump(), "day": owner_lane._day(order.slot_start)}
+    values = {**template.model_dump(), "day": facts._day(order.slot_start)}
     fields = {key: values[key] for key in parcel.model_fields}
     return parcel(**fields), (template,)
 
@@ -254,16 +260,16 @@ def _compose_copy(
     producer = db.query(Producer).filter(Producer.id == order.producer_id).one()
     _owner, _buyer, test = owner_lane.order_people(db, producer, order)
     email = destination.channel == "email"
-    repeat = orders_so_far(db, order) if email and row.kind == "new_order" else 0
+    kind = owner_lane.KINDS.get(str(row.kind), owner_lane.Kind())
+    repeat = orders_so_far(db, order) if email and kind.full_email else 0
+    # MEH-4467: the worker or branch that prepares the order is told which
+    # pickup place, as the owner is (MEH-4157).
+    place = facts.business_pickup_place(order) if kind.names_place else None
     template, subject, body = owner_lane._business_text(
-        str(row.kind), order, now, repeat=repeat
+        str(row.kind), order, now, place, repeat
     )
     if email:
-        if row.kind == "new_order":
-            body = owner_lane.price_line(db, order, body, "business")
-            body += owner_lane.sold_out_line(db, order)
-        if row.kind == "buyer_cancelled":
-            body += owner_lane.refund_line(db, order, producer)
+        body = kind.finish_email(db, order, producer, body)
         subject = BUSINESS_SUBJECT.format(business_name=producer.name, subject=subject)
         token = unsubscribe_token(destination.id)
         body += UNSUBSCRIBE_LINE.format(
@@ -522,7 +528,7 @@ def send_sample(
             day="מחר",
             starts="10:00",
             ends="12:00",
-            link=owner_lane.business_link(),
+            link=facts.business_link(),
         )
         send = owner_lane._wa(f"+{destination.address}", template, test)
     outcome = send()

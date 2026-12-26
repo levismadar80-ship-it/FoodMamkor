@@ -38,6 +38,7 @@ import { detailToMessage } from "@/lib/errors";
 import { daysFromOrderWindow } from "@/lib/order-window-editor";
 import { saveWindows } from "@/lib/product-orders";
 import { draftWindows } from "@/lib/order-setup-draft";
+import { pickupPointName } from "@/lib/producer-points";
 import { useSeen } from "@/lib/use-seen";
 import { Link } from "@/i18n/navigation";
 import WindowDays from "./WindowDays";
@@ -88,9 +89,6 @@ export function styleKindFor(rows, fulfilment) {
   const kinds = new Set(rows.filter(isShared).map((row) => row.fulfilment));
   return kinds.size > 1 ? null : fulfilment;
 }
-
-/** @param {{ label?: string | null, city?: string | null }} point */
-const pointPlace = (point) => [point.label, point.city].filter(Boolean).join(", ");
 
 /**
  * The pickup-point or zone list under its heading and lead, folded (MEH-4467:
@@ -234,7 +232,7 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
   const pickupRows = rows.filter((row) => row.fulfilment === "pickup");
   if (points.length && (pickupRows.some(isShared) || (timeMode === "day" && !pickupRows.length))) {
     if (!sharing.length) pickupNote = t("points_all_own");
-    else if (points.length === 1) pickupNote = t("points_only_one", { name: pointPlace(points[0]) });
+    else if (points.length === 1) pickupNote = t("points_only_one", { name: pickupPointName(points[0], cityLabel) });
   }
   // Ticking copies every shared pickup row (or one new row) into the point.
   const seedSize = Math.max(1, rows.filter((row) => isShared(row) && row.fulfilment === "pickup").length);
@@ -288,7 +286,7 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
               <PlaceHours
                 key={id}
                 testId="order-windows-point"
-                name={pointPlace(point)}
+                name={pickupPointName(point, cityLabel)}
                 checkLabel={t("point_own_hours")}
                 rows={rows}
                 ofPlace={(row) => String(row.location_id) === id}

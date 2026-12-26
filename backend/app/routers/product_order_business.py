@@ -631,6 +631,7 @@ def sold_out_day(  # noqa: PLR0913
         body.day,
         _actor(access),
         mark_product=access.is_owner,
+        scope=access.scope,
     )
     db.commit()
     response.headers["Cache-Control"] = "no-store"

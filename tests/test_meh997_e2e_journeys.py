@@ -145,7 +145,7 @@ def _mock_recipe_moderation(monkeypatch, status="FLAGGED", reason=None):
 def _mock_experience_moderation(monkeypatch, status="FLAGGED"):  # MEH-4150
     result = {"status": status, "reason": None, "suggestion": None}
 
-    import app.routers.experiences as router_mod
+    import app.services.experience_writes as router_mod
     import app.services.experience_moderation as svc_mod
 
     monkeypatch.setattr(svc_mod, "validate_experience", lambda _: result)

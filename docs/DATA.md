@@ -1451,7 +1451,8 @@ producer_order_destinations (id uuid PK, producer_id FK→producers CASCADE,
                         CASCADE nullable, staff_id FK→producer_staff CASCADE
                         nullable, verified_at, verify_hash, verify_expires_at,
                         failures smallint default 0, paused_at, pause_reason
-                        failures|opted_out, removed_at, created_at;
+                        failures|opted_out, removed_at, created_at,
+                        orders_scope all|point|deliveries (MEH-4467);
                         UNIQUE (producer_id, channel, address)
                         WHERE removed_at IS NULL)                     -- MEH-4424
 product_order_destination_deliveries (id uuid PK, order_id FK→product_orders
@@ -1509,7 +1510,10 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
                         token_hash varchar(64) nullable (sha256; NULL once used),
                         expires_at, invited_by FK→users SET NULL,
                         status pending|active|revoked, created_at,
-                        accepted_at, revoked_at;
+                        accepted_at, revoked_at,
+                        orders_scope all|point|deliveries default all,
+                        pickup_location_id FK→producer_locations SET NULL
+                        nullable (MEH-4467);
                         UNIQUE (user_id) WHERE status='active')     -- MEH-3526
 ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
                         created_at, updated_at)                     -- MEH-4467
@@ -1888,7 +1892,7 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > pair → 409, so cancelled and fulfilled are final for her. The route is
 > owner-only: an admin (not a producer) gets 403 here and uses
 > `PATCH /admin/group-buys/{id}/status`, which since MEH-2866 has no override:
-> the same table (`ADMIN_TRANSITIONS = OWNER_TRANSITIONS`), the same row lock,
+> the same table (`services/group_buy_state.py` `OWNER_TRANSITIONS`), the same row lock,
 > an optional `expected_status` (409 on mismatch), and the same cancel email to
 > every participant except the admin herself. A status outside the four → 400 `{code:"invalid_group_buy_status", params:{allowed}}` (MEH-1943). The check and the write run under a row lock
 > (`with_for_update`, like `/commit`). 30/minute. No schema change.
@@ -2425,12 +2429,15 @@ POST   /auth/owner-invite/accept                   public — 10/15 min. Body {t
 ```
 ### Order staff (`app/routers/producer_staff.py`) — MEH-3526
 
-Table `producer_staff` (migration `c6e8a0b2d4f5`, expand-only, a new table: `EXPECTED_TABLES` +1): `id` · `producer_id` (FK CASCADE) · `user_id` (FK CASCADE, NULL until accepted) · `invited_email` · `role` (`'orders'`, CHECK) · `token_hash` (sha256 hex, NULL after accept) · `expires_at` (7 days) · `invited_by` (FK SET NULL) · `status` (`pending · active · revoked`, CHECK) · `created_at` · `accepted_at` · `revoked_at`. One active membership per user (partial unique on `user_id WHERE status='active'`); one live row per (business, lower(email)). Cap 5 per business in `limits.py` (`staff`), pending invites included until they expire. The permission is read from this table on every request (`services/order_access.py` `require_order_access`), never from the JWT; it applies to the eight routes of `product_order_business.py` that list and move orders, and to nothing else. Staff see open orders and those closed in the last 7 days. `/auth/me` carries `staff_of: {producer_id, name} | null`. A pending invite the owner withdraws is deleted; removing an active member, the member leaving, or the account becoming a business owner (claim, owner invite, business registration: `services/staff_membership.py`) marks the row `revoked`; the same step deletes pending invites sent to that account's address once the address is proved (a business registration on an unverified address does it at `/auth/verify-email`; an owner invite that creates the account does it too; MEH-4138), and the registration upgrade banner names the team she leaves before submit.
+Table `producer_staff` (migration `c6e8a0b2d4f5`, expand-only, a new table: `EXPECTED_TABLES` +1): `id` · `producer_id` (FK CASCADE) · `user_id` (FK CASCADE, NULL until accepted) · `invited_email` · `role` (`'orders'`, CHECK) · `token_hash` (sha256 hex, NULL after accept) · `expires_at` (7 days) · `invited_by` (FK SET NULL) · `status` (`pending · active · revoked`, CHECK) · `created_at` · `accepted_at` · `revoked_at`. One active membership per user (partial unique on `user_id WHERE status='active'`); one live row per (business, lower(email)). Cap 5 per business in `limits.py` (`staff`), pending invites included until they expire. The permission is read from this table on every request (`services/order_access.py` `require_order_access`), never from the JWT; it applies to the eight routes of `product_order_business.py` that list and move orders, and to nothing else. Staff see open orders and those closed in the last 7 days, of the kind the owner chose for them (`orders_scope`, MEH-4467). `/auth/me` carries `staff_of: {producer_id, name} | null`. A pending invite the owner withdraws is deleted; removing an active member, the member leaving, or the account becoming a business owner (claim, owner invite, business registration: `services/staff_membership.py`) marks the row `revoked`; the same step deletes pending invites sent to that account's address once the address is proved (a business registration on an unverified address does it at `/auth/verify-email`; an owner invite that creates the account does it too; MEH-4138), and the registration upgrade banner names the team she leaves before submit.
 
 ```
 GET    /producers/me/staff                       owner — the list + max_staff
 POST   /producers/me/staff                       owner — 10/hour. {email}. Same answer whether the address has an account or not; 409 Hebrew at the cap,
                                                  for the owner's own address, or an address already on the team. An expired invite is minted again.
+PATCH  /producers/me/staff/{id}                  owner — {orders_scope: all|point|deliveries, pickup_location_id?} (MEH-4467): which orders this
+                                                 person sees, is alerted about and may act on. POST takes the same two fields; left out on a
+                                                 resend, the choice stays. 404 for another business's row or point.
 DELETE /producers/me/staff/{id}                  owner — revokes (pending or active). 404 for another business's row.
 POST   /staff-invites/preview                    no sign-in — 30/hour. {token}. Reads only (MEH-4137): {business_name, invited_email} with the address
                                                  masked (`mask_email`, o***@domain); 404 Hebrew for a used, withdrawn, expired or unknown link. The
@@ -2730,6 +2737,7 @@ POST   /admin/producers/{producer_id}/order-destinations/{destination_id}/resume
 GET    /producers/me/order-destinations   producer  — MEH-4432 (ADR-045 §2): the owner's own destinations.
 POST   /producers/me/order-destinations   producer    Same checks as the admin add, but verified_at stays NULL:
 POST   /producers/me/order-destinations/{destination_id}/send-code  producer  WhatsApp → a 6-digit code + wa.me link
+PATCH  /producers/me/order-destinations/{destination_id}  producer  {orders_scope, pickup_location_id?} (MEH-4467): which orders the address gets; no new confirmation
 DELETE /producers/me/order-destinations/{destination_id}  producer  the person sends from that very number (the
        inbound webhook matches it, HMAC bound to the number, 48 h); email → a link, 7 days, one email per 10 min.
        send-code 409 once confirmed. The business comes from the token, never the path.
@@ -4508,3 +4516,5 @@ environment: [DEPLOYMENT.md](./DEPLOYMENT.md) §1.
 > **MEH-3506 (2026-12-23) — the business's own answers count:** no migration, no new field. `payment`, `ingredients` and `storage` leave `customer_questions_missing` when a question in `producer_faqs` asks that (`_WRITTEN` in `customer_questions.py`, matched on the question's words). The rest still need their field, which filters, the cart or the kashrut badge read.
 
 > **MEH-4293 stage 0 (14/12/2026) — «משלוח לכל הארץ», a parcel by post or courier:** migration `e5c1a7f3b9d4`, expand-only. `producer_order_settings` gains `shipping_enabled` (bool, default false), `shipping_fee_agorot` (nullable, >= 0, 0 = free), `shipping_free_above_agorot` (nullable, > 0) and `shipping_transit_days` (nullable, 1..14); `products` gains `ships` (bool, default false); the `product_orders.fulfilment` CHECK gains `shipping` (windows stay pickup · delivery, `WINDOW_FULFILMENTS`). `PUT /producers/me/order-settings` takes the four as optional fields (omitted = keep; `shipping_enabled` without a fee → 422 «כדי לשלוח לכל הארץ צריך לכתוב כמה עולה המשלוח. משלוח חינם הוא 0.»); `PUT /producers/me/products/{id}/ordering` and `PATCH /producers/me/products/ordering` take `ships` (forced false on a product with alcohol). `GET /producers/{id}/order-menu` carries `shipping` (`{fee_agorot, free_above_agorot, transit_days}`, or null when the business does not ship), each product's `ships`, and dispatch-day slots with `fulfilment=shipping`: Sunday to Thursday, 08:00–20:00 Israel, under the business's lead time, horizon, closed dates, vacation and Shabbat rules, no alcohol (`services/product_order_shipping.py`). The buyer picks a day, not an hour. `POST /product-orders` and `/product-orders/quote` with `fulfilment=shipping` need a city and address (422), refuse weekly repeat (422 «משלוח לכל הארץ אי אפשר להזמין כל שבוע»), refuse a product not marked `ships` or with alcohol (409 «יש בהזמנה מוצר שבית העסק לא שולח בדואר או בשליח…») and a business that does not ship (409; a create whose slot list has no shipping day answers the slot-gone 409 first); the fee is `shipping_fee_agorot`, 0 from `shipping_free_above_agorot`, stored in `delivery_fee_agorot`. A parcel is never `time_coordinated`, has no «לא הגיעו» (409 `order_no_show_shipping`), its answer-by is the end of the dispatch day, it does not share the per-hour pickup cap, skips «מוכנה» (confirmed → handed, as a delivery) and gets no «מחר» reminder; messages say «משלוח לכל הארץ» and «(יום יציאת החבילה)». No courier API: the business sends it her own way. Test: `tests/test_meh4293_shipping.py`. Since 25/12/2026 (MEH-4467) the owner sets it in the shop editor's delivery card, through the same `PUT /producers/me/order-settings`. While the page delivers nationwide and the two prices were equal, a new `delivery_fee` / `free_delivery_above` on the page also moves `shipping_fee_agorot` / `shipping_free_above_agorot` (`product_order_shipping.price_follows_page`, owner and admin writes); two prices that differed stay as saved. Saving the order week, or switching ordering on (owner or admin), rewrites the days of each delivery zone that has order hours of its own; nothing happens while ordering is off (`delivery_zones.follow_order_hours`). Test: `tests/test_delivery_one_place.py`.
+
+> **MEH-4467 — which orders a helper gets (26/12/2026, Sapir):** revision `f2d6b9e4a1c7` on `e4c8a1f7b3d9`, expand-only: `orders_scope` (`all · point · deliveries`, NOT NULL default `all`, CHECK) on `producer_staff` and `producer_order_destinations`, and `producer_staff.pickup_location_id` (FK SET NULL, indexed). Existing rows keep every order. One rule, `services/order_scope.py` (`OrderScope.covers` in Python, `.narrow` in SQL), decides what order staff see and may act on (`order_access.py`), which new-order alerts reach them and the number on their app icon (`business_push.py`), what «מה להכין» counts, whose surprise bags and group buys they hand over, and which copies an address gets (`order_destination_outbox.py`). «deliveries» is every order that is not collected, nationwide parcels included. A staff member whose point was deleted keeps the membership and gets no orders until the owner chooses again; an address of a deleted point is removed with it, as before. The owner is never narrowed. Orders collected at the business's own address carry no point, so they reach only «all». An order staff add by hand is not limited to their point.

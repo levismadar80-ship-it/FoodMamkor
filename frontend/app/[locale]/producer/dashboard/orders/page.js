@@ -53,6 +53,7 @@ import { pageDelivery } from "@/lib/order-delivery-terms";
 import OrderStyleQuestion from "@/components/dashboard/orders/OrderStyleQuestion";
 import OrderWindowsCard from "@/components/dashboard/orders/OrderWindowsCard";
 import OrderDestinationsCard from "@/components/dashboard/orders/OrderDestinationsCard";
+import { orderGroups } from "@/lib/order-scope";
 import OrdersWaiting from "@/components/dashboard/orders/OrdersWaiting";
 import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
 import OrdersViewSwitch from "@/components/dashboard/orders/OrdersViewSwitch";
@@ -235,7 +236,7 @@ export default function OrdersPage() {
       {/* MEH-4432: placement A (Sapir 08/12), after the setup cards. It reads
           its list only once «הגדרות» is open, so the orders page load and
           the specs that stub it gain no request. */}
-      <OrderDestinationsCard active={tabs.section === "settings"} />
+      <OrderDestinationsCard active={tabs.section === "settings"} groups={orderGroups({ windows: data.windows, points: data.pickupPoints, ships: data.settings.shipping_enabled })} />
     </>
   );
 

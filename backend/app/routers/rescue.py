@@ -725,7 +725,7 @@ def list_my_orders(
     (MEH-4461); the owner-only actions check the owner themselves.
     """
     return business_orders_today(
-        db, producer_id=access.producer_id, today=israel_today()
+        db, producer_id=access.producer_id, today=israel_today(), scope=access.scope
     )
 
 

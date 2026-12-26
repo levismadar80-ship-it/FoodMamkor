@@ -91,6 +91,8 @@ PRODUCT_ORDER_STATUSES = (
     "expired",
     "no_show",
 )
+# MEH-4467: nothing was sold: refused, cancelled, lapsed or not collected.
+NOT_A_SALE = ("declined", "cancelled", "expired", "no_show")
 # MEH-4293 stage 0: a weekly window hands over by pickup or local delivery;
 # an order may also be «משלוח לכל הארץ» (shipping), which has no window of its
 # own (services/product_order_shipping.py makes its dispatch days). Weekly

@@ -27,7 +27,7 @@ from app.models.models import (
     User,
 )
 from app.rate_limit import limiter
-from app.routers.group_buys import _maybe_notify_funded
+from app.services.group_buy_join_mails import _maybe_notify_funded
 from app.services.offer_supply import is_group_buy_public
 from app.schemas.group_buys_requests import PICKUP_ALREADY_ENDED, PICKUP_BEFORE_DEADLINE
 from app.schemas.schemas import (
@@ -37,6 +37,7 @@ from app.schemas.schemas import (
 )
 from app.services import group_buy_capacity as capacity
 from app.services import prepay_refunds
+from app.services.group_buy_state import move
 from app.services.group_buy_goal_flap import notify_below_goal, participant_emails
 from app.services.group_buy_notifications import (
     send_allergens_changed,
@@ -386,7 +387,7 @@ def _settle_goal(
     leave (group_buys.py)."""
     reached = capacity.at_goal(gb, people)
     if gb.status == "open" and reached:
-        gb.status = "funded"  # type: ignore[assignment]
+        move(gb, "funded")
         _maybe_notify_funded(gb, db, background_tasks)
     elif gb.status == "funded" and not reached:
         # Kickstarter's rule holds for the owner too: a drop on the last day
@@ -398,7 +399,7 @@ def _settle_goal(
                     "group_buy_last_call_outside_refused", OUTSIDE_LAST_CALL
                 ),
             )
-        gb.status = "open"  # type: ignore[assignment]
+        move(gb, "open")
         notify_below_goal(db, gb, background_tasks, someone_left=False)
 
 
