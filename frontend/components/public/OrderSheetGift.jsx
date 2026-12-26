@@ -78,9 +78,10 @@ export default function OrderSheetGift({ gift, onChange }) {
   );
 }
 
-/** Above the buyer's own name and phone, so nobody types the recipient's twice. */
-export function GiftPayer() {
+/** Above the buyer's own name and phone, so nobody types the recipient's twice. @param {{ gift: object | null }} props */
+export function GiftPayer({ gift }) {
   const t = useTranslations("producer.detail.order_sheet.gift");
+  if (!gift) return null;
   return (
     <div className="space-y-1" data-testid="order-sheet-gift-payer">
       <p className="font-semibold text-text">{t("yours")}</p>
