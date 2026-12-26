@@ -23,7 +23,9 @@ const isAppleTouchDevice = () => isIosWebKit(navigator);
 // no «Add to Home Screen» and no install event. The row there says to open the
 // site in the browser first, as most visitors arrive from Instagram (26/12).
 export function isInAppBrowser() {
-  return /FBAN|FBAV|FB_IAB|Instagram|musical_ly|BytedanceWebview|\bLine\//i.test(navigator.userAgent || "");
+  const ua = navigator.userAgent || "";
+  // Case-sensitive: LINE writes «Line/», and «On-line/» in other agents must not match. Threads is «Barcelona».
+  return /FBAN|FBAV|FB_IAB|Instagram|Barcelona|musical_ly|BytedanceWebview| Line\//.test(ua);
 }
 
 // MEH-4793: iOS fires no install event, so an open from the icon is the only
@@ -91,7 +93,7 @@ export function InstallMenuAction({ className = "", iconClass = "" }) {
   if (!hydrated || standalone || (!ios && !inApp && !deferred)) return null;
 
   const start = () => {
-    if (deferred || !showInstructions) trackEvent("install_row_clicked", { way: deferred ? "browser_prompt" : "ios_steps" });
+    if (deferred || !showInstructions) trackEvent("install_row_clicked", { way: deferred ? "browser_prompt" : inApp ? "in_app" : "ios_steps" });
     if (deferred) {
       try {
         void Promise.resolve(deferred.prompt()).catch(() => {});
