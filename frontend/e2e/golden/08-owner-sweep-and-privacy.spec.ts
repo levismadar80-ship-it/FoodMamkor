@@ -44,6 +44,9 @@ const EXPECTED_REDIRECT: Partial<Record<PersonaKey, Record<string, string>>> = {
     ...QR_GATE,
     // An organizer has no offer card (ADR-036): offer/page.js sends her to tools.
     "/producer/dashboard/offer": "/producer/dashboard/tools",
+    // Nor anything to share: share/page.js sends her to tools once her profile
+    // is read.
+    "/producer/dashboard/share": "/producer/dashboard/tools",
   },
   g4: QR_GATE,
   g5: QR_GATE,
