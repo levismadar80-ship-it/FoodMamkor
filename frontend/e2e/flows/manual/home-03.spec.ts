@@ -492,7 +492,9 @@ test.describe("manual › static home blocks (overnight design batch)", () => {
  * in the stubs, so the real address asked the backend for one it does not have,
  * and on staging runs a slow answer drew an error page (React error 441,
  * MEH-4796) or a late not-found page (CLS 1.0, MEH-4834) after the click under
- * test had already worked. That page is not what these tests check.
+ * test had already worked. That page is not what these tests check. Next opens
+ * an answer that is not its own as a full page load; moving without one is
+ * covered by «Back from a third business» below.
  */
 async function answerBusinessPage(page: Page, slug: string): Promise<void> {
   await page.route((url) => url.pathname === `/${slug}`, (route) =>

@@ -62,17 +62,18 @@ const nextTurn = globalThis.setImmediate;
 const LAST_CHECK_TURNS = 20;
 const currentTestName = () => expect.getState().currentTestName ?? "";
 
-// Inside asyncWrapper, so an effect that sets state is not an act() warning.
-function withItsEffects(wait) {
+// `original` starts inside asyncWrapper: the wrapper puts back the act() flag it
+// found, so starting the wait first would leave the flag off after every wait.
+function waitThenEffects(callback, options) {
   return getConfig().asyncWrapper(async () => {
-    const value = await wait;
+    const value = await original(callback, options);
     await new Promise((resolve) => nextTurn(resolve));
     return value;
   });
 }
 
 function waitForWithLastCheck(callback, options) {
-  return withItsEffects(original(callback, options)).catch((timeoutError) =>
+  return waitThenEffects(callback, options).catch((timeoutError) =>
     // Outside act(), as waitFor itself runs, so React renders on its own
     // scheduler meanwhile.
     getConfig().asyncWrapper(async () => {

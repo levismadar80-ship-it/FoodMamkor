@@ -49,4 +49,11 @@ describe("a passed wait lets the effects of the render it saw run", () => {
     await waitFor(() => expect(document.body).toHaveTextContent("saved"));
     expect(screen.getByText("saved")).toHaveFocus();
   });
+
+  it("the act() warnings stay on after a wait that passed and one that failed", async () => {
+    await waitFor(() => expect(document.body).toBeInTheDocument());
+    expect(globalThis.IS_REACT_ACT_ENVIRONMENT).toBe(true);
+    await expect(waitFor(() => expect(1).toBe(2), { timeout: 20 })).rejects.toThrow();
+    expect(globalThis.IS_REACT_ACT_ENVIRONMENT).toBe(true);
+  });
 });
