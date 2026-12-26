@@ -8,6 +8,7 @@ import BusinessCtaLink from "@/components/BusinessCtaLink";
 import { buttonLook } from "@/components/ui/Button";
 import { useAuth } from "@/lib/auth-context";
 import { INERT_PRESENT } from "@/lib/inert-attr";
+import { watchInReach } from "@/lib/watch-in-reach";
 
 /**
  * Module:   JoinStickyBar
@@ -58,18 +59,13 @@ export default function JoinStickyBar() {
     if (typeof IntersectionObserver === "undefined") return undefined;
     const hero = document.querySelector("[data-join-hero-cta]");
     const closing = document.querySelector("[data-join-closing]");
-    const observers = [];
+    /** @type {(() => void)[]} */
+    const stops = [];
     if (hero) {
-      const io = new IntersectionObserver(
-        (entries) => {
-          // The LAST entry is the current state; a fast scroll can queue several.
-          const entry = entries[entries.length - 1];
-          setHeroPassed(!entry.isIntersecting && entry.boundingClientRect.top < 0);
-        },
-        { threshold: 0 },
+      // Under the header counts as passed (MEH-4821): it can't be pressed there.
+      stops.push(
+        watchInReach(hero, (inReach, entry, topInset) => setHeroPassed(!inReach && entry.boundingClientRect.top < topInset)),
       );
-      io.observe(hero);
-      observers.push(io);
     }
     if (closing) {
       const io = new IntersectionObserver(
@@ -82,9 +78,9 @@ export default function JoinStickyBar() {
         { rootMargin: `${PASSED_REACH_PX}px 0px ${CLOSING_LEAD_PX}px 0px`, threshold: 0 },
       );
       io.observe(closing);
-      observers.push(io);
+      stops.push(() => io.disconnect());
     }
-    return () => observers.forEach((io) => io.disconnect());
+    return () => stops.forEach((stop) => stop());
   }, []);
 
   const visible = heroPassed && !closingNear;

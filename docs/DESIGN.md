@@ -1303,7 +1303,7 @@ hierarchy and read as clutter. When a page grows a new action (an order button
 in a section, a share affordance, a nav-out link), it enters as a **tertiary**
 treatment (neutral outline / quiet link) unless a specific design decision
 promotes it. Established on the producer detail page (MEH-1146): the single
-primary is the contact card's CTA; the sticky bar mirrors it (never co-visible);
+primary is the contact card's CTA; the sticky bar mirrors it (never co-visible; it takes over once half the button is under the header, `lib/watch-in-reach.js`);
 the delivery section's WhatsApp order button is tertiary; follow + share are
 tertiary. Verified per-viewport, not just per-section.
 

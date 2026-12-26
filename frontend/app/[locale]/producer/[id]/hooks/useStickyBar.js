@@ -1,14 +1,17 @@
 // @ts-check
 import { useEffect, useRef, useState } from "react";
 
+import { watchInReach } from "@/lib/watch-in-reach";
+
 /**
  * IntersectionObserver-driven mobile sticky bar visibility.
  *
  * Verbatim extraction from ProducerDetail.jsx:56 (inlineCTARef),
  * :58 (isBarVisible state), and :101-110 (the IO effect). The bar
- * shows when the inline CTA exits the viewport and hides when the
- * inline CTA re-enters — the IO uses threshold: 0 so the toggle
- * fires at the exact viewport boundary.
+ * shows when the card's button can no longer be pressed (it went
+ * under the header or off the screen) and hides when it is back.
+ * MEH-4821: it used to wait for the whole card to leave, about 190px
+ * of scroll with no button anywhere.
  *
  * Render-order invariant: the consumer must attach `inlineCTARef`
  * to the DOM node that mounts in the SAME position as the
@@ -23,12 +26,7 @@ export function useStickyBar({ producerId }) {
   useEffect(() => {
     const el = inlineCTARef.current;
     if (!el) return;
-    const io = new IntersectionObserver(
-      (entries) => setIsBarVisible(!entries.at(-1)?.isIntersecting),
-      { threshold: 0 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
+    return watchInReach(el, (inReach) => setIsBarVisible(!inReach));
   }, [producerId]);
 
   return { inlineCTARef, isBarVisible };

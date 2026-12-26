@@ -322,6 +322,7 @@ function ActionLink({ action, label, testId, onClick }) {
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className={BTN}
       data-testid={testId}
+      data-inline-cta=""
     >
       {label}
     </ExternalLink>
@@ -367,7 +368,7 @@ export default function RegistrationCta(props) {
   const openBtnRef = useRef(null);
   const inlineRef = useRef(null);
   const action = resolveAction({ ...props, t });
-  const inlineVisible = useInView(inlineRef, Boolean(action));
+  const inlineVisible = useInView(inlineRef, action && `${action.kind} ${open === "inline"} ${done}`);
   const onWaitlist = Boolean(action?.waitlist);
   const interest = Boolean(props.interest);
   const signupLabel = onWaitlist
@@ -576,6 +577,7 @@ function InlineBlock({ action, label, done, open, form, question, signupLabel, c
           className={BTN}
           onClick={onOpen}
           data-testid="registration-open"
+          data-inline-cta=""
         >
           {signupLabel}
         </Pressable>
