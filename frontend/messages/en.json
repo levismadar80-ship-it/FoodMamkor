@@ -1791,6 +1791,7 @@
         "free_delivery_reached": "You've reached free delivery",
         "order_by": "To get it on {day}, send the request by {by}.",
         "after_send": "After you send it, the business confirms the order and we message you on WhatsApp.",
+        "not_paying_now": "Nothing to pay now.",
         "auto_title": "Automatic confirmation",
         "auto_after_send": "Your order is confirmed as soon as you send it, and we message you on WhatsApp.",
         "payment_line": "You pay the business directly ({methods}), not on the site.",
