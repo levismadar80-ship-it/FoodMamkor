@@ -589,7 +589,10 @@ export default function Header() {
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
-          <div className="flex flex-1 md:flex-none md:min-w-32 md:justify-self-end min-w-0 justify-end items-center gap-[4px] md:gap-3">
+          {/* On a business page the assistant joins it, so it is wider than the
+              8rem the grid reserves: the column then takes the row's real width
+              and the search gives way, or the button covers the search. */}
+          <div className={`flex flex-1 md:flex-none ${askBusiness ? "md:min-w-max" : "md:min-w-32"} md:justify-self-end min-w-0 justify-end items-center gap-[4px] md:gap-3`}>
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
