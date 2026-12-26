@@ -36,7 +36,7 @@ from app.models.models import User
 from app.models.product_orders import ProductOrder, ProductOrderItem
 from app.api_errors import api_error_detail
 from app.rate_limit import limiter
-from app.utils.clock import ISRAEL_TZ
+from app.utils.clock import ISRAEL_TZ, utc_now
 from app.services.product_order_guards import (
     NO_BUSINESS_DETAIL,
     require_product_orders_enabled,
@@ -55,6 +55,8 @@ from app.schemas.product_order_buy import (
     OrderHistoryOut,
     PaidIn,
     ProposeChangeIn,
+    SeenIn,  # MEH-4858
+    SeenOut,
 )
 from app.services import order_places  # MEH-4205
 from app.services import product_order_actions as actions
@@ -409,6 +411,48 @@ def bulk_action(
         "orders": [business_view(db, o, owner=access.is_owner) for o in moved],
         "skipped": len(ids) - len(moved),
     }
+
+
+@router.post("/seen", response_model=SeenOut)
+@limiter.limit("60/minute")
+def mark_seen(
+    request: Request,
+    response: Response,
+    body: SeenIn,
+    access: OrderAccess = Depends(require_order_access),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-4858: the board had these pending orders on screen. Stamps the first
+    time only, and only orders this caller may handle; an admin never reaches
+    here (require_order_access), so her look is not the business's."""
+    mine = visible_orders(db.query(ProductOrder.id), access).filter(
+        ProductOrder.id.in_(set(body.order_ids)),
+        ProductOrder.status == "pending",
+        ProductOrder.seen_at.is_(None),
+    )
+    ids = [row[0] for row in mine.all()]  # at most BULK_ORDERS_MAX
+    seen = (
+        db.query(ProductOrder)
+        .filter(
+            ProductOrder.id.in_(ids),
+            ProductOrder.status == "pending",
+            ProductOrder.seen_at.is_(None),
+        )
+        .update(
+            {
+                ProductOrder.seen_at: utc_now(),
+                # A look changes nothing in the order: onupdate would move
+                # updated_at, which the AI assistants' confirm tokens are bound to.
+                ProductOrder.updated_at: ProductOrder.updated_at,
+            },
+            synchronize_session=False,
+        )
+        if ids
+        else 0
+    )
+    db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return {"seen": seen}
 
 
 @router.post("/{order_id}/confirm", response_model=BusinessOrderOut)

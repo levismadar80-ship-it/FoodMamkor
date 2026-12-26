@@ -233,6 +233,7 @@ export default async function OrdersGuidePage({ params }) {
                   </div>
                 ))}
               </dl>
+              {after("owner_seen")}
               {after("owner_estimate")}
             </Step>
           </ul>

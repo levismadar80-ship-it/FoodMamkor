@@ -486,7 +486,8 @@ describe("MEH-3043 — open and close", () => {
     fireEvent.click(screen.getByTestId("registration-submit"));
     const ok = await screen.findByTestId("registration-success");
     expect(screen.queryByTestId("registration-sheet")).toBeNull();
-    expect(ok).toHaveFocus();
+    // The focus moves in an effect after the paint, so the text can be there first.
+    await waitFor(() => expect(ok).toHaveFocus());
     expect(screen.getAllByTestId("registration-success")).toHaveLength(1);
     expect(screen.queryByTestId("registration-open")).toBeNull();
   });
