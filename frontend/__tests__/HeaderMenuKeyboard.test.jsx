@@ -79,8 +79,8 @@ vi.mock("@phosphor-icons/react", () => ({
   MapPin: (props) => <span data-icon="MapPin" {...props} />,
   Globe: (props) => <span data-testid="icon-globe" {...props} />,
   // MEH-4315: the account-menu icons (components/account-menu-icons.js), imported by Header now.
-  Basket: (props) => <span data-icon="Basket" {...props} />,
-  ShoppingBag: (props) => <span data-icon="ShoppingBag" {...props} />, // HeaderCartLink
+  Basket: (props) => <span data-icon="Basket" {...props} />, ShoppingBagOpen: (props) => <span data-icon="Basket" {...props} />,
+  ShoppingBag: (props) => <span data-icon="ShoppingBag" {...props} />, ShoppingCartSimple: (props) => <span data-icon="ShoppingCartSimple" {...props} />, // HeaderCartLink
   Gauge: (props) => <span data-icon="Gauge" {...props} />,
   Gear: (props) => <span data-icon="Gear" {...props} />,
   Heart: (props) => <span data-icon="Heart" {...props} />,
