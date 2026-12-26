@@ -84,10 +84,16 @@ const RECOVERY_ID = "passkey-recovery-step-up";
 const APPROVAL_KEPT_MS = 4 * 60 * 1000;
 const CARD_ID = "passkeys";
 
-/** The consent page that sent her here, or null. Never any other address. */
+/**
+ * The consent page that sent her here, or null. Never any other address: only
+ * the query is taken from the URL, the path is written here.
+ */
 function consentPage() {
   const back = safeInternalRedirect(new URLSearchParams(window.location.search).get("return"), "");
-  return /^(?:\/(?:he|en))?\/oauth\/authorize\?/.test(back) ? back : null;
+  const asked = /^(?:\/(he|en))?\/oauth\/authorize\?(.+)$/.exec(back);
+  if (!asked) return null;
+  const query = new URLSearchParams(asked[2]).toString();
+  return asked[1] === "en" ? `/en/oauth/authorize?${query}` : `/oauth/authorize?${query}`;
 }
 
 /** @param {{ codes: string[], onDone: () => void }} props */

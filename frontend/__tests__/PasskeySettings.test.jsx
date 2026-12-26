@@ -198,9 +198,32 @@ describe("PasskeySettings", () => {
     fireEvent.click(await screen.findByTestId("passkey-add"));
     await waitFor(() => expect(calls("/auth/passkey/register/verify")).toHaveLength(1));
     await waitFor(() => expect(screen.getByTestId("passkey-add")).toBeEnabled());
-    if (shown) expect(await screen.findByText("חזרה לאישור החיבור")).toBeInTheDocument();
-    else expect(screen.queryByText("חזרה לאישור החיבור")).toBeNull();
+    await waitFor(() => expect(screen.queryAllByText("חזרה לאישור החיבור")).toHaveLength(shown ? 1 : 0));
     window.history.replaceState(null, "", "/");
+  });
+
+  // The path is written in the code and only the query comes from the URL
+  // (CodeQL: client-side XSS and redirect, 26/12).
+  it.each([
+    ["/oauth/authorize?client_id=a&state=x%2Fy", "/oauth/authorize?client_id=a&state=x%2Fy"],
+    ["/en/oauth/authorize?client_id=a", "/en/oauth/authorize?client_id=a"],
+  ])("the way back goes to the consent page with the same request: %s", async (back, goesTo) => {
+    const real = window.location;
+    const assign = vi.fn();
+    const search = `?return=${encodeURIComponent(back)}`;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { assign, search, pathname: "/admin/settings", hash: "", origin: real.origin, href: real.href },
+    });
+    try {
+      serve();
+      render(<PasskeySettings />);
+      fireEvent.click(await screen.findByTestId("passkey-add"));
+      fireEvent.click(await screen.findByText("חזרה לאישור החיבור"));
+      expect(assign).toHaveBeenCalledWith(goesTo);
+    } finally {
+      Object.defineProperty(window, "location", { configurable: true, value: real });
+    }
   });
 
   it("a first passkey added from the consent page: the way back waits until the codes are saved", async () => {

@@ -249,6 +249,17 @@ export function defaultCodeResolver(t) {
 }
 
 /**
+ * MEH-4804: a refusal by the browser itself (no passkey here, clipboard or
+ * camera not allowed) never left the device, so it is not a server that failed
+ * to answer. Sapir's iPhone said «לא הצלחתי להתחבר לשרת» for one.
+ *
+ * @param {any} err
+ */
+function isBrowserRefusal(err) {
+  return typeof DOMException !== "undefined" && err instanceof DOMException;
+}
+
+/**
  * Given an axios-shaped error (or any Error), return the best localized
  * sentence to show the user. Falls back to the shared generic message —
  * never returns undefined / empty string.
@@ -269,10 +280,7 @@ export function defaultCodeResolver(t) {
  * @returns {string}
  */
 export function errorMessage(err, t, resolveCode = defaultCodeResolver(t)) {
-  // MEH-4804: a refusal by the browser itself (no passkey here, clipboard or
-  // camera not allowed) never left the device, so it is not a server that
-  // failed to answer. Sapir's iPhone said «לא הצלחתי להתחבר לשרת» for one.
-  if (typeof DOMException !== "undefined" && err instanceof DOMException) return t("generic");
+  if (isBrowserRefusal(err)) return t("generic");
 
   const kind = errorKind(err);
   if (kind === "connection") {
