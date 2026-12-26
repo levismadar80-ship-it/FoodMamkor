@@ -7,8 +7,8 @@ Purpose:  Admin «ניתוק בעלים» — unlink a business from its current
 Touches:  users (the owner row: role, producer_id, is_producer,
           token_version), producers (`owner_invite_accepted_at` cleared),
           share_links (every /c/ claim code for the page expired, MEH-4106),
-          producer_staff and producer_order_destinations (her staff and the
-          addresses that get order copies, MEH-4467).
+          producer_staff, producer_order_destinations, catalog_connections
+          (services/owner_access.py, MEH-4467).
           Background: services/owner_detach.send_owner_detached_email.
 Does NOT: delete the account (she keeps her favourites and reviews), touch the
           business's content or status (it stays live), or invite the new
@@ -38,7 +38,7 @@ from app.services import admin_passkey
 from app.services.account_guards import is_super_admin
 from app.services.date_rules import is_over
 from app.services.order_handover import forget_links  # MEH-4232
-from app.services.order_team import forget_order_team  # MEH-4467
+from app.services.owner_access import forget_owner_access  # MEH-4467
 from app.services.owner_detach import send_owner_detached_email
 from app.services.product_order_feed import forget_feed  # MEH-3962
 from app.services.share_links import revoke_share_codes  # MEH-4106
@@ -161,8 +161,9 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     # MEH-4232: the same for the list links she sent to a host or a driver.
     forget_links(db, producer.id)
     # MEH-4467: and for the staff she invited and the addresses that get a copy
-    # of every order. Both came back to life with the next owner.
-    forget_order_team(db, producer.id)
+    # of every order (both came back to life with the next owner), and for the
+    # sheet or shop her products were read from.
+    forget_owner_access(db, producer.id)
 
     email, name, business = owner.email, owner.name, producer.name
     test_cause = bool(producer.is_test or owner.is_test)

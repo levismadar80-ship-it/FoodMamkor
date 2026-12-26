@@ -11,9 +11,11 @@ from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     send,
     sent,
 )
+from app.models.catalog_sync import CatalogConnection
 from app.models.order_destinations import ProducerOrderDestination
 from app.models.producer_staff import ProducerStaff
 from app.models.product_orders import ProductOrder
+from app.utils.clock import utc_now
 from test_meh4424_order_destinations import add_destination, deliveries
 from test_producer_staff import (  # noqa: F401 — fixtures
     ACCEPT,
@@ -87,3 +89,29 @@ def test_her_copy_address_hears_of_no_order_of_the_next_owner(
     assert deliveries(db, order.id) == []
     assert db.get(ProducerOrderDestination, gone.id).removed_at is not None
     assert db.get(ProducerOrderDestination, kept.id).removed_at is None
+
+
+def test_the_sheet_her_products_were_read_from_is_disconnected(client, db):
+    shop, other = Shop(db), Shop(db)
+    theirs, kept = (
+        CatalogConnection(
+            producer_id=business.producer.id,
+            kind="sheet",
+            source_url="https://docs.google.com/spreadsheets/d/x",
+            source_key="x",
+            is_primary=True,
+            consent_at=utc_now(),
+        )
+        for business in (shop, other)
+    )
+    db.add_all([theirs, kept])
+    db.commit()
+    headers = auth_header(_hand_over(client, db, shop))
+    seen = client.get("/producers/me/catalog-connections", headers=headers)
+    assert (seen.status_code, seen.json()) == (200, [])
+    again = client.post(
+        f"/producers/me/catalog-connections/{theirs.id}/run", headers=headers
+    )
+    assert again.status_code == 409, again.text
+    db.refresh(kept)
+    assert (kept.status, kept.is_primary) == ("active", True)
