@@ -10685,6 +10685,7 @@
       "avatar_title": "Tap to change photo",
       "avatar_aria": "Change profile photo",
       "avatar_hint": "Tap the photo to change",
+      "avatar_hint_none": "Tap the circle to add a photo",
       "saved_msg": "Details saved",
       "save_error_fallback": "We couldn't save. Please try again.",
       "upload_type_error": "Only image files allowed: JPG, PNG, WEBP, GIF",

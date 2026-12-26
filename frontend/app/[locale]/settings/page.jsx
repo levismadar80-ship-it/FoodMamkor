@@ -31,6 +31,7 @@ import { loginHrefBackHere } from "@/lib/safe-redirect";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Avatar from "@/components/ui/Avatar";
 import AvatarRemove from "@/components/AvatarRemove"; // MEH-4856
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 import { SkeletonBlock } from "@/components/Skeleton";
 import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
 import { PROVIDER_LABEL } from "@/components/IdentityReauth";
@@ -265,6 +266,11 @@ export function ProfileTab() {
     words: { t: tError, failed: t("avatar_upload_error_fallback"), type: t("upload_type_error"), size: t("upload_size_error") },
     onError: (text) => setPhotoNote(text ? { text, failed: true } : null),
   });
+  // MEH-4856: an upload and a removal never run together, and after a removal
+  // the focus goes to the photo picker (its button is gone).
+  const [removing, setRemoving] = useState(false);
+  const photoRow = useRef(null);
+  const focusPhoto = useFocusWhenLost(photoRow);
   const handleAvatarChange = (e) =>
     pick(e, async () => {
       await refreshUser();
@@ -278,7 +284,7 @@ export function ProfileTab() {
     // width; the security tab keeps its cards (three separate sections).
     <section role="tabpanel" aria-label={t("tabpanel_aria")} className="md:bg-surface md:border md:border-border md:rounded-lg md:p-6">
       {/* Avatar */}
-      <div className="flex items-start gap-4 mb-6">
+      <div ref={photoRow} className="flex items-start gap-4 mb-6">
         <label
           htmlFor="avatar-upload"
           title={t("avatar_title")}
@@ -301,12 +307,12 @@ export function ProfileTab() {
             </div>
           )}
         </label>
-        <input id="avatar-upload" type="file" accept="image/*" className="sr-only" onChange={handleAvatarChange} disabled={uploading} />
+        <input id="avatar-upload" type="file" accept="image/*" className="sr-only" onChange={handleAvatarChange} disabled={uploading || removing} data-focus="photo" />
         <div className="min-w-0">
           <p className="font-semibold text-text">{user.name}</p>
           <p className="text-sm text-fg-muted break-words"><bdi dir="ltr">{user.email}</bdi></p>
-          <p className="text-xs text-fg-muted mt-0.5">{t("avatar_hint")}</p>
-          {user.avatar_url && <AvatarRemove onNote={setPhotoNote} disabled={uploading} />}
+          <p className="text-xs text-fg-muted mt-0.5">{t(user.avatar_url ? "avatar_hint" : "avatar_hint_none")}</p>
+          {user.avatar_url && <AvatarRemove onNote={setPhotoNote} onBusy={setRemoving} onRemoved={() => focusPhoto("photo")} disabled={uploading} />}
           {photoNote && (
             <InlineMessage size="xs" tone={photoNote.failed ? "error" : "success"} className="mt-1">{photoNote.text}</InlineMessage>
           )}

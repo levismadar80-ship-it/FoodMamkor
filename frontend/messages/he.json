@@ -10679,6 +10679,7 @@
       "avatar_title": "לחצו לשינוי התמונה",
       "avatar_aria": "שינוי תמונת פרופיל",
       "avatar_hint": "לחצו על התמונה לשינוי",
+      "avatar_hint_none": "לחצו על העיגול להוספת תמונה",
       "saved_msg": "הפרטים נשמרו",
       "save_error_fallback": "לא הצלחנו לשמור. נסו שוב.",
       "upload_type_error": "רק קבצי תמונה מותרים: JPG, PNG, WEBP, GIF",
