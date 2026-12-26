@@ -58,7 +58,8 @@ CATEGORY_NAME_TAKEN_ERROR_HE = "קטגוריה בשם זה כבר קיימת"
 # second authority over the same row is exactly what this closes, and the
 # sanctioned path already exists (a migration).
 #
-# Copy approved by Sapir 06/09 (rule 22).
+# Copy approved by Sapir 06/09 (rule 22), with a closing sentence about the
+# symbol that MEH-4856 dropped.
 CATEGORY_SYSTEM_RENAME_ERROR_HE = (
     "זו קטגוריית מערכת. השם שלה נקבע בקוד ומשתנה רק במיגרציה, "
     "לא במסך הניהול."
