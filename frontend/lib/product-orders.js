@@ -314,12 +314,13 @@ export function localPhone(digits) {
 /**
  * Shekels typed by the owner → agorot: null when empty, NaN when not an
  * amount. The one money-field reader of the dashboard (MEH-3962): «12,50» and
- * «1,250» read as the pricing calculator reads them, a third decimal or an
- * amount over `maxShekels` is refused rather than rounded or clipped.
+ * «1,250» read as the pricing calculator reads them, a typed «₪» is dropped,
+ * a third decimal or an amount over `maxShekels` is refused rather than
+ * rounded or clipped.
  * @param {unknown} text @param {number} [maxShekels]
  */
 export function agorotFromInput(text, maxShekels = Number.POSITIVE_INFINITY) {
-  const clean = String(text ?? "").trim();
+  const clean = String(text ?? "").replace("₪", "").trim();
   if (clean === "") return null;
   const value = parseCostInput(clean);
   const decimals = (String(value).split(".")[1] || "").length;

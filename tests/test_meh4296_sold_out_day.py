@@ -14,6 +14,7 @@ from datetime import timedelta
 from app.models.models import Product
 from app.models.product_orders import (
     ProductOrder,
+    ProductOrderEvent,
     ProductOrderItem,
     ProductOrderNotification,
 )
@@ -164,6 +165,54 @@ def test_a_priced_order_with_an_exact_line_lowers_both_totals(client, db, flag_o
     _post(client, shop.headers, cake, _day(order))
     stored = _fresh(db, order)
     assert (stored.estimated_total_agorot, stored.final_total_agorot) == (11000, 21500 - CAKE)
+
+
+def test_a_total_agreed_without_the_product_is_not_lowered_again(client, db, flag_on):
+    """MEH-4467: the buyer accepted a lower sum «without the bread»; the bread
+    line stays on the order, and «נגמר» took its price off a second time."""
+    shop = Shop(db)
+    cake = _cake(db, shop)
+    agreed = _order(
+        db, shop, "confirmed", [_line(shop.bread, BREAD, 2), _line(cake, CAKE)],
+        final_total_agorot=CAKE, pickup_code="8888",
+    )
+    res = _post(client, shop.headers, shop.bread, _day(agreed))
+    assert res.status_code == 200, res.text
+    assert (res.json()["changed"], res.json()["skipped"]) == ([], 1)
+    stored = _fresh(db, agreed)
+    assert (stored.final_total_agorot, len(stored.items)) == (CAKE, 2)
+
+
+def test_a_weighed_order_agreed_at_a_sum_is_not_lowered_again(client, db, flag_on):
+    """The same with a weighed line beside it: the sum came from a proposal the
+    buyer accepted, not from the scale."""
+    shop = Shop(db)
+    order = _order(
+        db, shop, "confirmed",
+        [_line(shop.cheese, 11000, price_is_estimate=True), _line(shop.bread, BREAD, 2)],
+        final_total_agorot=11500, pickup_code="9999",
+    )
+    db.add(ProductOrderEvent(order_id=order.id, from_status="change_proposed",
+                             to_status="confirmed", actor="customer"))
+    db.commit()
+    res = _post(client, shop.headers, shop.bread, _day(order))
+    assert (res.json()["changed"], res.json()["skipped"]) == ([], 1)
+    assert _fresh(db, order).final_total_agorot == 11500
+
+
+def test_a_confirmed_order_at_its_own_price_lowers_both_totals(client, db, flag_on):
+    """Every confirmed order carries a final total; one equal to its lines is
+    not an agreement of its own."""
+    shop = Shop(db)
+    cake = _cake(db, shop)
+    order = _order(
+        db, shop, "confirmed", [_line(shop.bread, BREAD, 2), _line(cake, CAKE)],
+        final_total_agorot=2 * BREAD + CAKE, pickup_code="1212",
+    )
+    res = _post(client, shop.headers, shop.bread, _day(order))
+    assert [o["id"] for o in res.json()["changed"]] == [str(order.id)]
+    stored = _fresh(db, order)
+    assert (stored.estimated_total_agorot, stored.final_total_agorot) == (CAKE, CAKE)
 
 
 def test_order_staff_clear_the_orders_but_not_the_menu(client, db, flag_on, mails):

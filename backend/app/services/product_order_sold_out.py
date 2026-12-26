@@ -14,16 +14,18 @@ Does NOT: message the buyer of an order that only lost a line: there is no
           touch, and counts as skipped for her to handle on the order's own
           card: an order waiting for the buyer's answer to a proposed change
           (its proposed total was priced with the line), a weighed line whose
-          final price was already set (what that line cost is not known), and
-          an order with a payment already marked or logged (what is owed back
-          is hers to settle). Does NOT recompute the delivery fee or check the
+          final price was already set (what that line cost is not known), an
+          order the two sides agreed at a sum of its own (that sum may already
+          leave the product out), and an order with a payment already marked or
+          logged (what is owed back is hers to settle). Does NOT recompute the delivery fee or check the
           minimum order: a lower subtotal never raises the fee, and the
           minimum guards the buyer's cart, not the business's own change.
           Does NOT substitute a product or refund. Does NOT commit: the route
           does.
 Related:  app/services/product_options.py mark_order_sold_out (the per-order
           «אזל» on a decline), app/services/product_daily_stock.py (the days)
-History:  MEH-4296 (creation, 16/12/2026)
+History:  MEH-4296 (creation, 16/12/2026); MEH-4467 (an agreed sum is not
+          lowered a second time)
 """
 
 from __future__ import annotations
@@ -41,6 +43,7 @@ from app.models.product_order_payments import ProductOrderPayment
 from app.models.product_orders import (
     PRODUCT_ORDER_OPEN_STATUSES,
     ProductOrder,
+    ProductOrderEvent,
     ProductOrderItem,
 )
 from app.services import product_order_actions as actions
@@ -100,6 +103,22 @@ def _take_off(order: ProductOrder, lines: list[ProductOrderItem]) -> None:
         order.final_total_agorot = lowered_final
 
 
+def _agreed_sum(db: Session, order: ProductOrder) -> bool:
+    """The total is a sum the buyer said yes to, not what the lines add up to.
+    «90 ₪ בלי הלחם» leaves the bread's line on the order, so taking its price
+    off would lower the sum a second time (MEH-4467). A weighed order's total
+    differs too; there the buyer's yes to a proposal tells the two apart."""
+    final: Any = order.final_total_agorot
+    if final is None or int(final) == int(order.estimated_total_agorot):
+        return False
+    if not any(line.price_is_estimate for line in order.items):
+        return True
+    accepted = db.query(ProductOrderEvent.id).filter_by(
+        order_id=order.id, from_status="change_proposed", to_status="confirmed"
+    )
+    return accepted.first() is not None
+
+
 def _paid_any(db: Session, order: ProductOrder) -> bool:
     if order.paid_at is not None:
         return True
@@ -126,6 +145,8 @@ def _sold_out_one(
     if order.final_total_agorot is not None and any(
         ln.price_is_estimate for ln in lines
     ):
+        return "skipped"
+    if _agreed_sum(db, order):
         return "skipped"
     _take_off(order, lines)
     return "changed"

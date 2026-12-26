@@ -399,6 +399,14 @@ def business_propose_change(  # noqa: PLR0913 — one argument per proposal fiel
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=CUSTOM_PROPOSAL_TOTAL_DETAIL,
         )
+    if total_agorot is None and any(line.price_is_estimate for line in order.items):
+        # MEH-4467: the buyer's yes confirms the order, and with no sum it was
+        # confirmed at the estimate (the top of a price range). business_confirm
+        # asks for the final sum on the same rule.
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=NEEDS_FINAL_TOTAL_DETAIL,
+        )
     now = utc_now()
     if slot_start is not None:
         producer = db.query(Producer).filter(Producer.id == order.producer_id).one()

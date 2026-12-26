@@ -127,6 +127,7 @@ from _test_meh3263_order_route__p01 import (  # noqa: F401
     test_a_fixed_price_order_is_confirmed_at_its_estimate,
 )
 from _test_meh3263_order_route__p02 import (  # noqa: F401
+    test_a_new_time_for_an_estimated_order_needs_a_final_sum,
     test_a_proposed_change_becomes_the_order_when_the_buyer_accepts,
     test_a_change_of_total_alone_keeps_the_slot,
     test_ready_then_handed_with_the_buyers_code,

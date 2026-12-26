@@ -94,6 +94,32 @@ def test_a_change_of_total_alone_keeps_the_slot(client, db, flag_on, sent):
     )
 
 
+def test_a_new_time_for_an_estimated_order_needs_a_final_sum(
+    client, db, flag_on, sent
+):
+    """MEH-4467: the buyer's yes confirmed the order at the top of the price
+    range, a sum nobody set and no later step corrects."""
+    shop = Shop(db)
+    created = send(
+        client,
+        shop,
+        sent,
+        items=[{"product_id": str(shop.cheese.id), "variant_id": None, "qty": 1}],
+    ).json()
+    url = f"/producers/me/product-orders/{created['id']}/propose-change"
+    body = {"slot_start": slot_of(client, shop, nth=3), "note": "מועד אחר"}
+    refused = client.post(url, json=body, headers=shop.headers)
+    assert refused.status_code == 422, refused.text
+    assert refused.json()["detail"] == actions.NEEDS_FINAL_TOTAL_DETAIL
+    assert db.query(ProductOrder).one().status == "pending"
+    ok = client.post(url, json={**body, "total_agorot": 10400}, headers=shop.headers)
+    assert ok.status_code == 200, ok.text
+    done = client.post(
+        "/product-orders/status/accept-change", json={"token": created["status_token"]}
+    ).json()
+    assert done["final_total_agorot"] == 10400
+
+
 def test_ready_then_handed_with_the_buyers_code(client, db, flag_on):
     shop = Shop(db)
     order = stored_order(db, shop, "confirmed", pickup_code="4821")

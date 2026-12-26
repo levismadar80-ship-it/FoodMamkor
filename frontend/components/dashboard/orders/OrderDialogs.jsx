@@ -205,6 +205,7 @@ function SlotSelect({ slots, value, onChange, dayOnly = false }) {
 /** @param {{ order: any, slots: any[], onClose: () => void, onDone: (order: any) => void }} props */
 export function ProposeDialog({ order, slots, onClose, onDone }) {
   const t = useTranslations("dashboard.producer.orders.actions");
+  const tPayments = useTranslations("dashboard.producer.orders.payments");
   // The slot is not kept: it may be gone by the next time.
   const [{ total, note }, setText, forget] = useKeptDraft(`order-propose:${order.id}`, { total: "", note: "" });
   const [busy, error, run] = useAction({ order, onDone, forget });
@@ -220,8 +221,10 @@ export function ProposeDialog({ order, slots, onClose, onDone }) {
     const agorot = agorotFromInput(total);
     if (custom && !(agorot > 0)) return setLocal(t("price_needed"));
     if (!slot && agorot === null) return setLocal(t("propose_needs_change"));
+    // MEH-4467: a sum that cannot be read is said, never sent as «no new sum».
+    if (Number.isNaN(agorot)) return setLocal(tPayments("amount_invalid"));
     setLocal(null);
-    const body = { note: note.trim(), slot_start: slot || null, total_agorot: Number.isNaN(agorot) ? null : agorot };
+    const body = { note: note.trim(), slot_start: slot || null, total_agorot: agorot };
     return run({ action: "propose-change", body: dayOrder && handover ? { ...body, handover_from: handover } : body });
   };
   return (
