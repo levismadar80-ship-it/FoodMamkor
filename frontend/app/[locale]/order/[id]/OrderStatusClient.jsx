@@ -412,7 +412,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
           {canOrderAgain(order) && <OrderAgain order={order} primary={!canReview} />}
         </ActionRow>
       )}
-      <OrderThanks order={order} busy={Boolean(state.busy)} onThank={() => run(thankBusiness)} />
+      <OrderThanks order={order} busy={Boolean(state.busy)} error={state.error ?? null} onThank={() => run(thankBusiness)} />
       {view.requested && order.slot_start && order.slot_end && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} where={view.requestedWhere} open={handoverOf(order).open} />
       )}
@@ -485,7 +485,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
         customerName={order.customer_name}
         day={order.slot_start ? dayLabel(order.slot_start, locale) : null}
       />
-      {state.error && !state.asking && !state.changing && <InlineMessage tone="error">{state.error}</InlineMessage>}
+      {state.error && !state.asking && !state.changing && !order.can_thank && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {!view.proposal && <CancelUntil order={order} show={view.cancel === "cancel"} />}
       {/* Alone, the cancel keeps its own width: it is not the main action. */}
       {!view.proposal && (canChangeOrder(order) || view.cancel === "cancel") && (

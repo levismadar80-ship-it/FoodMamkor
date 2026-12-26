@@ -17,10 +17,11 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import InlineMessage from "@/components/ui/InlineMessage";
 import { focusIt } from "./OrderAnswer";
 
-/** @param {{ order: any, busy: boolean, onThank: () => Promise<boolean> }} props */
-export default function OrderThanks({ order, busy, onThank }) {
+/** @param {{ order: any, busy: boolean, error?: string | null, onThank: () => Promise<boolean> }} props */
+export default function OrderThanks({ order, busy, error = null, onThank }) {
   const t = useTranslations("order_status.thanks");
   const [sentNow, setSentNow] = useState(false);
   if (order.thanked) {
@@ -41,6 +42,8 @@ export default function OrderThanks({ order, busy, onThank }) {
       <Button variant="outlined" busy={busy} onClick={send} aria-describedby="order-thanks-ask" data-testid="order-thanks-send">
         {t("send")}
       </Button>
+      {/* Here, not under the item list: on a phone that is off the screen. */}
+      {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </div>
   );
 }

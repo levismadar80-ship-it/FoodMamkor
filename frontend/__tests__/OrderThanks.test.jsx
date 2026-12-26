@@ -87,12 +87,16 @@ describe("the private thank-you (MEH-4867)", () => {
     expect(screen.queryByTestId("order-thanks-sent")).toBeNull();
   });
 
-  it("keeps the button after a failed send", async () => {
+  it("keeps the button after a failed send and says so beside it", async () => {
     post.mockRejectedValue(new Error("network"));
     render(view({}));
     fireEvent.click(screen.getByTestId("order-thanks-send"));
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(await screen.findByTestId("order-thanks-send")).toBeTruthy();
+    // One message, inside the thank-you block and not under the item list.
+    const [message, ...more] = await screen.findAllByText(he.order_status.failed);
+    expect(more).toEqual([]);
+    expect(screen.getByTestId("order-thanks").contains(message)).toBe(true);
     expect(screen.queryByTestId("order-thanks-sent")).toBeNull();
   });
 
