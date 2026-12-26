@@ -128,6 +128,8 @@ def test_the_new_business_emails_hold_a_name_so_a_resend_checks_the_account():
     from app.services.email_log import CUSTOMER_DETAIL_KINDS
 
     assert {f"order_{kind}" for kind in MOVES} <= CUSTOMER_DETAIL_KINDS
+    # The mail after a customer is blocked names them and their orders.
+    assert "blocked_orders_business" in CUSTOMER_DETAIL_KINDS
 
 
 # --- the buyer ------------------------------------------------------------------
