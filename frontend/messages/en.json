@@ -6867,6 +6867,10 @@
         "q": "How will I know if this is even working for me?",
         "a": "You get your own dashboard: how many viewed your shop this week, how many tapped the contact button, which cities the signed-in visitors came from, and how many saved you to favourites in their account. No need to guess, you can see it."
       },
+      "views_drop": {
+        "q": "My views dropped. What do I do?",
+        "a": "One slow week doesn't say much. Compare month to month, and remember that holidays and seasons have an effect. If the drop continues, check what changed: a product that was removed, a price, the first photo, or opening hours that weren't updated."
+      },
       "repeat_customers": {
         "q": "What makes customers come back to me?",
         "a": "Customers who save you to their favourites can turn on alerts, and then they get an update whenever you have something new: a product, an event, a recipe or a delivery area. Like a mailing list that works for you, without you having to manage it."
@@ -6885,7 +6889,7 @@
       },
       "reviews": {
         "q": "What happens if someone writes a hurtful review about me anonymously?",
-        "a": "Not anonymously: writing a review requires a signed-in account, and only people who contacted the business through Mehamakor, or got a review link from it, can write one. You can reply to any review, and if something isn't right, write to us and we'll look into it."
+        "a": "Not anonymously: writing a review requires a signed-in account, and only people who contacted the business through Mehamakor, or got a review link from it, can write one. You can reply to any review, and if something isn't right, write to us and we'll look into it. A review isn't removed just because you disagree with it. We remove fake reviews, and reviews that contain profanity, threats, personal details or advertising, or that weren't written about your business."
       },
       "time": {
         "q": "How much time and effort does this take from me?",

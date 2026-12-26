@@ -107,6 +107,26 @@ export const GUIDE_CLAIMS = {
       { says: "the chat hands out the business's own cart link", check: "pytest:tests/test_meh2109_mcp_orders.py::test_quote_hands_out_the_cart_link_of_the_business_page" },
     ],
   },
+  "about_business.faq.views_drop.q": { sha: "03ace2919e61", noClaim: "a question; its answer carries the claims" },
+  "about_business.faq.views_drop.a": {
+    sha: "cf9fbc251fb1",
+    claims: [
+      { says: "an owner can compare a month with the month before it", check: "pytest:tests/test_insights_previous_period.py::test_previous_windows_count_the_period_just_before" },
+    ],
+  },
+  "about_business.faq.reviews.a": {
+    sha: "796ab182afdf",
+    claims: [
+      { says: "a review needs a signed-in account", check: "pytest:tests/test_reviews.py::test_post_review_requires_auth" },
+      { says: "only someone who contacted the business can write one", check: "pytest:tests/test_reviews.py::test_post_review_requires_some_contact_click" },
+      { says: "the owner can reply", check: "pytest:tests/test_reviews.py::test_owner_can_reply" },
+      { says: "the team can take a review off the page", check: "pytest:tests/test_reviews.py::test_admin_hide_review" },
+      {
+        says: "the reasons for removal are the ones the report window offers",
+        check: () => ["reason_fake", "reason_abusive", "reason_personal", "reason_irrelevant"].every((r) => Boolean(he.reviews.report[r])),
+      },
+    ],
+  },
   "about_business.faq.similar.q": { sha: "69009793316b", noClaim: "a question; its answer carries the claims" },
   "about_business.faq.similar.a": {
     sha: "b11df2cb4d82",

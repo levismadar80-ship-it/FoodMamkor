@@ -13,6 +13,7 @@
  *           settings read — that route is the owner's; the tab is always there)
  *           · MEH-4650 (the icon's number; read again when the app comes back
  *           into view, since an order may have been answered elsewhere)
+ *           · MEH-4467 (a failed count no longer hides the tab)
  */
 
 import { useEffect, useState } from "react";
@@ -47,6 +48,8 @@ export function useOrdersTab({ enabled, refreshKey, staff = false }) {
     let live = true;
     (async () => {
       const settings = staff ? true : await loadSettings();
+      // Orders are on, so the tab is there even when the count below fails.
+      if (live && settings !== null) setState((s) => (s.visible ? s : { ...s, visible: true }));
       const pending = settings ? await pendingCount() : 0;
       if (!live) return;
       setState({ visible: settings !== null, pending });

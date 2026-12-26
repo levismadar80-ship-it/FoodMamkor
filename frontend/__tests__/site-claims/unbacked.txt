@@ -87,7 +87,6 @@ about_business.faq.organizers.a 0ff17ea645e8
 about_business.faq.organizers.q 57d63ed06bfa
 about_business.faq.repeat_customers.a de580fc41e4b
 about_business.faq.repeat_customers.q 9791099023eb
-about_business.faq.reviews.a 90bb1f5abab2
 about_business.faq.reviews.q 9edbce11a6df
 about_business.faq.time.q c0ac81a8f83b
 about_business.faq.visibility.q 055e0f834f9a
