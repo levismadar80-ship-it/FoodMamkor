@@ -70,9 +70,9 @@ describe("a pending order on the business's screen", () => {
   });
 
   it("does not send the same order again when the card is drawn again", () => {
-    const first = show([order("a", "pending")]);
+    const { unmount } = show([order("a", "pending")]);
     onScreen();
-    first.unmount();
+    unmount();
     show([order("a", "pending")]);
     onScreen();
     expect(api.post).toHaveBeenCalledTimes(1);
@@ -87,10 +87,10 @@ describe("a pending order on the business's screen", () => {
 
   it("tries again the next time the card is drawn when the request failed", async () => {
     vi.mocked(api.post).mockRejectedValueOnce(new Error("offline"));
-    const first = show([order("a", "pending")]);
+    const { unmount } = show([order("a", "pending")]);
     onScreen();
-    await act(async () => {});
-    first.unmount();
+    await vi.advanceTimersByTimeAsync(0); // the refused request comes back
+    unmount();
     show([order("a", "pending")]);
     onScreen();
     expect(api.post).toHaveBeenCalledTimes(2);
