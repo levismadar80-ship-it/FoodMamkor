@@ -255,7 +255,7 @@ describe("OrderDestinationsCard", () => {
     const which = await screen.findByTestId("destinations-which");
     fireEvent.change(which, { target: { value: SOUTH.id } });
     await waitFor(() => expect(which.value).toBe("all"));
-    expect(screen.getByTestId("destinations-row").querySelector('[role="alert"]')).not.toBeNull();
+    expect(within(screen.getByTestId("destinations-row")).getByRole("alert")).toBeInTheDocument();
   });
 
   // MEH-4467: the server could hold a copy back as a backup; no screen offered it.

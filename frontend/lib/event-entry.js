@@ -18,7 +18,7 @@ import { comingDate } from "./event-date-filter";
  * @param {{ max_participants?: number | null, spots_left?: number | null, is_active?: boolean,
  *   registration_method?: string | null, by_arrangement?: boolean, sessions?: Array<{ spots_left?: number | null }> | null }} row
  */
-export function noPlacesLeft(row) {
+function noPlacesLeft(row) {
   if (row.registration_method === "none" || row.is_active === false) return false;
   if (row.sessions?.length) return row.sessions.every((s) => s.spots_left === 0);
   return !row.by_arrangement && row.max_participants != null && row.spots_left === 0;

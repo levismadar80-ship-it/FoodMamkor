@@ -217,18 +217,6 @@ function attentionRows(attention, { isOrganizer = false, hasWorkshops = false, l
 }
 
 /**
- * Is anything waiting for this owner? The home puts the numbers first when
- * nothing is (page.js, MEH-4467). Reads the stored hides only, so hiding the
- * last row does not reorder the page under her hand.
- * @param {any} attention @param {any} producer
- * @param {Parameters<typeof attentionRows>[1]} who
- */
-export function hasAttention(attention, producer, who) {
-  const hints = Array.isArray(producer?.dismissed_hints) ? producer.dismissed_hints : [];
-  return attentionRows(attention, who).some((row) => !isHidden(hints, row.hideKey));
-}
-
-/**
  * One row: what waits, the link to the tool, and on a suggestion row the ⋮.
  * `slot`: some row in the list has a ⋮, so a row without one keeps its
  * 44px empty and every link stays in one column.
