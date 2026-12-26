@@ -16,7 +16,7 @@
 import { useEffect } from "react";
 import { markSeen } from "@/lib/product-orders";
 
-/** Half the card on screen counts as seen, as ad viewability counts it. */
+/** Half the card on screen counts as seen. */
 const SEEN_SHARE = 0.5;
 /** Cards that come on screen together go in one request. */
 const BATCH_MS = 800;
@@ -28,19 +28,21 @@ let queue = new Set();
 /** @type {ReturnType<typeof setTimeout> | null} */
 let timer = null;
 
-function flush() {
+function sendQueue() {
   timer = null;
   const ids = [...queue];
   queue = new Set();
-  if (ids.length) markSeen(ids).catch(() => {}); // best effort: a miss only hides a hint
+  // Best effort: a miss only hides a hint. The ids are forgotten, so the next
+  // time the card is drawn (the board refreshes, a tab is opened again) it retries.
+  if (ids.length) markSeen(ids).catch(() => ids.forEach((id) => sent.delete(id)));
 }
 
 /** @param {string} id */
-function enqueue(id) {
+function report(id) {
   if (sent.has(id)) return;
   sent.add(id);
   queue.add(id);
-  if (!timer) timer = setTimeout(flush, BATCH_MS);
+  if (!timer) timer = setTimeout(sendQueue, BATCH_MS);
 }
 
 /**
@@ -54,7 +56,7 @@ export default function useOrderSeen(ref, order) {
     if (!watch || !el || typeof IntersectionObserver === "undefined") return undefined;
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) {
-        enqueue(order.id);
+        report(order.id);
         observer.disconnect();
       }
     }, { threshold: SEEN_SHARE });

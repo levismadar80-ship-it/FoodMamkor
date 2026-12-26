@@ -14,7 +14,7 @@ import OrderCard from "@/components/dashboard/orders/OrderCard";
 import { resetOrderSeenForTest } from "@/lib/use-order-seen";
 
 const BATCH_WAIT_MS = 1000; // past the hook's 800 ms batch
-/** @type {{ cb: IntersectionObserverCallback, el: Element | null }[]} */
+/** @type {{ cb: IntersectionObserverCallback, el: Element | null, threshold: unknown }[]} */
 let observers = [];
 
 beforeEach(() => {
@@ -23,8 +23,8 @@ beforeEach(() => {
   resetOrderSeenForTest();
   vi.mocked(api.post).mockClear();
   vi.stubGlobal("IntersectionObserver", class {
-    /** @param {IntersectionObserverCallback} cb */
-    constructor(cb) { this.entry = { cb, el: null }; observers.push(this.entry); }
+    /** @param {IntersectionObserverCallback} cb @param {IntersectionObserverInit} [init] */
+    constructor(cb, init) { this.entry = { cb, el: null, threshold: init?.threshold }; observers.push(this.entry); }
     /** @param {Element} el */
     observe(el) { this.entry.el = el; }
     disconnect() {}
@@ -53,9 +53,9 @@ function show(orders) {
   );
 }
 
-function onScreen() {
+function onScreen(isIntersecting = true) {
   act(() => {
-    for (const o of observers) o.cb([/** @type {any} */ ({ isIntersecting: true, target: o.el })], /** @type {any} */ (null));
+    for (const o of observers) o.cb([/** @type {any} */ ({ isIntersecting, target: o.el })], /** @type {any} */ (null));
     vi.advanceTimersByTime(BATCH_WAIT_MS);
   });
 }
@@ -80,7 +80,19 @@ describe("a pending order on the business's screen", () => {
 
   it("sends nothing while the card is off screen", () => {
     show([order("a", "pending")]);
-    act(() => { vi.advanceTimersByTime(BATCH_WAIT_MS); });
+    expect(observers[0].threshold).toBe(0.5); // eslint-disable-line no-magic-numbers -- half the card
+    onScreen(false); // the browser's first report, for a card below the fold
     expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("tries again the next time the card is drawn when the request failed", async () => {
+    vi.mocked(api.post).mockRejectedValueOnce(new Error("offline"));
+    const first = show([order("a", "pending")]);
+    onScreen();
+    await act(async () => {});
+    first.unmount();
+    show([order("a", "pending")]);
+    onScreen();
+    expect(api.post).toHaveBeenCalledTimes(2);
   });
 });

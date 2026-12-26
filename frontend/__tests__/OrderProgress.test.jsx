@@ -78,6 +78,7 @@ describe("OrderProgress", () => {
   it.each([
     ["pending", true, "בית העסק ראה את הבקשה"],
     ["pending", false, null],
+    ["change_proposed", true, null], // also stands on «נשלחה», but the business has answered
     ["confirmed", true, null],
   ])("%s, seen %s → %j under «נשלחה»", (status, seen, expected) => {
     render(

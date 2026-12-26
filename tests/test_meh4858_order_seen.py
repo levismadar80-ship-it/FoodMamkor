@@ -40,12 +40,15 @@ def test_no_order_is_refused(client, db, flag_on):
 def test_one_pending_order_is_stamped_and_the_buyer_is_told(client, db, flag_on):
     shop = Shop(db)
     order = stored_order(db, shop, "pending")
+    changed = order.updated_at
     assert buyer_view(db, order)["seen_by_business"] is False
     res = _post(client, shop.headers, [order])
     assert res.status_code == 200, res.text
     assert res.json() == {"seen": 1}
     assert res.headers["cache-control"] == "no-store"
     assert _seen_at(db, order) is not None
+    # A look is not a change: the assistants' confirm tokens hold updated_at.
+    assert db.get(ProductOrder, order.id).updated_at == changed
     assert buyer_view(db, db.get(ProductOrder, order.id))["seen_by_business"] is True
 
 

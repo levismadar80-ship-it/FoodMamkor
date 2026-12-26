@@ -436,8 +436,20 @@ def mark_seen(
     ids = [row[0] for row in mine.all()]  # at most BULK_ORDERS_MAX
     seen = (
         db.query(ProductOrder)
-        .filter(ProductOrder.id.in_(ids), ProductOrder.seen_at.is_(None))
-        .update({ProductOrder.seen_at: utc_now()}, synchronize_session=False)
+        .filter(
+            ProductOrder.id.in_(ids),
+            ProductOrder.status == "pending",
+            ProductOrder.seen_at.is_(None),
+        )
+        .update(
+            {
+                ProductOrder.seen_at: utc_now(),
+                # A look changes nothing in the order: onupdate would move
+                # updated_at, which the AI assistants' confirm tokens are bound to.
+                ProductOrder.updated_at: ProductOrder.updated_at,
+            },
+            synchronize_session=False,
+        )
         if ids
         else 0
     )

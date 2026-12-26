@@ -81,7 +81,7 @@ export default function OrderProgress({ status, fulfilment, seen = false, dotRef
             <span className={`text-compact ${current ? "font-semibold text-text" : done ? "text-text" : "text-fg-muted"}`}>
               {key === "sent" ? t("sent") : tStatus(key)}
             </span>
-            {key === "sent" && current && seen && (
+            {key === "sent" && status === "pending" && seen && (
               <span className="text-xs text-fg-muted" data-testid="order-progress-seen">{t("seen")}</span>
             )}
           </li>
