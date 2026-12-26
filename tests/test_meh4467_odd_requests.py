@@ -111,10 +111,11 @@ def test_a_place_that_is_not_on_earth_is_refused(schema, value):
     assert ("lat",) in [e["loc"] for e in caught.value.errors()]
 
 
-def test_a_workshop_s_place_that_is_not_on_earth_is_refused():
+def test_a_workshop_or_an_event_that_is_not_on_earth_is_refused():
+    from app.schemas.events import EventCreate, EventUpdate
     from app.schemas.experiences import ExperienceCreate, ExperienceUpdate
 
-    for schema in (ExperienceCreate, ExperienceUpdate):
+    for schema in (ExperienceCreate, ExperienceUpdate, EventCreate, EventUpdate):
         with pytest.raises(ValidationError) as caught:
             schema.model_validate({"lng": "NaN"})
         assert ("lng",) in [e["loc"] for e in caught.value.errors()]
