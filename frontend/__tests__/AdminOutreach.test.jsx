@@ -490,6 +490,17 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
       expect(screen.getByTestId("thank-suggester-lead-2")).toBeDisabled();
     });
 
+    it("a thank-you that got no answer says so in words, not in an empty message", async () => {
+      showToast.error.mockClear();
+      listRef.current = { data: [communityLead] };
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
+      await screen.findByText("מעדניית הזיתים");
+      api.post.mockRejectedValueOnce(new Error("Network Error"));
+      fireEvent.click(screen.getByTestId("thank-suggester-lead-2"));
+      await waitFor(() => expect(showToast.error).toHaveBeenCalledTimes(1));
+      expect(showToast.error.mock.calls[0][0]).toMatch(/\S/);
+    });
+
     it("thank button is DISABLED when the suggester asked for no update", async () => {
       listRef.current = { data: [{ ...communityLead, suggester_wants_update: false }] };
       render(<AdminOutreachPage />, { wrapper: FreshSwr });

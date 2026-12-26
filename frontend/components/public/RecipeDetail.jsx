@@ -190,7 +190,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
           className="absolute top-3 end-3 md:top-9 md:end-7 z-10 flex items-center gap-2"
           data-testid="recipe-hero-actions"
         >
-          <SaveButton itemType="recipe" itemId={recipe.id} />
+          <SaveButton itemType="recipe" itemId={recipe.id} itemName={recipe.title} />
           <ShareButton
             variant="overlay"
             subject="recipe"
