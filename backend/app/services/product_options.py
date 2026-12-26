@@ -25,7 +25,12 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.limits import enforce_cap
-from app.models.catalog import Product, ProductOptionGroup, ProductOptionLink
+from app.models.catalog import (
+    Product,
+    ProductOptionGroup,
+    ProductOptionLink,
+    ProductVariant,
+)
 from app.schemas.product_order_buy import MAX_LINE_OPTIONS
 from app.schemas.product_options import (
     MAX_OPTION_GROUPS,
@@ -209,7 +214,8 @@ def owner_dict(db: Session, group: ProductOptionGroup) -> dict[str, Any]:
     ids = [
         row.product_id
         for row in db.query(ProductOptionLink.product_id)
-        .filter(ProductOptionLink.group_id == group.id)
+        .join(Product, Product.id == ProductOptionLink.product_id)
+        .filter(ProductOptionLink.group_id == group.id, Product.is_draft.is_(False))
         .order_by(ProductOptionLink.product_id)
     ]
     return {**group_dict(group), "product_ids": [str(i) for i in ids]}
@@ -226,7 +232,13 @@ def list_groups(db: Session, producer_id: UUID) -> list[dict[str, Any]]:
     if groups:
         rows = (
             db.query(ProductOptionLink.group_id, ProductOptionLink.product_id)
-            .filter(ProductOptionLink.group_id.in_(list(linked)))
+            .join(Product, Product.id == ProductOptionLink.product_id)
+            # MEH-4467: a dish off the menu (a draft) keeps its link but is not
+            # listed: the editor could not send it back (_locked_dishes).
+            .filter(
+                ProductOptionLink.group_id.in_(list(linked)),
+                Product.is_draft.is_(False),
+            )
             .order_by(ProductOptionLink.product_id)
         )
         for row in rows:
@@ -288,6 +300,52 @@ def update_group(group: ProductOptionGroup, body: ProductOptionGroupIn) -> None:
         group.options = stored_options(merged.options, _options(group))  # type: ignore[assignment]
 
 
+def carry_size_renames(db: Session, product: Product, renames: dict[str, str]) -> None:
+    """A size renamed on a dish keeps its add-on prices (MEH-4467, bug 15).
+
+    size_prices are keyed by the size's name, so a rename alone would drop the
+    price back to the option's own. The new name gets the old name's price,
+    read from before the save, so two sizes that swap names swap prices. The
+    old key goes only when no
+    other dish in the group still has a size of that name.
+    """
+    if not renames:
+        return
+    for link in product.option_links or []:
+        group = link.group
+        if group is None:
+            continue
+        others = [l.product_id for l in group.links if l.product_id != product.id]
+        still_named = {
+            _size_key(name)
+            for (name,) in db.query(ProductVariant.name).filter(
+                ProductVariant.product_id.in_(others)
+            )
+        } if others else set()
+        options = [dict(o) for o in _options(group)]
+        changed = False
+        for option in options:
+            before = dict(option.get("size_prices") or {})
+            carried = {
+                new: price
+                for old, new in renames.items()
+                for key, price in before.items()
+                if _size_key(key) == _size_key(old)
+            }
+            if not carried:
+                continue
+            # Read from `before`, so two sizes that swap names swap prices.
+            gone = {_size_key(old) for old in renames} - still_named
+            prices = {k: p for k, p in before.items() if _size_key(k) not in gone}
+            for new, price in carried.items():
+                prices = {k: p for k, p in prices.items() if _size_key(k) != _size_key(new)}
+                prices[new] = price
+            option["size_prices"] = prices
+            changed = True
+        if changed:
+            group.options = options  # type: ignore[assignment]
+
+
 def set_option_stock(
     group: ProductOptionGroup, option_id: UUID, in_stock: bool
 ) -> None:
@@ -347,6 +405,16 @@ def mark_order_sold_out(
                 set_option_stock(group, UUID(option["id"]), False)
 
 
+def _linked_drafts(db: Session, group: ProductOptionGroup) -> set[UUID]:
+    """The dishes on this group that are off the menu (drafts)."""
+    return {
+        pid
+        for (pid,) in db.query(ProductOptionLink.product_id)
+        .join(Product, Product.id == ProductOptionLink.product_id)
+        .filter(ProductOptionLink.group_id == group.id, Product.is_draft.is_(True))
+    }
+
+
 def _locked_dishes(db: Session, producer_id: UUID, ids: list[UUID]) -> set[UUID]:
     """The business's own non-draft dishes among `ids`, locked in id order
     (as _writable_product locks one), so two links at once cannot both pass
@@ -393,14 +461,19 @@ def link_products(
     """Every dish of the business that uses this group, from the group's
     side. A dish newly linked gets the group last in its list; a dish kept
     keeps its place; another business's id is a 404."""
-    wanted = list(dict.fromkeys(product_ids))
+    # MEH-4467: a draft already on this group is not listed, so it is neither
+    # dropped nor refused here (an older tab may still send it). A draft not
+    # on the group yet is still a 404 below: a draft is never newly linked.
+    drafts = _linked_drafts(db, group)
+    wanted = [pid for pid in dict.fromkeys(product_ids) if pid not in drafts]
     owned = _locked_dishes(db, group.producer_id, wanted)  # type: ignore[arg-type]
     if len(owned) != len(wanted):
         raise OptionRefused(PRODUCT_NOT_FOUND_DETAIL, 404)
     current = {
         link.product_id: link
         for link in db.query(ProductOptionLink).filter(
-            ProductOptionLink.group_id == group.id
+            ProductOptionLink.group_id == group.id,
+            ProductOptionLink.product_id.notin_(drafts),
         )
     }
     for kept_id, link in current.items():
@@ -458,9 +531,12 @@ def set_product_groups(db: Session, product: Product, group_ids: list[UUID]) -> 
 
 
 def orderable(product: Product) -> bool:
-    """False when a group the dish requires has nothing left in stock: every
-    order would be refused, so the dish shows as out (as with sizes)."""
+    """False when a group the dish requires cannot be filled from what is in
+    stock: every order would be refused, so the dish shows as out (as with
+    sizes). «Pick 2» with one sauce left fills only if it may be taken twice
+    (MEH-4467 R5)."""
     for group in dish_groups(product):
-        if group["min_select"] > 0 and not any(o["in_stock"] for o in group["options"]):
+        left = sum(1 for o in group["options"] if o["in_stock"])
+        if left * group["max_per_option"] < group["min_select"]:
             return False
     return True
