@@ -479,7 +479,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const WHEN_GROUP = ["when", t("sheet_when"), (c) => c.key.startsWith(WHEN_CHIP_PREFIX)];
 
   const discoveryToolbar = !datasetEmpty && (
-    <DiscoveryBar testId="events-discovery-toolbar" phoneChips className="md:mx-auto md:max-w-5xl md:px-4" slots={{
+    <DiscoveryBar testId="events-discovery-toolbar" phoneChips className="md:mx-auto md:max-w-7xl md:px-4" slots={{
       chipRow: "max-md:px-4",
       end: "max-md:flex max-md:justify-end max-md:px-4 max-md:pt-2",
     }}

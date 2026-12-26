@@ -177,7 +177,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
           // row that cannot wrap widened the whole page by 40px, pushing
           // every control on /group-buys off-screen. At 100% the row still
           // fits on one line in both locales, so nothing moves there.
-          className={`flex min-w-0 flex-wrap items-end gap-x-3 gap-y-1 md:gap-x-4 border-b border-border ${toolbar ? "mx-auto mt-4 w-[calc(100%-2rem)] max-w-[62rem]" : "w-full md:w-auto md:border-0"}`}
+          className={`flex min-w-0 flex-wrap items-end gap-x-3 gap-y-1 md:gap-x-4 border-b border-border ${toolbar ? "mx-auto mt-4 w-[calc(100%-2rem)] max-w-[78rem]" : "w-full md:w-auto md:border-0"}`}
           onKeyDown={onKeyDown}
         >
           {tabs.map((tab) => {
