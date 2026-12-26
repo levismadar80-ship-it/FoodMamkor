@@ -137,6 +137,9 @@ def _change_email(
     # MEH-3104: a reset link mailed to the old address must not outlive it.
     user.reset_token = None  # type: ignore[assignment]
     user.reset_token_expires_at = None  # type: ignore[assignment]
+    # Also one asked for since this request read the row (MEH-4467).
+    flag_modified(user, "reset_token")
+    flag_modified(user, "reset_token_expires_at")
     # MEH-3425: sign every other device out, as logout-all does. The caller's
     # device gets fresh cookies in update_profile and recovers via refresh.
     user.token_version = (user.token_version or 1) + 1  # type: ignore[assignment]
