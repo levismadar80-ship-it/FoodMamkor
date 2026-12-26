@@ -113,8 +113,8 @@ const actionIds = (card) =>
     // MEH-3592: the card also carries the settings disclosure; only state moves count here.
     .filter((id) => id?.startsWith("group-buy-action-"));
 
-// MEH-4467: on a funded card «ביטול הקבוצה» sits in the ⋮ next to «סימון
-// שנמסר». The moves of a card = its buttons, then its menu items as menu:<key>.
+// MEH-4821: a card shows one button; every other move is in its ⋮. The moves of a card = its buttons, then its menu items as menu:<key>.
+const VIEW = "menu:group_buys.dashboard.view_public";
 const menuOf = (card) => within(card).queryByRole("button", { name: /dashboard\.producer\.questions\.menu_aria/ });
 const moves = (card) => {
   const ids = actionIds(card);
@@ -126,6 +126,15 @@ const moves = (card) => {
   return [...ids, ...items];
 };
 
+// MEH-4821: «ביטול הקבוצה» is always in the card's ⋮. Returns the ⋮, which is
+// where focus comes back to.
+const pressCancel = (card = screen.getAllByTestId("manage-group-buy-card")[0]) => {
+  const trigger = menuOf(card);
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByTestId("group-buy-action-cancel"));
+  return trigger;
+};
+
 beforeEach(() => {
   get.mockClear();
   patch.mockReset();
@@ -135,22 +144,24 @@ beforeEach(() => {
 });
 
 describe("which buttons each card shows", () => {
-  it("open before the deadline: cancel only", async () => {
+  it("open before the deadline: the public page, cancel in the ⋮", async () => {
     await renderWith([groupBuy()]);
     const [card] = screen.getAllByTestId("manage-group-buy-card");
-    expect(actionIds(card)).toEqual(["group-buy-action-cancel"]);
+    expect(within(card).getByRole("link", { name: /view_public/ })).toBeInTheDocument();
+    expect(moves(card)).toEqual(["menu:cancel"]);
   });
 
-  it("open past the deadline: close only", async () => {
+  it("open past the deadline: close, the public page in the ⋮", async () => {
     await renderWith([groupBuy({ deadline: PAST })]);
     const [card] = screen.getAllByTestId("manage-group-buy-card");
-    expect(actionIds(card)).toEqual(["group-buy-action-close"]);
+    expect(within(card).queryByRole("link", { name: /view_public/ })).toBeNull();
+    expect(moves(card)).toEqual(["group-buy-action-close", VIEW]);
   });
 
-  it("funded: deliver and cancel", async () => {
+  it("funded: deliver, the rest in the ⋮", async () => {
     await renderWith([groupBuy({ status: "funded", commits_count: 6 })]);
     const [card] = screen.getAllByTestId("manage-group-buy-card");
-    expect(moves(card)).toEqual(["group-buy-action-deliver", "menu:cancel"]);
+    expect(moves(card)).toEqual(["group-buy-action-deliver", VIEW, "menu:cancel"]);
   });
 
   it.each(["cancelled", "fulfilled"])("%s: no action row at all", async (status) => {
@@ -185,9 +196,9 @@ describe("which buttons each card shows", () => {
     const cards = screen.getAllByTestId("manage-group-buy-card");
     // Drawn in the page's order: what waits for her first, the finished one last.
     expect(cards.map((card) => [card.dataset.groupBuyCard, moves(card)])).toEqual([
-      [uuidFor("d"), ["group-buy-action-close"]],
-      [uuidFor("b"), ["group-buy-action-deliver", "menu:cancel"]],
-      [uuidFor("a"), ["group-buy-action-cancel"]],
+      [uuidFor("d"), ["group-buy-action-close", VIEW]],
+      [uuidFor("b"), ["group-buy-action-deliver", VIEW, "menu:cancel"]],
+      [uuidFor("a"), ["menu:cancel"]],
       [uuidFor("c"), []],
     ]);
   });
@@ -201,7 +212,7 @@ describe("the confirm dialog", () => {
 
   it("cancel on an open group: title + body, no funded line", async () => {
     await renderWith([groupBuy()]);
-    fireEvent.click(screen.getByTestId("group-buy-action-cancel"));
+    pressCancel();
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(`${A}.cancel_title`);
     expect(dialog).toHaveTextContent(`${A}.cancel_body`);
@@ -240,7 +251,7 @@ describe("the confirm dialog", () => {
 
   it("«חזרה» closes it and sends nothing", async () => {
     await renderWith([groupBuy()]);
-    fireEvent.click(screen.getByTestId("group-buy-action-cancel"));
+    pressCancel();
     fireEvent.click(screen.getByText(`${A}.back`));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(patch).not.toHaveBeenCalled();
@@ -248,25 +259,26 @@ describe("the confirm dialog", () => {
 
   it("focus starts on «חזרה», the safe choice", async () => {
     await renderWith([groupBuy()]);
-    fireEvent.click(screen.getByTestId("group-buy-action-cancel"));
+    pressCancel();
     expect(screen.getByText(`${A}.back`)).toHaveFocus();
   });
 
   it("reopening after a 409 starts unlocked", async () => {
     patch.mockRejectedValueOnce({ response: { status: 409, data: { detail: "x" } } });
     await renderWith([groupBuy()]);
-    fireEvent.click(screen.getByTestId("group-buy-action-cancel"));
+    pressCancel();
     fireEvent.click(screen.getByTestId("group-buy-action-confirm"));
     await screen.findByRole("alert");
     fireEvent.click(screen.getByText(`${A}.back`));
-    fireEvent.click(await screen.findByTestId("group-buy-action-cancel"));
+    await screen.findByTestId("manage-group-buy-card");
+    pressCancel();
     expect(screen.getByTestId("group-buy-action-confirm")).toBeEnabled();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("Escape closes it and sends nothing", async () => {
     await renderWith([groupBuy()]);
-    fireEvent.click(screen.getByTestId("group-buy-action-cancel"));
+    pressCancel();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(patch).not.toHaveBeenCalled();
@@ -281,7 +293,8 @@ describe("confirming", () => {
   ])("%s sends PATCH status=%s and updates the card", async (action, target, gb, toast) => {
     patch.mockResolvedValue({ data: { detail: "סטטוס עודכן", status: target } });
     await renderWith([gb]);
-    fireEvent.click(screen.getByTestId(`group-buy-action-${action}`));
+    if (action === "cancel") pressCancel();
+    else fireEvent.click(screen.getByTestId(`group-buy-action-${action}`));
     fireEvent.click(screen.getByTestId("group-buy-action-confirm"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(patch).toHaveBeenCalledTimes(1);
@@ -301,7 +314,7 @@ describe("confirming", () => {
     patch.mockResolvedValue({ data: { detail: "ok", status: "cancelled" } });
     await renderWith([groupBuy({ id: "a" }), groupBuy({ id: "b" })]);
     const second = screen.getAllByTestId("manage-group-buy-card")[1];
-    fireEvent.click(within(second).getByTestId("group-buy-action-cancel"));
+    pressCancel(second);
     fireEvent.click(screen.getByTestId("group-buy-action-confirm"));
     await waitFor(() =>
       expect(patch).toHaveBeenCalledWith(`/group-buys/${uuidFor("b")}/status`, {
@@ -310,14 +323,14 @@ describe("confirming", () => {
       }),
     );
     const [first] = screen.getAllByTestId("manage-group-buy-card");
-    expect(actionIds(first)).toEqual(["group-buy-action-cancel"]);
+    expect(moves(first)).toEqual(["menu:cancel"]);
   });
 
   it("locks both buttons and ignores Escape while the request is in flight", async () => {
     let resolve;
     patch.mockReturnValue(new Promise((r) => { resolve = r; }));
     await renderWith([groupBuy()]);
-    fireEvent.click(screen.getByTestId("group-buy-action-cancel"));
+    pressCancel();
     fireEvent.click(screen.getByTestId("group-buy-action-confirm"));
     const dialog = screen.getByRole("dialog");
     within(dialog).getAllByRole("button").forEach((b) => expect(b).toBeDisabled());
@@ -331,7 +344,7 @@ describe("confirming", () => {
     patch.mockRejectedValue({ response: { status: 409, data: { detail: "אי אפשר לשנות את קבוצת הרכישה למצב הזה" } } });
     await renderWith([groupBuy()]);
     const before = get.mock.calls.filter(([u]) => u === "/producers/me/group-buys").length;
-    fireEvent.click(screen.getByTestId("group-buy-action-cancel"));
+    pressCancel();
     fireEvent.click(screen.getByTestId("group-buy-action-confirm"));
     expect(await screen.findByRole("alert")).toHaveTextContent("אי אפשר לשנות את קבוצת הרכישה למצב הזה");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -378,7 +391,7 @@ describe("a failed reload keeps the list (MEH-2491)", () => {
     await renderWith([groupBuy({ id: "a", title: "ראשונה" }), groupBuy({ id: "b", title: "שנייה" })]);
     getFails.groupBuys = true;
     const before = get.mock.calls.filter(([u]) => u === "/producers/me/group-buys").length;
-    fireEvent.click(screen.getAllByTestId("group-buy-action-cancel")[0]);
+    pressCancel();
     fireEvent.click(screen.getByTestId("group-buy-action-confirm"));
     await waitFor(() =>
       expect(get.mock.calls.filter(([u]) => u === "/producers/me/group-buys").length).toBe(before + 1),
@@ -394,10 +407,7 @@ describe("a failed reload keeps the list (MEH-2491)", () => {
 describe("the confirm dialog keeps and returns focus (MEH-2491)", () => {
   async function open() {
     await renderWith([groupBuy()]);
-    const trigger = screen.getByTestId("group-buy-action-cancel");
-    trigger.focus();
-    fireEvent.click(trigger);
-    return trigger;
+    return pressCancel();
   }
 
   it("Tab from «חזרה» (last) wraps to confirm (first), Shift+Tab back", async () => {
@@ -431,9 +441,7 @@ describe("after a confirmed action focus lands on the card (MEH-2491)", () => {
     patch.mockResolvedValue({ data: { detail: "ok", status: "cancelled" } });
     await renderWith([groupBuy({ id: "a" }), groupBuy({ id: "b" })]);
     const second = screen.getAllByTestId("manage-group-buy-card")[1];
-    const trigger = within(second).getByTestId("group-buy-action-cancel");
-    trigger.focus();
-    fireEvent.click(trigger);
+    const trigger = pressCancel(second);
     fireEvent.click(screen.getByTestId("group-buy-action-confirm"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.contains(trigger)).toBe(false);

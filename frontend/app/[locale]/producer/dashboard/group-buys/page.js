@@ -9,7 +9,7 @@ import { serverTextLimit } from "@/lib/server-text-limit";
 import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
 import { distinctFrom } from "@/lib/distinct-text";
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
@@ -58,10 +58,9 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { useMissingFields } from "@/lib/use-missing-fields";
 import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
-import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4467: the ⋮ for cancel next to «סימון שנמסר»
+import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4821: the ⋮ holds every move but the next step
 import FormFillBox from "@/components/FormFillBox";
 import { applyGroupBuyDraft } from "@/lib/group-buy-draft";
-import Pressable from "@/components/ui/Pressable";
 import StatePill from "@/components/ui/StatePill";
 import SHARED from "@/lib/server-constants.json";
 
@@ -535,6 +534,7 @@ export default function ProducerGroupBuysPage() {
   const tWhat = useTranslations("whats_this");
   const tJoin = useTranslations("join");
   const locale = useLocale();
+  const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [items, setItems] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -697,14 +697,24 @@ export default function ProducerGroupBuysPage() {
     const actions = ownerActions(gb, deadlinePassed);
     const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
     const pct = Math.min(100, Math.round((joined / gb.min_participants) * 100));
+    const publicHref = `/group-buys/${gb.id}?preview=1`;
     const viewLink = (
       <Link
-        href={`/group-buys/${gb.id}?preview=1`}
+        href={publicHref}
         className={buttonLook("outlined", "sm")}
       >
         {t("view_public")}
       </Link>
     );
+    // One button per card: the next step when there is one, else the public
+    // page. Everything else is in the ⋮ (Sapir 26/12/2026, MEH-4821).
+    const nextStep = actions.find((a) => a !== "cancel");
+    const rowMenu = [
+      ...(nextStep ? [{ key: "view", label: t("view_public"), onSelect: () => router.push(publicHref) }] : []),
+      ...actions
+        .filter((a) => a !== nextStep)
+        .map((a) => ({ key: a, label: tActions(a), onSelect: () => openAction(gb, a), tone: /** @type {"danger"} */ ("danger"), testId: `group-buy-action-${a}` })),
+    ];
     const showSettings = (gb.status === "open" || gb.status === "funded") && parseNaiveUtc(gb.deadline) >= new Date();
     const showPickups =
       (gb.status === "funded" || gb.status === "fulfilled") &&
@@ -732,27 +742,12 @@ export default function ProducerGroupBuysPage() {
             <StatePill tone={deadlinePassed ? "neutral" : STATUS_TONE[gb.status]}>
               {deadlinePassed ? t("status_deadline_passed") : statusLabel(gb.status)}
             </StatePill>
-            {actions.includes("deliver") && actions.length > 1 && (
+            {rowMenu.length > 0 && (
               <span className="-mt-3 -me-3">
               <AdminRowMenu
                 touch
                 ariaLabel={tQ("menu_aria", { item: gb.title })}
-                items={actions
-                  .filter((a) => a !== "deliver")
-                  .map((a) => ({
-                    key: a,
-                    label: tActions(a),
-                    // The item unmounts with the menu, so the dialog
-                    // would record <body> as its opener; put focus
-                    // back on this card's ⋮ first so «חזרה» returns there.
-                    onSelect: () => {
-                      /** @type {HTMLElement | null} */ (
-                        document.querySelector(`[data-group-buy-card="${gb.id}"] [aria-haspopup="menu"]`)
-                      )?.focus();
-                      openAction(gb, a);
-                    },
-                    tone: /** @type {"danger"} */ ("danger"),
-                  }))}
+                items={rowMenu}
               />
               </span>
             )}
@@ -808,33 +803,16 @@ export default function ProducerGroupBuysPage() {
         {/* MEH-3735: codes and «נמסר» / «לא הגיע» once the goal was reached. */}
         {showPickups && <GroupBuyPickupList gb={gb} />}
         {actions.length > 0 && (
-          // MEH-4467: the moves share their row with the public-page link, so a
-          // lone «סגירת הקבוצה» no longer sits by itself under a divider.
           <div
             data-testid="group-buy-actions"
             className={`mt-2 ${showSettings || showPickups ? "pt-4 border-t border-border" : ""}`}
           >
-            {/* MEH-4467: with «סימון שנמסר» on the card, the other moves
-                («ביטול הקבוצה») sit in a ⋮ at the end of the title
-                row, so both buttons fill the card; a lone cancel/close stays a visible button, after
-                the public page and as wide as it. */}
             <ActionRow>
-              {actions.includes("deliver") && (
-                <Button size="sm" data-testid="group-buy-action-deliver" onClick={() => openAction(gb, "deliver")}>
-                  {tActions("deliver")}
+              {nextStep ? (
+                <Button size="sm" data-testid={`group-buy-action-${nextStep}`} onClick={() => openAction(gb, nextStep)}>
+                  {tActions(nextStep)}
                 </Button>
-              )}
-              {viewLink}
-              {!actions.includes("deliver") && actions.map((action) => (
-                <Pressable
-                  key={action}
-                  data-testid={`group-buy-action-${action}`}
-                  onClick={() => openAction(gb, action)}
-                  className="px-4 py-2 min-h-touch rounded-full text-sm border border-border text-danger-700 hover:bg-danger-50 transition"
-                >
-                  {tActions(action)}
-                </Pressable>
-              ))}
+              ) : viewLink}
             </ActionRow>
           </div>
         )}

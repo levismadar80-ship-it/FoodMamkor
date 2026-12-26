@@ -143,11 +143,15 @@ describe("MEH-1405 — ManageEventsPage", () => {
   });
 
   // MEH-3438: «שכפול» opens the create form seeded from this row.
-  it("each row links «שכפול» to the create form with ?from=<id>", async () => {
+  it("each row's ⋮ opens the create form with ?from=<id> from «שכפול»", async () => {
     await renderPage();
     expect(await screen.findByText("אירוע פעיל")).toBeInTheDocument();
-    expect(screen.getByTestId("duplicate-e1")).toHaveAttribute("href", "/producer/dashboard/events/new?from=e1");
-    expect(screen.getByTestId("duplicate-e2")).toHaveTextContent(L.action_duplicate);
+    expect(screen.queryByTestId("duplicate-e1")).toBeNull();
+    openMenu("אירוע פעיל");
+    const item = screen.getByTestId("duplicate-e1");
+    expect(item).toHaveTextContent(L.action_duplicate);
+    fireEvent.click(item);
+    expect(ROUTER.push).toHaveBeenCalledWith("/producer/dashboard/events/new?from=e1");
   });
 
   // MEH-3753: the note «האירועים יופיעו באתר אחרי שהעסק יאושר» is for a
