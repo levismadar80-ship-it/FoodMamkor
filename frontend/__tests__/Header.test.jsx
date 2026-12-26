@@ -8,6 +8,8 @@ const mockLogout = vi.fn();
 const mockPush = vi.fn();
 const userRef = { current: null };
 const authLoadingRef = { current: false };
+// The sheet has its own suite (AccountSheet.test.jsx); here only whether it opens.
+vi.mock("@/components/AccountSheet", () => ({ default: ({ open }) => (open ? <div role="dialog" /> : null) }));
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: userRef.current, logout: mockLogout, loading: authLoadingRef.current }),
 }));
@@ -797,6 +799,43 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     pathnameRef.current = "/some-farm";
     render(<Header />);
     expect(screen.getByTestId("header-cart-link")).not.toHaveClass("max-md:hidden");
+  });
+
+  it.each(["/producer/dashboard", "/producer/dashboard/products", "/admin", "/admin/producers"])(
+    "%s on a phone: the account in the header, not a cart (MEH-4821)",
+    (path) => {
+      pathnameRef.current = path;
+      userRef.current = { id: "u-1", name: "דנה כהן", role: "producer", producer_id: "p-1" };
+      render(<Header />);
+      expect(screen.getByTestId("header-cart-link")).toHaveClass("max-md:hidden");
+      const account = screen.getByTestId("header-account-button");
+      expect(account).toHaveClass("md:hidden");
+      expect(account).toHaveAttribute("aria-expanded", "false");
+      fireEvent.click(account);
+      expect(account).toHaveAttribute("aria-expanded", "true");
+      const sheet = screen.getByRole("dialog");
+      // Inside the sticky header the cookie banner would cover its last rows.
+      expect(screen.getByRole("banner")).not.toContainElement(sheet);
+    },
+  );
+
+  it("keeps the account's place while the session is read (MEH-4821)", () => {
+    pathnameRef.current = "/producer/dashboard/products";
+    userRef.current = null;
+    authLoadingRef.current = true;
+    render(<Header />);
+    expect(screen.getByTestId("header-account-slot")).toHaveClass("size-touch", "md:hidden");
+  });
+
+  it("no account button on a page with a bottom bar, nor for a guest (MEH-4821)", () => {
+    userRef.current = { id: "u-1", name: "דנה כהן", role: "producer", producer_id: "p-1" };
+    const { unmount } = render(<Header />);
+    expect(screen.queryByTestId("header-account-button")).toBeNull();
+    unmount();
+    pathnameRef.current = "/producer/dashboard";
+    userRef.current = null;
+    render(<Header />);
+    expect(screen.queryByTestId("header-account-button")).toBeNull();
   });
 
   it("the cart comes after the search, last in the row (Sapir 14/12, again 22/12)", () => {
