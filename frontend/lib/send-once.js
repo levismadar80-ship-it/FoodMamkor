@@ -117,8 +117,9 @@ function tidyKept(slot, now) {
     if (one) kept.push({ name, at: one.at });
     else dropKept(name);
   }
-  const oldestFirst = kept.toSorted((a, b) => a.at - b.at);
-  for (const { name } of oldestFirst.slice(0, Math.max(0, kept.length - MAX_KEPT))) dropKept(name);
+  // .sort(), not .toSorted(): Chrome before 110 and Firefox before 115 have no toSorted.
+  kept.sort((a, b) => a.at - b.at);
+  for (const { name } of kept.slice(0, Math.max(0, kept.length - MAX_KEPT))) dropKept(name);
 }
 
 /**
@@ -139,7 +140,8 @@ function numberOf(text) {
  * @param {any} body
  */
 function whatIsSent(body) {
-  const items = (body.items ?? []).map((/** @type {any} */ item) => JSON.stringify(item)).toSorted();
+  const items = (body.items ?? []).map((/** @type {any} */ item) => JSON.stringify(item));
+  items.sort();
   return numberOf(JSON.stringify({ ...body, code: undefined, items, phone: nationalFor(body.phone, "mobile") ?? body.phone }));
 }
 
