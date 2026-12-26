@@ -94,6 +94,19 @@ def limiter_refusal(request: Request, exc: RateLimitExceeded) -> Response:
     return problem_details.rate_limited(request, exc)
 
 
+def keep_personal_answers_out_of_caches(request: Request, response: Response) -> None:
+    """MEH-4860: an answer to a signed-in request, and one that opens a session
+    (a cookie on it), is not kept by the browser or a cache on the way.
+
+    Fills a missing rule only. The public catalog sets its own value, also for
+    a signed-in reader, and overwriting it would switch off the edge cache; an
+    anonymous answer stays without a rule, for the ETag layer (app/etag.py)."""
+    if "cache-control" in response.headers:
+        return
+    if "authorization" in request.headers or "set-cookie" in response.headers:
+        response.headers["Cache-Control"] = "private, no-store"
+
+
 async def add_security_headers(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
@@ -102,6 +115,7 @@ async def add_security_headers(
     # and notice a change (the public spec documents the header and policy).
     response.headers["API-Version"] = "1"
     apply_rate_limit_headers(request, response)
+    keep_personal_answers_out_of_caches(request, response)
     return apply_security_headers(request, response)
 
 

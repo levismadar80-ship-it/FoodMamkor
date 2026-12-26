@@ -499,6 +499,8 @@ module.exports = {
 
 **הטמעה ב-iframe וזיהוי השרת (MEH-4775, 22/12/2026, מסריקת ZAP):** ה-CSP כולל `frame-ancestors 'none'`, לצד `X-Frame-Options: DENY` שכבר היה. `poweredByHeader: false` מסיר את `X-Powered-By: Next.js`. `CspNoUnsafeEval.test.js` שומר על שניהם.
 
+**תשובות אישיות לא נשמרות (MEH-4860, 26/12/2026, ASVS 14.3.2):** תשובת API לבקשה עם `Authorization`, או תשובה שפותחת כניסה (יש בה עוגייה), יוצאת עם `Cache-Control: private, no-store`. `keep_personal_answers_out_of_caches` ב-`backend/app/middleware.py` ממלאת רק כותרת חסרה: הקטלוג הציבורי שומר על הערך שלו, ותשובה אנונימית בלי כלל נשארת כך בשביל ה-ETag. כפתור «חזרה» לא נפגע: Chrome מוותר על השמירה בזיכרון רק כשגם הדף עצמו `no-store` (נמדד ב-Chromium 159). טסט: `tests/test_meh4860_personal_no_store.py`.
+
 **עוגיית השפה (MEH-4280):** ‏next-intl לא שולח יותר את `NEXT_LOCALE` (`localeCookie: false` ב-`frontend/i18n/routing.js`). כש-`localeDetection: false` אף אחד לא קורא אותה, והיא נשלחה בלי `Secure`. `LocaleCookieOff.test.js` שומר על זה.
 
 ### ✅ 8a. Analytics privacy (feature/producer-analytics, April 2026)
