@@ -185,6 +185,18 @@ function renderBody(id, t) {
           {t("sections.contact.intro")}
           <br />
           <Envelope size={16} className="inline align-[-2px] text-primary" aria-hidden="true" /> <MailLink email={CONTACT_EMAIL} />
+          {/* The last line of the page (Sapir 26/12 chose the place and the words, MEH-4467).
+              A plain text file, so an <a>, not the localised Link. */}
+          <span className="mt-6 block text-sm" data-testid="terms-open-source">
+            {t.rich("open_source", {
+              link: (chunks) => (
+                // eslint-disable-next-line design-system/no-html-anchor -- a text file outside the locale routes; ui/Link would add /en
+                <a href="/third-party-licenses.txt" className="text-primary underline">
+                  {chunks}
+                </a>
+              ),
+            })}
+          </span>
         </>
       );
     default:
