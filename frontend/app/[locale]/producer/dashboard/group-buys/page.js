@@ -809,7 +809,8 @@ export default function ProducerGroupBuysPage() {
           >
             <ActionRow>
               {nextStep ? (
-                <Button size="sm" data-testid={`group-buy-action-${nextStep}`} onClick={() => openAction(gb, nextStep)}>
+                // «סגירת הקבוצה» ends it with nothing sold: the only button, but not a green one.
+                <Button size="sm" variant={nextStep === "close" ? "outlined" : "primary"} data-testid={`group-buy-action-${nextStep}`} onClick={() => openAction(gb, nextStep)}>
                   {tActions(nextStep)}
                 </Button>
               ) : viewLink}

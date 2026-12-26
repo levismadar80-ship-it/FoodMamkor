@@ -44,18 +44,19 @@ export default function RescueOrderRow({ order, closed, tomorrow = false, action
       ? [{ key: "no_show", label: t("no_show"), onSelect: () => actions.noShow(order), disabled: busy, testId: "rescue-order-noshow" }]
       : []),
   ];
+  const payState = payment && (
+    <span className={`block ${order.paid_at ? "text-primary" : ""}`} data-testid={order.paid_at ? "rescue-order-paid" : "rescue-order-not-paid"}>
+      {t(payment.state)}
+    </span>
+  );
   return (
-    <li data-testid="rescue-order-row" className="flex items-center gap-x-3 min-h-touch py-1">
+    <li data-testid="rescue-order-row" className="flex flex-wrap items-center gap-x-3 min-h-touch py-1">
       <span dir="ltr" className="font-headline-md text-lg font-bold tracking-[0.15em] tabular-nums" data-testid="rescue-order-code">
         {order.pickup_code}
       </span>
       <span className="min-w-0 flex-1 text-sm text-fg-muted">
         <span className="block">{t("qty", { qty: order.qty })}</span>
-        {payment && (
-          <span className={`block ${order.paid_at ? "text-primary" : ""}`} data-testid={order.paid_at ? "rescue-order-paid" : "rescue-order-not-paid"}>
-            {t(payment.state)}
-          </span>
-        )}
+        {payment && !payment.deposit && payState}
       </span>
       {open ? (
         <Button size="sm" busy={busy} onClick={() => actions.handOver(order)} data-testid="rescue-order-hand" className="shrink-0 whitespace-nowrap">
@@ -69,6 +70,8 @@ export default function RescueOrderRow({ order, closed, tomorrow = false, action
         <span className="text-sm text-fg-muted">{t(`status.${order.status}`)}</span>
       )}
       <AdminRowMenu touch ariaLabel={tQ("menu_aria", { item: order.pickup_code })} items={menu} />
+      {/* A deposit says more than fits beside the button: a line of its own. */}
+      {payment?.deposit && <span className="basis-full text-sm text-fg-muted">{payState}</span>}
     </li>
   );
 }
