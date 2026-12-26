@@ -66,6 +66,7 @@ const NAV_GRACE_MS = 8000;
 import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  // MEH-3755
 import OrderBusinessUpdates from "./OrderBusinessUpdates"; // MEH-2526
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
+import OrderShabbatReminder from "./OrderShabbatReminder"; // MEH-4871
 import OrderChangeScope from "./OrderChangeScope";  // MEH-4467
 import { stopRepeatAsBuyer } from "@/lib/order-repeat";
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
@@ -454,6 +455,8 @@ export function OrderStatusView({ order, onChange, refOf }) {
       <Lines order={order} />
       {/* MEH-3933: the weekly repeat this order belongs to, and its stop. */}
       <OrderRepeatBlock order={order} onChange={onChange} refOf={refOf} />
+      {/* MEH-4871: or, when it does not repeat, a calendar entry to order again. */}
+      <OrderShabbatReminder order={order} />
       {view.toPay && <PriceParts order={order} />}
       {view.toPay && (
         <p className="font-medium text-text">

@@ -24,8 +24,8 @@ const STATUSES = ["confirmed", "ready", "handed"];
 
 /** Sunday to Wednesday: later is too late for most, and never on Shabbat. */
 export const REMINDER_WEEKDAYS = [0, 1, 2, 3];
-/** The hour of the entry, on her own clock. */
-export const REMINDER_TIME = "10:00";
+/** Morning, so a closing time later that day has not passed. On her own clock. */
+export const REMINDER_TIME = "09:00";
 export const REMINDER_MINUTES = 15;
 
 /**
