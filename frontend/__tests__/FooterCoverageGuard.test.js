@@ -71,12 +71,14 @@ const stripComments = (src) =>
 
 /** True when the footer source links to `route` by literal or by a known constant. */
 export function footerLinks(source, route) {
-  const code = stripComments(source);
-  if (route === "") return /\bhref\s*=\s*(?:\{\s*)?["']\/["']/.test(code);
-  const literal = new RegExp(String.raw`\bhref\s*[=:]\s*(?:\{\s*)?["'\`]${escapeRe(route)}(?=["'\`#?])`);
+  // Spaces around «=», «:» and «{» are removed first, so the patterns need no
+  // optional repeats (they backtrack).
+  const code = stripComments(source).replace(/ ?([=:{]) ?/g, "$1");
+  if (route === "") return /\bhref=\{?["']\/["']/.test(code);
+  const literal = new RegExp(String.raw`\bhref[=:]\{?["'\`]${escapeRe(route)}(?=["'\`#?])`);
   if (literal.test(code)) return true;
   return Object.entries(FOOTER_CONSTANTS).some(
-    ([name, value]) => value === route && new RegExp(String.raw`\bhref\s*[=:]\s*(?:\{\s*)?${name}\b`).test(code)
+    ([name, value]) => value === route && new RegExp(String.raw`\bhref[=:]\{?${name}\b`).test(code)
   );
 }
 
