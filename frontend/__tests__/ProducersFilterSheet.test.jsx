@@ -529,15 +529,14 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     expect(screen.getByTestId("producers-category-label").className.split(/\s+/)).toContain("sr-only");
   });
 
-  it("the filter bar itself is sticky on tablet only and keeps its phone wrapper", () => {
+  it("the filter bar sits in the one wrapper that is pinned at every width", () => {
     render(<ProducersClient {...props(items(3))} />);
     const bar = screen.getByTestId("producers-filter-bar");
     expect(bar.contains(screen.getByTestId("producers-filter-row"))).toBe(true);
-    const cls = bar.className.split(/\s+/);
-    expect(cls).toEqual(expect.arrayContaining(["md:max-lg:sticky", "md:max-lg:top-[var(--chrome-top,82px)]", "bg-background"]));
-    // Plain flow at lg+: no unprefixed sticky.
-    expect(cls).not.toContain("sticky");
-    expect(screen.getByTestId("producers-sticky-controls")).toContainElement(bar);
+    const pinned = screen.getByTestId("producers-sticky-controls");
+    expect(pinned).toContainElement(bar);
+    expect(pinned).toHaveClass("sticky");
+    expect(pinned.className).not.toMatch(/(max-)?(md|lg):(sticky|contents)/);
   });
 
   it("«הצגה במפה» carries the category group, and the city as a delivery question", async () => {
@@ -564,7 +563,7 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     const toolbar = screen.getByTestId("producers-results-toolbar");
     expect(screen.getByTestId("producers-filter-bar")).not.toContainElement(toolbar);
     const stack = screen.getByTestId("producers-sticky-controls");
-    expect(stack).toHaveClass("max-md:sticky");
+    expect(stack).toHaveClass("sticky");
     // Sapir 22/12: the count line scrolls with the cards; only the rows above it stay pinned.
     expect(stack).not.toContainElement(toolbar);
     expect(stack).toContainElement(screen.getByTestId("producers-filter-bar"));

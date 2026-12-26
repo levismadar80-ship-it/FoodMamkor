@@ -20,6 +20,20 @@ export const DISCOVERY_CHIP_SELECTED = "bg-primary text-white border-primary";
 /** The «סינון» trigger on every discovery page. */
 export const FILTER_TRIGGER_CLASS = `${DISCOVERY_CHIP} ${DISCOVERY_CHIP_IDLE}`;
 
+/** A row of discovery controls that stays under the header while the list
+ * scrolls, at every width. One string with no width in it on purpose: each page
+ * had its own copy, gated to the phone or the tablet, and on a computer the
+ * categories scrolled away (Sapir 26/12). An open filter panel lifts its bar over the
+ * header, so a click there closes the panel. Goes with data-top-bar="always".
+ * Guard: e2e/flows/99-controls-stay-while-scrolling.spec.ts */
+export const DISCOVERY_PINNED =
+  "sticky top-[var(--chrome-top,82px)] z-30 bg-background has-[#filter-sheet-panel]:z-filter-sheet";
+
+/** The same from md up, for a bar whose phone controls are in the site header
+ * (DiscoveryBar.jsx). */
+export const DISCOVERY_PINNED_MD =
+  "md:sticky md:top-[var(--chrome-top,82px)] md:z-30 md:bg-background md:has-[#filter-sheet-panel]:z-filter-sheet";
+
 /** A two-way switch at the end of a discovery bar («רשימה / לוח שנה»): one box
  * as low as the chips beside it from md up. On a phone, where it stands beside
  * the page tabs, each half is 44px. The frame does not clip (no overflow-hidden): ::after reaches past it. */

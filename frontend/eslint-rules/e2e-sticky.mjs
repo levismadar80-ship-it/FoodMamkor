@@ -99,7 +99,9 @@ export const STICKY_TESTIDS = new Set([
   // Section anchor nav (components/SectionAnchorNav.jsx).
   "section-anchor-nav",
   "section-nav-row",
-  // /producers filter bar, sticky below lg (components/ProducersClient.jsx).
+  // /producers controls, sticky at every width (components/ProducersClient.jsx).
+  "producers-sticky-controls",
+  "producers-category-row",
   "producers-filter-bar",
   "producers-filter-row",
   "producers-filters-button",
@@ -108,6 +110,12 @@ export const STICKY_TESTIDS = new Set([
   "home-filter-bar",
   "home-filter-row",
   "home-filters-button",
+  "home-category-row",
+  // /events, /experiences, /group-buys: sticky from md (components/DiscoveryBar.jsx).
+  "events-filters-button",
+  "events-bar-location",
+  "group-buys-bar-location",
+  "group-buys-desktop-status",
   // Pricing result bar (components/pricing/PricingResultBar.jsx).
   "pricing-bar",
 ]);

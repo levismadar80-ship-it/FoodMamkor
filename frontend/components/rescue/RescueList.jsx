@@ -20,6 +20,7 @@ import PillChoice from "@/components/ui/PillChoice";
 import SortSelect from "@/components/ui/SortSelect";
 import Button from "@/components/ui/Button";
 import ListLoadError from "@/components/ui/ListLoadError";
+import DiscoveryBar from "@/components/DiscoveryBar";
 import RescueFilterSheet, { useRescueFilterLabel } from "@/components/rescue/RescueFilterSheet";
 import { filterBags, filterCounts } from "@/lib/rescue-filters";
 import { bagDay, fetchOffers } from "@/lib/rescue";
@@ -216,6 +217,12 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     </FilterSheetSection>
   );
 
+  const hasBags = Boolean(offers?.length) && !failed;
+  // Drawn from the loaded list, not the filtered one, so a choice that empties
+  // the list keeps the button.
+  const filterButton = hasBags && withFilters && counts
+    ? <RescueFilterSheet counts={counts} active={filters} resultCount={shown.length} onChange={setFilters} /> : null;
+
   return (
     <section data-testid="rescue-list" className="space-y-4">
       {heading}
@@ -231,7 +238,14 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         onClearLocation={committedCity ? () => commitCity("") : undefined}
       />}
 
-      <div data-discovery-fallback={!limit ? "rescue" : undefined} className={unified ? "hidden md:block" : undefined}>{cityField}</div>
+      {/* The full page has one row of controls, and it stays on screen while the
+          bags scroll, as on every list page (Sapir 26/12). */}
+      {limit ? <div>{cityField}</div> : (
+        <div data-discovery-fallback="rescue" className="md:contents">
+          <DiscoveryBar testId="rescue-controls" className={unified ? "hidden" : "flex flex-wrap"} city={cityField} filter={filterButton}
+            end={hasBags && sortable ? sortField() : null} />
+        </div>
+      )}
       {unified && (
         <RescueFilterSheet
           counts={counts ?? {}}
@@ -314,24 +328,9 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         </div>
       )}
 
-      {offers && offers.length > 0 && !failed && (sortable || withFilters) && (
-        // The «סינון» button beside «מיון» (Sapir 04/12/2026, like Too Good To
-        // Go): the list's two controls on one line. Drawn from the loaded
-        // list, not the filtered one, so a choice that empties it keeps both.
-        <div data-discovery-fallback={!limit ? "rescue" : undefined} className={`${unified ? "hidden md:flex" : "flex"} items-center gap-2`}>
-          {/* MEH-3704: one bag has nothing to sort, so the control appears
-              from two. The same «מיון» a buyer knows from Too Good To Go and
-              Wolt: a short list, the server's order first. */}
-          {sortable && (
-            <div className="flex-1 md:flex-none">
-              {sortField()}
-            </div>
-          )}
-          {withFilters && counts && (
-            <RescueFilterSheet counts={counts} active={filters} resultCount={shown.length} onChange={setFilters} />
-          )}
-        </div>
-      )}
+      {/* The home row's short list has only its order to choose: «מיון» as on
+          Too Good To Go and Wolt, from two bags up (MEH-3704). */}
+      {limit && hasBags && sortable && <div className="md:w-fit">{sortField()}</div>}
 
       {/* A choice can match nothing once the data moves under it (midnight
           turns «מחר» into «היום»): say so, with the way back, never a blank. */}

@@ -315,8 +315,8 @@ function FilterChipsBarLayout({
         // city line above opens it) and «הזמנה במהמקור» is in «סינון», the
         // /producers desktop split. The city line stays above the row: the
         // list pane is 320–640px wide, a phone's width, so the row keeps the
-        // phone's shape there.
-        <DiscoveryBar testId="map-desktop-row"
+        // phone's shape there. Not pinned: only the list under it scrolls.
+        <DiscoveryBar pinned={false} testId="map-desktop-row"
           filter={<>{filtersButton}{filterSheet}</>}
           chipRow={categoryRow("")} />
       )}
