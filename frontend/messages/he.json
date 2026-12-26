@@ -4488,6 +4488,7 @@
       "top_cities": "ערים מובילות",
       "search_misses": "חיפושים שלא מצאו כלום",
       "search_misses_hint": "30 הימים האחרונים, מדף תוצאות החיפוש.",
+      "search_misses_cities": "ערים שנבחרו: {cities}",
       "search_misses_empty": "אין חיפושים בלי תוצאות ב-30 הימים האחרונים.",
       "search_misses_count": "{count, plural, one {פעם אחת} two {פעמיים} other {# פעמים}}",
       "agent_usage": "סוכני AI באתר",

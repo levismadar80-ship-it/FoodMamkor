@@ -1216,6 +1216,7 @@ search_queries (
   id uuid PK DEFAULT gen_random_uuid(),
   query text NOT NULL,
   results_count integer NOT NULL DEFAULT 0,
+  city varchar(80),                      -- the town the search was filtered by (MEH-4872); NULL = none
   searched_at timestamp NOT NULL DEFAULT NOW()
 )
 ```

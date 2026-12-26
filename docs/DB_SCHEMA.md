@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1430 columns.
+112 tables, 1431 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -125,7 +125,7 @@
 | `review_photos` | 7 | producer_reviews |
 | `saved_carts` | 7 | producers, users |
 | `saved_items` | 6 | users |
-| `search_queries` | 6 | — |
+| `search_queries` | 7 | — |
 | `share_links` | 8 | producers, users |
 | `social_posts` | 17 | producers |
 | `static_pages` | 5 | — |
@@ -2977,6 +2977,7 @@
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | cookies |
 | `query` | `TEXT` | NOT NULL |  |  | cookies |
 | `results_count` | `INTEGER` | NOT NULL | app: `0` |  | cookies |
+| `city` | `VARCHAR(80)` | yes |  |  | cookies |
 | `searched_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()` |  | cookies |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | cookies |

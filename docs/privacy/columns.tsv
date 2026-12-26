@@ -1104,6 +1104,7 @@ saved_items.updated_at	cookies	an item a user saved
 search_queries.id	cookies	a search typed on the site
 search_queries.query	cookies	a search typed on the site
 search_queries.results_count	cookies	a search typed on the site
+search_queries.city	cookies	the town chosen beside a search, with no person on the row
 search_queries.searched_at	cookies	a search typed on the site
 search_queries.created_at	cookies	a search typed on the site
 search_queries.updated_at	cookies	a search typed on the site

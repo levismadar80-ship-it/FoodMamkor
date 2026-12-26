@@ -4488,6 +4488,7 @@
       "top_cities": "Top cities",
       "search_misses": "Searches that found nothing",
       "search_misses_hint": "Last 30 days, from the search results page.",
+      "search_misses_cities": "Towns chosen: {cities}",
       "search_misses_empty": "No searches without results in the last 30 days.",
       "search_misses_count": "{count, plural, one {once} other {# times}}",
       "agent_usage": "AI agents on the site",
