@@ -194,7 +194,7 @@ async function handle(req, res) {
   for await (const c of req) chunks.push(c);
   const headers = { ...req.headers };
   for (const h of ["host", "accept-encoding", "connection", "content-length", "transfer-encoding"]) delete headers[h];
-  const r = await fetch(BACKEND + path, {
+  const r = await fetch(`${BACKEND}/${path.replace(/^\/+/, "")}`, {
     method: req.method, headers, redirect: "manual", body: chunks.length ? Buffer.concat(chunks) : undefined,
   });
   let body = Buffer.from(await r.arrayBuffer());
@@ -210,6 +210,6 @@ async function handle(req, res) {
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   http
-    .createServer((req, res) => handle(req, res).catch((e) => { console.error(req.url, e); res.writeHead(502).end(); }))
+    .createServer((req, res) => handle(req, res).catch((e) => { console.error("%s", req.url, e); res.writeHead(502).end(); }))
     .listen(Number(env.PROXY_PORT), "127.0.0.1");
 }

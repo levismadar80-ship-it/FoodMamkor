@@ -47,6 +47,7 @@ export type FeedProducer = {
   phone?: string | null;
   contact_email?: string | null;
   primary_contact_method?: string | null;
+  takes_site_orders?: boolean | null;
   images?: string[] | null;
   lat?: number | null;
   lng?: number | null;
@@ -308,8 +309,14 @@ export const REQUIREMENTS = {
     // correctly absent. The PR E2E backend reseeds with fresh UUIDs every run
     // (MEH-2973), so the lexicographic pick below can land on such a row —
     // seed_demo_business.py's demo-delivery-pickup has no phone.
-    label: 'primary_contact_method === "whatsapp" AND has a phone (the beacon fires only for a resolved WhatsApp CTA)',
-    matches: (p: FeedProducer) => p.primary_contact_method === "whatsapp" && Boolean(p.phone),
+    // Not one that takes orders on the site: its page leads with «להזמנה» and
+    // the contact is a circle beside it (ContactCard, MEH-4001). The E2E seed
+    // turns that on for one shop (example_links.py), so a random id decided.
+    label:
+      'primary_contact_method === "whatsapp" AND has a phone AND takes no site orders ' +
+      "(only then is the page's main button WhatsApp)",
+    matches: (p: FeedProducer) =>
+      p.primary_contact_method === "whatsapp" && Boolean(p.phone) && !p.takes_site_orders,
   },
   hasGalleryImage: {
     label: "has at least one gallery image (the lightbox only exists with a photo)",
