@@ -981,7 +981,7 @@ export default function ProducersClient({
   // `visibleChipDefs` is the ALREADY-GATED attribute list, so MEH-1881's
   // open-now gate and MEH-1934's diet gates still decide what exists — this
   // ticket changes WHERE a chip renders, never WHETHER it is offered.
-  const optionCounts = useFacetCounts(sheetOpen, listParams);
+  const { counts: optionCounts, settled: optionCountsSettled } = useFacetCounts(sheetOpen, listParams);
   const cityRowChips = withChipIcons([cityChip]);
   const sheetChips = withChipGroups(visibleChipDefs);
   // Attribute filters only — the badge must not count the city chip, which
@@ -1278,6 +1278,7 @@ export default function ProducersClient({
             onToggleChip={toggleChip}
             resultCount={listFailed ? null : hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
             optionCounts={optionCounts}
+            optionCountsSettled={optionCountsSettled}
             leading={headerConnected && <div className="lg:hidden">{renderSort("producers-sort-sheet", true)}</div>}
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}
