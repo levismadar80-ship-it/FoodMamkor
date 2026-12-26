@@ -3476,7 +3476,7 @@ GET  /owner-emails/unsubscribe/one-click?token=  public — changes nothing; 303
 POST /order-destinations/unsubscribe public — { token } → the destination paused as `opted_out` (MEH-4429)
                                  rate-limited 20/hour per IP; token scope `order_destination_unsubscribe`,
                                  sub = destination id; 400 `unsubscribe_link_invalid`; idempotent 200; an opt-out
-                                 replaces a failure pause, and the admin resume refuses it
+                                 replaces a failure pause, and no route resumes it
 POST /order-destinations/unsubscribe/one-click?token=  public — RFC 8058 target of the order copy email's
                                  List-Unsubscribe header; same token and effect, 300/hour
 GET  /order-destinations/unsubscribe/one-click?token=  public — changes nothing; 303 to /unsubscribe/order-copies

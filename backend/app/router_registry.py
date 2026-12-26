@@ -313,7 +313,6 @@ def _register_admin_on_behalf(app: FastAPI) -> None:
     register_routers sits at ruff's 50-statement cap (PLR0915)."""
     # MEH-3333: admin CRUD for a business's locations (pickup points).
     app.include_router(admin_producer_locations.router)
-    # MEH-4424: admin adds where else a business's new orders go (ADR-045).
     # MEH-3873: admin writes a business's events + experiences, with consent.
     app.include_router(admin_business_content.router)
 
