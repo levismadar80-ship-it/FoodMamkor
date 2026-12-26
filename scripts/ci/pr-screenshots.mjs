@@ -114,7 +114,8 @@ pages = [...new Set(pages)].slice(0, MAX_PAGES);
 //                                   looks and nothing about the server. The
 //                                   buyer's order page too, though it reads by
 //                                   POST (#7574, 25/12): the bare /order/<id> is
-//                                   a 404 without her token. Not for
+//                                   a 404 without her token. So can the price of a
+//                                   cart (/api/product-orders/quote). Not for
 //                                   /auth/me: who is signed in is `as`, below.
 //   fail <path>                     the site gets no answer from this path, read or
 //                                   send, as with no connection: what a page says
@@ -453,9 +454,10 @@ async function holdRequests(page, path) {
 
 // Answers GETs to one path from the PR's line; returns the way to stop. JSON that
 // cannot be parsed fails the state here, not inside the page.
-// The one read the site sends as a POST: the buyer's order page keeps its token out
-// of the address (lib/buyer-order.js readStatus). A path here must only read.
-const READS_BY_POST = new Set(["/api/product-orders/status"]);
+// The reads the site sends as a POST: the buyer's order page keeps its token out
+// of the address (lib/buyer-order.js readStatus), and the price of a cart, which saves
+// nothing (MEH-4857: a free-delivery sum no business on staging has). A path here must only read.
+const READS_BY_POST = new Set(["/api/product-orders/status", "/api/product-orders/quote"]);
 async function answerRequests(page, { answer, json, always }) {
   JSON.parse(json);
   const asked = (url) => url.pathname === answer;
