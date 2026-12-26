@@ -7,7 +7,7 @@
 // Touches:  frontend/public/third-party-licenses.txt; reads node_modules.
 // Does NOT: list build tools or server-only packages, or the pieces next
 //           compiles into itself (their notices ship inside the next package).
-// Related:  components/Footer.jsx (the link), __tests__/ThirdPartyLicenses.test.js
+// Related:  __tests__/ThirdPartyLicenses.test.js
 //           (fails when a new dependency is missing from the file).
 // Run:      node scripts/third-party-licenses.mjs   (from frontend/, after npm ci)
 // History:  MEH-4467 (creation, legal recheck 4.3).

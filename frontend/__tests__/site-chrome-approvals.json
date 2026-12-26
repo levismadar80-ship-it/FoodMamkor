@@ -1,0 +1,262 @@
+{
+  "labels": {
+    "nav.discover": "on the live site in v1.5.50",
+    "nav.add_business_short": "on the live site in v1.5.50",
+    "nav.map": "on the live site in v1.5.50",
+    "nav.experiences": "on the live site in v1.5.50",
+    "nav.events": "on the live site in v1.5.50",
+    "nav.about": "on the live site in v1.5.50",
+    "nav.favorites": "on the live site in v1.5.50",
+    "nav.admin": "on the live site in v1.5.50",
+    "nav.login": "on the live site in v1.5.50",
+    "nav.register": "on the live site in v1.5.50",
+    "nav.add_business": "on the live site in v1.5.50",
+    "nav.business_question": "on the live site in v1.5.50",
+    "nav.mobile_label": "on the live site in v1.5.50",
+    "nav.profile": "on the live site in v1.5.50",
+    "nav.account": "on the live site in v1.5.50",
+    "nav.language": "on the live site in v1.5.50",
+    "nav.main_label": "on the live site in v1.5.50",
+    "nav.search_label": "on the live site in v1.5.50",
+    "nav.menu_close": "on the live site in v1.5.50",
+    "nav.menu_open": "on the live site in v1.5.50",
+    "nav.lang_switch_to_en": "on the live site in v1.5.50",
+    "nav.lang_switch_to_he": "on the live site in v1.5.50",
+    "nav.lang_switch_target_name": "on the live site in v1.5.50",
+    "nav.lang_he": "on the live site in v1.5.50",
+    "nav.lang_en": "on the live site in v1.5.50",
+    "nav.footer.events": "on the live site in v1.5.50",
+    "nav.footer.experiences": "on the live site in v1.5.50",
+    "nav.footer.group_buys": "on the live site in v1.5.50",
+    "nav.footer.rescue": "on the live site in v1.5.50",
+    "nav.footer.about": "on the live site in v1.5.50",
+    "nav.footer.process": "on the live site in v1.5.50",
+    "nav.footer.faq_businesses": "on the live site in v1.5.50",
+    "nav.footer.guides": "on the live site in v1.5.50",
+    "nav.footer.tools": "on the live site in v1.5.50",
+    "nav.footer.ai_manage_page": "on the live site in v1.5.50",
+    "nav.footer.ai_order": "on the live site in v1.5.50",
+    "nav.footer.developers": "on the live site in v1.5.50",
+    "nav.footer.add_business": "on the live site in v1.5.50",
+    "nav.footer.login": "on the live site in v1.5.50",
+    "nav.footer.terms": "on the live site in v1.5.50",
+    "nav.footer.business_terms": "#7783: Sapir 25/12/2026 let Fable decide this work («מאשרת מה שתחליט»)",
+    "nav.footer.cancel_deal": "no yes from Sapir found; added in #7945 for Consumer Protection Law s.14ט(ב), reported to her 26/12/2026",
+    "nav.footer.privacy_short": "on the live site in v1.5.50",
+    "nav.footer.accessibility": "on the live site in v1.5.50",
+    "nav.footer.contact": "on the live site in v1.5.50",
+    "nav.footer.recommend": "on the live site in v1.5.50",
+    "nav.footer.how_it_works": "on the live site in v1.5.50",
+    "nav.footer.cta_pitch": "on the live site in v1.5.50",
+    "nav.footer.cta_subpitch": "on the live site in v1.5.50",
+    "nav.footer.brand_aria": "on the live site in v1.5.50",
+    "nav.footer.brand_line": "on the live site in v1.5.50",
+    "nav.footer.instagram_aria": "on the live site in v1.5.50",
+    "nav.footer.facebook_aria": "on the live site in v1.5.50",
+    "nav.footer.tiktok_aria": "on the live site in v1.5.50",
+    "nav.footer.youtube_aria": "on the live site in v1.5.50",
+    "nav.footer.nav_aria": "on the live site in v1.5.50",
+    "nav.footer.nav_heading": "on the live site in v1.5.50",
+    "nav.footer.group_discover_heading": "on the live site in v1.5.50",
+    "nav.footer.group_about_heading": "on the live site in v1.5.50",
+    "nav.footer.group_business_heading": "on the live site in v1.5.50",
+    "nav.footer.producers": "on the live site in v1.5.50",
+    "nav.footer.why_local": "on the live site in v1.5.50",
+    "nav.footer.badges": "on the live site in v1.5.50",
+    "nav.footer.newsletter_heading": "on the live site in v1.5.50",
+    "nav.footer.newsletter_label": "on the live site in v1.5.50",
+    "nav.footer.newsletter_placeholder": "on the live site in v1.5.50",
+    "nav.footer.newsletter_submit": "on the live site in v1.5.50",
+    "nav.footer.newsletter_privacy": "no yes from Sapir found; the link to the privacy page under the email field, on staging before 26/12/2026",
+    "nav.footer.newsletter_success": "on the live site in v1.5.50",
+    "nav.footer.cookie_settings": "on the live site in v1.5.50",
+    "nav.footer.faq_shoppers": "on the live site in v1.5.50",
+    "nav.footer.help": "Sapir 23/12/2026: the help page next to «צרו קשר» (note in Footer.jsx)",
+    "nav.opportunities": "on the live site in v1.5.50",
+    "nav.cart_aria": "on the live site in v1.5.50",
+    "nav.cart": "#7802: Sapir 25/12/2026 chose the button's place on a card; the word is generic UI copy (her rule of 09/12)",
+    "nav.cart_items": "#7802: spoken count of the cart, generic UI copy (Sapir 09/12)"
+  },
+  "footerOrder": [
+    {
+      "item": "/",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.brand_line",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "https://www.instagram.com/mehamakor",
+      "approved": "on the live site in v1.5.50, in this place; Sapir 26/12/2026 asked why the icons moved beside the logo, so they are back"
+    },
+    {
+      "item": "https://www.facebook.com/mehamakor",
+      "approved": "on the live site in v1.5.50, in this place; Sapir 26/12/2026 asked why the icons moved beside the logo, so they are back"
+    },
+    {
+      "item": "https://www.tiktok.com/@mehamakor",
+      "approved": "on the live site in v1.5.50, in this place; Sapir 26/12/2026 asked why the icons moved beside the logo, so they are back"
+    },
+    {
+      "item": "https://www.youtube.com/@Mehamakor",
+      "approved": "on the live site in v1.5.50, in this place; Sapir 26/12/2026 asked why the icons moved beside the logo, so they are back"
+    },
+    {
+      "item": "nav.footer.group_discover_heading",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/producers",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/map",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/favorites",
+      "approved": "#7427: the page is for guests too; the link is generic UI copy (Sapir 09/12)"
+    },
+    {
+      "item": "/events",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/experiences",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/group-buys",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/rescue",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/mcp#customers",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.group_about_heading",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/about",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/about#what-you-can-do",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/about/why-local",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/about/badges",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/about#faq",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/recommend",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/recommend#share",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/developers",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.group_business_heading",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/join",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/join/tools",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/join/orders",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/join/pricing",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/about/process",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/about/for-businesses",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/about/for-businesses/guides",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/mcp#business",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.newsletter_heading",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/privacy",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "© 2026 footer.copyright",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "language",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/login",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/terms",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/help/cancel",
+      "approved": "no yes from Sapir found; added in #7945 for Consumer Protection Law s.14ט(ב), reported to her 26/12/2026"
+    },
+    {
+      "item": "/privacy",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/accessibility",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "/help",
+      "approved": "Sapir 23/12/2026: the help page next to «צרו קשר» (note in Footer.jsx)"
+    },
+    {
+      "item": "/contact",
+      "approved": "on the live site in v1.5.50"
+    },
+    {
+      "item": "nav.footer.cookie_settings",
+      "approved": "on the live site in v1.5.50"
+    }
+  ]
+}
