@@ -255,7 +255,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "orders_guide.owner_wa": {
-    sha: "5323489b2248",
+    sha: "830698c9d285",
     claims: [
       { says: "a waiting order is sent to the owner in these words", check: () => readFileSync(path.join(REPO, "backend/app/services/whatsapp_template_bodies.py"), "utf8").includes("שלום, התקבלה הזמנה חדשה דרך האתר מהמקור.") },
     ],

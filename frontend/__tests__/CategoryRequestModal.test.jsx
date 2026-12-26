@@ -62,6 +62,8 @@ describe("CategoryRequestModal (MEH-141)", () => {
     render(<CategoryRequestModal open={true} onClose={() => {}} />);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("איזו קטגוריה חסרה?")).toBeInTheDocument();
+    // A phone sheet, like the other forms a visitor opens (MEH-4467).
+    expect(screen.getByTestId("dialog-sheet-handle")).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/שם הקטגוריה/)).toBeInTheDocument();
   });
 
