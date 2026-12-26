@@ -143,6 +143,7 @@ const SELF: [Fault, RegExp | null][] = [
 test.describe("the check itself", () => {
   for (const [fault, found] of SELF) {
     const expected = found ? expect.arrayContaining([expect.stringMatching(found)]) : [];
+
     test(`a form with this fault: ${fault}`, async ({ page }) => {
       let kept = "";
       await page.route("**/form-self-test", (route) => route.fulfill({ contentType: "text/html; charset=utf-8", body: FORM(fault, kept) }));

@@ -44,12 +44,13 @@ async function openCutPage(page: Page) {
     expect([...(await net.seen()).whole, ...documents], "the server was asked for the page").toContain(path);
   };
   const again = page.getByRole("button", { name: "נסו שוב", exact: true });
-  return { net, again, cuts, opened };
+  return { net, screen, again, cuts, opened };
 }
 
 test("a short drop: the page comes back with nobody pressing", async ({ page }) => {
-  const { net, opened } = await openCutPage(page);
+  const { net, screen, opened } = await openCutPage(page);
   await net.restore();
+  await expect(screen).toHaveCount(0, { timeout: 15_000 });
   await opened();
 });
 
