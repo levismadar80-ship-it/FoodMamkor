@@ -9,8 +9,9 @@ Touches:  Reads producers, pickup points, delivery areas, order windows and
 Does NOT: invent a deadline. A business that takes no orders on the site and
           states no closing time gets no entry, so its card shows no line.
           Does NOT know a city (the holiday page has none): the earliest
-          deadline still open wins. Does NOT count a product's own lead days
-          or a full slot: a card cannot say which product is wanted. Does NOT
+          deadline still open wins. Does NOT count a full slot, and of the
+          products' own lead days counts only the shortest: a card cannot say
+          which product is wanted. Does NOT
           give a date for a parcel by post: nobody knows when it arrives.
 Related:  services/next_handover.py (stated cutoffs) ·
           services/product_order_slots.py compute_slots (site orders) ·
@@ -22,12 +23,16 @@ History:  MEH-4870 (creation, 26/12/2026)
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.models.catalog import DeliveryArea, Product
 from app.models.models import Producer
-from app.models.product_orders import ProducerOrderSettings
+from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
 from app.schemas.schemas import DELIVERY_DAYS
-from app.services import order_cutoffs
+from app.services import order_cutoffs, order_places
+from app.services import product_order_delivery as delivery
+from app.services.delivery_zones import zone_names
 from app.services.next_handover import (
     Cutoff,
     offered_on,
@@ -51,8 +56,9 @@ from app.utils.clock import ISRAEL_TZ
 SHOW_DAYS_BEFORE = 21
 MAX_IDS = 60
 LONG_AGO = datetime(1970, 1, 1, tzinfo=UTC)
-# (the weekdays a place hands over, when its orders close)
-StatedRow = tuple[set[int], Cutoff]
+# (the weekdays a place hands over, when its orders close); no weekdays or no
+# closing time is a place that takes orders until nobody knows when
+StatedRow = tuple[set[int], Cutoff | None]
 
 
 def _first_day(holiday: date) -> date:
@@ -60,35 +66,37 @@ def _first_day(holiday: date) -> date:
 
 
 def _point_rows(producer: Producer, days_of: dict[Any, set[int]]) -> list[StatedRow]:
-    """(weekdays, cutoff) of each pickup point with a stated closing time: its
-    own, else the business's single order day."""
-    from app.services.order_places import ORDER_POINT_KINDS
-
+    """(weekdays, cutoff) of each pickup point: its own closing time, else the
+    business's single order day."""
     business = window_cutoff(producer.order_window)  # type: ignore[arg-type]
     found: list[StatedRow] = []
     for loc in producer.locations:
-        if loc.kind not in ORDER_POINT_KINDS:
+        if loc.kind not in order_places.ORDER_POINT_KINDS:
             continue
         cutoff = row_cutoff(loc.order_cutoff_day, loc.order_cutoff_time) or business
         days = days_of.get(loc.id) or _weekdays(loc.pickup_days)
-        if cutoff and days:
-            found.append((days, cutoff))
+        found.append((days, cutoff))
     return found
 
 
-def _area_rows(producer: Producer) -> list[StatedRow]:
+def _area_rows(producer: Producer, on_the_site: bool) -> list[StatedRow]:
     """The same for each delivery area; none when delivery is switched off
-    (its rows stay in the database, and her page hides them)."""
+    (its rows stay in the database, and her page hides them). With deliveries
+    on the site, only the areas the site cannot price: those still call."""
     if not producer.offers_delivery:
         return []
     business = window_cutoff(producer.order_window)  # type: ignore[arg-type]
     found: list[StatedRow] = []
     for area in producer.delivery_areas:
+        if on_the_site and _priced(producer, area):
+            continue
         city = area_days(area)
-        cutoff = city.cutoff or business
-        if cutoff and city.days:
-            found.append((set(city.days), cutoff))
+        found.append((set(city.days), city.cutoff or business))
     return found
+
+
+def _priced(producer: Producer, area: DeliveryArea) -> bool:
+    return producer.delivery_fee is not None or area.delivery_fee is not None
 
 
 def _weekdays(days: Any) -> set[int]:
@@ -107,6 +115,8 @@ def stated_deadlines(
     found = []
     first = max(_first_day(holiday), opens or _first_day(holiday))
     for weekdays, cutoff in rows:
+        if cutoff is None:
+            continue
         day = holiday - timedelta(days=1)
         while day >= first:
             if israel_weekday(day) in weekdays and offered_on(
@@ -119,27 +129,27 @@ def stated_deadlines(
 
 
 def _slot_deadline(
-    slot: Slot, cutoffs: list[Cutoff | None], lead_hours: int
+    slot: Slot, cutoffs: list[Cutoff | None], lead_hours: int, lead_days: int
 ) -> datetime:
-    """The slot's start minus the notice the business asks for, or a stated
-    closing time if that comes first (the two rules of the order form)."""
+    """The first of the order form's three rules to refuse the slot: the notice
+    in hours, a stated closing time, and the notice in days of the product
+    that needs least (product_lead_days: by the day, so until its midnight)."""
     day = slot.start.astimezone(ISRAEL_TZ).date()
     closings = [open_until(day, cutoff) for cutoff in cutoffs if cutoff is not None]
+    if lead_days:
+        closings.append(open_until(day - timedelta(days=lead_days - 1), None))
     return min([slot.start - timedelta(hours=lead_hours), *closings])
 
 
-def _cities(producer: Producer) -> list[CityDays]:
+def _priced_cities(producer: Producer) -> list[CityDays]:
     """Every kind of buyer's city a delivery can be priced for: one per area
     row, and the rest of the country when she delivers everywhere."""
     if not producer.offers_delivery:
         return []
-    own_fee = producer.delivery_fee is not None
     found = [
-        area_days(area)
-        for area in producer.delivery_areas
-        if own_fee or area.delivery_fee is not None
+        area_days(area) for area in producer.delivery_areas if _priced(producer, area)
     ]
-    if own_fee and producer.delivery_nationwide:
+    if producer.delivery_fee is not None and producer.delivery_nationwide:
         found.append(CityDays(zone=None, days=frozenset()))
     return found
 
@@ -148,6 +158,7 @@ def site_deadlines(
     slots: list[Slot],
     cutoffs: order_cutoffs.PlaceCutoffs,
     lead_hours: int,
+    lead_days: int,
     cities: list[CityDays],
 ) -> list[datetime]:
     """The same for orders on the site: the last slot before the holiday of
@@ -158,7 +169,7 @@ def site_deadlines(
         if slot.fulfilment == "pickup":
             pickup[slot.location_id] = slot
     found = [
-        _slot_deadline(slot, [cutoffs.get(place)], lead_hours)
+        _slot_deadline(slot, [cutoffs.get(place)], lead_hours, lead_days)
         for place, slot in pickup.items()
     ]
     deliveries = [slot for slot in slots if slot.fulfilment == "delivery"]
@@ -167,7 +178,39 @@ def site_deadlines(
         reach = [slot for slot in deliveries if fits(slot, city, zones)]
         if reach:
             stated = [cutoffs.get(reach[-1].zone_name), city.cutoff]
-            found.append(_slot_deadline(reach[-1], stated, lead_hours))
+            found.append(_slot_deadline(reach[-1], stated, lead_hours, lead_days))
+    return found
+
+
+def _menu_weeks(
+    db: Session, producers: list[Producer], settings: dict[Any, ProducerOrderSettings]
+) -> dict[Any, list[Any]]:
+    """Each business's week exactly as its order menu reads it
+    (product_order_menu.open_and_full_slots): a zone that is gone is shared
+    hours, a day-mode business hands over any day, and only then one week for
+    every pickup point. One query for all of them."""
+    from app.services.product_order_menu import _without_zone
+
+    raw: dict[Any, list[Any]] = {p.id: [] for p in producers}
+    for window in db.query(ProducerOrderWindow).filter(
+        ProducerOrderWindow.producer_id.in_(list(raw))
+    ):
+        raw[window.producer_id].append(window)
+    found = {}
+    for producer in producers:
+        known = zone_names(producer)
+        mine = [
+            w if not w.zone_name or w.zone_name in known else _without_zone(w)
+            for w in raw[producer.id]
+        ]
+        if producer.id in settings:
+            mine = windows_for(rules_of(settings[producer.id]), mine)
+        points = [
+            loc.id
+            for loc in producer.locations
+            if loc.kind in order_places.ORDER_POINT_KINDS
+        ]
+        found[producer.id] = order_places.expand_to_points(mine, points)
     return found
 
 
@@ -179,34 +222,61 @@ def _slots_before(
     from app.services.product_order_menu import closed_days
 
     start = datetime.combine(_first_day(holiday), time(0, 0), tzinfo=ISRAEL_TZ)
-    rules = rules_of(row, lead_time_hours=0)
     return compute_slots(
-        windows_for(rules, windows),
-        rules,
+        windows,
+        rules_of(row, lead_time_hours=0),
         start.astimezone(UTC),
         closed_days(producer),
         SHOW_DAYS_BEFORE,
     )
 
 
-def _with_pickup_place(slots: list[Slot], has_home: bool) -> list[Slot]:
-    """MEH-4561: a pickup slot with no point is picked up at the main address;
-    with none the order form offers no pickup (_reachable_slots)."""
-    if has_home or any(slot.location_id is not None for slot in slots):
-        return slots
-    return [slot for slot in slots if slot.fulfilment != "pickup"]
+def _reachable(
+    db: Session, producer: Producer, slots: list[Slot], has_home: bool
+) -> list[Slot]:
+    """product_order_menu._reachable_slots, from rows already read: no pickup
+    without a place, no delivery that no city can be priced for."""
+    gone = set()
+    if not has_home and all(slot.location_id is None for slot in slots):
+        gone.add("pickup")
+    if not delivery.can_price_some_city(db, producer, producer.delivery_areas):
+        gone.add("delivery")
+    return [slot for slot in slots if slot.fulfilment not in gone]
+
+
+def _shortest_leads(
+    db: Session, settings: dict[Any, ProducerOrderSettings]
+) -> dict[Any, int]:
+    """The days ahead that the quickest product on each menu asks for."""
+    from app.services.product_order_menu import menu_product_clause
+
+    if not settings:
+        return {}
+    on_menu = [
+        and_(
+            Product.producer_id == producer_id,
+            menu_product_clause(bool(row.alcohol_licensed)),
+        )
+        for producer_id, row in settings.items()
+    ]
+    rows = db.execute(
+        select(Product.producer_id, func.min(func.coalesce(Product.lead_days, 0)))
+        .where(or_(*on_menu))
+        .group_by(Product.producer_id)
+    )
+    return {producer_id: int(days) for producer_id, days in rows}
 
 
 def _entry(
-    deadlines: list[datetime], now: datetime, ships: bool
+    deadlines: list[datetime], now: datetime, may_take_more: bool
 ) -> dict[str, Any] | None:
     """The earliest deadline still open; closed when all have passed; None when
-    there never was one. A business that also ships by post still sells, and
-    nobody knows when a parcel arrives, so it is never called closed."""
+    there never was one. `may_take_more`: some way to order has no closing time
+    we know, so the business is never called closed."""
     still_open = [d for d in deadlines if d > now]
     if still_open:
         return {"open_until": min(still_open)}
-    return {"open_until": None} if deadlines and not ships else None
+    return {"open_until": None} if deadlines and not may_take_more else None
 
 
 def holiday_order_by(
@@ -218,7 +288,6 @@ def holiday_order_by(
     catalog does not show is left out (the ids come from the browser)."""
     # Imported here: producer_listing → product_order_menu → indexnow →
     # producer_listing at import time (the same cycle as order_date_filter).
-    from app.services.order_date_filter import _windows_by_producer
     from app.services.producer_listing import (
         catalog_default_availability_condition,
         is_business,
@@ -248,7 +317,8 @@ def holiday_order_by(
             ProducerOrderSettings.producer_id.in_(on_site)
         )
     }
-    windows = _windows_by_producer(db, [p.id for p in producers])
+    windows = _menu_weeks(db, producers, settings)
+    leads = _shortest_leads(db, settings)
     cutoffs = order_cutoffs.place_cutoffs(db, producers)
     homes = {
         row.id
@@ -262,12 +332,19 @@ def holiday_order_by(
         row = settings.get(producer.id)
         slots: list[Slot] = []
         if row is not None:
-            slots = _with_pickup_place(
-                _slots_before(producer, row, mine, holiday), producer.id in homes
+            slots = _reachable(
+                db,
+                producer,
+                _slots_before(producer, row, mine, holiday),
+                producer.id in homes,
             )
         lead_hours = int(row.lead_time_hours) if row is not None else 0
         deadlines = site_deadlines(
-            slots, cutoffs.get(producer.id, {}), lead_hours, _cities(producer)
+            slots,
+            cutoffs.get(producer.id, {}),
+            lead_hours,
+            leads.get(producer.id, 0),
+            _priced_cities(producer),
         )
         # A way to receive that the site does not sell is still ordered from
         # the business itself, by the hours on her page.
@@ -275,14 +352,20 @@ def holiday_order_by(
         stated: list[StatedRow] = []
         if "pickup" not in on_the_site:
             stated += _point_rows(producer, _pickup_weekdays(mine))
-        if "delivery" not in on_the_site:
-            stated += _area_rows(producer)
+        stated += _area_rows(producer, "delivery" in on_the_site)
         closed = closed_days(producer)
         if stated and not closed.open_ended:
             deadlines += stated_deadlines(
                 stated, closed, holiday, producer.opening_date
             )
-        entry = _entry(deadlines, now, offers_shipping(row))
+        # A parcel arrives nobody knows when; a personal request and a place
+        # with no stated closing time are answered by the business.
+        may_take_more = (
+            offers_shipping(row)
+            or bool(row is not None and row.custom_requests)
+            or any(not days or cutoff is None for days, cutoff in stated)
+        )
+        entry = _entry(deadlines, now, may_take_more)
         if entry is not None:
             found[str(producer.id)] = entry
     return found

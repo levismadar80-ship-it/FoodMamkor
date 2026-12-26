@@ -2,7 +2,7 @@
  * MEH-4870: the «הזמנה עד» line of a holiday page card. The words come from the
  * real messages, so a changed string or a broken date shows here.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createTranslator } from "next-intl";
 import he from "@/messages/he.json";
 import en from "@/messages/en.json";
@@ -18,6 +18,7 @@ const tEn = createTranslator({ locale: "en", messages: en, namespace: "holiday_p
 const line = (open_until, locale = "he") => holidayOrderByLine({ open_until }, locale, locale === "he" ? tHe : tEn)?.text;
 
 beforeEach(() => serverFetch.mockReset());
+afterEach(() => vi.useRealTimers());
 
 describe("holidayOrderByLine", () => {
   it.each([
@@ -58,7 +59,9 @@ describe("loadHolidayOrderBy", () => {
   });
 
   it("drops a moment that passed while the answer sat in the cache", async () => {
-    const [past, ahead] = [-1, 1].map((min) => new Date(Date.now() + min * 60_000).toISOString());
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-01-20T10:00:00Z"));
+    const [past, ahead] = ["2027-01-20T09:59:00Z", "2027-01-20T10:01:00Z"];
     serverFetch.mockResolvedValue({
       ok: true,
       json: async () => ({ a: { open_until: past }, b: { open_until: ahead }, c: { open_until: null } }),

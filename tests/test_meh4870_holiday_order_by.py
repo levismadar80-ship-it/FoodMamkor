@@ -304,3 +304,78 @@ def test_the_route_limits_how_many_ids(client):
         "/producers/holiday-order-by", params={"holiday": "2027-01-23", "id": ids}
     )
     assert res.status_code == 422
+
+
+# --- what the second review found: each of these promised too much or too little
+
+
+def _point(db, producer, cutoff=None):
+    db.add(
+        ProducerLocation(
+            producer_id=producer.id,
+            kind="pickup",
+            label="נקודה",
+            order_cutoff_day=cutoff[0] if cutoff else None,
+            order_cutoff_time=cutoff[1] if cutoff else None,
+        )
+    )
+    db.commit()
+
+
+def test_a_business_that_agrees_the_hour_keeps_its_points_closing_time(db):
+    producer = _site_business(db, time_mode="day")
+    db.query(ProducerOrderWindow).filter_by(producer_id=producer.id).delete()
+    _point(db, producer, ("רביעי", "12:00"))
+    noon = datetime(2027, 1, 20, 10, 0, tzinfo=UTC)
+    # Friday is a hand-over day too, and it closes on Wednesday.
+    assert _entry(db, producer) == {"open_until": noon}
+    assert _entry(db, producer, noon) == {"open_until": None}
+
+
+def test_an_area_with_no_closing_time_is_not_called_closed(db):
+    producer = make_producer(db)
+    _area(db, producer, cutoff=("רביעי", "12:00"))
+    _area(db, producer, cutoff=None)
+    assert _entry(db, producer, THURSDAY_NOON) is None
+
+
+def test_a_delivery_the_site_cannot_price_is_ordered_by_phone(db):
+    producer = _site_business(db, weekday=SUN)
+    db.add(
+        ProducerOrderWindow(
+            producer_id=producer.id,
+            weekday=FRI,
+            start_time=time(10, 0),
+            end_time=time(12, 0),
+            fulfilment="delivery",
+        )
+    )
+    _area(db, producer)  # no fee anywhere
+    assert _entry(db, producer) == {"open_until": THURSDAY_NOON}
+
+
+def test_hours_of_a_zone_that_is_gone_are_shared_hours(db):
+    producer = _site_delivery(db)
+    db.query(ProducerOrderWindow).filter_by(producer_id=producer.id).update(
+        {"zone_name": "אזור שנמחק"}
+    )
+    _area(db, producer, cutoff=("רביעי", "12:00"))
+    assert _entry(db, producer) == {
+        "open_until": datetime(2027, 1, 20, 10, 0, tzinfo=UTC)
+    }
+
+
+def test_the_days_the_quickest_product_needs(db):
+    producer = _site_business(db, lead_time_hours=2)
+    db.query(Product).filter_by(producer_id=producer.id).update({"lead_days": 3})
+    db.add(Product(producer_id=producer.id, name="עוגה", price_min=90, lead_days=7))
+    db.commit()
+    # Friday 22/1 less three days: until the end of Tuesday 19/1 in Israel.
+    assert _entry(db, producer) == {
+        "open_until": datetime(2027, 1, 19, 22, 0, tzinfo=UTC)
+    }
+
+
+def test_a_business_that_takes_personal_requests_is_not_called_closed(db):
+    producer = _site_business(db, weekday=SUN, custom_requests=True)
+    assert _entry(db, producer) is None

@@ -54,7 +54,7 @@ function withoutPassed(body) {
 }
 
 /** @param {Date} when @param {string} locale */
-function shortDay(when, locale) {
+function orderByDay(when, locale) {
   if (locale === "en") return formatEventDate(when, locale, { weekday: "short", day: "numeric", month: "short" });
   return `${formatEventDate(when, locale, { weekday: "narrow" })} ${formatDate(when, locale, "dayMonthShort")}`;
 }
@@ -79,9 +79,9 @@ export function holidayOrderByLine(entry, locale, t) {
 /** @param {Date} when @param {string} locale @param {(key: string, values?: Record<string, string>) => string} t */
 function openText(when, locale, t) {
   const { minutes } = israelNowParts(when);
-  if (minutes === 0) return t("order_by", { date: shortDay(new Date(when.getTime() - MINUTE_MS), locale) });
-  if (minutes === LAST_MINUTE_OF_DAY) return t("order_by", { date: shortDay(when, locale) });
+  if (minutes === 0) return t("order_by", { date: orderByDay(new Date(when.getTime() - MINUTE_MS), locale) });
+  if (minutes === LAST_MINUTE_OF_DAY) return t("order_by", { date: orderByDay(when, locale) });
   const hour = Math.floor(minutes / HOUR_MINUTES);
   const time = humanTime(`${hour}:${String(minutes % HOUR_MINUTES).padStart(2, "0")}`);
-  return t("order_by_time", { date: shortDay(when, locale), time });
+  return t("order_by_time", { date: orderByDay(when, locale), time });
 }
