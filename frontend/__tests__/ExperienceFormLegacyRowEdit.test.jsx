@@ -151,12 +151,12 @@ describe("ExperienceForm — legacy row edit (MEH-2013, PR #2797 review)", () =>
 describe("ExperienceForm — the map point after an edit", () => {
   const PINNED = { ...LEGACY, city: "חיפה", location_type: "public", address: "הנמל 5", lat: 32.8, lng: 35 };
   it.each([
-    ["the address is retyped", "experience-address", "הנמל 50", null],
-    ["the town is changed", "experience-city", "עכו", null],
-    ["the town is only retyped the same", "experience-city", "חיפה", 32.8],
+    ["the address is retyped", T.field_address, "הנמל 50", null],
+    ["the town is changed", T.field_city, "עכו", null],
+    ["the town is only retyped the same", T.field_city, "חיפה", 32.8],
   ])("%s", async (_what, field, value, lat) => {
     renderEdit(PINNED);
-    fireEvent.change(document.getElementById(field), { target: { value } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${field}`)), { target: { value } });
     fireEvent.click(saveButton());
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     expect(api.put.mock.calls[0][1].lat).toBe(lat);
