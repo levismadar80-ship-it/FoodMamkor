@@ -32,7 +32,7 @@ export default function DeleteProducerDialog({ confirmDelete, deleting, onConfir
   if (!confirmDelete) return null;
   const matches = normalize(typed) === normalize(confirmDelete.name ?? "");
   return (
-    <Dialog
+    <Dialog mobileSheet
       labelledBy="producer-delete-title"
       size="sm"
       dismissible={!deleting}

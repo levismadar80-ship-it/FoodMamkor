@@ -103,7 +103,7 @@ export default function PersonalMatchSheet({ open, profile, onApply, onClose, on
   }));
 
   return createPortal(
-    <Dialog
+    <Dialog mobileSheet
       open
       onClose={onClose}
       labelledBy={titleId}

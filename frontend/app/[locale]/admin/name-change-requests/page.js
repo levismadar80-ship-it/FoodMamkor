@@ -227,7 +227,7 @@ export default function AdminNameChangeRequestsPage() {
       </div>
       {/* Outside the stack: `space-y` would push the overlay down 24px. */}
       {rejecting && (
-        <Dialog onClose={closeReject} closeOnBackdrop={false} fallbackFocus={() => document.querySelector("h1")} size="sm" labelledBy="name-reject-title" testId="name-change-reject-dialog">
+        <Dialog mobileSheet onClose={closeReject} closeOnBackdrop={false} fallbackFocus={() => document.querySelector("h1")} size="sm" labelledBy="name-reject-title" testId="name-change-reject-dialog">
           <Heading level={2} size={3} id="name-reject-title" className="mb-2">
             {t("reject_title", { name: rejecting.requested_name })}
           </Heading>

@@ -269,7 +269,7 @@ export default function ProducerDecisionModal({
   const handlePrimary = () => (groupOf(value) === REJECT ? onRequestConfirm() : onSubmit());
 
   return (
-    <Dialog closeOnBackdrop={false}
+    <Dialog mobileSheet closeOnBackdrop={false}
       labelledBy="producer-decision-title"
       size="lg"
       dismissible={!submitting}

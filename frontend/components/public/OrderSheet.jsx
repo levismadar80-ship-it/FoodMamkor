@@ -394,7 +394,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     ? <QuoteError text={quoteError.text} onRetry={retryQuote} />
     : <OrderTotals quote={quote} delivery={delivery || shipping} />;
   return (
-    <Dialog onClose={onClose} labelledBy="order-sheet-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="order-sheet">
+    <Dialog mobileSheet onClose={onClose} labelledBy="order-sheet-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="order-sheet">
       {/* MEH-4002: a close at the top, so she need not scroll the whole form to
           leave. A flex row, not an absolute «×»: the heading never runs under it. */}
       <div className="flex items-start justify-between gap-3 mb-3">

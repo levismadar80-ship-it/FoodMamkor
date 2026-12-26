@@ -136,7 +136,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
   };
 
   return (
-    <Dialog onClose={onClose} labelledBy="custom-request-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="custom-request-sheet">
+    <Dialog mobileSheet onClose={onClose} labelledBy="custom-request-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="custom-request-sheet">
       <div className="flex items-start justify-between gap-3 mb-3">
         <Heading level={2} size={3} id="custom-request-title" className="pt-1.5">{t("title", { name: isolate(producer?.name ?? "") })}</Heading>
         <IconButton label={ts("close")} onClick={onClose} className="-mt-1 -me-2 w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-text hover:bg-primary/[0.06] focus-ring" data-autofocus="">

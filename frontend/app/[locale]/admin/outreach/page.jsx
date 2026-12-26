@@ -589,7 +589,7 @@ function AddLeadModal({ onClose, onCreated }) {
   };
 
   return (
-    <Dialog
+    <Dialog mobileSheet
       as="form"
       labelledBy="outreach-add-title"
       dismissible={!saving}

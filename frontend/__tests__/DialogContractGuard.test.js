@@ -9,6 +9,9 @@
  * 13/11: 13 dialogs let Tab walk out to the page behind, 5 ignored Escape.
  * MEH-3096: a <Dialog> from components/ui carries 2 and 3 itself, so a use of
  * it only has to name the dialog (labelledBy or label).
+ * MEH-4467: a <Dialog> someone types in opens from the bottom on a phone
+ * (mobileSheet), next to the keyboard and the thumb; a yes/no question stays in
+ * the middle. Blind spot: a field inside a component this list does not name.
  * A file-level check for 2 and 3 is deliberate: the handler sits in an effect
  * or on the element, never at a fixed AST spot.
  */
@@ -50,6 +53,27 @@ export function dialogIssues(src) {
   return hits;
 }
 
+const FIELDS = new Set(["Input", "Textarea", "Select", "DateField", "NoteField", "CitySearch", "DecisionForm", "PasswordInput", "input", "textarea", "select"]);
+
+/** Lines of a <Dialog> that holds a field (or whatever its caller hands it) and is no phone sheet. */
+export function typedDialogsNotSheets(src) {
+  if (!src.includes("<Dialog")) return [];
+  const hits = [];
+  traverse(parse(src, { sourceType: "module", plugins: ["jsx"] }), {
+    JSXElement(p) {
+      const { name, attributes } = p.node.openingElement;
+      if (name.name !== "Dialog" || attributes.some((a) => a.name?.name === "mobileSheet")) return;
+      let typed = false;
+      p.traverse({
+        JSXOpeningElement(c) { if (FIELDS.has(c.node.name.name)) typed = true; },
+        JSXExpressionContainer(c) { if (c.node.expression.name === "children") typed = true; },
+      });
+      if (typed) hits.push(p.node.loc.start.line);
+    },
+  });
+  return hits;
+}
+
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, e.name);
@@ -80,6 +104,16 @@ describe("MEH-3093 — modal dialog contract", () => {
     // ...and stripped of its hooks it reds exactly on the two missing halves
     const stripped = real.replace(/useDialogFocus\([^)]*\);/g, "").replace(/useDialogEscape\([^;]*\);/g, "");
     expect(dialogIssues(stripped).map((h) => h.split("@")[0])).toEqual(["focus", "escape"]);
+  });
+
+  it("a dialog with a field is a phone sheet; a question is not", () => {
+    expect(typedDialogsNotSheets('const a = <Dialog label="x"><Textarea /></Dialog>;')).toEqual([1]);
+    expect(typedDialogsNotSheets('const a = <Dialog label="x"><p>{children}</p></Dialog>;')).toEqual([1]);
+    expect(typedDialogsNotSheets('const a = <Dialog mobileSheet label="x"><Textarea /></Dialog>;')).toEqual([]);
+    expect(typedDialogsNotSheets('const a = <Dialog label="x"><ActionRow /></Dialog>;')).toEqual([]);
+    const files = ["app", "components"].flatMap((d) => walk(path.join(ROOT, d))).filter((f) => !f.endsWith(path.join("ui", "Dialog.jsx")));
+    const offenders = files.flatMap((f) => typedDialogsNotSheets(fs.readFileSync(f, "utf8")).map((line) => `${path.relative(ROOT, f)}:${line}`));
+    expect(offenders).toEqual([]);
   });
 
   it("every modal dialog in app/ and components/ keeps the contract", () => {

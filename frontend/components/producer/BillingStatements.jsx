@@ -115,7 +115,7 @@ function ReportDialog({ row, summaryId, onClose, onSent, fallbackFocus }) {
 
   const close = () => onClose(error !== null);
   return (
-    <Dialog open onClose={close} dismissible={!sending} closeOnBackdrop={false} fallbackFocus={fallbackFocus} labelledBy={titleId} size="sm" testId="billing-report-dialog">
+    <Dialog mobileSheet open onClose={close} dismissible={!sending} closeOnBackdrop={false} fallbackFocus={fallbackFocus} labelledBy={titleId} size="sm" testId="billing-report-dialog">
       <form onSubmit={send} noValidate>
         <Heading level={3} size={4} id={titleId}>{t("report_title")}</Heading>
         <p className="mt-2 break-words text-sm font-medium text-text">

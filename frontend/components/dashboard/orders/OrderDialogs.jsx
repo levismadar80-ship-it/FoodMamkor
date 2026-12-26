@@ -69,7 +69,7 @@ function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submi
     onSubmit(e);
   };
   return (
-    <Dialog labelledBy={id} size="sm" as="form" onSubmit={submit} onClose={onClose} testId={id}>
+    <Dialog mobileSheet labelledBy={id} size="sm" as="form" onSubmit={submit} onClose={onClose} testId={id}>
       <div className="space-y-4">
         <Heading level={2} size={3} id={id}>{title}</Heading>
         {children}

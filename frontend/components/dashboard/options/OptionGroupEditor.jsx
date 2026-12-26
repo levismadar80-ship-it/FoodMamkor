@@ -142,7 +142,7 @@ export default function OptionGroupEditor({ groupId, opened = null, initial, pro
   });
 
   return (
-    <Dialog open onClose={onClose} labelledBy={titleId} size="lg" as="form" onSubmit={submit} testId="option-group-editor">
+    <Dialog mobileSheet open onClose={onClose} labelledBy={titleId} size="lg" as="form" onSubmit={submit} testId="option-group-editor">
       <div className="space-y-5 p-5">
         <Heading level={2} size={3} variant="sans" id={titleId}>{storedId ? t("editor_edit") : t("editor_new")}</Heading>
         <Input label={t("name_label")} value={draft.name} maxLength={NAME_MAX} placeholder={t("name_placeholder")}

@@ -39,7 +39,7 @@ export default function AdminFeedbackModal({
   const titleId = `${ns === "recipes" ? "recipe" : "experience"}-feedback-title`;
   const changes = action === "changes";
   return (
-    <Dialog closeOnBackdrop={false}
+    <Dialog mobileSheet closeOnBackdrop={false}
       labelledBy={titleId}
       size="lg"
       dismissible={!busy}
