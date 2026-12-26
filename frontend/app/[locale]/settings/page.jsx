@@ -30,6 +30,7 @@ import Button from "@/components/ui/Button";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Avatar from "@/components/ui/Avatar";
+import AvatarRemove from "@/components/AvatarRemove"; // MEH-4856
 import { SkeletonBlock } from "@/components/Skeleton";
 import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
 import { PROVIDER_LABEL } from "@/components/IdentityReauth";
@@ -277,7 +278,7 @@ export function ProfileTab() {
     // width; the security tab keeps its cards (three separate sections).
     <section role="tabpanel" aria-label={t("tabpanel_aria")} className="md:bg-surface md:border md:border-border md:rounded-lg md:p-6">
       {/* Avatar */}
-      <div className="flex items-center gap-4 mb-6">
+      <div className="flex items-start gap-4 mb-6">
         <label
           htmlFor="avatar-upload"
           title={t("avatar_title")}
@@ -305,6 +306,7 @@ export function ProfileTab() {
           <p className="font-semibold text-text">{user.name}</p>
           <p className="text-sm text-fg-muted break-words"><bdi dir="ltr">{user.email}</bdi></p>
           <p className="text-xs text-fg-muted mt-0.5">{t("avatar_hint")}</p>
+          {user.avatar_url && <AvatarRemove onNote={setPhotoNote} disabled={uploading} />}
           {photoNote && (
             <InlineMessage size="xs" tone={photoNote.failed ? "error" : "success"} className="mt-1">{photoNote.text}</InlineMessage>
           )}

@@ -33106,15 +33106,8 @@
         "description": "PATCH body — any subset of fields may be omitted.",
         "properties": {
           "avatar_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Avatar Url"
+            "title": "Avatar Url",
+            "type": "null"
           },
           "city": {
             "anyOf": [
@@ -49933,7 +49926,7 @@
     },
     "/auth/register/producer/oauth": {
       "post": {
-        "description": "MEH-170 — OAuth as Step 0 of producer signup.\n\nCreates or logs in a user via Google or Apple, then returns a JWT.\nThe frontend advances to Step 2 of /register/producer; the final\nPOST /auth/register/producer takes the MEH-143 upgrade path because\nthe user is already authenticated.\n\nDiffers from /auth/google and /auth/apple in ONE place: if the\nauthenticated user already has a producer linked, return 409 so the\nUI can redirect to /login instead of silently continuing. Everything\nelse — token verification, MEH-166 email-collision guard, MEH-138\navatar backfill — is re-used from the existing OAuth handlers.",
+        "description": "MEH-170 — OAuth as Step 0 of producer signup.\n\nCreates or logs in a user via Google or Apple, then returns a JWT.\nThe frontend advances to Step 2 of /register/producer; the final\nPOST /auth/register/producer takes the MEH-143 upgrade path because\nthe user is already authenticated.\n\nDiffers from /auth/google and /auth/apple in ONE place: if the\nauthenticated user already has a producer linked, return 409 so the\nUI can redirect to /login instead of silently continuing. Everything\nelse — token verification, MEH-166 email-collision guard — is\nre-used from the existing OAuth handlers.",
         "operationId": "register_producer_oauth_auth_register_producer_oauth_post",
         "requestBody": {
           "content": {

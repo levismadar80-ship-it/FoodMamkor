@@ -497,10 +497,8 @@ def google_auth(
     if not user:
         user = user_by_email(db, email)
         if not user:
-            # MEH-375 (YF-4): re-host the Google avatar only on the
-            # paths that will keep it. Existing-user-with-avatar logins
-            # skip the upload entirely, eliminating the per-login
-            # orphan storm.
+            # MEH-375 (YF-4): re-host the Google avatar only here, on the
+            # path that keeps it, never on a later sign-in.
             picture = _upload_google_avatar_or_none(user_info.get("picture"))
             # Create new user — Google already verified the email
             new_user = User(
@@ -538,16 +536,9 @@ def google_auth(
 
     _record_oauth_terms(db, user, data.terms_accepted)
 
-    # MEH-138 + MEH-375: backfill avatar_url for existing users that
-    # don't have one yet — and only those. is_new path already set
-    # avatar_url above; skip to avoid a second upload (which would
-    # orphan the new-user upload above).
-    if not is_new and not user.avatar_url:
-        picture = _upload_google_avatar_or_none(user_info.get("picture"))
-        if picture:
-            user.avatar_url = picture  # type: ignore[assignment]
-            db.commit()
-
+    # DO NOT fill an empty avatar here from the Google picture: the person may
+    # have removed it on /settings, and each sign-in would put it back
+    # (MEH-4856). It is taken once, when the account is created above.
     if is_new:
         background_tasks.add_task(
             _send_welcome_email,

@@ -316,6 +316,42 @@ describe("SettingsPage", () => {
 
   // ----- Profile tab -----
 
+  // MEH-4856: a photo could be replaced but not removed.
+  it("profile: no photo, no «remove photo» button", () => {
+    render(<SettingsPage />);
+    expect(screen.queryByTestId("avatar-remove")).toBeNull();
+  });
+
+  it("profile: removing the photo asks first, then sends null and says so", async () => {
+    userRef.current = { ...consumer, avatar_url: "https://res.cloudinary.com/x/image/upload/a.jpg" };
+    render(<SettingsPage />);
+    fireEvent.click(screen.getByTestId("avatar-remove"));
+    expect(mockUpdateProfile).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("avatar-remove-yes"));
+    expect(await screen.findByText(`${NS_PROFILE}.avatar_removed_msg`)).toBeInTheDocument();
+    expect(mockUpdateProfile).toHaveBeenCalledExactlyOnceWith({ avatar_url: null });
+  });
+
+  it("profile: cancel keeps the photo and sends nothing", () => {
+    userRef.current = { ...consumer, avatar_url: "https://res.cloudinary.com/x/image/upload/a.jpg" };
+    render(<SettingsPage />);
+    fireEvent.click(screen.getByTestId("avatar-remove"));
+    fireEvent.click(screen.getByRole("button", { name: "settings.security.common.cancel" }));
+    expect(screen.getByTestId("avatar-remove")).toBeInTheDocument();
+    expect(mockUpdateProfile).not.toHaveBeenCalled();
+  });
+
+  it("profile: a failed removal says so under the photo and can be tried again", async () => {
+    userRef.current = { ...consumer, avatar_url: "https://res.cloudinary.com/x/image/upload/a.jpg" };
+    mockUpdateProfile.mockRejectedValueOnce({ response: { status: 500, data: {} } });
+    render(<SettingsPage />);
+    fireEvent.click(screen.getByTestId("avatar-remove"));
+    fireEvent.click(screen.getByTestId("avatar-remove-yes"));
+    expect(await screen.findByTestId("avatar-remove")).toBeInTheDocument();
+    expect(screen.queryByText(`${NS_PROFILE}.avatar_removed_msg`)).toBeNull();
+    expect(screen.getByRole("alert")).not.toBeEmptyDOMElement();
+  });
+
   it("profile: save is disabled until form is dirty + valid", () => {
     render(<SettingsPage />);
     const save = screen.getByRole("button", { name: SAVE_CTA });
