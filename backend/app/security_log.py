@@ -37,8 +37,12 @@ log = structlog.get_logger("mehamakor.security")
 _NOT_A_SIGN_IN = ("/auth/refresh", "/auth/logout")
 
 
+# `scope["path"]`, not `request.url`: Starlette rebuilds the url from the Host
+# header, which the caller writes (CVE-2026-48710, CVE-2026-54282).
+
+
 def _is_failed_sign_in(request: Request, status: int) -> bool:
-    path = request.url.path
+    path = request.scope["path"]
     return (
         status == 401
         and request.method == "POST"
@@ -52,7 +56,7 @@ def _route_template(request: Request) -> str:
     """`/orders/{order_id}`; the redacted path when no route was reached."""
     route = request.scope.get("route")
     template = getattr(route, "path", None)
-    return template or str(redact_url_tokens(request.url.path))
+    return template or str(redact_url_tokens(request.scope["path"]))
 
 
 def log_refusal(
