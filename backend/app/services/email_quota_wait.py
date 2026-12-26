@@ -1,3 +1,4 @@
+# guard-ok: new module, passes mypy --strict; its [tool.mypy].files line waits for Sapir (backend/pyproject.toml is edit-denied in threads)
 """
 Module:   email_quota_wait
 Purpose:  When the email plan's quota is used up, a queued email waits for it
