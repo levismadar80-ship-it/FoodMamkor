@@ -137,7 +137,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
           onChange={(event) => setDraft(event.target.value)}
           maxLength={CHAT_INPUT_MAX}
           enterKeyHint="send"
-          className="min-w-0 flex-1 -my-0.5 bg-transparent py-2.5 md:my-0 md:py-2 text-base text-text placeholder:text-fg-muted focus:outline-none"
+          className="min-w-0 flex-1 -my-0.5 bg-transparent py-2.5 md:my-0 md:py-2 text-base text-text placeholder:text-muted focus:outline-none"
         />
         <IconButton
           type="submit"

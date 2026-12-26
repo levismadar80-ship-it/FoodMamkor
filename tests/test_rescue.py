@@ -1268,3 +1268,67 @@ def test_a_bag_seeded_before_midnight_is_still_reservable_after_it(
         headers=auth_header(buyer),
     )
     assert resp.status_code == 201, resp.text
+
+
+class TestDeletingAPointWithReservedBags:
+    """MEH-4467: rescue_offers cascade with the point, so deleting it took a
+    customer's reservation and pickup code away with no email."""
+
+    def _reserve(self, db, offer, status="reserved"):
+        buyer = make_user(db, email=f"{status}-bag@example.com")
+        db.flush()
+        order = RescueOrder(
+            offer_id=offer.id, user_id=buyer.id, qty=1, pickup_code="0431", status=status
+        )
+        db.add(order)
+        db.commit()
+        return order.id
+
+    def _delete(self, client, db, shop, who):
+        if who == "owner":
+            url, user = f"/producers/me/locations/{shop['location'].id}", shop["owner"]
+        else:
+            user = make_user(db, email="admin-del@example.com", role="admin")
+            db.commit()
+            url = f"/admin/producers/{shop['producer'].id}/locations/{shop['location'].id}"
+        return client.delete(url, headers=auth_header(user))
+
+    @pytest.mark.parametrize("who", ["owner", "admin"])
+    def test_an_open_reservation_refuses_the_delete(self, client, db, shop, who):
+        order_id = self._reserve(db, _seed_offer(db, shop["location"], qty_left=3))
+        resp = self._delete(client, db, shop, who)
+        assert resp.status_code == 409, resp.text
+        assert resp.json()["detail"]["code"] == "location_has_reserved_bags"
+        db.expire_all()
+        assert db.get(RescueOrder, order_id) is not None
+
+    @pytest.mark.parametrize("status", ["cancelled", "handed"])
+    def test_a_settled_order_does_not_hold_the_point(self, client, db, shop, status):
+        self._reserve(db, _seed_offer(db, shop["location"], qty_left=3), status)
+        assert self._delete(client, db, shop, "owner").status_code == 204
+
+    def test_a_bag_with_no_reservation_does_not_hold_the_point(self, client, db, shop):
+        _seed_offer(db, shop["location"])
+        assert self._delete(client, db, shop, "owner").status_code == 204
+
+    def test_a_reservation_at_another_point_does_not_hold_this_one(self, client, db, shop):
+        self._reserve(db, _seed_offer(db, shop["location"], qty_left=3))
+        other = ProducerLocation(
+            producer_id=shop["producer"].id, kind="pickup", city="חיפה", label="נקודה שנייה"
+        )
+        db.add(other)
+        db.commit()
+        url = f"/producers/me/locations/{other.id}"
+        assert client.delete(url, headers=auth_header(shop["owner"])).status_code == 204
+
+    def test_a_past_pickup_nobody_marked_does_not_hold_the_point(self, client, db, shop):
+        now = utc_now()
+        offer = _seed_offer(
+            db,
+            shop["location"],
+            qty_left=3,
+            pickup_start=now - timedelta(hours=3),
+            pickup_end=now - timedelta(hours=1),
+        )
+        self._reserve(db, offer)
+        assert self._delete(client, db, shop, "owner").status_code == 204

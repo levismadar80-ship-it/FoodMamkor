@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { detailToMessage } from "@/lib/errors";
+import { formErrorMessage } from "@/lib/errors";
 import { clearOwnerInviteToken } from "@/lib/claim-token";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
@@ -90,7 +90,7 @@ export default function OwnerInviteExistingAccount({
       onInvalid();
       return;
     }
-    setMessage(detailToMessage(error?.response?.data?.detail) || fallback);
+    setMessage(formErrorMessage(error, tErr, fallback));
   };
 
   const sendCode = async () => {

@@ -317,7 +317,12 @@ class TestDedupe:
         know they are the same business. 201 is the design, not a gap."""
         h = auth_header(_admin(db, "dup-city@example.com"))
         assert _post(client, h, name="משק פיין", city="גבעת עדה").status_code == 201
-        assert _post(client, h, name="משק פיין", city="בנימינה").status_code == 201
+        assert _post(client, h, name="משק פיין", city="חיפה").status_code == 201
+
+    def test_same_name_in_another_spelling_of_the_town_is_a_duplicate(self, client, db):
+        h = auth_header(_admin(db, "dup-spelling@example.com"))
+        assert _post(client, h, name="משק פיין", city="גבעת עדה").status_code == 201
+        assert _post(client, h, name="משק פיין", city="בנימינה").status_code == 409
 
     def test_substring_name_is_not_a_duplicate(self, client, db):
         h = auth_header(_admin(db, "dup-sub@example.com"))
@@ -375,13 +380,6 @@ class TestListFilters:
         assert cities == {"בנימינה–גבעת עדה", "בנימינה-גבעת עדה"}
 
     @pytest.mark.parametrize("wildcard", ["%", "_"])
-    @pytest.mark.xfail(
-        strict=True,
-        reason="FINDING-4: list_leads uses `.contains()` with no escaping "
-        "(admin_outreach.py:54), so a lone '%' or '_' is a LIKE wildcard and "
-        "matches every lead that has a city. admin.py:454-457 already applies "
-        "escape_like + LIKE_ESCAPE for exactly this (MEH-1188 F13).",
-    )
     def test_like_wildcards_are_treated_as_literals(self, client, db, wildcard):
         h = auth_header(_admin(db, f"flt-wc{ord(wildcard)}@example.com"))
         _post(client, h, name="חוות השקמה", city="חיפה")
@@ -390,31 +388,6 @@ class TestListFilters:
         r = client.get("/admin/outreach", params={"city": wildcard}, headers=h)
         assert r.status_code == 200
         assert r.json() == []
-
-    def test_like_wildcards_currently_match_every_lead_with_a_city(self, client, db):
-        """The positive half of FINDING-4, and its blast radius: the wildcard
-        returns the same set as an unfiltered list restricted to rows that have
-        a city — i.e. the filter is inert, not merely loose.
-        """
-        h = auth_header(_admin(db, "flt-wc-obs@example.com"))
-        _post(client, h, name="חוות השקמה", city="חיפה")
-        _post(client, h, name="גבינות העמק", city="עמק יזרעאל")
-        _post(client, h, name="ללא עיר בכלל")  # city is NULL
-
-        with_city = [
-            x["id"]
-            for x in client.get("/admin/outreach", headers=h).json()
-            if x["city"]
-        ]
-        assert len(with_city) == 2
-        for wildcard in ("%", "_"):
-            got = [
-                x["id"]
-                for x in client.get(
-                    "/admin/outreach", params={"city": wildcard}, headers=h
-                ).json()
-            ]
-            assert sorted(got) == sorted(with_city), wildcard
 
     def test_literal_percent_in_a_city_is_findable(self, client, db):
         h = auth_header(_admin(db, "flt-lit@example.com"))

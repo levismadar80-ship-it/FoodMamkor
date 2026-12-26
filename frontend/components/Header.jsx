@@ -629,6 +629,9 @@ export default function Header() {
             )}
             {/* Before the cart, so the cart keeps its place on a business page. */}
             {showAssistant && <AssistantButton askBusiness={askBusiness} className={askBusiness ? "" : "md:hidden"} />}
+            {/* On a phone the owner's dashboard puts its «עוזרת» here, in the same
+                place and shape (OwnerAssistant portals it in). */}
+            <span id="header-owner-tools" className="contents" />
             {/* On a phone the bottom bar has the cart (MEH-4821); the header
                 keeps it where there is no bar, such as a business page. The
                 owner dashboard and the admin have no bar either, but there the

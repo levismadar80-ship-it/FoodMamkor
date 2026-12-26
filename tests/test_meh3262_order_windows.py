@@ -150,9 +150,20 @@ def test_a_slot_closer_than_the_lead_time_is_not_offered():
     assert slots[0].start == datetime(2026, 11, 16, 9, 0, tzinfo=UTC)
 
 
-def test_a_window_shorter_than_one_slot_offers_nothing():
+def test_a_window_shorter_than_one_slot_is_one_slot_of_its_own_length():
     slots = compute_slots(
         [W(MON, time(10), time(10, 45))], rules(slot=60), datetime(2026, 11, 15, 8, 0, tzinfo=UTC)
+    )
+    assert [(s.start, s.end) for s in slots] == [
+        (datetime(2026, 11, 16, 8, 0, tzinfo=UTC), datetime(2026, 11, 16, 8, 45, tzinfo=UTC)),
+        (datetime(2026, 11, 23, 8, 0, tzinfo=UTC), datetime(2026, 11, 23, 8, 45, tzinfo=UTC)),
+    ]
+
+
+def test_a_window_with_no_length_offers_nothing():
+    # The form refuses it; an old row must not loop for ever.
+    slots = compute_slots(
+        [W(MON, time(10), time(10))], rules(slot=60), datetime(2026, 11, 15, 8, 0, tzinfo=UTC)
     )
     assert slots == []
 

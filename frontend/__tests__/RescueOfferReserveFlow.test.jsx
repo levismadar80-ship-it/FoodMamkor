@@ -310,6 +310,8 @@ describe("the bag page — a reload keeps the order (MEH-2680)", () => {
     fetchMyOrders.mockResolvedValue([order()]);
     await renderPage(offer({ state: "sold_out", qty_left: 0 }));
     expect((await screen.findByTestId("rescue-confirmation-code")).textContent).toBe("0431");
+    // MEH-4467: the buyer of the last bag still reads the cancel rule.
+    expect(screen.getByTestId("rescue-offer-cancel")).toBeTruthy();
   });
 
   it("an order at another business is not shown here", async () => {
@@ -365,6 +367,29 @@ describe("the bag page — the business cancelled the bag (MEH-2738)", () => {
     await renderPage(offer({ state: "cancelled" }));
     expect((await screen.findByTestId("rescue-business-cancelled")).textContent).toBe(TEXT);
     expect(screen.queryByTestId("rescue-confirmation")).toBeNull();
+  });
+
+  it("says it once: under the price only the way to other bags, no second box", async () => {
+    fetchMyOrders.mockResolvedValue([byBusiness()]);
+    await renderPage(offer({ state: "cancelled" }));
+    await screen.findByTestId("rescue-business-cancelled");
+    expect(screen.getByTestId("rescue-other-bags").textContent).toBe("לסלים אחרים באזור");
+    expect(screen.queryByTestId("rescue-offer-unavailable")).toBeNull();
+  });
+
+  it("with a pay-ahead link it also says whom to ask about the money", async () => {
+    fetchMyOrders.mockResolvedValue([byBusiness()]);
+    const base = offer({ state: "cancelled" });
+    await renderPage({ ...base, producer: { ...base.producer, prepay_link: "https://pay.example/x" } });
+    const notice = await screen.findByTestId("rescue-business-cancelled");
+    expect(notice.textContent).toContain("אם כבר שילמתם, הכסף עבר ישירות אל");
+    expect(screen.getByTestId("rescue-refund-note").textContent).toContain(base.producer.name);
+  });
+
+  it("a paid reservation reads it too after the business removed its link", async () => {
+    fetchMyOrders.mockResolvedValue([byBusiness({ may_have_paid: true })]);
+    await renderPage(offer({ state: "cancelled" }));
+    expect(await screen.findByTestId("rescue-refund-note")).toBeTruthy();
   });
 
   it("a code on screen gives way to the line when the tab is re-read", async () => {

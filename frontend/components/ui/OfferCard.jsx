@@ -32,6 +32,7 @@ import StruckPrice from "@/components/ui/StruckPrice";
  * @param {import("react").ReactNode} [props.price]     the price the buyer pays
  * @param {string} [props.priceTestId]
  * @param {import("react").ReactNode} [props.worth]     struck-through regular price
+ * @param {import("react").ReactNode} [props.worthNote] in words instead, when it is an estimate and never was a price (MEH-4467)
  * @param {string} [props.worthTestId]
  * @param {import("react").ReactNode} [props.unit]      unit text after the price
  * @param {import("react").ReactNode} [props.saving]    the gold line; falsy → none
@@ -89,12 +90,12 @@ function OfferHead({ icon, title, titleTestId, trailing, lines }) {
 }
 
 /** @param {any} props */
-function OfferPrice({ price, priceTestId, worth, worthTestId, unit, saving, savingTestId }) {
+function OfferPrice({ price, priceTestId, worth, worthNote, worthTestId, unit, saving, savingTestId }) {
   if (price === null || price === undefined) return null;
   return (
     <div>
       <p className="flex items-baseline gap-2">
-        <span dir="ltr" className="font-headline-md text-2xl font-bold text-primary leading-none numeric" data-testid={priceTestId}>
+        <span className="font-headline-md text-2xl font-bold text-text leading-none numeric" data-testid={priceTestId}>
           {price}
         </span>
         {worth !== null && worth !== undefined && (
@@ -102,6 +103,11 @@ function OfferPrice({ price, priceTestId, worth, worthTestId, unit, saving, savi
           <StruckPrice className="text-sm numeric" testId={worthTestId}>
             {worth}
           </StruckPrice>
+        )}
+        {worthNote && (
+          <span className="text-sm text-fg-muted" data-testid={worthTestId}>
+            {worthNote}
+          </span>
         )}
         {unit && <span className="text-xs text-fg-muted">{unit}</span>}
       </p>

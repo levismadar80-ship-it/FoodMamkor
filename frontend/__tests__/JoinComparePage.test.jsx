@@ -18,8 +18,8 @@ vi.mock("next-intl/server", () => ({
   setRequestLocale: () => {},
   getTranslations: async ({ namespace }) => translator.make(namespace),
 }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={typeof href === "string" ? href : href.pathname} {...rest}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
 }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
@@ -93,7 +93,7 @@ describe("/join/compare", () => {
     // What a business will be charged by, so the newest price list, not today's.
     const list = latestPriceList();
     expect(cost).toHaveTextContent(`נודיע ${list.noticeDays} יום לפני שמתחילים לגבות`);
-    expect(cost).toHaveTextContent(`מסתכמות ב-${numberFormat("en-US").format(list.thresholdPaidBookingsPerMonth)} ₪`);
+    expect(cost).toHaveTextContent(`רק על מה שמעבר ל-${numberFormat("en-US").format(list.thresholdPaidBookingsPerMonth)} ₪`);
     // Paid workshops and events are billed too, so the sentence names sign-ups.
     expect(cost).toHaveTextContent("הזמנות והרשמות בתשלום");
     // The commission is named here; its rates stay in the price list, the one place that prints them.

@@ -12,7 +12,7 @@ vi.mock("@/lib/api", () => ({ default: { put: (...a) => put(...a) } }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("next-intl", () => {
   const t = (key) => key;
-  return { useTranslations: () => t };
+  return { useTranslations: () => t, useLocale: () => "he" };
 });
 vi.mock("@/lib/use-israel-today", () => ({ useNow: () => new Date("2027-01-10T10:00:00Z") }));
 

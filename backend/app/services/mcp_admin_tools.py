@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from fastapi import HTTPException
-from sqlalchemy import ColumnElement, func, or_
+from sqlalchemy import ColumnElement, false, func, or_
 from sqlalchemy.orm import Session
 
 from app.models import Event, Producer, User
@@ -45,6 +45,7 @@ from app.services.admin_producer_reads import (
     admin_stats,
 )
 from app.services import mcp_admin_reads, mcp_apps_admin
+from app.services.listing_delivery_filters import city_contains
 from app.services.mcp_admin_draft_sections import SECTION_HANDLERS, SECTION_TOOLS
 from app.services.mcp_admin_outward import OUTWARD_HANDLERS, OUTWARD_TOOLS
 from app.services.mcp_admin_scan import SCAN_HANDLERS, SCAN_TOOLS
@@ -52,6 +53,11 @@ from app.services.mcp_admin_writes import WRITE_HANDLERS, WRITE_TOOLS
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_protocol import McpServer
 from app.services.oauth_server import AdminSession
+from app.services.page_contradictions import (
+    admin_lines,
+    missing_hours,
+    page_contradictions,
+)
 from app.utils.clock import israel_iso
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
@@ -147,6 +153,17 @@ def list_pending_businesses(
     return {"count": len(items), "businesses": items}
 
 
+def _phone_holds(column: Any, typed: str) -> ColumnElement[bool]:
+    """The stored phone holds the digits typed, whatever the notation of either
+    («050-123-4567», «+972501234567»). Under 4 digits is not a phone search.
+    The last 9 leave out the trunk 0 and the country code, which only one of
+    the two may carry."""
+    digits = "".join(ch for ch in typed if ch.isdigit())
+    if len(digits) < 4:
+        return false()
+    return func.regexp_replace(column, "[^0-9]", "", "g").contains(digits[-9:])
+
+
 def admin_search_businesses(
     ctx: AdminContext, arguments: dict[str, Any]
 ) -> dict[str, Any]:
@@ -161,12 +178,12 @@ def admin_search_businesses(
         q = q.filter(
             or_(
                 Producer.name.ilike(like, escape=LIKE_ESCAPE),
-                Producer.city.ilike(like, escape=LIKE_ESCAPE),
+                city_contains(Producer.city, text),
                 Producer.slug.ilike(like, escape=LIKE_ESCAPE),
-                Producer.phone.ilike(like, escape=LIKE_ESCAPE),
                 Producer.instagram.ilike(like, escape=LIKE_ESCAPE),
                 Producer.website.ilike(like, escape=LIKE_ESCAPE),
                 Producer.contact_email.ilike(like, escape=LIKE_ESCAPE),
+                _phone_holds(Producer.phone, text),
             )
         )
     total = q.count()
@@ -263,6 +280,11 @@ def admin_get_business(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str
         for e in events
     ]
     out.update(mcp_admin_reads.business_extras(ctx.db, producer))
+    # MEH-4467: read before a draft is shown to anyone.
+    out["page_contradictions"] = [
+        *admin_lines(page_contradictions(producer)),
+        *missing_hours(producer),
+    ]
     # Whether the consent screenshot exists, not its address: the image is
     # someone's private chat and stays on /admin (Fable review 10/12, finding 7).
     out["has_consent_screenshot"] = bool(
@@ -302,18 +324,12 @@ def search_leads(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str, Any]
         q = q.filter(OutreachLead.status == status)
     if text:
         like = f"%{escape_like(text)}%"
-        digits = "".join(ch for ch in text if ch.isdigit())
         conditions: list[ColumnElement[bool]] = [
             OutreachLead.name.ilike(like, escape=LIKE_ESCAPE),
-            OutreachLead.city.ilike(like, escape=LIKE_ESCAPE),
+            city_contains(OutreachLead.city, text),
             OutreachLead.instagram.ilike(like, escape=LIKE_ESCAPE),
+            _phone_holds(OutreachLead.phone, text),
         ]
-        if len(digits) >= 4:
-            conditions.append(
-                func.regexp_replace(OutreachLead.phone, "[^0-9]", "", "g").contains(
-                    digits[-9:]
-                )
-            )
         q = q.filter(or_(*conditions))
     limit = int(arguments.get("limit") or SEARCH_LIMIT)
     leads = q.order_by(OutreachLead.updated_at.desc()).limit(limit).all()

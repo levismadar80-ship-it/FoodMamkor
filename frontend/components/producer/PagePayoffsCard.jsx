@@ -37,8 +37,28 @@ const Item = z.object({
   key: z.string(),
   with_per_100: z.number().nullable().catch(null),
   without_per_100: z.number().nullable().catch(null),
+  // product_photos only: products with no photo, out of all public products.
+  missing_count: z.number().int().positive().nullable().catch(null),
+  total: z.number().int().positive().nullable().catch(null),
 });
 const Items = z.array(Item).catch([]);
+
+/**
+ * What is missing, in words. With counts, «ל-9 מתוך 20 המוצרים אין תמונה»;
+ * an older answer without them keeps the general sentence.
+ * @param {ReturnType<typeof useTranslations>} t
+ * @param {z.infer<typeof Item>} i
+ */
+function missingLine(t, i) {
+  if (i.key !== "product_photos" || i.missing_count == null || i.total == null) {
+    return t(`${i.key}.missing`);
+  }
+  return t("product_photos.missing_counted", {
+    scope: i.missing_count >= i.total ? "all" : "some",
+    missing: i.missing_count,
+    total: i.total,
+  });
+}
 
 /**
  * @param {{ payoffs?: unknown }} props
@@ -60,7 +80,7 @@ export default function PagePayoffsCard({ payoffs }) {
         {items.map((i) => (
           <li key={i.key} data-testid={`insights-page-payoff-${i.key}`}>
             <p className="text-sm font-semibold text-text">{t(`${i.key}.label`)}</p>
-            <p className="text-xs text-fg-muted">{t(`${i.key}.missing`)}</p>
+            <p className="text-xs text-fg-muted">{missingLine(t, i)}</p>
             {i.with_per_100 != null && i.without_per_100 != null && (
               <p className="text-xs text-text mt-1" data-testid={`insights-page-payoff-${i.key}-rate`}>
                 {t("rate", { with: i.with_per_100, without: i.without_per_100 })}

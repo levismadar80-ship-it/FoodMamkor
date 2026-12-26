@@ -265,7 +265,7 @@ describe("MEH-3080 — the header's search sheet", () => {
     const dialog = screen.getByRole("dialog");
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(container.contains(dialog), "portalled, not inside the caller's tree").toBe(false);
-    expect(document.activeElement).toBe(screen.getByTestId("hero-search"));
+    expect(screen.getByTestId("hero-search")).toHaveFocus();
   });
 
   it("closes on Escape and on the close button", () => {
@@ -302,7 +302,7 @@ describe("MEH-3080 — the header's search sheet", () => {
       const { unmount } = render(<HeaderSearchSheet open onClose={() => {}} />);
       expect(document.activeElement).not.toBe(opener);
       unmount();
-      expect(document.activeElement).toBe(opener);
+      expect(opener).toHaveFocus();
     } finally {
       opener.remove();
     }

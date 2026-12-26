@@ -23,6 +23,7 @@
  */
 
 import { Link } from "@/i18n/navigation";
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { useTranslations } from "next-intl";
 import { ShoppingBagOpen, UsersThree } from "@phosphor-icons/react";
 
@@ -30,7 +31,6 @@ import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import { HUB_GROUPS, hubGroupOf } from "@/lib/hub-landing";
 import { useEventsNavGate } from "@/lib/use-events-nav-gate";
 import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
-import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { useServerNavSupply } from "@/lib/nav-supply-context";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 
@@ -71,10 +71,10 @@ export const HUB_TABS = Object.freeze([
  */
 export default function ListingHubTabs({ active, onSelect = null, action = null, toolbar = null, serverSupply = null }) {
   const t = useTranslations("events.list");
+  const intent = useIntentPrefetch();
   // Each gate owns one endpoint, starts from the server's answer (MEH-4060)
   // and fails closed without one, so an unreachable backend hides the tab
   // rather than offering an empty shelf.
-  const intent = useIntentPrefetch();
   const gates = {
     events: useEventsNavGate(),
     experiences: useExperiencesNavGate(),
@@ -150,7 +150,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
   if (loneTabDecided) return null; // after every hook (rules-of-hooks)
 
   return (
-    <div className="max-w-5xl mx-auto px-4 pt-4" data-testid="listing-hub-tabs">
+    <div className="[container:hub-tabs/inline-size] max-w-5xl mx-auto px-4 pt-4" data-testid="listing-hub-tabs">
       {/* MEH-916: the trailing link is NOT a tab — a tablist may only own
           role="tab" children (axe aria-required-children), so it stays a
           sibling of the tablist rather than a child.
@@ -160,7 +160,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
           it: below md the TABLIST carries the rule, so the active tab's
           `-mb-px` underline still meets a line directly beneath it; from md
           the container carries it, exactly as it did before this change. */}
-      <div className={`flex flex-wrap items-end gap-x-3 gap-y-2 md:gap-x-4 ${toolbarBeside ? "max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto]" : ""} ${toolbar ? "" : "md:border-b md:border-border"}`}>
+      <div className={`flex flex-wrap items-end gap-x-3 gap-y-2 md:gap-x-4 ${toolbarBeside ? "max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] [@container_hub-tabs_(max-width:14rem)]:!flex" : ""} ${toolbar ? "" : "md:border-b md:border-border"}`}>
         {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
         <div
           role="tablist"

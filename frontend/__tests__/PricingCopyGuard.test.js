@@ -46,6 +46,8 @@ const FROM_THE_NOTICE = [
   "admin.billing.notice.",
   "dashboard.producer.attention.billing",
   "dashboard.producer.billing.",
+  // The answer to a report on the monthly summary: it names no price.
+  "error.api.billing_report_closed",
 ];
 const isNoticeKey = (key) => FROM_THE_NOTICE.some((prefix) => key.startsWith(prefix));
 
@@ -61,6 +63,10 @@ function flatten(node, prefix = "", out = {}) {
 
 const MESSAGES = { he: flatten(he), en: flatten(en) };
 const isPricingKey = (key) => key.startsWith("pricing.") || PRICING_COPY_KEYS.includes(key);
+// «מנוי חודשי: {to} ₪ במקום {was} ₪»: a line about the coming price list. Its
+// two values are the two lists' own (lib/pricing.js comingPrices).
+const NEXT_LIST_VALUES = ["from", "to", "was"];
+const isNextListKey = (key) => key.startsWith("pricing.page.coming_");
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
 
 /** The check itself, as a function, so the self-test can feed it known input. */
@@ -111,12 +117,13 @@ describe("PricingCopyGuard (MEH-3166)", () => {
   });
 
   it.each(["he", "en"])("%s: no number is hand-written into a pricing message", (locale) => {
-    const allowed = Object.keys(pricingCopyValues());
+    const listValues = Object.keys(pricingCopyValues());
     const keys = Object.keys(MESSAGES[locale]).filter(isPricingKey);
     expect(keys.length).toBeGreaterThan(PRICING_COPY_KEYS.length);
     for (const key of keys) {
       const text = MESSAGES[locale][key];
       expect(text.replace(/\{\w+\}/g, ""), `${locale} ${key} carries a digit`).not.toMatch(/\d/);
+      const allowed = isNextListKey(key) ? NEXT_LIST_VALUES : listValues;
       for (const name of placeholders(text)) {
         expect(allowed, `${locale} ${key} uses {${name}}`).toContain(name);
       }
@@ -127,10 +134,19 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     const keys = (locale) => Object.keys(MESSAGES[locale]).filter(isNoticeKey).sort();
     expect(keys("he").length).toBeGreaterThan(FROM_THE_NOTICE.length);
     expect(keys("en")).toEqual(keys("he"));
+    // «=0 {…}» picks a plural form; the reader never sees that digit.
+    const written = (text) => text.replace(/=\d+ (?=\{)/g, "");
     const values = (text) => [...new Set([...text.matchAll(/\{(\w+)[,}]/g)].map((m) => m[1]))].sort();
     for (const key of keys("he")) {
-      for (const locale of ["he", "en"]) expect(MESSAGES[locale][key], `${locale} ${key} carries a digit`).not.toMatch(/\d/);
+      for (const locale of ["he", "en"]) expect(written(MESSAGES[locale][key]).replace(/(בסעיף 4 של|section 4 of the)(?= <terms>)/, ""), `${locale} ${key} carries a digit`).not.toMatch(/\d/);
       expect(values(MESSAGES.en[key]), key).toEqual(values(MESSAGES.he[key]));
+    }
+  });
+
+  it("the approval names the section the payment terms are in", () => {
+    for (const [locale, words, of] of [["he", "בסעיף", "של"], ["en", "section", "of the"]]) {
+      const number = MESSAGES[locale]["terms_business.sections.pricing.title"].match(/^\d+/)[0];
+      expect(MESSAGES[locale]["dashboard.producer.billing.approve"]).toContain(`${words} ${number} ${of} <terms>`);
     }
   });
 
@@ -150,27 +166,33 @@ describe("PricingCopyGuard (MEH-3166)", () => {
   // MEH-3197: the he/en comparison above passes when BOTH locales use the same
   // wrong number, so each promise names the number it must carry.
   it.each([
-    ["terms.sections.pricing.launch", ["noticeDays"]],
-    ["terms.sections.pricing.dispute", ["disputeDays"]],
+    ["terms_business.sections.pricing.launch", ["noticeDays"]],
+    ["terms_business.sections.pricing.dispute", ["disputeDays"]],
     // MEH-4467: the notice period is defined with its length; the unpaid
     // deadline names its own number, not the dispute window's.
-    ["terms.sections.pricing.nochoice", ["noticeDays"]],
+    ["terms_business.sections.pricing.nochoice", ["noticeDays"]],
     // Four uses: the reminder window, the dispute deadline, our answer and
     // the settling after the answer.
-    ["terms.sections.pricing.unpaid", Array(4).fill("unpaidDays")],
-    ["terms.sections.pricing.early", ["earlyMonths", "noticeDays", "priceChangeDays", "subPercent"]],
-    ["terms.sections.pricing.change", ["priceChangeDays"]],
-    // MEH-3420: the launch joiner gets the subscription as a gift, so the
-    // sentence names the fee it waives and the notice before it ends.
-    ["pricing.page.early_body", ["earlyMonths", "monthly", "noticeDays", "subBagFee", "subPercent"]],
+    ["terms_business.sections.pricing.unpaid", Array(4).fill("unpaidDays")],
+    ["terms_business.sections.pricing.early", ["earlyMonths", "earlyMonths", "earlyMonths", "minCharge", "noticeDays", "priceChangeDays", "subPercent"]],
+    ["terms_business.sections.pricing.change", ["priceChangeDays"]],
+    ["pricing.page.launch_title", ["nowFee"]],
+    ["pricing.page.launch_body", ["noticeDays"]],
+    ["pricing.page.step2_title", ["earlyMonths", "subPercent"]],
+    ["pricing.page.step2_body", ["monthAbove", "monthAboveSubFee", "threshold"]],
+    ["pricing.page.step3_body", ["monthly", "percent", "subPercent", "threshold"]],
+    ["pricing.page.early_body", ["earlyMonths", "minCharge", "noticeDays", "subBagFee", "subPercent"]],
+    ["pricing.page.early_body_no_rescue", ["earlyMonths", "minCharge", "noticeDays", "subPercent"]],
     ["pricing.page.dispute_body", ["disputeDays"]],
     ["pricing.page.change_body", ["priceChangeDays"]],
     ["pricing.page.trial_body", ["trialDays"]],
-    ["terms.sections.pricing.trial", ["trialDays"]],
-    ["terms.sections.pricing.threshold", ["threshold"]],
-    ["pricing.page.fee_note", ["monthAbove", "monthAboveFee", "monthBelow", "threshold"]],
-    ["pricing.page.stay_note", ["threshold"]],
-    ["pricing.page.fee_example", ["exampleFee", "exampleKeep", "examplePrice"]],
+    ["terms_business.sections.pricing.trial", ["trialDays"]],
+    ["terms_business.sections.pricing.threshold", ["threshold", "threshold", "threshold"]],
+    ["terms_business.sections.pricing.several_pages", ["threshold"]],
+    ["terms_business.sections.pricing.small", ["minCharge", "minCharge", "minCharge"]],
+    ["terms_business.sections.pricing.refunded", ["disputeDays"]],
+    ["pricing.page.fee_note", ["monthAbove", "monthAboveFee", "threshold"]],
+    ["pricing.page.notice_body", ["noticeDays"]],
   ])("%s carries its own number", (key, expected) => {
     expect(placeholders(MESSAGES.he[key]).sort()).toEqual(expected);
     expect(placeholders(MESSAGES.en[key]).sort()).toEqual(expected);
@@ -189,25 +211,33 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     expect(pick(/\| חודשי \| (\d+) ₪ לחודש/, "monthly")).toBe(list.subscription.monthly);
     expect(pick(/\| שנתי \| (\d+) ₪ לשנה/, "yearly")).toBe(list.subscription.yearly);
     expect(pick(/הרשמה לאירוע בתשלום \| ([\d.]+)% /, "event percent")).toBe(list.commission.paidBookingPercent);
-    expect(pick(/קבוצת רכישה שנסגרה \| ([\d.]+)% /, "group-buy percent")).toBe(list.commission.paidBookingPercent);
+    expect(pick(/קבוצת רכישה שהושלמה \| ([\d.]+)% /, "group-buy percent")).toBe(list.commission.paidBookingPercent);
     expect(pick(/שקית הצלה שנאספה \| (\d+) ₪ לשקית/, "bag fee")).toBe(list.commission.rescueBagFee);
     expect(pick(/מנוי משלם עמלה מופחתת: ([\d.]+)% /, "subscriber percent")).toBe(list.subscriberCommission.paidBookingPercent);
     expect(pick(/ו-(\d+) ₪ לשקית במקום/, "subscriber bag fee")).toBe(list.subscriberCommission.rescueBagFee);
-    expect(pick(/הגיעו ל-(\d+) ₪ \(הרשמות בתשלום/, "threshold")).toBe(list.thresholdPaidBookingsPerMonth);
+    expect(pick(/על (\d+) ₪ הראשונים בכל חודש אין עמלה/, "threshold")).toBe(list.thresholdPaidBookingsPerMonth);
+    expect(pick(/חיוב נמוך מ-(\d+) ₪ לא נגבה/, "smallest charge")).toBe(list.minCharge);
     expect(pricingCopyValues(list).threshold.replace(/,/g, "")).toBe(String(list.thresholdPaidBookingsPerMonth));
     expect(pick(/עמלה ב-(\d+) הימים הראשונים/, "trial days")).toBe(list.trialDays);
-    // «ונשארים לכם»: the fee and what is kept add up to the example price.
+    // The example month at both rates: the part above the free amount, and a sum we would collect.
     const shown = pricingCopyValues(list);
-    expect(Number(shown.exampleFee) + Number(shown.exampleKeep)).toBe(list.exampleBookingPrice);
+    const above = Number(shown.monthAbove.replace(/,/g, "")) - list.thresholdPaidBookingsPerMonth;
+    expect(Number(shown.monthAboveFee)).toBe((above * list.commission.paidBookingPercent) / 100);
+    expect(Number(shown.monthAboveSubFee)).toBe((above * list.subscriberCommission.paidBookingPercent) / 100);
+    expect(Number(shown.monthAboveSubFee)).toBeGreaterThanOrEqual(list.minCharge);
     // «עמלה מופחתת» has to be true: a subscriber's rate is below the plain one.
     expect(list.subscriberCommission.paidBookingPercent).toBeLessThan(list.commission.paidBookingPercent);
     expect(list.subscriberCommission.rescueBagFee).toBeLessThan(list.commission.rescueBagFee);
     // The break-even the docs quote (and a future note may show): at that amount the subscription is not dearer.
     const breakEven = Number(pricingCopyValues(list).breakEven.replace(/,/g, ""));
-    const plain = (breakEven * list.commission.paidBookingPercent) / 100;
-    const subscribed = list.subscription.monthly + (breakEven * list.subscriberCommission.paidBookingPercent) / 100;
+    const charged = breakEven - list.thresholdPaidBookingsPerMonth;
+    const plain = (charged * list.commission.paidBookingPercent) / 100;
+    const subscribed = list.subscription.monthly + (charged * list.subscriberCommission.paidBookingPercent) / 100;
     expect(subscribed).toBeLessThanOrEqual(plain);
     expect(breakEven % 50).toBe(0);
+    expect(doc).toContain(`בערך ${pricingCopyValues(list).breakEven} ₪ בחודש`);
+    // sub_example: in its busy month the subscription is the cheaper track.
+    expect(list.exampleBusyMonth).toBeGreaterThan(breakEven);
     // «כשהעמלות מגיעות ל-N ₪ … המנוי כבר זול יותר»: at N ₪ of plain commission the
     // subscription track costs less, whether the month was all percent
     // bookings or all rescue bags; and N is not padded by more than one step.
@@ -223,15 +253,17 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     const rates = (/** @type {number} */ plain, /** @type {number} */ reduced) =>
       pricingCopyValues({
         ...list,
+        thresholdPaidBookingsPerMonth: 1000,
         subscription: { ...list.subscription, monthly: 49 },
         commission: { ...list.commission, paidBookingPercent: plain },
         subscriberCommission: { ...list.subscriberCommission, paidBookingPercent: reduced },
       });
-    expect(rates(3, 2.6).breakEven).toBe("12,250");
+    expect(rates(3, 2.6).breakEven).toBe("13,250");
     // The same cost at 490, so cheaper from 500; 163.33 → 170.
     expect(rates(2, 1.8).breakEvenFees).toBe("500");
     expect(rates(3, 2.1).breakEvenFees).toBe("170");
-    const [year, month, day] = list.effectiveFrom.split("-");
+    const [year, month, day] = list.publishedOn.split("-");
+    expect(pricingCopyValues(list).asOf, "the page prints the day it was shown").toBe(`${Number(day)}.${Number(month)}.${year}`);
     expect(doc, "docs/PRICING.md as-of date").toContain(`נכון ל-${Number(day)}/${Number(month)}/${year}`);
     expect(pick(/\*\*הודעה מראש:\*\* (\d+) יום/, "notice days")).toBe(list.noticeDays);
     expect(pick(/ב-(\d+) החודשים הראשונים של החיוב/, "launch joiner months")).toBe(list.launchJoinerMonths);

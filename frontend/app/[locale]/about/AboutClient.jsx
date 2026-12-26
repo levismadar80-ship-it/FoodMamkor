@@ -91,7 +91,7 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
     <LocaleLink
       href={href}
       data-testid={testId}
-      className={`${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+      className={`${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary-dark underline underline-offset-4 hover:decoration-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
     >
       {children}
       <ArrowLeft size={16} aria-hidden="true" className="ltr:rotate-180" />
@@ -106,7 +106,7 @@ function CloseLink({ href, testId, children }) {
     <Link
       href={href}
       data-testid={testId}
-      className="inline-flex items-center min-h-touch font-body-md font-semibold underline underline-offset-4 hover:text-background-alt rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+      className="inline-flex items-center min-h-touch font-body-md font-semibold underline underline-offset-4 hover:decoration-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
     >
       {children}
     </Link>
@@ -366,7 +366,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
               <li>
                 <span
                   data-testid="editors-pick-chip"
-                  className={`inline-flex items-center text-xs px-2.5 py-0.5 rounded-full font-medium ${COLOR_CLASSES.accent}`}
+                  className={`inline-flex items-center text-compact px-2.5 py-0.5 rounded-full font-medium ${COLOR_CLASSES.accent}`}
                 >
                   {tBadgeCopy("recommended.label")}
                 </span>
@@ -375,7 +375,7 @@ export default function AboutPage({ updated, faq, unlisted = [] }) {
                 {/* TrustBadge's tier-4 face without its tooltip wrapper (a
                     role-less span with aria-label). AboutTrustCards.test.jsx
                     asserts the classes match the real TrustBadge. */}
-                <span data-testid="community-chip" className="inline-flex items-center rounded-full border font-medium text-xs px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200">
+                <span data-testid="community-chip" className="inline-flex items-center rounded-full border font-medium text-compact px-2 py-0.5 bg-warning-50 text-warning-700 border-warning-200">
                   {tTrust("tier_4.label")}
                 </span>
               </li>

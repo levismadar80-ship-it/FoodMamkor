@@ -45,6 +45,15 @@ describe("parsePartnerStores", () => {
 });
 
 describe("DeliveryCard — partner stores", () => {
+  it("ticked with no name is not saved as «no stores»: the names field says what is missing", async () => {
+    wrap(<DeliveryCard profile={{ has_physical_location: true, offers_delivery: false, delivery_areas: [] }} onSave={() => {}} />);
+    fireEvent.click(screen.getByTestId("partner-stores-toggle"));
+    fireEvent.click(screen.getByRole("button", { name: D.save_cta }));
+    expect(screen.getByLabelText(P.names_label)).toHaveFocus();
+    expect(screen.getByLabelText(P.names_label)).toHaveAccessibleDescription(P.names_missing);
+    expect(api.put).not.toHaveBeenCalled();
+  });
+
   it("a business with only partner stores can save, and the names are sent", async () => {
     const onSave = vi.fn();
     wrap(

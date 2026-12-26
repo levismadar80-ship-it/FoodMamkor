@@ -523,7 +523,7 @@ export default function HeroSearch({
   // card there was a box in a box, scrolling inside a page that scrolls. It
   // stays opaque and at least a screen tall, so nothing of the sheet shows
   // through, and its padding lets the last row clear the keyboard.
-  const panelClass = `absolute top-full mt-2 inset-x-0 text-start ${
+  const panelClass = `absolute z-hero-suggestions top-full mt-2 inset-x-0 text-start ${
     fillScreen
       ? "bg-background min-h-dvh pb-[45dvh] md:min-h-0 md:pb-0 md:bg-surface md:border md:border-border md:rounded-md md:shadow-xl"
       : "bg-surface border border-border rounded-md shadow-xl"
@@ -580,7 +580,7 @@ export default function HeroSearch({
         // INPUT, not on the wrapper — the dropdown is inset-x-0 against the
         // wrapper, so padding there would push it out of alignment with the
         // pill (logical prop: RTL start = right).
-        className="flex-1 min-w-0 -my-2.5 py-2.5 md:my-0 md:py-0 ps-3.5 bg-transparent outline-none text-text placeholder:text-fg-muted text-base rounded-full"
+        className="flex-1 min-w-0 -my-2.5 py-2.5 md:my-0 md:py-0 ps-3.5 bg-transparent outline-none text-text placeholder:text-muted text-base rounded-full"
         autoComplete="off"
         name="q"
         enterKeyHint="search"
@@ -619,7 +619,7 @@ export default function HeroSearch({
       {showAutocomplete && (
         <div
           data-testid="hero-search-dropdown"
-          className={`z-hero-suggestions ${panelClass} md:max-h-[70vh] md:overflow-auto ${fillScreen ? "" : "max-h-[70vh] overflow-auto"}`}
+          className={`${panelClass} md:max-h-[70vh] md:overflow-auto ${fillScreen ? "" : "max-h-[70vh] overflow-auto"}`}
         >
           {corrected && (
             <SearchCorrectionNote
@@ -670,8 +670,6 @@ export default function HeroSearch({
 
           {/* Only rows live in the listbox: a note or a link inside it is a
               child a listbox may not have (axe aria-required-children). */}
-          {/* Keyed: when the answer swaps the rows for a message, a new list is
-              drawn under it; the old one does not slide down the page. */}
           <div key={rowsMode} id={listboxId} role="listbox" aria-label={srLabel || t("submit_aria")}>
           {queryRow && <ul role="presentation">{queryRow}</ul>}
           {foundNothing && popular.length > 0 && (
@@ -826,7 +824,7 @@ export default function HeroSearch({
           </div>
           {(loading || !resultsAreCurrent) && !hasAutoResults && (
             // The rows to come: the same thumbnail, two lines and padding. Under
-            // the «לחפש» row, so that row stays put when they go (MEH-4821).
+            // the list, so «לחפש …» keeps its place when the answer lands.
             <SkeletonRows lines={2} thumb="w-10 h-10 rounded-full" rowClassName="px-3 py-2.5" className="py-1" label={t("loading")} />
           )}
         </div>
@@ -834,7 +832,7 @@ export default function HeroSearch({
 
       {/* ---- Empty-input dropdown (recent searches) ---- */}
       {showEmpty && (
-        <div className={`z-hero-suggestions ${panelClass}`}>
+        <div className={panelClass}>
         <div id={listboxId} role="listbox" data-testid="hero-search-discovery">
           {queryRow && <ul role="presentation">{queryRow}</ul>}
           {shownRecent.length > 0 && (
@@ -994,7 +992,7 @@ function Section({ title, children, testId }) {
     <div role="group" aria-label={title} data-testid={testId} className="py-1">
       {/* MEH-1103: uppercase/tracking-wider dropped (MEH-867 rule — Hebrew has
           no uppercase and letter-spacing harms RTL legibility). Refs MEH-1073 T10. */}
-      <div className="px-3 pt-2 pb-1 text-2xs font-semibold text-fg-muted max-md:px-2 max-md:pt-4 max-md:text-sm">
+      <div className="px-3 pt-2 pb-1 text-xs font-semibold text-fg-muted max-md:px-2 max-md:pt-4 max-md:text-sm">
         {title}
       </div>
       {/* Audit 14/12 (axe aria-required-children/-parent): the options belong

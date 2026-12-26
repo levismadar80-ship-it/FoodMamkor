@@ -99,13 +99,14 @@ BODY = (
     "שלום {business},\n\n"
     "לפי מה שרשום אצלנו, {doc} בתוקף עד {date}.\n"
     "אחרי התאריך הזה, {badge} יורד מהחנות שלכם מעצמו. "
-    "כדי שיישאר, העלו כאן את {new}:\n{link}\n\n"
+    "כדי שיישאר, צריך להעלות את {new}.\n\n"
+    "להעלאת {new}:\n{link}\n\n"
     "צוות מהמקור"
 )
 
 
 def _expiry_date_text(day: date) -> str:
-    return day.strftime("%d/%m/%Y")
+    return f"{day:%d.%m.%Y}"
 
 
 def build_expiry_email(kind: str, business: str, expires: date) -> tuple[str, str]:
@@ -126,7 +127,7 @@ def build_expiry_email(kind: str, business: str, expires: date) -> tuple[str, st
     return subject, body
 
 
-def _kashrut_day(value: datetime | None) -> date | None:
+def kashrut_day(value: datetime | None) -> date | None:
     """The Israel date of a kashrut expiry (stored as naive UTC)."""
     if value is None:
         return None
@@ -156,7 +157,7 @@ def catch_up_since(db: Session, today: date, kind: str = KIND) -> date:
         .filter(EmailOutbox.kind == kind)
         .scalar()
     )
-    last = floor if newest is None else max(floor, _kashrut_day(newest) or floor)
+    last = floor if newest is None else max(floor, kashrut_day(newest) or floor)
     return min(usual, last)
 
 
@@ -182,7 +183,7 @@ def due_documents(
     licence = producer.license_expires_at
     if producer.verified_at is not None and _covered(licence, today, since):
         found.append(("license", licence))
-    kashrut = _kashrut_day(producer.kashrut_expires_at)
+    kashrut = kashrut_day(producer.kashrut_expires_at)
     if producer.kashrut_verified_at is not None and _covered(kashrut, today, since):
         assert kashrut is not None
         found.append(("kashrut", kashrut))

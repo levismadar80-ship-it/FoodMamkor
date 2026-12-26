@@ -169,7 +169,8 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
       ? ordered
       : popularCats;
 
-  const sectionLabel = q ? t("section_results") : t("section_popular");
+  // Open, the groups below carry their own titles («מזון», …): «פופולריות» above them would name every category popular.
+  const sectionLabel = q ? t("section_results") : expanded ? null : t("section_popular");
 
   // B1: in the expanded (non-search) state, split the full grid into
   // food / home-and-care groups with presentational subheaders. Every other
@@ -212,7 +213,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
         </span>
       </div>
       {/* MEH-1297: primary-first + cap hint */}
-      <p className="text-2xs text-fg-muted mb-2">{t("cap_hint")}</p>
+      <p className="text-xs text-fg-muted mb-2">{t("cap_hint")}</p>
 
       {/* Search — magnifier on the start side, 16px font to avoid iOS zoom. */}
       <div className="mb-3">
@@ -226,7 +227,6 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
           placeholder={t("search_placeholder")}
           startAdornment={<MagnifyingGlass size={18} aria-hidden="true" />}
           className="text-base"
-          dir="rtl"
         />
       </div>
 
@@ -245,7 +245,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
         </p>
       ) : (
         <>
-          <p className="text-xs text-fg-muted mb-2">{sectionLabel}</p>
+          {sectionLabel && <p className="text-xs text-fg-muted mb-2">{sectionLabel}</p>}
           <div className="grid grid-cols-2 gap-2 md:gap-3">
             {gridItems.map((item) => {
               if (item.header) {
@@ -313,7 +313,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
                       {isPrimary && (
                         <span
                           data-testid="primary-badge"
-                          className="ms-2 align-middle inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-medium text-primary"
+                          className="ms-2 align-middle inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-compact font-medium text-primary-dark"
                         >
                           {t("primary_badge")}
                         </span>

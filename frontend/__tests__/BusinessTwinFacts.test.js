@@ -10,6 +10,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { buildBusinessMd } from "@/lib/agent-twins";
+import { factsToConfirm } from "@/lib/business-twin-facts";
 
 const NOW = new Date("2026-12-22T10:00:00Z");
 const BASE = { slug: "farm", name: "משק", city: "אומץ", categories: [], availability_state: "accepting_orders" };
@@ -97,6 +98,11 @@ describe("delivery and pickup", () => {
     expect(md({ offers_delivery: true, delivery_nationwide: true, delivery_excluded_cities: ["אילת"] })).toContain(
       "- משלוחים לכל הארץ (למעט אילת)\n",
     );
+  });
+  it("a delivery-time range is plain text, with no invisible direction marks", () => {
+    const body = md({ offers_delivery: true, delivery_areas: [area("חיפה")], delivery_days_min: 3, delivery_days_max: 5 });
+    expect(body).toContain("3–5");
+    expect(body).not.toMatch(/[\u2066\u2069]/);
   });
   it("delivery with no towns is by arrangement", () => {
     expect(md({ offers_delivery: true })).toContain("- משלוחים בתיאום מראש");
@@ -207,4 +213,50 @@ it("the English twin has English labels", () => {
   const body = md({ products: [product({ price_min: "60" })], opening_hours: "Sun 08:00-16:00", offers_delivery: true }, "en");
   expect(body).toContain("https://mehamakor.co.il/en/farm");
   expect(body.split("\n").filter((l) => l.startsWith("## ")).join()).not.toMatch(/[א-ת]/);
+});
+
+describe("the monthly «הכול נכון?» page (MEH-4467)", () => {
+  const facts = (/** @type {any} */ extra) => factsToConfirm({ ...BASE, ...extra }, "he", NOW);
+
+  it("0 facts: no group at all, so the page asks its question alone", () => {
+    expect(facts({ products: [], delivery_areas: [], locations: [] })).toEqual([]);
+  });
+
+  it("1 of each: hours, delivery, a price without the description, the phone", () => {
+    const groups = facts({
+      opening_hours: "Mon 08:00-16:00", phone: "0546670415", offers_delivery: true, delivery_areas: [area("חדרה", { delivery_fee: 20 })],
+      products: [product({ price_min: 55, price_max: 55, description: "כתית מעולה" })],
+    });
+    expect(groups.map((g) => g.lines[0]?.replace(/\u00a0/g, " "))).toEqual([
+      "פתוח למבקרים: שני 08:00–16:00", expect.stringContaining("20"), expect.stringMatching(/^שמן זית: .*55/), "0546670415",
+    ]);
+    expect(groups.flatMap((g) => g.lines).join()).not.toMatch(/^- |כתית/);
+  });
+
+  it("on vacation: said before the usual hours", () => {
+    const [hours] = facts({ opening_hours: "Mon 08:00-16:00", availability_state: "on_vacation", vacation_until: "2027-01-05" });
+    expect(hours.lines).toEqual(["בחופשה · חוזרים ב־5 בינואר", "פתוח למבקרים: שני 08:00–16:00"]);
+  });
+
+  it("pickup places have a heading of their own, not «איסוף עצמי» on every row", () => {
+    const place = (/** @type {string} */ label) => ({ kind: "pickup", label, city: "זכרון יעקב" });
+    const groups = facts({ offers_delivery: true, delivery_areas: [area("חדרה")], locations: [place("איסוף — מרכז זכרון"), place("רמת צבי")] });
+    expect(groups.map((g) => [g.title, g.lines.length])).toEqual([["משלוחים", 1], ["איסוף עצמי", 2]]);
+    expect(groups[1].lines.join()).not.toContain("איסוף");
+  });
+
+  it("a shop with no pickup place saved: its «איסוף עצמי» is pickup, never under deliveries", () => {
+    expect(facts({ pickup_points: true })).toEqual([{ title: "איסוף עצמי", lines: ["איסוף עצמי"] }]);
+  });
+
+  it("the plain-text twin carries no direction marks, the owner's page keeps them", () => {
+    const products = [product({ price_min: 35, price_max: 60 })];
+    expect(md({ products })).toContain("35–60 ₪");
+    expect(facts({ products })[0].lines[0]).toContain("\u206635–60\u2069");
+  });
+
+  it("many products: every one of them, the page folds the list", () => {
+    const products = Array.from({ length: 40 }, (_, i) => product({ name: `מוצר ${i}` }));
+    expect(facts({ products })[0].lines).toHaveLength(40);
+  });
 });

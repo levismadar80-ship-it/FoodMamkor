@@ -45,7 +45,7 @@ puts its warning at the top of every local session, and
 `scripts/checks/skill-links-guard.sh` proves it goes red on a
 `core.symlinks=false` clone. CI cannot see the failure itself (Linux).
 
-**The four `mehamakor-*` skills also live in Sapir's claude.ai account (11/12/2026).**
+**Five `mehamakor-*` skills also live in Sapir's claude.ai account (four on 11/12/2026, `mehamakor-business-photos` on 25/12).**
 A cloud session loads both copies, and on 11/12 they differed in real rules
 (each had changes the other lacked). The repo copy is the source: change it
 here first, then propose the same text to the account copy.
@@ -54,9 +54,12 @@ shared skill whose two copies differ.
 
 | Path | Role | Git mode | Count |
 |---|---|---|---|
-| `.agents/skills/<name>/SKILL.md` | Canonical content (source of truth) | `100644` (real file) | **85** |
-| `.claude/skills/<name>` | Harness mount point | `120000` (symlink → `../../.agents/skills/<name>`) | **85** |
+| `.agents/skills/<name>/SKILL.md` | Canonical content (source of truth) | `100644` (real file) | **87** |
+| `.claude/skills/<name>` | Harness mount point | `120000` (symlink → `../../.agents/skills/<name>`) | **87** |
 | `.claude/skills/<name>` | Real directory, or a symlink anywhere but `../../.agents/skills/<name>` — **fails Repo guards** (`[NOT-CANONICAL]`, MEH-1055) | — | **0** |
+
+_Counts re-measured 2026-12-25 (MEH-4822, `mehamakor-business-photos` added):
+87 / 87 / 0, and `skills-lock.json` locks **87**._
 
 _Counts re-measured 2026-12-23 (MEH-4467, `emil-design-eng` added from
 emilkowalski/skills): 85 / 85 / 0, and `skills-lock.json` locks **85**._

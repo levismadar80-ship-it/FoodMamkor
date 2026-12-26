@@ -1,9 +1,10 @@
 // Refs MEH-4069 — the cart's server copy and the opt-in to one reminder email.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 
+import SHARED from "@/lib/server-constants.json";
 import he from "@/messages/he.json";
 
 const { auth } = vi.hoisted(() => ({ auth: { value: null } }));
@@ -111,13 +112,25 @@ describe("OrderSheetCartReminder", () => {
     expect(screen.queryByTestId("order-sheet-cart-reminder")).toBeNull();
   });
 
+  it("an untick while the tick is still being saved sends nothing", async () => {
+    auth.value = { user: { email_verified: true } };
+    renderBox(false);
+    const box = await screen.findByLabelText(he.producer.detail.order_sheet.cart_reminder_label);
+    vi.mocked(api.put).mockReturnValueOnce(new Promise(() => {}));
+    fireEvent.click(box);
+    fireEvent.click(box);
+    expect(api.put).toHaveBeenCalledTimes(1);
+    expect(api.delete).not.toHaveBeenCalled();
+    expect(box).toBeChecked();
+  });
+
   it("a tick turns it on, and a failed save unticks it with an error", async () => {
     auth.value = { user: { email_verified: true } };
     renderBox(false);
     const box = await screen.findByLabelText(he.producer.detail.order_sheet.cart_reminder_label);
     localStorage.setItem("token", "x");
     fireEvent.click(box);
-    expect(api.put).toHaveBeenCalledWith("/users/me/cart-reminder?source=order_sheet");
+    expect(api.put).toHaveBeenCalledWith(`/users/me/cart-reminder?wording=${SHARED.cart_reminder_consent_versions.order_sheet}`);
     await waitFor(() => expect(box).toBeChecked());
     // The cart in hand goes to the server once she agreed (nothing was kept before).
     await waitFor(
@@ -154,7 +167,39 @@ describe("CartReminderSetting (/settings)", () => {
     const sw = await screen.findByTestId("settings-cart-reminder-switch");
     expect(screen.getByText(t.body)).toBeTruthy();
     fireEvent.click(sw);
-    expect(api.put).toHaveBeenCalledWith("/users/me/cart-reminder");
+    expect(api.put).toHaveBeenCalledWith(
+      `/users/me/cart-reminder?wording=${SHARED.cart_reminder_consent_versions.settings}`,
+    );
+  });
+
+  it("a page opened before the wording changed is told to refresh, and stays off", async () => {
+    auth.value = { user: { id: "u1", email_verified: true }, loading: false };
+    vi.mocked(api.get).mockResolvedValue({ data: { on: false } });
+    vi.mocked(api.put).mockRejectedValueOnce({
+      response: { status: 409, data: { detail: { code: "consent_wording_changed", message: "x" } } },
+    });
+    renderWith(<CartReminderSetting />);
+    const sw = await screen.findByTestId("settings-cart-reminder-switch");
+    fireEvent.click(sw);
+    expect(await screen.findByText(he.error.api.consent_wording_changed)).toBeTruthy();
+    expect(sw).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("a second tap while the first is out sends nothing, and the switch works again after the answer", async () => {
+    auth.value = { user: { id: "u1", email_verified: true }, loading: false };
+    vi.mocked(api.get).mockResolvedValue({ data: { on: false } });
+    let answer;
+    vi.mocked(api.put).mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    renderWith(<CartReminderSetting />);
+    const sw = await screen.findByTestId("settings-cart-reminder-switch");
+    fireEvent.click(sw);
+    await waitFor(() => expect(sw).toHaveAttribute("aria-checked", "true"));
+    fireEvent.click(sw);
+    expect(api.put).toHaveBeenCalledTimes(1);
+    expect(api.delete).not.toHaveBeenCalled();
+    await act(async () => answer({ data: {} }));
+    fireEvent.click(sw);
+    expect(api.delete).toHaveBeenCalledTimes(1);
   });
 
   it("on → the switch turns it off; a failed save shows the error", async () => {

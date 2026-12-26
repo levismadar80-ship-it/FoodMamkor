@@ -15,7 +15,8 @@ import ProductThumb from "@/components/ui/ProductThumb"; // MEH-4002
 import ProductPhotoGrid, { cardAbovePhotos, photoGridFits, PHOTOS_PREVIEW_DESKTOP } from "./ProductPhotoGrid";
 import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
-import { formatPriceRange, isPriceLabel, priceLabelText } from "@/lib/utils";
+import { hasNumericPrice } from "@/lib/product-price";
+import { isPriceLabel, priceLabelText } from "@/lib/utils";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import { badgeIcon } from "@/lib/chip-icons";
 import { formatDate } from "@/lib/format-date";
@@ -53,6 +54,7 @@ import { productDietKeys } from "@/lib/product-diet-keys";
 const ProductSheet = dynamic(optionalChunk(() => import("@/components/public/ProductSheet"), "ProductSheet"), { ssr: false });
 import CustomRequestRow from "@/components/public/CustomRequestRow"; // MEH-4389
 import RowOrderControl from "@/components/public/RowOrderControl";  // MEH-3617
+import WeeklyOrderLine from "@/components/public/WeeklyOrderLine"; // MEH-4467
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3617
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
 import { shekelsText } from "@/lib/product-orders";
@@ -92,7 +94,7 @@ const PRODUCTS_PREVIEW_MOBILE = 6;
 const PRODUCTS_PREVIEW_DESKTOP = 8;
 
 const SIGNATURE_SHELL_CLASS =
-  "mb-5 flex items-center gap-4 bg-surface-card border border-accent/40 rounded-2xl p-3.5 shadow-sm";
+  "mb-5 flex flex-wrap items-center gap-4 bg-surface-card border border-accent/40 rounded-2xl p-3.5 shadow-sm";
 
 function SignatureShell({ product, onOpen, children }) {
   if (!product) {
@@ -395,10 +397,7 @@ export default function ProducerSections({
   // product. Numeric price → canonical formatPriceRange (MEH-1140) with
   // dir="ltr" bidi isolation; free-text labels are DATA (MEH-1305 F) rendered
   // in natural direction.
-  const signatureNumericPrice =
-    signatureProduct?.price_min != null
-      ? formatPriceRange(signatureProduct.price_min, signatureProduct.price_max)
-      : null;
+  const signatureNumericPrice = signatureProduct ? hasNumericPrice(signatureProduct) : false;
   // MEH-3973: a signature that IS a product row with no price and no
   // business-wide label says «מחיר בפנייה», like its grid row and its sheet,
   // instead of no price line at all.
@@ -420,7 +419,7 @@ export default function ProducerSections({
           product exists (no product entries) so the moved-out header
           signature never vanishes. */}
       {(producer.products?.length > 0 || hasSignature) && (
-        <section id="section-products" className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" ref={productsSectionRef}>
+        <section id="section-products" className="mt-12 focus:outline-none scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" ref={productsSectionRef}>
           {/* MEH-1306: owner pencil beside the heading → #products card. */}
           <div className="flex items-center gap-2 mb-4">
             <SectionHeading size="content">{t("producer.detail.sections.products.heading")}</SectionHeading>
@@ -476,12 +475,13 @@ export default function ProducerSections({
                   </div>
                 )}
               </div>
-              <div className="min-w-0">
+              {/* Beside the photo; under it when large text leaves no room (200%). */}
+              <div className="min-w-0 flex-1 basis-24">
                 {/* MEH-1463: accent eyebrow so the card reads as "the signature
                     product", not just a bigger unlabeled row. */}
                 {showSignatureLabel && (
-                  <p className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-gold-deep">
-                    <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+                  <p className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-accent/10 px-2.5 max-[359px]:gap-1 max-[359px]:px-2 py-0.5 text-compact font-bold text-gold-deep">
+                    <span className="h-1.5 w-1.5 rounded-full bg-current text-accent" aria-hidden="true" />
                     {t("producer.detail.sections.products.signature_label")}
                   </p>
                 )}
@@ -495,9 +495,9 @@ export default function ProducerSections({
                 )}
                 {signatureProduct && <ProductStampLine product={signatureProduct} variant="row" />}{/* MEH-4254 */}
                 {signatureNumericPrice ? (
-                  <p className="text-gold-deep font-bold mt-1"><ProductPrice product={signatureProduct} /></p>
+                  <p className="text-text font-bold mt-2"><ProductPrice product={signatureProduct} /></p>
                 ) : signatureFreeTextPrice ? (
-                  <p className="text-gold-deep font-bold mt-1">{signatureFreeTextPrice}</p>
+                  <p className="text-text font-bold mt-2">{signatureFreeTextPrice}</p>
                 ) : null}
                 <ProductDietPills product={signatureProduct} t={t} />
               </div>
@@ -564,6 +564,9 @@ export default function ProducerSections({
               </LocaleLink>
             </p>
           )}
+          {gridProducts.length > 0 && orderCart && (
+            <WeeklyOrderLine menu={orderCart.menu} pending={orderCart.pending} />
+          )}
           {gridProducts.length > 0 && photoGrid && (
             <ProductPhotoGrid {...photoCard} products={gridProducts} collapsed={productsCollapsed} phoneCount={PRODUCTS_PREVIEW_MOBILE} alone={producer.products.length === 1} />
           )}
@@ -578,10 +581,7 @@ export default function ProducerSections({
                 // bare number or range, MEH-3076 priceLabelText) and renders
                 // in the natural direction, since forcing dir="ltr" corrupts a
                 // Hebrew-bearing label like "מ-30₪" / "30₪ לחבילה".
-                const numericPrice =
-                  product.price_min != null
-                    ? formatPriceRange(product.price_min, product.price_max)
-                    : null;
+                const numericPrice = hasNumericPrice(product);
                 // MEH-2924 / MEH-3973: no price at all = «מחיר בפנייה».
                 const freeTextPrice = numericPrice
                   ? null
@@ -603,7 +603,7 @@ export default function ProducerSections({
                     type="button"
                     onClick={() => openSheetFor(product)}
                     data-testid="product-row"
-                    className={`${orderable ? "flex pe-32" : desktopOnly ? "hidden md:flex" : "flex"} w-full text-start items-center gap-3 py-2 min-h-[96px] border-b border-border transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40`}
+                    className={`${orderable ? "flex pe-32 [@container_order-row_(max-width:14rem)]:pe-0" : desktopOnly ? "hidden md:flex" : "flex"} w-full text-start items-center gap-3 py-2 min-h-[96px] border-b border-border transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40`}
                   >
                     {/* Cloudinary 1:1 square when a photo exists; otherwise the
                         canonical no-photo cell (MEH-1138, MEH-1305 E) — never a
@@ -630,10 +630,10 @@ export default function ProducerSections({
                           the ₪-suffixed numeric amount is bidi-isolated so RTL
                           flow can't render "35₪" as "₪35". */}
                       {numericPrice && (
-                        <p className="text-accent font-medium mt-1"><ProductPrice product={product} /></p>
+                        <p className="text-text font-medium mt-2"><ProductPrice product={product} /></p>
                       )}
                       {freeTextPrice && (
-                        <p className="text-accent font-medium mt-1">{freeTextPrice}</p>
+                        <p className="text-text font-medium mt-2">{freeTextPrice}</p>
                       )}
                       {/* PR #3974 (Sapir 31/10): the card on the listing shows
                           «צמחוני +4», and the page never said WHICH products
@@ -659,11 +659,12 @@ export default function ProducerSections({
                 if (!orderable) return row;
                 // The stepper is the row button's sibling, laid over its
                 // inline end (pe-32 keeps the text clear of it), because a
-                // control inside a <button> cannot be reached.
+                // control inside a <button> cannot be reached. With enlarged
+                // text the two do not fit side by side: it goes under the row.
                 return (
-                  <div key={product.id} className={`${desktopOnly ? "hidden md:block" : "block"} relative`} data-testid="product-order-row" {...(inPreview ? {} : { "data-cart-fly": "" })}>
+                  <div key={product.id} className={`${desktopOnly ? "hidden md:block" : "block"} relative [container:order-row/inline-size]`} data-testid="product-order-row" {...(inPreview ? {} : { "data-cart-fly": "" })}>
                     {row}
-                    <div className="absolute end-0 top-1/2 -translate-y-1/2">
+                    <div className="absolute end-0 top-1/2 -translate-y-1/2 [@container_order-row_(max-width:14rem)]:static [@container_order-row_(max-width:14rem)]:translate-y-0 [@container_order-row_(max-width:14rem)]:w-fit [@container_order-row_(max-width:14rem)]:pb-2">
                       <RowOrderControl
                         orderable={orderable}
                         picks={orderCart.picks}
@@ -900,7 +901,7 @@ export default function ProducerSections({
               edit has stamped producer.updated_at (nullable, no backfill), so
               untouched producers show nothing. Month-year granularity. */}
           {producer.updated_at && (
-            <span className="whitespace-nowrap">
+            <span>
               {t("producer.detail.last_updated", {
                 date: formatDate(producer.updated_at, locale, "monthYear"),
               })}

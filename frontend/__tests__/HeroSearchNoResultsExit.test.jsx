@@ -69,7 +69,9 @@ async function typeQuery(q, props = {}) {
   // error at the first call instead of falling back. Flagged on #2758.
   const input =
     screen.queryByRole("combobox", { hidden: true }) ?? screen.getByRole("textbox");
-  fireEvent.change(input, { target: { value: q } });
+  await act(async () => {
+    fireEvent.change(input, { target: { value: q } });
+  });
   // debounce + resolved fetch
   await act(async () => {
     vi.advanceTimersByTime(500);

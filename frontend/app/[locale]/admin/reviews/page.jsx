@@ -14,6 +14,7 @@ import AdminLoadError from "@/components/admin/AdminLoadError";
 import AdminPaged, { PagedRange } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import { usePaged } from "@/lib/use-paged";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import AdminReviewReply from "@/components/admin/AdminReviewReply";
@@ -22,6 +23,7 @@ import PageTitle from "@/components/ui/PageTitle";
 import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
 import { SkeletonTable } from "@/components/Skeleton";
+import DataTable from "@/components/ui/DataTable";
 
 /**
  * Admin moderation page for producer reviews (MEH-10).
@@ -301,19 +303,18 @@ export default function AdminReviewsPage() {
         showRange={false}
         className="bg-surface border border-border rounded-md overflow-hidden"
       >
-        <div className="overflow-x-auto">
-          {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
-          <table className="table-stack--compact w-full text-sm">
-            <thead className="bg-background">
-              <tr>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.producer")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.user")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.rating")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.content")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.date")}</th>
-                <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.actions")}</th>
-              </tr>
-            </thead>
+        <DataTable
+          compact
+          framed={false}
+          columns={[
+            t("reviews.columns.producer"),
+            t("reviews.columns.user"),
+            t("reviews.columns.rating"),
+            t("reviews.columns.content"),
+            t("reviews.columns.date"),
+            t("reviews.columns.actions"),
+          ]}
+        >
             <tbody>
               {loading && (
                 <tr>
@@ -338,7 +339,7 @@ export default function AdminReviewsPage() {
               )}
               {!loading &&
                 paging.rows.map((r) => (
-                  <tr key={r.id} className="border-t align-top">
+                  <tr key={r.id} className="align-top">
                     <td className="px-4 py-3 font-medium" data-cell="primary">{r.producer_name || "—"}</td>
                     <td className="px-4 py-3 text-muted" data-label={t("reviews.columns.user")} data-line="full">
                       {/* A phone: name and email on one line, a long address whole on its own. */}
@@ -356,7 +357,7 @@ export default function AdminReviewsPage() {
                         className="inline-flex items-center gap-1"
                         aria-label={t("reviews.stars_aria", { stars: r.stars })}
                       >
-                        <Star size={14} weight="fill" className="text-warning-500" />
+                        <Star size={14} weight="fill" className="text-accent" />
                         {r.stars}
                       </span>
                     </td>
@@ -364,7 +365,7 @@ export default function AdminReviewsPage() {
                       {r.is_hidden && (
                         <span
                           data-testid="review-hidden-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-xs bg-surface border border-border text-fg-muted"
+                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-surface border border-border text-fg-muted"
                         >
                           {t("reviews.hidden")}
                         </span>
@@ -372,7 +373,7 @@ export default function AdminReviewsPage() {
                       {r.is_hidden && r.edited_after_hidden_at && (
                         <span
                           data-testid="review-edited-after-hidden-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-xs bg-accent/10 border border-accent/30 text-gold-deep"
+                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-accent/10 border border-accent/30 text-gold-deep"
                         >
                           {t("reviews.edited_after_hidden")}
                         </span>
@@ -382,7 +383,7 @@ export default function AdminReviewsPage() {
                       {r.conflict && (
                         <span
                           data-testid="review-conflict-tag"
-                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-xs bg-surface border border-border text-fg-muted"
+                          className="inline-block mb-1 me-1 px-2 py-0.5 rounded-full text-compact bg-surface border border-border text-fg-muted"
                         >
                           {t(r.conflict === "owner" ? "reviews.conflict_owner" : "reviews.conflict_competitor")}
                         </span>
@@ -390,7 +391,7 @@ export default function AdminReviewsPage() {
                       {r.ai_moderation_status === "FLAGGED" && (
                         <span
                           data-testid="review-ai-flag"
-                          className="inline-block mb-1 px-2 py-0.5 rounded-full text-xs bg-warning-100 text-warning-800"
+                          className="inline-block mb-1 px-2 py-0.5 rounded-full text-compact bg-warning-100 text-warning-800"
                         >
                           {t("reviews.ai_flagged")}
                         </span>
@@ -467,8 +468,7 @@ export default function AdminReviewsPage() {
                   </tr>
                 ))}
             </tbody>
-          </table>
-        </div>
+        </DataTable>
       </AdminPaged>
 
       {/* Confirmation modal — mirrors content/page.js category-delete dialog (MEH-1023 Ch.B) */}
@@ -486,7 +486,7 @@ export default function AdminReviewsPage() {
                 producer: confirmDelete.producer_name || t("reviews.default_producer"),
               })}
             </p>
-            <div className="flex gap-3 justify-start">
+            <ActionRow>
               <Button
                 disabled={deleting}
                 onClick={confirmRemove}
@@ -494,14 +494,14 @@ export default function AdminReviewsPage() {
               >
                 {deleting ? t("reviews.deleting") : t("reviews.delete")}
               </Button>
-              <Pressable data-autofocus
+              <Button data-autofocus
                 disabled={deleting}
                 onClick={() => setConfirmDelete(null)}
-                className="min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
+                variant="outlined" size="sm"
               >
                 {t("common.cancel")}
-              </Pressable>
-            </div>
+              </Button>
+            </ActionRow>
         </Dialog>
       )}
     </div>

@@ -31,7 +31,7 @@ export function DraftMissing({ producer }) {
   // hiding it would tell the admin the draft is closer to ready than it is.
   const items = missing.map((code) => (tItem.has(code) ? tItem(code) : code));
   return (
-    <span data-testid="draft-missing" className="text-2xs text-muted max-w-[14rem]">
+    <span data-testid="draft-missing" className="text-xs text-muted max-w-[14rem]">
       {items.length ? t("missing", { items: items.join(", ") }) : t("all_filled")}
     </span>
   );

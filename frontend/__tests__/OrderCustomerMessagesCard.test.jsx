@@ -137,7 +137,7 @@ describe("OrderCustomerMessagesCard", () => {
     vi.mocked(api.get).mockRejectedValueOnce(new Error("500"));
     renderIt();
     toggle();
-    expect((await screen.findByRole("alert")).textContent).toBe(M.failed);
+    expect((await screen.findByRole("alert")).textContent).toContain(M.failed);
   });
 
   it("a failed read is tried again on the next open", async () => {

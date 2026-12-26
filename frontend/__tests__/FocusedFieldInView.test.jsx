@@ -50,4 +50,38 @@ describe("FocusedFieldInView", () => {
     focusAt(top, markup);
     expect(scrolled).not.toHaveBeenCalled();
   });
+
+  describe("in a row that scrolls sideways", () => {
+    function focusInRow({ left, right, keyboard = true, overflowX = "auto", scrollWidth = 900 }) {
+      render(
+        <>
+          <FocusedFieldInView />
+          <div data-testid="row" style={{ overflowX }}><Button data-testid="target">a</Button></div>
+        </>,
+      );
+      const row = screen.getByTestId("row");
+      Object.defineProperties(row, { scrollWidth: { value: scrollWidth }, clientWidth: { value: 300 } });
+      row.getBoundingClientRect = () => ({ left: 0, right: 300 });
+      const el = screen.getByTestId("target");
+      el.getBoundingClientRect = () => ({ left, right, top: 200, bottom: 244, height: 44 });
+      const matches = el.matches.bind(el);
+      el.matches = (selector) => (selector === ":focus-visible" ? keyboard : matches(selector));
+      act(() => el.focus());
+    }
+
+    it.each([["the left", -111, 6], ["the right", 250, 350]])("shows the whole tab when %s edge cuts it", (_side, left, right) => {
+      focusInRow({ left, right });
+      expect(scrolled).toHaveBeenCalledExactlyOnceWith({ inline: "start", block: "nearest", behavior: "instant" });
+    });
+
+    it.each([
+      ["a tab that is whole", { left: 100, right: 200 }],
+      ["a press by mouse or finger", { left: -111, right: 6, keyboard: false }],
+      ["a box that does not scroll", { left: -111, right: 6, overflowX: "hidden" }],
+      ["a row with room for everything", { left: -111, right: 6, scrollWidth: 300 }],
+    ])("does not move for %s", (_name, place) => {
+      focusInRow(place);
+      expect(scrolled).not.toHaveBeenCalled();
+    });
+  });
 });

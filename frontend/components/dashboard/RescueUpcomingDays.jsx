@@ -16,7 +16,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
-import { dayMonth, placeOf, pointId, upcomingDays } from "@/lib/rescue-routine";
+import { dayMonth, isClosedDay, placeOf, pointId, upcomingDays } from "@/lib/rescue-routine";
 
 /** @param {{ rows: any[], named: boolean, today: string, onRows: (rows: any[]) => void }} props rows: points whose schedule runs; named: write each point's name */
 export default function RescueUpcomingDays({ rows, named, today, onRows }) {
@@ -44,6 +44,9 @@ export default function RescueUpcomingDays({ rows, named, today, onRows }) {
       {rows.map((row) => (
         <PointDays key={pointId(row)} row={row} name={named ? placeOf(row) : ""} today={today} busy={busy} onToggle={toggle} />
       ))}
+      {rows.some((row) => upcomingDays(row.schedule.weekdays, today).some(({ day }) => isClosedDay(row, day))) && (
+        <p className="text-sm text-fg-muted" data-testid="rescue-schedule-upcoming-closed-help">{t("day_closed_help")}</p>
+      )}
       {error && <InlineMessage tone="error" data-testid="rescue-schedule-upcoming-error">{error}</InlineMessage>}
     </div>
   );
@@ -62,10 +65,18 @@ function PointDays({ row, name, today, busy, onToggle }) {
       <ul className="flex flex-wrap gap-2">
         {upcomingDays(row.schedule.weekdays, today).map(({ day, weekday }) => {
           const skipped = skips.includes(day);
+          // Nothing to skip or bring back: the business is closed that day.
+          if (isClosedDay(row, day)) {
+            return (
+              <li key={day} data-testid="rescue-schedule-upcoming-closed" className="flex min-h-touch items-center px-3 py-1 text-sm text-fg-muted">
+                {longDays[weekday]} {dayMonth(day)} · {t("day_closed")}
+              </li>
+            );
+          }
           return (
             <li key={day}>
               <Pressable
-                disabled={busy}
+                busy={busy}
                 aria-pressed={skipped}
                 onClick={() => onToggle(row, day, skipped)}
                 data-testid="rescue-schedule-upcoming-day"

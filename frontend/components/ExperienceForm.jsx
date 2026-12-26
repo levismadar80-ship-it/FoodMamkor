@@ -41,10 +41,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import { Warning, Lightbulb, XCircle } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 import Input from "@/components/ui/Input";
+import InlineMessage from "@/components/ui/InlineMessage";
+import revealOnMount from "@/lib/reveal-on-mount";
 import DateField from "@/components/ui/DateField";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
@@ -327,10 +330,6 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   const [serverError, setServerError] = useState("");
   const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [unverifiedHits, setUnverifiedHits] = useState(0); // MEH-2918: 403 count, re-mounts the notice
-  // MEH-2012: an upload is in flight. Gates submit — a form posted mid-upload
-  // would save the PREVIOUS image_url while the owner is watching a new one
-  // upload, which reads as the upload having been ignored.
-  const [uploading, setUploading] = useState(false);
   const debounceRef = useRef(null);
   const isEdit = mode === "edit";
 
@@ -370,38 +369,17 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   // has no way to produce — every other one (products, avatar, owner photo,
   // kashrut cert, events) already posts to /upload/image.
   //
-  // REUSES: components/EventForm.jsx:158-173 (handleImageUpload). Two deliberate
-  // departures from it, both because this form is the MEH-1809 inline-error one:
-  //   1. failure renders inline on the field, not as a toast, so it lands where
-  //      the eye already is and matches every other error in this form;
-  //   2. the previous image_url survives a failed retry — `setForm` is never
-  //      touched on the error path, so a re-upload that fails does not silently
-  //      strip an image the owner had already attached.
-  const handleImageUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    setFieldErrors((errs) => (errs.image_url ? { ...errs, image_url: undefined } : errs));
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await api.post("/upload/image", formData);
-      setForm((f) => ({ ...f, image_url: res.data.url }));
-    } catch (err) {
-      // The endpoint's own Hebrew detail when it has one (file too large,
-      // wrong type: a real sentence the owner needs) — otherwise ours.
-      const detail = err?.response?.data?.detail;
-      setFieldErrors((errs) => ({
-        ...errs,
-        image_url: detailToMessage(detail) || t("error_image_upload"),
-      }));
-    } finally {
-      setUploading(false);
-      // Let the same file be re-picked after a failure; without this the input
-      // holds the old value and onChange never fires again.
-      e.target.value = "";
-    }
-  };
+  // Two differences from EventForm, both because this form shows its errors
+  // inline (MEH-1809): a failure lands on the field and not in a toast, and
+  // the photo already attached stays when a new one fails.
+  // MEH-2012: an upload is in flight. Gates submit — a form posted mid-upload
+  // would save the PREVIOUS image_url while the owner is watching a new one
+  // upload, which reads as the upload having been ignored.
+  const { uploading, pick } = useImageUpload({
+    words: { failed: t("error_image_upload") },
+    onError: (m) => setFieldErrors((errs) => (m || errs.image_url ? { ...errs, image_url: m ?? undefined } : errs)),
+  });
+  const handleImageUpload = (e) => pick(e, (image_url) => setForm((f) => ({ ...f, image_url })));
 
   // Debounced real-time moderation check (create + edit both re-validate).
   const checkContent = useMemo(
@@ -544,7 +522,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
     <form onSubmit={submit} noValidate className="space-y-5">
       {(unverifiedHits > 0 || emailUnverified) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
       {serverError && (
-        <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md p-3 text-sm">{serverError}</div>
+        <InlineMessage ref={revealOnMount} as="div" variant="box" className="rounded-md p-3">{serverError}</InlineMessage>
       )}
 
       {/* MEH-3751 follow-up: the paste-to-fill box, where EventForm has it —
@@ -740,7 +718,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
               helperText={fieldErrors.event_date}
               invalid={Boolean(fieldErrors.event_date)}
             />
-            <TimeOfDaySelect label={t("field_time")} ariaLabel={t("field_time")} optional value={form.event_time} onChange={(v) => setField("event_time")({ target: { value: v } })} />
+            <TimeOfDaySelect size="md" label={t("field_time")} ariaLabel={t("field_time")} optional value={form.event_time} onChange={(v) => setField("event_time")({ target: { value: v } })} />
           </div>
         )}
         {/* MEH-3898: a course swaps the one date for its list of meetings, in
@@ -905,7 +883,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       </FormSection>
 
       <FormSection title={tEventForm("sections.price_signup")}>
-        <div className="grid grid-cols-2 gap-3 md:gap-4 items-start">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))] gap-3 md:gap-4 items-start">
           <div>
             <Input
               id="experience-price"

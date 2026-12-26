@@ -24,7 +24,6 @@ from uuid import UUID
 
 import structlog
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
-from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.auth import require_admin
@@ -34,11 +33,13 @@ from app.models.events import Experience
 from app.rate_limit import limiter
 from app.schemas.owner_detach import OwnerDetachIn
 from app.services.account_guards import is_super_admin
+from app.services.date_rules import is_over
 from app.services.order_handover import forget_links  # MEH-4232
 from app.services.owner_detach import send_owner_detached_email
 from app.services.product_order_feed import forget_feed  # MEH-3962
 from app.services.share_links import revoke_share_codes  # MEH-4106
 from app.services.social_consent import set_consent  # MEH-3326
+from app.services.submission_gate import LIVE_EXPERIENCE_STATUSES
 from app.utils.clock import israel_today
 
 logger = structlog.get_logger(__name__)
@@ -63,19 +64,19 @@ def _hosts_live_experiences(db: Session, owner_id: Any) -> bool:
     the former owner holding the business's upcoming experiences and their
     sign-ups, while the public pages (which join through users.producer_id)
     drop them. So a detach waits until none is live."""
-    return (
-        db.query(Experience.id)
-        .filter(
-            Experience.host_user_id == owner_id,
-            Experience.is_active.is_(True),
-            Experience.status.in_(("approved", "pending")),
-            or_(
-                Experience.event_date >= israel_today(),
-                Experience.is_recurring.is_(True),
-            ),
-        )
-        .first()
-        is not None
+    # MEH-4467: also a visit by arrangement, one sent back for changes, and a
+    # course until its last meeting. Its own date is only the first one.
+    hosted = db.query(Experience).filter(
+        Experience.host_user_id == owner_id,
+        Experience.is_active.is_(True),
+        Experience.status.in_(LIVE_EXPERIENCE_STATUSES),
+    )
+    return any(
+        ex.is_recurring
+        or ex.by_arrangement
+        or ex.event_date >= israel_today()
+        or not is_over(ex)
+        for ex in hosted
     )
 
 

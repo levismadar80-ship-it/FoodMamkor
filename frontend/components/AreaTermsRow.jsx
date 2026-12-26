@@ -32,7 +32,7 @@ function withAmount(text, amount) {
   return (
     <>
       {before}
-      <bdi>{formatPrice(amount)}</bdi>
+      <span className="[unicode-bidi:isolate]">{formatPrice(amount)}</span>
       {after}
     </>
   );
@@ -62,7 +62,7 @@ export default function AreaTermsRow({ rows, fee = null, next = null }) {
     ),
     da.min_order ? (
       <span key="min">
-        {t("min_order")} <span dir="ltr">{formatPrice(da.min_order)}</span>
+        {t("min_order")} <span>{formatPrice(da.min_order)}</span>
       </span>
     ) : null,
     ...deliveryTermTexts({ daysMin: da.delivery_days_min, daysMax: da.delivery_days_max, cutoffRow: da, t, tWeekdays }).map(
@@ -84,7 +84,7 @@ export default function AreaTermsRow({ rows, fee = null, next = null }) {
         {towns}
         {zone ? (
           <span
-            className="ms-1.5 inline-block rounded-full bg-background-alt px-2 py-0.5 align-middle text-xs font-normal text-fg-muted"
+            className="ms-1.5 inline-block rounded-full bg-background-alt px-2 py-0.5 align-middle text-compact font-normal text-fg-muted"
             data-testid="area-zone-tag"
           >
             {zone}

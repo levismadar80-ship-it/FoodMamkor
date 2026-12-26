@@ -20,7 +20,7 @@ import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { EnvelopeSimple, WhatsappLogo } from "@phosphor-icons/react";
 
-import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import ShowMore from "@/components/ui/ShowMore";
 import { groupCustomerMessages } from "@/lib/customer-message-steps";
 import { loadCustomerMessages } from "@/lib/order-customers";
@@ -37,7 +37,7 @@ function ChannelChip({ channel }) {
   const wa = channel === "whatsapp";
   const Icon = wa ? WhatsappLogo : EnvelopeSimple;
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-background px-2 py-0.5 text-xs font-medium text-text" data-testid="customer-messages-chip">
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-background px-2 py-0.5 text-compact font-medium text-text" data-testid="customer-messages-chip">
       <Icon size={12} weight="fill" className={wa ? "text-whatsapp" : "text-primary"} aria-hidden="true" />
       {t(wa ? "whatsapp" : "email")}
     </span>
@@ -106,10 +106,8 @@ export default function OrderCustomerMessagesCard() {
   );
   const inFlight = useRef(false);
 
-  const toggle = () => {
-    const next = !open;
-    setOpen(next);
-    if (!next || state.messages || inFlight.current) return;
+  const load = () => {
+    if (state.messages || inFlight.current) return;
     inFlight.current = true;
     setState({});
     loadCustomerMessages()
@@ -119,13 +117,17 @@ export default function OrderCustomerMessagesCard() {
         inFlight.current = false;
       });
   };
+  const toggle = () => {
+    setOpen(!open);
+    if (!open) load();
+  };
 
   return (
     <section className="rounded-lg border border-border bg-surface p-4" data-testid="customer-messages">
       <ShowMore size="inline" label={t("title")} expanded={open} onClick={toggle} aria-controls={panelId} />
       <div id={panelId} className="pt-2 space-y-3" hidden={!open}>
         {open && <p className="text-sm text-fg-muted">{t("intro")}</p>}
-        {open && state.failed && <InlineMessage>{t("failed")}</InlineMessage>}
+        {open && state.failed && <ListLoadError inline message={t("failed")} onRetry={load} testId="customer-messages-load-error" />}
         {open && !state.failed && !state.messages && (
           <SkeletonRows count={3} lines={2} rowClassName="py-1" className="" label={tA11y("loading")} />
         )}

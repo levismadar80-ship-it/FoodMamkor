@@ -7,7 +7,7 @@
  * 0 / 1 / many; the prep list is shown open. Rendered with the real he.json.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -21,6 +21,7 @@ import api from "@/lib/api";
 import { LOW_STOCK_AT, leftOn, mostLeft, removeShort, shortOn, stockShortText, stockSlots, variantCap } from "@/lib/daily-stock";
 import { prepDayName, prepRows } from "@/lib/daily-stock-owner";
 import { lineKey } from "@/lib/product-variants";
+import { showToast } from "@/lib/toast";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -73,6 +74,32 @@ describe("lib/daily-stock: what is left", () => {
   it("one offered day with no limit lifts the cap", () => {
     const open = { ...menu, slots: [...menu.slots, slot("2026-12-06")] };
     expect(mostLeft(open, P1)).toBeNull();
+  });
+
+  // MEH-4467: a day the product cannot be ordered for lent it its stock, so
+  // «+» stayed on for a product the order sheet then refused.
+  const at = new Date("2026-12-04T06:00:00Z"); // Friday morning in Israel
+  const roomy = {
+    slots: [slot(FRI), slot(SAT)],
+    stock: [
+      { day: FRI, product_id: P1, variant_id: null, left: 9 },
+      { day: SAT, product_id: P1, variant_id: null, left: 0 },
+    ],
+  };
+
+  it("a day too close for the product's notice lends it no stock", () => {
+    expect(mostLeft({ ...roomy, products: [{ id: P1, lead_days: 1 }] }, P1, null, at)).toBe(0);
+    expect(mostLeft({ ...roomy, products: [{ id: P1, lead_days: null }] }, P1, null, at)).toBe(9);
+  });
+
+  it("an unlimited day the product is not made on does not lift the cap", () => {
+    const FRIDAY = 1 << 5;
+    const open = { slots: [slot(FRI), slot(SAT)], stock: [{ day: FRI, product_id: P1, variant_id: null, left: 2 }], products: [{ id: P1, available_weekdays: FRIDAY }] };
+    expect(mostLeft(open, P1, null, at)).toBe(2);
+  });
+
+  it("a product no offered day takes keeps the cap of the offered days: the sheet names why", () => {
+    expect(mostLeft({ ...roomy, products: [{ id: P1, lead_days: 20 }] }, P1, null, at)).toBe(9);
   });
 
   it("the cart is checked per variant and summed per product", () => {
@@ -228,6 +255,16 @@ describe("products card: the day's limits", () => {
     expect(screen.queryByTestId(`daily-limit-limit-${P1}-${V1}`)).toBeNull();
   });
 
+  it("a saved limit says «נשמר»: the number looks the same before and after", async () => {
+    const said = vi.spyOn(showToast, "success").mockImplementation(() => "");
+    api.put.mockResolvedValueOnce({ data: product({ daily_limit: 20 }) });
+    render(wrap(<OrderProductsCard initial={[product()]} />));
+    fireEvent.change(screen.getByTestId(`daily-limit-limit-${P1}`), { target: { value: "20" } });
+    fireEvent.blur(screen.getByTestId(`daily-limit-limit-${P1}`));
+    await waitFor(() => expect(said).toHaveBeenCalledWith("נשמר"));
+    said.mockRestore();
+  });
+
   it("many variants: a total and one field for each", () => {
     const variants = [
       { id: V1, name: "זיתים", daily_limit: 5 },
@@ -299,7 +336,7 @@ describe("«מה להכין» from the server", () => {
     expect(container.querySelector('[data-testid="orders-prep"]')).toBeNull();
   });
 
-  it("a failed read says so, and «לנסות שוב» reads again", async () => {
+  it("a failed read says so, and «נסו שוב» reads again", async () => {
     api.get.mockRejectedValueOnce(new Error("down"));
     await act(async () => {
       render(wrap(<OrderPrepList orders={[]} />));

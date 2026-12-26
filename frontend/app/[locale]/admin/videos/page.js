@@ -26,6 +26,7 @@ import { PendingVideosSchema } from "@/lib/api-responses";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
 import { SkeletonList } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import { youtubeEmbedSrc } from "@/components/VideoChip";
@@ -70,10 +71,18 @@ function VideoRow({ row, onDone }) {
   const t = useTranslations("admin.videos");
   const locale = useLocale();
   const [reason, setReason] = useState("");
+  const [reasonMissing, setReasonMissing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const reasonId = `video-reject-reason-${row.producer_id}`;
 
   /** @param {"approve" | "reject"} action */
   const act = async (action) => {
+    // The server takes three characters or more (VideoRejectIn.reason).
+    if (action === "reject" && reason.trim().length < 3) {
+      setReasonMissing(true);
+      document.getElementById(reasonId)?.focus();
+      return;
+    }
     setBusy(true);
     try {
       // MEH-4251: name the video that was reviewed; the server answers 409
@@ -120,26 +129,31 @@ function VideoRow({ row, onDone }) {
         <li>{t("check_plays")}</li>
       </ul>
       <Textarea
+        id={reasonId}
         label={t("reason_label")}
         value={reason}
-        onChange={(e) => setReason(e.target.value)}
+        onChange={(e) => {
+          setReason(e.target.value);
+          setReasonMissing(false);
+        }}
+        error={reasonMissing ? t("reason_missing") : undefined}
         rows={2}
         {...serverTextLimit(SHARED.field_max.VideoRejectIn.reason)}
       />
-      <div className="flex gap-3 flex-wrap">
-        <Button size="sm" onClick={() => act("approve")} disabled={busy} data-testid="video-approve">
+      <ActionRow>
+        <Button size="sm" onClick={() => act("approve")} busy={busy} data-testid="video-approve">
           {t("approve")}
         </Button>
         <Button
           size="sm"
           variant="outlined"
           onClick={() => act("reject")}
-          disabled={busy || reason.trim().length < 3}
+          busy={busy}
           data-testid="video-reject"
         >
           {t("reject")}
         </Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }

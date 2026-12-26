@@ -57,9 +57,13 @@ export const CATEGORY_ICON = {
 
 // MEH-2804 / ADR-039: the price token, shared by free and paid. PRICE_BASE is
 // the token itself and is imported by the event page (EventDetailClient), so
-// both read one string; the row adds ms-auto to push it to the row's end.
-export const PRICE_BASE = "font-headline-display font-bold text-base md:text-lg numeric";
+// both read one string, colour included (a price is always the dark text
+// colour, docs/DESIGN.md «Prices»); the row adds ms-auto to push it to the row's end.
+export const PRICE_BASE = "font-headline-display font-bold text-base md:text-lg numeric text-text";
 const PRICE_TOKEN = `ms-auto ${PRICE_BASE}`;
+// MEH-4467: a full-width desktop row is ~900px wide, and a price at its far end
+// loses its chip. There it follows the chip; the narrow home cards keep the end.
+const PRICE_WIDE = `${PRICE_TOKEN} md:ms-1`;
 
 // MEH-2547: toEventEntry lives in lib/event-entry.js (no "use client") so the
 // server-rendered organizer page can build rows too; re-exported for the
@@ -90,17 +94,18 @@ function ByArrangementRail({ className }) {
 }
 
 // The date-rail row — the page's signature gesture. Date leads (Frank
-// Ruhl day numeral on a colored tick down the start edge); the time and
+// Ruhl day numeral); the type is said by its chip, not by a colour bar down
+// the edge (MEH-4467); the time and
 // the price are upright Frank Ruhl too (MEH-4487, ADR-039): Cormorant's
 // thin italic old-style figures read as a rendering fault on a phone.
 export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   const locale = useLocale();
   const tEvents = useTranslations("events");
+  const tUnit = useTranslations("price_unit");
   const cityLabel = useCityLabel();
   const isExp = entry.accent === "gold";
   const Icon = CATEGORY_ICON[entry.category] ?? CalendarBlank;
   const accentText = isExp ? "text-accent" : "text-primary";
-  const tickBg = isExp ? "bg-accent" : "bg-primary";
   // MEH-2069: bg-accent/10 on the page background (cream, #f5f0e8) computed
   // 4.07:1 — AA fail for text-xs (12px). Same usage-level fix already applied
   // twice (MEH-2025/#2825, MEH-2032/#2909): solid bg-surface-card gets
@@ -110,10 +115,11 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   const weekday = formatEventDate(entry.date, locale, { weekday: "long" });
   const month = formatEventDate(entry.date, locale, { month: "long" });
   // MEH-2619: start time only. The «09:30–15:00» range (MEH-2469) is wider
-  // than the 64px date rail at 375 and ran into the tick; the full range
+  // than the 64px date rail at 375; the full range
   // stays on the event page, as in Meetup/Facebook lists.
   const time = formatTimeRange(entry.time);
   const meta = [entry.who, cityLabel(entry.city), entry.schedule].filter(Boolean).join(" · ");
+  const priceToken = compact ? PRICE_TOKEN : PRICE_WIDE;
   const isFree = !(entry.price > 0);
 
   // MEH-2546: every row has a picture — the event photo, else the owner's
@@ -135,7 +141,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
     : "grid-cols-[64px_1fr_auto] md:grid-cols-[104px_1fr_auto]";
   // MEH-2802: in the home 3-up grid (lg+) every row must FILL its grid cell, or
   // the cell stretches while the row ends where its content ends — three cards
-  // of three heights, the tick and the bottom border stopping short, the
+  // of three heights, the bottom border stopping short, the
   // chip+price rows on three different lines. Card pattern (MDN cookbook, as
   // ProducerCard): wrapper + link h-full, band = row 1, rail+body = the 1fr
   // row 2, body a column with the chip row pushed to its bottom. lg-only and
@@ -180,7 +186,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   // MEH-2559: the heart sits on the picture's corner as a SIBLING of the row
   // link — a button inside an <a> is invalid and would follow the link.
   return (
-    <div className={`relative${fill.wrapper}`} data-testid={compact ? "event-row-compact" : undefined}>
+    <div className={`relative [container:event-row/inline-size]${fill.wrapper}`} data-testid={compact ? "event-row-compact" : undefined}>
       {/* MEH-4181: no href (a draft's event on its preview) → the same row, not a link. */}
       <RowShell
         href={entry.href}
@@ -204,8 +210,6 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
             {pictureFace}
           </div>
         )}
-        {/* species tick — start edge, full height */}
-        <span aria-hidden="true" className={`absolute start-0 inset-y-0 w-[3px] ${tickBg}`} />
         {/* date rail */}
         {/* MEH-4020: a by-arrangement workshop's date is a placeholder —
             the rail names the arrangement instead. */}
@@ -217,7 +221,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
             {day}
           </span>
           <span className="text-xs font-semibold text-fg-muted mt-1">{weekday}</span>
-          <span className="text-2xs text-fg-muted">{month}</span>
+          <span className="text-xs text-fg-muted">{month}</span>
           {time && (
             <span dir="ltr" data-testid="event-row-time" className={`font-headline-display font-semibold text-sm mt-1 numeric ${accentText}`}>
               {time}
@@ -230,7 +234,9 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
           {/* MEH-858 F5: category eyebrow removed — it duplicated the pill chip
               below (and uppercase tracking was a no-op on Hebrew). The glyph now
               leads the chip, so the category shows once, still with its icon. */}
-          <h3 className={`font-headline-md text-lg md:text-2xl font-bold text-text leading-snug${fill.title}`} lang={hebrewLang(entry.title)}>
+          {/* With the photo gone (enlarged text) the heart sits over the words: an
+              empty float in its corner makes the title's first line go around it. */}
+          <h3 className={`[@container_event-row_(max-width:14rem)]:before:float-end [@container_event-row_(max-width:14rem)]:before:size-8 [@container_event-row_(max-width:14rem)]:before:content-[''] font-headline-md text-lg md:text-2xl font-bold text-text leading-snug${fill.title}`} lang={hebrewLang(entry.title)}>
             {entry.title}
           </h3>
           {/* MEH-2476: line-clamp — a long recurring schedule must not stack
@@ -254,14 +260,16 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
                 reads as an offer and not as the weakest thing on the card.
                 The date-rail TIME above is upright Frank Ruhl too (MEH-4487). */}
             {entry.priceOnRequest ? (
-              <span className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">
+              <span className={priceToken} data-testid="event-row-price">
                 <PriceOnRequestLabel />
               </span>
             ) : isFree ? (
-              <span className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">{freeLabel}</span>
+              <span className={priceToken} data-testid="event-row-price">{freeLabel}</span>
             ) : (
-              <span dir="ltr" className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">
+              <span className={priceToken} data-testid="event-row-price">
                 {formatPrice(entry.price)}
+                {/* A workshop is priced per person; say so beside the number. */}
+                {isExp && ` ${tUnit("person")}`}
               </span>
             )}
           </div>
@@ -271,14 +279,15 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
           aria-hidden="true"
           data-testid="event-row-image"
           data-kind={!picture ? "category" : ownPicture ? "event" : "owner"}
-          className={`relative overflow-hidden my-4 md:my-5 me-4 w-20 h-20 md:w-28 md:h-28 rounded-md bg-cover bg-center grid place-items-center ${picture ? "bg-border" : tileTone}${compact ? " lg:hidden" : ""}`}
+          // Decorative, so it gives its room to the words when the text is enlarged.
+          className={`[@container_event-row_(max-width:14rem)]:hidden relative overflow-hidden my-4 md:my-5 me-4 w-20 h-20 md:w-28 md:h-28 rounded-md bg-cover bg-center grid place-items-center ${picture ? "bg-border" : tileTone}${compact ? " lg:hidden" : ""}`}
           style={thumbBg}
         >
           {pictureFace}
         </div>
       </RowShell>
       <div className="absolute top-2 end-2 z-10">
-        <SaveButton itemType={isExp ? "experience" : "event"} itemId={entry.id} variant="row" />
+        <SaveButton itemType={isExp ? "experience" : "event"} itemId={entry.id} itemName={entry.title} variant="row" />
       </div>
     </div>
   );

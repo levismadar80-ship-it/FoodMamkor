@@ -83,7 +83,7 @@ vi.mock("@phosphor-icons/react", () => {
     [
       "ArrowCounterClockwise", "ArrowRight", "Basket", "ShoppingBagOpen", "CalendarBlank",
       "CalendarX", "Faders", "CookingPot", "ChalkboardTeacher", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
-      "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck", "X",
+      "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck", "X", "UsersThree",
     ].map((name) => [name, Stub]),
   );
 });
@@ -156,6 +156,9 @@ afterEach(() => {
   cleanup();
 });
 
+// The page also asks for the tabs' counts; the list is the «/events» read.
+const listReads = () => api.get.mock.calls.filter(([path]) => path === "/events");
+
 describe("/events shown again (Back)", () => {
   it("keeps the filtered list on screen and refreshes it quietly", async () => {
     // MEH-4467: the list is an SWR read, which skips a request for the same key
@@ -171,9 +174,6 @@ describe("/events shown again (Back)", () => {
     );
     const { rerender } = render(<Page mode="visible" />);
     await waitFor(() => expect(screen.getAllByText("event 1").length).toBeGreaterThan(0));
-    // Only the list's own reads: another request that lands late on a busy
-    // machine is neither the refresh nor a filtered one.
-    const listReads = () => api.get.mock.calls.filter(([, options]) => options?.params?.city);
     const before = listReads().length;
 
     // the refresh on reshow never answers: whatever shows is what the reshow drew
@@ -182,7 +182,7 @@ describe("/events shown again (Back)", () => {
     await act(async () => rerender(<Page mode="hidden" />));
     await act(async () => rerender(<Page mode="visible" />));
 
-    await waitFor(() => expect(listReads()).toHaveLength(before + 1));
+    await waitFor(() => expect(listReads().length).toBe(before + 1));
     vi.useRealTimers();
     expect(listReads().at(-1)[1].params.city).toBe("חיפה");
     expect(screen.getAllByText("event 1").length).toBeGreaterThan(0);

@@ -35,7 +35,7 @@ vi.mock("@/lib/auth-context", () => {
 
 vi.mock("next-intl", () => {
   const t = (key) => key;
-  t.rich = (key) => key;
+  t.rich = (key, parts) => [key, ...Object.values(parts ?? {}).map((f, i) => <span key={i}>{f()}</span>)];
   return {
     useLocale: () => "he",
     useTranslations: () => t,
@@ -238,7 +238,7 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
     pickDate(screen.getByLabelText(/vacation_return_label/), "2099-01-01");
     fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
     await waitFor(() =>
-      expect(screen.getByTestId("availability-status")).toHaveTextContent(/vacation_return_label/),
+      expect(screen.getByTestId("availability-status")).toHaveTextContent(/availability\.returning.*2099/),
     );
     expect(screen.getByTestId("availability-status")).toHaveTextContent(/2099/);
   });

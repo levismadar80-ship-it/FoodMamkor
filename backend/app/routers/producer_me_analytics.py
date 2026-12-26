@@ -14,6 +14,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from sqlalchemy import func
 from sqlalchemy.orm import Session
+from app.data.cities import canonical_city, town_key
 from app.services.producer_queries import business_not_found
 from app.auth import require_producer
 from app.database import get_db
@@ -108,6 +109,23 @@ def _views_by_day(db: Session, pid: UUID) -> list[dict[str, Any]]:
     return views_by_day
 
 
+TOP_TOWNS = 5
+
+
+def _count_by_town(rows: list[Any]) -> list[dict[str, Any]]:
+    """The (city, count) rows as the busiest towns: every spelling of one town
+    is one line, under its official name."""
+    counts: dict[str, int] = {}
+    names: dict[str, str] = {}
+    for city, count in rows:
+        key = town_key(city)
+        if key:
+            counts[key] = counts.get(key, 0) + int(count)
+            names.setdefault(key, canonical_city(city) or city)
+    busiest = sorted(counts, key=lambda k: (-counts[k], k))[:TOP_TOWNS]
+    return [{"city": names[k], "count": counts[k]} for k in busiest]
+
+
 def _top_viewer_cities(db: Session, pid: UUID) -> list[dict[str, Any]]:
     # Top cities (viewers who had a city attached — i.e. logged-in viewers).
     # MEH-160: same unit as profile_views — one visitor per city per day.
@@ -123,11 +141,9 @@ def _top_viewer_cities(db: Session, pid: UUID) -> list[dict[str, Any]]:
             ProducerPageView.city.isnot(None),
         )
         .group_by(ProducerPageView.city)
-        .order_by(city_views.desc())
-        .limit(5)
         .all()
     )
-    return [{"city": row.city, "count": int(row.count)} for row in top_city_rows]  # type: ignore[call-overload]  # labelled column, not tuple.count
+    return _count_by_town(top_city_rows)
 
 
 def _coverage_requests(db: Session, pid: UUID) -> list[dict[str, Any]]:
@@ -157,14 +173,9 @@ def _coverage_requests(db: Session, pid: UUID) -> list[dict[str, Any]]:
             ProducerWhatsAppClick.clicked_at >= utc_now() - timedelta(days=30),
         )
         .group_by(city_key)
-        .order_by(func.count(ProducerWhatsAppClick.id).desc(), city_key)
-        .limit(5)
         .all()
     )
-    return [
-        {"city": row.city, "count": int(row.count)}  # type: ignore[call-overload]  # labelled column, not tuple.count
-        for row in coverage_rows
-    ]
+    return _count_by_town(coverage_rows)
 
 
 def _pickup_hosts(db: Session, pid: UUID) -> list[dict[str, Any]]:
@@ -230,7 +241,8 @@ def producer_analytics(
         the business, and how many of those went on to open and contact it
       - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the
         business that its card leaves empty (agent_gaps.GAP_KEYS order)
-      - page_payoffs (MEH-4617): [{key, with_per_100, without_per_100}] what
+      - page_payoffs (MEH-4617): [{key, with_per_100, without_per_100,
+        missing_count, total}] (the last two for product photos only) what
         the page is missing (gallery, product photos, owner photo) and the
         site-wide WhatsApp taps per 100 views with and without it, numbers
         null unless the sample is large and the difference clear

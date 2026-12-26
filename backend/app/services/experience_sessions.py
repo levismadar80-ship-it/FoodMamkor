@@ -13,7 +13,7 @@ Does NOT: cancel the sign-ups of a removed date (routers/experiences.py calls
 Related:  routers/registrations.py::register_for_experience ·
           routers/experiences.py::update_experience ·
           services/registration_waitlist.py (the `scope` clauses)
-History:  MEH-3441 (creation)
+History:  MEH-3441 (creation); MEH-4799 (off-site sign-ups only per date)
 """
 
 from __future__ import annotations
@@ -25,8 +25,9 @@ from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.models.models import Experience, Registration
-from app.utils.clock import israel_now, israel_today
+from app.services.date_rules import has_started
 
 # MEH-3022: nothing grows without bound. Twelve upcoming dates covers three
 # months of a weekly workshop (Airbnb lets a host schedule further, but a
@@ -47,9 +48,7 @@ def _key(s: dict[str, Any]) -> Key:
 
 def _started(k: Key) -> bool:
     """A date whose start is now or past, on the Israel clock (MEH-3288)."""
-    d, t = k
-    today = israel_today()
-    return d < today or (d == today and israel_now().time() >= t)
+    return has_started(*k)
 
 
 def _stored(s: dict[str, Any]) -> dict[str, Any]:
@@ -63,9 +62,15 @@ def _stored(s: dict[str, Any]) -> dict[str, Any]:
 
 def upcoming(ex: Experience) -> list[dict[str, Any]]:
     """The dates a visitor can still book, soonest first."""
-    if not (ex.is_recurring and ex.sessions):
+    return _upcoming(ex.is_recurring, ex.sessions)  # type: ignore[arg-type]
+
+
+def _upcoming(
+    recurring: bool | None, sessions: list[dict[str, Any]] | None
+) -> list[dict[str, Any]]:
+    if not (recurring and sessions):
         return []
-    rows = [_stored(s) for s in ex.sessions or []]  # type: ignore[union-attr]
+    rows = [_stored(s) for s in sessions]
     return sorted(
         (s for s in rows if not _started(_key(s))), key=lambda s: (s["date"], s["time"])
     )
@@ -77,6 +82,27 @@ def has_sessions(ex: Experience) -> bool:
     as before dates existed (its past-date sign-ups hold no places,
     services/registrations.py), rather than closed with nothing to pick."""
     return bool(upcoming(ex))
+
+
+def refuse_uncounted_tally(ex: Experience, payload: dict[str, Any]) -> None:
+    """MEH-4799: the workshop-wide count of off-site sign-ups takes places
+    only while the workshop is one pool. With an upcoming date after this
+    edit nothing reads it, so saving it would look like held places that the
+    site goes on selling: 422, and the count goes on each date
+    (`sessions[].participants_count`). 0 clears an old number and is fine."""
+    if not payload.get("participants_count"):
+        return
+    if _upcoming(
+        payload.get("is_recurring", ex.is_recurring),
+        payload.get("sessions", ex.sessions),
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail=api_error_detail(
+                "workshop_count_per_date",
+                "בחוויה עם מועדים, כתבו ליד כל תאריך כמה נרשמו מחוץ לאתר.",
+            ),
+        )
 
 
 def find(ex: Experience, d: date | None, t: time | None) -> dict[str, Any] | None:
@@ -183,8 +209,9 @@ def normalise(
     NEW date must be in the future (422 «בחרו תאריך עתידי.»), no date twice
     («המועד הזה כבר ברשימה.»), at most SESSION_MAX left («אפשר להוסיף עד 12
     מועדים קדימה.»). A date's off-site tally is clamped to the cap, as the
-    workshop's own is (MEH-2663)."""
-    old = {_key(s) for s in stored or []}
+    workshop's own is (MEH-2663). A stored date sent with no tally keeps the
+    one it has (MEH-4799): «not said» is not «nobody»."""
+    old = {_key(s): _stored(s)["participants_count"] for s in stored or []}
     seen: set[Key] = set()
     out: list[dict[str, Any]] = []
     for raw in new:
@@ -193,6 +220,8 @@ def normalise(
         if k in seen:
             raise HTTPException(status_code=422, detail=_DUPLICATE)
         seen.add(k)
+        if "participants_count" not in raw:
+            s["participants_count"] = old.get(k, 0)
         if _started(k):
             if k not in old:
                 raise HTTPException(status_code=422, detail=_PAST)

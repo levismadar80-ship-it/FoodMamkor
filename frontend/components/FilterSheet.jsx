@@ -417,7 +417,6 @@ export default function FilterSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby="filter-sheet-title"
-        dir="rtl"
         // MEH-1945: the panel's bottom padding moves ONTO the sticky footer
         // below. `position: sticky; bottom-0` resolves against the scrollport —
         // the container's PADDING box — so a padding-bottom here parks the

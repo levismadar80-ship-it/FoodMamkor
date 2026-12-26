@@ -37,9 +37,12 @@ function walk(dir, out = []) {
 describe("ADR-038 — red/amber are spelled danger/warning", () => {
   const colors = tokens.theme.extend.colors;
 
-  it.each(STEPS)("danger-%s and warning-%s equal stock red/amber (the pixel-identity premise)", (s) => {
-    expect(colors[`danger-${s}`]).toBe(stock.red[s]);
-    expect(colors[`warning-${s}`]).toBe(stock.amber[s]);
+  // MEH-4467 (Sapir 24/12/2026): the shades that carry words went darker than
+  // stock, for a margin over the contrast minimum (ContrastMargin.test.js).
+  // Every other shade is still stock red / amber, to the hex.
+  const DARKER = { "danger-600": "#bb2020", "danger-700": "#a31b1b", "danger-800": "#8c1919", "warning-700": "#9a4608", "warning-800": "#82390c", "warning-900": "#6b300d" };
+  it.each(STEPS.flatMap((s) => [[`danger-${s}`, stock.red[s]], [`warning-${s}`, stock.amber[s]]]))("%s is stock red/amber, or the darker value DESIGN.md gives it", (name, hex) => {
+    expect(colors[name]).toBe(DARKER[name] ?? hex);
   });
 
   it("the raw-class regex sees what it must and ignores what it must not", () => {

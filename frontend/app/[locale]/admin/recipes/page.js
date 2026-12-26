@@ -18,6 +18,7 @@ import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 import ModerationStatusChip from "@/components/admin/ModerationStatusChip";
 import Button from "@/components/ui/Button";
+import DataTable from "@/components/ui/DataTable";
 
 /**
  * Admin recipes moderation queue (MEH-997 seed fix).
@@ -171,17 +172,15 @@ export default function AdminRecipesPage() {
         // globals.css .table-stack), so nothing scrolls sideways on a phone.
         <AdminPagedList rows={rows} resetKey={tab}>
           {(shown) => (
-            <div className="bg-surface border border-border rounded-lg overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-green-50 text-fg-muted text-xs">
-                  <tr>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.title")}</th>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.created")}</th>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.published")}</th>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.status")}</th>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.actions")}</th>
-                  </tr>
-                </thead>
+            <DataTable
+              columns={[
+                t("recipes.columns.title"),
+                t("recipes.columns.created"),
+                t("recipes.columns.published"),
+                t("recipes.columns.status"),
+                t("recipes.columns.actions"),
+              ]}
+            >
                 <tbody>
                   {shown.map((recipe) => (
                     <RecipeRow
@@ -196,8 +195,7 @@ export default function AdminRecipesPage() {
                     />
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </DataTable>
           )}
         </AdminPagedList>
       )}
@@ -227,10 +225,7 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
 
   return (
     <>
-      <tr
-        data-testid="admin-recipes-row"
-        className="border-t border-border hover:bg-green-50/30"
-      >
+      <tr data-testid="admin-recipes-row">
         <td className="p-3">
           <Pressable
             onClick={() => setExpanded((v) => !v)}
@@ -248,28 +243,27 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
           <ModerationStatusChip status={status} />
         </td>
         <td className="p-3" data-cell="actions">
-          <div className="flex gap-1 flex-wrap">
+          <div className="flex gap-2 flex-wrap">
             {status !== "approved" && (
               <Button variant="primary" size="sm"
                 onClick={() => onApprove(recipe)}
-                disabled={busy}
+                busy={busy}
               >
                 {t("recipes.actions.approve")}
               </Button>
             )}
             {status !== "needs_revision" && (
-              <Pressable
+              <Button variant="outlined" size="sm"
                 onClick={() => onChanges(recipe)}
-                disabled={busy}
-                className="bg-accent text-white px-3 py-1 rounded-full text-xs hover:opacity-90 disabled:opacity-50"
+                busy={busy}
               >
                 {t("recipes.actions.changes")}
-              </Pressable>
+              </Button>
             )}
             {status !== "rejected" && (
-              <Button variant="danger" size="sm"
+              <Button variant="outlined" size="sm"
                 onClick={() => onReject(recipe)}
-                disabled={busy}
+                busy={busy}
               >
                 {t("recipes.actions.reject")}
               </Button>
@@ -278,7 +272,7 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
         </td>
       </tr>
       {expanded && (
-        <tr className="bg-green-50/20 border-t border-border">
+        <tr className="bg-green-50/20">
           <td colSpan={5} className="p-4">
             <div className="text-sm space-y-2 text-text">
               {recipe.description && (

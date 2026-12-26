@@ -21,6 +21,7 @@ import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 import ModerationStatusChip from "@/components/admin/ModerationStatusChip";
 import Button from "@/components/ui/Button";
+import DataTable from "@/components/ui/DataTable";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
 const TAB_VALUES = ["pending", "changes_requested", "approved", "rejected", "all"];
@@ -117,6 +118,13 @@ export default function AdminExperiencesPage() {
         <div>
           <PageTitle kind="tool">
             {t("experiences.title")}
+            {/* Not in the «Claude» column heading: on a phone the headings are
+                hidden, and a button there takes the keyboard unseen (MEH-4467). */}
+            <InfoTooltip
+              content={t("experiences.claude_tooltip")}
+              label={t("experiences.claude_tooltip_label")}
+              position="bottom"
+            />
           </PageTitle>
           <p className="text-fg-muted text-sm mt-1">
             {t("experiences.subtitle")}
@@ -167,26 +175,17 @@ export default function AdminExperiencesPage() {
         // (`.table-stack`, globals.css), so nothing scrolls sideways at all.
         <AdminPagedList rows={rows} resetKey={tab}>
           {(shown) => (
-            <div className="bg-surface border border-border rounded-lg overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-green-50 text-fg-muted text-xs">
-                  <tr>
-                    <th className="text-start p-3 font-medium">{t("experiences.columns.title")}</th>
-                    <th className="text-start p-3 font-medium">{t("experiences.columns.host")}</th>
-                    <th className="text-start p-3 font-medium">{t("experiences.columns.date")}</th>
-                    <th className="text-start p-3 font-medium">{t("experiences.columns.city")}</th>
-                    <th className="text-start p-3 font-medium">{t("recipes.columns.status")}</th>
-                    <th className="text-start p-3 font-medium">
-                      {t("experiences.columns.claude")}
-                      <InfoTooltip
-                        content={t("experiences.claude_tooltip")}
-                        label={t("experiences.claude_tooltip_label")}
-                        position="bottom"
-                      />
-                    </th>
-                    <th className="text-start p-3 font-medium">{t("experiences.columns.actions")}</th>
-                  </tr>
-                </thead>
+            <DataTable
+              columns={[
+                t("experiences.columns.title"),
+                t("experiences.columns.host"),
+                t("experiences.columns.date"),
+                t("experiences.columns.city"),
+                t("recipes.columns.status"),
+                t("experiences.columns.claude"),
+                t("experiences.columns.actions"),
+              ]}
+            >
                 <tbody>
                   {shown.map((ex) => (
                     <ExperienceRow
@@ -201,8 +200,7 @@ export default function AdminExperiencesPage() {
                     />
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </DataTable>
           )}
         </AdminPagedList>
       )}
@@ -258,7 +256,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
 
   return (
     <>
-      <tr className="border-t border-border hover:bg-green-50/30">
+      <tr>
         <td className="p-3">
           <Pressable
             onClick={() => setExpanded((v) => !v)}
@@ -268,7 +266,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
             {ex.title}
           </Pressable>
           {ex.is_active === false && (
-            <span className={`ms-2 text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
+            <span className={`ms-2 text-compact px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
               {tHost("badge_inactive")}
             </span>
           )}
@@ -283,33 +281,32 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
           <ModerationStatusChip status={ex.status} />
         </td>
         <td className="p-3" data-label={t("experiences.columns.claude")}>
-          <span className={`text-xs px-2 py-1 rounded-full ${modBadge}`}>
+          <span className={`text-compact px-2 py-1 rounded-full ${modBadge}`}>
             {moderationLabel(ex.moderation_status, t)}
           </span>
         </td>
         <td className="p-3" data-cell="actions">
-          <div className="flex gap-1 flex-wrap">
+          <div className="flex gap-2 flex-wrap">
             {ex.status !== "approved" && (
               <Button variant="primary" size="sm"
                 onClick={() => onApprove(ex)}
-                disabled={busy}
+                busy={busy}
               >
                 {t("experiences.actions.approve")}
               </Button>
             )}
             {ex.status !== "changes_requested" && (
-              <Pressable
+              <Button variant="outlined" size="sm"
                 onClick={() => onChanges(ex)}
-                disabled={busy}
-                className="bg-accent text-white px-3 py-1 rounded-full text-xs hover:opacity-90 disabled:opacity-50"
+                busy={busy}
               >
                 {t("experiences.actions.changes")}
-              </Pressable>
+              </Button>
             )}
             {ex.status !== "rejected" && (
-              <Button variant="danger" size="sm"
+              <Button variant="outlined" size="sm"
                 onClick={() => onReject(ex)}
-                disabled={busy}
+                busy={busy}
               >
                 {t("experiences.actions.reject")}
               </Button>
@@ -325,7 +322,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
         </td>
       </tr>
       {expanded && (
-        <tr className="bg-green-50/20 border-t border-border">
+        <tr className="bg-green-50/20">
           <td colSpan={7} className="p-4">
             <div className="text-sm space-y-2 text-text">
               <p className="whitespace-pre-wrap">{ex.description}</p>
@@ -375,7 +372,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
                   </p>
                   {ex.moderation_suggestion && (
                     <p className="text-xs text-fg-muted mt-1 inline-flex items-center gap-1">
-                      <Lightbulb size={14} weight="fill" className="text-warning-500" aria-hidden="true" />
+                      <Lightbulb size={14} weight="fill" className="text-warning-700" aria-hidden="true" />
                       {ex.moderation_suggestion}
                     </p>
                   )}

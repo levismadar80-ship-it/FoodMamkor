@@ -2,7 +2,7 @@
 (PUT /producers/me/rescue/schedules/skip-range).
 
 Each guard below was shown red against a broken build (PR body):
-  - non-routine weekdays stored               -> test_only_routine_days_are_stored
+  - only today's routine weekdays stored      -> test_a_weekday_added_later_stays_inside_the_holiday
   - a point of another business touched       -> test_another_business_is_not_touched
   - the start bound removed                   -> test_range_cannot_reach_a_bag_that_may_be_up
   - bringing days back leaves them skipped    -> test_bring_back_removes_the_days
@@ -14,7 +14,7 @@ from datetime import datetime, time, timedelta
 from conftest import auth_header, make_user
 
 from app.models.models import ProducerLocation, RescueOffer
-from app.services.rescue_schedule import publish_due, save_routine, stored
+from app.services.rescue_schedule import publish_due, save_routine, set_skip, stored
 from test_meh3703_rescue_schedule import (  # noqa: F401
     _intruder,
     _routine,
@@ -71,24 +71,57 @@ class TestSkipRange:
         db.refresh(third)
         assert third.rescue_schedule is None
 
-    def test_only_routine_days_are_stored(self, client, db, shop, morning):
-        bit = 1 << ((morning + 3 * DAY).weekday() + 1) % 7
+    def test_a_weekday_added_later_stays_inside_the_holiday(
+        self, client, db, shop, morning
+    ):
+        # The owner sets the vacation, then adds a day to the schedule: that
+        # day is inside the vacation too, so no bag goes up on it.
+        first = morning + 3 * DAY
+        bit = 1 << ((first.weekday() + 1) % 7)
         save_routine(shop["location"], _routine(weekdays=bit), morning)
         db.commit()
         r = client.put(
             URL,
             json={
-                "start": (morning + 2 * DAY).isoformat(),
-                "end": (morning + 20 * DAY).isoformat(),
+                "start": first.isoformat(),
+                "end": (first + 6 * DAY).isoformat(),
             },
             headers=auth_header(shop["owner"]),
         )
         assert r.status_code == 200, r.text
-        assert _skips(db, shop["location"]) == [
-            morning + 3 * DAY,
-            morning + 10 * DAY,
-            morning + 17 * DAY,
-        ]
+        assert _skips(db, shop["location"]) == [first + n * DAY for n in range(7)]
+        save_routine(shop["location"], _routine(), morning)
+        db.commit()
+        publish_due(
+            db,
+            today=first,
+            now=datetime.combine(first, time(5, 0)),
+            in_pilot=lambda city: city == "חיפה",
+            location_id=shop["location"].id,
+        )
+        assert (
+            db.query(RescueOffer)
+            .filter(RescueOffer.producer_location_id == shop["location"].id)
+            .count()
+            == 0
+        )
+
+    def test_the_longest_holiday_fits(self, client, db, shop, morning):
+        save_routine(shop["location"], _routine(), morning)
+        db.commit()
+        for n in (0, 1):
+            set_skip(shop["location"], morning + n * DAY, skip=True, today=morning)
+        db.commit()
+        r = client.put(
+            URL,
+            json={
+                "start": (morning + 2 * DAY).isoformat(),
+                "end": (morning + 120 * DAY).isoformat(),
+            },
+            headers=auth_header(shop["owner"]),
+        )
+        assert r.status_code == 200, r.text
+        assert len(_skips(db, shop["location"])) == 121
 
     def test_a_skipped_holiday_is_not_published(self, client, db, shop, morning):
         save_routine(shop["location"], _routine(), morning)

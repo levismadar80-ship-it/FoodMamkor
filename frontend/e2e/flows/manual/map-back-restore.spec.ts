@@ -51,6 +51,23 @@ async function settledCamera(page: Page) {
   return JSON.parse(prev);
 }
 
+// Resting, the sheet shows only the count: the list under it has next to no
+// height, so a press on a card there hit the count row or the bottom bar when
+// the page was a few pixels taller (26/12, twice in a row on the merge queue).
+// As a person does: open the sheet, pick, and lower it to see the card.
+async function pickFirstFromList(page: Page) {
+  const handle = page.getByTestId("map-sheet-handle");
+  const height = async () => (await page.getByTestId("map-bottom-sheet").boundingBox())?.height ?? 0;
+  const card = page.getByTestId("map-sheet-content").getByTestId("map-card").first();
+  await expect(card).toBeAttached(FIRST_PAINT);
+  const resting = await height();
+  await handle.click();
+  await expect.poll(height, "the sheet opens").toBeGreaterThan(resting + 100);
+  await card.click();
+  await handle.click();
+  await expect(page.getByTestId("map-selected-card")).toBeVisible();
+}
+
 async function leaveAndComeBack(page: Page) {
   const before = await settledCamera(page);
   const name = await selectedName(page);
@@ -83,8 +100,7 @@ test.describe("manual › /map back-navigation restores camera + selection (MEH-
   test("a business picked from the list: same camera, same card after back", async ({ page }) => {
     await page.goto("/map");
     await waitForMap(page);
-    await page.getByTestId("map-sheet-content").getByTestId("map-card").first().click();
-    await expect(page.getByTestId("map-selected-card")).toBeVisible();
+    await pickFirstFromList(page);
     // The selection is saved with the camera on screen (Phase 0: nothing was
     // saved before leaving, so back showed no card).
     await expect.poll(async () => (await savedCamera(page))?.selectedId ?? null).not.toBeNull();
@@ -98,8 +114,7 @@ test.describe("manual › /map back-navigation restores camera + selection (MEH-
   test("closing the card before leaving: back restores the camera with no card", async ({ page }) => {
     await page.goto("/map");
     await waitForMap(page);
-    await page.getByTestId("map-sheet-content").getByTestId("map-card").first().click();
-    await expect(page.getByTestId("map-selected-card")).toBeVisible();
+    await pickFirstFromList(page);
     await page.getByTestId("map-selected-card-close").click();
     await expect(page.getByTestId("map-selected-card")).toHaveCount(0);
     await expect.poll(async () => (await savedCamera(page))?.selectedId ?? null).toBeNull();

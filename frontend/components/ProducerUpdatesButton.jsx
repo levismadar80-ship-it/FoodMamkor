@@ -7,6 +7,7 @@ import { Bell } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
+import { postFavorite, putFavoriteAlerts } from "@/lib/favorite-save";
 import { showToast } from "@/lib/toast";
 import {
   isFavorited as isFavoritedCache,
@@ -75,7 +76,7 @@ const VARIANT_CLASS = {
   pill: (on) =>
     `inline-flex items-center gap-1.5 min-h-touch px-4 rounded-full text-sm font-medium border ${FOCUS} ${
       on
-        ? "bg-primary/10 text-primary border-primary/30 hover:bg-primary/15"
+        ? "bg-primary/10 text-primary-dark border-primary/30 hover:bg-primary/15"
         : "bg-surface text-text border-border hover:bg-green-50"
     }`,
   // MEH-3115: the shared photo-button anatomy; the face is drawn inside.
@@ -179,7 +180,7 @@ export default function ProducerUpdatesButton({
     try {
       let saved = isFavoritedCache(producerId);
       if (!saved) {
-        await api.post(`/users/me/favorites/${producerId}`);
+        await postFavorite(producerId);
         setFavoritedLocal(producerId, true);
         saved = true;
       }
@@ -193,7 +194,7 @@ export default function ProducerUpdatesButton({
         // when a value is sent).
         push_subscription: null,
       };
-      await api.put(`/users/me/favorites/${producerId}/alerts`, body);
+      await putFavoriteAlerts(producerId, body);
       writeVersion.current += 1;
       setPrefs({ ...(prefs || {}), ...body, enabled: true });
       // The save above re-triggers the prefs read (favorites subscription)
@@ -248,7 +249,8 @@ export default function ProducerUpdatesButton({
       <Pressable
         type="button"
         onClick={toggle}
-        disabled={busy || (Boolean(user) && (prefs === null || loadFailed))}
+        busy={busy}
+        disabled={Boolean(user) && (prefs === null || loadFailed)}
         aria-pressed={on}
         // The circle carries no visible text, so the label moves to aria-label.
         aria-label={businessAction || variant === "gallery" ? t("updates_button.label") : undefined}

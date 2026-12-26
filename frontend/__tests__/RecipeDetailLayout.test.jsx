@@ -195,6 +195,14 @@ describe("RecipeDetail related products (MEH-2654)", () => {
     expect(links[0].textContent).toContain("32\u00A0₪");
   });
 
+  it("MEH-4467: a product priced only in its sizes shows «מ-» and the lowest price", () => {
+    const variants = [{ id: "s", name: "קטן", price_agorot: 2200, in_stock: true }, { id: "l", name: "גדול", price_agorot: 3800, in_stock: true }];
+    withProducts([{ id: "p1", name: "גבינת צאן", price_min: null, price_range: null, variants }]);
+    expect(screen.getByTestId("recipe-product-link")).toHaveTextContent("product_variants.from22 ₪");
+    // Not an ltr box: after «מ-» it would put the ₪ before the number.
+    expect(screen.getByTestId("product-price-from").nextElementSibling.hasAttribute("dir")).toBe(false);
+  });
+
   it("many products: each row links to its own product; legacy price_range still shows", () => {
     withProducts([
       { id: "p-1", name: "לחם", price_min: 38, price_max: 45 },
@@ -207,7 +215,7 @@ describe("RecipeDetail related products (MEH-2654)", () => {
       "/ruach-hasadeh?product=p-2",
       "/ruach-hasadeh?product=p-3",
     ]);
-    expect(screen.getByText("38 ₪–45 ₪")).toBeTruthy();
+    expect(screen.getByText("\u206638–45\u2069 ₪")).toBeTruthy();
     expect(screen.getByText("מ-40₪ למארז")).toBeTruthy();
   });
 });
@@ -241,5 +249,12 @@ describe("RecipeDetail business box", () => {
     expect(screen.getByTestId("recipe-site-order-cta").getAttribute("href")).toBe(
       "/ruach-hasadeh#section-products",
     );
+  });
+  // MEH-4467: four links to one page, the last two 76px apart.
+  it("under the steps one link leads to the business, not two", () => {
+    renderRecipe();
+    const toBusiness = screen.getAllByRole("link").filter((a) => a.getAttribute("href") === "/ruach-hasadeh");
+    const last = toBusiness.filter((a) => a.compareDocumentPosition(screen.getByText("מגישים")) & Node.DOCUMENT_POSITION_PRECEDING);
+    expect(last).toHaveLength(1);
   });
 });

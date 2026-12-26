@@ -46,6 +46,13 @@ const openTab = (key) => fireEvent.click(screen.getByTestId(`orders-tab-${key}`)
 const filter = () => screen.queryByTestId("orders-kind-filter");
 
 describe("tool items on the orders board", () => {
+  it("a group buy's units include the ones sold off the site (MEH-4802)", () => {
+    const data = { ...gbItem.data, outside_units: 7 };
+    wrap(<OrdersBoard orders={[]} onChanged={() => {}} tools={{ today: [{ ...gbItem, data }], done: [] }} />);
+    openTab("today");
+    expect(screen.getByTestId("tool-card-group_buy").textContent).toContain("12");
+  });
+
   it("no site order, only today's group buy and bag: the board shows them, counted on «היום»", () => {
     wrap(<OrdersBoard orders={[]} onChanged={() => {}} tools={{ today: [gbItem, bagToday], done: [] }} />);
     expect(screen.getByTestId("orders-tab-today").textContent).toContain("(2)");

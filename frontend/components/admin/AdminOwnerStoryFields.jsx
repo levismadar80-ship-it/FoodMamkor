@@ -17,8 +17,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import Avatar from "@/components/ui/Avatar";
@@ -38,27 +37,12 @@ import { OWNER_BIO_MAX } from "@/lib/business-text-limits";
 export default function AdminOwnerStoryFields({ producerId = null, bio, photoUrl, onBioChange, onPhotoChange }) {
   const t = useTranslations("admin.producers.form.fields");
   const tOwner = useTranslations("dashboard.producer.owner_story");
-  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
 
+  // The photo input shows only once the business exists, so there is an id.
+  const { uploading, pick } = useImageUpload({ to: "ownerPhotoOf", arg: producerId, words: { failed: tOwner("upload_error") }, onError: setError });
   /** @param {import("react").ChangeEvent<HTMLInputElement>} e */
-  const handleFile = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || !producerId) return;
-    setUploading(true);
-    setError(null);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post(`/upload/owner-photo/${producerId}`, fd);
-      onPhotoChange(r.data.url);
-    } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || tOwner("upload_error"));
-    } finally {
-      setUploading(false);
-    }
-  };
+  const handleFile = (e) => pick(e, onPhotoChange);
 
   return (
     <div className="space-y-4" data-testid="admin-owner-story">
@@ -74,9 +58,10 @@ export default function AdminOwnerStoryFields({ producerId = null, bio, photoUrl
       />
 
       {producerId && (
-        <div>
+        <div className="[container:photo/inline-size]">
           <span className="text-sm font-medium block mb-1">{t("owner_photo")}</span>
-          <div className="flex items-center gap-3">
+          {/* Wraps at enlarged text only: a container's rem follows the text size. */}
+          <div className="flex [@container_photo_(max-width:12rem)]:flex-wrap items-center gap-3">
             {photoUrl && (
               <span data-testid="admin-owner-photo-preview" data-src={photoUrl}>
                 {/* Shared person-photo primitive (components/CLAUDE.md). */}

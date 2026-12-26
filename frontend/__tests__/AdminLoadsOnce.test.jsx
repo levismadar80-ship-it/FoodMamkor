@@ -24,13 +24,13 @@ import { QUEUES } from "@/app/[locale]/admin/queues";
 
 const nav = vi.hoisted(() => ({ pathname: "/admin/producers" }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => `/he${nav.pathname}`,
 }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : "#"} {...p}>{children}</a>,
   usePathname: () => nav.pathname,
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({ user: { id: "a1", role: "admin", name: "ספיר" }, loading: false, logout: vi.fn() }),

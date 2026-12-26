@@ -139,7 +139,7 @@ describe("cards", () => {
 });
 
 describe("panel", () => {
-  it.each(BUSINESS_FEATURE_GROUPS)("%s: 4 tiles with an icon each, then the rest as a ✓ list", (group) => {
+  it.each(BUSINESS_FEATURE_GROUPS)("%s: 4 tiles without icons (MEH-4467), then the rest as a ✓ list", (group) => {
     renderFeatures();
     fireEvent.click(cardButton(group));
     expect(panel().dataset.group).toBe(group);
@@ -148,7 +148,7 @@ describe("panel", () => {
     expect(tiles.map((t) => t.dataset.feature)).toEqual(visible.filter((f) => f.tile).map((f) => f.id));
     expect(tiles).toHaveLength(4);
     for (const tile of tiles) {
-      expect(tile.querySelector("svg"), `${tile.dataset.feature} icon`).not.toBeNull();
+      expect(tile.querySelector("svg"), `${tile.dataset.feature} icon`).toBeNull();
       expect(tile.textContent).toContain(BF.items[tile.dataset.feature].tile_title);
       expect(tile.textContent).toContain(BF.items[tile.dataset.feature].tile_line);
     }
@@ -681,21 +681,20 @@ describe("clips", () => {
   });
 });
 
-// MEH-4619 22/12: /join/tools puts its free-tools cards in `lead`, under the
-// title (a cold read found cards above the title read as an ad) and above the
-// count line, whose «לחצו על כרטיס» means the group cards right under it.
-describe("MEH-4619 · JoinFeatures lead slot", () => {
-  it("renders the lead after the heading, before the count line and the shelf", () => {
+// MEH-4619 22/12 put the free-tools cards under the title; MEH-4467 24/12 moved
+// them below the tools, so the page opens with what it promises.
+describe("MEH-4467 · JoinFeatures after slot", () => {
+  it("renders `after` below the heading, the shelf and the panel", () => {
     render(
       <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-        <JoinFeatures headingAs="h1" lead={<div data-testid="lead-probe" />} />
+        <JoinFeatures headingAs="h1" after={<div data-testid="after-probe" />} />
       </NextIntlClientProvider>,
     );
-    const lead = screen.getByTestId("lead-probe");
+    const after = screen.getByTestId("after-probe");
     const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(follows(screen.getByRole("heading", { level: 1 }), lead)).toBe(true);
-    expect(follows(lead, screen.getByTestId("join-features-count"))).toBe(true);
-    expect(follows(lead, screen.getByTestId("join-shelf"))).toBe(true);
+    for (const id of ["join-features-count", "join-shelf", "join-panel"]) {
+      expect(follows(screen.getByTestId(id), after), id).toBe(true);
+    }
     // MEH-4467: under the h1 the open group is an h2, no skipped level.
     expect(within(screen.getByTestId("join-panel")).getByRole("heading", { level: 2 })).toBeTruthy();
   });

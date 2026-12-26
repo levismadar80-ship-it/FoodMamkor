@@ -154,10 +154,10 @@ describe("ReportInfoModal dialog contract (MEH-2039)", () => {
 
     last.focus();
     fireEvent.keyDown(document, { key: "Tab" });
-    expect(document.activeElement).toBe(first);
+    expect(first).toHaveFocus();
 
     fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
-    expect(document.activeElement).toBe(last);
+    expect(last).toHaveFocus();
   });
 
   it("locks body scroll while open and restores it on unmount", () => {

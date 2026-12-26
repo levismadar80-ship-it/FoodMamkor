@@ -370,7 +370,6 @@ export default function CitiesAutocomplete({
           aria-label={t("placeholder")}
           className="flex-1 min-w-[120px] min-h-touch md:min-h-8 outline-none text-sm bg-transparent"
           autoComplete="off"
-          dir="rtl"
           role="combobox"
           aria-expanded={open}
           aria-autocomplete="list"

@@ -466,9 +466,26 @@ _SUBJECT_DAY_1 = "עוד צעד קטן והעסק עובר לבדיקה"
 _SUBJECT_DAY_3_TEMPLATE = "עוד [מספר] צעדים והעסק שלכם עולה לאתר"
 _SUBJECT_DAY_7_TEMPLATE = "המקום שלכם שמור. נשארו [מספר] צעדים"
 _COUNT_TOKEN = "[מספר]"
-# One missing step has its own words, never «עוד 1 צעדים» (MEH-4467).
-_SUBJECT_DAY_3_ONE = "עוד צעד אחד והעסק שלכם עולה לאתר"
-_SUBJECT_DAY_7_ONE = "המקום שלכם שמור. נשאר צעד אחד"
+
+
+def _said(template: str, count: int) -> str:
+    """The template as Hebrew says it for one and for two."""
+    if count == 1:
+        return template.replace("נשארו [מספר] צעדים", "נשאר צעד אחד").replace(
+            "[מספר] צעדים", "צעד אחד"
+        )
+    return template.replace(_COUNT_TOKEN, "שני")
+
+
+def test_the_count_reads_as_hebrew():
+    from app.services import pending_nudge as pn
+
+    three, seven = pn._SUBJECT_DAY_3, pn._SUBJECT_DAY_7
+    assert pn._with_count(three, 1) == "עוד צעד אחד והעסק שלכם עולה לאתר"
+    assert pn._with_count(seven, 1) == "המקום שלכם שמור. נשאר צעד אחד"
+    assert pn._with_count(seven, 2) == "המקום שלכם שמור. נשארו שני צעדים"
+    assert pn._with_count(three, 3) == "עוד 3 צעדים והעסק שלכם עולה לאתר"
+
 
 
 def _backdate(db, producer, *, days_old: float, sent_days_after: float | None):
@@ -543,7 +560,7 @@ def test_draft_stamped_at_day_1_is_due_again_at_day_3(db, sent_log):
     assert len(sent_log) == 1
     to, subject, _body = sent_log[0]
     assert to == user.email
-    assert subject == _SUBJECT_DAY_3_ONE
+    assert subject == _said(_SUBJECT_DAY_3_TEMPLATE, 1)
 
 
 def test_draft_is_not_due_before_the_day_3_boundary(db, sent_log):
@@ -569,7 +586,7 @@ def test_draft_stamped_at_day_3_is_due_again_at_day_7(db, sent_log):
     counts = pending_nudge.send_pending_nudges(db)
 
     assert counts == {"sent": 1, "stamped_nothing_missing": 0}
-    assert sent_log[0][1] == _SUBJECT_DAY_7_ONE
+    assert sent_log[0][1] == _said(_SUBJECT_DAY_7_TEMPLATE, 1)
 
 
 def test_the_sequence_ends_after_day_7(db, sent_log):
@@ -612,7 +629,7 @@ def test_a_draft_first_seen_late_gets_one_email_not_a_backlog(db, sent_log):
 
     assert counts == {"sent": 1, "stamped_nothing_missing": 0}
     assert len(sent_log) == 1
-    assert sent_log[0][1] == _SUBJECT_DAY_3_ONE
+    assert sent_log[0][1] == _said(_SUBJECT_DAY_3_TEMPLATE, 1)
 
 
 def test_full_sequence_is_three_emails_in_order(db, sent_log):
@@ -633,8 +650,8 @@ def test_full_sequence_is_three_emails_in_order(db, sent_log):
     assert len(sent_log) == 3
     assert [s for _to, s, _b in sent_log] == [
         _SUBJECT_DAY_1,
-        _SUBJECT_DAY_3_ONE,
-        _SUBJECT_DAY_7_ONE,
+        _said(_SUBJECT_DAY_3_TEMPLATE, 1),
+        _said(_SUBJECT_DAY_7_TEMPLATE, 1),
     ]
 
 
@@ -788,8 +805,8 @@ def test_the_count_is_live_and_tracks_what_the_body_lists(db, sent_log):
     day3_subject, day3_body = sent_log[0][1], sent_log[0][2]
     day7_subject, day7_body = sent_log[1][1], sent_log[1][2]
 
-    assert day3_subject == _SUBJECT_DAY_3_TEMPLATE.replace(_COUNT_TOKEN, "2")
-    assert day7_subject == _SUBJECT_DAY_7_ONE
+    assert day3_subject == _said(_SUBJECT_DAY_3_TEMPLATE, 2)
+    assert day7_subject == _said(_SUBJECT_DAY_7_TEMPLATE, 1)
 
     # The count and the body must agree. Derived from the body, never restated.
     # MEH-4359: each missing item is a «• » line (the icons are gone).
@@ -819,9 +836,9 @@ def test_no_sent_subject_still_carries_the_placeholder(db, sent_log):
 ))
 def test_no_subject_says_one_steps(template):
     """MEH-4467: every subject, today's and the next one, with a count of 1."""
-    assert "1 " not in pending_nudge._subject_with_count(template, 1)
+    assert "1 " not in pending_nudge._with_count(template, 1)
     if _COUNT_TOKEN in template:
-        assert "2 צעדים" in pending_nudge._subject_with_count(template, 2)
+        assert "שני צעדים" in pending_nudge._with_count(template, 2)
 
 
 # ---------- MEH-2340: a claimed draft counts from the claim ----------
@@ -885,8 +902,8 @@ def test_claimed_draft_runs_the_full_sequence_from_the_claim(db, sent_log):
 
     assert [s for _to, s, _b in sent_log] == [
         _SUBJECT_DAY_1,
-        _SUBJECT_DAY_3_ONE,
-        _SUBJECT_DAY_7_ONE,
+        _said(_SUBJECT_DAY_3_TEMPLATE, 1),
+        _said(_SUBJECT_DAY_7_TEMPLATE, 1),
     ]
 
 

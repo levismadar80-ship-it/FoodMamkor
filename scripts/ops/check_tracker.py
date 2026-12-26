@@ -3,7 +3,7 @@
 
     python scripts/ops/check_tracker.py report [--runs] [--next 10]
     python scripts/ops/check_tracker.py view [--area orders]
-    python scripts/ops/check_tracker.py mark "<item>" <check> passed|found --evidence <url> [--note t] [--commit sha]
+    python scripts/ops/check_tracker.py mark "<item>" <check> passed|found --evidence <url> --commit sha [--note t] [--skills arrange,critique]
     python scripts/ops/check_tracker.py add <area> page|state|site "<item>" <check> [--value table.column=value] [--prio 2]
     python scripts/ops/check_tracker.py validate
     python scripts/ops/check_tracker.py --self-test
@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import hashlib
 import json
 import re
 import subprocess
@@ -34,6 +35,9 @@ import sys
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
+
+import check_tracker_changes as changes
+import check_tracker_skills as skills
 
 ROOT = Path(__file__).resolve().parents[2]
 FIELDS = [
@@ -55,6 +59,8 @@ EVIDENCE = re.compile(r"^(https://\S+|project-files:\S+|docs/\S+)$")
 NAME_ONLY = {"security", "legal"}
 # Until this date a page with no row warns; from it on, the guard blocks.
 BLOCK_FROM = "2027-01-03"
+# The same for a PR that reviewed a page and did not renew its row.
+PR_BLOCK_FROM = "2027-01-10"
 
 
 def read_tsv(path: Path) -> tuple[list[str], list[dict]]:
@@ -67,11 +73,51 @@ def read_tsv(path: Path) -> tuple[list[str], list[dict]]:
 
 
 def load(base: Path) -> list[dict]:
+    """The rows, each with its newest mark laid over it."""
     rows = []
     for path in sorted((base / "docs/checks/rows").glob("*.tsv")):
         for row in read_tsv(path)[1]:
             rows.append({**row, "area": path.stem, "_path": path})
-    return rows
+    newest = {(m["item"], m["check"]): m for m in sorted(marks(base), key=by_date)}
+    return [
+        {**m, "area": r["area"]}
+        if (m := newest.get((r["item"], r["check"]))) and m["date"] >= r["date"]
+        else r
+        for r in rows
+    ]
+
+
+def marks(base: Path) -> list[dict]:
+    """One small file per mark, so that two PRs that checked the same page
+    never edit the same line (`/` was reviewed by 12 of 200 PRs, 25/12/2026)."""
+    return [
+        {**row, "_path": path}
+        for path in sorted((base / "docs/checks/marks").glob("*.tsv"))
+        for row in read_tsv(path)[1]
+    ]
+
+
+def by_date(row: dict) -> tuple[str, str]:
+    return row["date"] or "", row["_path"].name
+
+
+def fold(base: Path) -> int:
+    """Write the marks into the rows and remove their files. For a quiet day:
+    it edits shared lines."""
+    paths = {m["_path"] for m in marks(base)}
+    for row in load(base):
+        if row["_path"] in paths:
+            path = base / "docs/checks/rows" / f"{row['area']}.tsv"
+            old = [
+                r
+                for r in read_tsv(path)[1]
+                if (r["item"], r["check"]) == (row["item"], row["check"])
+            ]
+            write_row(path, old[0]["_line"], row)
+    for path in paths:
+        path.unlink()
+    print(f"folded {len(paths)} marks")
+    return 0
 
 
 def valid_days(base: Path) -> dict[str, int]:
@@ -147,7 +193,9 @@ def validate(base: Path, today: str) -> tuple[list[str], list[str]]:
     """(faults in the files, pages whose row is missing or whose page is gone)."""
     checks, faults, pages = set(valid_days(base)), [], []
     seen: dict[tuple, str] = {}
-    for path in sorted((base / "docs/checks/rows").glob("*.tsv")):
+    tables = sorted((base / "docs/checks/rows").glob("*.tsv"))
+    tables += sorted((base / "docs/checks/marks").glob("*.tsv"))
+    for path in tables:
         header, _ = read_tsv(path)
         if header != FIELDS:
             faults.append(
@@ -158,7 +206,18 @@ def validate(base: Path, today: str) -> tuple[list[str], list[str]]:
                 faults.append(f"{path.relative_to(base)}:{n}: blank line")
     if faults:
         return faults, pages
-    rows = load(base)
+    rows = [
+        {**row, "_path": path}
+        for path in tables
+        if path.parent.name == "rows"
+        for row in read_tsv(path)[1]
+    ]
+    for mark_row in marks(base):
+        where = f"{mark_row['_path'].relative_to(base)}:{mark_row['_line']}"
+        faults += [f"{where}: {f}" for f in row_faults(mark_row, checks, today)]
+        key = (mark_row["item"], mark_row["check"])
+        if key not in {(r["item"], r["check"]) for r in rows}:
+            faults.append(f"{where}: «{key[0]}» {key[1]} has no row to mark")
     for row in rows:
         where = f"{row['_path'].relative_to(base)}:{row['_line']}"
         faults += [f"{where}: {f}" for f in row_faults(row, checks, today)]
@@ -166,6 +225,7 @@ def validate(base: Path, today: str) -> tuple[list[str], list[str]]:
         if key in seen:
             faults.append(f"{where}: «{key[0]}» {key[1]} is already at {seen[key]}")
         seen[key] = where
+    faults += skills.faults(base)
     disk = pages_on_disk(base)
     listed = {r["item"] for r in rows if r["kind"] == "page"}
     if not disk or not listed:
@@ -201,10 +261,11 @@ def gh_json(path: str) -> dict:
 def last_real_run(wf: dict, repo: str, get: Callable[[str], dict]) -> dict | None:
     """The newest run that did the work. A run can end green with its suite
     skipped (the nightly on an unchanged commit), so where automated.tsv names
-    a job, that job has to have executed."""
+    a job, that job has to have executed. 30 runs: a weekly job shares its
+    workflow with a daily one."""
     api = f"repos/{repo}/actions"
     runs = get(
-        f"{api}/workflows/{wf['workflow']}/runs?event={wf['event']}&status=completed&per_page=10"
+        f"{api}/workflows/{wf['workflow']}/runs?event={wf['event']}&status=completed&per_page=30"
     )["workflow_runs"]
     for run in runs:
         if run["conclusion"] in {"skipped", "cancelled"}:
@@ -259,7 +320,32 @@ def run_line(wf: dict, run: dict | None, today: str) -> tuple[str, str]:
     return "", f"{name}: עברה ב-{day}"
 
 
-def report(rows: list[dict], days: dict, today: str, runs: list | None, n: int) -> str:
+def stale_part(
+    changed: list[dict], unread: int, missing: list[str] | None
+) -> list[str]:
+    """Checked, but the page changed since; and checked, but never written here."""
+    out = ["## השתנו מאז שנבדקו", ""]
+    out += [f"- {r['item']} ({r['check']}, {r['date']})" for r in changed[:30]]
+    if len(changed) > 30:
+        out.append(f"- ועוד {len(changed) - 30}")
+    if unread:
+        out.append(f"- {unread} שורות לא נמדדו: חסרה כאן היסטוריה של הקוד.")
+    if not changed and not unread:
+        out.append("אין.")
+    if missing:
+        out += ["", "## דוחות בקבצי הפרויקט שאין להם שורה", ""]
+        out += [f"- audits/{name}" for name in missing]
+    return [*out, ""]
+
+
+def report(
+    rows: list[dict],
+    days: dict,
+    today: str,
+    runs: list | None,
+    n: int,
+    stale: list[str] | None = None,
+) -> str:
     by: dict[str, list[dict]] = {}
     for row in rows:
         by.setdefault(state_of(row, days, today), []).append(row)
@@ -287,6 +373,7 @@ def report(rows: list[dict], days: dict, today: str, runs: list | None, n: int) 
         if len(by["expired"]) > 30:
             out.append(f"- ועוד {len(by['expired']) - 30}")
         out.append("")
+    out += stale or []
     todo = sorted(by.get("unchecked", []), key=lambda r: r["prio"])
     out += [f"## {min(n, len(todo))} הבאות לבדיקה", ""]
     out += [f"- {r['item']} ({r['area']}, {r['check']})" for r in todo[:n]] or [
@@ -360,17 +447,23 @@ def mark(base: Path, a: argparse.Namespace, today: str) -> int:
     bad = row_faults(row, set(valid_days(base)), today)
     if not commit_exists(base, a.commit):
         bad.append(f"commit {a.commit} is not in this clone (git fetch origin?)")
+    named = {n.strip() for n in (a.skills or "").split(",") if n.strip()}
+    bad += [f"no skill named «{n}»" for n in skills.unknown(base, named)]
     if a.evidence.startswith("docs/") and not (base / a.evidence).exists():
         bad.append(f"{a.evidence} does not exist")
     if bad:
         print("\n".join(bad), file=sys.stderr)
         return 3
-    write_row(row["_path"], row["_line"], row)
+    # The name holds the item, so that two pages marked in one PR get two files.
+    ident = hashlib.sha256(f"{a.item}\t{a.check}".encode()).hexdigest()[:8]
+    path = base / "docs/checks/marks" / f"{row['date']}-{a.commit[:9]}-{ident}.tsv"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text("\t".join(FIELDS) + "\n", encoding="utf-8")
+    write_row(path, None, row)
+    skills.record(base, a.evidence, named)
     if hits[0]["note"] and a.note is None:
         print(f"the old note was dropped: {hits[0]['note']}")
-    print(
-        f"{row['_path'].relative_to(base)}:{row['_line']}: {a.item} {a.check} = {a.result}"
-    )
+    print(f"{path.relative_to(base)}: {a.item} {a.check} = {a.result}")
     return 0
 
 
@@ -558,8 +651,141 @@ def self_test() -> int:
     got = [p for p, _ in last_runs(base, "o/r", today, fake)]
     if got != ["failed", "unread", ""]:
         fails.append(f"last_runs: {got}")
+
+    # Marks: the newest wins, an older one than the row does not, fold keeps
+    # what load said, and a mark of nothing is a fault.
+    base = tree([line("/"), line("/a", "found", **ok), line("/b")])
+    (base / "docs/checks/marks").mkdir()
+
+    def put(name: str, text: str) -> None:
+        (base / f"docs/checks/marks/{name}.tsv").write_text(
+            "\t".join(FIELDS) + "\n" + text + "\n"
+        )
+
+    put("1", line("/", "found", **ok))
+    put("2", line("/", "passed", **(ok | {"date": "2026-12-05"})))
+    put("3", line("/a", "passed", **(ok | {"date": "2026-11-05"})))
+    for when in ("before", "after"):
+        got = [r["result"] for r in load(base)]
+        if got != ["passed", "found", "unchecked"] or validate(base, today)[0]:
+            fails.append(f"marks {when} fold: {got} {validate(base, today)}")
+        if when == "before":
+            fold(base)
+    put("4", line("/gone", "passed", **ok))
+    if not any("has no row to mark" in f for f in validate(base, today)[0]):
+        fails.append("a mark of a page with no row is not caught")
+    # Skills belong to the report: every page that points at it counts, a
+    # screen nobody looked at does not, and a misspelled skill is a fault.
+    base = tree([line("/", "found", **ok), line("/a", "found", **ok), line("/b")])
+    (base / ".claude/skills/arrange").mkdir(parents=True)
+    (base / ".claude/skills/arrange/SKILL.md").write_text("x")
+    skills.record(base, ok["evidence"], {"arrange"})
+    text = "\n".join(skills.part(base, load(base)))
+    if "arrange: רשום שרץ על 2" not in text or "critique: רשום שרץ על 0" not in text:
+        fails.append(f"skills part: {text}")
+    if skills.faults(base):
+        fails.append(f"skills faults on a good file: {skills.faults(base)}")
+    skills.record(base, ok["evidence"], {"arange"})
+    if not any("arange" in f for f in validate(base, today)[0]):
+        fails.append("a misspelled skill is not caught")
+    fails += changes_self_test(tree, line, ok)
     print("\n".join(fails) or "check_tracker self-test: PASS")
     return 1 if fails else 0
+
+
+def changes_self_test(tree: Callable, line: Callable, ok: dict) -> list[str]:
+    """A small repo: /a and its own part change after the check, /b does not,
+    and a part shared by four pages changes too without marking anyone."""
+    fails = []
+
+    def want(name: str, expected: object, got: object) -> None:
+        if got != expected:
+            fails.append(f"{name}: wanted {expected}, got {got}")
+
+    routes = ("a", "(group)/b", "c", "d")
+    items = ["/a", "/b", "/c", "/d"]
+    base = tree([line(i) for i in items], pages=routes).resolve()
+    parts = base / "frontend/components"
+    parts.mkdir()
+    (parts / "Own.jsx").write_text('import "./Deep"\n')
+    for name in ("Deep", "Shared"):
+        (parts / f"{name}.jsx").write_text("1\n")
+    for route in routes:
+        text = 'import S from "@/components/Shared"\n'
+        if route == "a":
+            text += 'const O = dynamic(() => import("@/components/Own"))\n'
+        (base / "frontend/app/[locale]" / route / "page.jsx").write_text(text)
+
+    def commit() -> str:
+        who = ["-c", "user.name=t", "-c", "user.email=t@t.test"]
+        changes.git(base, "add", "-A")
+        changes.git(base, *who, "-c", "commit.gpgsign=false", "commit", "-qm", "x")
+        return changes.git(base, "rev-parse", "HEAD") or ""
+
+    changes.git(base, "init", "-q")
+    seen = commit()
+    table = base / "docs/checks/rows/x.tsv"
+
+    def mark_all(sha: str) -> None:
+        rows = [line(i, "passed", **(ok | {"commit": sha})) for i in items]
+        table.write_text("\n".join(["\t".join(FIELDS), *rows]) + "\n")
+        commit()
+
+    def stale() -> list[str]:
+        return [r["item"] for r in changes.changed_since(base, load(base))[0]]
+
+    mark_all(seen)
+    want("nothing changed", [], stale())
+    (parts / "Shared.jsx").write_text("2\n")
+    commit()
+    want("a part of four pages", [], stale())
+    (parts / "Deep.jsx").write_text("2\n")
+    commit()
+    want("a page's own part", ["/a"], stale())
+    # A branch commit is gone after a squash: the row's own commit is the base.
+    mark_all("0123abc")
+    want("squashed, not changed since", [], stale())
+    (parts / "Deep.jsx").write_text("3\n")
+    commit()
+    want("squashed, changed since", ["/a"], stale())
+
+    rows, own = load(base), {"frontend/components/Deep.jsx"}
+    reviewed = "## Screenshot review\n- 390 · /a"
+    for name, body, files, expected in (
+        ("reviewed, not renewed", reviewed, own, ["/a"]),
+        ("reviewed, row renewed", reviewed, own | {"docs/checks/rows/x.tsv"}, []),
+        ("answered", f"{reviewed}\nTracked: n/a, one button only", own, []),
+        ("answered with nothing", f"{reviewed}\nTracked: n/a", own, ["/a"]),
+        ("no review claimed", "Screenshot review: n/a, no screen", own, []),
+        ("another page's part", reviewed, {"frontend/components/Shared.jsx"}, []),
+    ):
+        want(name, expected, changes.pr_notes(base, rows, body, files))
+
+    audits = Path(tempfile.mkdtemp())
+    for name in ("named", "explained", "forgotten"):
+        (audits / name).mkdir()
+    cited = [{"evidence": "project-files:audits/named/x.md"}, {"evidence": ""}]
+    want("reports", ["forgotten"], changes.unrecorded(cited, {"explained"}, audits))
+    want("not mounted", None, changes.unrecorded(cited, set(), audits / "gone"))
+    return fails
+
+
+def pr_check(base: Path, body: Path, changed: Path, today: str) -> int:
+    names = changes.pr_notes(
+        base,
+        load(base),
+        body.read_text(encoding="utf-8"),
+        set(changed.read_text(encoding="utf-8").splitlines()),
+    )
+    blocking = today >= PR_BLOCK_FROM
+    for name in names:
+        print(
+            f"{'FAIL' if blocking else 'WARNING (blocks from ' + PR_BLOCK_FROM + ')'} this PR changed {name} and reviewed its screens, "
+            f"but its row still tells about the older page. Renew it: python scripts/ops/check_tracker.py mark "
+            f'"{name}" look passed|found --evidence <link> --commit <sha>. Not a check of the whole page? '
+            "Add to the PR body: Tracked: n/a, <why>"
+        )
+    return 1 if names and blocking else 0
 
 
 def main(argv: list[str]) -> int:
@@ -592,6 +818,7 @@ def main(argv: list[str]) -> int:
         "--commit", required=True, help="the commit the site ran when you looked"
     )
     p.add_argument("--date")
+    p.add_argument("--skills", help="the design skills that ran on it, comma separated")
     p = sub.add_parser("add")
     p.add_argument("area")
     p.add_argument("kind", choices=sorted(KINDS))
@@ -599,11 +826,19 @@ def main(argv: list[str]) -> int:
     p.add_argument("check")
     p.add_argument("--value", default="")
     p.add_argument("--prio", default="2")
+    sub.add_parser("fold")
+    p = sub.add_parser("pr")
+    p.add_argument("--body", type=Path, required=True)
+    p.add_argument("--changed", type=Path, required=True)
     a = ap.parse_args(argv)
     if a.cmd == "mark":
         return mark(a.base, a, a.today)
     if a.cmd == "add":
         return add(a.base, a)
+    if a.cmd == "fold":
+        return fold(a.base)
+    if a.cmd == "pr":
+        return pr_check(a.base, a.body, a.changed, a.today)
     faults, pages = validate(a.base, a.today)
     if a.cmd == "validate":
         blocking = a.today >= BLOCK_FROM
@@ -631,7 +866,12 @@ def main(argv: list[str]) -> int:
         )
         return 0
     runs = last_runs(a.base, a.repo, a.today) if a.runs else None
-    print(report(rows, days, a.today, runs, a.next), end="")
+    known = {r["name"] for r in read_tsv(a.base / "docs/checks/not-checks.tsv")[1]}
+    changed, unread = changes.changed_since(a.base, rows)
+    print(f"עמודים שהשתנו מאז שנבדקו: {len(changed)}.")
+    stale = stale_part(changed, unread, changes.unrecorded(rows, known))
+    stale += skills.part(a.base, rows)
+    print(report(rows, days, a.today, runs, a.next, stale), end="")
     return 4 if any(problem == "unread" for problem, _ in runs or []) else 0
 
 

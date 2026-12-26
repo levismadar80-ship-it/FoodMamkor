@@ -62,7 +62,8 @@ from app.services import order_places  # MEH-4180
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 from app.services import product_order_delivery as delivery  # MEH-3970
-from app.services.delivery_zones import zone_names  # MEH-4157
+from app.services.delivery_zones import follow_order_hours, zone_names  # MEH-4157
+from app.services.edit_conflict import merge_with_newer  # MEH-3625
 from app.services.order_access import OrderAccess, require_order_access
 from app.services.product_order_menu_view import (
     menu_body as _menu_body,
@@ -141,12 +142,22 @@ def replace_week(db: Session, producer_id: Any, body: OrderWindowsIn) -> None:
     producer = (
         db.query(Producer).filter(Producer.id == producer_id).with_for_update().one()
     )
+    if body.seen:  # MEH-3625: under the lock, against the week being replaced
+        stored = OrderWindowsOut(windows=windows(db, producer_id))
+        body = merge_with_newer(
+            body,
+            {"windows": stored.model_dump(mode="json")["windows"]},
+            unordered=("windows",),
+        )
+        if "windows" not in body.model_fields_set:
+            return  # untouched here, changed in another window: that one stays
     body = _check_places(db, producer, body)
     db.query(ProducerOrderWindow).filter(
         ProducerOrderWindow.producer_id == producer_id
     ).delete(synchronize_session=False)
     for window in body.windows:
         db.add(ProducerOrderWindow(producer_id=producer_id, **window.model_dump()))
+    follow_order_hours(db, producer)  # Refs MEH-4467: the page's days per zone
 
 
 def _check_places(

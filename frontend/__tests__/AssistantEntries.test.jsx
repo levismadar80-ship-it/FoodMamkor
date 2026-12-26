@@ -8,9 +8,8 @@ import he from "../messages/he.json";
  * that no button floats there. Each opens the one panel, says what it answers
  * about, and is counted by where it was tapped.
  */
-vi.mock("@/i18n/navigation", () => ({
-  // eslint-disable-next-line design-system/no-html-anchor -- a test double of the router Link
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
   usePathname: () => "/",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));

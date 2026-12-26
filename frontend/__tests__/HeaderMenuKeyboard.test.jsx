@@ -128,13 +128,13 @@ describe("Header account menu — keyboard (MEH-2199)", () => {
 
     expect(menu()).toBeInTheDocument();
     expect(trigger()).toHaveAttribute("aria-expanded", "true");
-    expect(document.activeElement).toBe(items()[0]);
+    expect(items()[0]).toHaveFocus();
   });
 
   it("ArrowUp on the CLOSED trigger opens it and focuses the LAST item", () => {
     render(<Header />);
     openWith("ArrowUp");
-    expect(document.activeElement).toBe(items().at(-1));
+    expect(items().at(-1)).toHaveFocus();
   });
 
   it("is a single tab stop, and the stop follows focus", () => {
@@ -155,14 +155,14 @@ describe("Header account menu — keyboard (MEH-2199)", () => {
     expect(all.length).toBeGreaterThan(1);
 
     fireEvent.keyDown(all[0], { key: "ArrowDown" });
-    expect(document.activeElement).toBe(all[1]);
+    expect(all[1]).toHaveFocus();
 
     fireEvent.keyDown(all[1], { key: "ArrowUp" });
-    expect(document.activeElement).toBe(all[0]);
+    expect(all[0]).toHaveFocus();
 
     // Wrapping backwards off the first lands on the last.
     fireEvent.keyDown(all[0], { key: "ArrowUp" });
-    expect(document.activeElement).toBe(all.at(-1));
+    expect(all.at(-1)).toHaveFocus();
   });
 
   it("Home and End jump to the ends", () => {
@@ -170,9 +170,9 @@ describe("Header account menu — keyboard (MEH-2199)", () => {
     openWith("ArrowDown");
     const all = items();
     fireEvent.keyDown(all[0], { key: "End" });
-    expect(document.activeElement).toBe(all.at(-1));
+    expect(all.at(-1)).toHaveFocus();
     fireEvent.keyDown(all.at(-1), { key: "Home" });
-    expect(document.activeElement).toBe(all[0]);
+    expect(all[0]).toHaveFocus();
   });
 
   // MEH-4315: the language row (the REAL LanguageToggle, not a mock) is a menu
@@ -187,15 +187,15 @@ describe("Header account menu — keyboard (MEH-2199)", () => {
     expect(all.at(-2)).toBe(lang);
 
     fireEvent.keyDown(all[0], { key: "End" });
-    expect(document.activeElement).toBe(all.at(-1));
+    expect(all.at(-1)).toHaveFocus();
     // MEH-4358: the three appearance radios sit between the language row and
     // logout, so ArrowUp walks through them first.
     const radios = within(menu()).getAllByRole("menuitemradio");
     expect(radios).toHaveLength(3);
     fireEvent.keyDown(all.at(-1), { key: "ArrowUp" });
-    expect(document.activeElement).toBe(radios.at(-1));
+    expect(radios.at(-1)).toHaveFocus();
     for (const r of radios.toReversed()) fireEvent.keyDown(r, { key: "ArrowUp" });
-    expect(document.activeElement).toBe(lang);
+    expect(lang).toHaveFocus();
     expect(lang.getAttribute("tabindex")).toBe("0");
     expect(tabIndexes().filter((v) => v === "0")).toHaveLength(1);
   });
@@ -206,7 +206,7 @@ describe("Header account menu — keyboard (MEH-2199)", () => {
     const lang = items().find((el) => el.getAttribute("data-testid") === "language-toggle");
     fireEvent.click(lang);
     expect(screen.queryByRole("menu")).toBeNull();
-    expect(document.activeElement).toBe(t);
+    expect(t).toHaveFocus();
   });
 
   it("Escape closes the menu AND returns focus to the trigger", () => {
@@ -218,7 +218,7 @@ describe("Header account menu — keyboard (MEH-2199)", () => {
 
     expect(screen.queryByRole("menu")).toBeNull();
     expect(t).toHaveAttribute("aria-expanded", "false");
-    expect(document.activeElement).toBe(t);
+    expect(t).toHaveFocus();
     // Escape is a dismissal, never an action.
     expect(mockLogout).not.toHaveBeenCalled();
   });
@@ -268,7 +268,7 @@ describe("Header account menu — keyboard (MEH-2199)", () => {
     // Put focus somewhere inside the menu, then dismiss by pointer.
     const first = items()[0];
     first.focus();
-    expect(document.activeElement).toBe(first);
+    expect(first).toHaveFocus();
     fireEvent.mouseDown(document.body);
 
     expect(screen.queryByRole("menu")).toBeNull();

@@ -62,6 +62,8 @@ export const SITEMAP_STATIC_PAGES = Object.freeze([
   // route), so emitting them here produced GSC "Submitted URL marked 'noindex'".
   // The sitemap lists indexable URLs only; the pages' noindex directives stay.
   { path: "/terms", priority: 0.2, changeFrequency: "yearly" },
+  // MEH-4815: the terms for businesses, part of /terms.
+  { path: "/terms/business", priority: 0.2, changeFrequency: "yearly" },
   // MEH-3177: indexable pages that were never offered.
   { path: "/privacy", priority: 0.2, changeFrequency: "yearly" },
   { path: "/accessibility", priority: 0.2, changeFrequency: "yearly" },

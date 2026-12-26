@@ -11,13 +11,17 @@ Checks:
      scripts/checks/code-index-no-header-baseline.txt, which only shrinks;
   2. the baseline names no file that is gone or that now has a header;
   3. the summary extraction, anchored to real files;
-  4. a search finds a real module by a word from its header.
+  4. a search finds a real module by a word from its header;
+  5. a search finds the browser check that already does a job (MEH-4467);
+  6. every folder of code is in the index or exempt with a reason, and
+     docs/CODE_INDEX.md keeps no copy of the rows.
 Source-text by nature (it documents the code, testing.md MEH-3531).
 """
 
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -71,3 +75,58 @@ def test_search_finds_a_module_by_a_word_in_its_header():
     rows = code_index.search(["highlightMatch"])
     assert any(r.startswith("frontend/lib/highlight-match.js — ") for r in rows), rows
     assert code_index.search(["no-such-word-anywhere-xyz"]) == []
+
+
+def test_search_finds_the_browser_check_that_already_does_the_job():
+    """25/12/2026: a nightly keyboard walk was planned as new while spec 88 did
+    it, because no browser check was in the index."""
+    tools, _tests = code_index.search_checks(["Shift+Tab", "focused"])
+    assert tools[0].startswith("frontend/e2e/flows/88-focus-not-covered.spec.ts — Walking back"), tools
+    _tools, tests = code_index.search_checks(["highlightMatch"])
+    assert any("highlight" in t.lower() for t in tests), tests
+
+
+def test_a_check_without_a_header_is_described_by_its_titles():
+    assert code_index._titles('test("saves the form", async () => {})') == "saves the form"
+    assert code_index._titles("def test_the_cart_total():\n    pass") == "the cart total"
+
+
+def test_every_browser_check_says_what_it_checks():
+    rows = code_index.collect_checks()["frontend/e2e"]
+    specs = [(rel, s) for rel, s in rows if rel.endswith(".spec.ts")]
+    assert len(specs) > 100, "the walk found almost no specs"
+    assert not [rel for rel, s in specs if not s]
+
+
+def test_every_code_folder_is_in_the_index():
+    out = subprocess.run(
+        ["git", "ls-files"], cwd=REPO, capture_output=True, text=True, check=True
+    ).stdout.splitlines()
+    exts = code_index.JS_EXT | {".cjs", ".py", ".sh"}
+    folders = {Path(f).parent.as_posix() for f in out if Path(f).suffix in exts}
+    listed = [r for r, _ in code_index.ROOTS + code_index.CHECK_ROOTS]
+    # A parent that is exempt covers its own files and the folders under it that
+    # are not code homes; `backend` and `frontend` cover only their own files.
+    own_files_only = {".claude", "backend", "frontend"}
+
+    def covered(folder: str) -> bool:
+        if any(folder == r or folder.startswith(r + "/") for r in listed):
+            return True
+        return any(
+            folder == r or (r not in own_files_only and folder.startswith(r + "/"))
+            for r in code_index.NOT_INDEXED
+        )
+
+    missing = sorted(f for f in folders if not covered(f))
+    assert not missing, (
+        "These folders hold code nobody can find in the index. Add them to "
+        "CHECK_ROOTS in scripts/code_index.py, or to NOT_INDEXED with a reason:\n  "
+        + "\n  ".join(missing)
+    )
+
+
+def test_the_doc_keeps_no_copy_of_the_rows():
+    """The copy went stale: on 25/12/2026 it lacked 678 of 2,072 modules."""
+    doc = (REPO / "docs/CODE_INDEX.md").read_text(encoding="utf-8")
+    assert "BEGIN GENERATED" not in doc
+    assert not [line for line in doc.splitlines() if line.startswith("| `")]

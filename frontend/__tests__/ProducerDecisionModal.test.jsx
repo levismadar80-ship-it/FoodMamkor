@@ -193,7 +193,7 @@ describe("Admin producers — decision modal (MEH-2209)", () => {
     await waitFor(() => expect(radio(dialog, "changes:missing_docs")).toBeTruthy());
     expect(dialog).toHaveAttribute("data-testid", "decision-modal");
     // focused, NOT selected — the submit stays disabled until she chooses.
-    expect(document.activeElement).toBe(radio(dialog, "changes:missing_docs"));
+    expect(radio(dialog, "changes:missing_docs")).toHaveFocus();
     expect(radio(dialog, "changes:missing_docs").checked).toBe(false);
     expect(submitBtn(dialog)).toBeDisabled();
   });

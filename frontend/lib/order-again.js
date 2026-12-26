@@ -15,10 +15,12 @@
  * Related:  lib/use-order-cart.js (consumes the stash),
  *           app/[locale]/order/[id]/OrderStatusClient.jsx (the button)
  * History:  MEH-3764 (creation); MEH-4572 (add-ons re-matched by name); MEH-4125 (`canChangeOrder`: the same
- *           hand-off after cancelling an order that waits for an answer)
+ *           hand-off after cancelling an order that waits for an answer);
+ *           MEH-4467 (`repeat`: the new order replaces a weekly one)
  */
 
 import { MAX_LINES, MAX_QTY_PER_ITEM, pickedLine } from "@/lib/order-cart";
+import { forgetRepeat, noteRepeat } from "@/lib/repeat-mark";
 import { lineKey, orderLineName, splitKey } from "@/lib/product-variants";
 import { groupsOf } from "@/lib/dish-choice"; // MEH-4572
 
@@ -117,13 +119,14 @@ export function canChangeOrder(order) {
  * @param {string} producerId
  * @param {OrderLine[]} items
  * @param {StashReason} [reason]
+ * @param {boolean} [repeat]  the new order opens with the weekly repeat ticked
  * @returns {boolean} false when storage is unavailable (private mode). «להזמין
  *   שוב» then opens an empty cart, as any other link would; «לשנות את ההזמנה»
  *   does not cancel, since the lines would be lost (MEH-4125 review).
  */
-export function stashOrderAgain(producerId, items, reason = "again") {
+export function stashOrderAgain(producerId, items, reason = "again", repeat = false) {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify({ producerId, lines: orderAgainLines(items), at: Date.now(), reason }));
+    sessionStorage.setItem(KEY, JSON.stringify({ producerId, lines: orderAgainLines(items), at: Date.now(), reason, ...(repeat ? { repeat } : {}) }));
     return true;
   } catch {
     return false;
@@ -154,6 +157,8 @@ export function takeOrderAgain(producerId) {
     sessionStorage.removeItem(KEY);
     if (typeof stash.at !== "number" || Date.now() - stash.at > MAX_AGE_MS) return null;
     if (!Array.isArray(stash.lines)) return null;
+    if (stash.repeat === true) noteRepeat(producerId);
+    else forgetRepeat(); // this order replaces no weekly one
     return { producerId, lines: stash.lines, at: stash.at, reason: stash.reason === "change" ? "change" : "again" };
   } catch {
     return null;

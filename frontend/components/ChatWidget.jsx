@@ -4,13 +4,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Sparkle, X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import useBackCloses from "@/lib/use-back-closes";
 import { useMediaQuery } from "@/lib/use-client-store";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
 import CollectionNotice from "@/components/CollectionNotice";
 import ChatMessageText from "@/components/ChatMessageText";
 import { trackEvent } from "@/lib/analytics";
-import { COLOR } from "@/lib/color-tokens";
 import { CHAT_INPUT_MAX, useBusinessChatRequest } from "@/lib/business-chat";
 import BusinessChatAfterAnswer from "@/components/BusinessChatAfterAnswer";
 import Pressable from "@/components/ui/Pressable";
@@ -121,6 +121,8 @@ export default function ChatWidget({ launcher = true } = {}) {
   const [openingMessage] = useState(() => ({ role: "assistant", content: t("opening") }));
 
   const [open, setOpen] = useState(false);
+  // MEH-4467: the phone's Back closes the panel, as every other overlay.
+  useBackCloses(open, () => setOpen(false));
   const [messages, setMessages] = useState([openingMessage]);
   // MEH-3489: the business the panel is scoped to (null = the site chat).
   // The opening line is kept in a ref so the API filter below drops it by
@@ -131,6 +133,7 @@ export default function ChatWidget({ launcher = true } = {}) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const scrollRef = useRef(null);
+  const panelRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const inputRef = useRef(null);
 
   // MEH-1617: reverse index (rendered question → id) for the CURRENT locale.
@@ -152,6 +155,18 @@ export default function ChatWidget({ launcher = true } = {}) {
   const desktopQuery = useMediaQuery("(min-width: 768px)");
   const viewportKnown = desktopQuery !== null;
   const isDesktop = desktopQuery === true;
+
+  // MEH-4467: on a phone the panel covers the page a chat link opens. One
+  // listener on the panel, so every link in it closes it (Enter clicks too).
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!open || isDesktop || !panel) return undefined;
+    const onClick = (/** @type {MouseEvent} */ e) => {
+      if (/** @type {Element} */ (e.target).closest("a[href]")) setOpen(false);
+    };
+    panel.addEventListener("click", onClick);
+    return () => panel.removeEventListener("click", onClick);
+  }, [open, isDesktop]);
 
   // MEH-3489: a business page asked for its chat — a fresh conversation about
   // that business (a site conversation is not carried into it).
@@ -352,6 +367,7 @@ export default function ChatWidget({ launcher = true } = {}) {
           style={panelStyle}
           className="vv-pin print:hidden flex flex-col bg-background border border-border shadow-lg overflow-hidden"
           role="dialog"
+          ref={panelRef}
           aria-modal="false"
           data-yield-to-modal=""
           aria-label={business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
@@ -432,12 +448,11 @@ export default function ChatWidget({ launcher = true } = {}) {
               ref={inputRef} id="chat-input" type="text"
               value={input} onChange={(e) => setInput(e.target.value)}
               placeholder={t("input_placeholder")} maxLength={CHAT_INPUT_MAX} disabled={sending}
-              className="flex-1 min-w-0 min-h-touch md:min-h-8 px-2 bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-fg-muted disabled:opacity-50"
-              style={{ caretColor: COLOR.primary }}
+              className="flex-1 min-w-0 min-h-touch md:min-h-8 px-2 bg-transparent caret-primary outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-fg-muted disabled:opacity-50"
               autoComplete="off"
             />
             <IconButton
-              type="submit" disabled={sending || !input.trim()}
+              type="submit" busy={sending} disabled={!input.trim()}
               className="bg-primary text-white p-2 rounded-full hover:bg-primary-dark transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               label={t("send_label")}
             >

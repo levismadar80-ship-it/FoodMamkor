@@ -273,10 +273,9 @@ export default function AccountSheet({ open, onClose, user, logout, workArea = f
                 {/* MEH-4306: gold-deep on the light panel (gold-on-dark was for green-900). */}
                 <Icon id="registerProducer" size={20} weight="regular" className="text-gold-deep" aria-hidden="true" />
                 {t(labelKeyFor(row("registerProducer").surface, user))}
-                {/* MEH-868: raw "↗" dingbat → Phosphor ArrowUpLeft (RTL-correct
-                    onward diagonal; ms-auto pins it to the row end).
-                    MEH-4821: on /en the row ends on the right, so the arrow
-                    is mirrored there to keep pointing outward. */}
+                {/* MEH-868: raw "↗" dingbat → Phosphor ArrowUpLeft (the onward
+                    diagonal in Hebrew; ms-auto pins it to the row end). On /en
+                    the row ends on the right, so it points up-right there. */}
                 {!isIn && <ArrowUpLeft size={16} weight="bold" className="ms-auto text-gold-deep ltr:-scale-x-100" aria-hidden="true" />}
               </JoinLink>
             </li>

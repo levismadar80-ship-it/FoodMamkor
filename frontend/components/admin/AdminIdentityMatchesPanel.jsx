@@ -24,6 +24,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { IdentityMatchesSchema, OwnedMergeSchema } from "@/lib/api-responses";
 import { showToast } from "@/lib/toast";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import AdminLoadError from "@/components/admin/AdminLoadError";
@@ -47,7 +48,7 @@ function MergeControl({ match, fills, busy, onMerge }) {
   const tCommon = useTranslations("admin.common");
   const [confirming, setConfirming] = useState(false);
   if (!match.can_merge) {
-    return match.merge_blocked ? <p className="text-2xs text-muted">{match.merge_blocked}</p> : null;
+    return match.merge_blocked ? <p className="text-xs text-muted">{match.merge_blocked}</p> : null;
   }
   if (!confirming) {
     return (
@@ -60,14 +61,14 @@ function MergeControl({ match, fills, busy, onMerge }) {
   return (
     <div role="group" aria-label={t("merge")} className="flex flex-col gap-2 rounded-md border border-border bg-surface p-2 text-xs">
       <p>{fills ? t("confirm_fill", values) : t("confirm_remove_only", values)}</p>
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button variant="danger" size="sm" loading={busy} disabled={busy} onClick={onMerge}>
           {t("confirm_yes")}
         </Button>
-        <Button variant="text" size="sm" disabled={busy} onClick={() => setConfirming(false)}>
+        <Button variant="outlined" size="sm" disabled={busy} onClick={() => setConfirming(false)}>
           {tCommon("cancel")}
         </Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }

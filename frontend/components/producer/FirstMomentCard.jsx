@@ -30,7 +30,7 @@ export default function FirstMomentCard({ moment, onClose }) {
       aria-labelledby="first-moment-heading"
       className="bg-surface border border-primary rounded-lg p-4 mb-6 flex items-start gap-3"
     >
-      <span className="w-10 h-10 rounded-full bg-primary/10 inline-flex items-center justify-center text-primary shrink-0">
+      <span className="w-10 h-10 rounded-full bg-primary/10 inline-flex items-center justify-center text-primary-dark shrink-0">
         <Icon size={20} aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">

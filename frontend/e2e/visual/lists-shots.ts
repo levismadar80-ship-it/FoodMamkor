@@ -37,9 +37,12 @@ const product = (id: string, name: string, agorot: number) => ({
   id, name, image_url: null, price_min_agorot: agorot, price_max_agorot: agorot, price_unit: "unit",
   price_is_estimate: false, in_stock: true, contains_alcohol: false, variants: [], option_groups: [],
 });
+// One open window: with none, the cart's main button is the business's own
+// contact channel and not «cart-continue» (MEH-4467).
+const SLOT = { start: "2026-07-20T07:00:00Z", end: "2026-07-20T09:00:00Z", fulfilment: "pickup", alcohol_ok: true, location_id: null, zone_name: null };
 const MENU = {
   producer_id: CART_BUSINESS, business_id_number: "", cancel_cutoff_hours: 24, lead_time_hours: 24,
-  min_order_agorot: null, slots: [], stock: [], products: [product(BREAD, "לחם מחמצת", 3200), product(ROLLS, "לחמניות שיפון", 1800)],
+  min_order_agorot: null, slots: [SLOT], stock: [], products: [product(BREAD, "לחם מחמצת", 3200), product(ROLLS, "לחמניות שיפון", 1800)],
 };
 
 const json = (body: string, headers = {}) => ({ status: 200, contentType: "application/json", headers, body });

@@ -136,12 +136,12 @@ describe("OrderMonthCard: never another month's numbers", () => {
     expect(screen.getByTestId("orders-month-label")).toHaveTextContent("נובמבר");
   });
 
-  it("a failed read says so, and «לנסות שוב» reads again", async () => {
+  it("a failed read says so, and «נסו שוב» reads again", async () => {
     api.get.mockRejectedValueOnce(new Error("429"));
     api.get.mockResolvedValueOnce({ data: month() });
     renderCard();
     expect(await screen.findByTestId("orders-month-error")).toHaveTextContent("לא הצלחנו לטעון את ההזמנות. נסו שוב.");
-    fireEvent.click(screen.getByRole("button", { name: "לנסות שוב" }));
+    fireEvent.click(screen.getByRole("button", { name: "נסו שוב" }));
     expect(await screen.findByTestId("orders-month-empty")).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledTimes(2);
   });
