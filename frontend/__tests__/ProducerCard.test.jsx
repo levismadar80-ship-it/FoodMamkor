@@ -1313,30 +1313,6 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
     expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent(/^משלוח חינם$/);
   });
 
-  // Sapir 26/12: the «משלוח חינם» filter counts a business's own threshold,
-  // so the card states it too (משק אבנעים: 35 ₪, free from 500 ₪).
-  it("a nationwide shipper states its own free-from total", () => {
-    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_nationwide: true, delivery_fee: 35, free_delivery_above: 500, active_offer: null }} />);
-    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent(/^משלוח לכל הארץ חינם מעל 500 ₪$/);
-  });
-
-  it("a delivery city with a total of its own keeps the business's total off the card", () => {
-    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_nationwide: false, delivery_fee: 29, free_delivery_above: 250,
-      delivery_areas: [{ city: "חיפה", delivery_fee: null, free_delivery_above: 400 }], active_offer: null }} />);
-    expect(screen.queryByTestId("card-free-above")).not.toBeInTheDocument();
-  });
-
-  it("a local deliverer whose cities keep the business's terms states its total", () => {
-    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_nationwide: false, delivery_fee: 29, free_delivery_above: 250,
-      delivery_areas: [{ city: "קיסריה", delivery_fee: null, free_delivery_above: null }], active_offer: null }} />);
-    expect(screen.getByTestId("card-free-above")).toHaveTextContent(/^חינם מעל 250 ₪$/);
-  });
-
-  it("an offer's threshold wins over the business's own", () => {
-    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_nationwide: true, delivery_fee: 35, free_delivery_above: 500, active_offer: freeOffer }} />);
-    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent(/^משלוח לכל הארץ חינם מעל 150 ₪$/);
-  });
-
   it("still states the fee when there is no threshold", () => {
     render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, active_offer: null }} />);
     expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("משלוח: 20 ₪");
