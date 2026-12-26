@@ -301,6 +301,22 @@ export async function quoteOrder(body, manual = false) {
   return QuoteOrderRouteProductOrdersQuotePostResponse.parse(data);
 }
 
+/**
+ * MEH-4467: the price just before sending. The order is priced from the
+ * database when it arrives, so a price the business changed while the sheet
+ * was open went out unseen, and an automatic business confirmed it at once.
+ * The assistant's send_order asks again too (mcp_customer_orders.py `_quote`).
+ * @param {{ body: string, manual: boolean }} request what was priced
+ * @param {{ total_agorot: number, has_estimate: boolean }} shown
+ * @returns the new quote when it differs from `shown`; null when it does not,
+ *   or when no price came back: the send itself then says what is wrong
+ */
+export async function priceNow({ body, manual }, shown) {
+  const now = await quoteOrder(JSON.parse(body), manual).catch(() => null);
+  const same = !now || (now.total_agorot === shown.total_agorot && now.has_estimate === shown.has_estimate);
+  return same ? null : now;
+}
+
 const ORDERS_TAB = "/producer/dashboard/orders";
 
 /**

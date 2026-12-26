@@ -1821,6 +1821,7 @@
         "handover_line": "The business may pass the order details to whoever hands it over, for example to a driver.",
         "privacy_line": "Your details go to the business so it can handle the order, and we keep them too.",
         "lines_fold_open": "{count, plural, one {# product} other {# products}} in your order",
+        "price_changed": "The total has changed since you opened the order. Check the new total and send again.",
         "quote_failed": "We couldn't work out the price.",
         "needs_quote": "Tap “Try again” next to the price to send the request."
       },
