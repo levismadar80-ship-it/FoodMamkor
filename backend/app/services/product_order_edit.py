@@ -1,0 +1,288 @@
+"""
+Module:   product_order_edit
+Purpose:  «עריכת ההזמנה» (26/12/2026, from Shopify's order edit): the business
+          changes what an open order holds after the buyer sent it — a
+          quantity, a line taken off, a menu line or a free line added — and
+          the total moves by exactly what changed. One event row records it.
+Touches:  product_orders / product_order_items (the order row locked, after the
+          business row, the same order of locks as order creation);
+          product_order_events (one row, the status unchanged).
+Does NOT: re-price a line that stays: it keeps the price the buyer was quoted.
+          Does NOT message the buyer: there is no approved WhatsApp template
+          for a changed order (the same as «נגמר», Sapir 16/12); the owner's
+          screen offers a ready WhatsApp text, and the buyer's order page
+          shows the new lines. Does NOT check the weekday, the lead time or
+          the serving hours of an added product: the business chose to add it
+          (the same as an order it adds by hand); the daily stock IS checked.
+          Does NOT recompute the delivery fee or check the minimum order.
+          Does NOT edit an order waiting for the buyer's answer to a proposed
+          change (its proposed total was priced with these lines), nor a
+          closed one. Does NOT commit: the route does.
+Related:  app/services/product_order_sold_out.py (a line off many orders at
+          once, the same arithmetic), app/services/product_order_create.py
+          order_lines (how an added menu line is priced),
+          app/routers/product_order_edit.py
+History:  Created 26/12/2026 (Shopify ideas thread, Sapir's go 26/12 22:23 IL)
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from types import SimpleNamespace
+from typing import Any
+
+from fastapi import HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.api_errors import api_error_detail
+from app.models.product_orders import (
+    PRODUCT_ORDER_MAX_LINES,
+    ProductOrder,
+    ProductOrderEvent,
+    ProductOrderItem,
+)
+from app.schemas.product_order_edit import OrderEditIn
+from app.services import product_daily_stock
+from app.services import product_order_actions as actions
+from app.services import product_order_payments as payments
+from app.services import product_order_shipping as shipping
+from app.services.product_order_create import (
+    MAX_ORDER_TOTAL_AGOROT,
+    TOO_LARGE_DETAIL,
+    order_lines,
+)
+from app.services.product_order_free_lines import free_lines
+from app.services.product_order_guards import order_settings
+from app.services.product_order_sold_out import EDITABLE_STATUSES
+from app.services.product_order_state import Actor
+
+MAX_EDITS_PER_ORDER = 20  # one event row each; the history shows them all
+NOTE_MAX = 500  # product_order_events.note (ck_product_order_events_note_len)
+
+CLOSED_DETAIL = api_error_detail(
+    "order_edit_closed",
+    "אי אפשר לשנות את המוצרים בהזמנה הזאת עכשיו",
+)
+LINE_GONE_DETAIL = api_error_detail(
+    "order_edit_line_gone",
+    "ההזמנה השתנתה בינתיים. רעננו את הדף ונסו שוב",
+)
+EMPTY_DETAIL = api_error_detail(
+    "order_edit_empty",
+    "צריך להשאיר לפחות מוצר אחד. אפשר גם לבטל את ההזמנה כולה",
+)
+TOO_MANY_LINES_DETAIL = api_error_detail(
+    "order_edit_too_many_lines",
+    "אפשר עד {max} מוצרים שונים בהזמנה אחת",
+    max=PRODUCT_ORDER_MAX_LINES,
+)
+TWIN_DETAIL = api_error_detail(
+    "order_edit_twin_line",
+    "המוצר הזה כבר בהזמנה. אפשר לשנות את הכמות שלו",
+)
+NEEDS_FINAL_DETAIL = api_error_detail(
+    "order_edit_needs_final_total",
+    "יש מוצר במחיר משוער, לכן צריך לכתוב את המחיר הסופי החדש",
+)
+
+TOO_MANY_EDITS_DETAIL = api_error_detail(
+    "order_edit_too_many_edits",
+    "ההזמנה כבר שונתה {max} פעמים, ואי אפשר לשנות אותה שוב",
+    max=MAX_EDITS_PER_ORDER,
+)
+ALCOHOL_DETAIL = api_error_detail(
+    "order_edit_alcohol",
+    "אי אפשר להוסיף אלכוהול בלי הצהרת גיל של הלקוח. צריך הזמנה חדשה מהאתר",
+)
+
+
+def _conflict(detail: Any) -> HTTPException:
+    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
+
+
+@dataclass
+class _Plan:
+    """What the edit does to the order's lines, before it is applied."""
+
+    kept: dict[Any, int]  # line id → new qty
+    removed: list[ProductOrderItem]
+    added: list[ProductOrderItem]
+    delta: int  # agorot: what the subtotal moves by
+    touches_estimate: bool  # a changed, removed or added line is an estimate
+
+
+def _line_sum(line: ProductOrderItem, qty: int | None = None) -> int:
+    return int(line.unit_price_agorot) * int(line.qty if qty is None else qty)
+
+
+def _key(line: ProductOrderItem) -> tuple[Any, Any, tuple[str, ...]]:
+    """A menu line's identity: the product, the size and the picked options,
+    counts included («פעמיים גבינה» is another line)."""
+    picked: Any = line.options or []
+    options = tuple(sorted(f"{o.get('id')}x{o.get('qty', 1)}" for o in picked))
+    return (line.product_id, line.variant_id, options)
+
+
+def _added_lines(
+    db: Session, order: ProductOrder, body: OrderEditIn
+) -> list[ProductOrderItem]:
+    if not body.items and not body.free_items:
+        return []
+    row = order_settings(db, order.producer_id)
+    licensed = bool(row.alcohol_licensed) if row is not None else False
+    # order_lines reads only `producer_id` and `items` of an order body.
+    wanted = SimpleNamespace(producer_id=order.producer_id, items=body.items)
+    menu = order_lines(db, wanted, licensed) if body.items else []  # type: ignore[arg-type]
+    # The age declaration is the buyer's: the business cannot make it for them.
+    if any(line.contains_alcohol for line in menu) and not order.age_declared:
+        raise _conflict(ALCOHOL_DETAIL)
+    if str(order.fulfilment) == "shipping" and menu:
+        shipping.refuse_unshippable(db, [line.product_id for line in menu])
+    return [*menu, *free_lines(body.free_items)]
+
+
+def _plan(db: Session, order: ProductOrder, body: OrderEditIn) -> _Plan:
+    by_id = {str(line.id): line for line in order.items}
+    kept = {str(k.line_id): k.qty for k in body.keep}
+    if any(line_id not in by_id for line_id in kept):
+        raise _conflict(LINE_GONE_DETAIL)
+    removed = [line for lid, line in by_id.items() if lid not in kept]
+    added = _added_lines(db, order, body)
+    if not kept and not added:
+        raise _conflict(EMPTY_DETAIL)
+    if len(kept) + len(added) > PRODUCT_ORDER_MAX_LINES:
+        raise _conflict(TOO_MANY_LINES_DETAIL)
+    staying = {_key(by_id[lid]) for lid in kept if by_id[lid].product_id is not None}
+    if any(line.product_id is not None and _key(line) in staying for line in added):
+        raise _conflict(TWIN_DETAIL)
+    requantified = [by_id[lid] for lid, qty in kept.items() if qty != by_id[lid].qty]
+    delta = (
+        sum(_line_sum(line) for line in added)
+        - sum(_line_sum(line) for line in removed)
+        + sum(
+            _line_sum(line, kept[str(line.id)]) - _line_sum(line)
+            for line in requantified
+        )
+    )
+    touched = [*removed, *added, *requantified]
+    return _Plan(
+        kept=kept,
+        removed=removed,
+        added=added,
+        delta=delta,
+        touches_estimate=any(bool(line.price_is_estimate) for line in touched),
+    )
+
+
+def _label(line: ProductOrderItem) -> str:
+    return f"{line.name} · {line.variant_name}" if line.variant_name else str(line.name)
+
+
+def _summary(plan: _Plan, order: ProductOrder) -> str:
+    """The event note, in the words of the order's history."""
+    by_id = {str(line.id): line for line in order.items}
+    parts = [f"נוסף: {_label(line)}, כמות {line.qty}" for line in plan.added]
+    parts += [f"הוסר: {_label(line)}" for line in plan.removed]
+    parts += [
+        f"{_label(by_id[lid])}: כמות {qty} במקום {by_id[lid].qty}"
+        for lid, qty in plan.kept.items()
+        if qty != by_id[lid].qty
+    ]
+    return "; ".join(parts)[:NOTE_MAX]
+
+
+def _changes_nothing(plan: _Plan, order: ProductOrder) -> bool:
+    by_id = {str(line.id): line for line in order.items}
+    return (
+        not plan.added
+        and not plan.removed
+        and all(by_id[lid].qty == qty for lid, qty in plan.kept.items())
+    )
+
+
+def _apply(order: ProductOrder, plan: _Plan) -> None:
+    for line in plan.removed:
+        order.items.remove(line)  # delete-orphan: the row goes with it
+    for line in order.items:
+        line.qty = plan.kept[str(line.id)]
+    for line in plan.added:
+        order.items.append(line)
+
+
+def _new_totals(order: ProductOrder, plan: _Plan, body: OrderEditIn) -> None:
+    estimated: Any = max(0, int(order.estimated_total_agorot) + plan.delta)
+    order.estimated_total_agorot = estimated
+    if order.final_total_agorot is None:
+        return  # the business sets it when it confirms, as before
+    if body.final_total_agorot is not None:
+        final: Any = body.final_total_agorot
+    elif plan.touches_estimate:
+        raise _conflict(NEEDS_FINAL_DETAIL)
+    else:
+        final = max(0, int(order.final_total_agorot) + plan.delta)
+    order.final_total_agorot = final
+
+
+def _refuse_past_the_cap(db: Session, order: ProductOrder) -> None:
+    edits = (
+        db.query(ProductOrderEvent.id)
+        .filter(
+            ProductOrderEvent.order_id == order.id,
+            ProductOrderEvent.from_status == ProductOrderEvent.to_status,
+        )
+        .count()
+    )
+    if edits >= MAX_EDITS_PER_ORDER:
+        raise _conflict(TOO_MANY_EDITS_DETAIL)
+
+
+def edit_order(
+    db: Session, order_id: Any, actor: Actor, body: OrderEditIn
+) -> ProductOrder:
+    """Apply the business's change to one of its open orders, or refuse it
+    whole: nothing is written when any part is refused."""
+    found = db.get(ProductOrder, order_id)
+    if found is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=actions.NOT_FOUND_DETAIL
+        )
+    # The same order of locks as order creation and «נגמר»: the business,
+    # then the order.
+    actions.lock_business(db, found.producer_id)
+    order = actions.lock_order(db, order_id)
+    current = str(order.status)
+    # A request outside the menu (MEH-4390) has no lines, only the agreed price.
+    if current not in EDITABLE_STATUSES or order.is_custom:
+        raise _conflict(CLOSED_DETAIL)
+    plan = _plan(db, order, body)
+    if _changes_nothing(plan, order) and body.final_total_agorot is None:
+        return order
+    _refuse_past_the_cap(db, order)
+    note = _summary(plan, order)
+    owed_before = payments.to_pay_agorot(order)
+    _apply(order, plan)
+    subtotal = sum(_line_sum(line) for line in order.items)
+    if subtotal > MAX_ORDER_TOTAL_AGOROT:
+        raise _conflict(TOO_LARGE_DETAIL)
+    # The day's limit, counting this order's new lines once and not its old.
+    product_daily_stock.refuse_over_limit(
+        db,
+        order.producer_id,
+        list(order.items),
+        order.slot_start,  # type: ignore[arg-type]
+        exclude_order=order.id,
+    )
+    _new_totals(order, plan, body)
+    payments.settle_after_edit(db, order, owed_before)
+    db.add(
+        ProductOrderEvent(
+            order_id=order.id,
+            from_status=current,
+            to_status=current,
+            actor=actor.kind,
+            actor_user_id=actor.user_id,
+            note=note,
+        )
+    )
+    db.flush()
+    return order

@@ -13464,6 +13464,29 @@
         "title": "KashrutSupervisionOut",
         "type": "object"
       },
+      "KeptLineIn": {
+        "additionalProperties": false,
+        "description": "A line already on the order, by its id, with the quantity it keeps.",
+        "properties": {
+          "line_id": {
+            "format": "uuid",
+            "title": "Line Id",
+            "type": "string"
+          },
+          "qty": {
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Qty",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "line_id",
+          "qty"
+        ],
+        "title": "KeptLineIn",
+        "type": "object"
+      },
       "LeadsSyncBusiness": {
         "additionalProperties": false,
         "properties": {
@@ -15928,6 +15951,50 @@
         "title": "OrderDestinationVerifyIn",
         "type": "object"
       },
+      "OrderEditIn": {
+        "additionalProperties": false,
+        "properties": {
+          "final_total_agorot": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Total Agorot"
+          },
+          "free_items": {
+            "items": {
+              "$ref": "#/components/schemas/FreeLineIn"
+            },
+            "maxItems": 30,
+            "title": "Free Items",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLineIn"
+            },
+            "maxItems": 30,
+            "title": "Items",
+            "type": "array"
+          },
+          "keep": {
+            "items": {
+              "$ref": "#/components/schemas/KeptLineIn"
+            },
+            "maxItems": 30,
+            "title": "Keep",
+            "type": "array"
+          }
+        },
+        "title": "OrderEditIn",
+        "type": "object"
+      },
       "OrderFeedLinkOut": {
         "properties": {
           "url": {
@@ -15988,6 +16055,17 @@
             "format": "date-time",
             "title": "At",
             "type": "string"
+          },
+          "edit_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edit Note"
           },
           "to_status": {
             "title": "To Status",
@@ -16119,6 +16197,18 @@
           "contains_alcohol": {
             "title": "Contains Alcohol",
             "type": "boolean"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
           },
           "image_url": {
             "anyOf": [
@@ -59759,6 +59849,65 @@
           }
         ],
         "summary": "Get Order History",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/{order_id}/lines": {
+      "put": {
+        "description": "Keep, re-count, remove and add lines; the total moves with them.",
+        "operationId": "edit_order_lines_producers_me_product_orders__order_id__lines_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderEditIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Edit Order Lines",
         "tags": [
           "product-orders"
         ]

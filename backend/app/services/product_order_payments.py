@@ -140,6 +140,22 @@ def delete_payment(db: Session, order_id: Any, payment_id: Any) -> ProductOrder:
     return order
 
 
+def settle_after_edit(db: Session, order: ProductOrder, owed_before: int) -> None:
+    """The «שולם» mark after the business changed what the order holds
+    (services/product_order_edit.py): logged payments are summed again; a mark
+    made by hand, with no payment logged, covered the old price and no more."""
+    owed = to_pay_agorot(order)
+    logged = _paid_sum(db, order.id)
+    if logged == 0:
+        covered = order.paid_at is not None and owed <= owed_before
+    else:
+        covered = logged >= owed
+    if not covered:
+        order.paid_at = None  # type: ignore[assignment]
+    elif order.paid_at is None:
+        order.paid_at = utc_now()
+
+
 def payments_by_order(
     db: Session, order_ids: Iterable[Any]
 ) -> dict[str, list[dict[str, Any]]]:
