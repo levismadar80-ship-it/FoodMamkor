@@ -58,6 +58,7 @@ from app.services import business_push  # MEH-4650
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_order_arrival  # pickup confirm (15/12)
 from app.services import product_order_gift as gifts  # MEH-4876
+from app.services import product_order_runs_out as runs_out  # MEH-4875
 from app.services import email as email_service
 from app.services import email_layout
 from app.services import whatsapp
@@ -724,6 +725,7 @@ def _business_text(
             f"לתשלום: {total} {MARKET.currency_symbol}\n"
             + gifts.collect_line(order)
             + (f"הערת הלקוח: {note}\n" if note else "")
+            + runs_out.business_line(order)
             + f"\n{'לאישור או לדחייה' if pending else 'לפרטי ההזמנה'}: {link}"
         )
         summary = NEW_ORDER_SUMMARY.format(

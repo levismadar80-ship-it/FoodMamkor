@@ -4921,6 +4921,17 @@
             ],
             "title": "Repeat"
           },
+          "runs_out": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs Out"
+          },
           "slot_end": {
             "format": "date-time",
             "title": "Slot End",
@@ -15395,6 +15406,22 @@
             "title": "Repeat Weekly",
             "type": "boolean"
           },
+          "runs_out": {
+            "anyOf": [
+              {
+                "enum": [
+                  "remove",
+                  "replace",
+                  "ask"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs Out"
+          },
           "slot_start": {
             "format": "date-time",
             "title": "Slot Start",
@@ -18882,6 +18909,22 @@
             "title": "Repeat Weekly",
             "type": "boolean"
           },
+          "runs_out": {
+            "anyOf": [
+              {
+                "enum": [
+                  "remove",
+                  "replace",
+                  "ask"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs Out"
+          },
           "slot_start": {
             "format": "date-time",
             "title": "Slot Start",
@@ -19246,6 +19289,17 @@
               }
             ],
             "title": "Repeat"
+          },
+          "runs_out": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs Out"
           },
           "slot_end": {
             "format": "date-time",

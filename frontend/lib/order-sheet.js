@@ -235,6 +235,11 @@ export function pickupPlaces(slots, points, cityLabel) {
     }));
 }
 
+/** How many different products: two sizes of one are one. @param {Record<string, number>} picks */
+export function productCount(picks) {
+  return new Set(Object.keys(picks).map((key) => splitKey(key).productId)).size;
+}
+
 /**
  * The order request, without its idempotency key: lib/send-once.js adds one
  * that belongs to this content, so a retry after a lost answer is one order.
@@ -244,7 +249,7 @@ export function pickupPlaces(slots, points, cityLabel) {
  *   city: string, address: string, note: string, ageDeclared: boolean,
  *   repeatWeekly?: boolean, lineNotes?: Record<string, string>,
  *   pickupLocationId?: string, free?: import("@/lib/manual-free-lines").FreeLine[], channel?: string | null,
- *   gift?: import("@/lib/order-gift").GiftForm | null,
+ *   gift?: import("@/lib/order-gift").GiftForm | null, runsOut?: import("@/components/public/OrderSheetRunsOut").RunsOut,
  * }} f
  */
 export function orderBody(f) {
@@ -270,6 +275,8 @@ export function orderBody(f) {
     // MEH-4575: how she reached the business, when known (lib/order-channel.js).
     ...(f.channel ? { channel: f.channel } : {}),
     ...giftBody(f.gift), // MEH-4876
+    // MEH-4875: sent only when it is not the default.
+    ...(f.runsOut && f.runsOut !== "remove" && productCount(f.picks) > 1 ? { runs_out: f.runsOut } : {}),
   };
 }
 

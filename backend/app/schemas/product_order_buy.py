@@ -164,6 +164,8 @@ class OrderCreateIn(BaseModel):
     channel: str | None = Field(default=None, max_length=20)
     # MEH-4876: the order is a gift for someone else.
     gift: GiftIn | None = None
+    # MEH-4875: what to do when a product runs out; «remove» is the default.
+    runs_out: Literal["remove", "replace", "ask"] | None = None
 
     @field_validator("channel", mode="before")
     @classmethod
@@ -402,6 +404,7 @@ class BusinessOrderOut(_OrderOut):
     customer_phone: str
     delivery_address: str | None
     gift: GiftOut | None = None  # MEH-4876
+    runs_out: str | None = None  # MEH-4875; None = take it off
     age_declared: bool
     has_estimate: bool
     # MEH-4038: the business's private note. Business view only — never on

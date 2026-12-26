@@ -16,14 +16,15 @@ Does NOT: message the buyer of an order that only lost a line: there is no
           (its proposed total was priced with the line), a weighed line whose
           final price was already set (what that line cost is not known), and
           an order with a payment already marked or logged (what is owed back
-          is hers to settle). Does NOT recompute the delivery fee or check the
+          is hers to settle), and an order whose buyer asked for a replacement
+          or to be spoken to first (MEH-4875). Does NOT recompute the delivery fee or check the
           minimum order: a lower subtotal never raises the fee, and the
           minimum guards the buyer's cart, not the business's own change.
           Does NOT substitute a product or refund. Does NOT commit: the route
           does.
 Related:  app/services/product_options.py mark_order_sold_out (the per-order
           «אזל» on a decline), app/services/product_daily_stock.py (the days)
-History:  MEH-4296 (creation, 16/12/2026)
+History:  MEH-4296 (creation, 16/12/2026); MEH-4875 (the buyer's choice)
 """
 
 from __future__ import annotations
@@ -123,6 +124,8 @@ def _sold_out_one(
         to = "declined" if str(order.status) == "pending" else "cancelled"
         actions.business_simple_move(db, order.id, actor, to, closing_note(name))
         return "closed"
+    if order.runs_out is not None:
+        return "skipped"  # MEH-4875: she asked not to just take it off
     if order.final_total_agorot is not None and any(
         ln.price_is_estimate for ln in lines
     ):

@@ -299,6 +299,7 @@ erDiagram
         string gift_recipient_name "MEH-4876: whom a gift is for, NULL = not a gift"
         string gift_recipient_phone "MEH-4876: the phone to arrange the delivery on, never sent to"
         string gift_message "MEH-4876: the greeting"
+        string runs_out "MEH-4875: replace|ask when a product runs out, NULL = take it off"
         int estimated_total_agorot
         int final_total_agorot "nullable until the business confirms"
         int delivery_fee_agorot
@@ -357,6 +358,7 @@ erDiagram
         string delivery_city "nullable"
         text delivery_address "nullable"
         text note "nullable"
+        string runs_out "MEH-4875: replace|ask, nullable"
         jsonb items "[{product_id, variant_id, qty}]"
         timestamp last_slot_start "the latest week made or skipped"
         smallint skipped_in_row "3 → stopped"

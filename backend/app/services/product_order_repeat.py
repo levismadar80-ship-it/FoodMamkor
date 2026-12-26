@@ -157,6 +157,7 @@ def start_repeat(db: Session, order: ProductOrder, body: OrderCreateIn) -> None:
         delivery_city=body.delivery_city,
         delivery_address=body.delivery_address,
         note=order.note,
+        runs_out=order.runs_out,  # MEH-4875
         items=[
             {
                 "product_id": str(line.product_id),
@@ -600,6 +601,7 @@ def _week_body(repeat: ProductOrderRepeat, start: datetime) -> OrderCreateIn:
         delivery_city=repeat.delivery_city,
         delivery_address=repeat.delivery_address,
         note=repeat.note,
+        runs_out=repeat.runs_out,  # MEH-4875
         idempotency_key=week_key(repeat.id, start),
         pickup_location_id=repeat.pickup_location_id,
         delivery_zone_name=repeat.delivery_zone_name,

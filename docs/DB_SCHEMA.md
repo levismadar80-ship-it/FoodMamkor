@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-112 tables, 1433 columns.
+112 tables, 1435 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -107,9 +107,9 @@
 | `product_order_notifications` | 11 | product_orders |
 | `product_order_payments` | 8 | product_orders, users |
 | `product_order_phone_codes` | 8 | — |
-| `product_order_repeats` | 19 | producer_locations, producers, users |
+| `product_order_repeats` | 20 | producer_locations, producers, users |
 | `product_order_slot_alerts` | 10 | producers, users |
-| `product_orders` | 54 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 55 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 5 | products, users |
 | `product_tags` | 8 | products, users |
 | `product_variants` | 10 | products |
@@ -2397,6 +2397,7 @@
 | `delivery_city` | `VARCHAR(100)` | yes |  |  | orders |
 | `delivery_address` | `TEXT` | yes |  |  | orders |
 | `note` | `TEXT` | yes |  |  | orders |
+| `runs_out` | `VARCHAR(10)` | yes |  |  | orders |
 | `items` | `JSONB` | NOT NULL |  |  | orders |
 | `last_slot_start` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | orders |
 | `skipped_in_row` | `SMALLINT` | NOT NULL | server: `0`<br>app: `0` |  | orders |
@@ -2418,6 +2419,7 @@
 
 - `product_order_repeats_fulfilment_check`: `fulfilment IN ('pickup', 'delivery')`
 - `product_order_repeats_place_check`: `(pickup_location_id IS NULL OR fulfilment = 'pickup') AND (delivery_zone_name IS NULL OR fulfilment = 'delivery')`
+- `product_order_repeats_runs_out_check`: `runs_out IS NULL OR runs_out IN ('replace', 'ask')`
 - `product_order_repeats_skipped_check`: `skipped_in_row >= 0`
 - `product_order_repeats_state_check`: `state IN ('active', 'stopped')`
 - `product_order_repeats_stopped_by_check`: `stopped_by IS NULL OR stopped_by IN ('customer', 'business', 'system')`
@@ -2467,6 +2469,7 @@
 | `gift_recipient_name` | `VARCHAR(200)` | yes |  |  | orders |
 | `gift_recipient_phone` | `VARCHAR(20)` | yes |  |  | orders |
 | `gift_message` | `VARCHAR(300)` | yes |  |  | orders |
+| `runs_out` | `VARCHAR(10)` | yes |  |  | orders |
 | `estimated_total_agorot` | `INTEGER` | NOT NULL |  |  | orders |
 | `final_total_agorot` | `INTEGER` | yes |  |  | orders |
 | `delivery_fee_agorot` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | orders |
@@ -2528,6 +2531,7 @@
 - `product_orders_pickup_code_check`: `pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'`
 - `product_orders_place_check`: `(pickup_location_id IS NULL OR fulfilment = 'pickup') AND (delivery_zone_name IS NULL OR fulfilment = 'delivery')`
 - `product_orders_prepay_timing_check`: `prepay_timing IS NULL OR prepay_timing IN ('advance', 'deposit', 'counter')`
+- `product_orders_runs_out_check`: `runs_out IS NULL OR runs_out IN ('replace', 'ask')`
 - `product_orders_slot_check`: `slot_end > slot_start`
 - `product_orders_source_check`: `source IN ('site', 'owner')`
 - `product_orders_status_check`: `status IN ('pending', 'confirmed', 'change_proposed', 'ready', 'handed', 'declined', 'cancelled', 'expired', 'no_show')`

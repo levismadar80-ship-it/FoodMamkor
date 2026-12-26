@@ -556,6 +556,10 @@ class ProductOrder(OrderBuyerColumns, Base):
             "proposed_total_agorot >= 0",
             name="ck_product_orders_amounts",
         ),
+        CheckConstraint(
+            "runs_out IS NULL OR runs_out IN ('replace', 'ask')",
+            name="product_orders_runs_out_check",
+        ),
         # MEH-4876: a gift has a phone to arrange the delivery on.
         CheckConstraint(
             "(gift_recipient_name IS NULL) = (gift_recipient_phone IS NULL) AND "
@@ -593,6 +597,8 @@ class ProductOrder(OrderBuyerColumns, Base):
     gift_recipient_name = Column(String(200), nullable=True)
     gift_recipient_phone = Column(String(20), nullable=True)
     gift_message = Column(String(300), nullable=True)
+    # MEH-4875: what the buyer wants when a product runs out; NULL = take it off.
+    runs_out = Column(String(10), nullable=True)
     estimated_total_agorot = Column(Integer, nullable=False)
     final_total_agorot = Column(Integer, nullable=True)
     delivery_fee_agorot = Column(

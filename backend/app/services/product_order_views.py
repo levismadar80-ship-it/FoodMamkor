@@ -533,6 +533,7 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         "customer_phone": order.customer_phone,
         "delivery_address": order.delivery_address,
         "gift": gift_view(order),  # MEH-4876
+        "runs_out": order.runs_out,  # MEH-4875
         "age_declared": order.age_declared,
         "has_estimate": any(line.price_is_estimate for line in order.items),
         # MEH-4038: here and nowhere in _common / buyer_view — the buyer never

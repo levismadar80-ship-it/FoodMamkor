@@ -72,6 +72,7 @@ import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
 import { answerLost, sendOnce } from "@/lib/send-once"; // MEH-4467
 import { detailToMessage } from "@/lib/errors";
 import { giftProblem, NO_GIFT } from "@/lib/order-gift"; // MEH-4876
+import OrderSheetRunsOut from "@/components/public/OrderSheetRunsOut"; // MEH-4875
 import SHARED from "@/lib/server-constants.json";
 import { deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days"; // MEH-4207
 import { dayLabel, hhmm, shekelsText } from "@/lib/product-orders";
@@ -90,6 +91,7 @@ import {
   sendOrder,
   slotsFor,
   withShippable,
+  productCount,
 } from "@/lib/order-sheet";
 import ShippingDay from "@/components/public/OrderSheetShipping"; // MEH-4293
 import { splitKey } from "@/lib/product-variants";
@@ -121,7 +123,7 @@ const SLOT_GONE_DETAIL = SHARED.order_slot_gone_detail;
 // slot and the age box are not kept: each belongs to one attempt.
 // MEH-4073: the dish notes are kept with the order note.
 // MEH-3080: `wayPicked` tells her own pick from the way the sheet opened on.
-const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "wayPicked", "place", "city", "address", "name", "phone", "note", "lineNotes", "gift"]);
+const KEPT_FIELDS = /** @type {const} */ (["fulfilment", "wayPicked", "place", "city", "address", "name", "phone", "note", "lineNotes", "gift", "runsOut"]);
 /** @type {Map<string, Record<string, any>>} */
 const drafts = new Map();
 
@@ -215,6 +217,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       note: "",
       lineNotes: /** @type {Record<string, string>} */ ({}), // MEH-4073
       gift: NO_GIFT, // MEH-4876
+      runsOut: /** @type {import("@/components/public/OrderSheetRunsOut").RunsOut} */ ("remove"), // MEH-4875
       age: false,
       repeat: !manual && opensRepeating(producer.id), // MEH-4467
     };
@@ -428,6 +431,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
       </OrderSheetFold>
       {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
+        {!manual && productCount(picks) > 1 && <OrderSheetRunsOut value={form.runsOut} onChange={(runsOut) => set({ runsOut })} />}
         <WayChoice ways={ways} value={fulfilment} onChange={pickWay} />
         {onlyPlace && <p className="text-sm text-text" data-testid="order-sheet-pickup-place">{t("pickup_place", { place: onlyPlace })}</p>}
         {(delivery || shipping) && (

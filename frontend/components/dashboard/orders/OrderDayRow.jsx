@@ -33,6 +33,7 @@ import { orderLineName } from "@/lib/product-variants";
 import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 import { isolate } from "@/lib/bidi";
 import GiftFacts from "@/components/dashboard/orders/GiftFacts"; // MEH-4876
+import RunsOutLine from "@/components/dashboard/orders/RunsOutLine"; // MEH-4875
 import { giftPhoneText } from "@/lib/order-gift"; // MEH-4876
 import { reminderText } from "@/lib/order-reminder";
 import useIsraelToday from "@/lib/use-israel-today";
@@ -154,6 +155,7 @@ export default function OrderDayRow({ order }) {
         ))}
       </ul>
       {order.note && <p className="text-sm text-fg-muted">{t(order.is_custom ? "custom_note" : "note", { note: isolate(order.note) })}</p>}
+      <RunsOutLine order={order} />
       <GiftFacts order={order} named />
       {order.fulfilment !== "pickup" && <DeliveryWhere order={order} />}
       {call && (
