@@ -217,7 +217,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 142 | GET | `/auth/owner-invite/{token}` | `producer_owner_invite.get_owner_invite` | anonymous (token in request) | `tests/test_meh3945_claim_after_consent_publish.py:100` | n/a | — | 4 |
 | 143 | POST | `/auth/owner-invite/email-code-existing` | `producer_owner_invite_existing.send_owner_invite_code_existing` | registered user · verified email | `tests/test_meh3256_owner_invite_existing.py:35` | `tests/test_meh3256_owner_invite_existing.py:147` | — | 9 |
 | 144 | POST | `/auth/owner-invite/accept-existing` | `producer_owner_invite_existing.accept_owner_invite_existing` | registered user · verified email | `tests/test_meh3256_owner_invite_existing.py:48` | GAP | — | 11 |
-| 145 | POST | `/admin/producers/{producer_id}/detach-owner` | `producer_owner_detach.detach_owner` | admin | `tests/test_detach_ends_order_access.py:35` | GAP | — | 7 |
+| 145 | POST | `/admin/producers/{producer_id}/detach-owner` | `producer_owner_detach.detach_owner` | admin | `tests/test_detach_ends_order_access.py:38` | GAP | — | 7 |
 | 146 | POST | `/weekly-summary/unsubscribe/one-click` | `producer_me_weekly_summary.one_click_unsubscribe` | anonymous (token in request) | `tests/test_meh3212_weekly_summary_toggle.py:110` | n/a | — | 4 |
 | 147 | GET | `/weekly-summary/unsubscribe/one-click` | `producer_me_weekly_summary.one_click_landing` | anonymous (token in request) | `tests/test_meh3212_weekly_summary_toggle.py:121` | n/a | — | 1 |
 | 148 | POST | `/owner-emails/unsubscribe` | `owner_email_unsubscribe.unsubscribe_owner_email` | anonymous (token in request) | `tests/test_owner_email_prefs.py:113` | n/a | — | 6 |
