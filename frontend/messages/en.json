@@ -1776,6 +1776,8 @@
         "amount": "₪{amount}",
         "amount_estimate": "up to ₪{amount}",
         "delivery_free": "Free",
+        "free_delivery_short": "{sum} more for free delivery",
+        "free_delivery_reached": "You've reached free delivery",
         "order_by": "To get it on {day}, send the request by {by}.",
         "after_send": "After you send it, the business confirms the order and we message you on WhatsApp.",
         "not_paying_now": "Nothing to pay now.",
