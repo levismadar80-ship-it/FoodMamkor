@@ -28,9 +28,11 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import OrderStepper from "@/components/public/OrderStepper";
+import { isolate } from "@/lib/bidi";
 import { detailToMessage } from "@/lib/errors";
 import { addableLines, changeAgorot, editBody, editOrderLines, isChanged, isEmptied, loadAddable, needsFinalPrice, startDraft } from "@/lib/order-edit";
-import { agorotFromInput, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { agorotFromInput, shekelsText, toPayAgorot, weighedAmount } from "@/lib/product-orders";
+import { orderLineName } from "@/lib/product-variants";
 import { FreeLineForm } from "./FreeLines";
 import useLineText from "./use-line-text";
 
@@ -49,6 +51,8 @@ function Row({ id, name, text, qty, onQty }) {
 /** @param {{ order: any, draft: Draft, setDraft: (next: Draft) => void }} props */
 function Lines({ order, draft, setDraft }) {
   const lineText = useLineText();
+  // The stepper says how many; a weighed line keeps its words, since one step is not one kilo.
+  const rowText = (/** @type {any} */ line) => (weighedAmount(line.price_unit, line.qty) ? lineText(line) : isolate(orderLineName(line)));
   /** @template {{ qty: number }} T @param {T[]} list @param {T} line @param {number} qty */
   const withQty = (list, line, qty) => (qty === 0 ? list.filter((l) => l !== line) : list.map((l) => (l === line ? { ...l, qty } : l)));
   return (
@@ -56,16 +60,16 @@ function Lines({ order, draft, setDraft }) {
       {order.items.map((/** @type {any} */ line) => {
         const qty = draft.qtys[line.id];
         return (
-          <Row key={line.id} id={line.id} name={line.name} text={lineText({ ...line, qty: qty || line.qty })} qty={qty}
+          <Row key={line.id} id={line.id} name={line.name} text={rowText({ ...line, qty: qty || line.qty })} qty={qty}
             onQty={(next) => setDraft({ ...draft, qtys: { ...draft.qtys, [line.id]: next } })} />
         );
       })}
       {draft.added.map((line) => (
-        <Row key={line.key} id={line.key} name={line.name} text={lineText(line)} qty={line.qty}
+        <Row key={line.key} id={line.key} name={line.name} text={rowText(line)} qty={line.qty}
           onQty={(next) => setDraft({ ...draft, added: withQty(draft.added, line, next) })} />
       ))}
       {draft.free.map((line) => (
-        <Row key={line.id} id={line.id} name={line.name} text={lineText(line)} qty={line.qty}
+        <Row key={line.id} id={line.id} name={line.name} text={rowText(line)} qty={line.qty}
           onQty={(next) => setDraft({ ...draft, free: withQty(draft.free, line, next) })} />
       ))}
     </ul>
