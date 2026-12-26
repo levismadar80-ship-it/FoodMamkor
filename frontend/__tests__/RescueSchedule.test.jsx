@@ -24,6 +24,13 @@ import he from "../messages/he.json";
 
 const get = vi.fn();
 const put = vi.fn();
+/** «שמירת הלוח» stays pressable: it sends nothing and says why. */
+const refuses = () => {
+  put.mockClear();
+  fireEvent.click(screen.getByTestId("rescue-schedule-save"));
+  expect(put).not.toHaveBeenCalled();
+  expect(screen.getByTestId("rescue-schedule-problem").textContent).not.toBe("");
+};
 const post = vi.fn();
 const del = vi.fn();
 
@@ -186,6 +193,19 @@ describe("the settings page", () => {
     expect(upcomingDays(127, THU)[0].day).toBe("2026-12-12");
   });
 
+  it("a day the business is closed is written, not offered as a day to skip", async () => {
+    // 18/12 is a Friday the server leaves out (Shabbat, a vacation, a closed date).
+    get.mockResolvedValue({ data: [row({ closed_days: ["2026-12-18"] }, { skip_dates: ["2026-12-18"] })] });
+    render(<Form today={THU} />);
+    const toggle = await screen.findByTestId("rescue-schedule-upcoming-toggle");
+    expect(toggle.textContent).not.toContain("18/12"); // closed anyway, so not counted as a skip
+    fireEvent.click(toggle);
+    const closed = screen.getAllByTestId("rescue-schedule-upcoming-closed");
+    expect(closed.map((el) => el.textContent)).toEqual([`שישי 18/12 · ${s.day_closed}`]);
+    expect(screen.getAllByTestId("rescue-schedule-upcoming-day")).toHaveLength(12);
+    expect(screen.getByTestId("rescue-schedule-upcoming-closed-help").textContent).toBe(s.day_closed_help);
+  });
+
   it("no points: says an exact address is needed, with the link", async () => {
     get.mockResolvedValue({ data: [] });
     render(<Form today={THU} />);
@@ -203,7 +223,7 @@ describe("the settings page", () => {
     get.mockResolvedValue({ data: [row({ schedule: null })] });
     render(<Form today={THU} />);
     expect(await screen.findByTestId("rescue-schedule-none-picked")).toBeTruthy();
-    expect(screen.getByTestId("rescue-schedule-save").disabled).toBe(true);
+    refuses();
     expect(screen.queryByTestId("rescue-schedule-remove")).toBeNull();
   });
 

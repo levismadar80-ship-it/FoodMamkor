@@ -45,7 +45,8 @@ describe("workshop form, three parts (MEH-4467)", () => {
     renderForm();
     const names = screen.getAllByRole("heading", { level: 2 }).map((el) => el.textContent);
     const S = he.events.form.sections;
-    expect(names).toEqual([T.sections.what, S.when_where, S.price_signup]);
+    // The paste-a-post box above the form is its own heading, then the parts.
+    expect(names).toEqual([T.fill.title, T.sections.what, S.when_where, S.price_signup]);
   });
 
   it("keeps the two optional fields closed on a new workshop, and a tap opens them", () => {

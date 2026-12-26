@@ -2,12 +2,18 @@
 "use client";
 
 import { Suspense, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { LinkBreak } from "@phosphor-icons/react";
+import { useRouter } from "@/i18n/navigation";
 import { Link } from "@/i18n/navigation";
 import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
+import StatusPage from "@/components/StatusPage";
+import DoneMessage from "@/components/ui/DoneMessage";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { blockedRequestMessage } from "@/lib/errors";
 import { useResetAfterSend } from "@/lib/use-reset-after-send";
+import { useKeyedRead } from "@/lib/use-keyed-read";
 import PasswordInput from "@/components/PasswordInput";
 import { firstFailureMessage } from "@/lib/password-messages";
 import { PASSWORD_MIN_LENGTH } from "@/lib/validators";
@@ -33,6 +39,7 @@ function ResetPasswordForm() {
   const t = useTranslations();
   // MEH-628: scoped translator for password-policy failure copy.
   const tValidation = useTranslations("auth.passwordValidation");
+  const tError = useTranslations("error");
   const router = useRouter();
   const params = useSearchParams();
   const token = params.get("token") || "";
@@ -55,28 +62,29 @@ function ResetPasswordForm() {
     setPassword("");
     setConfirm("");
   });
+  // A dead link says so on arrival, not after two passwords were typed. Any
+  // other failure (network, limit) leaves the form; the submit checks again.
+  const link = useKeyedRead(token || null, async () => api.post("/auth/reset-password/check", { token }));
+  const linkAnswer = /** @type {any} */ (link.error)?.response;
+  const linkStatus = linkAnswer?.status;
+  let deadLink = token ? null : "auth.passwordRecovery.reset.invalid_link";
+  // A backend without the check route also answers 404 (FastAPI's «Not Found»):
+  // that says nothing about the link, so the form stays.
+  if (linkStatus === 404 && linkAnswer?.data?.detail !== "Not Found") {
+    deadLink = "auth.passwordRecovery.reset.invalid_link";
+  }
+  if (linkStatus === 410) deadLink = "auth.passwordRecovery.reset.expired_link";
 
-  if (!token) {
+  // A check that answers after the password changed must not cover the success.
+  if (deadLink && !done) {
     return (
-      <AuthSplitLayout
-        testId="reset-password-page"
-        title={t("auth.passwordRecovery.reset.title")}
-      >
-        <div
-          role="alert"
-          className="bg-danger-50 border border-danger-200 rounded-md p-4 grid gap-2"
-        >
-          <p className="text-danger-700 font-medium">
-            {t("auth.passwordRecovery.reset.invalid_link")}
-          </p>
-          <Link
-            href="/forgot-password"
-            className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-sm justify-self-start"
-          >
-            {t("auth.passwordRecovery.reset.request_new_link")}
-          </Link>
-        </div>
-      </AuthSplitLayout>
+      <StatusPage
+        testid="reset-password-page"
+        icon={LinkBreak}
+        title={<span role="alert">{t(deadLink)}</span>}
+        body={t("auth.passwordRecovery.reset.invalid_link_body")}
+        primary={{ href: "/forgot-password", label: t("auth.passwordRecovery.reset.request_new_link") }}
+      />
     );
   }
 
@@ -124,7 +132,9 @@ function ResetPasswordForm() {
         // PasswordInput's checklist shows a "נבדק בשרת" pending tile pre-submit.
         setError(firstFailureMessage(detail.failures, tValidation));
       } else {
-        setError(t("auth.passwordRecovery.reset.errors.generic"));
+        // Only a lost connection and a rate limit are named; the server's other
+        // words are not written for this screen.
+        setError(blockedRequestMessage(err, tError) || t("auth.passwordRecovery.reset.errors.generic"));
       }
     } finally {
       setLoading(false);
@@ -135,13 +145,14 @@ function ResetPasswordForm() {
   // with a leaf badge. Copy unchanged.
   if (done) {
     return (
-      <AuthSplitLayout
-        testId="reset-password-page"
-        title={t("auth.passwordRecovery.reset.success_title")}
-      >
-        <p className="text-fg-muted text-sm text-start" role="status">
-          {t("auth.passwordRecovery.reset.success_subtitle")}
-        </p>
+      <AuthSplitLayout testId="reset-password-page">
+        <DoneMessage
+          heading="page"
+          title={t("auth.passwordRecovery.reset.success_title")}
+          body={t("auth.passwordRecovery.reset.success_subtitle")}
+          // The move to /login is a timer; the button is the way on when it stalls.
+          secondary={{ href: "/login?reset=1", label: t("auth.passwordRecovery.reset.success_cta") }}
+        />
       </AuthSplitLayout>
     );
   }
@@ -186,7 +197,7 @@ function ResetPasswordForm() {
             {isLinkError && (
               <Link
                 href="/forgot-password"
-                className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs mt-1 block"
+                className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs mt-1 block"
               >
                 {t("auth.passwordRecovery.reset.request_new_link")}
               </Link>

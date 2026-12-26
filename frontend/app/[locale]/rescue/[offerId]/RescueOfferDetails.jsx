@@ -19,6 +19,8 @@ import { useNow } from "@/lib/use-israel-today";
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
 import { useCityLabel } from "@/lib/place-names-context";
+import { hebrewLang } from "@/lib/hebrew-lang";
+import { isolate } from "@/lib/bidi";
 
 const HOW_STEPS = ["how_1", "how_2", "how_3"];
 // MEH-4320: a business that takes payment ahead (or a deposit) through its own
@@ -48,9 +50,9 @@ function rescueHowSteps(producer, isItem = false) {
  * History:  MEH-3586 (creation) · MEH-3610 (allergens drawn by the shared
  *           components/offer-detail/AllergenSection, the group buy's block)
  *
- * @param {{ offer: any }} props
+ * @param {{ offer: any, showCancel: boolean }} props
  */
-export default function RescueOfferDetails({ offer }) {
+export default function RescueOfferDetails({ offer, showCancel }) {
   const t = useTranslations("rescue");
   const cityLabel = useCityLabel();
   const now = useNow(); // MEH-3987: never the clock in a component body
@@ -77,14 +79,14 @@ export default function RescueOfferDetails({ offer }) {
           {address && (
             <li className="flex items-start gap-2">
               <MapPin aria-hidden="true" size={20} className="text-primary shrink-0 mt-0.5" />
-              <span data-testid="rescue-offer-address">{address}</span>
+              <span data-testid="rescue-offer-address" lang={hebrewLang(address)}>{address}</span>
             </li>
           )}
           {/* MEH-3593: the business's «הוראות איסוף»; no line when it wrote none. */}
           {offer.pickup_note && (
             <li className="flex items-start gap-2">
               <Info aria-hidden="true" size={20} className="text-primary shrink-0 mt-0.5" />
-              <span data-testid="rescue-offer-pickup-note">{t("offer_page.pickup_note", { note: offer.pickup_note })}</span>
+              <span data-testid="rescue-offer-pickup-note">{t("offer_page.pickup_note", { note: isolate(offer.pickup_note) })}</span>
             </li>
           )}
         </ul>
@@ -102,7 +104,7 @@ export default function RescueOfferDetails({ offer }) {
               </p>
             )}
             {offer.item_description && (
-              <p className="text-base text-text" data-testid="rescue-offer-item-description">{offer.item_description}</p>
+              <p className="text-base text-text" data-testid="rescue-offer-item-description" lang={hebrewLang(offer.item_description)}>{offer.item_description}</p>
             )}
           </section>
         )
@@ -144,16 +146,18 @@ export default function RescueOfferDetails({ offer }) {
         </ol>
       </section>
 
-      <section aria-labelledby="rescue-cancel" data-testid="rescue-offer-cancel">
-        <SectionHeading size="content" id="rescue-cancel" className="mb-3">{t("offer_page.cancel_title")}</SectionHeading>
-        <p className="text-base text-text">
-          {cutoffPassed ? t("offer_page.cancel_passed") : t("offer_page.cancel_body", { time: cancelUntil })}
-        </p>
-        <p className="text-sm text-fg-muted mt-1">{t("offer_page.no_show")}</p>
-      </section>
+      {showCancel && (
+        <section aria-labelledby="rescue-cancel" data-testid="rescue-offer-cancel">
+          <SectionHeading size="content" id="rescue-cancel" className="mb-3">{t("offer_page.cancel_title")}</SectionHeading>
+          <p className="text-base text-text">
+            {cutoffPassed ? t("offer_page.cancel_passed") : t("offer_page.cancel_body", { time: cancelUntil })}
+          </p>
+          <p className="text-sm text-fg-muted mt-1">{t("offer_page.no_show")}</p>
+        </section>
+      )}
 
       {/* MEH-3949: the rest of the questions live on the hub page. */}
-      <HubFaqLink hub="rescue" variant="detail" item={isItem} className="px-5 py-4" />
+      <HubFaqLink hub="rescue" variant="detail" item={isItem} className="px-5 py-1.5 md:py-3" />
     </div>
   );
 }

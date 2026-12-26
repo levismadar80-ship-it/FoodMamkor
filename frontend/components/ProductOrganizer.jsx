@@ -26,6 +26,7 @@ import { Reorder, useDragControls } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, DotsSixVertical, Trash } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { rangePair } from "@/lib/bidi";
 import { withSeen } from "@/lib/use-seen";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
@@ -675,7 +676,7 @@ function SelectionBar({ count, groups, onMove, onEdge, onClear, t }) {
             id="move-selected-group"
             value="__"
             onChange={(e) => onMove(e.target.value)}
-            className="min-h-touch max-w-[12rem] truncate"
+            className="min-h-touch max-w-[min(12rem,75vw)] truncate"
           >
             <option value="__" disabled>{t("move_to_group")}</option>
             {groups.map((g) => (
@@ -710,7 +711,9 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
     const name = draft.trim();
     if (!name) return;
     const saved = await onSave((now) => [...now, { name }]);
-    if (saved) setDraft("");
+    if (!saved) return;
+    setDraft("");
+    showToast.success(t("saved"));
   };
   /** @param {string} id @param {string} name */
   const rename = async (id, name) => {
@@ -718,7 +721,8 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
     const current = groups.find((g) => g.id === id);
     if (!current || current.name === clean) return;
     const saved = clean ? await onSave((now) => now.map((g) => (g.id === id ? { ...g, name: clean } : g))) : null;
-    if (!saved) setRev((r) => r + 1);
+    if (saved) showToast.success(t("saved"));
+    else setRev((r) => r + 1);
   };
   /** @param {string} id @param {number} by */
   const reorder = (id, by) =>
@@ -743,7 +747,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
         <ul className="divide-y divide-border border-y border-border mb-3">
           {groups.map((g, i) => (
             <li key={g.id} className="py-2" data-testid="product-group-row">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
               <Input inline size="xs"
                 key={`${g.name}:${rev}`}
                 data-testid="product-group-name"
@@ -751,7 +755,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
                 {...serverTextLimit(SHARED.product_group_name_max)}
                 aria-label={t("group_rename_aria", { name: g.name })}
                 onBlur={(e) => rename(g.id, e.target.value)}
-                className="flex-1 min-w-0 min-h-touch"
+                className="flex-1 min-w-0 basis-24 min-h-touch"
               />
               <IconButton
                 type="button"
@@ -786,8 +790,8 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
           ))}
         </ul>
       )}
-      <form onSubmit={add} className="flex items-end gap-2">
-        <span className="flex-1 min-w-0">
+      <form onSubmit={add} className="flex flex-wrap items-end gap-2">
+        <span className="flex-1 min-w-0 basis-32">
           <label htmlFor="new-product-group" className="block text-xs text-fg-muted mb-1">
             {t("group_add_label")}
           </label>
@@ -822,6 +826,12 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
  * inside them. Closed, it is one line that says the hours or «כל היום».
  * @param {{ group: Group, onSave: (hours: Group["hours"]) => Promise<Group[] | null>, t: (k: string, v?: any) => string }} props
  */
+/** «שעות הגשה: 08:00–12:00», the hours as one left-to-right run. @param {any} t @param {{ start: string, end: string }} hours */
+function groupHoursText(t, hours) {
+  const [start, end] = rangePair(hours.start, hours.end);
+  return t("group_hours_set", { start, end });
+}
+
 function GroupHours({ group, onSave, t }) {
   const [open, setOpen] = useState(false);
   const [start, setStart] = useState("");
@@ -855,7 +865,7 @@ function GroupHours({ group, onSave, t }) {
         className="min-h-touch text-xs text-fg-muted hover:text-primary"
         data-testid="product-group-hours-open"
       >
-        {group.hours ? t("group_hours_set", { start: group.hours.start, end: group.hours.end }) : t("group_hours_none")}
+        {group.hours ? groupHoursText(t, group.hours) : t("group_hours_none")}
       </Pressable>
       {open && (
         <div id={panelId} className="flex flex-col gap-2 pt-1" data-testid="product-group-hours">
@@ -870,11 +880,11 @@ function GroupHours({ group, onSave, t }) {
               {t("group_hours_save")}
             </Button>
             {group.hours && (
-              <Button type="button" size="sm" variant="ghost" onClick={() => save(null)} data-testid="product-group-hours-clear">
+              <Button type="button" size="sm" variant="outlined" onClick={() => save(null)} data-testid="product-group-hours-clear">
                 {t("group_hours_clear")}
               </Button>
             )}
-            <Button type="button" size="sm" variant="ghost" onClick={close}>
+            <Button type="button" size="sm" variant="outlined" onClick={close}>
               {t("group_hours_cancel")}
             </Button>
           </ActionRow>

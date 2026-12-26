@@ -32,6 +32,7 @@ import { AuthProvider } from "@/lib/auth-context";
 import Header from "@/components/Header";
 import FooterSlot from "@/components/FooterSlot";
 import BottomNav from "@/components/BottomNav";
+import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 import NotFound from "./[locale]/not-found";
 
 // Next injects noindex on the global 404 automatically; declare it explicitly
@@ -110,6 +111,8 @@ async function GlobalNotFoundContent() {
           </main>
           <FooterSlot />
           <BottomNav />
+          {/* The header, the search and the account menu open it (MEH-4821). */}
+          <Suspense fallback={null}><ChatWidgetLazy /></Suspense>
         </AuthProvider>
       </NextIntlClientProvider>
     </div>

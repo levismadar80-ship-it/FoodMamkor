@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import Button from "@/components/ui/Button";
 import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import ReportInfoModal from "@/components/ReportInfoModal";
@@ -16,9 +17,7 @@ function Harness({ Modal }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)}>
-        opener
-      </button>
+      <Button onClick={() => setOpen(true)}>opener</Button>
       <Modal open={open} onClose={() => setOpen(false)} producerSlug="x" />
     </>
   );
@@ -34,7 +33,7 @@ describe.each([
     opener.focus();
     fireEvent.click(opener);
     expect(screen.getByRole("dialog")).toContainElement(document.activeElement);
-    fireEvent.keyDown(document.activeElement, { key: "Escape" });
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(opener).toHaveFocus();
   });

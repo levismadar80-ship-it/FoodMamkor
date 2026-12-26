@@ -38,7 +38,7 @@ from app.models import (
     RescueOrder,
 )
 from app.schemas.schemas import DeliveryAreaCreate
-from app.services.city_centroid import city_centroid
+from app.services.city_centroid import city_centroid, follow_town
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 logger = structlog.get_logger(__name__)
@@ -751,6 +751,35 @@ def _demote_other_primaries(db: Session, producer_id: Any, keep_id: Any) -> None
         row.is_primary = False  # type: ignore[assignment]
 
 
+def _primary_location(db: Session, producer_id: Any) -> ProducerLocation | None:
+    return (
+        db.query(ProducerLocation)
+        .filter(
+            ProducerLocation.producer_id == producer_id,
+            ProducerLocation.is_primary.is_(True),
+        )
+        .order_by(ProducerLocation.created_at.asc())
+        .first()
+    )
+
+
+def move_primary_branch_town(db: Session, producer: Producer) -> None:
+    """An admin edit changed the town alone: the primary row takes the new name,
+    and its point follows when it was only the old town's centre. The street and
+    a point set by address stay as the owner saved them. No row and no point
+    yet → the create's own rule decides whether there is one; a point with no
+    row means the location was removed, and it stays removed.
+    """
+    row = _primary_location(db, producer.id)
+    if row is None:
+        if producer.lat is None:
+            create_primary_branch_location(db, producer)
+        return
+    town_before, point_before = row.city, (row.lat, row.lng)
+    row.city = producer.city
+    follow_town(db, row, town_before, point_before)  # type: ignore[arg-type]
+
+
 def upsert_primary_branch_location(
     db: Session, producer: Producer
 ) -> ProducerLocation | None:
@@ -802,15 +831,7 @@ def upsert_primary_branch_location(
     # (producer_queries.py:202-205) keys on kind in ('pickup','market_stand'),
     # so a branch row must never masquerade as one (MEH-2060).
     """
-    existing = (
-        db.query(ProducerLocation)
-        .filter(
-            ProducerLocation.producer_id == producer.id,
-            ProducerLocation.is_primary.is_(True),
-        )
-        .order_by(ProducerLocation.created_at.asc())
-        .first()
-    )
+    existing = _primary_location(db, producer.id)
     if existing is None:
         return create_primary_branch_location(db, producer)
 

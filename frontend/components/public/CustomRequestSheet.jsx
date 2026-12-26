@@ -27,6 +27,7 @@ import Input from "@/components/ui/Input";
 import DateField from "@/components/ui/DateField";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
+import revealOnMount from "@/lib/reveal-on-mount";
 import IconButton from "@/components/ui/IconButton";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
@@ -38,11 +39,12 @@ import { useOptionalAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
 import { isolate } from "@/lib/bidi";
 import { formatDate } from "@/lib/format-date";
-import { newOrderKey, sameIlPhone } from "@/lib/order-sheet";
+import { sameIlPhone } from "@/lib/order-sheet";
+import { answerLost, sendOnce } from "@/lib/send-once";
 import { CUSTOM_MAX_GUESTS, CUSTOM_REQUEST_INTENT, CUSTOM_TEXT_MAX, customDayBounds, customRequestBody, customRequestDraft, customRequestKey, sendCustomRequest } from "@/lib/custom-request";
 import { markOrderSent } from "@/lib/order-sent-mark";
 import { setPendingAction } from "@/lib/pending-action";
-import { loginLinkBackHere } from "@/lib/safe-redirect";
+import { loginHrefBackHere } from "@/lib/safe-redirect";
 import { useNow } from "@/lib/use-israel-today";
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useKnownPhone } from "@/lib/use-known-phone";
@@ -78,7 +80,7 @@ function FormPart({ n, title, testId, children }) {
     <div className="border-t border-border-subtle pt-5 first:border-t-0 first:pt-0">
       <fieldset className="space-y-4" data-testid={testId}>
         <legend className="flex items-center gap-2 text-base font-semibold text-text">
-          <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-background">{n}</span>
+          <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-compact font-bold text-background">{n}</span>
           {title}
         </legend>
         {children}
@@ -98,7 +100,6 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
   const auth = /** @type {any} */ (useOptionalAuth());
   const me = auth?.user ?? null;
   const [form, setForm, forgetForm] = useKeptDraft(customRequestKey(producer.id), (kept) => blankForm(me, ways, kept));
-  const [key] = useState(newOrderKey);
   const [codeAsked, setCodeAsked] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
@@ -114,7 +115,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
   // the form open (CustomRequestRow consumes the intent).
   const signInForPhoto = () => {
     setPendingAction(CUSTOM_REQUEST_INTENT, producer.id, customRequestDraft(form));
-    window.location.assign(loginLinkBackHere());
+    window.location.assign(loginHrefBackHere());
   };
 
   const submit = async (/** @type {any} */ e) => {
@@ -122,8 +123,8 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
     setBusy(true);
     setError(null);
     try {
-      const body = customRequestBody({ ...form, producerId: producer.id, code: verified ? "" : form.code, key });
-      const href = await sendCustomRequest(body);
+      const body = customRequestBody({ ...form, producerId: producer.id, code: verified ? "" : form.code });
+      const href = await sendOnce({ kind: "custom", body }, sendCustomRequest);
       // The code proved her phone and her account kept it (as in OrderSheet).
       if (me && !verified) void auth?.refreshUser?.();
       forgetForm();
@@ -131,7 +132,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
-      setError(detailToMessage(res?.data?.detail) || ts("failed"));
+      setError(detailToMessage(res?.data?.detail) || ts(answerLost(res) ? "no_answer" : "failed"));
       if (verified && res?.status === UNPROCESSABLE) setCodeAsked(true);
       setBusy(false);
     }
@@ -171,7 +172,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
           <p className="text-xs text-fg-muted" data-testid="custom-request-handover-line">{ts("handover_line")}</p>
         </FormPart>
       </div>
-      {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}
+      {error && <InlineMessage ref={revealOnMount} tone="error" className="mt-3">{error}</InlineMessage>}
       <DialogFooter>
         <p className="mb-2 text-xs text-fg-muted" data-testid="custom-request-after-send">{t("after_send")}</p>
         <div className="flex gap-3">

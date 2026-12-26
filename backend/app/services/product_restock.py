@@ -185,7 +185,7 @@ def _restock_body(product: str, business: str, link: str) -> str:
 def _restock_html(product: str, business: str, link: str) -> str:
     p, b = html_escape(product), html_escape(business)
     para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
-    small = 'style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;"'
+    small = 'style="color:#4B4840;font-size:13px;line-height:1.6;margin:0 0 12px;"'
     return frame(
         f"{p} שוב במלאי אצל {b}",
         f"<p {para}>{p} שוב במלאי אצל {b}, ואפשר להזמין שוב מהדף של העסק.</p>",

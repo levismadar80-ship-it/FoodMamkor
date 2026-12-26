@@ -22,25 +22,49 @@ testing.md keeps each heading with a pointer here, and
 
 ---
 
-## Two questions before a new test file (MEH-4467)
+## Three questions before a new test file (MEH-4467)
 
 In the 30 days to 24/12/2026 the suite grew from 1,768 to 3,012 test files, as
 fast as the product code, and 46 were deleted. Each one costs CI time on every
-full run and a read whenever the code it covers changes. Before creating one, answer both in the PR body
+full run and a read whenever the code it covers changes. Before creating one, answer them in the PR body
 (`New tests:`; `reuse-line-guard.sh` warns when the line is missing):
 
 1. **Which existing test file covers this code?** Search for the function,
-   route or component under `tests/` or `frontend/__tests__/`. If one does, the
+   route or component with `python3 scripts/code_index.py <words>` (code, browser
+   checks, scripts and tests; try a synonym too). If one does, the
    case goes there. A new file is for code no file covers.
 2. **What real failure does it catch?** Name how a user, a caller or a later
    edit gets into that state. If nothing can, there is no test to write. A test
    that would only fail when someone rewords or reorders the code on purpose
    is not one either («A test runs the code; it does not read it as text»).
+3. **Can that failure come back?** (Sapir 25/12/2026.) Only a check that guards
+   against a failure that can return is kept. A one-off (did this migration copy
+   every row, did this change break the page today) runs from the scratchpad
+   (workflow rule 42), its result goes to the PR or to `docs/checks/`
+   (`python scripts/ops/check_tracker.py mark`), and the script is not committed.
 
 A case that repeats an existing one with another value is a parameter of it
 (`pytest.mark.parametrize`, `it.each`). A test whose code was deleted is deleted
 in the same PR. This never justifies dropping a test that still catches
 something (workflow rule 32).
+
+### Monthly clean-up of tests (Sapir 25/12/2026)
+
+The report of the 1st (`scripts/ops/quality_report.py`, in the issue «בדיקות
+חודשיות») counts test files added and deleted, and lists the pairs that share the
+most lines. The thread that takes the issue goes through that list, in its own PR:
+
+- **Read both files.** Shared set-up alone moves to a helper; two files on one
+  subject become one; cases that differ by a value become a parameter. Two files
+  that check different things stay, and that is a valid result.
+- **Prove a case is spare before deleting it.** Break the code it guards on
+  purpose, the way the case describes: the case and the test that stays must both
+  fail. Delete, break again: the one that stays still fails. Not proven → it
+  stays. A test whose code is gone needs no proof.
+- **The PR body says it:** `Removed tests: <file> — <what was broken, which test
+  failed>` (`reuse-line-guard.sh` warns when a deleted test file has no such line).
+  In one study about a fifth of the deletions of tests that looked spare lost
+  coverage (hifromajay.github.io/papers/msr25.pdf, summary only).
 
 ---
 

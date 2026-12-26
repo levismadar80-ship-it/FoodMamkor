@@ -263,6 +263,7 @@ function useProducerActions(loadAllProducers, deps) {
       `delete:${id}`,
       async () => {
         await api.delete(`/admin/producers/${id}`);
+        showToast.success(t("producers.table.deleted_toast"));
         loadAllProducers();
         setConfirmDelete(null);
       },

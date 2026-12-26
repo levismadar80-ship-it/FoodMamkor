@@ -20,16 +20,15 @@ vi.mock("next-intl", () => ({
       checklist_todo: "עדיין חסר",
       "steps.image": "תמונות",
       "steps.location": "קטגוריות ומיקום",
-      "steps.products": "מוצר ראשון בקטלוג",
       "steps.contact": "פרטי קשר",
       "steps.phone_verified": "אימות וואטסאפ",
       "steps.hours": "שעות פתיחה",
       "steps.owner_photo": "תמונה שלך",
       "draft_steps.details": "פרטי העסק",
       "draft_steps.image": "תמונה של העסק או המוצרים",
-      "draft_steps.product": "מוצר ראשון",
       email_resend: "שלחו לי שוב",
       // dashboard.producer.draft.missing (shared with the banner, MEH-3657)
+      product: "מוצר ראשון או סדנה",
       phone_verified: "אימות מספר הוואטסאפ",
       location: "מיקום או אזורי משלוח",
       email_verified: "אישור כתובת האימייל",
@@ -383,11 +382,9 @@ describe("ProfileCompletenessCard — not relevant", () => {
     cleanup();
   });
 
-  it("«להחזיר את מה שהסתרתם» sends one PUT per hidden key and shows everything again", async () => {
+  it("«להחזיר את מה שהסתרתם» brings back its own rows; a hidden question is the questions card's", async () => {
     put.mockReset();
-    put
-      .mockResolvedValueOnce({ data: { dismissed_hints: ["question:payment"], customer_questions_missing: [] } })
-      .mockResolvedValueOnce({ data: { dismissed_hints: [], customer_questions_missing: ["payment"] } });
+    put.mockResolvedValueOnce({ data: { dismissed_hints: ["question:payment"], customer_questions_missing: [] } });
     render(
       <ProfileCompletenessCard
         producer={{ ...base, opening_hours: "", dismissed_hints: ["checklist:hours", "question:payment"], customer_questions_missing: [] }}
@@ -395,11 +392,8 @@ describe("ProfileCompletenessCard — not relevant", () => {
     );
     expect(screen.queryByTestId("completeness-open-hours")).toBeNull();
     fireEvent.click(screen.getByTestId("dismissed-hints-restore"));
-    expect(await screen.findByTestId("customer-question-payment")).toBeInTheDocument();
-    expect(put).toHaveBeenCalledTimes(2);
-    expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "checklist:hours", dismissed: false });
-    expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "question:payment", dismissed: false });
-    expect(screen.getByTestId("completeness-open-hours")).toBeInTheDocument();
+    expect(await screen.findByTestId("completeness-open-hours")).toBeInTheDocument();
+    expect(put.mock.calls).toEqual([["/producers/me/dismissed-hints", { key: "checklist:hours", dismissed: false }]]);
     expect(screen.queryByTestId("dismissed-hints-restore")).toBeNull();
     cleanup();
   });

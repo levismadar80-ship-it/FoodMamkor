@@ -91,6 +91,21 @@ export function sharedCutoff(rows) {
 }
 
 /**
+ * Whether orders for the day of `start` closed already: the latest cutoff on
+ * or before that day has passed (backend services/order_cutoffs.py).
+ * @param {string} start @param {{ dayIndex: number, close: string } | null} cutoff @param {Date} now
+ */
+export function cutoffPassed(start, cutoff, now) {
+  const close = cutoff ? toMinutes(cutoff.close) : null;
+  if (!cutoff || close === null) return false;
+  const day = new Date(start);
+  const back = (israelNowParts(day).dayIndex - cutoff.dayIndex + DAYS_IN_WEEK) % DAYS_IN_WEEK;
+  const closesOn = addDaysIso(israelToday(day), -back);
+  const today = israelToday(now);
+  return today > closesOn || (today === closesOn && israelNowParts(now).minutes >= close);
+}
+
+/**
  * @typedef {{ date: string, open_until: string }} UpcomingDate
  */
 

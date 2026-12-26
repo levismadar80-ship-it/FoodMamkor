@@ -17,6 +17,7 @@ from typing import Any, Literal
 from uuid import UUID
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from app.schemas.password import PasswordField
+from app.schemas.product_variants import ProductVariantOut
 from app.schemas.seen import SeenMixin
 from app.services.push_endpoint import is_push_service
 from app.services.sanitization import sanitize_text
@@ -201,7 +202,8 @@ class ProductCardOut(BaseModel):
 
     `can_add`: one tap can put it in its business's cart (the business takes
     site orders, the product needs no size, option or weight); otherwise the
-    card opens the business page. Prices are shekels, as on the product row.
+    card opens the business page. Prices are shekels, as on the product row;
+    `variants` are its sizes, so two prices read «מ-» here too.
     """
 
     id: UUID
@@ -210,6 +212,7 @@ class ProductCardOut(BaseModel):
     price_min: Decimal | None = None
     price_max: Decimal | None = None
     price_unit: str | None = None
+    variants: list[ProductVariantOut] = []
     producer_id: UUID
     producer_name: str
     producer_slug: str | None = None

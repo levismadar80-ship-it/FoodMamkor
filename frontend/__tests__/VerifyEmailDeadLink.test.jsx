@@ -5,7 +5,10 @@ import VerifyEmailClient from "@/app/[locale]/verify-email/VerifyEmailClient";
 
 const authRef = { current: { user: null, loading: false } };
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => authRef.current }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
+vi.mock("next-intl", () => {
+  const t = (key) => key; // one function, as in the real library: the page's effect depends on it
+  return { useTranslations: () => t };
+});
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("token=dead"),
 }));
@@ -13,8 +16,8 @@ const apiPost = vi.fn((url) =>
   url === "/auth/verify-email" ? Promise.reject({ response: { status: 410 } }) : Promise.resolve({}),
 );
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: (...a) => apiPost(...a) } }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
 }));
 
 describe("verify-email dead link", () => {
@@ -30,5 +33,22 @@ describe("verify-email dead link", () => {
     fireEvent.click(await screen.findByTestId("verify-email-resend"));
     expect(await screen.findByRole("status")).toHaveTextContent("auth.verify.sent");
     expect(apiPost).toHaveBeenCalledWith("/auth/resend-verify");
+  });
+
+  it.each([
+    ["no connection", {}],
+    ["too many tries", { response: { status: 429 } }],
+    ["the server is down", { response: { status: 503 } }],
+  ])("%s: the link may be good, so it is tried again and not called dead", async (_name, failure) => {
+    authRef.current = { user: null, loading: false };
+    apiPost.mockImplementationOnce(() => Promise.reject(failure));
+    render(<VerifyEmailClient />);
+    const retry = await screen.findByTestId("verify-email-retry");
+    expect(screen.queryByText("auth.verifyEmail.error_title")).toBeNull();
+
+    apiPost.mockImplementationOnce(() => Promise.resolve({ data: {} }));
+    fireEvent.click(retry);
+
+    expect(await screen.findByTestId("verify-email-success")).toBeInTheDocument();
   });
 });

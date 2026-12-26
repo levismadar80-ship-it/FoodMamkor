@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from alembic.script import ScriptDirectory
 
 from app.models.product_orders import (
     PRODUCT_ORDER_NOTICE_CHANNELS,
@@ -40,16 +41,17 @@ REVISION = (
     / "backend/alembic/versions/20261115_0900_a8d2c6f4e1b7_meh3296_order_notifications.py"
 )
 # MEH-3624: a later revision may widen the kind CHECK. The model's KINDS must
-# equal the NEWEST revision that defines KINDS (dated file names sort in order).
-KINDS_REVISION = max(
-    (
-        path
-        for path in (
-            Path(__file__).resolve().parents[1] / "backend/alembic/versions"
-        ).glob("2*.py")
-        if re.search(r"^KINDS = \(", path.read_text(encoding="utf-8"), re.M)
-    ),
-    key=lambda path: path.name,
+# equal the LAST revision in the chain that defines KINDS. Not the latest file
+# name: a revision that was moved to follow a later one keeps its old date.
+KINDS_REVISION = next(
+    path
+    for path in (
+        Path(script.path)
+        for script in ScriptDirectory(
+            str(Path(__file__).resolve().parents[1] / "backend/alembic")
+        ).walk_revisions()  # from the head down
+    )
+    if re.search(r"^KINDS = \(", path.read_text(encoding="utf-8"), re.M)
 )
 
 # --- the calendar ------------------------------------------------------------
@@ -643,6 +645,49 @@ def test_the_buyer_cancelled_email_reads_about_the_order_not_a_person(db, monkey
     assert subject == f"{shop.producer.name}: הזמנה בוטלה"
     assert body.startswith("ההזמנה של דנה לוי ל")
     assert " בוטלה לבקשת הלקוח.\nלפרטי ההזמנה: " in body
+
+
+@pytest.mark.parametrize(
+    ("over", "link", "line"),
+    [
+        (
+            {"confirmed_at": utc_now()},
+            "deposit",
+            "אם המקדמה כבר התקבלה, ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.",
+        ),
+        ({}, "advance", None),  # never confirmed: the pay link was not shown
+        ({"confirmed_at": utc_now()}, None, None),  # pays at pickup
+        (
+            {"confirmed_at": utc_now()},
+            "advance",
+            "אם התשלום מראש כבר התקבל, ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.",
+        ),
+        (
+            {"confirmed_at": utc_now(), "paid_at": utc_now()},
+            None,
+            "סימנתם שהתקבל תשלום. ההחזר הוא באחריותכם, לפי תנאי הביטול שלכם ולפי החוק.",
+        ),
+    ],
+)
+def test_the_buyer_cancelled_email_says_what_to_return(
+    db, monkeypatch, over, link, line
+):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    if link:
+        shop.producer.payment_info = {
+            "methods": ["bit"],
+            "timing": link,
+            "note": None,
+            "link": "https://www.bitpay.co.il/app/me/ABCDEF",
+        }
+    owe_now(db, due_order(db, shop, "cancelled", **over), "buyer_cancelled", "email")
+    outbox.dispatch_due(db)
+    body = wire.mail[0][2]
+    if line is None:
+        assert "החזר" not in body
+    else:
+        assert body.endswith(f"\n{line}")
 
 
 def test_inside_a_three_day_stretch_the_end_is_the_stretch_end():

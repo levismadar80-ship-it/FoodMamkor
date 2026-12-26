@@ -293,3 +293,9 @@ class TestTheOwnerHearsTheDecision:
         [mail] = mails
         assert "הערה פנימית" not in mail["body"]
         assert "הסיבה" not in mail["body"]
+def test_owner_never_reads_the_admin_note():
+    """The reject window calls it an internal note, so the owner's shape drops it."""
+    from app.schemas import schemas
+
+    assert "admin_notes" not in schemas.ProducerNameChangeRequestOwnerOut.model_fields
+    assert "admin_notes" in schemas.ProducerNameChangeRequestOut.model_fields

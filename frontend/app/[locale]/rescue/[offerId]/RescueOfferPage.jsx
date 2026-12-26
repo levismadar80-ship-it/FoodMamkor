@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { ShoppingBagOpen } from "@phosphor-icons/react";
 
 import { Link } from "@/i18n/navigation";
-import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import EntityCover from "@/components/EntityCover";
 import OwnerRow from "@/components/OwnerRow";
 import PickupLine from "@/components/offer-detail/PickupLine"; // MEH-3610
@@ -15,7 +15,7 @@ import ReviewExcerpt from "@/app/[locale]/producer/[id]/components/ReviewExcerpt
 import RatingCompact from "@/components/ui/RatingCompact";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
-import { bagDay, fetchOffer, israelTime } from "@/lib/rescue";
+import { bagDay, fetchOffer, pickupEnds } from "@/lib/rescue";
 import { readFirstReviewsPage } from "@/lib/reviews-page";
 import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 import useIsraelToday from "@/lib/use-israel-today";
@@ -95,10 +95,14 @@ export default function RescueOfferPage({ offerId }) {
     onCancelled: () => load(true),
   });
 
+  const retry = () => {
+    setFailed(false);
+    load();
+  };
   if (failed) {
     return (
       <Shell t={t}>
-        <InlineMessage tone="error">{t("list.failed")}</InlineMessage>
+        <ListLoadError inline message={t("list.failed")} onRetry={retry} testId="rescue-offer-load-error" />
         <Link href="/rescue" className="mt-2 inline-block text-primary font-semibold underline">{t("offer_page.other_bags")}</Link>
       </Shell>
     );
@@ -119,6 +123,7 @@ export default function RescueOfferPage({ offerId }) {
   const town = producer.location_city || producer.city;
   // MEH-4421: a single item is named by itself and shows its own photo.
   const itemName = offer.item_name || null;
+  const ends = pickupEnds(offer);
   const coverUrl = offer.item_image_url || producer.image_url;
   const eyebrow = itemName ? tHome("title") : t("offer_page.eyebrow");
   const shareTitle = `${itemName || eyebrow} · ${producer.name}`;
@@ -161,7 +166,7 @@ export default function RescueOfferPage({ offerId }) {
               section starts below the fold. */}
           <PickupLine
             label={t(bagDay(offer.date, day) === "tomorrow" ? "offer_page.pickup_title_tomorrow" : "offer_page.pickup_title")}
-            text={`${israelTime(offer.pickup_start)}–${israelTime(offer.pickup_end)}`}
+            text={ends ? `${ends.from}–${ends.until}` : ""}
             testId="rescue-offer-pickup"
             className="mb-4"
           />
@@ -195,7 +200,9 @@ export default function RescueOfferPage({ offerId }) {
         </aside>
 
         <div className="lg:col-start-1">
-          <RescueOfferDetails offer={offer} />
+          {/* A bag that can't be reserved has no cancel rule to read, except
+              for the buyer who already holds one. */}
+          <RescueOfferDetails offer={offer} showCancel={offer.state === "available" || Boolean(reservation.order)} />
         </div>
       </div>
     </div>

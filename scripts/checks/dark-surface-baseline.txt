@@ -14,6 +14,8 @@ frontend/components/ProducerOAuthButtons.jsx:bg-black
 frontend/components/Toaster.jsx:bg-primary-dark
 frontend/components/VideoChip.jsx:bg-black
 frontend/components/VideoChip.jsx:bg-black/60
+frontend/components/dashboard/AvailabilityStatusCard.jsx:bg-fg-muted
+frontend/components/dashboard/orders/OrderCard.jsx:bg-fg-muted
 frontend/components/join/JoinFeatures.jsx:bg-state-selected
 frontend/components/ui/Tooltip.jsx:bg-text
 frontend/components/ui/Tooltip.jsx:bg-text

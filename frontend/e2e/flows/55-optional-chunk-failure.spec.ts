@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
 import { routeChunks } from "./_chunk-route";
+import { assistantEntry, openAndCloseAssistant } from "./_assistant";
 
 /**
  * MEH-3946 — when the chat widget's code fails to download, the page stays.
@@ -44,7 +45,7 @@ async function blockChatChunk(page: Page) {
 }
 
 test.describe("MEH-3946 a chat chunk that fails to load does not take the page down", () => {
-  test("chat chunk blocked: the page stays, with no launcher", async ({ page }) => {
+  test("chat chunk blocked: the page stays, with no launcher and no panel", async ({ page }) => {
     const { blocked, settle } = await blockChatChunk(page);
     await page.goto("/producers", { waitUntil: "load" });
     await expect.poll(() => blocked.count, { message: "the chat chunk must have been requested and blocked", timeout: 15_000 }).toBeGreaterThan(0);
@@ -67,7 +68,7 @@ test.describe("MEH-3946 a chat chunk that fails to load does not take the page d
   // on load, and the launcher stayed away only when both failed. So the first
   // two requests are dropped here; the launcher must still come, through the
   // retry, with no give-up warning. Without the retry this case is red.
-  test("the first two downloads fail: the retry brings the launcher", async ({ page }) => {
+  test("the first two downloads fail: the retry brings the assistant", async ({ page }) => {
     const seen = { blocked: 0, served: 0, gaveUp: 0 };
     page.on("console", (m) => {
       if (m.text().includes("[optional-chunk] ChatWidget")) seen.gaveUp += 1;
@@ -82,16 +83,17 @@ test.describe("MEH-3946 a chat chunk that fails to load does not take the page d
       seen.served += 1;
     });
     await page.goto("/producers", { waitUntil: "load" });
-    await expect(page.getByTestId("chat-launcher").first()).toBeAttached({ timeout: 15_000 });
+    await openAndCloseAssistant(page);
     expect(seen.blocked, "both downloads on load were dropped").toBe(2);
     expect(seen.served, "the retry asked for the chunk again").toBeGreaterThan(0);
     expect(seen.gaveUp, "optionalChunk gave up before the retry").toBe(0);
     await settle();
   });
 
-  test("control: nothing blocked, the launcher is there (the marker finds the chat chunk)", async ({ page }) => {
+  test("control: nothing blocked, the assistant opens (the marker finds the chat chunk)", async ({ page }) => {
     await page.goto("/producers", { waitUntil: "load" });
-    await expect(page.getByTestId("chat-launcher").first()).toBeAttached({ timeout: 15_000 });
+    await openAndCloseAssistant(page);
+    await expect(assistantEntry(page), "the way in stays after closing").toBeVisible();
   });
 });
 

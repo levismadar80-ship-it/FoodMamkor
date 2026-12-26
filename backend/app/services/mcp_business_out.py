@@ -17,8 +17,9 @@ History:  MEH-2109 (08/12: the agent saw 4 of 28 product fields and no diet
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Any
+from typing import Any, TypeVar
 
 from app.diet_tags import DIET_TAGS
 from app.market import MARKET
@@ -214,6 +215,30 @@ def product_extra(p: Any) -> dict[str, Any]:
         else None,
         "kosher_stamp": p.packaging_stamp.supervisor if p.packaging_stamp else None,
     }
+
+
+Amount = TypeVar("Amount", int, float, Decimal)
+
+
+def price_span(
+    low: Amount | None,
+    high: Amount | None,
+    sizes: Iterable[tuple[Amount | None, bool]],
+) -> tuple[Amount, Amount | None] | None:
+    """The lowest and highest price a customer can pay for a product, or None
+    when no price is known. `sizes` is (own price, in stock) per size; a size
+    with no price of its own takes the product's; when there is none either, the
+    highest is None: only «from» the lowest is known. As on the page
+    (variantPrice, frontend/lib/product-variants.js): sizes that are out count
+    only when all of them are."""
+    every = list(sizes)
+    open_sizes = [own for own, in_stock in every if in_stock]
+    owns = open_sizes or [own for own, _ in every] or [None]
+    lows = [p for p in (low if own is None else own for own in owns) if p is not None]
+    highs = [p for p in (high if own is None else own for own in owns) if p is not None]
+    if not lows or not highs:
+        return None
+    return min(lows), max(highs) if len(highs) == len(owns) else None
 
 
 # ---------------------------------------------------------------- parity

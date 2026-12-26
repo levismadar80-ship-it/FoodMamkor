@@ -3,87 +3,83 @@
 
 /**
  * Module:   ShippingSettings
- * Purpose:  «משלוח לכל הארץ» in the owner's order settings: the switch, what a
- *           parcel costs, from what total it is free, and about how many
- *           business days it takes to arrive. The products that can travel
- *           are marked in the products card (OrderProductsCard).
- * Touches:  nothing itself: the card saves it with the rest of the settings
- *           (PUT /producers/me/order-settings).
+ * Purpose:  A parcel by post or courier, beside the business's own delivery in
+ *           «משלוחים ואיסוף» of the shop editor: one box to tick. With
+ *           nationwide delivery above it, its price is the one written there;
+ *           a price of its own is asked only when there is none above.
+ *           The products that can travel are marked in the products card
+ *           (OrderProductsCard).
+ * Touches:  nothing itself: DeliveryCard saves it with the rest of the card
+ *           (use-order-side.js, PUT /producers/me/order-settings).
  * Does NOT: send anything or call a courier: the business sends the parcel
- *           her own way (MEH-4293 stage 0, no paid courier API).
- * Related:  backend/app/schemas/product_orders.py (the same rules: a fee is
- *           required while shipping is on, 0 is free).
- * History:  MEH-4293 (creation).
+ *           its own way (MEH-4293 stage 0, no paid courier API).
+ * Related:  lib/order-delivery-terms.js (the rules) ·
+ *           backend/app/schemas/product_orders.py (a fee is required while
+ *           shipping is on, 0 is free).
+ * History:  MEH-4293 (creation, in the order settings); Refs MEH-4467 (moved
+ *           here: Sapir 25/12, delivery is marked in one place).
  */
 
 import { useId } from "react";
 import { useTranslations } from "next-intl";
 
+import Button from "@/components/ui/Button";
+import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
-import { agorotFromInput, shekelsText } from "@/lib/product-orders";
-import { SwitchRow } from "./OrderSettingsFields";
+import { pageTransit, shippingGap } from "@/lib/order-delivery-terms";
 
-// The server's 1..14 (SHIPPING_TRANSIT_DAYS_MAX); empty = not said.
+// Within the server's 1..14 (SHIPPING_TRANSIT_DAYS_MAX); empty = not said.
 const TRANSIT_CHOICES = [1, 2, 3, 4, 5, 7, 10, 14];
 
-/** Settings → the form's shipping fields (shekel strings, as the minimum). */
-export function shippingForm(settings) {
-  const shekels = (agorot) => ((agorot ?? null) === null ? "" : shekelsText(agorot));
-  return {
-    shipping_enabled: Boolean(settings.shipping_enabled),
-    shippingFee: shekels(settings.shipping_fee_agorot),
-    shippingFreeAbove: shekels(settings.shipping_free_above_agorot),
-    shipping_transit_days: settings.shipping_transit_days ?? null,
-  };
-}
-
 /**
- * The form → the shipping part of the PUT body, or a message key.
- * @returns {{ body?: Record<string, unknown>, problem?: string }}
+ * @param {{ form: any, set: (patch: Record<string, any>) => void, shared: boolean,
+ *   page: import("@/lib/order-delivery-terms").PageTerms }} props
+ *   shared: the parcel takes the nationwide price written above.
  */
-export function shippingBody(form) {
-  const fee = agorotFromInput(form.shippingFee);
-  const freeAbove = agorotFromInput(form.shippingFreeAbove);
-  if (Number.isNaN(fee) || Number.isNaN(freeAbove) || freeAbove === 0) return { problem: "bad_amount" };
-  if (form.shipping_enabled && fee === null) return { problem: "shipping_fee_required" };
-  return {
-    body: {
-      shipping_enabled: Boolean(form.shipping_enabled),
-      shipping_fee_agorot: fee,
-      shipping_free_above_agorot: freeAbove,
-      shipping_transit_days: form.shipping_transit_days ?? null,
-    },
-  };
-}
-
-/** @param {{ form: any, set: (key: string, value: any) => void }} props */
-export default function ShippingSettings({ form, set }) {
+export default function ShippingSettings({ form, set, shared, page }) {
   const t = useTranslations("dashboard.producer.orders.settings");
   const uid = useId();
+  const gap = shared ? null : shippingGap(form, page);
   return (
-    <>
-      <SwitchRow id="orders-shipping" label={t("shipping")} checked={Boolean(form.shipping_enabled)}
-        onChange={(on) => set("shipping_enabled", on)}
-        state={t(form.shipping_enabled ? "state_shipping_on" : "state_shipping_off")} />
+    <div className="space-y-3 border-t border-border pt-3" data-testid="delivery-parcel">
+      <Checkbox className="flex items-center gap-2 text-sm" checked={form.shipping_enabled}
+        onChange={(e) => set({ shipping_enabled: e.target.checked })} data-testid="orders-shipping">
+        {t(page.nationwide ? "shipping_also" : "shipping")}
+      </Checkbox>
       {form.shipping_enabled ? (
-        <div className="space-y-2" data-testid="orders-shipping-panel">
+        <div className="max-w-md space-y-3 ps-7" data-testid="orders-shipping-panel">
+          {shared ? <p className="text-xs text-fg-muted" data-testid="orders-shipping-shared">{t("shipping_shared")}</p> : null}
+          {gap ? (
+            <div className="space-y-2" data-testid="orders-shipping-gap">
+              <p className="text-sm text-text">{t(`shipping_gap.${gap.key}`, "page" in gap ? { page: gap.page, here: gap.here } : {})}</p>
+              <Button size="sm" variant="outlined" onClick={() => set({ onePrice: true })} data-testid="orders-shipping-one-price">
+                {t("shipping_one_price")}
+              </Button>
+            </div>
+          ) : null}
+          {shared ? null : (
+            <>
+              <Input id={`${uid}fee`} label={t("shipping_fee")} inputMode="decimal" dir="ltr" required
+                name="shipping_fee" autoComplete="off" placeholder="30"
+                value={form.shippingFee} onChange={(e) => set({ shippingFee: e.target.value })} data-testid="orders-shipping-fee" />
+              <Input id={`${uid}free`} label={t("shipping_free_above")} inputMode="decimal" dir="ltr"
+                name="shipping_free_above" autoComplete="off" placeholder="250"
+                value={form.shippingFreeAbove} onChange={(e) => set({ shippingFreeAbove: e.target.value })} data-testid="orders-shipping-free" />
+            </>
+          )}
+          {shared && pageTransit(page) !== null ? null : (
+            <Select id={`${uid}days`} label={t("shipping_transit")} value={form.shipping_transit_days ?? ""}
+              onChange={(e) => set({ shipping_transit_days: e.target.value === "" ? null : Number(e.target.value) })} data-testid="orders-shipping-days">
+              <option value="">{t("shipping_transit_unsaid")}</option>
+              {[...new Set([...TRANSIT_CHOICES, form.shipping_transit_days].filter(Boolean))].sort((a, b) => a - b).map((days) => (
+                <option key={days} value={days}>{t("shipping_transit_days", { days })}</option>
+              ))}
+            </Select>
+          )}
           <p className="text-xs text-fg-muted">{t("shipping_hint")}</p>
-          <Input id={`${uid}fee`} label={t("shipping_fee")} inputMode="decimal" dir="ltr" required
-            name="shipping_fee" autoComplete="off" placeholder="30"
-            value={form.shippingFee} onChange={(e) => set("shippingFee", e.target.value)} data-testid="orders-shipping-fee" />
-          <Input id={`${uid}free`} label={t("shipping_free_above")} inputMode="decimal" dir="ltr"
-            name="shipping_free_above" autoComplete="off" placeholder="250"
-            value={form.shippingFreeAbove} onChange={(e) => set("shippingFreeAbove", e.target.value)} data-testid="orders-shipping-free" />
-          <Select id={`${uid}days`} label={t("shipping_transit")} value={form.shipping_transit_days ?? ""}
-            onChange={(e) => set("shipping_transit_days", e.target.value === "" ? null : Number(e.target.value))} data-testid="orders-shipping-days">
-            <option value="">{t("shipping_transit_unsaid")}</option>
-            {TRANSIT_CHOICES.map((days) => (
-              <option key={days} value={days}>{t("shipping_transit_days", { days })}</option>
-            ))}
-          </Select>
         </div>
       ) : null}
-    </>
+    </div>
   );
 }

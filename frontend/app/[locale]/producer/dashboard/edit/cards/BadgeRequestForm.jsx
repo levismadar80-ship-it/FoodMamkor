@@ -20,7 +20,9 @@ import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useBadgeCodeLabel } from "@/lib/use-badge-code-label";
 import { detailToMessage } from "@/lib/errors";
-import Button from "@/components/ui/Button";
+import AiNotice from "@/components/AiNotice";
+import useImageUpload from "@/lib/image-upload";
+import Button, { buttonLook } from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
 
@@ -64,7 +66,7 @@ export function hasNewerRequest(requests, r) {
 
 const TONES = {
   bad: "bg-error/10 text-error",
-  good: "bg-primary/10 text-primary",
+  good: "bg-primary/10 text-primary-dark",
 };
 
 /**
@@ -75,7 +77,7 @@ export function BadgeRequestRow({ label, status, tone = "good", note }) {
   return (
     <li className="flex flex-wrap items-center gap-2 text-sm">
       <span className="font-medium">{label}</span>
-      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${TONES[tone]}`}>
+      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-compact font-medium ${TONES[tone]}`}>
         {status}
       </span>
       {note && <span className="text-xs text-fg-muted">{note}</span>}
@@ -90,28 +92,14 @@ export function BadgeRequestRow({ label, status, tone = "good", note }) {
 function useRequestForm({ needsPhoto, onSent, idPrefix, text }, t) {
   const [badgeCode, setBadgeCode] = useState("");
   const [certUrl, setCertUrl] = useState("");
-  const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
 
-  const upload = async (/** @type {any} */ e) => {
-    const file = (e.target.files || [])[0];
-    e.target.value = "";
-    if (!file) return;
-    setError("");
-    setSubmitted(false);
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const r = await api.post("/upload/kashrut-cert", fd);
-      setCertUrl(r.data.url);
-    } catch (err) {
-      setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("upload_error"));
-    } finally {
-      setUploading(false);
-    }
+  const { uploading, pick } = useImageUpload({ to: "kashrutCert", words: { failed: t("upload_error") }, onError: (m) => setError(m ?? "") });
+  const upload = (/** @type {any} */ e) => {
+    if (e.target.files?.[0]) setSubmitted(false);
+    return pick(e, setCertUrl);
   };
 
   const stopAt = (/** @type {string} */ id, /** @type {string} */ message) => {
@@ -149,11 +137,14 @@ function useRequestForm({ needsPhoto, onSent, idPrefix, text }, t) {
   };
 }
 
-/** @param {{ form: ReturnType<typeof useRequestForm>, t: (k: string) => string, idPrefix: string }} props */
-function PhotoField({ form, t, idPrefix }) {
+/** @param {{ form: ReturnType<typeof useRequestForm>, t: (k: string) => string, idPrefix: string, required: boolean }} props */
+function PhotoField({ form, t, idPrefix, required }) {
   return (
     <div className="space-y-1.5">
-      <span className="text-sm font-medium block">{t("upload_label")}</span>
+      <span className="text-sm font-medium block">
+        {t("upload_label")}
+        {required && <span className="text-error" aria-hidden="true">{" *"}</span>}
+      </span>
       <div className="flex items-center gap-3">
         {form.certUrl && (
           /* raw img: certificate upload preview, same mixed provenance as the
@@ -165,7 +156,7 @@ function PhotoField({ form, t, idPrefix }) {
             className="w-16 h-16 rounded-sm object-cover border border-border"
           />
         )}
-        <label className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary-dark cursor-pointer transition rounded-sm focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2">
+        <label className={`${buttonLook("outlined", "sm")} cursor-pointer focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2`}>
           <input
             type="file"
             id={`${idPrefix}-cert-input`}
@@ -173,6 +164,7 @@ function PhotoField({ form, t, idPrefix }) {
             className="sr-only"
             onChange={form.upload}
             disabled={form.uploading}
+            required={(required && !form.certUrl) || undefined}
             data-testid={`${idPrefix}-cert-input`}
           />
           <span aria-live="polite">
@@ -214,6 +206,7 @@ export default function BadgeRequestForm({ idPrefix, codes, text, needsPhoto = f
       <Select
         tone="tinted"
         label={text.select}
+        required
         id={`${idPrefix}-badge-select`}
         value={form.badgeCode}
         onChange={(e) => form.pick(e.target.value)}
@@ -224,7 +217,8 @@ export default function BadgeRequestForm({ idPrefix, codes, text, needsPhoto = f
           <option key={code} value={code}>{labelOf(code)}</option>
         ))}
       </Select>
-      <PhotoField form={form} t={t} idPrefix={idPrefix} />
+      <PhotoField form={form} t={t} idPrefix={idPrefix} required={needsPhoto} />
+      <AiNotice kind="certificate" testId={`${idPrefix}-notice`} />
       {text.photoHint && form.badgeCode && !form.certUrl && !form.error && (
         <p className="text-xs text-fg-muted" data-testid={`${idPrefix}-photo-hint`}>{text.photoHint}</p>
       )}

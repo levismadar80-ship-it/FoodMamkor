@@ -32,6 +32,7 @@ import FilterSheetSection from "@/components/FilterSheetSection";
 import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
 import IconButton from "@/components/ui/IconButton";
+import ListLoadError from "@/components/ui/ListLoadError";
 import PillChoice from "@/components/ui/PillChoice";
 import { dropZeroChips } from "@/lib/chip-gate";
 import { RESCUE_FILTERS, setDay } from "@/lib/rescue-filters";
@@ -74,7 +75,7 @@ function shownKeys({ keys, counts, active }) {
  *   onChange: (next: Set<string>) => void,
  *   mobile?: { open: boolean, onClose: () => void, id: string,
  *     city: import("react").ReactNode, sort: import("react").ReactNode,
- *     onClear: () => void, dirty: boolean, loading: boolean, failed: boolean } }} props
+ *     onClear: () => void, dirty: boolean, loading: boolean, failed: boolean, onRetry: () => void } }} props
  */
 export default function RescueFilterSheet({
   counts,
@@ -129,7 +130,7 @@ export default function RescueFilterSheet({
         {tSheet("title")}
         {active.size > 0 && (
           <span
-            className="ms-1 rounded-full bg-primary text-white text-xs font-bold min-w-5 h-5 px-1.5 inline-grid place-items-center"
+            className="ms-1 rounded-full bg-primary text-white text-compact font-bold min-w-5 h-5 px-1.5 inline-grid place-items-center"
             data-testid="rescue-filters-count"
           >
             {active.size}
@@ -161,7 +162,7 @@ export default function RescueFilterSheet({
 
         <div className={mobile ? "pb-4" : "max-h-[60vh] overflow-y-auto pb-4"}>
           {mobile?.city}
-          {mobile?.failed && <p role="status" className="text-sm text-error">{tList("failed")}</p>}
+          {mobile?.failed && <ListLoadError inline message={tList("failed")} onRetry={mobile.onRetry} testId="rescue-filter-load-error" />}
           {mobile?.sort}
           {days.length > 0 && (
             <FilterSheetSection title={t("group_day")}>

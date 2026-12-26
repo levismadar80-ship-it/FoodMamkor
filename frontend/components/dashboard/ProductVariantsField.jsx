@@ -151,7 +151,7 @@ export default function ProductVariantsField({ productId, variants = [], onSaved
         {rows.length < MAX_VARIANTS && (
           <Button type="button" variant="outlined" size="sm" onClick={add} data-testid="product-variant-add">{t("add")}</Button>
         )}
-        <Button type="button" size="sm" onClick={save} disabled={saving} data-testid="product-variant-save">{t("save")}</Button>
+        <Button type="button" size="sm" onClick={save} busy={saving} data-testid="product-variant-save">{t("save")}</Button>
       </ActionRow>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </fieldset>

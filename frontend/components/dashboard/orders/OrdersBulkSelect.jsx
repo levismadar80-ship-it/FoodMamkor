@@ -26,7 +26,7 @@ import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
-import { actMany, dayLabel, handoverOf, hhmm, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { actMany, dayLabel, handoverOf, hhmm, shekelsText, toPayAgorot, totalKey } from "@/lib/product-orders";
 
 /**
  * The list each move is for, and which orders it is open to. «לאשר» in bulk
@@ -68,7 +68,7 @@ function BulkOrderRow({ order, on, toggle }) {
           <span className="block truncate font-medium text-text">{order.customer_name}</span>
           <span className="block text-sm text-fg-muted">{when}</span>
         </span>
-        <span className="shrink-0 font-bold text-text">{t("card.total", { total: shekelsText(toPayAgorot(order)) })}</span>
+        <span className="shrink-0 font-bold text-text">{t(`card.${totalKey(order)}`, { total: shekelsText(toPayAgorot(order)) })}</span>
       </Checkbox>
     </li>
   );
@@ -117,7 +117,7 @@ function BulkBar({ list, orders, selected, setSelected, onChanged }) {
           {allOn ? tOrganize("clear_selection") : tPay("select_all")}
         </Button>
       </div>
-      <Button size="sm" disabled={none || Boolean(state.busy)} onClick={run} data-testid={`orders-bulk-${move.action}`}>
+      <Button size="sm" busy={Boolean(state.busy)} disabled={none} onClick={run} data-testid={`orders-bulk-${move.action}`}>
         {t(move.label)}
       </Button>
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
@@ -149,12 +149,13 @@ function BulkSwitch({ list, orders, on, setOn }) {
 
 /**
  * The open list as ticked rows plus the bar.
- * @param {{ list: string, orders: any[], onChanged: (order: any) => void }} props
+ * @param {{ list: string, orders: any[], others: number, onChanged: (order: any) => void }} props
  */
-function BulkRows({ list, orders, onChanged }) {
+function BulkRows({ list, orders, others, onChanged }) {
   const t = useTranslations("dashboard.producer.orders");
   const [selected, setSelected] = useState(/** @type {string[]} */ ([]));
   const rows = movableOrders(list, orders);
+  const rest = orders.length + others - rows.length;
   // A ticked order that moved list (or left) is no longer sent.
   const shownIds = new Set(rows.map((o) => String(o.id)));
   const selectedShown = selected.filter((id) => shownIds.has(id));
@@ -163,6 +164,10 @@ function BulkRows({ list, orders, onChanged }) {
   return (
     <div className="space-y-3" data-testid="orders-bulk">
       <BulkBar list={list} orders={rows} selected={selectedShown} setSelected={setSelected} onChanged={onChanged} />
+      {/* MEH-4467: the heading counts them all, so say where the rest went. */}
+      {rows.length > 0 && rest > 0 && (
+        <p className="text-sm text-fg-muted" data-testid="orders-bulk-rest">{t("bulk.left_out", { n: rest })}</p>
+      )}
       {rows.length === 0 ? (
         <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-bulk-empty">{t("bulk.none_left")}</p>
       ) : (
@@ -181,9 +186,11 @@ function BulkRows({ list, orders, onChanged }) {
  * the board draws it (children); on, the ticked rows and the bar. Give it
  * `key={list}` so another tab starts with the switch off. `heading`: the
  * list's own title, on one row with the switch («מחכות לטיפול»).
- * @param {{ list: string, orders: any[], onChanged: (order: any) => void, heading?: any, children: any }} props
+ * `others`: what the heading counts and these rows never hold (rescue bags,
+ * group buys).
+ * @param {{ list: string, orders: any[], others?: number, onChanged: (order: any) => void, heading?: any, children: any }} props
  */
-export default function OrdersBulkSelect({ list, orders, onChanged, heading = null, children }) {
+export default function OrdersBulkSelect({ list, orders, others = 0, onChanged, heading = null, children }) {
   const [on, setOn] = useState(false);
   return (
     <>
@@ -191,7 +198,7 @@ export default function OrdersBulkSelect({ list, orders, onChanged, heading = nu
         {heading}
         <BulkSwitch list={list} orders={orders} on={on} setOn={setOn} />
       </div>
-      {on ? <BulkRows list={list} orders={orders} onChanged={onChanged} /> : children}
+      {on ? <BulkRows list={list} orders={orders} others={others} onChanged={onChanged} /> : children}
     </>
   );
 }

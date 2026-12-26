@@ -43,7 +43,7 @@ function strings(node, key = "", out = []) {
   return out;
 }
 
-const plain = (s) => s.replace(/<[^<>]+>|[\u2066-\u2069]/g, "").replace(/״/g, '"').replace(/׳/g, "'").replace(/\s+/g, " ").trim().replace(/[.:]$/, "");
+const plain = (s) => s.replace(/<[^<>]+>|[<>\u2066-\u2069]/g, "").replace(/״/g, '"').replace(/׳/g, "'").replace(/\s+/g, " ").trim().replace(/[.:]$/, "");
 
 /** The texts the site shows, and the titles of the guides themselves. */
 function shownTexts(messages) {

@@ -12,7 +12,7 @@
  *           so a guest's save of it is not kept for its return.
  * Does NOT: show anything; lib/auth-context.js shows the toast.
  */
-import api from "@/lib/api";
+import { deleteFavorite, postFavorite } from "@/lib/favorite-save";
 import {
   addFavoritesLocal,
   ensureFavoritesLoaded,
@@ -38,7 +38,7 @@ let running = null;
 /** @param {string} id @returns {Promise<"moved" | "gone" | "kept">} */
 async function moveOne(id) {
   try {
-    await api.post(`/users/me/favorites/${id}`);
+    await postFavorite(id);
     return "moved";
   } catch (err) {
     const status = /** @type {any} */ (err)?.response?.status;
@@ -67,7 +67,7 @@ async function run(ids, session) {
         if (result === "moved") {
           // Un-hearted while its save was on the way: her DELETE may have
           // reached the server first, so it is sent again after the save.
-          if (!getIdsToMove().includes(id)) await api.delete(`/users/me/favorites/${id}`).catch(() => {});
+          if (!getIdsToMove().includes(id)) await deleteFavorite(id).catch(() => {});
           else moved += 1;
         } else {
           notMoved.push(id);

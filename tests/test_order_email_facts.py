@@ -40,8 +40,9 @@ def _send(db, monkeypatch, kind, *, items=True, **over):
 
 
 def _facts(body):
-    """The lines between the opening sentence and the order link."""
-    return body.split("\nלפרטי ההזמנה: ")[0].split("\n")[1:]
+    """The lines between the opening sentence and the order link, or the
+    «cancel until» line that stands before that link."""
+    return re.split("\n(?:אפשר לבטל עד |לפרטי ההזמנה: )", body)[0].split("\n")[1:]
 
 
 def _labels(body):

@@ -20,34 +20,15 @@ const ChatWidget = dynamic(optionalChunk(() => import("@/components/ChatWidget")
   ssr: false,
 });
 
-// MEH-2512: form pages whose primary control sits under the mobile launcher.
-// Exact path or a subpath ("/register/producer"), never a shared prefix.
-// MEH-2602 put the owner dashboard here (the launcher sat over its chips at
-// 375); MEH-3902 takes the site chat off the dashboard altogether, below.
-// MEH-2109: the sign-in and consent screens that are not called «login» join
-// it: connecting an AI app (/oauth), claiming a page, and the owner / staff
-// invites. The 13/12 staging run found the launcher over «לא לאשר» on /oauth.
-const FORM_ROUTES = [
-  "/login",
-  "/register",
-  "/forgot-password",
-  "/reset-password",
-  "/contact",
-  "/oauth",
-  "/claim",
-  "/owner-invite",
-  "/staff-invite",
-];
-
+// MEH-4821: from here down «FAB» is the corner button from 768px up; a phone
+// has none, and opens the panel from the button beside the search.
 // MEH-1168 P3: the global chat FAB is suppressed on the public producer detail
 // page (/producer/[id]) ONLY (MEH-3489: the widget is still mounted there, as
-// businessOnly, with no FAB) — that page already carries a primary contact CTA
+// with no FAB) — that page already carries a primary contact CTA
 // + a sticky contact bar, so the FAB was a second green action that overlapped
 // the contact card at 375px. The widget stays mounted everywhere else (this is
 // a conditional render by route, NOT a global removal). usePathname comes from
 // @/i18n/navigation, so it is locale-stripped ("/producer/123", not "/he/...").
-// The dashboard subtree (/producer/dashboard/...) keeps the FAB on desktop
-// (MEH-2602: hidden on phones, via FORM_ROUTES).
 // MEH-1203: /favorites joins /map + /producer/[id] in the gate — the FAB
 // overlapped the first card of the canonical 2-col favorites grid.
 export default function ChatWidgetLazy() {
@@ -67,26 +48,19 @@ export default function ChatWidgetLazy() {
   // controls 1000) loses to the FAB's 9999, so no reshuffle inside the map
   // can win — the widget simply doesn't render on /map (all locales, mobile
   // + desktop). Industry pattern: Intercom's hide_default_launcher per-page
-  // setting. Gated HERE at the lazy wrapper so /map never even downloads the
-  // chat chunk; ChatWidget internals and its positioning on every other page
-  // are untouched.
-  if (pathname === "/map" || pathname.startsWith("/map/")) return null;
-  // MEH-2835: this gate STAYS for now. Replacing it with data-chat-hide on the
-  // sticky bar alone would bring back the MEH-1168 overlap: while the inline
-  // ContactCard is on screen the bar is hidden, so the launcher would sit over
-  // the card's CTA/channels at 375. A second mark on the inline card is needed
-  // first (outside MEH-2835's file list — open for Sapir). The sticky bar
-  // already carries data-chat-hide, ready for that switch.
+  // setting. MEH-4821: the panel itself is mounted, without the floating
+  // button, because the header's assistant button works here on a phone.
+  if (pathname === "/map" || pathname.startsWith("/map/")) return <ChatWidget launcher={false} />;
   // MEH-3489: the business page mounts the widget WITHOUT a launcher — the
   // floating button stays off (MEH-1168); a button inside the page opens the
   // panel for that business (BusinessChatPrompt). Keyed by path, so the
   // conversation about one business never carries to another page.
-  if (isProducerDetail(pathname)) return <ChatWidget key={`business:${pathname}`} businessOnly />;
+  if (isProducerDetail(pathname)) return <ChatWidget key={`business:${pathname}`} launcher={false} />;
   // MEH-1203: /favorites is the third page where the FAB does damage — at the
   // canonical 2-col grid the launcher's bottom-END corner (insetInlineEnd,
   // z-9999) sits over the first card. Same pathname-gate pattern as /map and
   // /producer/[id] above; the widget stays mounted everywhere else.
-  if (pathname === "/favorites") return null;
+  if (pathname === "/favorites") return <ChatWidget launcher={false} />;
   // MEH-2359: the consumer chat FAB has no job on the admin backoffice and
   // its bottom-END corner sat over the row-action column of the approvals
   // table. Same pathname gate as above.
@@ -96,10 +70,5 @@ export default function ChatWidgetLazy() {
   // dashboard's tab row). Two assistants on one screen would answer the same
   // question two ways, so the site chat stays off the whole subtree.
   if (pathname === "/producer/dashboard" || pathname.startsWith("/producer/dashboard/")) return null;
-  // MEH-2512: on phones the launcher's bottom-END corner sat over the primary
-  // control of every form page (login submit, register preflight, password
-  // field, contact input). No floating launcher over a form — mobile only; on
-  // desktop it sits in the page corner, clear of the centred form.
-  const isFormPage = FORM_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`));
-  return <ChatWidget hideOnMobile={isFormPage} />;
+  return <ChatWidget />;
 }

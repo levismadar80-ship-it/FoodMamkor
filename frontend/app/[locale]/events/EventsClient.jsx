@@ -60,6 +60,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
 import { FILTER_TRIGGER_CLASS, DISCOVERY_SWITCH, DISCOVERY_SWITCH_TAB } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
+import { releaseOfferCityGate } from "@/lib/offer-city-gate-inline";
 
 // MEH-134: S10 "The Almanac" visual port. Events API + filter logic +
 // date formatting (lib/format-date.js) untouched — layout layer only.
@@ -175,6 +176,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     // tab with no filter shows its known list (the read below has it cached).
     if (readTab !== null) setView("list");
     setReadTab(tab);
+    releaseOfferCityGate(); // the row itself is drawn before the next paint
   }, [tab, readTab, setSearchQuery]);
 
   // A tab tap: the filters belong to the old tab's vocabulary, so they reset
@@ -389,7 +391,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // With nothing picked, the last set for this tab stands in while a new city
   // loads (no flicker); with a category picked, only this city's set counts.
   const presentKnown =
-    present.tab === tab && (!categories.length || present.city === city);
+    present.tab === tab && (!categories.length || present.city === city); // guard-ok: is the answer on screen the one for the town now picked
   const shownChips = /** @type {typeof chips} */ (visibleCategoryChips({
     chips,
     vocabulary: new Set((isExp ? EXPERIENCE_CATEGORIES : EVENT_CATEGORIES).map((c) => c.key)),
@@ -585,7 +587,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           are plain route changes. The add link moves in as `action`. */}
       <HubShell
         active={isExp ? "experiences" : "events"}
-        eyebrow={isExp ? t("eyebrow_experiences") : t("eyebrow_events")}
         title={isExp ? t("h1_experiences") : t("title")}
         subtitle={isExp ? t("subtitle_experiences") : t("subtitle")}
         onSelect={switchTab}
@@ -601,6 +602,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           {searchQuery && <div className="max-w-5xl mx-auto px-4 pt-2" aria-live="polite"><AppliedFilterPill
             label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
             testId="events-active-search" /></div>}
+          <div data-offer-city-slot="">
           {(city || appliedChips.length > 0) && (
             <div className={`max-w-5xl mx-auto px-4 pt-2 flex flex-wrap gap-2 ${city || when ? "" : "md:hidden"}`} data-testid="events-applied-filters">
               {city && <AppliedFilterPill label={cityLabel(city)} onRemove={() => setCity("")} testId="events-active-city" />}
@@ -612,6 +614,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
               ))}
             </div>
           )}
+          </div>
         </>
       )}
 

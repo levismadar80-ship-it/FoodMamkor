@@ -414,6 +414,11 @@ export default function MapBottomSheet({
       <div
         ref={contentRef}
         data-testid="map-sheet-content"
+        // MEH-4467: at PEEK the list has no visible height, so Tab moved
+        // through businesses nobody could see. Keyboard focus opens the sheet.
+        onFocus={(e) => {
+          if (snap === PEEK && e.target.matches(":focus-visible")) onSnapChange(HALF);
+        }}
         className="flex-1 overflow-y-auto overscroll-y-contain [overflow-anchor:none] px-4 pt-1"
       >
         {/* MEH-2639: the near-me notice. Above the list, inside the scroller,

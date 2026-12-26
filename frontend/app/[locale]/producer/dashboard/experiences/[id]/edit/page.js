@@ -10,16 +10,13 @@
  */
 
 import { useRouter } from "@/i18n/navigation";
-import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Seed from "@/components/brand/Seed";
-import api from "@/lib/api";
+import { useOwnerItem } from "@/lib/use-owner-item";
+import OwnerItemState from "@/components/dashboard/OwnerItemState";
 import { showToast } from "@/lib/toast";
-import { useAuth } from "@/lib/auth-context";
 import ExperienceForm from "@/components/ExperienceForm";
-// MEH-999: shared back link — one owner for target + arrow direction.
-import { SkeletonForm } from "@/components/Skeleton";
 import DashboardPage from "@/components/ui/DashboardPage";
 
 const LIST_HREF = "/producer/dashboard/experiences";
@@ -30,24 +27,9 @@ export default function EditExperiencePage() {
   const router = useRouter();
   const params = useParams();
   const experienceId = params?.id;
-  const { user, loading: authLoading } = useAuth();
-  const [experience, setExperience] = useState(null);
-  const [error, setError] = useState("");
+  const { allowed, item: experience, problem, retry } = useOwnerItem(`/experiences/${experienceId}`);
 
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user || user.role !== "producer") {
-      router.push("/login");
-      return;
-    }
-    api
-      .get(`/experiences/${experienceId}`)
-      .then((r) => setExperience(r.data))
-      .catch(() => setError(t("not_found")));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, authLoading, experienceId]);
-
-  if (authLoading || !user) return null;
+  if (!allowed) return null;
 
   const handleSuccess = (data) => {
     // MEH-4150: an edit the AI approved stays published.
@@ -59,12 +41,10 @@ export default function EditExperiencePage() {
   return (
     <DashboardPage template="form" back={{ href: LIST_HREF, label: t("back") }} title={t("edit_heading")}>
       {/* MEH-999: entered from the experiences list, so back goes there. */}
-      {error ? (
-        <p className="text-fg-muted">{error}</p>
-      ) : experience ? (
+      {experience ? (
         <ExperienceForm mode="edit" initial={experience} onSuccess={handleSuccess} cancelHref={LIST_HREF} />
       ) : (
-        <SkeletonForm fields={5} label={t("loading")} className="py-4" />
+        <OwnerItemState problem={problem} onRetry={retry} missingText={t("not_found")} loadingText={t("loading")} />
       )}
     </DashboardPage>
   );

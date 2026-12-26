@@ -28,6 +28,7 @@ from app.limits import enforce_cap
 from app.models import Producer, ProducerLocation, User
 from app.rate_limit import limiter
 from app.services import pickup_schedule  # MEH-3512
+from app.services.city_centroid import follow_town
 from app.services.edit_conflict import LOCATION_LINKED, merge_row_edit  # MEH-3625
 from app.routers.producer_me import (
     ONE_PRIMARY_REQUIRED_DETAIL,
@@ -40,6 +41,7 @@ from app.routers.producer_me_locations import (
     _clear_other_primaries,
     _fill_centroid_when_unpinned,
     _reject_last_market_stand,  # MEH-4423
+    _reject_point_with_reserved_bags,  # MEH-4467
     _reject_same_city_without_label,
     _sync_producer_city_from_primary,
 )
@@ -176,8 +178,10 @@ def admin_update_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected 
     if patch.get("kind", loc.kind) != "market_stand":
         _reject_last_market_stand(db, producer_id, loc)
     want_primary = patch.pop("is_primary", None)
+    town_before, point_before = loc.city, (loc.lat, loc.lng)
     for field, value in patch.items():
         setattr(loc, field, value)
+    follow_town(db, loc, town_before, point_before)  # type: ignore[arg-type]
     _fill_centroid_when_unpinned(db, loc)
     pickup_schedule.settle(loc)  # MEH-3512
     if want_primary is True:
@@ -211,6 +215,7 @@ def admin_delete_location(
     # only go when it is the last row; otherwise promote another first.
     loc = _get_location_of(db, producer_id, location_id)
     _reject_last_market_stand(db, producer_id, loc)  # MEH-4423 (review F2)
+    _reject_point_with_reserved_bags(db, loc)  # MEH-4467
     if loc.is_primary:
         others_remain = (
             db.query(ProducerLocation.id)

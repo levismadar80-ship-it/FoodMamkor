@@ -17,10 +17,11 @@ on:
     - cron: "13 8 * * 0"       # AI golden set on staging, Sunday 10:13 Israel (winter)
     - cron: "17 22 3 * *"      # monthly mutation run (about 2 hours), the 4th, 00:17 Israel (winter)
     - cron: "17 5 * * *"       # daily: green PRs to staging that are not in the merge queue, 07:17 Israel (winter)
+    - cron: "37 3 * * 2"       # random requests to the API + passive scan of the live site, Tuesday 05:37 Israel (winter)
   workflow_dispatch:
     inputs:
       job:
-        description: "weekly | checks_tracker | traffic_report | monthly | quarterly | ai_golden | mutation | ready_not_queued"
+        description: "weekly | checks_tracker | traffic_report | monthly | quarterly | ai_golden | mutation | ready_not_queued | api_fuzz | passive_scan"
         required: true
         default: weekly
 
@@ -140,11 +141,12 @@ jobs:
     name: What was not checked yet
     if: github.event.schedule == '40 4 * * 1' || inputs.job == 'checks_tracker'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # what changed since each check (check_tracker_changes.py)
       - name: Build the report
         env:
           GH_TOKEN: ${{ github.token }}
@@ -346,6 +348,123 @@ jobs:
             const existing = open.find((i) => !i.pull_request && i.title === title);
             if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
             else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
+
+  # MEH-4467 (Sapir 25/12/2026): random requests to every API route, in-process
+  # against a throw-away database. The decision to run it weekly is of 17/11.
+  api_fuzz:
+    permissions:
+      contents: read
+      issues: write
+    name: Random requests to the API
+    if: github.event.schedule == '37 3 * * 2' || inputs.job == 'api_fuzz'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mehamakor_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+      - name: Install dependencies
+        run: uv sync --frozen
+        working-directory: backend
+      - name: Send the requests
+        id: run
+        # Below the job's own limit, so the issue step still runs after a hang.
+        timeout-minutes: 50
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_test
+          FUZZ_BRIEF: "1"  # the repo is public: how many routes, never which
+        run: |
+          code=0
+          PATH="$PWD/backend/.venv/bin:$PATH" bash scripts/ops/api_fuzz.sh > "$RUNNER_TEMP/fuzz.txt" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/fuzz.txt"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Open or update the issue
+        # failure(): the setup broke or the run hung, so there is no verdict.
+        if: failure() || steps.run.outputs.code != '0'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+        with:
+          script: |
+            const fs = require('fs');
+            const { owner, repo } = context.repo;
+            const file = process.env.RUNNER_TEMP + '/fuzz.txt';
+            const report = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : 'No report: a step before the run failed.';
+            const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const title = process.env.CODE === '1' ? 'בקשה אקראית הפילה את השרת' : 'בדיקת הקלט האקראי: אין תשובה מההרצה';
+            const body = ['כאן רק הכמות, כי הריפו ציבורי. איזו כתובת נפלה רואים בהרצה מקומית עם אותו seed: `scripts/ops/api_fuzz.sh`.', '', '```', report.slice(-20000), '```', '', `הריצה: ${run}`].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title);
+            if (existing) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner, repo, title, body });
+      - name: Red when there was no clean answer
+        # docs/checks/automated.tsv reads this job's result into the tracker.
+        if: steps.run.outputs.code != '0'
+        run: exit 1
+
+  # MEH-4467 (Sapir 25/12/2026): OWASP ZAP reads the live site's answers. One
+  # plain GET per public address, no attack. The repo is public, so --brief
+  # writes how many, never what.
+  passive_scan:
+    permissions:
+      contents: read
+      issues: write
+    name: Passive scan of the live site
+    if: github.event.schedule == '37 3 * * 2' || inputs.job == 'passive_scan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan
+        id: run
+        timeout-minutes: 30
+        run: |
+          code=0
+          python3 scripts/ops/passive_scan.py --brief > "$RUNNER_TEMP/scan.txt" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/scan.txt"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Open or update the issue
+        if: failure() || steps.run.outputs.code != '0'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+        with:
+          script: |
+            const fs = require('fs');
+            const { owner, repo } = context.repo;
+            const file = process.env.RUNNER_TEMP + '/scan.txt';
+            const report = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : 'No report: a step before the run failed.';
+            const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const title = process.env.CODE === '1' ? 'סריקת האתר החי: יש ממצא מסוג חדש' : 'סריקת האתר החי: אין תשובה מההרצה';
+            const body = ['כאן רק הכמות, כי הריפו ציבורי. את הפירוט רואים בהרצה מקומית: `python3 scripts/ops/passive_scan.py`.', '', '```', report.slice(-20000), '```', '', `הריצה: ${run}`].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title);
+            if (existing) await github.rest.issues.createComment({ owner, repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner, repo, title, body });
+      - name: Red when there was no clean answer
+        # docs/checks/automated.tsv reads this job's result into the tracker.
+        if: steps.run.outputs.code != '0'
+        run: exit 1
 
   # MEH-4448: do the tests still catch bugs in the money-and-permissions code?
   mutation:

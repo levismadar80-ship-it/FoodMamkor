@@ -133,7 +133,7 @@ before it, and a variant is a checklist for it, not another run. Its
 brief always asks one more question: which docs describe what this diff changed
 (rule 11), and were they updated in it (MEH-3192 — no guard can see this); and which sentence a business or a customer reads on the site (the FAQs, /join, emails, the chat prompt) this diff makes untrue (MEH-4459, Sapir 08/12: «איך זה לא התבסס על הקוד?»). It
 also asks whether a new component or helper in the diff already exists under
-another name (`docs/CODE_INDEX.md`, the `frontend/components/CLAUDE.md` catalog),
+another name (`scripts/code_index.py <words>`, the `frontend/components/CLAUDE.md` catalog),
 or shows a concept a second feature now shows, which the rule of two moves to
 `ui/` (MEH-3612; a re-implementation in other words passes `clone-ratchet`). The
 `claude[bot]` CI review is off since 08/11 (Sapir, until MEH-569) — don't wait for

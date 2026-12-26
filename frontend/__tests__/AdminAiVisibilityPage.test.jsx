@@ -113,6 +113,10 @@ describe("admin AI-visibility page", () => {
     renderPage();
     expect(await screen.findByTestId("ai-visibility-limit-claude")).toHaveTextContent("Claude הגיע למגבלה היומית");
     expect(screen.queryByTestId("ai-visibility-limit-gemini")).toBeNull();
+    // Above the button, so it is read before the press.
+    const start = screen.getByRole("button", { name: he.admin.ai_visibility.start });
+    const line = screen.getByTestId("ai-visibility-limit-claude");
+    expect(line.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it.each([

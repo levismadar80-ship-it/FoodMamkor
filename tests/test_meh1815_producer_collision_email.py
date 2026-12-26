@@ -37,9 +37,11 @@ class TestProducerVariant:
         assert sent["subject"] == "ניסיון רישום עסק במהמקור: כבר יש חשבון"
         body = sent["body"]
         # The whole point of the ticket: say the details were NOT saved.
-        assert "פרטי העסק שמולאו בטופס לא נשמרו" in body
+        assert "פרטי העסק שמילאתם עוד לא נשמרו בחשבון" in body
+        # The draft drops some fields and lives seven days (register-draft.js).
+        assert "רובם שמורים לשבוע בדפדפן" in body
         # And give the exact next step, not a bare login link.
-        assert "צריך להיכנס לחשבון ולמלא את הטופס" in body
+        assert "היכנסו לחשבון מאותו דפדפן והמשיכו משם" in body
         assert "/login?redirect=/register/producer" in body
         assert "כבר יש חשבון אצלנו עם סיסמה" in body
         assert "הסיסמה לא נחשפה ולא דרושה פעולה" in body
@@ -56,7 +58,7 @@ class TestProducerVariant:
         assert f"כבר יש חשבון אצלנו דרך {label}" in body
         # Same body as the password variant apart from the identity line
         # and the closing reassurance.
-        assert "פרטי העסק שמולאו בטופס לא נשמרו" in body
+        assert "פרטי העסק שמילאתם עוד לא נשמרו בחשבון" in body
         assert "/login?redirect=/register/producer" in body
         assert "החשבון לא נפגע ולא דרושה פעולה" in body
         # The password-specific reassurance must NOT leak into the OAuth copy.
@@ -85,7 +87,8 @@ class TestConsumerVariantUnchanged:
         assert sent["subject"] == "ניסיון רישום במהמקור: כבר יש חשבון"
         body = sent["body"]
         assert "מישהו ניסה להירשם למהמקור עם כתובת המייל הזאת" in body
-        assert "כבר יש חשבון אצלנו עם סיסמה. אם זה הייתם אתם, אפשר להיכנס כאן" in body
+        assert "כבר יש חשבון אצלנו עם סיסמה. אם זה הייתם אתם, אפשר להיכנס לחשבון." in body
+        assert "כניסה לחשבון: " in body
         # The consumer flow must never mention a business at all.
         assert "עסק" not in body
         assert "redirect=/register/producer" not in body
@@ -99,3 +102,24 @@ class TestConsumerVariantUnchanged:
             "noa@example.com", "נועה", "google"
         )
         assert sent["body"] == default_body
+
+
+@pytest.mark.parametrize("flow", ["producer", "consumer"])
+@pytest.mark.parametrize(
+    "name,greeting",
+    [
+        ("דנה כהן", "שלום דנה כהן,"),
+        ("J.R. Smith", "שלום J.R. Smith,"),
+        ("דנה https://example.com/x", "שלום דנה,"),
+        ("https://example.com", "שלום,"),
+        ("www.example.com", "שלום,"),
+        ("example.com", "שלום,"),
+        ("", "שלום,"),
+    ],
+)
+def test_greeting_never_carries_a_web_address(sent, flow, name, greeting):
+    auth_emails.send_duplicate_attempt_email(
+        "dana@example.com", name, "password", flow=flow
+    )
+    assert sent["body"].startswith(greeting + "\n")
+    assert "example.com" not in sent["body"].split("\n")[0]

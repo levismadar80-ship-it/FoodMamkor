@@ -83,6 +83,7 @@ from app.routers import (
     producer_faqs,
     public_openapi,
     billing,
+    billing_statements,
     product_organize,
     testimonials,
     producer_google_profile,
@@ -403,6 +404,7 @@ def register_routers(app: FastAPI) -> None:
     _include_producer_me(app)
     app.include_router(product_organize.router)  # MEH-3055
     app.include_router(billing.router)  # MEH-3181
+    app.include_router(billing_statements.router)  # MEH-3180
     _include_owner_links(app)
     app.include_router(producers.router)
     app.include_router(organizers.router)  # MEH-2461

@@ -82,7 +82,7 @@ const producer = {
   images: ["https://res.cloudinary.com/demo/image/upload/sample.jpg"],
 };
 
-const photo = () => screen.getByRole("img", { name: producer.name });
+const photo = () => screen.getByRole("img", { name: producer.name, hidden: true });
 
 describe("ProducerCard — photo decoding on a return (MEH-3983)", () => {
   it("a returning grid decodes the photo synchronously", () => {

@@ -369,6 +369,7 @@ def test_a_business_that_never_saved_has_ordering_off(client, db, flag_on):
         "enabled": False,
         "auto_confirm": False,
         "auto_confirm_slot_cap": None,
+        "auto_confirm_repeats": False,  # Refs MEH-4467
         "cancel_cutoff_hours": 24,
         "shabbat_observant": False,
         "min_order_agorot": None,

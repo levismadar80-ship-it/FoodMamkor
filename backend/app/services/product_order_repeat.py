@@ -33,7 +33,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import func
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -44,6 +44,7 @@ from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import (
     ProducerOrderSettings,
     ProductOrder,
+    ProductOrderEvent,
     ProductOrderItem,
     ProductOrderNotification,
 )
@@ -52,7 +53,6 @@ from app.schemas.product_order_buy import OrderCreateIn
 from app.sentry import capture_background_exception
 from app.services.email_dates import day_he
 from app.services.email_outbox import enqueue_email
-from app.services.product_order_outbox import _local  # one Israel-clock owner
 from app.services.product_order_copy import (
     BUSINESS_SUBJECT,  # MEH-3691
     REPEAT_PRICE_BUSINESS,
@@ -61,6 +61,7 @@ from app.services.product_order_copy import (
     REPEAT_PRICE_WHY_WAITING,
 )
 from app.services.product_order_menu import auto_confirms
+from app.services.product_order_outbox import _local  # one Israel-clock owner
 from app.utils.clock import ISRAEL_TZ, utc_now
 from app.utils.money import shekels_text
 
@@ -297,6 +298,44 @@ def _buyer_line(db: Session, order: ProductOrder) -> str:
     return REPEAT_PRICE_BUYER_LATE
 
 
+def repeats_confirm(row: ProducerOrderSettings) -> bool:
+    """The business lets its weekly orders be approved by themselves. Not in
+    auto_confirms(): that one also tells every buyer her order is answered at
+    once, which is not true of a first order here."""
+    return bool(row.auto_confirm_repeats and row.time_mode != "day")
+
+
+def confirms_repeat(
+    db: Session, row: ProducerOrderSettings, order: ProductOrder
+) -> bool:
+    """The last answer the business itself gave to this weekly order was a yes
+    (Refs MEH-4467). An approval by the site, a buyer's yes to a proposal or an
+    undone «no show» is not an answer of hers. After a week she declined or
+    cancelled, the next one waits until she approves again."""
+    if order.repeat_id is None or not repeats_confirm(row):
+        return False
+    answer = (
+        db.query(ProductOrderEvent.to_status)
+        .join(ProductOrder, ProductOrder.id == ProductOrderEvent.order_id)
+        .filter(
+            ProductOrder.repeat_id == order.repeat_id,
+            ProductOrder.id != order.id,
+            ProductOrderEvent.actor == "business",
+            or_(
+                ProductOrderEvent.to_status.in_(("declined", "cancelled")),
+                and_(
+                    ProductOrderEvent.from_status == "pending",
+                    ProductOrderEvent.to_status == "confirmed",
+                ),
+            ),
+        )
+        # By week first: the newest week she answered decides.
+        .order_by(ProductOrder.slot_start.desc(), ProductOrderEvent.created_at.desc())
+        .first()
+    )
+    return answer is not None and answer[0] == "confirmed"
+
+
 def _told_on_sending(db: Session, order: ProductOrder) -> bool:
     """The buyer's «נשלחה» email went out and said it. It is dropped when the
     order is answered first, and then «אושרה» is the one to say it."""
@@ -320,7 +359,7 @@ def with_price_line(db: Session, order: ProductOrder, body: str, reader: str) ->
     )
     if reader == "business" and str(order.status) == "pending":
         row = db.get(ProducerOrderSettings, order.producer_id)
-        if row is not None and auto_confirms(row):
+        if row is not None and (auto_confirms(row) or confirms_repeat(db, row, order)):
             line += REPEAT_PRICE_WHY_WAITING
     opening, rest = body.split("\n", 1)
     return f"{opening}\n{line}\n{rest}"

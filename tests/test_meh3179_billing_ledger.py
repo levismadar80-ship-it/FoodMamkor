@@ -11,7 +11,7 @@ Nothing is charged. These tests pin what is COUNTED:
   - the row carries no personal data.
 """
 
-from datetime import timedelta
+from datetime import time, timedelta
 
 import pytest
 
@@ -161,6 +161,24 @@ class TestRegistrations:
         (row,) = _rows(db)
         assert row.status == "counted"
 
+    @pytest.mark.parametrize("how", ["delete", "visitor cancels"])
+    def test_an_event_that_started_today_stays_counted(self, client, db, how):
+        """MEH-4467: by the day alone, deleting the event the same evening took
+        its bookings, and their fee, back."""
+        owner = _owner(db)
+        ev = _event(db, owner, price=200)
+        client.post(f"/events/{ev.id}/registrations", json=_signup())
+        reg = db.query(Registration).filter_by(event_id=ev.id).one()
+        ev.event_date, ev.event_time = israel_today(), time(0, 0)
+        db.commit()
+        if how == "delete":
+            r = client.delete(f"/events/{ev.id}", headers=auth_header(owner))
+        else:
+            r = client.post(f"/registrations/{reg.cancel_token}/cancel")
+        assert r.status_code in (200, 204), r.text
+        (row,) = _rows(db)
+        assert row.status == "counted"
+
     def test_deleting_an_upcoming_experience_voids_its_rows(self, client, db):
         host = _owner(db)
         ex = _experience(db, host, price_per_person=120)
@@ -176,7 +194,7 @@ class TestRegistrations:
         """A negative fee breaks ck_billable_events_amounts INSIDE the
         savepoint: the row is refused, the sign-up still commits."""
         seen = []
-        monkeypatch.setattr(billing_ledger, "booking_fee_agorot", lambda base: -1)
+        monkeypatch.setattr(billing_ledger, "booking_fee_agorot", lambda base, pl: -1)
         monkeypatch.setattr(
             billing_ledger,
             "capture_background_exception",
@@ -270,7 +288,7 @@ class TestRegistrations:
         def boom(*a, **kw):
             raise RuntimeError("ledger down")
 
-        monkeypatch.setattr(billing_ledger, "current_price_list", boom)
+        monkeypatch.setattr(billing_ledger.billing_track, "price_list_for", boom)
         monkeypatch.setattr(
             billing_ledger, "capture_background_exception", lambda *a, **kw: None
         )

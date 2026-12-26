@@ -30,9 +30,12 @@ import useIsraelToday from "@/lib/use-israel-today";
 import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
 import ManageRowActions from "@/components/dashboard/ManageRowActions";
+import SignupCountField from "@/components/dashboard/SignupCountField";
 import { ENDED_ROW, OwnerSplitList } from "@/components/dashboard/EndedSection";
-import { eventPast, splitOwnerEvents } from "@/lib/owner-lists";
+import { deleteMayMail, eventPast, splitOwnerEvents } from "@/lib/owner-lists";
 import useRevealRow from "@/lib/reveal-row";
+import { useAskFirst } from "@/lib/use-ask-first";
+import { useUndoRows } from "@/lib/use-undo-rows";
 
 // MEH-3753: the not-live note above the events list, per producer status.
 const NOT_LIVE_NOTE_KEY = {
@@ -42,12 +45,27 @@ const NOT_LIVE_NOTE_KEY = {
   inactive: "inactive_note",
 };
 
+/**
+ * MEH-4800: the row shows «נרשמו מחוץ לאתר» only where the number changes what
+ * the site sells: a running event with the on-site form and a set number of
+ * places (events.py _outside_in_new_cap reads the same condition).
+ * @param {any} ev @param {string} today
+ */
+function countsOutsideSignups(ev, today) {
+  return ev.is_active && !eventPast(ev, today) && ev.registration_method === "site_form" && ev.max_participants != null;
+}
+
 export default function ManageEventsPage() {
   const t = useTranslations("dashboard.producer.manage_events");
+  const tAsk = useTranslations("ask_first");
+  const tPosts = useTranslations("producer.posts"); // one text for a delete that failed
+  const { ask, question } = useAskFirst();
   const tList = useTranslations("registration.list");
   const today = useIsraelToday(); // MEH-3861: same day in both renders
   const locale = useLocale();
-  const { user, allowed, items, setItems, loadFailed, retry } = useOwnerList("/events/mine");
+  const { user, allowed, items: all, setItems, loadFailed, retry } = useOwnerList("/events/mine");
+  const undoable = useUndoRows(all);
+  const items = undoable.shown;
   const [busyId, setBusyId] = useState(null);
   const reveal = useRevealRow();
 
@@ -70,8 +88,19 @@ export default function ManageEventsPage() {
     }
   };
 
+  // MEH-4800: a bare {participants_count} PUT, so the save touches nothing else.
+  const saveOutsideCount = async (ev, n) => {
+    try {
+      const { data } = await api.put(`/events/${ev.id}`, { participants_count: n });
+      setItems((list) => list.map((e) => (e.id === ev.id ? { ...e, ...data } : e)));
+      return data.participants_count ?? n;
+    } catch (err) {
+      showToast.error(detailToMessage(err.response?.data?.detail) || t("action_error"));
+      throw err;
+    }
+  };
+
   const remove = async (ev) => {
-    if (!window.confirm(t("delete_confirm", { title: ev.title }))) return;
     setBusyId(ev.id);
     try {
       await api.delete(`/events/${ev.id}`);
@@ -81,6 +110,28 @@ export default function ManageEventsPage() {
     } finally {
       setBusyId(null);
     }
+  };
+
+  // Switching off cancels every sign-up and mails them; switching on harms no one.
+  const askToToggle = (ev) => {
+    if (!ev.is_active) { toggleActive(ev); return; }
+    ask({ title: tAsk("event.cancel_title", { title: ev.title }), body: tAsk("event.cancel_body"), confirm: tAsk("event.cancel_confirm"), run: () => toggleActive(ev) });
+  };
+
+  // People may have signed up: deleting mails them, so it asks. Otherwise
+  // «ביטול המחיקה» in the toast is enough.
+  const askOrRemove = (ev) => {
+    if (deleteMayMail(ev, eventPast(ev, today))) {
+      ask({ title: tAsk("event.title", { title: ev.title }), body: tAsk("event.body"), confirm: tAsk("event.confirm"), run: () => remove(ev) });
+      return;
+    }
+    undoable.remove({
+      id: ev.id,
+      url: `/events/${ev.id}`,
+      message: t("toast_deleted"),
+      failed: tPosts("delete_error"),
+      after: () => setItems((list) => list.filter((other) => other.id !== ev.id)),
+    });
   };
 
   const split = splitOwnerEvents(items ?? [], today);
@@ -104,12 +155,12 @@ export default function ManageEventsPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="font-semibold text-text truncate">{ev.title}</h2>
             {past ? (
-              <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.neutral}`}>
+              <span className={`text-compact px-2 py-0.5 rounded-full ${STATUS_CLASSES.neutral}`}>
                 {t("badge_past")}
               </span>
             ) : (
               <span
-                className={`text-xs px-2 py-0.5 rounded-full ${ev.is_active ? STATUS_CLASSES.success : STATUS_CLASSES.warning}`}
+                className={`text-compact px-2 py-0.5 rounded-full ${ev.is_active ? STATUS_CLASSES.success : STATUS_CLASSES.warning}`}
               >
                 {ev.is_active ? t("badge_active") : t("badge_inactive")}
               </span>
@@ -126,11 +177,24 @@ export default function ManageEventsPage() {
           editHref={`/producer/dashboard/events/${ev.id}/edit`}
           duplicateHref={`/producer/dashboard/events/new?from=${ev.id}`}
           duplicateTestId={`duplicate-${ev.id}`}
-          toggle={!past ? { active: ev.is_active, onSelect: () => toggleActive(ev) } : null}
-          onDelete={() => remove(ev)}
+          toggle={!past ? { active: ev.is_active, onSelect: () => askToToggle(ev) } : null}
+          onDelete={() => askOrRemove(ev)}
           busy={busyId === ev.id}
         />
       </div>
+      {countsOutsideSignups(ev, today) && (
+        <SignupCountField
+          id={`signed-up-${ev.id}`}
+          label={tList("offline_label")}
+          value={ev.participants_count ?? 0}
+          max={Math.max(0, ev.max_participants - (ev.registered_count ?? 0))}
+          cap={ev.max_participants}
+          onSave={(n) => saveOutsideCount(ev, n)}
+          className="mt-3 pt-3 border-t border-border flex-wrap"
+          labelClassName="font-medium"
+          data-testid="event-signup-count"
+        />
+      )}
       {/* MEH-2766: «טופס הרשמה באתר» sign-ups, closed by default. */}
       {(ev.registration_method === "site_form" || (ev.registered_count ?? 0) > 0) && (
         <RegistrationsList kind="events" itemId={ev.id} count={ev.registered_count ?? 0} />
@@ -177,7 +241,7 @@ export default function ManageEventsPage() {
       ) : items === null ? (
         <SkeletonList count={4} label={t("loading")} className="py-4" />
       ) : items.length === 0 ? (
-        <EmptyState
+        <EmptyState headingLevel={2}
           icon={CalendarPlus}
           title={t("empty_title")}
           description={t("empty_description")}
@@ -187,6 +251,7 @@ export default function ManageEventsPage() {
       ) : (
         <OwnerSplitList split={split} renderRow={renderRow} noneActive={t("none_active")} />
       )}
+      {question}
     </DashboardPage>
   );
 }

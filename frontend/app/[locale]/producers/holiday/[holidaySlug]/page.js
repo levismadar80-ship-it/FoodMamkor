@@ -22,6 +22,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import BusinessListHeading from "@/components/BusinessListHeading";
 import ProducerCard from "@/components/ProducerCard";
 import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
@@ -112,7 +113,7 @@ export async function generateMetadata({ params }) {
   if (!resolved) notFound();
   const { tP, name, heading, tagline } = await pageWords(resolved.entry.key, locale);
   // MEH-4459: the tagline alone was 28–53 characters.
-  const description = tP("meta_description", { tagline, name });
+  const description = tP("meta_description", { tagline: tagline.replace(/\.$/, ""), name });
   const path = holidayPagePath(resolved.entry.slug);
   // «ט״ו בשבט: פירות לט״ו בשבט» would say the name twice.
   const title = heading.includes(name) ? heading : tP("meta_title", { name, heading });
@@ -140,7 +141,7 @@ export default async function HolidayLandingPage({ params }) {
   const day = nextHolidayDay(entry.key, today);
   // Events and group buys around the holiday; [] when none or the read fails.
   const offers = day ? await loadHolidayOffers(day, today) : [];
-  const dateLine = day ? tP("date_line", { name, date: formatDate(day, locale, "long") }) : "";
+  const dateLine = day ? tP("date_line", { name, date: formatDate(day, locale, "longYear") }) : "";
   const path = holidayPagePath(entry.slug);
   // MEH-4605: the category page when it exists AND shows them all (it lists
   // one page of PER_PAGE, no pagination — the same first page as this grid);
@@ -180,11 +181,14 @@ export default async function HolidayLandingPage({ params }) {
           {tP("empty", { name })}
         </p>
       ) : (
-        <div className="mt-8 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
-          {items.map((p) => (
-            <ProducerCard key={p.id} producer={p} referrer="holiday-landing" />
-          ))}
-        </div>
+        <>
+          <BusinessListHeading />
+          <div className="mt-8 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+            {items.map((p) => (
+              <ProducerCard key={p.id} producer={p} referrer="holiday-landing" />
+            ))}
+          </div>
+        </>
       )}
 
       {total > items.length && (
@@ -194,7 +198,7 @@ export default async function HolidayLandingPage({ params }) {
       )}
       {listHref && items.length > 0 && (
         <p className="mt-4">
-          <Link href={listHref} className="text-sm font-semibold text-primary underline underline-offset-4">
+          <Link href={listHref} className="inline-flex items-center min-h-touch md:min-h-8 text-sm font-semibold text-primary underline underline-offset-4">
             {tH(`${entry.key}.cta`)}
           </Link>
         </p>
@@ -202,7 +206,7 @@ export default async function HolidayLandingPage({ params }) {
       <HolidayOffers rows={offers} name={name} locale={locale} t={tP} tType={tType} />
       {/* MEH-4406: every season and holiday, gathered on one page. */}
       <p className="mt-8">
-        <Link href="/producers/season" className="text-sm font-semibold text-primary underline underline-offset-4">
+        <Link href="/producers/season" className="inline-flex items-center min-h-touch md:min-h-8 text-sm font-semibold text-primary underline underline-offset-4">
           {tSeason("all_link")}
         </Link>
       </p>

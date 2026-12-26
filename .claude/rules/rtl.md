@@ -76,7 +76,7 @@ cases, always use logical properties.
 ```
 tiles:0 → markers:400 → tooltips:500 → bottom-sheet:600 →
 legend:800 → controls/zoom/search:1000 → BottomNav pill:1000 →
-address suggestions:1010 → global header/nav (+ account dropdown, mobile chat launcher):1050 →
+address suggestions:1010 → global header/nav (+ account dropdown):1050 →
 cookie banner:1100 → account scrim + sheet:1110–1111 →
 product sheet:1120 → filter-sheet:1200 → Toaster (toast stack):2000 →
 modals:9000 → interrupt modals:9500 → chat panel + desktop FAB / tooltips:9999 →
@@ -113,13 +113,12 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `alerts-sheet` | 1150 | 3 | `favorites/FavoritesClient.jsx` · `producer/[id]/components/ProducerHeader.jsx` | /favorites + business-page alerts sheet (MEH-2770: sheet + its scrim, scrim first so DOM order lifts the sheet) |
 | `minimap-fullscreen` | 1150 | 1 | `components/MiniMap.jsx` | MiniMap fullscreen overlay — a sibling of the isolated map wrapper, so it ranks at the root |
 | `product-sheet` | 1120 | 1 | `components/public/ProductSheet.jsx` | product sheet; above the cookie banner, which covered its order button (23/12) |
-| `account-sheet` | 1111 | 1 | `components/AccountSheet.jsx` | account sheet panel — above the phone chat launcher, which floated over it at 1002 (04/12), and the cookie banner, which covered «התנתקות» (23/12) |
-| `account-scrim` | 1110 | 1 | `components/AccountSheet.jsx` | account sheet overlay; covers the header, the chat launcher and the nav-progress bar like any modal sheet |
+| `account-sheet` | 1111 | 1 | `components/AccountSheet.jsx` | account sheet panel — above the cookie banner, which covered «התנתקות» (23/12) |
+| `account-scrim` | 1110 | 1 | `components/AccountSheet.jsx` | account sheet overlay; covers the header and the nav-progress bar like any modal sheet |
 | `cookie-banner` | 1100 | 3 | `components/CookieBanner.jsx`, `app/[locale]/dev/viewport/ViewportProbe.jsx` (×2, dev-only readout and probe line, MEH-4347) | cookie banner |
 | `reading-progress` | 1054 | 1 | `components/ReadingProgress.jsx` | the line on an article that grows as the reader scrolls (Sapir 07/12/2026): above the header, under the navigation bar, which takes the same top edge while a page loads |
 | `nav-progress` | 1055 | 1 | `components/NavigationProgress.jsx` | top bar from a link click until the next page is on screen (MEH-2109, replaces the route loaders): above the header, below the product sheet and every sheet or modal |
 | `header` | 1050 | 3 | `components/Header.jsx` · `home/HomeHero.jsx` (the phone and the desktop search, docked in the header on scroll) | global sticky header — `sticky`+z ⇒ **its own stacking context** (MEH-1109: 1000 → 1050). It carries no `transform` since MEH-4059 (MEH-4161's `transform-gpu` left the header unpainted for frames on an iPhone); a sheet or menu that must cover the page is still portalled out of it (`HeaderPointerEvents.test.jsx` fails on a `fixed` element inside, or a transform class on the header) |
-| `chat-launcher-mobile` | 1050 | 1 | `components/ChatWidget.jsx` (inline style) | chat launcher below lg (MEH-2499): above BottomNav/BackToTop, below the account sheet / cookie banner / filter sheet / toasts |
 | `autocomplete` | 1010 | 3 | `components/AddressSearch.jsx` · `CitiesAutocomplete.jsx` · `CitySearch.jsx` | autocomplete / combobox suggestion lists. Above Leaflet panes (400), controls (1000) and attribution (1001); below the header. **AddressSearch:** MEH-2093 chunk A, fixing an observed clipping. **CitiesAutocomplete:** MEH-2102, *defensive alignment only*. **CitySearch:** MEH-2108, an observed occlusion — at 1000 it tied with the Leaflet controls and DOM order handed the band to the map |
 | `user-menu` | 1001 | 1 | `components/Header.jsx` | UserMenu dropdown — capped at the header's page-level tier |
 | `map-attribution` | 1001 | 1 | `app/globals.css` `.leaflet-control-attribution` | Leaflet attribution — see the MEH-1365 note below; do not touch |
@@ -128,15 +127,15 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `cart-fly` | 1054 | 1 | `lib/fly-to-cart.js` (inline style) | the product photo on its way to the bag in the header: over the header it lands on, under the account sheet, the product sheet and every other sheet or modal, and a sheet that covers the bag stops it (Sapir 23/12/2026) |
 | `bottom-nav` | 1000 | 1 | `components/BottomNav.jsx` | mobile BottomNav pill |
 | `back-to-top` | 1000 | 1 | `components/BackToTop.jsx` | back-to-top button |
-| `hero-suggestions` | 1000 | 2 | `components/HeroSearch.jsx` | home hero search dropdowns |
+| `hero-suggestions` | 1000 | 1 | `components/HeroSearch.jsx` | home hero search dropdowns |
 | `map-legend` | 800 | 1 | `map/components/MapPane.jsx` | /map desktop legend |
 | `row-menu` | 800 | 1 | `components/admin/AdminRowMenu.jsx` | admin table row menu |
 | `popover` | 800 | 2 | `components/ui/Popover.jsx` | Popover desktop panel (fixed and absolute forms) |
 | `map-sheet` | 600 | 1 | `components/MapBottomSheet.jsx` | map bottom sheet |
-| `sticky-bar` | 598 | 4 | `producer/[id]/components/StickyContactBar.jsx` · `components/RegistrationOverlays.jsx` · `components/public/OrderBar.jsx` · `home/HomeOrderAgain.jsx` | sticky contact bar — just under the sheet; MEH-3043 the event / workshop sign-up bar, same tier (it sits above the BottomNav pill spatially, not by z); MEH-3216 the order bar, which takes the contact bar's place once a product is picked; MEH-4697 the home page's «הזמנה פעילה» bar, same tier and the same place above the pill |
+| `sticky-bar` | 598 | 5 | `producer/[id]/components/StickyContactBar.jsx` · `components/RegistrationOverlays.jsx` · `components/public/OrderBar.jsx` · `home/HomeOrderAgain.jsx` | sticky contact bar — just under the sheet; MEH-3043 the event / workshop sign-up bar, same tier (it sits above the BottomNav pill spatially, not by z); MEH-3216 the order bar, which takes the contact bar's place once a product is picked; MEH-4697 the home page's «הזמנה פעילה» bar, same tier and the same place above the pill; `app/globals.css` lifts the cart above whichever of these shows |
 | `map-picked-card` | 598 | 1 | `map/components/MobileSheetSelectedCard.jsx` | phone map: picked-business card above the sheet's top edge — under the sheet (600) so a dragged sheet covers it, above the markers (400) (MEH-3119) |
 | `dev-badge` | 2 | 1 | `app/[locale]/dev/components/page.jsx` | dev playground card badge |
-| `decor` | 1 | 3 | `about/AboutClient.jsx` · `about/process/AboutProcessClient.jsx` · `globals.css` (photo shade under business actions) | decorative overlay, or one step above a photo |
+| `decor` | 1 | 4 | `PolicyNotice.jsx` · `about/AboutClient.jsx` · `about/process/AboutProcessClient.jsx` · `globals.css` (photo shade under business actions) | decorative overlay, or one step above a photo |
 
 Counts are occurrence counts, not file counts; the number of rows is derived by
 the sync test, never written here.

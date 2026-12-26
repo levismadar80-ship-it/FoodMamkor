@@ -3,7 +3,7 @@
 // (the order route answers 403 to the owner). Another visitor keeps both.
 // Shown red (PR body): isOwner forced false in ProducerDetail.
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 
 const state = { user: null };
 const sectionProps = [];
@@ -31,7 +31,7 @@ vi.mock("@/app/[locale]/producer/[id]/lib/section-nav", () => ({ getSectionNavIt
 vi.mock("@/app/[locale]/producer/[id]/components/StickyContactBar", () => ({
   default: () => <div data-testid="sticky-contact" />,
 }));
-vi.mock("@/components/public/OrderBar", () => ({ default: ({ minimumAgorot }) => <div data-testid="order-bar" data-minimum={minimumAgorot} /> }));
+vi.mock("@/components/public/OrderBar", () => ({ default: ({ minimumAgorot, onOpen }) => <button type="button" data-testid="order-bar" data-minimum={minimumAgorot} onClick={onOpen} /> }));
 vi.mock("@/lib/use-order-cart", () => ({
   useOrderCart: () => ({ menu: { products: [], min_order_agorot: 10000 }, byId: new Map(), picks: { a: 2 }, count: 2, totalAgorot: 5000 }),
 }));
@@ -50,6 +50,9 @@ vi.mock("@/app/[locale]/producer/[id]/hooks/useStickyBar", () => ({
   useStickyBar: () => ({ inlineCTARef: { current: null }, isBarVisible: false }),
 }));
 
+vi.mock("@/lib/analytics", async (importOriginal) => ({ ...(await importOriginal()), trackEvent: vi.fn() }));
+
+import { trackEvent } from "@/lib/analytics";
 import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
 import { PreviewModeProvider } from "@/lib/preview-mode";
 
@@ -85,6 +88,18 @@ describe("ProducerDetail — the owner's own page", () => {
     expect(sectionProps.at(-1).orderCart?.count).toBe(2);
     // The bar gets the business's minimum order (components/public/MinOrderProgress.jsx).
     expect(screen.getByTestId("order-bar").dataset.minimum).toBe("10000");
+  });
+
+  // MEH-4467: how many buyers open the order form; the owner's own does not count.
+  it.each([
+    ["a guest", (page) => page, 1],
+    ["the owner's order page", (page) => <PreviewModeProvider ownerOrderMenu manualOrder>{page}</PreviewModeProvider>, 0],
+  ])("opening the order form is counted: %s", (_who, wrap, times) => {
+    vi.mocked(trackEvent).mockClear();
+    state.user = null;
+    render(wrap(<ProducerDetail />));
+    fireEvent.click(screen.getByTestId("order-bar"));
+    expect(vi.mocked(trackEvent).mock.calls.filter(([name]) => name === "order_form_opened")).toHaveLength(times);
   });
 
   // Train 3 (04/12): «הוספת הזמנה» renders this page for the owner inside

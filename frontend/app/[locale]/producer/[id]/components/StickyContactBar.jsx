@@ -104,7 +104,8 @@ export default function StickyContactBar({
         // the edge it starts doing its job: it keeps the CTA off the indicator.
         // MEH-3027: + 16px, the BottomNav gutter — the inset alone is 0 here.
         paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)",
-        opacity: isVacation ? 0.85 : 1,
+        // MEH-4467: the same rule as ContactCard, a working order button is not greyed.
+        opacity: isVacation && !(takesSiteOrdersFirst(producer) && producer.vacation_until) ? 0.85 : 1,
       }}
       // MEH-1333: when parked off-screen the bar must be non-focusable, not just
       // aria-hidden — a bare aria-hidden left the sticky CTA tabbable inside a

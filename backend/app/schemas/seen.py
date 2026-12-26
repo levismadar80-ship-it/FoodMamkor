@@ -4,8 +4,7 @@ Module:   seen
 Purpose:  `seen`: the values an edit form was opened with, sent back with its
           save so the server can tell what somebody else changed meanwhile.
 Does NOT: compare anything — services/edit_conflict.py does.
-Related:  schemas/producer.py, catalog.py, events.py, experiences.py (the
-          update shapes that mix it in) · frontend/lib/use-seen.js (the sender).
+Related:  every update shape that mixes it in (grep SeenMixin in schemas/) · frontend/lib/use-seen.js (the sender).
 History:  MEH-3625.
 """
 

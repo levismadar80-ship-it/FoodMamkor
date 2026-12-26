@@ -16,7 +16,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import problem_details
 from app.api_errors import api_error_detail
-from app.db_errors import data_error
+from app.db_errors import data_error, nul_in_value
 from app.config import settings
 from app.body_limit import BodySizeLimitMiddleware
 from app.db_bulkhead import DbBulkheadMiddleware
@@ -345,6 +345,8 @@ def install_middlewares(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, problem_details.validation_error)
     # MEH-4443: a value longer than its varchar(n) column answers 422, not 500.
     app.add_exception_handler(DataError, data_error)
+    # MEH-4467: a NUL character in a value answers 422, not 500.
+    app.add_exception_handler(ValueError, nul_in_value)
     # MEH-2761: Starlette hands an `Exception` handler to ServerErrorMiddleware
     # (outermost), so this is the only way the 500 gets the security headers.
     app.add_exception_handler(Exception, server_error_with_headers)

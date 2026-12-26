@@ -23,6 +23,11 @@ import InlineMessage from "@/components/ui/InlineMessage";
 const REDIRECT_DELAY_MS = 1500;
 const LOGIN_PATH = "/login";
 
+// The server's verdict on the link itself: unknown, used up, or cut short.
+// Anything else (no connection, 429, 5xx) may pass on another try, so the page
+// must not call a good link dead.
+const DEAD_LINK_STATUSES = new Set([404, 410, 422]);
+
 // MEH-3975: where an owner who signed up from the claim page goes once she is
 // signed in. Set once per page load from the link's `claim` parameter
 // (lib/claim-return.js), before the verify call; null for everyone else.
@@ -91,7 +96,8 @@ function VerifyEmailContent() {
   // live value would re-run the effect and spend the verify token twice.
   const claimParam = useRef(searchParams.get("claim"));
   const claimTaken = useRef(false);
-  const [verifyState, setVerifyState] = useState("loading"); // loading | success | error
+  const [verifyState, setVerifyState] = useState("loading"); // loading | success | error | retry
+  const [attempt, setAttempt] = useState(0);
   const [errorMsg, setErrorMsg] = useState("");
   const [linkLanding, setLinkLanding] = useState(null); // MEH-3087
   const { user, loading: authLoading } = useRedirectWhenLoggedIn(verifyState);
@@ -115,12 +121,16 @@ function VerifyEmailContent() {
         if (landing) leaveFor(landing);
       })
       .catch((err) => {
+        if (!DEAD_LINK_STATUSES.has(err?.response?.status)) {
+          setVerifyState("retry");
+          return;
+        }
         setVerifyState("error");
         setErrorMsg(
           detailToMessage(err.response?.data?.detail) || t("auth.verifyEmail.errors.invalid_or_expired")
         );
       });
-  }, [token, t]);
+  }, [token, t, attempt]);
 
   // MEH-2567: both answers use the shared StatusPage layout (line icon,
   // no card); the red filled X and the amber envelope are gone. Copy unchanged.
@@ -135,6 +145,22 @@ function VerifyEmailContent() {
 
   if (verifyState === "success") {
     return <VerifySuccess t={t} user={user} authLoading={authLoading} linkLanding={linkLanding} />;
+  }
+
+  if (verifyState === "retry") {
+    const retry = () => {
+      setVerifyState("loading");
+      setAttempt((n) => n + 1);
+    };
+    return (
+      <StatusPage
+        testid="verify-email-retry-page"
+        icon={LinkBreak}
+        title={t("error.generic")}
+        primary={{ label: t("error.retry"), onClick: retry, testid: "verify-email-retry" }}
+        secondary={{ href: "/", label: t("auth.verifyEmail.error_cta") }}
+      />
+    );
   }
 
   return <VerifyError t={t} message={errorMsg} user={user} authLoading={authLoading} />;

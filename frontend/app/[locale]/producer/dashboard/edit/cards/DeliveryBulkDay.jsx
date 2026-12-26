@@ -44,7 +44,7 @@ export default function DeliveryBulkDay({ cities, onApply }) {
   };
 
   return (
-    <fieldset className="mb-3 rounded-sm border border-border p-3" data-testid="delivery-bulk-day">
+    <fieldset className="mb-3 min-w-0 rounded-sm border border-border py-3 px-[min(0.75rem,4vw)]" data-testid="delivery-bulk-day">
       <legend className="px-1 text-sm text-muted">{t("bulk_label")}</legend>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 mb-2">
         {cities.map((c) => (
@@ -63,6 +63,7 @@ export default function DeliveryBulkDay({ cities, onApply }) {
       </ul>
       <div className="flex flex-wrap items-center gap-2">
         <Select inline size="xs"
+          className="max-w-full"
           value={day}
           onChange={(e) => setDay(e.target.value)}
           aria-label={t("bulk_label")}
