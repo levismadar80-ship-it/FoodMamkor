@@ -282,6 +282,9 @@ class OrderLineOut(BaseModel):
     # MEH-4518: the product's photo today (https only), null for a free line,
     # a product with no photo, or one deleted since.
     image_url: str | None = None
+    # MEH-4866: the product's «אחסון ותוקף» today, on the buyer's view of a
+    # handed order only; null everywhere else (the owner's views included).
+    storage_info: str | None = None
 
 
 class ProposalOut(BaseModel):

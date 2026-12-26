@@ -13338,6 +13338,7 @@
     "custom_photo": "התמונה ששלחתם לדוגמה",
     "line": "{qty} × {name}",
     "line_note": "הערה: {note}",
+    "line_storage": "אחסון ותוקף: {text}",
     "back": "חזרה",
     "failed": "הפעולה לא הצליחה. נסו שוב.",
     "write_review": "לכתוב ביקורת",

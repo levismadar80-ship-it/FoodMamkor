@@ -137,6 +137,8 @@ function Lines({ order }) {
           <span className="min-w-0">
             {weighed({ ...line, name: isolate(orderLineName(line)) }) ?? t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
             {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{t("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
+            {/* MEH-4866: once handed, how to keep it, in the business's own words. */}
+            {line.storage_info && <span className="block text-xs text-fg-muted whitespace-pre-line" data-testid="order-line-storage">{t("line_storage", { text: isolate(line.storage_info) })}</span>}
           </span>
         </li>
       ))}

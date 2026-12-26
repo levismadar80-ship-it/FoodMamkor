@@ -519,6 +519,21 @@ describe("a note on a dish (MEH-4073)", () => {
   });
 });
 
+describe("how to keep each dish, once handed (MEH-4866)", () => {
+  const dish = (name, storage_info) => ({ name, qty: 1, unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false, storage_info });
+  const rows = () => screen.queryAllByTestId("order-line-storage").map((n) => n.textContent);
+
+  it("0, 1 and many: only the lines whose business wrote it, each under its own dish", () => {
+    show(order({ status: "handed", can_cancel: false, items: [dish("חלה", null)] }));
+    expect(rows()).toEqual([]);
+    cleanup();
+    show(order({ status: "handed", can_cancel: false, items: [dish("חלה", "בקירור, עד 3 ימים"), dish("עוגה", null), dish("כדורים", "לשמור בהקפאה")] }));
+    expect(rows()).toEqual(["אחסון ותוקף: ⁨בקירור, עד 3 ימים⁩", "אחסון ותוקף: ⁨לשמור בהקפאה⁩"]);
+    const items = screen.getByTestId("order-lines").querySelectorAll("li");
+    expect(items[1].querySelector('[data-testid="order-line-storage"]')).toBeNull();
+  });
+});
+
 describe("a photo beside each dish (MEH-4518)", () => {
   const PHOTO = "https://res.cloudinary.com/demo/image/upload/v1/challah.jpg";
   const dish = (name, image_url) => ({ name, qty: 1, unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false, image_url });
