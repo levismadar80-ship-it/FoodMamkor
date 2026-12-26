@@ -426,6 +426,37 @@ def test_a_recent_an_open_and_an_account_order_keep_their_details(db):
     assert {o.customer_phone for o in kept} == {"972501234567"}
 
 
+def test_a_gift_forgets_its_recipient_a_month_after_the_order_closed(db):
+    """MEH-4876: nobody has to ask, and the buyer's own details stay."""
+    shop = make_producer(db)
+    user = make_user(db)
+    gift = {
+        "gift_recipient_name": "נועה",
+        "gift_recipient_phone": "972529876543",
+        "gift_message": "מזל טוב",
+        "user_id": user.id,
+    }
+    old = _guest_order(db, shop, closed_days_ago=31, **gift)
+    recent = _guest_order(db, shop, closed_days_ago=29, **gift)
+    still_open = _guest_order(db, shop, **gift)
+    plain = _guest_order(db, shop, closed_days_ago=31, user_id=user.id)
+
+    assert run_purge(db, today=ANCHOR, now=NOW).gift_recipients_erased == 1
+
+    db.expire_all()
+    for column in (
+        "gift_recipient_name",
+        "gift_recipient_phone",
+        "gift_message",
+        "delivery_address",
+    ):
+        assert getattr(old, column) is None, column
+        assert getattr(recent, column) and getattr(still_open, column), column
+    assert old.customer_phone == "972501234567"
+    assert plain.delivery_address
+    assert run_purge(db, today=ANCHOR, now=NOW).gift_recipients_erased == 0
+
+
 def test_more_old_guest_orders_than_one_batch_are_all_erased(db, monkeypatch):
     monkeypatch.setattr(retention_purge, "ORDER_BATCH_SIZE", 2)
     shop = make_producer(db)
