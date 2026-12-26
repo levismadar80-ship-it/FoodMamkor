@@ -126,7 +126,6 @@ function EntryRowCategory({ category, isExp, Icon, className }) {
 // `underMonth`: the row sits under a heading that names its month (RailMonth).
 export default function EventEntryRow({ entry, freeLabel, compact = false, lead = false, underMonth = false }) {
   const locale = useLocale();
-  const tEvents = useTranslations("events");
   const tUnit = useTranslations("price_unit");
   const cityLabel = useCityLabel();
   const isExp = entry.accent === "gold";
