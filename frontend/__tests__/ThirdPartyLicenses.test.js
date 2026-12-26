@@ -4,12 +4,13 @@
 //           itself, public/third-party-licenses.txt, is made at every install.
 // Does NOT: read the licence text, or look at libraries that stay on the server
 //           (docs/audits/dependency-licenses.md).
-// Related:  scripts/third-party-licenses.mjs, scripts/postinstall.mjs.
+// Related:  scripts/third-party-licenses.mjs, third-party-licenses-build-check.mjs, scripts/postinstall.mjs.
 // History:  MEH-4467 (creation; 26/12/2026 the page became generated).
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { NOT_IN_BROWSER, OUT, collect } from "../scripts/third-party-licenses.mjs";
+import { missing } from "../scripts/third-party-licenses-build-check.mjs";
 import pkg from "../package.json";
 
 const sentryBrowser = JSON.parse(readFileSync(path.resolve(__dirname, "../node_modules/@sentry/browser/package.json"), "utf8"));
@@ -45,5 +46,27 @@ describe("the libraries a browser gets", () => {
     const names = libraries.map(({ id }) => nameOf(id));
     const sentry = Object.keys(sentryBrowser.dependencies);
     expect(["@swc/helpers", ...sentry].filter((name) => !names.includes(name))).toEqual([]);
+  });
+});
+
+// The CI build runs this on the real source maps; here, on paths copied from
+// the maps of the build of 26/12/2026.
+describe("the check of the built site against the page", () => {
+  const FROM_THE_BUILD = [
+    "turbopack:///[project]/components/ui/Input.jsx",
+    "turbopack:///[project]/node_modules/core/dist/types.mjs",
+    "turbopack:///[project]/node_modules/node_modules/.pnpm/@sentry+rrweb@2.48.2/node_modules/@sentry/rrweb/dist/canvas-manager-BIdqRjg7.js",
+    "turbopack:///[project]/node_modules/next/dist/compiled/react-dom/cjs/react-dom-client.production.js",
+  ];
+  const ids = libraries.map(({ id }) => id);
+
+  it("passes when the page names every library", () => {
+    expect(missing(FROM_THE_BUILD, ids)).toEqual([]);
+  });
+
+  it("names a library the page leaves out, also one inside Next or Sentry", () => {
+    expect(missing([...FROM_THE_BUILD, "turbopack:///[project]/node_modules/@new/lib/index.js"], ids)).toEqual(["@new/lib"]);
+    const without = ids.filter((id) => !id.startsWith("react-dom@inside") && !id.startsWith("@sentry/rrweb@"));
+    expect(missing(FROM_THE_BUILD, without)).toEqual(["@sentry/rrweb", "next:react-dom"]);
   });
 });

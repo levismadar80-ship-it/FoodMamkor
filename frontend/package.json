@@ -8,7 +8,7 @@
     "dev": "next dev -p 3000",
     "prebuild": "node scripts/postinstall.mjs",
     "build": "next build",
-    "postbuild": "node scripts/static-routes-guard.mjs && node scripts/icon-weights-build-check.mjs",
+    "postbuild": "node scripts/static-routes-guard.mjs && node scripts/icon-weights-build-check.mjs && node scripts/third-party-licenses-build-check.mjs",
     "start": "node --require ./scripts/next-proxy-fresh-socket.cjs ./node_modules/next/dist/bin/next start -p 3000",
     "lint": "eslint .",
     "test": "node scripts/vitest-guard.mjs",
