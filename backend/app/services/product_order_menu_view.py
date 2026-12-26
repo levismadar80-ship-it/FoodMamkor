@@ -61,7 +61,7 @@ def menu_product(
         "contains_alcohol": product.contains_alcohol,
         "available_weekdays": product.available_weekdays,  # MEH-3618
         "lead_days": product.lead_days,  # MEH-3932
-        # The first and last pickup day it is sold (product_season.py).
+        # The first and last pickup day it is sold (product_weekdays.py).
         "available_from": product.available_from,
         "available_until": product.available_until,
         # MEH-4572 chunk D: its group's serving hours, or None.

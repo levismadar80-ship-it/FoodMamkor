@@ -875,17 +875,11 @@ def _product_props() -> dict[str, Any]:
         "storage_info": {"type": "string", "maxLength": 300},
         "sold_from": {
             **_SEASON_DAY,
-            "description": (
-                "First pickup day it is sold (YYYY-MM-DD). Until then the page "
-                "shows it with this date."
-            ),
+            "description": "First pickup day it is sold; the page shows it earlier, dated.",
         },
         "sold_until": {
             **_SEASON_DAY,
-            "description": (
-                "Last pickup day it is sold (YYYY-MM-DD). After it the product "
-                "leaves the page by itself and stays in her dashboard."
-            ),
+            "description": "Last pickup day; then it leaves the page, not her list.",
         },
     }
 

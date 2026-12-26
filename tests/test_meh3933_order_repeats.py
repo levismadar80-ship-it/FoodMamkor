@@ -23,6 +23,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.utils.clock import israel_today
 from app.config import settings
 from app.limits import CAPS
 from app.models.email_outbox import EmailOutbox
@@ -125,6 +126,18 @@ def test_an_order_with_every_week_starts_one_repeat(client, db, flag_on, sent):
         {"product_id": str(shop.bread.id), "variant_id": None, "qty": 2}
     ]
     assert repeat.customer_phone == PHONE_STORED
+
+
+def test_a_product_with_a_last_day_is_not_repeated(client, db, flag_on, sent):
+    """MEH-4881: it would be refused every week after that day."""
+    shop = Shop(db)
+    shop.bread.available_until = israel_today() + timedelta(days=60)
+    db.commit()
+    res = _order(client, shop, sent)
+    assert res.status_code == 409
+    assert res.json()["detail"]["code"] == "order_repeat_season"
+    assert _orders(db, shop) == [] == _repeats(db, shop)
+    assert _order(client, shop, sent, repeat=False).status_code == 201
 
 
 def test_an_order_without_it_starts_none(client, db, flag_on, sent):

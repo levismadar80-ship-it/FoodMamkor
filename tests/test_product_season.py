@@ -16,7 +16,7 @@ import pytest
 from app.models.models import Product
 from app.models.product_orders import ProductOrder
 from app.models.utc_datetime import as_utc
-from app.services import product_order_repeat, product_season
+from app.services import admin_producer_reads, product_weekdays
 from app.utils.clock import ISRAEL_TZ, israel_today
 from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     Shop,
@@ -58,7 +58,7 @@ def _order(client, shop, sent, slot, product, **more):
 
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c["name"])
 def test_the_rule(case):
-    got = product_season.in_season(
+    got = product_weekdays.in_season(
         _date(case["from"]), _date(case["until"]), _date(case["day"])
     )
     assert got is case["open"]
@@ -68,11 +68,11 @@ def test_the_day_is_the_israel_clocks(db):
     shop = Shop(db)
     _season(db, shop.bread, last=date(2026, 11, 19))
     # 22:30 UTC on 19/11 is already 20/11 in Israel.
-    product_season.refuse_out_of_season(
+    product_weekdays.refuse_out_of_season(
         db, [shop.bread.id], datetime(2026, 11, 19, 21, 30)
     )
     with pytest.raises(Exception) as err:
-        product_season.refuse_out_of_season(
+        product_weekdays.refuse_out_of_season(
             db, [shop.bread.id], datetime(2026, 11, 19, 22, 30)
         )
     assert err.value.status_code == 409
@@ -96,7 +96,7 @@ def test_an_order_outside_the_season_is_refused_by_name(
     _season(db, shop.bread, first, last)
     res = _order(client, shop, sent, slot, shop.bread)
     assert res.status_code == 409
-    assert res.json()["detail"] == product_season.out_of_season_detail(
+    assert res.json()["detail"] == product_weekdays.out_of_season_detail(
         "חלה", first, last
     )
     assert db.query(ProductOrder).count() == 0
@@ -181,17 +181,36 @@ def test_nobody_else_writes_the_dates(client, db, flag_on):
     assert shop.bread.available_until is None
 
 
-def test_a_product_with_a_last_day_is_not_repeated_weekly(db):
+def test_a_new_product_keeps_its_dates(client, db, flag_on):
     shop = Shop(db)
+    body = {
+        "name": "סופגנייה",
+        "available_from": "2027-01-10",
+        "available_until": "2027-01-10",
+    }
+    res = client.post("/producers/me/products", json=body, headers=shop.headers)
+    assert res.status_code in (200, 201), res.text
+    row = db.query(Product).filter(Product.name == "סופגנייה").one()
+    assert row.available_from == row.available_until == date(2027, 1, 10)
 
-    class Line:
-        product_id = shop.bread.id
 
-    class Body:
-        items = [Line]
+def test_an_ended_product_is_out_of_the_quote(client, db, flag_on):
+    """A cart saved before the last day, or an AI app that kept the id."""
+    shop = Shop(db)
+    body = {
+        "producer_id": str(shop.id),
+        "fulfilment": "pickup",
+        "items": [{"product_id": str(shop.bread.id), "qty": 1}],
+    }
+    assert client.post("/product-orders/quote", json=body).status_code == 200
+    _season(db, shop.bread, last=israel_today() - timedelta(days=1))
+    assert client.post("/product-orders/quote", json=body).status_code == 409
 
-    product_order_repeat._refuse_dated(db, Body)
-    _season(db, shop.bread, last=israel_today() + timedelta(days=30))
-    with pytest.raises(Exception) as err:
-        product_order_repeat._refuse_dated(db, Body)
-    assert err.value.detail == product_order_repeat.SEASON_DETAIL
+
+def test_the_admin_still_reads_an_ended_product(db):
+    shop = Shop(db)
+    _season(db, shop.bread, last=israel_today() - timedelta(days=1))
+    db.expire_all()
+    producer = admin_producer_reads.admin_producer_or_404(db, shop.producer.id)
+    assert shop.bread.id not in [p.id for p in producer.products]
+    assert shop.bread.id in [p.id for p in producer.hidden_products]

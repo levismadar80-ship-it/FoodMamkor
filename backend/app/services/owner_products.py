@@ -137,7 +137,7 @@ def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
         raise HTTPException(
             status_code=422,
             detail=api_error_detail(
-                "product_season_order", "התאריך האחרון לא יכול להיות לפני התאריך הראשון"
+                "product_season_order", "תאריך הסיום לא יכול להיות לפני תאריך ההתחלה"
             ),
         )
     # MEH-4425: a person's edit of a synced product wins over the source.

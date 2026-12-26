@@ -36,6 +36,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.config import settings
 from app.limits import enforce_cap
 from app.models.catalog import Product
@@ -88,8 +89,7 @@ LONG_LEAD_DETAIL = (
     "אפשר לשלוח אותה בלי לחזור עליה."
 )
 SEASON_DETAIL = (
-    "על הזמנה עם מוצר שנמכר רק עד תאריך מסוים אי אפשר לחזור כל שבוע. "
-    "אפשר לשלוח אותה בלי לחזור עליה."
+    "מוצר שנמכר עד תאריך מסוים לא יכול לחזור כל שבוע. אפשר להזמין פעם אחת."
 )
 ALCOHOL_DETAIL = (
     "על הזמנה עם אלכוהול אי אפשר לחזור כל שבוע. אפשר לשלוח אותה בלי לחזור עליה."
@@ -209,7 +209,10 @@ def _refuse_dated(db: Session, body: OrderCreateIn) -> None:
         .first()
     )
     if dated is not None:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=SEASON_DETAIL)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("order_repeat_season", SEASON_DETAIL),
+        )
 
 
 def stop_repeat(db: Session, order: ProductOrder, by: str) -> ProductOrderRepeat:

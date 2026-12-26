@@ -58,7 +58,8 @@ describe("the line under a product", () => {
     [null, null, null],
     ["2027-01-10", null, "נמכר מ-10 בינואר"],
     [null, "2027-01-20", "נמכר עד 20 בינואר"],
-    ["2027-01-10", "2027-01-20", "נמכר מ-10 בינואר עד 20 בינואר"],
+    ["2027-01-10", "2027-01-20", "נמכר מ-10 עד 20 בינואר"],
+    ["2026-12-28", "2027-01-20", "נמכר מ-28 בדצמבר עד 20 בינואר"],
   ])("%s to %s", (from, until, text) => {
     render(withIntl(<ProductWeekdaysLine product={product(from, until)} />));
     expect(screen.queryByTestId("product-weekdays-line")?.textContent ?? null).toBe(text);
@@ -99,7 +100,7 @@ describe("the owner's list and form", () => {
     await open({ available_from: "2027-01-20", available_until: "2027-01-10" });
     edit();
     fireEvent.click(document.querySelector("form button[type=submit]"));
-    expect(screen.getByText(T.season_backwards)).toBeTruthy();
+    expect(screen.getByText(he.error.api.product_season_order)).toBeTruthy();
     expect(api.put).not.toHaveBeenCalled();
   });
 

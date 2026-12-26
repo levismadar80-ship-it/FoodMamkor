@@ -182,7 +182,7 @@ class Product(CreatedAt, UpdatedAt, Base):
     # season at a time, never yearly: a holiday item moves with the Hebrew
     # calendar. After the last day the product leaves every public read by
     # itself; before the first it is shown with its date. The rule:
-    # services/product_season.py.
+    # services/product_weekdays.py.
     available_from = Column(Date, nullable=True)
     available_until = Column(Date, nullable=True)
     # MEH-4293 stage 0: the product can travel by post or courier to anywhere
@@ -220,6 +220,12 @@ class Product(CreatedAt, UpdatedAt, Base):
             cls.hidden_by_admin_at.is_(None),
             cls.season_not_over(),
         )
+
+    @classmethod
+    def public_of(cls, producer: Any) -> Any:
+        """The join of Producer.products (models.py): her products the public
+        may see. A hidden or ended one is read by a query of its own."""
+        return and_(producer.id == cls.producer_id, cls.on_public_page())
 
     @classmethod
     def season_not_over(cls) -> Any:

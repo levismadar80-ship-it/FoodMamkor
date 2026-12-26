@@ -116,7 +116,7 @@ def _ils_text(value: Any) -> str | None:
     return format(Decimal(value).normalize(), "f")
 
 
-def _day_text(value: Any) -> str | None:
+def _season_day(value: Any) -> str | None:
     # Any: the legacy Column-style model types a date column as Column[date].
     return israel_iso(value)
 
@@ -135,8 +135,8 @@ def _product_view(product: Product) -> dict[str, Any]:
         "may_contain": list(product.may_contain or []),
         "no_allergens": bool(product.no_allergens),
         "storage_info": product.storage_info,
-        "sold_from": _day_text(product.available_from),
-        "sold_until": _day_text(product.available_until),
+        "sold_from": _season_day(product.available_from),
+        "sold_until": _season_day(product.available_until),
     }
 
 

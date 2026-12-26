@@ -17,7 +17,7 @@
  *           (`serve_hours`: a dish of a group with serving hours takes only
  *           slots that start inside them, as services/product_group_hours.py) ·
  *           26/12/2026 (`available_from` / `available_until`: the first and
- *           last pickup day, as services/product_season.py)
+ *           last pickup day, as services/product_weekdays.py)
  */
 
 import { formatEventDate } from "@/lib/format-date";
@@ -121,7 +121,11 @@ export function availabilityLine(product, t, locale = "he") {
 export function seasonLine(product, t, locale) {
   const day = (/** @type {string} */ iso) => formatEventDate(iso, locale, { day: "numeric", month: "long" });
   const { available_from: from, available_until: until } = product ?? {};
-  if (from && until) return t("season_between", { from: day(from), until: day(until) });
+  if (from && until) {
+    // «מ-28 עד 30 בדצמבר»: the month once. English puts it first, so there both.
+    const oneMonth = locale === "he" && from.slice(0, 7) === until.slice(0, 7);
+    return t("season_between", { from: oneMonth ? String(Number(from.slice(8))) : day(from), until: day(until) });
+  }
   if (from) return t("season_from", { from: day(from) });
   return until ? t("season_until", { until: day(until) }) : null;
 }

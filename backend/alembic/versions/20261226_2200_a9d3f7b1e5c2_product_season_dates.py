@@ -5,7 +5,7 @@ Revises: e4c8a1f7b3d9
 Create Date: 2026-12-26 22:00:00.000000+00:00
 
 A business can sell a product for one season: a first and a last pickup day
-(Israel calendar, both included). services/product_season.py refuses an order
+(Israel calendar, both included). services/product_weekdays.py refuses an order
 outside them, and a product whose last day has passed leaves the public page.
 
 - products.available_from, products.available_until: DATE NULL, CHECK that the

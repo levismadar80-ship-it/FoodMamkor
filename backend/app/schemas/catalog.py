@@ -985,7 +985,7 @@ class ProductCreate(BaseModel):
     # MEH-3618: the days the product is made, Sunday = 1 … Saturday = 64.
     # NULL (and 127, every day) = every day.
     available_weekdays: StrictInt | None = None
-    # The first and last pickup day it is sold (services/product_season.py).
+    # The first and last pickup day it is sold (services/product_weekdays.py).
     available_from: date | None = None
     available_until: date | None = None
 
