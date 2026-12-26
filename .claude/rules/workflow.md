@@ -496,6 +496,9 @@ Read [ci-and-merge.md](./ci-and-merge.md) before a PR, CI read or merge.
 
 49. **No Claude scheduled task for a recurring check (Sapir 16/12/2026).** Read [ci-and-merge.md](./ci-and-merge.md) before creating a scheduled task or a recurring check.
 
+51. **Orders, prices, stock: tested with what they touch; a review finding
+    ends in a fix, a card or a reason.** Read [code-change.md](./code-change.md).
+
 ---
 
 ## Launch tier (/join tool list) — MEH-2830
