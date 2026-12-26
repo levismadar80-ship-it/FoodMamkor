@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from sqlalchemy import false
+from sqlalchemy import false, or_
 
 from app.market import MARKET
 from app.models.product_orders import ProductOrder
@@ -59,7 +59,16 @@ def matching_orders(query: Any, raw: str) -> Any:
     digits = _phone_digits(text)
     if digits is not None:
         # REUSES: backend/app/utils/sql.py:20 — escape_like + LIKE_ESCAPE.
-        return query.filter(ProductOrder.customer_phone.like(f"%{digits}%"))
+        return query.filter(
+            or_(
+                ProductOrder.customer_phone.like(f"%{digits}%"),
+                ProductOrder.gift_recipient_phone.like(f"%{digits}%"),  # MEH-4876
+            )
+        )
+    name = f"%{escape_like(text)}%"
     return query.filter(
-        ProductOrder.customer_name.ilike(f"%{escape_like(text)}%", escape=LIKE_ESCAPE)
+        or_(
+            ProductOrder.customer_name.ilike(name, escape=LIKE_ESCAPE),
+            ProductOrder.gift_recipient_name.ilike(name, escape=LIKE_ESCAPE),
+        )
     )

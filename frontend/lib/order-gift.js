@@ -24,8 +24,10 @@ const MOBILE_DIGITS = 9;
 
 /** Whether the number can be dialled in this market: a mobile or a landline. @param {string} phone */
 export function giftPhoneOk(phone) {
-  const length = nationalFor(phone, "any")?.length;
-  return length === LANDLINE_DIGITS || length === MOBILE_DIGITS;
+  const national = nationalFor(phone, "any") ?? "";
+  // A mobile with a digit missing is as long as a landline; no landline area starts with 5.
+  if (national.length === LANDLINE_DIGITS) return !national.startsWith("5");
+  return national.length === MOBILE_DIGITS;
 }
 
 /** The first field the server would refuse, or null. @param {GiftForm} gift @returns {"name" | "phone" | null} */

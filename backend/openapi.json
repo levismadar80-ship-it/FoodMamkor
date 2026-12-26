@@ -59448,7 +59448,7 @@
     },
     "/producers/me/product-orders/manual": {
       "post": {
-        "description": "Write the order as the business: born confirmed, `source` \"owner\".\nA weekly repeat is the buyer's own choice, so it is not started here.",
+        "description": "Write the order as the business: born confirmed, `source` \"owner\".\nA weekly repeat and a gift are the buyer's own choices: neither here.",
         "operationId": "add_owner_order_producers_me_product_orders_manual_post",
         "requestBody": {
           "content": {

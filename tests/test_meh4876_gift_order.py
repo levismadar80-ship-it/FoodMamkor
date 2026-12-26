@@ -20,9 +20,14 @@ from app.schemas.product_order_gift import (
     GIFT_PHONE_DETAIL,
     GiftIn,
 )
+from app.services import mcp_owner_orders
+from app.services import product_order_feed as feed
 from app.services import product_order_outbox as outbox
+from app.services.owner_tomorrow_email import build_tomorrow_email
 from app.services.product_order_privacy import erase_buyer_details
+from app.services.product_order_search import matching_orders
 from app.services.product_order_views import buyer_view, business_view
+from tests import _test_meh3263_order_route__common as route_common
 from tests import test_meh3263_order_route as route
 from tests import test_meh4232_handover_link as handover
 from tests._test_meh3263_order_route__common import (
@@ -199,3 +204,46 @@ def test_a_recipient_without_a_phone_cannot_be_stored(db):
     with pytest.raises(IntegrityError):
         _gift_order(db, _delivering(db), gift_recipient_phone=None)
     db.rollback()
+
+
+def test_a_mobile_one_digit_short_is_not_taken_for_a_landline():
+    with pytest.raises(ValidationError, match=GIFT_PHONE_DETAIL):
+        GiftIn(recipient_name="נועה", recipient_phone="050-123-456")
+
+
+def test_the_calendar_and_the_tomorrow_email_say_whom_it_is_for(db):
+    gift = _gift_order(db, _delivering(db), "confirmed")
+    plain = _gift_order(db, _delivering(db), "confirmed", **dict.fromkeys(STORED, None))
+    assert "SUMMARY:דנה (מתנה עבור נועה)" in "\n".join(
+        feed._event(gift, datetime.now(UTC))
+    )
+    assert "מתנה" not in "\n".join(feed._event(plain, datetime.now(UTC)))
+    _subject, body = build_tomorrow_email("מאפייה", gift.slot_start.date(), [gift], 0)
+    assert "דנה (מתנה עבור נועה)" in body
+
+
+def test_the_owners_ai_tools_say_whom_it_is_for(db):
+    order = _gift_order(db, _delivering(db))
+    detail = mcp_owner_orders._order_detail(order)
+    assert detail["gift_recipient_name"] == "נועה כהן"
+    assert detail["gift_message"] == STORED["gift_message"]
+    assert "972529876543" not in str(detail)  # phones stay in the dashboard
+
+
+@pytest.mark.parametrize("asked", ["נועה", "052-987-6543", "דנה"])
+def test_search_finds_the_recipient_and_the_buyer(db, asked):
+    order = _gift_order(db, _delivering(db))
+    found = matching_orders(db.query(ProductOrder), asked).all()
+    assert [o.id for o in found] == [order.id]
+
+
+def test_an_order_the_business_types_is_never_a_gift(client, db, flag_on):
+    shop = _delivering(db)
+    body = route_common.valid_order_payload(
+        shop, route_common.slot_of(client, shop, "delivery"), None, gift=GIFT, **GOING
+    )
+    res = client.post(
+        "/producers/me/product-orders/manual", json=body, headers=shop.headers
+    )
+    assert res.status_code == 201, res.text
+    assert res.json()["gift"] is None

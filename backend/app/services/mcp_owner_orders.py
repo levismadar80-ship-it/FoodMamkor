@@ -157,6 +157,8 @@ def _order_summary(order: ProductOrder) -> dict[str, Any]:
         "agreed_start": _iso_time(order.handover_start),
         "agreed_end": _iso_time(order.handover_end),
         "customer_name": order.customer_name,
+        # MEH-4876: at the door is this person, and nothing is collected there.
+        "gift_recipient_name": order.gift_recipient_name,
         "total": _shekels(total),
         "total_agorot": _agorot(total),
         "is_custom": bool(order.is_custom),
@@ -213,6 +215,7 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
         # dashboard does not show it to the business either.
         "pickup_code_required": order.pickup_code is not None,
         "delivery_city": order.delivery_city,
+        "gift_message": order.gift_message,  # MEH-4876
         "customer_note": order.note,
         "owner_note": order.owner_note,
         "proposal": proposal,

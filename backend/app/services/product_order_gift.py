@@ -79,5 +79,12 @@ def who_lines(  # the business's email: whom to deliver to, and who pays
     )
 
 
+def for_recipient(order: ProductOrder, plain: Callable[[str], str]) -> str:
+    """« (מתנה עבור נועה)» after the buyer's first name, in the calendar and
+    the tomorrow email, which name people by the first name only."""
+    names = plain(str(order.gift_recipient_name or "")).split()
+    return f" (מתנה עבור {names[0]})" if names else ""
+
+
 def collect_line(order: ProductOrder) -> str:
     return DO_NOT_COLLECT_LINE if is_gift(order) else ""

@@ -281,6 +281,8 @@ _OWNER_ORDER_FIELDS: Docs = {
     "agreed_start": "The hand-over hour you agreed, start (ISO 8601, Israel time); null until set.",
     "agreed_end": "The agreed hour, end (ISO 8601, Israel time); null until set.",
     "customer_name": "The customer's name.",
+    "gift_recipient_name": "Who a gift order is delivered to; the customer still pays, so nothing is collected at the door. Null when it is not a gift.",
+    "gift_message": "The greeting the customer wrote for the gift; null when none.",
     "total": f"Total, as text with a {_CUR} sign: final once set, else the estimate.",
     "total_agorot": f"The same total as a number, in agorot (1 {_CUR} = 100).",
     "is_custom": "True for a custom request («בקשה אישית»): no lines, the customer's text is in the note, priced by your proposal.",
