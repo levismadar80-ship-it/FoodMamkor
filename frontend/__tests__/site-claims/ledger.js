@@ -40,10 +40,12 @@ import he from "@/messages/he.json";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { FRONTEND, REPO, hasFeature, SAMPLE, slot } from "./helpers";
+import { COMPARE_CLAIMS } from "./ledger-compare";
 import { GUIDE_CLAIMS } from "./ledger-guides";
 import { ORDER_AND_PRICE_CLAIMS } from "./ledger-orders-pricing";
 
 export const SITE_CLAIMS = {
+  ...COMPARE_CLAIMS,
   ...ORDER_AND_PRICE_CLAIMS,
   "shopper_faq.items.how.a": {
     sha: "c78eb5ac3d8a",
@@ -544,10 +546,10 @@ export const SITE_CLAIMS = {
   // «לא» (no other system needed) states an absence, and «נעזור להעביר» is our
   // practice; no code holds either (reported).
   "join.faq.a_integrations": {
-    sha: "ff35996ee0ef",
+    sha: "5c7e34fc89fc",
     claims: [
       { says: "products come in from Google Sheets", check: "pytest:tests/test_catalog_sheet_door.py::test_a_share_link_becomes_the_csv_export_of_its_tab" },
-      { says: "or from an Excel file", check: "pytest:tests/test_catalog_sheet_door.py::test_an_excel_hebrew_file_with_semicolons_is_read" },
+      { says: "or from a CSV file saved from Excel", check: "pytest:tests/test_catalog_sheet_door.py::test_an_excel_hebrew_file_with_semicolons_is_read" },
       { says: "or from a photo of the menu", check: "pytest:tests/test_meh3430_menu_import.py::test_read_returns_rows_and_saves_nothing" },
       { says: "or from screenshots of the WhatsApp catalog", check: "pytest:tests/test_meh4590_whatsapp_catalog.py::test_a_repeat_cut_off_at_a_screenshots_edge_loses_to_the_whole_one" },
       { says: "a price changed in the sheet reaches the page on the next run", check: "pytest:tests/test_catalog_sheet_door.py::test_running_again_applies_a_new_price" },
@@ -1023,12 +1025,19 @@ export const SITE_CLAIMS = {
     ],
   },
   "process.badge.absence_body": {
-    sha: "520d503f6af2",
+    sha: "17fbb8fb2661",
     claims: [
       { says: "a business without the badge is still approved by us and public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
       { says: "approval without a licence document gives no badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
-      { says: "an owner who claims a page signs the declaration", check: "pytest:tests/test_producer_claim.py::TestClaim::test_claim_links_the_draft_and_stamps_her_declaration" },
-      { says: "and cannot take it over without signing", check: "pytest:tests/test_producer_claim.py::TestClaim::test_missing_declaration_is_422_and_links_nothing" },
+      { says: "nor does a checked licence that is no longer valid", check: "pytest:tests/test_meh2520_verification_honesty.py::test_lapsed_licence_drops_the_verified_badge" },
+      { says: "each owner declares responsibility for the licences: a page cannot be taken over without it", check: "pytest:tests/test_producer_claim.py::TestClaim::test_missing_declaration_is_422_and_links_nothing" },
+    ],
+  },
+  "kashrut.cert.verified_by": {
+    sha: "30ba76631486",
+    claims: [
+      { says: "our team checked the certificate before the badge went on", check: "pytest:tests/test_meh3081_admin_kashrut_grant.py::test_admin_grant_turns_the_badge_on_with_the_printed_date" },
+      { says: "the certificate window opens only for an approved certificate", check: "pytest:tests/test_meh1672_kashrut_cert_public.py::test_a_badge_code_without_an_approved_cert_is_404" },
     ],
   },
   "process.closing.attrib": { sha: "2c122b204170", noClaim: "the founder's signature" },
@@ -1078,16 +1087,6 @@ export const SITE_CLAIMS = {
   "join.compare.col_page": {
     sha: "61b185ed4bef",
     noClaim: "a column heading",
-  },
-  "join.compare.heading": {
-    sha: "e27f5c9a989b",
-    noClaim: "a heading; the rows under it carry the claims",
-  },
-  "join.compare.note": {
-    sha: "e6eda8be55af",
-    claims: [
-      { says: "each business has a short link to put in a bio", check: () => hasFeature("vanity_link") },
-    ],
   },
   "join.features.heading": {
     sha: "ee804368001c",
@@ -1284,10 +1283,11 @@ export const SITE_CLAIMS = {
   "presence_check.result.gap.updates.no": { sha: "2285f14c6935", noClaim: "a gap named from her own answers; it says nothing about the site" },
   "presence_check.result.gap.website.yes_not_mobile": { sha: "e85390ddb189", noClaim: "a gap named from her own answers; it says nothing about the site" },
   "presence_check.result.fill.updates": {
-    sha: "7530849bc2f3",
+    sha: "7dceba457111",
     claims: [
       { says: "a short update shows on the business's page", check: "pytest:tests/test_meh4569_producer_posts.py::test_public_payload_carries_live_posts_newest_first" },
       { says: "who saved the business gets a notification on the site", check: "pytest:tests/test_meh4569_producer_posts.py::test_approved_business_fires_the_follower_alert" },
+      { says: "someone who turned the updates off is not notified", check: "pytest:tests/test_meh4569_producer_posts.py::test_migration_keeps_fully_quiet_followers_quiet" },
     ],
   },
   "whats_this.primary_channel": {

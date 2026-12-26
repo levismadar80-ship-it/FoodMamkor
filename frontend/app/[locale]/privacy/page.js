@@ -46,7 +46,7 @@ const SECTION_IDS = [
 // page did not name, found when every column was classified in
 // docs/privacy/columns.tsv (tests/test_privacy_column_ledger.py). The neighbour
 // listings (home_products) are NOT here: that router is unmounted since MEH-1406.
-const STORAGE_ITEMS = [1, 2, 3, 4, 12, 5, 6, 7, 8, 9, 10, 11];
+const STORAGE_ITEMS = [1, 2, 3, 4, 12, 5, 6, 7, 8, 9, 10, 11, 13];
 const DATA_ITEMS = ["identity", "business", "outreach", "technical", "location", "cookies", "ugc", "favorites_share", "registrations", "orders", "ai_connect", "payments", "business_billing", "messages"];
 const WHY_ITEMS = ["service", "analytics", "notifications", "compliance"];
 // MEH-1058 (Amendment 13 disclosure duty): full live sub-processor list —
@@ -211,8 +211,10 @@ export default async function PrivacyPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "privacy" });
+  const common = await getTranslations({ locale, namespace: "common" });
   return (
     <LegalPage
+      contentsLabel={common("contents")}
       testId="privacy-page"
       heading={t("heading")}
       dateLines={[t("date_label", { date: pageUpdated("privacy", locale) })]}

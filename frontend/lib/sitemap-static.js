@@ -46,6 +46,8 @@ export const SITEMAP_STATIC_PAGES = Object.freeze([
   { path: "/join/pricing", priority: 0.5, changeFrequency: "monthly" },
   // MEH-4024: the full business tool list, moved off /join.
   { path: "/join/tools", priority: 0.5, changeFrequency: "monthly" },
+  // MEH-4574: Instagram / WhatsApp or a shop here, linked from the compare block.
+  { path: "/join/compare", priority: 0.5, changeFrequency: "monthly" },
   // MEH-4619: the presence check, linked from the top of /join/tools.
   { path: "/join/check", priority: 0.5, changeFrequency: "monthly" },
   // MEH-3981: how a business takes orders.

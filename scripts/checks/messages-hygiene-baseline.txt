@@ -9,7 +9,9 @@
 # Never edit by hand. Shrinking is the point; growing needs a reason in the PR body.
 duplicate	10	בשליחה…
 duplicate	10	בתי עסק
+duplicate	10	סגירה
 duplicate	10	פייסבוק
+duplicate	11	הכול
 duplicate	11	וואטסאפ
 duplicate	11	מוצרים
 duplicate	12	השמירה נכשלה. נסו שוב.
@@ -32,6 +34,7 @@ duplicate	2	אוכל טוב לא שומרים לעצמנו
 duplicate	2	אושרה
 duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
+duplicate	2	איך מזמינים
 duplicate	2	איך נוכל לעזור?
 duplicate	2	אין במוצר אף אחד מ־15 האלרגנים העיקריים
 duplicate	2	אין בקשות ממתינות
@@ -51,7 +54,7 @@ duplicate	2	אשראי
 duplicate	2	באימות…
 duplicate	2	בבדיקה
 duplicate	2	בבדיקה…
-duplicate	2	בדוק
+duplicate	2	בדקי
 duplicate	2	בוטנים
 duplicate	2	בחירת מוצר
 duplicate	2	בחירת קובץ
@@ -136,6 +139,7 @@ duplicate	2	השמירה לא הצליחה. בדקו את החיבור ונסו 
 duplicate	2	התג הוסר
 duplicate	2	התחברו
 duplicate	2	התקשרו
+duplicate	2	זכרון יעקב
 duplicate	2	זמינות ב׳–ה׳ 9:00–17:00
 duplicate	2	חובה לבחור עיר
 duplicate	2	חובה לבחור תאריך
@@ -143,11 +147,11 @@ duplicate	2	חוויה חדשה
 duplicate	2	חוויות וסדנאות אוכל אצל בתי עסק מקומיים
 duplicate	2	חזרה לדף הראשי
 duplicate	2	חזרה להתחברות
-duplicate	2	חזרה ללוח הבקרה
 duplicate	2	חיוב
 duplicate	2	חיפוש בגוגל
 duplicate	2	חיפוש בכל האתר
 duplicate	2	חלב וגבינות
+duplicate	2	חלה קלועה לשבת
 duplicate	2	חנוכה
 duplicate	2	חנות או טופס הזמנות באתר אחר
 duplicate	2	חנות או טופס הזמנות באתר אחר (קישור)
@@ -186,7 +190,7 @@ duplicate	2	לא הגיע
 duplicate	2	לא הוגדר
 duplicate	2	לא הצלחנו לזהות את המיקום. אפשר לבחור עיר ידנית
 duplicate	2	לא הצלחנו לטעון את המוצרים
-duplicate	2	לא הצלחנו ליצור קישור
+duplicate	2	לא הצלחנו ליצור קישור. נסו שוב.
 duplicate	2	לא הצלחנו לפתוח אפליקציית מייל, וגם ההעתקה לא הצליחה. נסו שוב
 duplicate	2	לא הצלחנו לשמור. אפשר לנסות שוב.
 duplicate	2	לא מקבלים הזמנות
@@ -198,6 +202,7 @@ duplicate	2	לבטל את ההזמנה
 duplicate	2	לבתי העסק
 duplicate	2	לבתי עסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
+duplicate	2	להזמנה באתר של העסק
 duplicate	2	להרשמה ←
 duplicate	2	להשלמת החנות שלכם
 duplicate	2	לוח שנה
@@ -209,6 +214,7 @@ duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	לסיפור המלא
 duplicate	2	לפחות {min} תווים
 duplicate	2	לקודי האיסוף
+duplicate	2	לקוחות חדשים
 duplicate	2	לקוחות שכבר קנו עלולים לפספס כשיש אצלכם משהו חדש
 duplicate	2	לקראת {holiday}
 duplicate	2	לתנאי השימוש
@@ -229,7 +235,6 @@ duplicate	2	מה להציג
 duplicate	2	מה מחכה לטיפול
 duplicate	2	מה קורה אם לא אספתי?
 duplicate	2	מה שנשלח כאן מיועד לפרסום באתר, אחרי בדיקה.
-duplicate	2	מהמקור
 duplicate	2	מהמקור / Mehamakor.
 duplicate	2	מובילת קהילה
 duplicate	2	מוחקים…
@@ -239,6 +244,7 @@ duplicate	2	מועד אחרון: {date}
 duplicate	2	מוצהר: בית העסק הצהיר שהוא מגדל את התוצרת בעצמו.
 duplicate	2	מוצר חדש
 duplicate	2	מוצר ראשון בקטלוג
+duplicate	2	מוצרים ומחירים
 duplicate	2	מוצרים מוכנים
 duplicate	2	מותססים וכבושים
 duplicate	2	מזומן
@@ -336,8 +342,6 @@ duplicate	2	רק קבצי תמונה מותרים: JPG, PNG, WEBP, GIF
 duplicate	2	רשימה
 duplicate	2	רשימת בדיקה לפני אישור
 duplicate	2	שבועות
-duplicate	2	שגיאה באישור
-duplicate	2	שגיאה בהעלאת תמונה
 duplicate	2	שגיאה בשמירה, נסו שוב
 duplicate	2	שגיאה, נסו שוב
 duplicate	2	שולח…
@@ -434,6 +438,7 @@ duplicate	3	מאושר
 duplicate	3	מאושרות
 duplicate	3	מאחורי העסק
 duplicate	3	מה קורה אצל בתי העסק
+duplicate	3	מהמקור
 duplicate	3	מהמקור | בתי עסק מקומיים בתחום המזון, כולם במקום אחד
 duplicate	3	מועדפים
 duplicate	3	מחיר התחלתי
@@ -451,7 +456,7 @@ duplicate	3	משתמשים
 duplicate	3	מתי אפשר להגיע?
 duplicate	3	מתכונים
 duplicate	3	נדחו
-duplicate	3	ניקוי הכל
+duplicate	3	ניקוי הכול
 duplicate	3	ניתוק
 duplicate	3	סדנה
 duplicate	3	סיור אוכל
@@ -467,7 +472,6 @@ duplicate	3	קליקים בוואטסאפ
 duplicate	3	קרוב אליי
 duplicate	3	שאלו אותנו
 duplicate	3	שאלות נפוצות לבתי עסק
-duplicate	3	שגיאה בשליחה
 duplicate	3	שומרת…
 duplicate	3	שמרו אתכם במועדפים
 duplicate	3	שתפו בוואטסאפ
@@ -542,7 +546,6 @@ duplicate	5	שליחה
 duplicate	5	תזונה
 duplicate	5	תמונות
 duplicate	6	אין נתונים עדיין
-duplicate	6	אשרי
 duplicate	6	בוטלה
 duplicate	6	הזמנת מקום
 duplicate	6	היום
@@ -551,8 +554,10 @@ duplicate	6	שומרים…
 duplicate	6	תאריך
 duplicate	7	אירועים
 duplicate	7	אישור
+duplicate	7	אשרי
 duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
+duplicate	7	סגור
 duplicate	7	סיסמה
 duplicate	7	סלי הפתעה
 duplicate	7	עריכה
@@ -561,14 +566,12 @@ duplicate	7	שם מלא
 duplicate	8	בתיאום מראש
 duplicate	8	הועתק
 duplicate	8	מחיקה
-duplicate	8	סגירה
-duplicate	8	צרו קשר
 duplicate	8	קטגוריה
 duplicate	9	איסוף עצמי
 duplicate	9	הקישור הזה כבר לא פעיל
 duplicate	9	חוויות
-duplicate	9	סגור
 duplicate	9	פעולות
+duplicate	9	צרו קשר
 duplicate	9	קבוצות רכישה
 duplicate	9	שמרו
 unused	about.consumer.contact.email_direct
@@ -601,7 +604,6 @@ unused	dashboard.producer.strength.label_perfect
 unused	dashboard.producer.strength.label_strong
 unused	dashboard.producer.strength.label_weak
 unused	dashboard.producer.vanity_link.share_cta
-unused	events.detail.all_events
 unused	events.detail.contact_producer
 unused	events.list.tab_experiences
 unused	experiences.detail.all_experiences
@@ -641,8 +643,6 @@ unused	producer.detail.header.vacation_return
 unused	producer.detail.order_cart.open_line
 unused	reviews.submit_update
 unused	reviews.summary_based_on
-unused	search.smart.product_by_prefix
-unused	search.smart.section_products
 unused	share_page.native
 unused	sweep_tail.followers.share_cta
 unused	sweep_tail.followers.share_cta_copied

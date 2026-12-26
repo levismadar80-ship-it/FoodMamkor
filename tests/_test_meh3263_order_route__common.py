@@ -188,6 +188,23 @@ def stored_order(db, shop, status="pending", **over) -> ProductOrder:
     return order
 
 
+def owner_no_show(db, shop, **over) -> ProductOrder:
+    """A closed no-show with the log row the owner's own mark leaves: without
+    it the order does not count against the phone (MEH-4467)."""
+    order = stored_order(db, shop, "no_show", **over)
+    db.add(
+        ProductOrderEvent(
+            order_id=order.id,
+            from_status="confirmed",
+            to_status="no_show",
+            actor="business",
+            actor_user_id=shop.owner.id,
+        )
+    )
+    db.commit()
+    return order
+
+
 # --- delivery -----------------------------------------------------------------
 
 FACTS = delivery.DeliveryFacts(

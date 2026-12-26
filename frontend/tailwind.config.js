@@ -167,6 +167,11 @@ module.exports = {
       height: { screen: "100svh" },
       minHeight: { screen: "100svh" },
       maxHeight: { screen: "100svh" },
+      // Running text stays under 75 characters a line (docs/DESIGN.md «Line
+      // length»). In em, so it holds at any text size; `ch` is the width of a
+      // zero and gives Hebrew lines a third longer than their number.
+      // `read-page` is the column of a page that is all text.
+      maxWidth: { read: "31em", "read-page": "38rem" },
       // ── Canonical tokens (generated; additive, no legacy collision) ──
       fontSize: tokens.theme.extend.fontSize,
       spacing: tokens.theme.extend.spacing,

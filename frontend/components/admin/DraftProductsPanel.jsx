@@ -90,7 +90,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
       // Rule 19: a row without an id could never be deleted from here.
       const parsed = DraftProductSchema.safeParse(r.data);
       if (!parsed.success) {
-        setError(tErr("save_failed"));
+        setError(tErr("saved_not_shown"));
         return;
       }
       setProducts((list) => [...list, { ...r.data, ...parsed.data }]);

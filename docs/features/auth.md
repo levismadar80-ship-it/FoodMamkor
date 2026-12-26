@@ -54,6 +54,7 @@
 * `frontend/__tests__/GsiPreload.test.jsx` — טעינה מראש לאורחות בלבד (MEH-3744).
 * `frontend/__tests__/PrehydrationFlags.test.jsx` — הדגלים, חסימת השליחה הנייטיבית, וטופס ההתחברות ב-HTML של השרת.
 * `frontend/__tests__/AuthBootstrapTransient.test.jsx` · `frontend/__tests__/api-refresh-retry.test.js` — תקלת רשת, 5xx או חסימה של Vercel לא מנתקות; 401/403 של השרת שלנו כן (MEH-2467).
+* `frontend/__tests__/AuthUnreachablePages.test.jsx` — כשבדיקת ההתחברות לא הגיעה לשרת, ההגדרות, «ההזמנות שלי», דף הבעלות, ההזמנה לצוות, הזמנת הבעלים ודף החיבור לעוזר AI מציגים «נסו שוב» (`AuthUnreachableState`), ולא שולחים לכניסה (MEH-4467).
 * `frontend/__tests__/AuthHydrationNoFallback.test.jsx` — ההגדרה הראשונה של מצב ההתחברות לא מחזירה דף שעדיין בהידרציה למסך הטעינה (`startTransition` ב-`frontend/lib/auth-context.js`, MEH-3828).
 
 **מזהי רישום שזה מכסה.** `social_signup`.

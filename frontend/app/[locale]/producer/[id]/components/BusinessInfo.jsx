@@ -4,7 +4,7 @@
  * Module:   BusinessInfo
  * Purpose:  The business page's practical facts right after the products:
  *           delivery, pickup, other stores, hours and getting there, as one
- *           card of rows (Sapir 23/12). A phone shows a title and one line per
+ *           list of rows (Sapir 23/12), lines between them and no box. A phone shows a title and one line per
  *           row and opens the details on a tap; from lg they are open. A
  *           business with one such fact gets it as a plain open section.
  * Touches:  window (hash, the reveal event) only to open a row a link names
@@ -215,7 +215,7 @@ export default function BusinessInfo({ producer }) {
           <SectionHeading size="content" className="mb-4">
             {infoGroupLabel(rows.map((r) => r.key), t, { locale })}
           </SectionHeading>
-          <div className="divide-y divide-border rounded-lg border border-border bg-surface-card">
+          <div className="divide-y divide-border border-y border-border">
             {drawn.map((row) => (
               <InfoDisclosureRow
                 key={row.key}

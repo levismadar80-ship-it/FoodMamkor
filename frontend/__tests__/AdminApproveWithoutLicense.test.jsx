@@ -117,7 +117,7 @@ describe("MEH-3026 — no separate «approve without licence» item", () => {
     await screen.findByText(BASE_ROW.name);
     fireEvent.click(screen.getByRole("button", { name: "אשרי" }));
     await waitFor(() => expect(approveCalls()).toHaveLength(1));
-    expect(approveCalls()[0]).toEqual(["/admin/producers/7/approve"]);
+    expect(approveCalls()[0]).toEqual(["/admin/producers/7/approve", undefined, { params: { expected_status: LICENSE_PENDING_ROW.status } }]);
   });
 });
 
