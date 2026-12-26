@@ -712,11 +712,11 @@ no business.
 | | |
 |---|---|
 | Switch | env `MCP_CUSTOMER_ENABLED`, off unless set. Off: 404 on the routes, a customer `resource` is `invalid_target`, existing customer tokens are refused, and a customer connection is deleted when its app next refreshes or exchanges a code (one not touched while off works again when the switch returns). The consent page has its customer variant (step 4: `/oauth/authorize` words a customer audience as her orders and lets an account with no business approve, `frontend/__tests__/OAuthAuthorizePage.test.jsx`). Her order tools (step 3) hold what the page promises: nothing is sent, cancelled or answered before she confirms in the chat (preview, then confirm, as on the owner server) |
-| Scopes | `orders:read`, `orders:write` (owner scopes are refused here, and the reverse) |
+| Scopes | `orders:read`, `orders:write`, `signups:write` (owner scopes are refused here, and the reverse) |
 | Who may connect | any signed-in account. A verified phone is asked for when an order is sent, not at connect |
 | Connections | one per customer × app, at most 10 per customer (least recently used goes) |
 | Crossing | an owner's token answers 401 here and a customer's token answers 401 on `/mcp/owner`, also for a customer who owns a business (`tests/test_meh2109_customer_server.py`) |
-| Tools | the public catalog tools, and her order tools (below) |
+| Tools | the public catalog tools, her order tools, and sign-ups and bags (below) |
 
 Her order tools (`backend/app/services/mcp_customer_orders.py`,
 `tests/test_meh2109_customer_order_tools.py`). The customer is the
@@ -757,6 +757,34 @@ connection's account; no tool takes a user, a name or a phone.
   business approves today.
 - **What the app does not get:** her masked phone and the seller's id number
   (both on the site).
+
+Sign-ups and surprise bags (`backend/app/services/mcp_customer_signups.py`,
+`tests/test_meh2109_customer_signups.py`). All three need `signups:write`, a
+scope of its own, so a connection she approved for orders cannot book a place;
+it is told to connect again. All three need a verified email.
+
+| Tool | Does |
+|---|---|
+| `sign_up_for_event` | the site's event sign-up (`sign_up_for_event` in `routers/registrations.py`): capacity, waitlist, emails |
+| `sign_up_for_experience` | the same for a workshop; one with dates answers with the dates to choose from, one «בתיאום מראש» records her interest |
+| `reserve_rescue_bag` | `services/rescue_writes.reserve`: every check the site's reserve runs; the answer carries her pickup code |
+
+- **Name, phone and email from her account**, never an argument, and the
+  preview shows what the business will receive.
+- **The site's robot check (Turnstile) is not run here.** Her connected
+  account and her yes stand in for it, with 3 sign-ups an hour and 10 a day to
+  one address (the site's numbers, counted apart from the site's own limit).
+- **No cancel link in an answer.** A registration's cancel token is in her
+  email only.
+- **A repeated confirm books nothing twice**, also after she cancels: the token
+  covers her earlier sign-ups or reservations of the item. A waitlisted
+  customer takes a freed place with a new preview.
+- A bag preview runs every check reserving runs (`refuse_reservation`), and
+  says whether the business asks for payment first. The business sees the
+  pickup code only.
+- There is no cancel tool for a sign-up or a bag; she cancels from the email
+  or «ההזמנות שלי».
+- The assistant's name is not stored on a sign-up or a bag (no column).
 | Ends | the same as an owner connection except the business check: revoke, block, password change, sign out everywhere; the switch suspends it (see Switch) |
 
 ## Token budget: rules for every tool (Topaz 19/12/2026)

@@ -352,6 +352,14 @@ def register_for_event(
     db: Session = Depends(get_db),
 ) -> RegistrationCreatedOut:
     require_human(request, "registration")
+    return sign_up_for_event(db, event_id, data)
+
+
+def sign_up_for_event(
+    db: Session, event_id: UUID, data: RegistrationCreate
+) -> RegistrationCreatedOut:
+    """The sign-up after the route's own checks; commits. The customer MCP
+    server calls it too (services/mcp_customer_signups.py)."""
     event = _event_for_signup(db, event_id)
     # Capacity before the duplicate check: the other order answers 201 for an
     # email already signed up and 409 for a new one on a full item, which
@@ -536,6 +544,14 @@ def register_for_experience(
     db: Session = Depends(get_db),
 ) -> RegistrationCreatedOut:
     require_human(request, "registration")
+    return sign_up_for_experience(db, experience_id, data)
+
+
+def sign_up_for_experience(
+    db: Session, experience_id: UUID, data: RegistrationCreate
+) -> RegistrationCreatedOut:
+    """The sign-up after the route's own checks; commits. The customer MCP
+    server calls it too (services/mcp_customer_signups.py)."""
     ex = _experience_for_signup(db, experience_id)
     # MEH-4019: «בתיאום מראש» with no date yet — an interest, not a place.
     if interest.takes_interest(ex):

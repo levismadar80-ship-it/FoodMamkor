@@ -481,6 +481,32 @@ def list_my_reservation_history(
     return my_reservation_history(db, user_id=current_user.id)
 
 
+def mail_reservation(
+    background_tasks: BackgroundTasks,
+    db: Session,
+    user: User,
+    offer: RescueOffer,
+    order: RescueOrder,
+) -> None:
+    """Queue the two emails of a committed reservation; never raises."""
+    # The reservation is committed. Nothing about preparing the email may turn
+    # it into a 500: the buyer would read that as "not reserved" and retry.
+    try:
+        queue_reservation_email(
+            background_tasks,
+            user,
+            offer,
+            order,
+            RescueClock(israel_today(), utc_now()),
+        )
+        queue_business_reservation_email(  # MEH-3313
+            background_tasks, db, offer, order, today=israel_today()
+        )
+    except Exception as exc:  # noqa: BLE001 — fail-open by design (MEH-2715)
+        capture_background_exception(exc, task="rescue_reservation_email")
+        logger.error("rescue reservation email not queued: %s", type(exc).__name__)
+
+
 @router.post(
     "/orders",
     response_model=RescueOrderCreatedOut,
@@ -500,22 +526,7 @@ def create_order(
     order, offer = reserve(
         db, user=current_user, body=body, today=israel_today(), lock=_offer_for_update
     )
-    # The reservation is committed. Nothing about preparing the email may turn
-    # it into a 500: the buyer would read that as "not reserved" and retry.
-    try:
-        queue_reservation_email(
-            background_tasks,
-            current_user,
-            offer,
-            order,
-            RescueClock(israel_today(), utc_now()),
-        )
-        queue_business_reservation_email(  # MEH-3313
-            background_tasks, db, offer, order, today=israel_today()
-        )
-    except Exception as exc:  # noqa: BLE001 — fail-open by design (MEH-2715)
-        capture_background_exception(exc, task="rescue_reservation_email")
-        logger.error("rescue reservation email not queued: %s", type(exc).__name__)
+    mail_reservation(background_tasks, db, current_user, offer, order)
     return created_order_payload(order, offer)
 
 

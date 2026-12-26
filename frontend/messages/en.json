@@ -7074,7 +7074,7 @@
           },
           "ai_connect": {
             "label": "Connecting an AI assistant:",
-            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and what is on it, the orders received with the name, city and note given in them (without phone or street address), the reviews customers wrote (without the writer's name) and the figures on visits to the page. The Mehamakor team can also connect an AI assistant to the admin account; it then sees, for admin work, details of businesses and of the leads we contact, such as name, phone, email and city. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
+            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, the name on your account, your orders and their status; for a business, the page details and what is on it, the orders received with the name, city and note given in them (without phone or street address), the reviews customers wrote (without the writer's name) and the figures on visits to the page. If you also allowed the assistant to sign you up and reserve for you, then for an event, a workshop or a surprise bag it checks for you, it sees whether you already signed up, joined a waitlist or asked to take part, and how many bags you reserved, even if you did so directly on the site. It also receives the pickup code of a reserved bag, and a message if you cannot reserve right now because two bags were not collected. For a sign-up, it sees which details go to the business (name, phone and email), but does not receive the phone and email themselves. The Mehamakor team can also connect an AI assistant to the admin account; it then sees, for admin work, details of businesses and of the leads we contact, such as name, phone, email and city. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
           },
           "business_billing": {
             "label": "Billing a business:",
@@ -7296,10 +7296,10 @@
         "p3": "11.3. The business can reply to a review. The reply is shown below the review."
       },
       "ai_orders": {
-        "title": "12. Ordering through an AI assistant",
-        "p1": "12.1. You can connect your Mehamakor account to an AI assistant, such as Claude or ChatGPT, and send order requests through it. The connection is made only with your approval. You can disconnect an AI assistant at any time, from the assistant itself or in your Mehamakor account settings (the «Security» tab).",
-        "p2": "12.2. A request sent through the assistant is an ordinary order request, and section 10 applies to it.",
-        "p3": "12.3. Before sending, the assistant shows a summary of the order and asks for confirmation. The assistant belongs to another company, and Mehamakor is not responsible for its mistakes. So it is worth checking the summary.",
+        "title": "12. Orders and registrations through an AI assistant",
+        "p1": "12.1. You can connect your Mehamakor account to an AI assistant, such as Claude or ChatGPT, and through it send order requests, register for an event, a workshop or an experience, and reserve a surprise bag. The connection is made only with your approval. You can disconnect an AI assistant at any time, from the assistant itself or in your Mehamakor account settings (the «Security» tab).",
+        "p2": "12.2. A request sent through the assistant is an ordinary order request, and section 10 applies to it. Registering for an event, a workshop or an experience, or reserving a surprise bag, through the assistant is likewise the same as doing so on the site, and section 10 applies to these too, including its cancellation terms.",
+        "p3": "12.3. Before an order, a registration or a reservation, the assistant shows a summary and asks for confirmation. The assistant belongs to another company, and Mehamakor is not responsible for its mistakes. So it is worth checking the summary.",
         "p4": "12.4. Every order sent through an AI assistant is kept by us together with the name of the assistant that sent it."
       },
       "business": {
@@ -13892,10 +13892,10 @@
         "no_login": "No sign-up and no login."
       },
       "customers": {
-        "title": "For customers: order through your assistant",
-        "body": "In a conversation, order from businesses that take orders on the site, check the status of an order, cancel it, or accept a change the business proposed.",
-        "confirm": "The assistant shows the order and the price, and sends it only after you approve.",
-        "phone": "You need an account with a verified phone number."
+        "title": "For customers: order and sign up through your assistant",
+        "body": "In a conversation, order from businesses that take orders on the site, check the status of an order, cancel it, or accept a change the business proposed. You can also sign up to events and workshops whose sign-up is on the site, and reserve a surprise bag for today or tomorrow. You cancel a sign-up with the link in the email, and a bag reservation on the site.",
+        "confirm": "Before every order, sign-up or reservation, the assistant shows the details, and the price if one is published, and sends it only after you approve.",
+        "phone": "To order, you need a verified phone number on your account. To sign up or reserve a bag, you need a verified email; a sign-up also needs a phone number on your account. If you connected the assistant before we added sign-ups and reservations, disconnect it and connect it again."
       },
       "business": {
         "title": "For businesses: manage your shop from Claude or ChatGPT",
@@ -13980,7 +13980,8 @@
     "customer_login_body": "To approve, sign in to your Mehamakor account.",
     "customer_scope_read": "See your orders and their status",
     "customer_scope_write": "Prepare an order for you, cancel it, or answer a business about a change. Nothing is sent until you approve it in the chat.",
-    "customer_business_note": "The order reaches the business like an order from the site, and the business approves it.",
+    "customer_scope_signups": "Sign you up to an event or a workshop, reserve a surprise bag for you, and see whether you already signed up or reserved. For a sign-up, the business receives the name, phone and email on your account. For a bag, it sees only the pickup code. Sign-ups and reservations do not wait for the business's approval. Nothing is sent until you approve it in the chat.",
+    "customer_business_note": "A product order reaches the business like an order from the site, and waits for its approval, unless the business has set orders to be approved automatically.",
     "admin_title": "{app} wants to connect to the Mehamakor admin account",
     "admin_login_body": "To approve, sign in to the admin account with its passkey.",
     "admin_scope_read": "Read admin data: the review queue, businesses, leads and the audit log",

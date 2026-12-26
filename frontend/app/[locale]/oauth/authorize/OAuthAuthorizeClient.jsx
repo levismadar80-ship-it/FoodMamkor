@@ -55,6 +55,7 @@ const SCOPE_KEYS = new Map([
   ["business:write", "scope_write"],
   ["orders:read", "customer_scope_read"],
   ["orders:write", "customer_scope_write"],
+  ["signups:write", "customer_scope_signups"],
   ["admin:read", "admin_scope_read"],
   ["admin:write", "admin_scope_write"],
 ]);

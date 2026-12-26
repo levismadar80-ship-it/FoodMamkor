@@ -369,18 +369,11 @@ def cancel_whole_offer(
     return offer, buyer_ids
 
 
-def reserve(
-    db: Session, *, user: User, body: RescueOrderCreate, today: date, lock: OfferLock
-) -> tuple[RescueOrder, RescueOffer]:
-    """Check every reserve rule under the offer lock, issue the code, take the
-    stock; commits."""
-    if active_no_shows(db, user) >= NO_SHOW_BLOCK_AT:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=api_error_detail("rescue_two_uncollected_blocked", BLOCKED_DETAIL),
-        )
-
-    offer = lock(db, body.offer_id)
+def refuse_reservation(
+    db: Session, user: User, offer: RescueOffer, qty: int, *, today: date
+) -> None:
+    """Every rule about this bag and this buyer; writes nothing. The customer
+    MCP server runs it for the preview too (MEH-2109)."""
     # MEH-2952: a test row's bag is not listed, so not reservable by id either
     # (same 404). Cancel shares _offer_for_update, so the check lives here.
     location = offer.location
@@ -431,17 +424,32 @@ def reserve(
         .scalar()
         or 0
     )
-    if already + body.qty > RESCUE_MAX_QTY_PER_ORDER:
+    if already + qty > RESCUE_MAX_QTY_PER_ORDER:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=api_error_detail("rescue_max_two_bags", "אפשר לשריין עד שני סלים"),
         )
 
-    if offer.qty_left < body.qty:
+    if offer.qty_left < qty:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=api_error_detail("rescue_not_enough_bags", "לא נשארו מספיק סלים"),
         )
+
+
+def reserve(
+    db: Session, *, user: User, body: RescueOrderCreate, today: date, lock: OfferLock
+) -> tuple[RescueOrder, RescueOffer]:
+    """Check every reserve rule under the offer lock, issue the code, take the
+    stock; commits."""
+    if active_no_shows(db, user) >= NO_SHOW_BLOCK_AT:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=api_error_detail("rescue_two_uncollected_blocked", BLOCKED_DETAIL),
+        )
+
+    offer = lock(db, body.offer_id)
+    refuse_reservation(db, user, offer, body.qty, today=today)
 
     order, offer = issue_order(db, offer, user, body.qty, lock=lock)
     offer.qty_left = offer.qty_left - body.qty  # type: ignore[assignment]

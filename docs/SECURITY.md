@@ -742,6 +742,17 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   15 minutes; the idempotency key derives from it, so a retry sends nothing
   twice. Only an account with a verified phone can send, since the chat cannot
   prove a phone; the site's caps and checks all run (`create_order`).
+- Her sign-ups and surprise bags (`services/mcp_customer_signups.py`): they
+  need `signups:write`, a scope of their own, so an orders-only connection
+  books nothing, and a verified email. Name, phone and email come from the
+  account. Preview-then-confirm with its own prefix (`mcp-customer-signup:`);
+  the token also covers how many sign-ups or reservations she had on the item,
+  so a replay after she cancels books nothing. The site's sign-up functions run
+  their own capacity checks under the item's row lock. Turnstile is not run:
+  the connected account and her yes stand in for it, with 3 sign-ups an hour
+  and 10 a day per address, counted apart from the site's own limit and without
+  a lock across different items. No answer carries a registration's cancel
+  token or the seller's dealer number.
 - The owner's page tools (`services/mcp_owner_page_writes.py`, 08/12/2026):
   every write is preview-then-confirm with its own prefix
   (`mcp-owner-page-confirm:`), bound to the connection, the tool, the exact

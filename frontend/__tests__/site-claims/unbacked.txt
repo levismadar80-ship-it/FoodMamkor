@@ -1004,10 +1004,6 @@ mcp_docs.sections.connect.sign_in c013dfbb0069
 mcp_docs.sections.connect.title b7c243825e15
 mcp_docs.sections.contact.body 474210210511
 mcp_docs.sections.contact.title 120fae01ccaa
-mcp_docs.sections.customers.body 6340911d788b
-mcp_docs.sections.customers.confirm 310521ee1a51
-mcp_docs.sections.customers.phone c48b905a2d8e
-mcp_docs.sections.customers.title 796183d58025
 mcp_docs.sections.data.body 3cc46f9475c4
 mcp_docs.sections.data.title f00b332925dd
 mcp_docs.sections.examples.item_1 0c066309ff11
