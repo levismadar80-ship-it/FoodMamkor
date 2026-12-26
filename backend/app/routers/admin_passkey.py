@@ -13,12 +13,21 @@ Does NOT:  Decide WHEN a sign-in needs the second step — that is
 Related:   services/admin_passkey.py (ceremonies, tickets, codes),
            routers/auth.py issue_session.
 History:   MEH-3305 (creation); MEH-3305 follow-up: adding a passkey signs
-           every other session out (token_version bump).
+           every other session out (token_version bump); MEH-4873 (a mail to
+           the account on every change here and on a recovery-code sign-in).
 """
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -45,6 +54,7 @@ from app.schemas.admin_passkey import (
 )
 from app.schemas.registration import Token
 from app.services import admin_passkey as pk
+from app.services.auth_emails import send_admin_access_notice
 from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/auth/passkey", tags=["auth"])
@@ -64,6 +74,16 @@ def _require_enabled() -> None:
             status_code=status.HTTP_404_NOT_FOUND,
             detail=api_error_detail("admin_passkey_unavailable", _OFF),
         )
+
+
+def _tell_her(tasks: BackgroundTasks, user: User, change: str) -> None:
+    """MEH-4873: after the commit, so a refused step sends nothing."""
+    tasks.add_task(
+        send_admin_access_notice,
+        user.email,  # type: ignore[arg-type]
+        change=change,
+        test_cause=bool(user.is_test),
+    )
 
 
 def _out(row: AdminPasskey) -> PasskeyOut:
@@ -203,10 +223,11 @@ def register_options(
 
 @router.post("/register/verify", response_model=Registered)
 @limiter.limit("10/minute")
-def register_verify(
+def register_verify(  # noqa: PLR0913 — FastAPI-injected parameters
     request: Request,
     response: Response,
     data: RegisterVerify,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> Registered:
@@ -239,6 +260,7 @@ def register_verify(
     db.refresh(user)
     # This device stays signed in: a new session in the same response, so the
     # page never meets a 401 while the one-time codes are on screen.
+    _tell_her(background_tasks, user, "added")
     session = _issue_session(request, response, db, user)
     return Registered(
         passkey=_out(row), recovery_codes=codes, access_token=session.access_token
@@ -247,10 +269,11 @@ def register_verify(
 
 @router.post("/{passkey_id}/delete", status_code=status.HTTP_204_NO_CONTENT)
 @limiter.limit("10/minute")
-def delete_passkey(
+def delete_passkey(  # noqa: PLR0913 — FastAPI-injected parameters
     request: Request,
     passkey_id: UUID,
     proof: StepUp,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> None:
@@ -261,6 +284,7 @@ def delete_passkey(
     if not pk.passkeys_of(db, user):
         pk.remove_all(db, user)
     db.commit()
+    _tell_her(background_tasks, user, "removed")
 
 
 @router.post("/recovery-codes", response_model=RecoveryCodes)
@@ -268,6 +292,7 @@ def delete_passkey(
 def regenerate_codes(
     request: Request,
     proof: StepUp,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> RecoveryCodes:
@@ -280,6 +305,7 @@ def regenerate_codes(
     _check_step_up(db, user, proof)
     codes = pk.new_recovery_codes(db, user)
     db.commit()
+    _tell_her(background_tasks, user, "codes")
     return RecoveryCodes(recovery_codes=codes)
 
 
@@ -327,6 +353,7 @@ def login_recovery(
     request: Request,
     response: Response,
     data: LoginRecovery,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ) -> Token:
     # A wrong code does not burn the ticket (a typo should not send her back
@@ -347,4 +374,5 @@ def login_recovery(
         )
     pk.spend_ticket(jti)
     db.commit()
+    _tell_her(background_tasks, user, "recovery")
     return _issue_session(request, response, db, user)

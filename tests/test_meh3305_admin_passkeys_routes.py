@@ -651,3 +651,84 @@ def test_a_failed_registration_signs_no_one_out(client, db, passkeys_on):
     db.refresh(admin)
     assert admin.token_version == version
     assert client.get("/auth/me", headers=h).status_code == 200
+
+
+# --- MEH-4873: the account hears about every change to the way in -------------
+
+
+@pytest.fixture
+def access_mails(monkeypatch):
+    from app.services import auth_emails
+
+    sent = []
+    monkeypatch.setattr(
+        auth_emails,
+        "send_email",
+        lambda to, subject, body, **kw: sent.append((to, subject, body)),
+    )
+    return sent
+
+
+def _changes(mails, admin):
+    """Which of the four sentences went out, in order, all to the admin."""
+    from app.services.auth_emails import ADMIN_ACCESS_CHANGES
+
+    assert all(to == admin.email for to, _s, _b in mails)
+    return [k for _t, _s, b in mails for k, v in ADMIN_ACCESS_CHANGES.items() if v in b]
+
+
+def test_each_change_sends_one_mail(client, db, passkeys_on, access_mails):
+    admin = make_user(db, role="admin")
+    device, h, codes = _enroll(client, admin)
+    assert _changes(access_mails, admin) == ["added"]
+    _to, subject, body = access_mails[0]
+    assert subject == "מהמקור - שינוי בכניסה לחשבון הניהול"
+    assert "/forgot-password" in body and "/admin/settings" in body
+
+    def proof():
+        opts = client.post("/auth/passkey/step-up/options", headers=h).json()
+        return {"ticket": opts["ticket"], "credential": device.get(opts["options"])}
+
+    r = client.post("/auth/passkey/recovery-codes", json=proof(), headers=h)
+    assert r.status_code == 200, r.text
+    new_codes = r.json()["recovery_codes"]
+    assert codes != new_codes
+
+    _r, body = _second_step(client, admin)
+    r = client.post(
+        "/auth/passkey/login/recovery",
+        json={"ticket": body["ticket"], "code": new_codes[0]},
+    )
+    assert r.status_code == 200, r.text
+    h = _h(r.json()["access_token"])  # the sign-in replaced the first session
+
+    pid = client.get("/auth/passkey", headers=h).json()["passkeys"][0]["id"]
+    r = client.post(f"/auth/passkey/{pid}/delete", json=proof(), headers=h)
+    assert r.status_code == 204, r.text
+    assert _changes(access_mails, admin) == ["added", "codes", "recovery", "removed"]
+
+
+def test_a_refused_step_and_an_ordinary_sign_in_send_none(
+    client, db, passkeys_on, access_mails
+):
+    admin = make_user(db, role="admin")
+    device, h, _codes = _enroll(client, admin)
+    access_mails.clear()
+
+    _r, body = _second_step(client, admin)
+    r = client.post(
+        "/auth/passkey/login/recovery",
+        json={"ticket": body["ticket"], "code": "AAAAA-AAAAA"},
+    )
+    assert r.status_code == 401
+    pid = client.get("/auth/passkey", headers=h).json()["passkeys"][0]["id"]
+    for path in (f"{pid}/delete", "recovery-codes"):
+        r = client.post(f"/auth/passkey/{path}", json={"password": PASSWORD}, headers=h)
+        assert r.status_code == 403, r.text
+    _r, body = _second_step(client, admin)
+    r = client.post(
+        "/auth/passkey/login/verify",
+        json={"ticket": body["ticket"], "credential": device.get(body["options"])},
+    )
+    assert r.status_code == 200, r.text
+    assert access_mails == []

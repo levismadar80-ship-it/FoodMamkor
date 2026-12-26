@@ -831,6 +831,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         AUTH,
         "wrapper param ← user.is_test (owner_passkey.owner_register_verify, delete_owner_passkey)",
     ),
+    # MEH-4873: a way into the admin account changed, or a recovery code was used.
+    ("services/auth_emails.py", "send_admin_access_notice", "send_email"): (
+        1,
+        AUTH,
+        "wrapper param ← user.is_test (admin_passkey._tell_her)",
+    ),
     # MEH-2109 admin MCP: «עוזרת AI חוברה לחשבון המנהלת» after an approval.
     ("services/auth_emails.py", "send_admin_connection_notice", "send_email_result"): (
         1,
