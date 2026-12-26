@@ -162,6 +162,17 @@ describe("the block on the order page", () => {
     expect(screen.getByTestId("shabbat-reminder-saved").textContent).toBe(he.order_status.shabbat_reminder.saved);
   });
 
+  it("a page with an old Hebrew address: a legal address in the file", () => {
+    business.current = { ...BUSINESS, slug: "מאפיית-רותי" };
+    show();
+    fireEvent.click(screen.getByText("ראשון"));
+    const ics = savedFile(() => fireEvent.click(screen.getByTestId("shabbat-reminder-add"))).replace(/\r\n /g, "");
+    const url = /^URL:(.*)$/m.exec(ics)[1].trim();
+    expect(url).toMatch(/^[\x21-\x7e]+$/);
+    expect(decodeURI(url)).toMatch(/\/מאפיית-רותי$/);
+    expect(ics).toMatch(/UID:shabbat-[^@\r]+-2026-11-\d\d@/);
+  });
+
   it("another day after the file: the «נפתח או ירד» line goes until the next tap", () => {
     show();
     fireEvent.click(screen.getByText("שלישי"));

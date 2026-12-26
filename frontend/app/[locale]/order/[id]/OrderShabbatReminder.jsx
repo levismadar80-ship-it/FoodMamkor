@@ -56,14 +56,17 @@ export default function OrderShabbatReminder({ order }) {
     const date = dateFrom(new Date());
     downloadIcsText(
       buildWeeklyIcs({
-        uid: `shabbat-${order.producer_id}`,
+        // With the date: a calendar may ignore a second file under a known UID,
+        // so another day, or the same one after a deletion, would not be added.
+        uid: `shabbat-${order.producer_id}-${date}`,
         date,
         time: REMINDER_TIME,
         minutes: REMINDER_MINUTES,
         title: t("entry_title", { business_name: business.name }),
         description: t("entry_body", { business_name: business.name }),
         // The public page, never this order's address: it opens with a secret.
-        url: `${SITE_URL}${getPathname({ href: path, locale })}`,
+        // Through URL, because an old Hebrew slug is not a legal address raw.
+        url: new URL(getPathname({ href: path, locale }), SITE_URL).href,
       }),
       "shabbat-reminder.ics",
     );
