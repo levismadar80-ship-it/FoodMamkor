@@ -160,6 +160,14 @@ describe("OrderSheet summary (MEH-4004)", () => {
     expect(within(confirmation).getByText(now(t.auto_after_send))).toBeInTheDocument();
   });
 
+  it("paid ahead and confirmed by itself: no «לא משלמים עכשיו»", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet({ menu: { ...MENU, auto_confirm: true }, producer: { id: PRODUCER, name: "מאפייה", payment_info: { methods: ["bit"], timing: "advance" } } });
+    pick("order-sheet-slot", FRI_10.start);
+    expect(await screen.findByText(t.auto_after_send)).toBeInTheDocument();
+    expect(screen.queryByText(t.not_paying_now, { exact: false })).not.toBeInTheDocument();
+  });
+
   it("a weighed order waits for the business even when it confirms by itself", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: { ...QUOTE, has_estimate: true } });
     renderSheet({ menu: { ...MENU, auto_confirm: true } });
