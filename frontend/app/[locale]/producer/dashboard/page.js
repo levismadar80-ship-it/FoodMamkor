@@ -861,7 +861,7 @@ export default function ProducerDashboardPage() {
                   card on the edit tab (KEY_TO_ANCHOR.products). */}
               <LocaleLink
                 href="/producer/dashboard/edit#products"
-                className="text-xs mt-1 inline-block hover:underline text-gold-deep"
+                className="tap-area text-xs mt-1 inline-block hover:underline text-gold-deep"
               >
                 {t("holiday_catalog_cta")}
               </LocaleLink>
