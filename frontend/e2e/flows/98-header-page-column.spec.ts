@@ -21,6 +21,7 @@ const LIST_PAGES = ["/producers", "/categories", "/events", "/experiences", "/gr
 for (const width of [1440, 1920]) {
   for (const path of LIST_PAGES) {
     test(`${path} at ${width}: the header and the page share one column`, async ({ page, isMobile }) => {
+      // eslint-disable-next-line playwright/no-skipped-test -- gated on the Playwright project, which the product cannot move
       test.skip(isMobile, "a desktop width");
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
