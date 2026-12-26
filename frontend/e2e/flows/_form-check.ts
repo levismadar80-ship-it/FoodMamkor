@@ -20,7 +20,7 @@ import type { FormEntry, UploadEntry } from "../form-list";
  * History:  MEH-4467 (creation).
  */
 
-export type Round = {
+type Round = {
   /** What the person was told, or null when nothing was both seen and announced. */
   said: string | null;
   /** New words on the screen that no live region said, for the failure text. */
@@ -68,7 +68,7 @@ function keysOf(schema: Schema | undefined): string[] | null {
 }
 
 /** The keys of a write's body that backend/openapi.json does not name for that route. */
-export function droppedKeys(method: string, address: string, body: unknown): string[] {
+function droppedKeys(method: string, address: string, body: unknown): string[] {
   if (typeof body !== "object" || body === null || Array.isArray(body)) return [];
   const steps = address.replace(/^\/api(?=\/)/, "").split("/");
   const fits = (route: string) => {
@@ -82,7 +82,7 @@ export function droppedKeys(method: string, address: string, body: unknown): str
 }
 
 /** One word that is only in this run's values, so a reload can be searched for it. */
-export const markOf = (now = Date.now()) => `בדיקה של טופס ${"אבגדהוזחטי"[Math.floor(now / 1000) % 10]}${"כלמנסעפצקר"[Math.floor(now / 10_000) % 10]}${"שתאבגדהוזח"[Math.floor(now / 100_000) % 10]}, לא לפרסום`;
+const markOf = (now = Date.now()) => `בדיקה של טופס ${"אבגדהוזחטי"[Math.floor(now / 1000) % 10]}${"כלמנסעפצקר"[Math.floor(now / 10_000) % 10]}${"שתאבגדהוזח"[Math.floor(now / 100_000) % 10]}, לא לפרסום`;
 
 function valueFor(field: { type: string; words: string; mode: string }, kind: Kind, mark: string): string {
   if (kind === "empty") return "";
@@ -114,7 +114,7 @@ const bodyOf = (r: Request): unknown => {
   }
 };
 
-export class FormOnPage {
+class FormOnPage {
   private readonly reads: () => string[];
   private readonly answers: Response[] = [];
   private failing: Trouble | false = false;

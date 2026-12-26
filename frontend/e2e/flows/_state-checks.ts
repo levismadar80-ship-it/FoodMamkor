@@ -161,7 +161,7 @@ type Reading = Record<"offscreen" | "unreachable" | "squeezed" | "cut" | "overla
  * The size is set, read and put back in one task, so nothing is painted and
  * the flow never sees it. A window still moving is left for a later call.
  */
-export function windowAtBigText(read: (scope: Element) => Reading): string[] {
+function windowAtBigText(read: (scope: Element) => Reading): string[] {
   const root = document.documentElement;
   const problems: string[] = [];
   const windows = Array.from(document.querySelectorAll("[role=dialog], dialog[open]")).filter((d) => {
