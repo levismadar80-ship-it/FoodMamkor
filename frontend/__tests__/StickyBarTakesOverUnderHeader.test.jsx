@@ -51,7 +51,7 @@ function BusinessPage() {
   const { inlineCTARef, isBarVisible } = useStickyBar({ producerId: "p1" });
   return (
     <div ref={inlineCTARef} data-testid="card">
-      <button data-inline-cta="" data-testid="button" />
+      <span data-inline-cta="" data-testid="button" />
       <output data-testid="bar">{String(isBarVisible)}</output>
     </div>
   );
@@ -62,7 +62,7 @@ function EventPage() {
   const inView = useInView(ref);
   return (
     <div ref={ref} data-testid="card">
-      <button data-inline-cta="" data-testid="button" />
+      <span data-inline-cta="" data-testid="button" />
       <output data-testid="bar">{String(inView === false)}</output>
     </div>
   );
@@ -102,7 +102,7 @@ it("business page: the card swaps its button and the bar watches the new one", (
     const { inlineCTARef, isBarVisible } = useStickyBar({ producerId: "p1", buttonKey: orders });
     return (
       <div ref={inlineCTARef}>
-        <button key={String(orders)} data-inline-cta="" data-testid="button" />
+        <span key={String(orders)} data-inline-cta="" data-testid="button" />
         <output data-testid="bar">{String(isBarVisible)}</output>
       </div>
     );

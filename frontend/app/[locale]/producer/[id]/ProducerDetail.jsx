@@ -143,7 +143,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   const painted = Boolean(producer) && !loading && (Boolean(initialProducer) || activities.ready);
   const { inlineCTARef, isBarVisible } = useStickyBar({
     producerId: painted ? producer.id : null,
-    buttonKey: painted && takesSiteOrdersFirst(producer),
+    buttonKey: takesSiteOrdersFirst(producer),
   });
   // MEH-3216 stage 5b: the buyer's picks, shared by the product rows and the
   // order bar. Reads the menu only for a business that takes orders.
