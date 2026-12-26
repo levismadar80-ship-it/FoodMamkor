@@ -59603,6 +59603,53 @@
         ]
       }
     },
+    "/producers/me/product-orders/practice/quote": {
+      "post": {
+        "description": "The price as a buyer sees it, the minimum included, also while ordering\nis off (the public quote answers 404 then).",
+        "operationId": "quote_practice_order_producers_me_product_orders_practice_quote_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderQuoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderQuoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Quote Practice Order",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/me/product-orders/sold-out": {
       "post": {
         "operationId": "sold_out_day_producers_me_product_orders_sold_out_post",

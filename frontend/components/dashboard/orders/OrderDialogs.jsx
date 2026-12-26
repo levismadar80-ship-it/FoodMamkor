@@ -29,7 +29,8 @@ import Textarea from "@/components/ui/Textarea";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
-import { act, agorotFromInput, dayLabel, estimateKind, handoverOf, hhmm, shekelsPlain, shekelsText, soldOutChoices } from "@/lib/product-orders";
+import { agorotFromInput, dayLabel, estimateKind, handoverOf, hhmm, shekelsPlain, shekelsText, soldOutChoices } from "@/lib/product-orders";
+import { useOrderAct } from "@/lib/practice-order";  // MEH-3746
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import SHARED from "@/lib/server-constants.json";
 
@@ -42,6 +43,7 @@ const REASONS = /** @type {const} */ (["reason_stock", "reason_full", "reason_ot
  */
 function useAction({ order, onDone, forget }) {
   const t = useTranslations("dashboard.producer.orders.actions");
+  const act = useOrderAct();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string|null} */ (null));
   /** @param {{ action: any, body?: Record<string, any> }} request */

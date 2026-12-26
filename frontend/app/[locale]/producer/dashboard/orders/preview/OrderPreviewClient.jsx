@@ -14,6 +14,7 @@
  * History:  MEH-3746 (creation); MEH-3763 a line under the banner when the
  *           form is missing a step (no product, no hours) or did not load;
  *           MEH-3776 the banner is ui/PreviewBanner.
+ *           Refs MEH-3746 (26/12): the form sends a practice order.
  *           MEH-4200 `manual` (the same page at /orders/new) moved out in
  *           MEH-3816: orders/new/ManualOrderClient.jsx is a compact form.
  *           MEH-4561 "no_place": pickup hours with no pickup point and no
@@ -133,7 +134,8 @@ export default function OrderPreviewClient() {
         <BackLink href="/producer/dashboard/orders" label={t("title")} />
       </div>
       <PreviewBanner data-testid="order-preview-banner" className="mx-4 mt-3">
-        {t("preview_banner")}
+        {/* MEH-3746: with a step missing there is nothing to send yet. */}
+        {t(step && step !== "loading" ? "preview_banner" : "practice_banner")}
         {/* MEH-4467: one band above the shop. A failed read stays an alert of
             its own; a missing step is the band's second line. */}
         {step && step !== "loading" && step !== "failed" && (
@@ -143,7 +145,7 @@ export default function OrderPreviewClient() {
         )}
       </PreviewBanner>
       {step === "failed" && <MissingStepLine step={step} onRetry={() => setAttempt((n) => n + 1)} />}
-      <PreviewModeProvider ownerOrderMenu>
+      <PreviewModeProvider ownerOrderMenu practiceOrder>
         {/* MEH-3777: «→ הזמנות» above is the way back; no second «→ חזרה». */}
         {/* key: «נסו שוב» reads the form itself again too, not only the line above. */}
         <ProducerDetail key={attempt} fetchPath={`/producers/${producerId}`} />

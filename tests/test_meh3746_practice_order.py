@@ -194,4 +194,21 @@ def test_only_the_practice_service_may_skip_the_phone_proof():
 
     app = Path(__file__).resolve().parents[1] / "backend" / "app"
     callers = [p.name for p in app.rglob("*.py") if "practice=True" in p.read_text()]
-    assert callers == ["product_order_practice.py"]
+    # The router asks for a price only (quote_order writes nothing).
+    assert [p for p in callers if p != "product_order_practice.py"] == []
+
+
+def test_the_quote_is_the_buyers_and_works_while_ordering_is_off(client, db):
+    shop = Shop(db, enabled=False, min_order_agorot=5_000)
+
+    def quote(qty, who=shop):
+        body = {
+            "producer_id": who.id,
+            "items": [{"product_id": str(shop.bread.id), "qty": qty}],
+            "fulfilment": "pickup",
+        }
+        return client.post(f"{URL}/quote", json=body, headers=shop.headers)
+
+    assert quote(2).json()["total_agorot"] == 5_600
+    assert quote(1).status_code == 409, "her own minimum, as a customer meets it"
+    assert quote(2, Shop(db)).status_code == 404

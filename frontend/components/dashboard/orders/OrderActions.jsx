@@ -21,7 +21,8 @@ import Button from "@/components/ui/Button";
 import { showToast } from "@/lib/toast";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
-import { act, handoverOf, offeredSlots } from "@/lib/product-orders";
+import { PRACTICE_ACTIONS, useInPractice, useOrderAct } from "@/lib/practice-order";  // MEH-3746
+import { handoverOf, offeredSlots } from "@/lib/product-orders";
 import {
   CancelDialog,
   NoShowDialog,
@@ -111,7 +112,9 @@ export default function OrderActions({ order, onChanged, inWaiting = false }) {
   const [busy, setBusy] = useState(/** @type {string|null} */ (null));
   const [error, setError] = useState(/** @type {string|null} */ (null));
   const [slots, setSlots] = useState(/** @type {any[]} */ ([]));
-  const buttons = buttonsFor(order, new Date());
+  const act = useOrderAct();
+  const practice = useInPractice();
+  const buttons = buttonsFor(order, new Date()).filter((b) => !practice || PRACTICE_ACTIONS.includes(b.key));
   if (buttons.length === 0) return null;
 
   // The order moves to another list, so a line says where it is now. The

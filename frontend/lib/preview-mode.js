@@ -20,7 +20,8 @@
  *           no send, no code), lib/use-order-cart.js (reads useOwnerOrderMenu).
  * History:  MEH-2916 (C4 — the A4 regression; Sapir's ruling 11/11);
  *           MEH-3746 (ownerOrderMenu: an explicit opt-in, because the
- *           draft-preview page has no owner session to read the menu with).
+ *           draft-preview page has no owner session to read the menu with);
+ *           Refs MEH-3746 (practiceOrder: her preview can send a practice order).
  */
 
 import { createContext, useContext } from "react";
@@ -46,18 +47,23 @@ const OwnerOrderMenuContext = createContext(false);
 // MEH-4200: the owner adds an order she took by phone or WhatsApp. Implies
 // ownerOrderMenu; the order sheet then quotes and sends on her own routes.
 const ManualOrderContext = createContext(false);
+// MEH-3746: the owner's order preview, where the form can be sent as a
+// practice order (lib/practice-order.js): nothing is kept and nothing is sent.
+const PracticeOrderContext = createContext(false);
 // MEH-4181: false on the draft-preview page. A draft's event has no public
 // page until the business is published (/events/<id> answers 404 to anyone
 // but the admin), so its row there is not a link.
 const EventLinksContext = createContext(true);
 
-/** @param {{ children: import("react").ReactNode, ownerOrderMenu?: boolean, manualOrder?: boolean, eventLinks?: boolean }} props */
-export function PreviewModeProvider({ children, ownerOrderMenu = false, manualOrder = false, eventLinks = true }) {
+/** @param {{ children: import("react").ReactNode, ownerOrderMenu?: boolean, manualOrder?: boolean, practiceOrder?: boolean, eventLinks?: boolean }} props */
+export function PreviewModeProvider({ children, ownerOrderMenu = false, manualOrder = false, practiceOrder = false, eventLinks = true }) {
   return (
     <PreviewModeContext.Provider value={true}>
       <OwnerOrderMenuContext.Provider value={ownerOrderMenu || manualOrder}>
         <ManualOrderContext.Provider value={manualOrder}>
-          <EventLinksContext.Provider value={eventLinks}>{children}</EventLinksContext.Provider>
+          <PracticeOrderContext.Provider value={practiceOrder}>
+            <EventLinksContext.Provider value={eventLinks}>{children}</EventLinksContext.Provider>
+          </PracticeOrderContext.Provider>
         </ManualOrderContext.Provider>
       </OwnerOrderMenuContext.Provider>
     </PreviewModeContext.Provider>
@@ -67,6 +73,11 @@ export function PreviewModeProvider({ children, ownerOrderMenu = false, manualOr
 /** @returns {boolean} true only where the owner adds an order herself (MEH-4200). */
 export function useManualOrder() {
   return useContext(ManualOrderContext);
+}
+
+/** @returns {boolean} true only where the order form sends a practice order (MEH-3746). */
+export function usePracticeOrder() {
+  return useContext(PracticeOrderContext);
 }
 
 /** @returns {boolean} true only inside the owner's dashboard preview. */

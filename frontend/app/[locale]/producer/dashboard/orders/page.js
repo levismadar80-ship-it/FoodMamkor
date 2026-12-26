@@ -338,7 +338,7 @@ export default function OrdersPage() {
               {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
               <OrderPrepList orders={data.orders} initial={data.prep} onChanged={replace} />
               {/* Refs MEH-3962: the lists, or the orders by day / week / month. */}
-              <OrdersViewSwitch orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} bare={noOrders} />
+              <OrdersViewSwitch orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} bare={noOrders} canPractice={setUp && !staffOf} />
               {/* Refs MEH-3962: «סיכום החודש» — the owner's cost, never staff's.
                   Selling only group buys or bags: the orders file alone. */}
               {!staffOf && <OrderMonthCard filesOnly={!setUp && noOrders} />}

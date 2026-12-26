@@ -64,21 +64,25 @@ def _quoted_delivery_fee(
         raise _conflict(refused.detail) from refused
 
 
-def quote_order(
+def quote_order(  # noqa: PLR0913 — who asks decides which checks run
     db: Session,
     body: OrderQuoteIn,
     for_owner: bool = False,
     free_items: Sequence[FreeLineIn] = (),
     buyer: User | None = None,
+    practice: bool = False,
 ) -> OrderQuoteOut:
     """The same refusals as the order route, in the same Hebrew, for the
     parts a quote can know: a product gone, the minimum, the city.
     MEH-4200: `for_owner` — the business adding an order itself, which its
     own minimum does not bind (product_order_create._below_minimum).
-    MEH-4518: `free_items`, the owner's lines that are not on the menu."""
+    MEH-4518: `free_items`, the owner's lines that are not on the menu.
+    MEH-3746: `practice` — the owner trying her own form, also before the
+    business is open; every other refusal is the buyer's."""
     producer = db.query(Producer).filter(Producer.id == body.producer_id).first()
     row = order_settings(db, body.producer_id)
-    if producer is None or row is None or not takes_orders(producer, row, buyer):
+    is_open = practice or takes_orders(producer, row, buyer)
+    if producer is None or row is None or not is_open:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
         )

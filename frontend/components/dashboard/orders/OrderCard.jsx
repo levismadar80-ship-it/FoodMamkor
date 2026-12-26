@@ -46,6 +46,7 @@ import OrderActions from "./OrderActions";
 import OrderRepeatControl from "./OrderRepeatControl";  // MEH-3933
 import OrderHistory from "./OrderHistory";  // MEH-4033
 import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
+import { useInPractice } from "@/lib/practice-order";  // MEH-3746
 import { saveOrderNote } from "@/lib/owner-notes";
 import ExternalLink from "@/components/ui/ExternalLink";
 import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
@@ -277,6 +278,7 @@ function Proposed({ order }) {
 
 /** @param {{ order: any, hideStatus: boolean }} props */
 function OrderHead({ order, hideStatus }) {
+  const practice = useInPractice();
   const t = useTranslations("dashboard.producer.orders");
   const tWindows = useTranslations("dashboard.producer.orders.windows");
   const locale = useLocale();
@@ -319,7 +321,7 @@ function OrderHead({ order, hideStatus }) {
         {!hideStatus && <StatusPill status={order.status} />}
         {/* MEH-3962: taken on and not marked paid. A quiet pill: red is for
             what deletes or cancels. */}
-        {isOwed(order) && <span className="inline-flex" data-testid="order-unpaid-badge"><Badge>{t("paid.unpaid")}</Badge></span>}
+        {!practice && isOwed(order) && <span className="inline-flex" data-testid="order-unpaid-badge"><Badge>{t("paid.unpaid")}</Badge></span>}
         <OrderMeta order={order} />
       </div>
     </div>
@@ -430,6 +432,9 @@ function CardFooter({ order, onChanged }) {
 export default function OrderCard({ order, onChanged, payLink = null, inWaiting = false }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const locale = useLocale();
+  // MEH-3746: a practice order has no payment, no customer to call and no
+  // history of its own; what is left is the order and its next step.
+  const practice = useInPractice();
   return (
     <Card as="li"
       className="space-y-3 overflow-hidden focus-ring"
@@ -455,11 +460,11 @@ export default function OrderCard({ order, onChanged, payLink = null, inWaiting 
       <div className="space-y-2 border-t border-border pt-3 empty:hidden" data-testid="order-card-do">
         {/* The next step first, the money after it. */}
         <OrderActions order={order} onChanged={onChanged} inWaiting={inWaiting} />
-        <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />
-        <OrderRepeatControl order={order} onChanged={onChanged} />
-        <ContactRow order={order} />
+        {!practice && <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />}
+        {!practice && <OrderRepeatControl order={order} onChanged={onChanged} />}
+        {!practice && <ContactRow order={order} />}
       </div>
-      <CardFooter order={order} onChanged={onChanged} />
+      {!practice && <CardFooter order={order} onChanged={onChanged} />}
     </Card>
   );
 }
