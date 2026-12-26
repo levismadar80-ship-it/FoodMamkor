@@ -28,13 +28,12 @@ import { useEventsNavGate } from "@/lib/use-events-nav-gate";
 import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
 import { HUB_GROUPS, hubLandingHref, isHubHref, isHubPath } from "@/lib/hub-landing";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
+import { isAdminRoute, isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
 import Avatar from "@/components/ui/Avatar";
+import BottomNavCart from "@/components/BottomNavCart"; // MEH-4821
 import Pressable from "@/components/ui/Pressable";
 
-// MEH-2359 / MEH-2431: subtrees with their own nav, where the pill never
-// renders. Shared by the render gates and the clearance publish (MEH-2490).
-const isAdminRoute = (p) => p === "/admin" || (p || "").startsWith("/admin/");
-// MEH-2490: what those routes publish instead of removing the var.
+// MEH-2490: what the routes with a nav of their own (lib/bottom-nav-routes.js) publish instead of removing the var.
 const NO_PILL_CLEARANCE = "calc(env(safe-area-inset-bottom, 0px) + 12px)";
 // The flat bar's own height (h-14 + the safe area), sent with the server HTML
 // on phones. The consumers' 4.5rem fallback is the old floating pill (56px +
@@ -43,8 +42,6 @@ const NO_PILL_CLEARANCE = "calc(env(safe-area-inset-bottom, 0px) + 12px)";
 // after hydration (map-banner-controls «does not move when the page hydrates»).
 // md:hidden bar → the rule stops at md, where the var stays absent as before.
 const FLAT_BAR_CLEARANCE = "calc(3.5rem + env(safe-area-inset-bottom, 0px))";
-const isOwnerDashboardRoute = (p) =>
-  p === "/producer/dashboard" || (p || "").startsWith("/producer/dashboard/");
 // MEH-2927 (pilot B3c): the registration flow. Same shape as the two above —
 // a surface whose own primary action sits where this pill floats. Imported
 // rather than redeclared: InstallPrompt gates on the same fact, and two
@@ -73,6 +70,9 @@ const TAB_LABEL_CLS = "relative z-10 max-w-full truncate text-2xs leading-none f
 // tab of its own, present only while its group has supply. With both groups
 // in supply the pill is גלו · מפה · אירועים · הזדמנויות · חשבון — the
 // Apple / Material cap of five.
+// MEH-4821: the cart is the fifth place now (a button of its own after the
+// tabs, BottomNavCart). So when both groups have supply they share the one
+// «אירועים» tab, whose page then shows all four hub tabs (ListingHubTabs).
 const BOTTOM_NAV_ORDER = ["home", "map", "whatsOn", "opportunities"];
 // Icons stay shell-local for the same reason: the pill's 22px Phosphor set is
 // a rendering decision, not an identity one, and the Header uses none of them.
@@ -147,12 +147,16 @@ export default function BottomNav() {
     "opportunity-supply": showGroupBuys || showRescue,
   };
 
+  // MEH-4821: at most five places in the bar, the cart included.
+  const hubsShareTab = gateOpen["listing-supply"] && gateOpen["opportunity-supply"];
+
   const isActive = (href) => {
     const path = pathname || "/";
     if (href === "/") return path === "/";
     // MEH-2975: the hub tab's href is whichever hub route has supply, so the
     // test is "is this a hub href", not "is this /events". MEH-3125: and only
     // its own group's routes — on /rescue «הזדמנויות» is current, not «אירועים».
+    if (hubsShareTab && isHubHref(href)) return isHubPath(path);
     for (const group of Object.values(HUB_GROUPS)) {
       if (isHubHref(href, group)) return isHubPath(path, group);
     }
@@ -171,6 +175,7 @@ export default function BottomNav() {
     // item is gated on supply (`dataGate`) or gives its slot up to one that is
     // (`yieldsTo`), not what the current supply is.
     .filter(({ item, surface }) => {
+      if (hubsShareTab && item.id === "opportunities") return false;
       if (item.dataGate in HUB_GROUP_BY_GATE) return gateOpen[item.dataGate];
       if (surface.yieldsTo in HUB_GROUP_BY_GATE) return !gateOpen[surface.yieldsTo];
       return true;
@@ -364,12 +369,14 @@ export default function BottomNav() {
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
         <nav aria-label={t("nav.mobile_label")} data-testid="bottom-nav"
-          className="relative mx-auto flex h-14 w-full max-w-screen-sm items-stretch justify-between gap-[var(--bottom-tab-gap)] px-4 py-1 [--bottom-tab-gap:0.25rem] pointer-events-auto border-t border-border/50">
+          className="relative mx-auto flex h-14 w-full max-w-screen-sm items-stretch gap-1 px-4 py-1 pointer-events-auto border-t border-border/50">
+          {/* The tabs are one group; the cart stands apart after them. */}
+          <div className="relative flex min-w-0 flex-1 items-stretch justify-between gap-[var(--bottom-tab-gap)] [--bottom-tab-gap:0.25rem]">
           {/* One moving background, not one fading background per icon. The
               absolute track shares the links' padding and gap. Logical start
               follows RTL automatically; a changed set of tabs snaps to fit. */}
           {selectedIndex >= 0 && (
-            <span key={slotCount} className="pointer-events-none absolute inset-x-4 inset-y-1" aria-hidden="true">
+            <span key={slotCount} className="pointer-events-none absolute inset-0" aria-hidden="true">
               <span
                 data-bottom-nav-indicator=""
                 data-selected-index={selectedIndex}
@@ -437,6 +444,8 @@ export default function BottomNav() {
               <span className={TAB_LABEL_CLS}>{user?.name ? user.name.split(" ")[0] : t("nav.account")}</span>
             </Pressable>
           </div>
+          </div>
+          <BottomNavCart current={pathname === "/cart"} labelClassName={TAB_LABEL_CLS} />
           <span data-parse-end="" hidden />
         </nav>
       </div>
