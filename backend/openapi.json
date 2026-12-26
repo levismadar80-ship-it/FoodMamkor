@@ -12910,6 +12910,28 @@
         "title": "HolidayHoursResultOut",
         "type": "object"
       },
+      "HolidayOrderByOut": {
+        "description": "MEH-4870 — one card of a holiday page: when ordering for the holiday\ncloses (aware UTC), or null when it already has.",
+        "properties": {
+          "open_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Until"
+          }
+        },
+        "required": [
+          "open_until"
+        ],
+        "title": "HolidayOrderByOut",
+        "type": "object"
+      },
       "IdentityCheckIn": {
         "description": "What the form has typed so far. A signed-in user's own account email\nand phone are added by the server; nothing else is read from the body.",
         "properties": {
@@ -55508,6 +55530,68 @@
           }
         },
         "summary": "Producers Count",
+        "tags": [
+          "producers"
+        ]
+      }
+    },
+    "/producers/holiday-order-by": {
+      "get": {
+        "description": "When each business on a holiday page stops taking orders for it.",
+        "operationId": "get_holiday_order_by_producers_holiday_order_by_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "holiday",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Holiday",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 60,
+              "title": "Id",
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/HolidayOrderByOut"
+                  },
+                  "title": "Response Get Holiday Order By Producers Holiday Order By Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Holiday Order By",
         "tags": [
           "producers"
         ]

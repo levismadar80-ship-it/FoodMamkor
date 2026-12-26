@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-592 routes. admin: 182 · verified business owner: 21 · business owner: 117 · signed in: 114 · anyone (sign-in optional): 26 · anyone: 132
+593 routes. admin: 182 · verified business owner: 21 · business owner: 117 · signed in: 114 · anyone (sign-in optional): 26 · anyone: 133
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -356,6 +356,7 @@
 | GET | `/producers` | anyone | 120 per 1 minute |
 | GET | `/producers/by-slug/{slug}` | anyone | 120 per 1 minute |
 | GET | `/producers/count` | anyone | 60 per 1 minute |
+| GET | `/producers/holiday-order-by` | anyone | 120 per 1 minute |
 | GET | `/producers/me` | business owner | — |
 | PUT | `/producers/me` | business owner | 30 per 1 hour |
 | POST | `/producers/me/ai-fill-image` | business owner | 20 per 1 day; 10 per 1 hour |

@@ -2556,6 +2556,7 @@ GET    /producers/me/google-profile/check     👤 MEH-3641: live Place Details 
                                                or her own page here (not another business's). Nothing from Google is stored (ToS §3.2.3(b)). 404 Hebrew
                                                when not linked, 404 «כבר לא קיים בגוגל» when Google answers 400/404
                                                for the linked place ID, 503 on no key / Google error. 10/hour.
+GET    /producers/holiday-order-by                public (MEH-4870: ?holiday=YYYY-MM-DD&id=… up to 60 → {id: {open_until}}; null = closed, no entry = no line)
 GET    /producers/by-slug/{slug}                  public
                                                MEH-2534: miss on a slug whose business was DELETED (ownerless
                                                retired_slugs row) → 410 «בית העסק כבר לא במהמקור»; never-existed
