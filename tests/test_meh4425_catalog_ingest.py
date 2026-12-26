@@ -19,7 +19,8 @@ from app.services.catalog_ingest import (
     record_failure,
 )
 from app.services.owner_products import apply_product_update, mark_owner_edits
-from conftest import make_producer
+from conftest import auth_header, make_producer
+from tests.test_meh3262_order_windows import flag_on  # noqa: F401
 
 NOW = datetime(2026, 12, 8, 1, 0, tzinfo=timezone.utc)
 
@@ -357,3 +358,94 @@ def test_the_shrink_guard_leaves_every_product_as_it_was(db):
     ingest_snapshot(db, c, _items(3), NOW + timedelta(hours=1))
     after = {k: (p.source_hash, p.in_stock) for k, p in _products(db, c).items()}
     assert before == after
+
+
+# ---------- a person's stock switch and the next sync (MEH-4467) ----------
+
+
+def _owned_conn(db):
+    from tests.test_meh3262_order_windows import _owner
+
+    user, producer = _owner(db)
+    c = CatalogConnection(
+        producer_id=producer.id,
+        kind="sheet",
+        source_url="https://docs.google.com/spreadsheets/d/x",
+        source_key="x",
+        is_primary=True,
+        status="active",
+        consent_at=NOW,
+    )
+    db.add(c)
+    db.commit()
+    ingest_snapshot(db, c, _items(), NOW)
+    _publish(db, c)
+    return user, c
+
+
+def _put_sold_out(client, user, product):
+    return client.put(
+        f"/producers/me/products/{product.id}/ordering",
+        json={"is_orderable": False, "in_stock": False, "contains_alcohol": False},
+        headers=auth_header(user),
+    )
+
+
+def _patch_sold_out(client, user, product):
+    return client.patch(
+        "/producers/me/products/ordering",
+        json={"product_ids": [str(product.id)], "in_stock": False},
+        headers=auth_header(user),
+    )
+
+
+@pytest.mark.parametrize("switch", [_put_sold_out, _patch_sold_out])
+def test_sold_out_on_the_site_stays_sold_out_at_the_next_sync(
+    client, db, flag_on, switch  # noqa: F811
+):
+    user, c = _owned_conn(db)
+    p = _products(db, c)["s0"]
+    assert switch(client, user, p).status_code == 200
+    ingest_snapshot(db, c, _items(), NOW + timedelta(hours=1))
+    db.refresh(p)
+    assert p.in_stock is False
+
+
+def test_sold_out_for_the_day_stays_sold_out_at_the_next_sync(db):
+    from app.services.product_order_sold_out import sold_out_for_day
+    from app.services.product_order_state import Actor
+    from app.utils.clock import israel_today
+
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(), NOW)
+    _publish(db, c)
+    p = _products(db, c)["s0"]
+    sold_out_for_day(
+        db, c.producer_id, p.id, israel_today(), Actor(kind="business"), True
+    )
+    db.commit()
+    ingest_snapshot(db, c, _items(), NOW + timedelta(hours=1))
+    db.refresh(p)
+    assert p.in_stock is False
+
+
+def test_stock_follows_the_sheet_again_once_the_sheet_agrees(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(), NOW)
+    _publish(db, c)
+    p = _products(db, c)["s0"]
+    mark_owner_edits(p, {"in_stock": False})
+    p.in_stock = False
+    db.commit()
+    sold = [
+        SourceItem(external_id=i.external_id, name=i.name, price=i.price, in_stock=False)
+        if i.external_id == "s0"
+        else i
+        for i in _items()
+    ]
+    ingest_snapshot(db, c, sold, NOW + timedelta(hours=1))  # the sheet says it too
+    db.refresh(p)
+    assert "in_stock" not in (p.owner_edited_fields or [])
+    ingest_snapshot(db, c, _items(), NOW + timedelta(hours=2))  # back in the sheet
+    db.refresh(p)
+    assert p.in_stock is True

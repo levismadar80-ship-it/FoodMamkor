@@ -65,7 +65,11 @@ from app.services.availability_validation import (
     resolve_vacation_until,
     validate_transition,
 )
-from app.services.owner_products import apply_product_update, own_product_or_404
+from app.services.owner_products import (
+    apply_product_update,
+    mark_owner_edits,
+    own_product_or_404,
+)
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.producer_owner_update import update_owner_producer
 
@@ -710,6 +714,8 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         # One transaction: the stock switch is flushed first, so the save's
         # own refresh-with-lock reads it back and its commit carries both.
         if stock is not None:
+            # MEH-4467: the next sheet sync does not undo it.
+            mark_owner_edits(product, {"in_stock": stock})
             product.in_stock = stock  # type: ignore[assignment]
             db.flush()
             # REUSES: routers/product_order_offer.py put_product_ordering —

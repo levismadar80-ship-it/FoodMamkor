@@ -32048,11 +32048,18 @@
       },
       "ProductOrderingIn": {
         "additionalProperties": false,
-        "description": "The ordering fields of one product. is_orderable, in_stock and\ncontains_alcohol are required: the screen saves the whole row.\n\nMEH-2936: price_unit is optional and omitted means \"keep\". The owner's\nproduct form writes it now too, so an orders tab loaded before that edit\nmust not send the old unit back over it. An explicit null is refused.",
+        "description": "The ordering fields of one product. Every field: omitted = keep.\n\nMEH-4467: is_orderable, in_stock and contains_alcohol were required, so\nthe screen sent the whole row as it read it, and a card read before a\n«נגמר» elsewhere put the product back on sale. Now it sends only what\nchanged; an explicit null is refused.\n\nMEH-2936: price_unit is optional and omitted means \"keep\". The owner's\nproduct form writes it now too, so an orders tab loaded before that edit\nmust not send the old unit back over it. An explicit null is refused.",
         "properties": {
           "contains_alcohol": {
-            "title": "Contains Alcohol",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contains Alcohol"
           },
           "daily_limit": {
             "anyOf": [
@@ -32068,12 +32075,26 @@
             "title": "Daily Limit"
           },
           "in_stock": {
-            "title": "In Stock",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Stock"
           },
           "is_orderable": {
-            "title": "Is Orderable",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Orderable"
           },
           "lead_days": {
             "anyOf": [
@@ -32140,11 +32161,6 @@
             "title": "Variant Limits"
           }
         },
-        "required": [
-          "is_orderable",
-          "in_stock",
-          "contains_alcohol"
-        ],
         "title": "ProductOrderingIn",
         "type": "object"
       },

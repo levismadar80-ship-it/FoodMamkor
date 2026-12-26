@@ -44,6 +44,7 @@ from app.models.product_orders import (
     ProductOrderItem,
 )
 from app.services import product_order_actions as actions
+from app.services.owner_products import mark_owner_edits
 from app.services.product_daily_stock import _utc_bounds, israel_day
 from app.services.product_order_state import Actor
 
@@ -175,5 +176,7 @@ def sold_out_for_day(  # noqa: PLR0913 — one argument per fact the move needs
     # The menu is the owner's: a staff member's «נגמר» clears the orders but
     # leaves the switch, the same as a staff decline (MEH-4572 chunk E).
     if mark_product:
+        # MEH-4467: the next sheet sync does not put it back on sale.
+        mark_owner_edits(product, {"in_stock": False})
         product.in_stock = False  # type: ignore[assignment]
     return out

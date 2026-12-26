@@ -150,8 +150,12 @@ class OrderWindowsOut(BaseModel):
 
 
 class ProductOrderingIn(BaseModel):
-    """The ordering fields of one product. is_orderable, in_stock and
-    contains_alcohol are required: the screen saves the whole row.
+    """The ordering fields of one product. Every field: omitted = keep.
+
+    MEH-4467: is_orderable, in_stock and contains_alcohol were required, so
+    the screen sent the whole row as it read it, and a card read before a
+    «נגמר» elsewhere put the product back on sale. Now it sends only what
+    changed; an explicit null is refused.
 
     MEH-2936: price_unit is optional and omitted means "keep". The owner's
     product form writes it now too, so an orders tab loaded before that edit
@@ -159,10 +163,10 @@ class ProductOrderingIn(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    is_orderable: bool
-    in_stock: bool
+    is_orderable: bool | None = None
+    in_stock: bool | None = None
     price_unit: PriceUnit | None = None
-    contains_alcohol: bool
+    contains_alcohol: bool | None = None
     # Daily stock (27/11): omitted = keep; null = no limit. Same for each
     # listed variant (an id not of this product is refused by the route).
     daily_limit: int | None = Field(default=None, ge=1, le=999)
@@ -181,11 +185,11 @@ class ProductOrderingIn(BaseModel):
             raise ValueError("price_unit cannot be null")
         return value
 
-    @field_validator("ships")
+    @field_validator("ships", "is_orderable", "in_stock", "contains_alcohol")
     @classmethod
     def _no_null_ships(cls, value: bool | None) -> bool | None:
         if value is None:
-            raise ValueError("ships cannot be null")
+            raise ValueError("cannot be null")
         return value
 
 

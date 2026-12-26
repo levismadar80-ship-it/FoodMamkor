@@ -223,7 +223,12 @@ def _ingest(
     items: list[SourceItem] = parsed.items
     try:
         run: CatalogSyncRun = ingest_snapshot(
-            db, conn, items, now, allow_shrink=confirm_shrink
+            db,
+            conn,
+            items,
+            now,
+            allow_shrink=confirm_shrink,
+            unread=parsed.unread_ids,
         )
     except IngestRefused:
         db.rollback()

@@ -23,6 +23,7 @@ History:  MEH-4425 (creation, 08/12/2026).
 """
 
 import hashlib
+from collections.abc import Collection
 import json
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -190,7 +191,18 @@ def _stock(product: Product, c: _Checked) -> bool:
     An item that says nothing about stock but is present is in stock (it
     may be back after it went missing)."""
     wanted = True if c.item.in_stock is None else c.item.in_stock
+    _follow_again_when_agreed(product, wanted)
     return _set(product, "in_stock", wanted)
+
+
+def _follow_again_when_agreed(product: Product, wanted: bool) -> None:
+    """MEH-4467: a person's stock switch holds while the sheet says otherwise.
+    Once the sheet says the same (she wrote «נגמר» there too, or put it back
+    on sale on the site), stock follows the sheet again, so one «נגמר» does
+    not cut the product off the sheet for good."""
+    locks = _edit_locks(product)
+    if "in_stock" in locks and bool(product.in_stock) == wanted:
+        product.owner_edited_fields = sorted(locks - {"in_stock"}) or None  # type: ignore[assignment]
 
 
 def _price_pair_locked(product: Product) -> bool:
@@ -322,6 +334,7 @@ def _apply_snapshot(
     items: list[SourceItem],
     now: datetime,
     counts: _Counts,
+    unread: Collection[str] = (),
 ) -> None:
     synced = {
         str(p.external_id): p
@@ -372,7 +385,8 @@ def _apply_snapshot(
         taken.add(key)
         room -= 1
         counts.created += 1
-    _mark_gone(synced, present, counts)
+    # MEH-4467: a row the reader could not read is still in the sheet.
+    _mark_gone(synced, present | set(unread), counts)
 
 
 def _close_run(
@@ -400,11 +414,14 @@ def ingest_snapshot(
     now: datetime,
     *,
     allow_shrink: bool = False,
+    unread: Collection[str] = (),
 ) -> CatalogSyncRun:
     """Apply one snapshot of `conn`'s source. Commits once, at the end.
 
     `allow_shrink`: the owner confirmed that the list really got shorter, so
     the 70% guard is skipped for this run (an empty snapshot still aborts).
+    `unread`: source ids of rows the reader saw but could not read
+    (ParsedSource.unread_ids); their products are not marked out of stock.
 
     Raises IngestRefused before writing anything when the connection is not
     active or another run of it is open. The shrink guard (an empty snapshot,
@@ -425,7 +442,7 @@ def ingest_snapshot(
         db.commit()
         return run
     if conn.is_primary:
-        _apply_snapshot(db, conn, items, now, counts)
+        _apply_snapshot(db, conn, items, now, counts, unread)
     else:
         counts.skipped = len(items)
     _close_run(conn, run, counts, "ok", now)

@@ -681,3 +681,65 @@ def test_a_visitor_and_a_customer_are_refused_on_every_catalog_route(client, db)
         ).status_code
         == 403
     )
+
+
+# ---------- rows that could not be read (MEH-4467) ----------
+
+
+def _stock_of(db, producer):
+    db.expire_all()
+    return {
+        p.name: p.in_stock
+        for p in db.query(Product).filter_by(producer_id=producer.id).all()
+    }
+
+
+def test_a_row_that_cannot_be_read_does_not_mark_its_product_sold_out(
+    client, db, google
+):
+    user, producer = _owner(db)
+    google["body"] = "שם,מחיר,במלאי\nלחם,30,כן\nחלה,20,כן\nפיתה,5,כן\nבאגט,12,כן\n".encode()
+    cid = _connect(client, user)
+    # The owner typed a stock word the reader does not know on one row.
+    google["body"] = "שם,מחיר,במלאי\nלחם,30,כן\nחלה,20,אולי\nפיתה,5,כן\nבאגט,12,כן\n".encode()
+    r = client.post(
+        f"/producers/me/catalog-connections/{cid}/run", headers=auth_header(user)
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["row_errors"] == [{"row": 3, "reason": "unknown_stock"}]
+    assert _stock_of(db, producer) == {
+        "לחם": True, "חלה": True, "פיתה": True, "באגט": True
+    }
+
+
+def test_rows_past_the_row_limit_do_not_mark_their_products_sold_out(
+    client, db, google, monkeypatch
+):
+    user, producer = _owner(db)
+    google["body"] = "שם,מחיר\nלחם,30\nחלה,20\nפיתה,5\nבאגט,12\n".encode()
+    cid = _connect(client, user)
+    monkeypatch.setattr(catalog_sources, "MAX_ROWS", 3)
+    r = client.post(
+        f"/producers/me/catalog-connections/{cid}/run", headers=auth_header(user)
+    )
+    assert r.status_code == 200, r.text
+    assert _stock_of(db, producer)["באגט"] is True
+
+
+def test_doubled_quotes_are_read_right_in_a_long_file():
+    # The dialect was guessed from the first 4,096 characters, which here end
+    # inside a quoted cell: «""» then stayed doubled in the text.
+    desc = 'עוגה ""טובה"" ' * 400
+    raw = ('שם,מחיר,תיאור\nלחם,30,"' + desc + '"\nחלה,20,רגיל\n').encode()
+    items = parse_csv(raw).items
+    assert items[0].description == ('עוגה "טובה" ' * 400).strip()
+    assert [(i.name, i.price) for i in items] == [("לחם", "30"), ("חלה", "20")]
+
+
+def test_semicolons_are_still_found_in_a_long_quoted_file():
+    desc = 'עוגה ""טובה"" ' * 400
+    raw = ('שם;מחיר;תיאור\nלחם;30;"' + desc + '"\nחלה;20;רגיל\n').encode()
+    assert [(i.name, i.price) for i in parse_csv(raw).items] == [
+        ("לחם", "30"),
+        ("חלה", "20"),
+    ]
