@@ -5626,6 +5626,7 @@
     "meta_title": "Confirm order emails",
     "title": "Get orders at this email?",
     "body": "The business named in the email asked for its new orders to reach this address too. Orders start arriving only after you tap «Confirm».",
+    "privacy": "Mehamakor keeps this address, a name if the business added one, and a record of the orders sent to it. <link>Privacy policy</link>",
     "button": "Confirm",
     "success_title": "Confirmed",
     "success_body": "New orders will now reach this address too. Every email has a link to stop them."
@@ -9547,7 +9548,7 @@
             "submit": "Add to the list"
           },
           "wa_after": "One more step: send this message to the number you added. Orders arrive there once they tap the link in it and send the message that opens, from that same number.",
-          "forward_message": "Hi, we asked for our new orders from Mehamakor to reach you on WhatsApp too. To confirm, tap the link and send the message that opens: {link}",
+          "forward_message": "Hi, we asked for our new orders from Mehamakor to reach you on WhatsApp too. To confirm, tap the link and send the message that opens: {link}\n\nMehamakor keeps your number, a name if we added one, and a record of the orders sent to you. Privacy policy: {privacy}",
           "email_after": "We sent a confirm email to {address}. Orders start arriving there after the link in it is clicked.",
           "email_not_sent": "We didn't send a new email just now. If a confirmation email went out in the last ten minutes, look for it in spam too. Otherwise try again in a few minutes.",
           "opted_out_hint": "They asked to stop getting orders at this address, so it can't be added again.",
