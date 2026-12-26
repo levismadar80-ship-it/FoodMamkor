@@ -3,12 +3,15 @@ Module:   weekly_owner_summary
 Purpose:  Once a week, each live business owner gets a short email with the
           last 7 days of her page: views, WhatsApp clicks, other contact
           clicks and new saves to favorites, plus a link to the dashboard's
-          «תובנות» screen (MEH-3079, like Google Business / Etsy weekly stats).
-Touches:  reads producers + users; writes producers.weekly_summary_sent_at;
+          «תובנות» screen (MEH-3079, like Google Business / Etsy weekly stats),
+          and one line on products without a photo when there are any
+          (25/12/2026, MEH-4823).
+Touches:  reads producers + users + products; writes producers.weekly_summary_sent_at;
           sends through app.services.email.send_email (Resend, fail-open).
 Does NOT: count anything itself — every number comes from
           services/producer_insights.py, the same functions the dashboard
-          endpoint calls. Does not hold the scheduler (app/startup.py) and
+          endpoint calls; the photo count comes from
+          services/page_payoffs.product_photo_counts (the insights card's). Does not hold the scheduler (app/startup.py) and
           does not own the unsubscribe route (routers/marketing.py).
 Related:  backend/app/startup.py `_register_weekly_owner_summary` ·
           backend/app/routers/marketing.py `unsubscribe_weekly_summary` ·
@@ -70,6 +73,7 @@ from app.services.email import send_email
 from app.services import owner_email_prefs as prefs
 from app.services.email_layout import button_table, frame
 from app.services.producer_insights import WeeklyNumbers, weekly_numbers
+from app.services.page_payoffs import product_photo_counts
 
 logger = logging.getLogger(__name__)
 
@@ -111,6 +115,8 @@ def worth_sending(n: WeeklyNumbers) -> bool:
 
 
 INSIGHTS_PATH = "/producer/dashboard/insights"
+# Products without a photo (25/12/2026, MEH-4823): the products editor.
+PRODUCTS_PATH = "/producer/dashboard/edit#profile-products"
 UNSUBSCRIBE_PATH = "/unsubscribe/weekly"
 # MEH-3212: the RFC 8058 one-click target named in the List-Unsubscribe
 # header (routers/producer_me_weekly_summary.py). Reached through the
@@ -200,6 +206,48 @@ class SummaryEmail:
     numbers: WeeklyNumbers
     insights_url: str
     unsubscribe_url: str
+    # Public products, and how many of them have no photo (page_payoffs'
+    # count, the same one the insights card shows). 0 missing = no line.
+    products_total: int = 0
+    photos_missing: int = 0
+    products_url: str = ""
+
+
+def photo_line(missing: int, total: int) -> str | None:
+    """One sentence on products without a photo, or None when none is missing.
+    Hebrew counts: one / two / other, and «none of N» when all are missing
+    (wording chosen 25/12/2026; the insights card has a shorter one)."""
+    if missing <= 0 or total <= 0:
+        return None
+    if missing >= total:
+        words = {1: "למוצר שבחנות", 2: "לשני המוצרים בחנות"}
+        who = words.get(total, f"לאף אחד מ-{total} המוצרים בחנות")
+    else:
+        words = {
+            1: f"למוצר אחד מתוך {total} בחנות",
+            2: f"לשני מוצרים מתוך {total} בחנות",
+        }
+        who = words.get(missing, f"ל-{missing} מתוך {total} המוצרים בחנות")
+    return f"{who} שלכם עוד אין תמונה."
+
+
+def _photos_missing(db: Session, producer_id: UUID) -> tuple[int, int]:
+    """(public products, how many have no photo). A failed count costs the
+    email its photo line, never the email."""
+    try:
+        total, with_photo = product_photo_counts(db, producer_id)
+    except Exception:  # noqa: BLE001 — logged; the numbers still go out
+        db.rollback()
+        logger.warning(
+            "[WEEKLY-SUMMARY] producer_id=%s photo count failed",
+            producer_id,
+            exc_info=True,
+        )
+        return 0, 0
+    return total, total - with_photo
+
+
+PHOTO_LINK_TEXT = "להוספת תמונות למוצרים"
 
 
 def _rows(n: WeeklyNumbers) -> list[tuple[str, int]]:
@@ -222,15 +270,27 @@ def build_email(m: SummaryEmail) -> tuple[str, str, str]:
     rows = _rows(m.numbers)
     footer = "הסיכום הזה נשלח פעם בשבוע לבתי העסק במהמקור."
     stop = "להפסקת הסיכום השבועי"
+    photos = photo_line(m.photos_missing, m.products_total) if m.products_url else None
 
     plain = (
         f"{subject}\n\n{intro}\n"
         + "\n".join(f"{label}: {value}" for label, value in rows)
         + f"\n\nלכל הנתונים: {m.insights_url}\n\n"
-        f"{footer}\n{stop}: {m.unsubscribe_url}\n\nצוות מהמקור"
+        + (f"{photos}\n{PHOTO_LINK_TEXT}: {m.products_url}\n\n" if photos else "")
+        + f"{footer}\n{stop}: {m.unsubscribe_url}\n\nצוות מהמקור"
     )
 
     e = html_escape
+    photos_html = (
+        f"""\
+          <tr><td style="padding:0 22px 22px;text-align:right;font-size:15px;color:#1c1a17;line-height:1.8;">
+            {e(photos)}<br>
+            <a href="{e(m.products_url)}" style="color:#2e6853;text-decoration:underline;">{e(PHOTO_LINK_TEXT)}</a>
+          </td></tr>
+"""
+        if photos
+        else ""
+    )
     rows_html = "".join(
         '<tr><td style="padding:6px 0;border-bottom:1px solid #E5DFD3;'
         f'text-align:right;">{e(label)}</td>'
@@ -249,7 +309,7 @@ def build_email(m: SummaryEmail) -> tuple[str, str, str]:
             <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:8px;font-size:15px;color:#1c1a17;">{rows_html}</table>
           </td></tr>
           <tr><td style="padding:16px 22px 24px;text-align:center;">{button_table(m.insights_url, "לכל הנתונים", primary=False)}</td></tr>
-""",
+{photos_html}""",
         f"""{e(footer)}<br>
         <a href="{e(m.unsubscribe_url)}" style="color:#5C584F;text-decoration:underline;">{e(stop)}</a>""",
     )
@@ -444,6 +504,8 @@ def send_weekly_summaries(db: Session, now: datetime | None = None) -> dict[str,
             if not worth_sending(numbers):
                 counters["below_threshold"] += 1
                 continue
+            # Before the claim: a failed count rolls back, and must not undo it.
+            products_total, photos_missing = _photos_missing(db, pid)
             # Pause BEFORE claiming: a kill during the sleep leaves no claim.
             if not first_send:
                 _sleep(SEND_INTERVAL_SECONDS)
@@ -459,6 +521,9 @@ def send_weekly_summaries(db: Session, now: datetime | None = None) -> dict[str,
                     numbers=numbers,
                     insights_url=f"{base}{INSIGHTS_PATH}",
                     unsubscribe_url=f"{base}{UNSUBSCRIBE_PATH}?token={token}",
+                    products_total=products_total,
+                    photos_missing=photos_missing,
+                    products_url=f"{base}{PRODUCTS_PATH}",
                 )
             )
             # send_email is fail-open and returns None on every path (its

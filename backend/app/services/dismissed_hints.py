@@ -7,8 +7,8 @@ and an unknown key is refused so the list stays small (DB CHECK caps it too).
 Read by: services/customer_questions.py (card + monthly email), the
 «לשפר את העמוד» checklist (frontend/components/ProfileCompletenessCard.jsx,
 recommended items only) and the suggestion rows of «מה ממתין לטיפול»
-(frontend/components/producer/OwnerAttentionCard.jsx, MEH-4467: the menu and
-allergens rows only, never orders or reviews), the topics the chat could not
+(frontend/components/producer/OwnerAttentionCard.jsx, MEH-4467: the menu,
+allergens and photos rows only, never orders or reviews), the topics the chat could not
 answer (producer/dashboard/edit/cards/UnansweredTopics.jsx, MEH-3506), and the
 updates-group row (frontend/components/producer/CommunityRow.jsx).
 """
@@ -28,11 +28,11 @@ CHECKLIST_HINTS: tuple[str, ...] = ("checklist:hours", "checklist:owner_photo")
 
 # MEH-4467: suggestion rows of «מה ממתין לטיפול». The allergens row is kept
 # with the count it had when hidden («attention:allergens:3»): it comes back
-# when more products are left unmarked than that. Orders, reviews and the
-# other rows are someone waiting for an answer, so they are never here.
+# when more products are left unmarked than that. The photos row (MEH-4823,
+# products with no photo) works the same way. Orders, reviews and the other
+# rows are someone waiting for an answer, so they are never here.
 ATTENTION_HINTS: tuple[str, ...] = ("attention:menu",)
-_ALLERGENS_PREFIX = "attention:allergens:"
-_ALLERGENS_RE = re.compile(r"^attention:allergens:[1-9][0-9]{0,4}$")
+_COUNTED_RE = re.compile(r"^(attention:(?:allergens|photos):)[1-9][0-9]{0,4}$")
 
 # MEH-3506: a topic the chat could not answer, in the card where the answers
 # are written (FaqCard.jsx).
@@ -54,8 +54,8 @@ ALLOWED_HINTS: frozenset[str] = frozenset(
 
 
 def is_allowed_hint(key: str) -> bool:
-    """A key from the closed list, or the allergens row with its count."""
-    return key in ALLOWED_HINTS or bool(_ALLERGENS_RE.match(key))
+    """A key from the closed list, or a counted row with its count."""
+    return key in ALLOWED_HINTS or bool(_COUNTED_RE.fullmatch(key))
 
 
 # Held by the DB CHECK producers_dismissed_hints_cap (same number).
@@ -70,9 +70,9 @@ def set_dismissed(producer: Any, key: str, dismissed: bool) -> list[str]:
     # Drop any stored key that is no longer allowed (a retired tip).
     current = {k for k in current if is_allowed_hint(k)}
     if dismissed:
-        if key.startswith(_ALLERGENS_PREFIX):
+        if counted := _COUNTED_RE.fullmatch(key):
             # One count at a time: the newest hide replaces the older one.
-            current = {k for k in current if not k.startswith(_ALLERGENS_PREFIX)}
+            current = {k for k in current if not k.startswith(counted[1])}
         current.add(key)
     else:
         current.discard(key)
