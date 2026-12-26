@@ -27,7 +27,7 @@ import { useNow } from "@/lib/use-israel-today";
  * products and total are the same sum (Baymard: the order total is said in the
  * summary, not only on the send button).
  * MEH-4857: under them, for a delivery or a parcel with a free-delivery
- * threshold, how much is left to it («עוד 40 ₪ ומשלוח חינם») over a bar.
+ * threshold, how much is left to it («עוד X למשלוח חינם») over a bar.
  * @param {{ quote: { subtotal_agorot: number, delivery_fee_agorot: number, total_agorot: number, has_estimate: boolean, free_above_agorot?: number | null } | null, delivery: boolean }} props
  */
 export function OrderTotals({ quote, delivery }) {

@@ -122,7 +122,7 @@ def fee(row: Any, subtotal_agorot: int) -> int:
     return int(row.shipping_fee_agorot)
 
 
-def free_above_agorot(row: Any) -> int | None:
+def free_shipping_from_agorot(row: Any) -> int | None:
     """MEH-4857: the order total from which shipping is free, when there is a
     fee to waive."""
     if not row.shipping_fee_agorot or row.shipping_free_above_agorot is None:

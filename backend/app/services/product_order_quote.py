@@ -99,7 +99,7 @@ def quote_order(
         # MEH-4293 stage 0: the same refusal and fee as the order route.
         shipping.refuse_unshippable(db, [line.product_id for line in lines])
         fee = shipping.fee(row, subtotal)
-        free_above = shipping.free_above_agorot(row)  # MEH-4857
+        free_above = shipping.free_shipping_from_agorot(row)  # MEH-4857
     if body.fulfilment == "delivery":
         fee, free_above = _quoted_delivery_fee(
             db, producer, body.delivery_city, subtotal
