@@ -53,7 +53,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
   const isItem = item.kind === "item";
   const set = (/** @type {Partial<PublishForm>} */ patch) => setForm({ ...form, ...patch });
   const cutoff = RESCUE_CANCEL_CUTOFFS.find(([minutes]) => minutes === Number(form.cancelMin)) ?? RESCUE_CANCEL_CUTOFFS[0];
-  const labels = { n: Number(form.qty_total) || 0, price: shekels(agorotFromInput(form.price)) ?? form.price };
+  const labels = { n: Number(form.qty_total) || 0, price: shekels(agorotFromInput(form.price) || 0) };
   const blocked = !ready || itemIncomplete(item);
   return (
     <section id="rescue-publish-form" className={`${RESCUE_CARD} space-y-3`} data-notice-scope="publish" data-testid="rescue-publish-form" aria-label={t("publish_title")}>
@@ -74,7 +74,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
       {contents && !isItem && <BagItemsField contents={contents} />}
       <div className="grid grid-cols-2 gap-3">
         <Input label={isItem ? tItem("qty") : t("field.qty")} type="number" inputMode="numeric" min={1} max={RESCUE_MAX_QTY} value={form.qty_total} onChange={(e) => set({ qty_total: e.target.value })} data-testid="rescue-publish-qty" />
-        <Input label={isItem ? tItem("price") : t("field.price")} type="number" inputMode="decimal" min={0} step="0.01" value={form.price} onChange={(e) => set({ price: e.target.value })} data-testid="rescue-publish-price" />
+        <Input label={isItem ? tItem("price") : t("field.price")} type="number" inputMode="decimal" min={0} step="any" value={form.price} onChange={(e) => set({ price: e.target.value })} data-testid="rescue-publish-price" />
         {/* MEH-3823: hour and minute selects, not <input type="time">, which
             shows AM/PM on an iPhone set to English. min-w-0 keeps the row
             inside its column on iOS (MEH-2730). */}
@@ -101,7 +101,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
             {!isItem && (
               <div>
                 <FieldHelpLabel htmlFor="rescue-publish-worth" helpId="rescue-publish-worth-about" label={t("field.worth")} help={t("field.worth_help")} testId="rescue-publish-worth-help" />
-                <Input id="rescue-publish-worth" aria-describedby="rescue-publish-worth-about" inline type="number" min={0} step="0.01" inputMode="decimal" value={form.worth} onChange={(e) => set({ worth: e.target.value })} data-testid="rescue-publish-worth" className="w-full" />
+                <Input id="rescue-publish-worth" aria-describedby="rescue-publish-worth-about" inline type="number" min={0} step="any" inputMode="decimal" value={form.worth} onChange={(e) => set({ worth: e.target.value })} data-testid="rescue-publish-worth" className="w-full" />
               </div>
             )}
             {contents && !isItem && <BagAllergensField contents={contents} />}
