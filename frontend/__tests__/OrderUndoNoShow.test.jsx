@@ -38,7 +38,7 @@ afterEach(() => vi.useRealTimers());
 describe("undo a mistaken no-show (MEH-4770)", () => {
   it("is the only button on a no-show order", () => {
     show();
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["לבטל את הסימון «לא הגיע»"]);
+    expect([...screen.getByTestId("order-actions").querySelectorAll("button")].map((b) => b.textContent)).toEqual(["לבטל את הסימון «לא הגיע»"]);
   });
 
   it.each(["pending", "change_proposed", "confirmed", "ready", "handed", "declined", "cancelled", "expired"])(

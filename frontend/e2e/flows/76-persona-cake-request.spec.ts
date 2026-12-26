@@ -67,6 +67,7 @@ test.describe("a cake maker that takes custom requests (MEH-3962)", () => {
       await board.reload();
       await board.getByTestId("orders-tab-confirmed").click();
       await expect(card).toHaveAttribute("data-status", "confirmed", { timeout: 20_000 });
+      await card.getByTestId("order-pay-toggle").click();
       await card.getByTestId("order-payment-add").click();
       await card.getByTestId("order-payment-amount").fill("175");
       await card.getByTestId("order-payment-method").getByRole("radio", { name: "ביט" }).click();
