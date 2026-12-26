@@ -52,6 +52,9 @@ const pick = (testId, value) => fireEvent.click(screen.getByTestId(testId).query
 // Every line the hint region can hold — the city line has a test id of its own.
 const hint = () => screen.getByTestId("order-sheet-send-hint-region").textContent || null;
 
+// MEH-4864: «לא משלמים עכשיו.» opens the line above the button.
+const now = (line) => `${t.not_paying_now} ${line}`;
+
 describe("OrderSheet summary (MEH-4004)", () => {
   beforeEach(() => {
     forgetOrderDrafts();
@@ -129,7 +132,20 @@ describe("OrderSheet summary (MEH-4004)", () => {
   it("says what happens after sending, above the button", () => {
     renderSheet();
     const footer = screen.getByTestId("order-sheet-footer");
-    expect(within(footer).getByTestId("order-sheet-after-send").textContent).toBe(t.after_send);
+    expect(within(footer).getByTestId("order-sheet-after-send").textContent).toBe(now(t.after_send));
+  });
+
+  // MEH-4864: a business that takes payment ahead says «משלמים מראש, עם ההזמנה»
+  // on its page, so the button must not say the opposite.
+  it.each([
+    [null, now(t.after_send)],
+    [{ methods: ["bit"], timing: null }, now(t.after_send)],
+    [{ methods: ["bit"], timing: "on_pickup" }, now(t.after_send)],
+    [{ methods: ["bit"], timing: "advance" }, t.after_send],
+    [{ methods: ["bit"], timing: "deposit" }, t.after_send],
+  ])("payment %j: the line above the button", (paymentInfo, expected) => {
+    renderSheet({ producer: { id: PRODUCER, name: "מאפייה", payment_info: paymentInfo } });
+    expect(screen.getByTestId("order-sheet-after-send").textContent).toBe(expected);
   });
 
   it("a business that confirms by itself says so only after the current fixed-price quote", async () => {
@@ -141,7 +157,15 @@ describe("OrderSheet summary (MEH-4004)", () => {
     await waitFor(() => expect(screen.getByTestId("order-sheet-send")).not.toBeDisabled());
     const confirmation = screen.getByTestId("order-sheet-after-send");
     expect(within(confirmation).getByText(t.auto_title)).toBeInTheDocument();
-    expect(within(confirmation).getByText(t.auto_after_send)).toBeInTheDocument();
+    expect(within(confirmation).getByText(now(t.auto_after_send))).toBeInTheDocument();
+  });
+
+  it("paid ahead and confirmed by itself: no «לא משלמים עכשיו»", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    renderSheet({ menu: { ...MENU, auto_confirm: true }, producer: { id: PRODUCER, name: "מאפייה", payment_info: { methods: ["bit"], timing: "advance" } } });
+    pick("order-sheet-slot", FRI_10.start);
+    expect(await screen.findByText(t.auto_after_send)).toBeInTheDocument();
+    expect(screen.queryByText(t.not_paying_now, { exact: false })).not.toBeInTheDocument();
   });
 
   it("a weighed order waits for the business even when it confirms by itself", async () => {
@@ -157,7 +181,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
       .mockResolvedValueOnce({ data: QUOTE })
       .mockRejectedValueOnce({ response: { status: 422, data: { detail: "אין משלוח לעיר הזאת" } } });
     renderSheet({ menu: { ...MENU, auto_confirm: true } });
-    await screen.findByText(t.auto_after_send);
+    await screen.findByText(now(t.auto_after_send));
 
     pick("order-sheet-fulfilment", "delivery");
     expect(screen.queryByTestId("order-sheet-after-send")).not.toBeInTheDocument();
@@ -170,8 +194,8 @@ describe("OrderSheet summary (MEH-4004)", () => {
   });
 
   it.each([
-    ["fixed", false, t.auto_title + t.auto_after_send, null, t.send_total.replace("{total}", "61")],
-    ["weighed", true, t.after_send, null, t.send_total_estimate.replace("{total}", "61")],
+    ["fixed", false, t.auto_title + now(t.auto_after_send), null, t.send_total.replace("{total}", "61")],
+    ["weighed", true, now(t.after_send), null, t.send_total_estimate.replace("{total}", "61")],
     ["rejected", null, null, "התמחור לא הצליח", t.send],
   ])(
     "keeps the old confirmation and price hidden when the identical pickup quote returns %s after delivery",
@@ -193,7 +217,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
       const send = screen.getByTestId("order-sheet-send");
       await waitFor(() => expect(send).toBeEnabled());
       expect(send).toHaveTextContent(/56\s*₪/);
-      await screen.findByText(t.auto_after_send);
+      await screen.findByText(now(t.auto_after_send));
 
       pick("order-sheet-fulfilment", "delivery");
       fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: "חיפה" } });
