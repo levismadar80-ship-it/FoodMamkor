@@ -9,7 +9,6 @@ import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Heading from "@/components/ui/Heading";
-import CustomerQuestions from "@/components/CustomerQuestions";
 import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
 import useDismissedHints from "@/hooks/useDismissedHints";
@@ -26,7 +25,7 @@ import {
   submissionMissingItems,
 } from "@/lib/submission-gate";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
-import Button from "@/components/ui/Button";
+import Button, { buttonLook } from "@/components/ui/Button";
 import { useSavedGaps } from "@/lib/presence-saved";
 
 /**
@@ -303,7 +302,7 @@ function EmailResend({ t }) {
 }
 
 const ROW_LINK =
-  "flex flex-1 items-center gap-2 text-sm rounded-sm -mx-2 px-2 py-1.5 hover:bg-primary/5 transition-colors focus-ring";
+  "flex flex-1 items-center gap-2 text-sm rounded-sm -mx-2 px-2 py-1.5 min-h-touch md:min-h-0 hover:bg-primary/5 transition-colors focus-ring";
 const PRIMARY_BTN =
   "inline-flex items-center justify-center gap-2 min-h-touch px-5 rounded-full font-medium bg-action-primary hover:bg-action-primary-hover text-white transition-colors focus-ring";
 
@@ -336,7 +335,7 @@ function DismissRow({ row, onDismiss, text }) {
   return <DismissHintMenu item={text} onDismiss={() => onDismiss(row.dismissKey)} testId={`completeness-dismiss-${row.key}`} />;
 }
 
-function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss = undefined, checkGaps = [] }) {
+function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss = undefined, checkGaps = [], quiet = false }) {
   const openKey = rows.find((r) => !r.done)?.key;
   return (
     <ul className="mt-4 space-y-1" aria-label={label} data-testid="completeness-list">
@@ -373,7 +372,7 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
               </div>
               <div className="mt-3">
                 {openContent?.(r) ?? (
-                  <Link href={r.href} className={PRIMARY_BTN} data-testid={`completeness-open-cta-${r.key}`}>
+                  <Link href={r.href} className={quiet ? buttonLook("outlined") : PRIMARY_BTN} data-testid={`completeness-open-cta-${r.key}`}>
                     {t("open_cta")}
                     <ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
                   </Link>
@@ -439,8 +438,8 @@ function CardHead({ title, done, total, t, embedded = false }) {
 // only once every row is done, under «הכול מוכן».
 // MEH-4467: `embedded` — the welcome card hosts the checklist (Sapir 9/12,
 // «כרטיס אחד»), so it drops its own card shell and its heading becomes an h3.
-/** @param {{ producer: any, footer?: import("react").ReactNode, onPhoneVerified?: () => void, embedded?: boolean }} props */
-export default function ProfileCompletenessCard({ producer, footer = null, onPhoneVerified, embedded = false }) {
+/** @param {{ producer: any, footer?: import("react").ReactNode, onPhoneVerified?: () => void, embedded?: boolean, quiet?: boolean }} props quiet: a status card above holds the one filled button */
+export default function ProfileCompletenessCard({ producer, footer = null, onPhoneVerified, embedded = false, quiet = false }) {
   const shell = (/** @type {string} */ own) => (embedded ? "mt-4 border-t border-border pt-4" : own);
   const t = useTranslations("dashboard.producer.completeness");
   // Rows that are also gate codes read the banner's label, so one string has
@@ -518,8 +517,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
       {rowHidden && (
         <DismissHintNotice text={tQ("row_hidden")} onUndo={dh.undo} testId="completeness-row-hidden" />
       )}
-      <CustomerQuestions producer={producer} dh={dh} />
-      <DismissedHintsFooter dh={dh} />
+      <DismissedHintsFooter dh={dh} part="rest" />
     </>
   );
   const doneCount = steps.filter((s) => s.done).length;
@@ -539,7 +537,6 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
             {t("green_headline")}
           </p>
         </div>
-        {/* MEH-4463: what customers ask and the page does not answer yet. */}
         {extras}
         {footer && <div className="mt-4">{footer}</div>}
       </div>
@@ -562,6 +559,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
         t={t}
         onDismiss={dh.hide}
         checkGaps={checkGaps}
+        quiet={quiet}
       />
       {extras}
       {footer && <div className="mt-6 border-t border-border pt-5">{footer}</div>}
