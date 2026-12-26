@@ -65,7 +65,11 @@ from app.services.availability_validation import (
     resolve_vacation_until,
     validate_transition,
 )
-from app.services.owner_products import apply_product_update, own_product_or_404
+from app.services.owner_products import (
+    apply_product_update,
+    own_product_or_404,
+    product_count,
+)
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.producer_owner_update import update_owner_producer
 
@@ -749,7 +753,7 @@ def tool_create_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     def count() -> int:
         # Bound with the token: a product added or removed since the preview
         # makes it stale. Single use comes from _spend_token.
-        return int(db.query(Product).filter(Product.producer_id == producer.id).count())
+        return product_count(db, producer.id)
 
     if not _confirm_flag(arguments):
         try:

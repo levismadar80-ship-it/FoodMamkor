@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.data.cities import ISRAEL_CITIES, canonical_city, city_key
 from app.models import Product
 from app.schemas.menu_import import MenuDeliveryRow, MenuExisting, MenuRow
+from app.services.owner_products import not_owner_removed  # ADR-044 §7
 from app.services.product_import import _name_key
 
 # «משלוח לגדרה», «משלוחים לרחובות», «איסוף עצמי מ…» open a catalog's delivery
@@ -149,7 +150,7 @@ def mark_existing(db: Session, producer_id: object, rows: list[MenuRow]) -> None
     products = (
         db.query(Product)
         .options(selectinload(Product.variants))
-        .filter(Product.producer_id == producer_id)
+        .filter(Product.producer_id == producer_id, not_owner_removed())
         .all()
     )
     by_key = {_name_key(str(p.name)): p for p in products}

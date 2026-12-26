@@ -44,6 +44,7 @@ from app.schemas.cities_match import (
 )
 from app.services.city_centroid import city_centroid
 from app.services.producer_listing import is_business  # MEH-2459
+from app.utils.pasted_text import search_text
 
 router = APIRouter(tags=["cities"])
 
@@ -141,7 +142,7 @@ def list_cities(
     full-dataset seeders (scripts/seed_cities.py / POST /admin/seed-cities),
     so a non-empty table means the official dataset is present.
     """
-    clean = (q or "").strip()
+    clean = search_text(q)
 
     base = db.query(City.name_he)
     if clean:

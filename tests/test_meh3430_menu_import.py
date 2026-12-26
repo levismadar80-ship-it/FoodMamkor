@@ -14,7 +14,9 @@ from app import limits
 from app.models import Product
 from app.routers import menu_import as route
 from app.schemas.menu_import import MenuRow
-from app.services import ai_client, menu_reader
+from app.services import ai_client, menu_reader, owner_attention
+from app.services.menu_match import mark_existing
+from app.services.owner_products import OWNER_REMOVED, product_count
 from tests.conftest import auth_header, make_producer, make_user
 
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
@@ -306,3 +308,35 @@ def test_reads_have_a_daily_budget_per_business_not_per_ip(client, db, fake_read
         for i in range(3)
     ]
     assert codes == [200, 200, 429]
+
+
+def _owner_deleted(db, producer, name):
+    """A synced product the owner deleted: the row stays, hidden (ADR-044 §7)."""
+    row = Product(
+        producer_id=producer.id, name=name, price_min=10,
+        is_draft=True, owner_edited_fields=[OWNER_REMOVED],
+    )
+    db.add(row)
+    db.commit()
+
+
+def test_a_product_the_owner_deleted_is_new_again(client, db, monkeypatch):
+    monkeypatch.setattr(limits, "CAPS", {**limits.CAPS, "products": 1})
+    user, producer = _owner(db)
+    _owner_deleted(db, producer, "חלה")
+    # Not «already there», on the review screen or on publish, and not one of
+    # the products the cap counts.
+    rows = [MenuRow(name="חלה", price_min=30)]
+    mark_existing(db, producer.id, rows)
+    assert rows[0].existing is None
+    body = {"products": [_row("חלה")]}
+    r = client.post("/producers/me/menu-import/publish", json=body, headers=auth_header(user))
+    assert r.status_code == 201, r.text
+    assert r.json() == {"created": 1, "updated": 0, "skipped_duplicates": []}
+
+
+def test_a_business_that_deleted_its_products_has_none(client, db):
+    _, producer = _owner(db)
+    _owner_deleted(db, producer, "חלה")
+    assert product_count(db, producer.id) == 0
+    assert owner_attention._products(db, producer.id) == 0

@@ -100,6 +100,7 @@ from app.services.claim_phone_code import (  # MEH-4370
     spend_claim_code,
 )
 from app.services.farmer_declaration import farmer_declaration_stamp_for_existing
+from app.services.owner_products import clear_featured, product_count
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_risk import score_producer
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
@@ -736,7 +737,7 @@ def add_admin_product(db: Session, producer_id: UUID, data: ProductCreate) -> Pr
     (services/mcp_admin_draft_sections.py) both call it."""
     producer = _admin_products_editable(db, producer_id)
     enforce_cap(  # MEH-3022: the same cap the owner's create has
-        db.query(Product).filter(Product.producer_id == producer.id).count(),
+        product_count(db, producer.id),
         "products",
     )
     # The diet flags are a self-declared claim (.claude/rules/labels.md): the
@@ -786,6 +787,7 @@ def remove_admin_product(db: Session, producer_id: UUID, product_id: UUID) -> No
     # Same external-cleanup order as producer_me.delete_my_product (MEH-375):
     # capture the image before the delete, destroy it after the commit.
     old_image_url = product.image_url
+    clear_featured(product.producer, product)
     db.delete(product)
     db.commit()
     if old_image_url:

@@ -85,3 +85,28 @@ class TestAdminUsersSearchEscaping:
         )
         assert r.status_code == 200
         assert [u["email"] for u in r.json()] == ["a_b@example.com"]
+
+
+class TestAdminSearchIgnoresPastedBlanks:
+    """A space after the word, or a hidden direction mark, came with the paste."""
+
+    def test_user_found_by_an_address_with_a_space_after_it(self, client, db):
+        admin = _admin(db, "admin-pasted@example.com")
+        make_user(db, email="noa-pasted@example.com", role="consumer")
+        db.commit()
+        for typed in ("noa-pasted@example.com ", "\u200fnoa-pasted@example.com\u200f"):
+            r = client.get(
+                "/admin/users", params={"search": typed}, headers=auth_header(admin)
+            )
+            assert [u["email"] for u in r.json()] == ["noa-pasted@example.com"], ascii(typed)
+
+    def test_business_found_by_a_name_with_a_space_after_it(self, client, db):
+        make_producer(db, name="חוות השקמה", city="חיפה")
+        make_producer(db, name="גבינות העמק", city="עמק יזרעאל")
+        admin = _admin(db, "admin-pasted-biz@example.com")
+        db.commit()
+        for typed in ("השקמה ", " חוות  השקמה", "\u200fחוות השקמה"):
+            r = client.get(
+                "/admin/producers", params={"search": typed}, headers=auth_header(admin)
+            )
+            assert [p["name"] for p in r.json()] == ["חוות השקמה"], ascii(typed)
