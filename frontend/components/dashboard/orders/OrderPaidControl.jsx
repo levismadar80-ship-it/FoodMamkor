@@ -26,7 +26,8 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { canMarkPaid, isOwed, setOrderPaid } from "@/lib/order-paid";
-import { shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { leftAgorot } from "@/lib/order-payments";
+import { shekelsText } from "@/lib/product-orders";
 import { getWhatsAppHref } from "@/lib/utils";
 
 import OrderPayments from "./OrderPayments";  // MEH-3962
@@ -36,7 +37,10 @@ function ReminderButton({ order, payLink = null }) {
   const t = useTranslations("dashboard.producer.orders.paid");
   // A weighed order with no final total yet: an estimate is not a sum to ask for.
   const exact = !order.has_estimate || (order.final_total_agorot ?? null) !== null;
-  const total = exact ? shekelsText(toPayAgorot(order)) : null;
+  // MEH-4467: a logged deposit was paid; only the rest is asked for.
+  const left = leftAgorot(order);
+  if (exact && left === 0) return null;
+  const total = exact ? shekelsText(left) : null;
   // MEH-4199: her prepay link, only with a final sum (the buyer's page shows
   // it on the same rule, product_order_views.order_prepay_link).
   let text;

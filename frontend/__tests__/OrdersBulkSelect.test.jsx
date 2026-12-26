@@ -50,6 +50,13 @@ beforeEach(() => {
 });
 
 describe("«בחירת כמה הזמנות»", () => {
+  it("a logged deposit: the row's «לתשלום» is what is left (MEH-4467)", () => {
+    const owed = { ...order("confirmed", "דנה"), owed: true, estimated_total_agorot: 32000, paid_agorot: 10000 };
+    wrap(<OrdersBulkSelect list="confirmed" orders={[owed, order("confirmed", "רון")]} onChanged={() => {}}><p /></OrdersBulkSelect>);
+    openMode();
+    expect(screen.getAllByTestId("orders-bulk-row")[0].textContent).toMatch(/לתשלום: 220\s₪/);
+  });
+
   it("open with one order it cannot take: the line says where it went", () => {
     wrap(<OrdersWaiting orders={[order("pending", "דנה"), order("pending", "רון"), { ...order("pending", "טל"), has_estimate: true }]} onChanged={() => {}} />);
     fireEvent.click(modeButton());

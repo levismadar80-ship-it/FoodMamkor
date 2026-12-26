@@ -133,6 +133,13 @@ describe("DaySheetClient", () => {
     expect(screen.getByTestId("order-day-estimate")).toHaveTextContent("מחיר משוער");
   });
 
+  it("a logged deposit: the row says what is left to collect (MEH-4467)", async () => {
+    accepted.mockResolvedValue([order({ owed: true, estimated_total_agorot: 32000, paid_agorot: 10000 })]);
+    show();
+    await screen.findByTestId("order-day-sheet");
+    expect(screen.getByTestId("order-day-to-pay")).toHaveTextContent("לתשלום: 220 ₪");
+  });
+
   it("shows what to pack, the places, and a delivery with Waze and a call", async () => {
     accepted.mockResolvedValue([
       order({ place_label: "שוק הנמל" }),

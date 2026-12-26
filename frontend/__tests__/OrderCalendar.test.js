@@ -82,6 +82,11 @@ describe("summary", () => {
     expect(summary([])).toEqual({ count: 0, totalAgorot: 0, toCollectAgorot: 0 });
   });
 
+  it("a logged deposit is not still to collect (MEH-4467)", () => {
+    const s = summary([order({ status: "confirmed", owed: true, estimated_total_agorot: 32000, paid_agorot: 10000 })]);
+    expect(s).toEqual({ count: 1, totalAgorot: 32000, toCollectAgorot: 22000 });
+  });
+
   it("still to collect = what the server marks owed; a new or paid order is not", () => {
     const s = summary([
       order({ status: "pending" }),
