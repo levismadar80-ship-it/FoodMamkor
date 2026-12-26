@@ -455,8 +455,6 @@ export function OrderStatusView({ order, onChange, refOf }) {
       <Lines order={order} />
       {/* MEH-3933: the weekly repeat this order belongs to, and its stop. */}
       <OrderRepeatBlock order={order} onChange={onChange} refOf={refOf} />
-      {/* MEH-4871: or, when it does not repeat, a calendar entry to order again. */}
-      <OrderShabbatReminder order={order} />
       {view.toPay && <PriceParts order={order} />}
       {view.toPay && (
         <p className="font-medium text-text">
@@ -480,6 +478,9 @@ export function OrderStatusView({ order, onChange, refOf }) {
           <SellerDetails name={order.producer_name} number={order.seller_id_number} testId="order-seller" />
         </div>
       )}
+      {/* MEH-4871: next week's order, so after everything about this one: its
+          lines, its sum and its business. */}
+      <OrderShabbatReminder order={order} />
       {/* MEH-4118: the business first, then us — closed until she asks. */}
       <OrderProblemHelp
         producerId={order.producer_id}

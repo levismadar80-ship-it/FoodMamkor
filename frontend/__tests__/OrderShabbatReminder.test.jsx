@@ -199,7 +199,9 @@ describe("the block on the order page", () => {
       </NextIntlClientProvider>
     );
     rerender(again({}));
-    expect(screen.getByTestId("order-shabbat-reminder")).toBeTruthy();
+    // After this order's own sum, never between its lines and what she pays.
+    const sum = screen.getByText(/לתשלום לבית העסק/);
+    expect(sum.compareDocumentPosition(screen.getByTestId("order-shabbat-reminder")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     rerender(again({ repeat: "active" }));
     expect(screen.queryByTestId("order-shabbat-reminder")).toBeNull();
     expect(screen.getByTestId("order-repeat")).toBeTruthy();
