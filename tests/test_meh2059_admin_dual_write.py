@@ -58,6 +58,7 @@ def _create_body(db, **overrides) -> dict:
         "lng": 34.7818,
         "category_ids": [cat.id],
         "phone": "0501234567",
+        "by_arrangement": True,
     }
     return {**base, **overrides}
 

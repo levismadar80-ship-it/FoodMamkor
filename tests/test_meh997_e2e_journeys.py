@@ -327,6 +327,7 @@ class TestJourney2ProducerRegistration:
         producer.status = "pending"
         producer.images = ["https://res.cloudinary.com/demo/image/upload/p.jpg"]
         producer.phone_verified = True
+        producer.by_arrangement = True
         db.commit()
         ok = client.post(
             f"/admin/producers/{producer.id}/approve?slug=test-farm",

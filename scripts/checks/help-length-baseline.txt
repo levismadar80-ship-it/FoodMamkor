@@ -121,6 +121,7 @@ dish_choice.cart_full	16
 draft_preview.about.body	27
 draft_preview.banner	19
 error.api.admin_business_status_change_blocked	15
+error.api.admin_create_no_receiving	35
 error.api.admin_experience_needs_owner	15
 error.api.admin_revoke_linked_to_business	15
 error.api.ai_visibility_no_keys	22
@@ -128,6 +129,7 @@ error.api.ai_visibility_not_found	21
 error.api.ai_visibility_over_limit_day	21
 error.api.ai_visibility_over_limit_mixed	23
 error.api.ai_visibility_over_limit_month	18
+error.api.approve_no_receiving	29
 error.api.badge_approval_needs_photo	15
 error.api.catalog_no_name_column	18
 error.api.catalog_not_public	17
@@ -141,6 +143,7 @@ error.api.human_check_failed	27
 error.api.merge_not_a_match	15
 error.api.order_handover_clock	15
 error.api.orders_on_behalf_needs_business_id	20
+error.api.receiving_required	26
 error.api.saved_carts_cap	15
 error.api.shipping_product_not_shipped	17
 error.api.slot_alert_cap	18

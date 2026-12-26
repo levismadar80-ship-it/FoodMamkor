@@ -57,6 +57,7 @@ from app.services.submission_gate import (
     MISSING_LOCATION,
     MISSING_PHONE_VERIFIED,
     MISSING_PRODUCT,
+    MISSING_RECEIVING,
     ORGANIZER_MISSING_DESCRIPTION,
     ORGANIZER_MISSING_EVENT,
     is_host_page,
@@ -247,6 +248,11 @@ _MISSING_ITEM_LOCATION = (
     "• מיקום או אזורי משלוח: בוחרים כתובת מתוך ההצעות או מסמנים לאן "
     "אתם שולחים, וכך לקוחות מוצאים אתכם במפה ובחיפוש לפי עיר."
 )
+# MEH-4467: opens with the checklist's own label, like the lines around it.
+_MISSING_ITEM_RECEIVING = (
+    "• איך הלקוחות מקבלים מכם: מוסיפים שעות פתיחה, נקודת איסוף או אזורי משלוח, "
+    "או מסמנים «בתיאום מראש». בלי זה לקוחות לא יודעים איך לקנות מכם."
+)
 _MISSING_ITEM_DESCRIPTION = (
     "• כמה מילים על השוק או האירועים. זה מה שמבקרים קוראים בעמוד שלכם לפני שהם מגיעים."
 )
@@ -288,6 +294,7 @@ _ITEM_COPY: dict[str, str] = {
     MISSING_IMAGE: _MISSING_ITEM_PHOTO,
     MISSING_PRODUCT: _MISSING_ITEM_PRODUCT,
     MISSING_LOCATION: _MISSING_ITEM_LOCATION,
+    MISSING_RECEIVING: _MISSING_ITEM_RECEIVING,
     ORGANIZER_MISSING_DESCRIPTION: _MISSING_ITEM_DESCRIPTION,
     ORGANIZER_MISSING_EVENT: _MISSING_ITEM_UPCOMING_EVENT,
     MISSING_PHONE_VERIFIED: _MISSING_ITEM_PHONE,

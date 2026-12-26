@@ -209,7 +209,7 @@ describe("ProfileCompletenessCard — draft mode (MEH-3659: only what blocks sub
   it("recommended items never appear in draft — hours / owner photo / contact are not rows", () => {
     render(
       <ProfileCompletenessCard
-        producer={{ ...draft, opening_hours: "", owner_photo_url: null, phone: null, short_description: "" }}
+        producer={{ ...draft, by_arrangement: true, opening_hours: "", owner_photo_url: null, phone: null, short_description: "" }}
       />,
     );
     expect(screen.getByText("הכול מוכן")).toBeInTheDocument();

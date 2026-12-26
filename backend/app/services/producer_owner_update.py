@@ -53,6 +53,10 @@ from app.services.farmer_declaration import apply_farmer_declaration_on_update
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
 from app.services.own_page_link import assert_no_new_own_page_link  # MEH-3999
 from app.services.phone_reverify import reset_verification_if_phone_changed  # grill B8
+from app.services.producer_approval import (  # MEH-4467
+    assert_still_says_how,
+    live_and_says_how,
+)
 from app.services.producer_me_writes import (
     _apply_organizer_city,
     _assert_gallery_rules,
@@ -68,6 +72,7 @@ from app.services.producer_faqs import attach_faqs  # MEH-3506
 from app.services.submission_gate import (
     attach_owner_email_verified,
     attach_upcoming_events_count,
+    declares_receiving,
 )
 
 log = logging.getLogger(__name__)
@@ -76,9 +81,9 @@ log = logging.getLogger(__name__)
 # MEH-1351: approvability = the admin approve gate's definition — ≥1 image
 # (MEH-799). Keep in sync with services/producer_approval.py::_assert_approvable.
 def _is_approvable(db: Session, producer: Producer) -> bool:
-    # MEH-3026: the photo is the only approve gate this mirrors now — a missing
-    # licence no longer blocks approval (services/producer_approval.py).
-    return bool(producer.images)
+    # The photo, and how customers receive the goods (MEH-4467). A missing
+    # licence no longer blocks approval (MEH-3026, services/producer_approval.py).
+    return bool(producer.images) and declares_receiving(producer)
 
 
 def _pending_and_approvable(db: Session, producer: Producer) -> bool:
@@ -629,6 +634,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         zones_sent,
     )
 
+    says_how = live_and_says_how(db, producer)  # MEH-4467
     reconcile_secondary_phone(producer, payload)  # MEH-3339
     for field, value in payload.items():
         if field in _PRODUCER_WRITABLE_FIELDS:
@@ -666,6 +672,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         # MEH-4368: the styles go with the categories that have them.
         clear_styles_off_category(db, producer, category_ids)
 
+    assert_still_says_how(db, producer, says_how)  # MEH-4467
     db.commit()
     db.refresh(producer)
     # MEH-3258: a category write can move competitor conflicts (no-op on None).

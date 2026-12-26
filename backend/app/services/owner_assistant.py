@@ -117,6 +117,10 @@ _MISSING: dict[str, tuple[str, str]] = {
         "מיקום (כתובת, נקודת איסוף, דוכן בשוק, חנות שמוכרת את המוצרים או ערי משלוח)",
         f"{EDIT_PATH}#locations",
     ),
+    gate.MISSING_RECEIVING: (
+        "איך הלקוחות מקבלים (שעות פתיחה, בתיאום מראש, נקודת איסוף או אזורי משלוח)",
+        f"{EDIT_PATH}#delivery",
+    ),
     gate.MISSING_PHONE_VERIFIED: (
         "אימות מספר הוואטסאפ בקוד שנשלח אליו",
         "/producer/dashboard",

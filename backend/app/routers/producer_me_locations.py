@@ -19,6 +19,10 @@ from app.database import get_db
 from app.services import pickup_schedule  # MEH-3512
 from app.services import approved_edit_moderation  # MEH-4242
 from app.services.city_centroid import city_centroid, follow_town  # MEH-2480
+from app.services.producer_approval import (  # MEH-4467
+    assert_still_says_how,
+    live_and_says_how,
+)
 from app.services.same_town_label import reject_same_city_without_label
 from app.services.edit_conflict import LOCATION_LINKED, merge_row_edit  # MEH-3625
 from app.rate_limit import limiter
@@ -458,6 +462,7 @@ def edit_location(
     """`loc` is already known to be the caller's to edit. `check_text` sees
     the fields this save changes, before anything is written."""
     producer_id = cast(UUID, loc.producer_id)
+    says_how = live_and_says_how(db, loc.producer)  # MEH-4467
     data = merge_row_edit(  # MEH-3625
         db, loc, data, ProducerLocationOwnerOut, linked=LOCATION_LINKED
     )
@@ -551,6 +556,7 @@ def edit_location(
     if want_primary is True or (loc.is_primary and "city" in patch):
         _sync_producer_city_from_primary(db, producer_id)
 
+    assert_still_says_how(db, loc.producer, says_how)  # MEH-4467
     db.commit()
     db.refresh(loc)
     return loc
@@ -558,6 +564,8 @@ def edit_location(
 
 def remove_location(db: Session, loc: ProducerLocation) -> None:
     producer_id = cast(UUID, loc.producer_id)
+    producer = loc.producer
+    says_how = live_and_says_how(db, producer)  # MEH-4467
     _reject_last_market_stand(db, producer_id, loc)  # MEH-4423
     _reject_point_with_reserved_bags(db, loc)  # MEH-4467
 
@@ -599,6 +607,7 @@ def remove_location(db: Session, loc: ProducerLocation) -> None:
     # rejected delete promotes nothing and moves no city, so it must ping
     # nothing either. That is asserted, not assumed.
     db.delete(loc)
+    assert_still_says_how(db, producer, says_how)  # MEH-4467
     db.commit()
 
 

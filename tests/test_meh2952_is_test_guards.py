@@ -163,6 +163,10 @@ class TestIncludeTestAllowlist:
 #: site here with its reason. Counted 11/11/2026.
 INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
     "backend/app/services/producer_listing.py": (3, "the rule itself"),
+    "backend/app/services/producer_approval.py": (
+        1,
+        "not public: a save on a live page keeps a way to receive the goods, a test page too (MEH-4467)",
+    ),
     "backend/app/routers/events.py": (
         1,
         "the feed; adds not_test_producer()",

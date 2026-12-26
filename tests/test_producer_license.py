@@ -153,6 +153,7 @@ class TestAdminProducerLicense:
         payload = {
             "name": name,
             "category_ids": category_ids,
+            "by_arrangement": True,  # MEH-4467: born live
         }
         if license_number is not None:
             payload["producer_license_number"] = license_number
