@@ -2043,6 +2043,19 @@ of time-boxed interface elements»; approved 24/12/2026): a plain confirmation
 longer and never shorter. It also waits while a pointer or the focus is on it.
 Guard: `__tests__/toast.test.js`.
 
+**A message that names a place has the way there, and a removal has a way back**
+(Sapir 26/12/2026, MEH-3135). A toast that says «במועדפים» or «בהגדרות» carries a
+button to that page; a sentence that only names it leaves people looking. A
+removal happens at once and its toast offers «ביטול» for 8 s, which puts the thing
+back as it was: a favorite with its alert settings and its place in the list, a
+product group with its hours and products, a stop in its order. What the server
+can't give back (a turn in a waiting list) asks first instead. The server's answer
+to the removal carries what the undo needs. Same as eBay's watchlist («Undo» in
+the snackbar) and Material («acknowledge, and offer undo»). A toast sits under an
+open dialog, so there «ביטול» is a line inside the dialog. `lib/offer-undo.js` ·
+`lib/use-heart-save.jsx`. Guard: `scripts/checks/undo-and-way-guard.sh`,
+`__tests__/RemovalUndo.test.jsx`.
+
 **A load error offers «נסו שוב»** (Apple HIG «Writing»: an error is
 «clear about what someone can do to fix it»; Sapir 24/12/2026): a read that failed says so where the content would be, with a
 button that reads again, and never sends the reader to refresh the page. It is

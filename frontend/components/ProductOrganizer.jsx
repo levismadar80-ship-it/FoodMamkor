@@ -29,6 +29,7 @@ import api from "@/lib/api";
 import { rangePair } from "@/lib/bidi";
 import { withSeen } from "@/lib/use-seen";
 import { detailToMessage } from "@/lib/errors";
+import { offerUndo } from "@/lib/offer-undo";
 import { showToast } from "@/lib/toast";
 import { orderProducts } from "@/lib/product-display-order";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -103,6 +104,8 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
   const t = useTranslations("settings.products.organize");
   const tList = useTranslations("registration.list");
   const tA11y = useTranslations("a11y");
+  const tCommon = useTranslations("common");
+  const tError = useTranslations("error");
   const [open, setOpen] = useState(false);
   /** @type {[Group[], (g: Group[]) => void]} */
   const [groups, setGroups] = useState(/** @type {Group[]} */ ([]));
@@ -241,16 +244,17 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
    * @param {(now: Group[]) => { id?: string, name: string, hours?: Group["hours"] }[]} change
    * @param {string | null} [hoursFor]
    * @param {Group[]} [opened] the list it changes, when not the one on screen (MEH-3625)
+   * @param {(err: unknown) => void} [onFail] says why it was not saved
    */
-  const saveGroups = (change, hoursFor = null, opened = undefined) => {
-    const done = groupSaves.current.then(() => putGroups(change, hoursFor, opened ?? groupsRef.current));
+  const saveGroups = (change, hoursFor = null, opened = undefined, onFail = fail) => {
+    const done = groupSaves.current.then(() => putGroups(change, hoursFor, opened ?? groupsRef.current, onFail));
     groupSaves.current = done.catch(() => null);
     return done;
   };
 
-  /** @param {(now: Group[]) => { id?: string, name: string, hours?: Group["hours"] }[]} change @param {string | null} hoursFor @param {Group[]} opened */
-  const putGroups = async (change, hoursFor, opened) => {
-    const sent = change(opened).map(({ hours, ...g }) => (hoursFor && g.id === hoursFor ? { ...g, hours: hours ?? null } : g));
+  /** @param {(now: Group[]) => { id?: string, name: string, hours?: Group["hours"] }[]} change @param {string | null} hoursFor @param {Group[]} opened @param {(err: unknown) => void} onFail */
+  const putGroups = async (change, hoursFor, opened, onFail) => {
+    const sent = change(opened).map(({ hours, ...g }) => ((hoursFor && g.id === hoursFor) || (!g.id && hours) ? { ...g, hours: hours ?? null } : g));
     try {
       const r = await api.put(`${basePath}/product-groups`, withSeen({ groups: sent }, { groups: opened }));
       groupsRef.current = r.data;
@@ -258,7 +262,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
       onGroupsChange?.();
       return /** @type {Group[]} */ (r.data);
     } catch (err) {
-      fail(err);
+      onFail(err);
       return null;
     }
   };
@@ -282,6 +286,9 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
 
   /** @param {string} id */
   const deleteGroup = async (id) => {
+    const place = groupsRef.current.findIndex((g) => g.id === id);
+    const gone = groupsRef.current[place];
+    const members = productsRef.current.filter((p) => p.group_id === id).map((p) => p.id);
     const saved = await saveGroups((now) => now.filter((g) => g.id !== id));
     if (!saved) return;
     setUndo(null);
@@ -289,7 +296,46 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
     reorderLocal(orderRef.current.map(clear));
     confirmedRef.current = confirmedRef.current.map(clear);
     onProductsChange(productsRef.current.map(clear));
-    showToast.success(t("group_deleted"));
+    if (!gone) {
+      showToast.success(t("group_deleted"));
+      return;
+    }
+    offerUndo({
+      message: t("group_deleted"),
+      label: tCommon("undo"),
+      failed: t("group_undo_failed"),
+      retry: tError("retry"),
+      undo: groupBack(gone, place, members),
+    });
+  };
+
+  /**
+   * «ביטול» on a deleted group: the name, the hours and the place in the list,
+   * then the products that are still in no group.
+   * @param {Group} gone @param {number} place @param {string[]} members
+   */
+  const groupBack = (gone, place, members) => {
+    // The server gives it a new id. Kept, so a second try after a failed move
+    // does not make the group twice.
+    /** @type {{ id: string, list: Group[] } | null} */
+    let made = null;
+    // «ביטול» says itself that it failed, with a retry; add the server's reason
+    // when it gave one.
+    const whyOnly = (/** @type {any} */ err) => err?.response?.data?.detail && fail(err);
+    return async () => {
+      if (!made) {
+        const known = new Set(groupsRef.current.map((g) => g.id));
+        const { name, hours } = gone;
+        const saved = await saveGroups((now) => [...now.slice(0, place), { name, hours }, ...now.slice(place)], null, undefined, whyOnly);
+        if (!saved) return false;
+        const back = saved.find((g) => !known.has(g.id));
+        if (!back) return false;
+        made = { id: back.id, list: saved };
+      }
+      const free = productsRef.current.filter((p) => members.includes(p.id) && !p.group_id).map((p) => p.id);
+      if (free.length) await writeMoves([[made.id, free]], made.list);
+      return true;
+    };
   };
 
   // MEH-3477: the products the owner marked (ids).

@@ -10252,6 +10252,34 @@
         "title": "FavoriteOut",
         "type": "object"
       },
+      "FavoriteUndoIn": {
+        "properties": {
+          "alerts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlertPrefsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "saved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved At"
+          }
+        },
+        "title": "FavoriteUndoIn",
+        "type": "object"
+      },
       "FavoritesShareOut": {
         "description": "`token` is null while the list is private.",
         "properties": {
@@ -37434,6 +37462,25 @@
           "saved_at"
         ],
         "title": "SavedRecipeOut",
+        "type": "object"
+      },
+      "SavedUndoIn": {
+        "description": "MEH-3135: «ביטול» on a removed save. What the removal answered, sent\nback as it came (services/favorite_undo.py).",
+        "properties": {
+          "saved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved At"
+          }
+        },
+        "title": "SavedUndoIn",
         "type": "object"
       },
       "SearchImpressionsIn": {
@@ -66233,6 +66280,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/FavoriteUndoIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Undo"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "content": {
@@ -66725,6 +66789,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SavedUndoIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Undo"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "content": {

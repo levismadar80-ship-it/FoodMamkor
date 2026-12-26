@@ -112,6 +112,9 @@ describe("waitlist (full group)", () => {
     expect(text("group-buy-waitlisted")).toBe("waitlisted");
     expect(screen.queryByTestId("group-buy-waitlist-join")).toBeNull();
     fireEvent.click(screen.getByText("waitlist_leave"));
+    // Leaving gives up the place in line, so it asks first (MEH-3135).
+    expect(api.delete).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByTestId("ask-first-confirm"));
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/group-buys/gb-1/waitlist"));
   });
 });

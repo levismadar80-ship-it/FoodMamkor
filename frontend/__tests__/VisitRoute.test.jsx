@@ -11,7 +11,7 @@ import { contractRow, uuidFor } from "./helpers/contract-row";
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 const info = vi.fn();
-vi.mock("@/lib/toast", () => ({ showToast: { info: (...a) => info(...a) } }));
+vi.mock("@/lib/toast", () => ({ showToast: { info: (...a) => info(...a), success: vi.fn() } }));
 
 const get = vi.fn();
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => get(...a) } }));
@@ -134,7 +134,7 @@ describe("add and remove", () => {
     fill(MAX_ROUTE_STOPS);
     ui(<VisitRouteTile producer={biz(9)} />);
     fireEvent.click(screen.getByTestId("map-route-tile"));
-    expect(info).toHaveBeenCalledWith(he.map.route.full);
+    expect(info).toHaveBeenCalledWith(he.map.route.full, { action: { label: he.map.route.title, onClick: expect.any(Function) } });
     expect(getRouteStops()).toHaveLength(MAX_ROUTE_STOPS);
   });
 

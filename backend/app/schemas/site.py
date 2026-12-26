@@ -293,6 +293,17 @@ class AlertPrefsIn(BaseModel):
         return value
 
 
+class SavedUndoIn(BaseModel):
+    """MEH-3135: «ביטול» on a removed save. What the removal answered, sent
+    back as it came (services/favorite_undo.py)."""
+
+    saved_at: datetime | None = None
+
+
+class FavoriteUndoIn(SavedUndoIn):
+    alerts: AlertPrefsIn | None = None
+
+
 class AlertPrefsOut(BaseModel):
     enabled: bool
     notify_new_product: bool

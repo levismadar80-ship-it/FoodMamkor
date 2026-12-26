@@ -22,6 +22,7 @@ vi.mock("next-intl", () => ({
       "producers.distance_approx": `כ-${values.n} ק״מ`,
       "producer.card.favorites.login_cta": "התחברי",
       "error.generic": "משהו השתבש, נסו שוב",
+      generic: "משהו השתבש, נסו שוב", // the same key, read through useTranslations("error")
       "producer.card.favorites.remove": "הסר ממועדפים",
       "producer.card.favorites.add": "הוסף למועדפים",
       "producer.card.favorites.aria": "שמירה",
@@ -1078,10 +1079,8 @@ describe("ProducerCard — heart (Phase C)", () => {
     fireEvent.click(heart);
     expect(heart).toHaveAttribute("aria-pressed", "true");
     await waitFor(() => expect(heart).toHaveAttribute("aria-pressed", "false"));
-    expect(toastSpy).toHaveBeenCalledWith(
-      "error",
-      expect.stringMatching(/השתבש/),
-    );
+    // The heart goes back first; what is said about it follows.
+    await waitFor(() => expect(toastSpy).toHaveBeenCalledWith("error", expect.stringMatching(/השתבש/)));
   });
 
   it("hides the heart when the viewer is the producer's owner", () => {

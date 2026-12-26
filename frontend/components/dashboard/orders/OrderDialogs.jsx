@@ -65,6 +65,7 @@ function useAction({ order, onDone, forget }) {
 /** @param {{ id: string, title: string, busy: boolean, error: string|null, onClose: () => void, onSubmit: (e: any) => void, children: any, submitLabel?: string }} props */
 function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submitLabel }) {
   const t = useTranslations("dashboard.producer.orders.actions");
+  const tCommon = useTranslations("common");
   const submit = (/** @type {any} */ e) => {
     e.preventDefault();
     onSubmit(e);
@@ -77,7 +78,7 @@ function FormDialog({ id, title, busy, error, onClose, onSubmit, children, submi
         {error && <InlineMessage tone="error">{error}</InlineMessage>}
         <ActionRow>
           <Button type="submit" loading={busy}>{submitLabel ?? t("send")}</Button>
-          <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{t("back")}</Button>
+          <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{tCommon("back")}</Button>
         </ActionRow>
       </div>
     </Dialog>

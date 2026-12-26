@@ -1126,6 +1126,7 @@
   },
   "common": {
     "undo": "Undo",
+    "back": "Back",
     "date_field": {
       "choose": "Pick a date",
       "clear": "Remove date",
@@ -1852,7 +1853,6 @@
         "external_order": "Order form"
       },
       "favorites": {
-        "saved_toast": "Saved to favorites. Want updates from this business? You can turn them on in Favorites.",
         "login_cta": "Log in",
         "remove": "Remove from favorites",
         "add": "Add to favorites",
@@ -2225,6 +2225,9 @@
       "quantity_updated_toast": "Quantity updated",
       "waitlisted": "You're on the waitlist. If a place frees up, we'll email you.",
       "waitlist_leave": "Leave the waitlist",
+      "waitlist_leave_title": "Leave the waitlist?",
+      "waitlist_leave_body": "If you join again, you'll be at the end of the list.",
+      "waitlist_leave_confirm": "Leave the list",
       "waitlist_cta": "Join the waitlist",
       "waitlist_hint": "When a place frees up, people on the list get an email in the order they signed up. The place goes to whoever joins first.",
       "joins_closed": "The business has stopped new joins for this group",
@@ -2667,6 +2670,8 @@
       "check_hours": "These are the hours on each business’s page. Before you set out, check with the business that you can visit.",
       "no_hours": "The site has no opening hours for this place",
       "gone": "We took {name} off your route, because the site no longer has an exact address to drive to.",
+      "removed": "Stop removed from the route",
+      "cleared": "Route cleared",
       "clear": "Clear route"
     }
   },
@@ -5995,6 +6000,7 @@
     "meta_title": "Stop advertising emails about orders you did not send",
     "success_title": "The advertising emails have stopped",
     "success_body": "We will not send you more advertising emails about orders you did not send. You can turn them on again in the account settings.",
+    "cta_settings": "Go to account settings",
     "error_title": "This link is no longer active"
   },
   "weekly_summary_unsubscribe": {
@@ -6206,9 +6212,11 @@
       "login_prompt_message": "To get updates from this business, sign in to your account."
     },
     "button": {
-      "saved_toast_first_time": "Saved! Find all your favorites on the Favorites page in the menu",
       "saved_toast": "Saved to favorites",
+      "saved_business_toast": "Saved to favorites. You can ask for updates from this business there.",
+      "see_list": "Go to favorites",
       "removed_toast": "Removed from favorites",
+      "undo_failed": "We couldn't add it back to favorites.",
       "add_aria": "Add to favorites",
       "remove_aria": "Remove from favorites",
       "inline_label": "Save",
@@ -6241,7 +6249,6 @@
       "og_description": "Open the link to see the list."
     },
     "guest": {
-      "see_list": "See favorites",
       "sign_in_hint": "Saved to favorites. Sign in to see them on your other devices too.",
       "kept_here": "Your favorites are saved only on this device. Sign in to see them on your other devices too.",
       "have_account": "Already saved businesses in your account? Sign in to see them."
@@ -9834,7 +9841,6 @@
           "no_show": "The customer did not come",
           "cancel": "Cancel the order",
           "send": "Send",
-          "back": "Back",
           "final_price": "Final price after weighing",
           "final_price_range": "Final price",
           "final_price_help": "Up to {max} ₪ for the products, the amount the customer saw. For a higher amount, propose a change.",
@@ -10914,6 +10920,7 @@
         "group_hours_clear": "All day",
         "group_hours_cancel": "Cancel",
         "group_deleted": "Group deleted. Its products stay in your shop.",
+        "group_undo_failed": "We couldn't put the products back in the group.",
         "order_heading": "Product order",
         "order_where": "Drag the handle or use the arrows. The order saves right away and is how products appear in your shop.",
         "drag_aria": "Drag {name}",
