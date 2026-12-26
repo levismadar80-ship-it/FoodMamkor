@@ -277,7 +277,6 @@ business_features.items.reviews_contacted.tile_title d1de71d08603
 business_features.items.share_cards.label 84a67f0536f4
 business_features.items.share_cards.tile_line 85cb4e0b92a6
 business_features.items.share_cards.tile_title bb5a4bea9e2a
-business_features.items.similar_businesses.label 041d2e1778ce
 business_features.items.social_signup.label 25c2feef3480
 business_features.items.top_cities.label c7d29d015ea4
 business_features.items.top_cities.tile_line 9264773e038a

@@ -1375,6 +1375,12 @@ export const SITE_CLAIMS = {
       { says: "the short link redirects to the business page", check: "vitest:__tests__/VanityRedirectKeepsQuery.test.js::control: a bare vanity URL redirects to /<slug>" },
     ],
   },
+  "business_features.items.similar_businesses.label": {
+    sha: "44db730677ba",
+    claims: [
+      { says: "a business page shows businesses of the same category, wherever they are", check: "vitest:__tests__/OtherBusinesses.test.jsx::similar only: the line names the category and claims no area" },
+    ],
+  },
   "business_features.items.structured_data.label": {
     sha: "65c8b42ef24a",
     claims: [

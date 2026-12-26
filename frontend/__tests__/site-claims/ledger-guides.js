@@ -93,6 +93,17 @@ export const GUIDE_CLAIMS = {
       { says: "the chat hands out the business's own cart link", check: "pytest:tests/test_meh2109_mcp_orders.py::test_quote_hands_out_the_cart_link_of_the_business_page" },
     ],
   },
+  "about_business.faq.similar.q": { sha: "69009793316b", noClaim: "a question; its answer carries the claims" },
+  "about_business.faq.similar.a": {
+    sha: "b11df2cb4d82",
+    claims: [
+      { says: "the row is by category, then same town, for every business alike", check: "vitest:__tests__/OtherBusinesses.test.jsx::similar and nearby: ONE row, similar cards first, filled from the area up to 6" },
+      {
+        says: "nobody pays to appear: no sort the API accepts knows about money",
+        check: () => ["daily", "newest", "rating", "distance"].join() === sortValuesFor(true, true).join(),
+      },
+    ],
+  },
   "about_business.faq.visibility.a": {
     sha: "72e9a79c2d52",
     claims: [
