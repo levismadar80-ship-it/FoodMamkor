@@ -14,7 +14,7 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import "@/lib/leaflet-zoom-teardown";
 import { styleForProducer } from "@/lib/category-registry";
-import { PIN_SHADOW } from "@/lib/basemap";
+import { discHtml, pinIcon } from "@/lib/map-pin";
 import { categoryGlyphSvg } from "@/lib/marker-glyph";
 import { useFocusReturn } from "@/lib/use-focus-return";
 import { useVisualViewportBox } from "@/lib/use-visual-viewport-box";
@@ -114,13 +114,11 @@ const SECONDARY_TOOLTIP_OFFSET_Y = -(SECONDARY_PIN_PX / 2 + TOOLTIP_GAP_PX);
 
 // REUSES: frontend/components/MapComponent.jsx:94-306 — same visual language
 // (category colour + glyph from styleForProducer, filled circle for the
-// business, hollow ring for a satellite point) built from the same shared
-// primitives. Deliberately NOT imported from there: MapComponent pulls in
+// business, hollow ring for a satellite point), drawn by the same lib/map-pin.js.
+// Nothing is imported from MapComponent itself: MapComponent pulls in
 // leaflet.markercluster + its CSS, and a business page must not ship the whole
 // clustering engine to draw ten static pins. The selection/hover/visited states
 // are dropped too — nothing on this map is selectable.
-// Inline hex is the documented Leaflet divIcon exception (raw HTML string, no
-// Tailwind): #fff = surface.
 function pinSize(location) {
   return isSecondaryKind(location?.kind) ? SECONDARY_PIN_PX : PRIMARY_PIN_PX;
 }
@@ -134,20 +132,10 @@ function locationIcon(location, producer, move) {
   const inner = secondary
     ? categoryGlyphSvg(GlyphIcon, { color, weight: "regular", size: 13 })
     : categoryGlyphSvg(GlyphIcon);
-  const html = `
-    <div style="
-      width:${size}px;height:${size}px;border-radius:50%;
-      background:${secondary ? "#fff" : color};
-      border:2px solid ${secondary ? color : "#fff"};
-      box-shadow:${PIN_SHADOW};
-      display:flex;align-items:center;justify-content:center;
-    ">${inner}</div>`;
-  return L.divIcon({
-    html,
+  return pinIcon(discHtml({ size, color, glyph: inner, hollow: secondary }), {
+    size,
     className: `mehamakor-minimap-pin${secondary ? " mehamakor-minimap-pin-secondary" : ""}`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2 - move.dx, size / 2 - move.dy],
-    tooltipAnchor: [move.dx, move.dy],
+    move,
   });
 }
 
