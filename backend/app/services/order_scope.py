@@ -25,13 +25,11 @@ from sqlalchemy import false
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
-from app.models.models import ProducerLocation
 from app.models.order_destinations import ProducerOrderDestination
 from app.models.product_orders import ProductOrder
+from app.services.group_buy_pickup_place import LOCATION_NOT_FOUND, own_location
 
-POINT_NOT_FOUND_DETAIL = api_error_detail(
-    "pickup_point_not_found", "נקודת האיסוף לא נמצאה"
-)
+POINT_NOT_FOUND_DETAIL = api_error_detail("pickup_point_not_found", LOCATION_NOT_FOUND)
 
 
 @dataclass(frozen=True)
@@ -86,19 +84,10 @@ def set_scope(db: Session, producer_id: Any, row: Any, choice: Any) -> None:
     came with it, else every order."""
     point_id = choice.pickup_location_id
     kind = choice.orders_scope or ("point" if point_id is not None else "all")
-    if kind == "point":
-        # The pickup point must be this business's own (IDOR); a missing id
-        # finds no row and is the same 404.
-        owned = (
-            db.query(ProducerLocation.id)
-            .filter(
-                ProducerLocation.id == point_id,
-                ProducerLocation.producer_id == producer_id,
-            )
-            .first()
-        )
-        if owned is None:
-            raise HTTPException(status_code=404, detail=POINT_NOT_FOUND_DETAIL)
+    # The pickup point must be this business's own (IDOR, own_location's 404);
+    # a missing id is the same 404.
+    if kind == "point" and own_location(db, producer_id, point_id) is None:
+        raise HTTPException(status_code=404, detail=POINT_NOT_FOUND_DETAIL)
     row.orders_scope = kind
     row.pickup_location_id = point_id if kind == "point" else None
 
