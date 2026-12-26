@@ -113,7 +113,10 @@ from app.services.product_order_privacy import (
     erase_buyer_details,
     erase_gift_recipient,
 )
-from app.services.product_order_state import DELETED_BUYER_NAME
+from app.services.product_order_state import (
+    DELETED_BUYER_NAME,
+    GIFT_RECIPIENT_RETENTION,
+)
 from app.services.rescue_no_show import NO_SHOW_WINDOW_DAYS
 from app.services.retention_messages import (
     BATCH_SIZE,
@@ -160,8 +163,6 @@ POST_RETENTION_AFTER_EXPIRY = timedelta(days=90)
 #: long as a claim can be filed (7 years). Written in /privacy too.
 PAST_CONSENT_RETENTION = timedelta(days=7 * 365 + 2)
 GUEST_ORDER_RETENTION = timedelta(days=730)
-#: MEH-4876: whoever received a gift never signed up here, so nobody has to ask.
-GIFT_RECIPIENT_RETENTION = timedelta(days=30)
 LEAD_RETENTION = timedelta(days=730)
 #: A registered lead is a business on the site. A declined one is the only
 #: record that it asked not to be approached.
@@ -482,8 +483,10 @@ def _erase_guest_orders(db: Session, now: datetime) -> int:
 
 def _erase_gift_recipients(db: Session, now: datetime) -> int:
     """MEH-4876: a gift order closed longer ago than GIFT_RECIPIENT_RETENTION
-    forgets who received it; the buyer and the sale stay. Same batches and
-    locks as _erase_guest_orders."""
+    forgets who received it; the buyer and the sale stay. One the business
+    never closed counts from its slot, so nothing waits for a tap. Same batches
+    and locks as _erase_guest_orders."""
+    ended = func.coalesce(ProductOrder.closed_at, ProductOrder.slot_end)
     total = 0
     while True:
         try:
@@ -491,9 +494,9 @@ def _erase_gift_recipients(db: Session, now: datetime) -> int:
                 select(ProductOrder)
                 .where(
                     ProductOrder.gift_recipient_name.is_not(None),
-                    ProductOrder.closed_at < now - GIFT_RECIPIENT_RETENTION,
+                    ended < now - GIFT_RECIPIENT_RETENTION,
                 )
-                .order_by(ProductOrder.closed_at)
+                .order_by(ended)
                 .limit(ORDER_BATCH_SIZE)
                 .with_for_update(skip_locked=True, of=ProductOrder)
             ).all()

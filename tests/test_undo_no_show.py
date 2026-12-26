@@ -106,7 +106,9 @@ def test_staff_marks_close_the_order_but_never_block_the_phone(client, db, flag_
         assert res.status_code == 200, res.text
     db.expire_all()
     with pytest.raises(create_module.HTTPException) as blocked:
-        create_module._check_phone_standing(db, PHONE_STORED, now + timedelta(minutes=1))
+        create_module._check_phone_standing(
+            db, PHONE_STORED, now + timedelta(minutes=1)
+        )
     assert blocked.value.detail == create_module.PHONE_BLOCKED_DETAIL
 
 
@@ -209,3 +211,17 @@ def test_neither_the_buyer_nor_the_system_may_undo(client, db, flag_on):
             reopen_no_show(db, order, Actor(kind))
         assert refused.value.forbidden
     assert actions.lock_order(db, order.id).status == "no_show"
+
+
+def test_a_gift_whose_address_was_erased_does_not_come_back(client, db, flag_on):
+    """MEH-4876: there is nowhere left to deliver it to."""
+    shop = Shop(db)
+    order = _marked(client, db, shop, fulfilment="delivery", delivery_address="הגפן 3")
+    order.closed_at = utc_now() - timedelta(days=31)
+    order.delivery_address = None
+    db.commit()
+    res = _undo(client, shop, order)
+    assert res.status_code == 409, res.text
+    assert res.json()["detail"]["code"] == "order_delivery_erased"
+    db.refresh(order)
+    assert order.status == "no_show"

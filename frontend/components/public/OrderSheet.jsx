@@ -224,7 +224,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     const kept = drafts.get(producer.id);
     // A kept way that she did not pick, or that the menu no longer offers, gives way to the opening one.
     const keepsWay = kept?.wayPicked && (/** @type {string[]} */ (ways)).includes(kept.fulfilment);
-    return { ...blank, ...kept, fulfilment: keepsWay ? kept.fulfilment : blank.fulfilment };
+    // MEH-4876: nor does a draft kept from before stand in for the gift it opens as.
+    const asGift = giftWay && !kept?.gift?.on ? { city: "", address: "", gift: blank.gift, ownPlace: null } : {};
+    return { ...blank, ...kept, ...asGift, fulfilment: keepsWay && !giftWay ? kept.fulfilment : blank.fulfilment };
   });
   useEffect(() => {
     drafts.set(producer.id, keptPart(form));

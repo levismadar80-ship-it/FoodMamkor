@@ -95,6 +95,23 @@ describe("the gift in the order sheet", () => {
     expect(screen.getByTestId("order-sheet-address")).toHaveValue("הבית שלי 5");
   });
 
+  it("reopened as a gift, a draft kept from before does not stand in for it", () => {
+    const { unmount } = sheet();
+    go("delivery");
+    type("address", "הבית שלי 5");
+    unmount();
+    stashOrderAgain(PRODUCER, [], "change", false, true);
+    takeOrderAgain(PRODUCER);
+    const again = sheet();
+    expect(screen.getByTestId("order-sheet-gift")).toBeChecked();
+    for (const field of ["city", "address"]) expect(screen.getByTestId(`order-sheet-${field}`)).toHaveValue("");
+    // What she types into the gift is kept as any draft is.
+    type("gift-name", "נועה כהן");
+    again.unmount();
+    sheet();
+    expect(screen.getByTestId("order-sheet-gift-name")).toHaveValue("נועה כהן");
+  });
+
   it("a gift order cancelled to change opens as a gift, on a delivery", () => {
     stashOrderAgain(PRODUCER, [], "change", false, true);
     takeOrderAgain(PRODUCER);
