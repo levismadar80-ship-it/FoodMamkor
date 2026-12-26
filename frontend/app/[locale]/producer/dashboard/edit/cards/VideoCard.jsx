@@ -20,9 +20,9 @@ import { useUserApi } from "@/lib/use-api";
 import { detailToMessage } from "@/lib/errors";
 import { OwnerVideoSchema } from "@/lib/api-responses";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
+import VideoLine from "@/components/VideoLine";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
-import ExternalLink from "@/components/ui/ExternalLink";
 import ActionRow from "@/components/ui/ActionRow";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
@@ -32,23 +32,6 @@ import { useMissingFields } from "@/lib/use-missing-fields";
 function parseVideo(data) {
   const parsed = OwnerVideoSchema.safeParse(data);
   return parsed.success ? parsed.data : null;
-}
-
-/** @param {{ video: any, label: string }} props */
-function VideoLine({ video, label }) {
-  return (
-    <p className="text-sm">
-      <span className="font-medium">{label}: </span>
-      <ExternalLink
-        href={video.url}
-        newTab
-        dir="ltr"
-        className="tap-area inline-block text-primary underline [overflow-wrap:anywhere]"
-      >
-        {video.url}
-      </ExternalLink>
-    </p>
-  );
 }
 
 export function VideoCard() {

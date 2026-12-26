@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { ArrowSquareOut, Cow, Medal } from "@phosphor-icons/react";
 import AdminPhotoGrid from "@/components/admin/AdminPhotoGrid";
 import AdminLogoField from "@/components/admin/AdminLogoField";
+import AdminVideoRemove from "@/components/admin/AdminVideoRemove"; // MEH-4856
 import AdminOwnerStoryFields from "@/components/admin/AdminOwnerStoryFields";
 import AdminDescriptionFields from "@/components/admin/AdminDescriptionFields";
 import { GALLERY_MAX } from "@/lib/business-text-limits";
@@ -1308,6 +1309,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           onChange={(images) => setForm((f) => ({ ...f, images }))}
           onRemove={removeImage}
         />
+        <AdminVideoRemove producerId={producerId} video={initial?.video} />
       </Section>
 
       <Section title={t("producers.form.sections.hours")}>

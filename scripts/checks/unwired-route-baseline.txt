@@ -95,7 +95,6 @@ PUT	/admin/holiday-campaigns/{_}	pending-ui	MEH-4210
 POST	/admin/holiday-campaigns/{_}/approve	pending-ui	MEH-4210
 POST	/admin/holiday-campaigns/{_}/cancel	pending-ui	MEH-4210
 PUT	/admin/producers/{_}/video	admin-no-ui	MEH-339
-DELETE	/admin/producers/{_}/video	admin-no-ui	MEH-339
 GET	/admin/producers/{_}/order-destinations	pending-ui	MEH-4424
 POST	/admin/producers/{_}/order-destinations	pending-ui	MEH-4424
 DELETE	/admin/producers/{_}/order-destinations/{_}	pending-ui	MEH-4424
