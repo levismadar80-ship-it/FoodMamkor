@@ -10540,7 +10540,6 @@
   },
   "sweep_tail": {
     "followers": {
-      "back_link": "Back to dashboard",
       "heading": "Saved you to favorites",
       "loading": "Loading…",
       "empty_title": "No one has saved you yet, and that's okay",

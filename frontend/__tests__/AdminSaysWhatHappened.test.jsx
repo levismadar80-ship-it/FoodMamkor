@@ -103,7 +103,7 @@ describe("the review checklist settings", () => {
     await screen.findByText("תעודת עוסק");
     fireEvent.click(screen.getByRole("button", { name: /הוספת סעיף/ }));
     const field = document.activeElement;
-    expect(field.tagName).toBe("INPUT");
+    expect(field.tagName).toBe("TEXTAREA");
     expect(field).toHaveAttribute("aria-invalid", "true");
     fireEvent.change(field, { target: { value: "צילום המטבח" } });
     fireEvent.click(screen.getByRole("button", { name: "שמירת הרשימה" }));
