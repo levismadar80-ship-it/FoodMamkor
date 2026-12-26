@@ -1,0 +1,67 @@
+// @ts-check
+/**
+ * Module:   number-comma
+ * Purpose:  A comma in a number field means what the person meant. Chromium
+ *           drops it without a word, so «12,50» was saved as 1250.
+ * Does:     types a point instead of the comma; when three digits follow it
+ *           («1,250») it was a thousands separator and is taken out. A pasted
+ *           number is read by the same two rules.
+ * Does NOT: check the value (min, max, step and the form's own rules do), or
+ *           touch a field that is not type="number".
+ * Why here: the field stays type="number", so the browser's checks, the
+ *           spinbutton role and every form's own reading of it are unchanged.
+ *           `execCommand` is the only call that types at the caret of a number
+ *           field (it has no selectionStart); where it is missing the browser
+ *           does what it did before.
+ * Related:  components/ui/Input.jsx (the caller) · e2e/flows (a real browser)
+ * History:  MEH-4467 (creation, 26/12/2026)
+ */
+
+const THOUSANDS = /^\d{1,3}(,\d{3})+(\.\d+)?$/;
+const DECIMAL = /^\d+,\d*$/;
+/** What «1,250» looks like after its comma was typed as a point. */
+const TYPED_THOUSANDS = /^\d{1,3}\.\d{3}$/;
+
+/** A pasted number with its commas read, or null when it is not one. @param {string} text */
+export function readCommas(text) {
+  const clean = text.trim();
+  if (THOUSANDS.test(clean)) return clean.replaceAll(",", "");
+  return DECIMAL.test(clean) ? clean.replace(",", ".") : null;
+}
+
+/** @param {string} text */
+const typeText = (text) => document.execCommand?.("insertText", false, text) ?? false;
+
+/**
+ * @param {HTMLInputElement} field
+ * @returns {() => void} stops listening
+ */
+export function listenForCommas(field) {
+  let typedComma = false;
+
+  const before = (/** @type {InputEvent} */ e) => {
+    const text = e.data ?? e.dataTransfer?.getData("text/plain") ?? "";
+    if (!text.includes(",")) return;
+    const wanted = text === "," ? "." : readCommas(text);
+    // The inserted text has no comma, so this listener lets it through.
+    if (wanted === null || !typeText(wanted)) return;
+    e.preventDefault();
+    if (text === ",") typedComma = true;
+  };
+
+  const after = () => {
+    if (field.value === "") typedComma = false;
+    if (!typedComma || !TYPED_THOUSANDS.test(field.value)) return;
+    typedComma = false;
+    const whole = field.value.replace(".", "");
+    field.select();
+    typeText(whole);
+  };
+
+  field.addEventListener("beforeinput", before);
+  field.addEventListener("input", after);
+  return () => {
+    field.removeEventListener("beforeinput", before);
+    field.removeEventListener("input", after);
+  };
+}

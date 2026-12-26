@@ -1,10 +1,11 @@
 // @ts-check
 "use client";
 
-import { forwardRef, useId } from "react";
+import { forwardRef, useCallback, useId } from "react";
 import { Check } from "@phosphor-icons/react";
 import { fieldClasses, FieldShell } from "./field";
 import { useScopedAutoComplete } from "./autofill-scope";
+import { listenForCommas } from "@/lib/number-comma";
 
 /** @type {Record<string, import("react").InputHTMLAttributes<HTMLInputElement>>} */
 const TYPE_DEFAULTS = {
@@ -70,6 +71,9 @@ const TYPE_DEFAULTS = {
  *
  * `ref` reaches the native <input> (MEH-3146), for a caller that focuses it.
  *
+ * type="number": a typed or pasted comma is read, not dropped
+ * (lib/number-comma.js): «12,50» is 12.50 and «1,250» is 1250.
+ *
  * @type {import("react").ForwardRefExoticComponent<{
  *   label?: import("react").ReactNode,
  *   helperText?: import("react").ReactNode,
@@ -113,6 +117,22 @@ const Input = forwardRef(function Input({
   invalid = false,
   ...rest
 }, ref) {
+  const isNumber = type === "number";
+  const numberRef = useCallback(
+    (/** @type {HTMLInputElement} */ node) => {
+      const stop = listenForCommas(node);
+      const release = typeof ref === "function" ? ref(node) : undefined;
+      if (ref && typeof ref === "object") ref.current = node;
+      return () => {
+        stop();
+        if (typeof release === "function") release();
+        else if (typeof ref === "function") ref(null);
+        else if (ref) ref.current = null;
+      };
+    },
+    [ref],
+  );
+  const fieldRef = isNumber ? numberRef : ref;
   // Vercel Web Interface Guidelines (15/12/2026 audit): an email field turns
   // off spellcheck and autocapitalise. No autofill token by default: many
   // email/tel fields hold someone else's details (an admin typing a
@@ -141,7 +161,7 @@ const Input = forwardRef(function Input({
     const compactMessage = error || helperText;
     const compact = (
       <input
-        ref={ref}
+        ref={fieldRef}
         id={inputId}
         type={type}
         disabled={disabled}
@@ -164,7 +184,7 @@ const Input = forwardRef(function Input({
 
   const inputEl = (
     <input
-      ref={ref}
+      ref={fieldRef}
       id={inputId}
       type={type}
       disabled={disabled}

@@ -203,6 +203,22 @@ test.describe("products card — mount and add", () => {
     expect(writes[0].body).toMatchObject({ name: "טסט-יחיד", price_min: 45, price_max: null });
   });
 
+  // MEH-4467: Chromium drops a comma typed into a number field, so «12,50» was saved as 1250.
+  for (const [typed, saved] of [["12,50", 12.5], ["1,250", 1250]] as const) {
+    test(`a price typed as «${typed}» is saved as ${saved}`, async ({ page }) => {
+      const writes: Rec[] = [];
+      await stubEdit(page, [product({ id: 1, name: "חלה" })], writes);
+      await openProducts(page);
+      await openAddForm(page);
+      await addForm(page).getByLabel("שם המוצר").fill("טסט-פסיק");
+      await addForm(page).getByLabel(/^מחיר מ-/).click();
+      await page.keyboard.type(typed);
+      await addForm(page).getByRole("button", { name: "הוספת מוצר" }).click();
+      await expect.poll(() => writes.length).toBe(1);
+      expect(writes[0].body).toMatchObject({ price_min: saved });
+    });
+  }
+
   // MEH-2924 — no price: the row says «מחיר בפנייה» and the POST carries null, never 0.
   test("adding a product with no price shows «מחיר בפנייה» and posts price_min null", async ({ page }) => {
     const writes: Rec[] = [];

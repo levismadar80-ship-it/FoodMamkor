@@ -1,0 +1,78 @@
+/**
+ * MEH-4467: a comma in a number field is read, not dropped («12,50» was saved
+ * as 1250). jsdom has no execCommand, so it is played here by its contract:
+ * type the text at the caret and fire `input`. The real browser is in
+ * e2e/flows/manual/dashboard-products.spec.ts.
+ */
+import { createRef } from "react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+
+import Input from "@/components/ui/Input";
+import { readCommas } from "@/lib/number-comma";
+
+const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+let selected = false;
+let typedBefore = "";
+
+/** What the browser does with one insertion that nobody stopped. */
+function insert(field, text) {
+  typedBefore = selected ? text : typedBefore + text;
+  selected = false;
+  setValue.call(field, typedBefore);
+  field.dispatchEvent(new InputEvent("input", { bubbles: true, data: text }));
+}
+
+function give(field, data) {
+  const event = new InputEvent("beforeinput", { bubbles: true, cancelable: true, data });
+  field.dispatchEvent(event);
+  // Chromium: a comma that reaches the field is dropped.
+  if (!event.defaultPrevented) insert(field, data.replaceAll(",", ""));
+}
+
+beforeEach(() => {
+  selected = false;
+  typedBefore = "";
+  document.execCommand = (_name, _ui, text) => {
+    insert(document.activeElement, text);
+    return true;
+  };
+  HTMLInputElement.prototype.select = function select() { selected = true; };
+});
+afterEach(() => {
+  delete document.execCommand;
+  delete HTMLInputElement.prototype.select;
+});
+
+function typeInto(text, props = {}) {
+  render(<Input type="number" aria-label="price" {...props} />);
+  const field = screen.getByLabelText("price");
+  field.focus();
+  for (const char of text) give(field, char);
+  return field;
+}
+
+describe("a typed comma in a number field", () => {
+  it.each([["12,50", "12.50"], ["12.50", "12.50"], ["1,250", "1250"], ["10,000", "10000"], ["19,9", "19.9"], ["45", "45"]])(
+    "%s is %s",
+    (typed, value) => expect(typeInto(typed).value).toBe(value),
+  );
+
+  it("a point stays a point: 1.250 is not a thousand", () => {
+    expect(typeInto("1.250").value).toBe("1.250");
+  });
+
+  it("the compact field reads it too, and the caller's ref still gets the field", () => {
+    const ref = createRef();
+    const field = typeInto("12,5", { size: "sm", inline: true, ref });
+    expect(field.value).toBe("12.5");
+    expect(ref.current).toBe(field);
+  });
+});
+
+describe("a pasted number", () => {
+  it.each([["12,50", "12.50"], ["1,250.50", "1250.50"], [" 1,234,567 ", "1234567"], ["1,2,3", null], ["a,b", null]])(
+    "%s reads as %s",
+    (pasted, value) => expect(readCommas(pasted)).toBe(value),
+  );
+});
