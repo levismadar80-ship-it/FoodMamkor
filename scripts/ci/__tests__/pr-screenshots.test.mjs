@@ -61,7 +61,7 @@ const browser = (name) => ({
                 }
               }
               // The order page's read, a write beside it, and an ordinary path, each asked by POST.
-              for (const path of env.STUB_POST ? ["/api/product-orders/status", "/api/product-orders/status/cancel", "/api/new"] : []) {
+              for (const path of env.STUB_POST ? ["/api/product-orders/status", "/api/product-orders/status/cancel", "/api/product-orders/quote", "/api/new"] : []) {
                 if (typeof matches !== "function" || !matches(new URL(ORIGIN + path))) continue;
                 await h({
                   request: () => ({ method: () => "POST" }),
@@ -257,9 +257,10 @@ test("a pretended answer is in place before the page opens, replaces a real one,
   ]);
 });
 
-test("the order page's read is pretended though it is a POST; a write and any other POST are not", (t) => {
+test("the two reads that ask by POST (an order's page, a cart's price) are pretended; a write and any other POST are not", (t) => {
   const posts = (step) => runState(t, `/map ${step} with {"status":"confirmed"} click #go`, { STUB_POST: "1" }).steps.filter((s) => s.startsWith("post"));
   assert.deepEqual(posts("pretend /api/product-orders/status"), ['post /api/product-orders/status -> {"status":"confirmed"}']);
+  assert.deepEqual(posts("pretend /api/product-orders/quote"), ['post /api/product-orders/quote -> {"status":"confirmed"}']);
   assert.deepEqual(posts("pretend /api/product-orders/status/cancel"), ["post /api/product-orders/status/cancel not answered"]);
   assert.deepEqual(posts("pretend /api/new"), ["post /api/new not answered"]);
   assert.deepEqual(posts("answer /api/product-orders/status"), ["post /api/product-orders/status not answered"]);
