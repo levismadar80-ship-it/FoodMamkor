@@ -536,7 +536,8 @@ describe("PhoneVerifyCard — names the number the code goes to (MEH-3868)", () 
     render(<PhoneVerifyCard phone="0559937900" />);
     expect(screen.getByRole("status")).toHaveTextContent(`${T("code_sent_to")} 055-993-7900`);
     // Only the end of the number is kept in the browser.
-    expect(storedSend()).not.toContain("993");
+    // The part after the colon: the time before it can hold any digits.
+    expect(storedSend().split(":")).toEqual([expect.any(String), "7900"]);
   });
 
   it("a number changed since the send starts over, with no claim about the new number", async () => {
