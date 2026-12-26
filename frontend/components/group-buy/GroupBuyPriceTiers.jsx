@@ -25,7 +25,7 @@ export default function GroupBuyPriceTiers({ gb, showNext = true }) {
   const finalPrice = hasValue(gb.final_price_per_unit) ? Number(gb.final_price_per_unit) : null;
   if (finalPrice !== null) {
     return (
-      <p className="mt-3 text-sm font-semibold text-primary" data-testid="group-buy-final-price">
+      <p className="mt-3 text-sm font-semibold text-text" data-testid="group-buy-final-price">
         {t("tiers_final_price", { price: formatPrice(finalPrice) })}
       </p>
     );

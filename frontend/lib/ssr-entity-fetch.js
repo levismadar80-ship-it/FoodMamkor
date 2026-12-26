@@ -37,11 +37,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  *   route: string,
  *   noun: string,
  *   schema: { safeParse: (data: unknown) => { success: boolean, error?: { issues: unknown } } },
- * }} opts  path e.g. "/events"; noun names the entity in the thrown message
+ *   fresh?: boolean,
+ * }} opts  fresh (MEH-4467): past the 60 s cache, whose first read after a
+ *   quiet month is the old entry; path e.g. "/events"; noun names the entity in the thrown message
  * @returns {Promise<any>}
  */
-export function fetchSsrEntity({ path, id, route, noun, schema }) {
-  return fetchSsrEntityOnce(path, id, route, noun, schema);
+export function fetchSsrEntity({ path, id, route, noun, schema, fresh = false }) {
+  return fetchSsrEntityOnce(path, id, route, noun, schema, fresh);
 }
 
 // Vercel React best practices «server-cache-react» (15/12/2026 audit):
@@ -53,12 +55,10 @@ export function fetchSsrEntity({ path, id, route, noun, schema }) {
 // by identity: path/id/route/noun are strings and each schema is a module
 // constant, so the two calls share one result. Outside a server render it
 // passes straight through.
-const fetchSsrEntityOnce = cache(async function fetchSsrEntityOnce(path, id, route, noun, schema) {
+const fetchSsrEntityOnce = cache(async function fetchSsrEntityOnce(path, id, route, noun, schema, fresh) {
   let res;
   try {
-    res = await serverFetch(`${API_URL}${path}/${id}`, {
-      next: { revalidate: 60 },
-    });
+    res = await serverFetch(`${API_URL}${path}/${id}`, fresh ? { cache: "no-store" } : { next: { revalidate: 60 } });
   } catch (err) {
     // Network failure or timeout — not a missing entity. Report, then rethrow.
     Sentry.captureException(err, { extra: { route, id } });

@@ -27,6 +27,7 @@ import CitiesAutocomplete from "@/components/CitiesAutocomplete";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { useMissingFields } from "@/lib/use-missing-fields";
 import DeliveryBulkDay from "./DeliveryBulkDay";
 import DeliveryZonesEditor, {
   zonesFromProfile,
@@ -41,6 +42,9 @@ import DeliveryFill from "./DeliveryFill"; // MEH-4057
 import OrderLeadField from "./OrderLeadField"; // MEH-4145
 import DeliveryFromCatalog from "./DeliveryFromCatalog"; // MEH-4590
 import SHARED from "@/lib/server-constants.json";
+import ShippingSettings from "@/components/dashboard/orders/ShippingSettings"; // MEH-4293
+import { useOrderSide } from "./use-order-side";
+import OrderHoursDays from "./OrderHoursDays";
 import Select from "@/components/ui/Select";
 
 // MEH-1577: backend schemas.py MAX_DELIVERY_MONEY (generated copy). The ceiling
@@ -77,8 +81,10 @@ function keepDays(stored, day) {
 // MEH-4590: `catalog` = delivery rows read from her catalog screenshots, or null.
 export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me", catalog = null }) {
   const t = useTranslations("dashboard.producer.delivery");
+  const tOrders = useTranslations("dashboard.producer.orders.settings");
   const tMap = useTranslations("map.producer_card");
   const tStands = useTranslations("market_stands"); // MEH-4423
+  const tStores = useTranslations("partner_stores");
   const initial = {
     hasPhysical: profile?.has_physical_location ?? true,
     // MEH-2447: the owner's «בתיאום מראש» answer.
@@ -147,6 +153,12 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  // Refs MEH-4467: the parcel by post and the days of the order hours, or null.
+  const orders = useOrderSide(saveUrl, form, baseline);
+  // Ticked with no name was saved as «no stores», and came back unticked.
+  const [storesTicked, setStoresTicked] = useState(initial.partnerStores.length > 0);
+  const noStoreNamed = storesTicked && form.partnerStores.length === 0;
+  const missing = useMissingFields([{ id: "partner-stores-names", problem: noStoreNamed && tStores("names_missing") }]);
 
   const set = (patch) => {
     setForm((f) => ({ ...f, ...patch }));
@@ -154,6 +166,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
   };
 
   const dirty =
+    Boolean(orders?.dirty) ||
+    noStoreNamed ||
     form.hasPhysical !== baseline.hasPhysical ||
     form.byArrangement !== baseline.byArrangement ||
     form.offersDelivery !== baseline.offersDelivery ||
@@ -220,6 +234,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
   const blocked = neitherType;
 
   const handleSave = async () => {
+    if (orders?.problem) return setErrorMsg(tOrders(orders.problem));
+    if (missing.stop()) return;
     setSaving(true);
     setSaved(false);
     setErrorMsg(null);
@@ -318,6 +334,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         leadDays: normalized.leadDays ?? "",
         zones: zonesAfterSave(normalized.zones),
       };
+      await orders?.save();
       setBaseline(asFields);
       setForm(asFields);
       setSaved(true);
@@ -384,7 +401,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
             <span
               key={tag.key}
               data-testid={`delivery-map-preview-${tag.key}`}
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs leading-4 whitespace-nowrap ${
+              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-4 whitespace-nowrap ${
                 tag.neutral ? FULFILLMENT_WASH_NEUTRAL : FULFILLMENT_WASH_GREEN
               }`}
             >
@@ -421,7 +438,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
           {t("offers_delivery")}
         </Checkbox>
         {form.offersDelivery && (
-          <div className="ms-6 space-y-3 border-s-2 border-border ps-4 pt-1">
+          <div className="ms-[min(1.5rem,7.5vw)] space-y-3 border-s-2 border-border ps-[min(1rem,5vw)] pt-1">
             <Checkbox
               className="flex items-center gap-2 text-sm"
               checked={form.nationwide}
@@ -478,7 +495,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                   value={form.fee}
                   onChange={(e) => set({ fee: e.target.value })}
                   placeholder={t("fee_placeholder")}
-                  className="w-32"
+                  className="w-32 max-w-full"
                 />
               </div>
               <div>
@@ -498,7 +515,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                   value={form.freeAbove}
                   onChange={(e) => set({ freeAbove: e.target.value })}
                   placeholder={t("free_above_placeholder")}
-                  className="w-32"
+                  className="w-32 max-w-full"
                 />
               </div>
               <DeliveryDefaultTerms
@@ -546,8 +563,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                       {form.cities.map((c) => zoneOf[c] ? (
                         // MEH-3484: a zoned city takes the zone's values, so
                         // its own boxes would be overwritten on save.
-                        <li key={c} className="flex items-center justify-between gap-2 text-sm min-h-11" data-testid={`delivery-city-zone-${c}`}>
-                          <span data-testid="delivery-city-name" className="min-w-0 flex-1 break-words">{c}</span>
+                        <li key={c} className="flex flex-wrap items-center justify-between gap-x-2 text-sm min-h-11" data-testid={`delivery-city-zone-${c}`}>
+                          <span data-testid="delivery-city-name" className="min-w-16 flex-1 break-words">{c}</span>
                           <span className="text-xs text-fg-muted">{t("city_in_zone", { zone: zoneOf[c] })}</span>
                         </li>
                       ) : (
@@ -575,7 +592,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                               set({ fees: { ...form.fees, [c]: e.target.value } })
                             }
                             placeholder={t("area_fee_placeholder")}
-                            className="w-20"
+                            className="w-20 max-w-full"
                           />
                           </label>
                           <label className="flex flex-col gap-0.5 text-xs text-muted">
@@ -592,10 +609,11 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                             onChange={(e) =>
                               set({ mins: { ...form.mins, [c]: e.target.value } })
                             }
-                            className="w-20"
+                            className="w-20 max-w-full"
                           />
                           </label>
                           <Select inline size="xs"
+                            className="max-w-full"
                             value={form.days[c] || ""}
                             aria-label={t("day_select_aria", { city: c })}
                             data-testid={`delivery-day-select-${c}`}
@@ -626,6 +644,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                       ))}
                     </ul>
                     <DeliveryZonesEditor
+                      hourDays={orders?.hours.byZone} hoursHref={orders?.hoursHref}
                       zones={form.zones}
                       cities={form.cities}
                       onChange={(zones) => set({ zones })}
@@ -654,18 +673,25 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                 the zones as more cities she does not deliver to. */}
             {form.nationwide && (
               <DeliveryZonesEditor
+                hourDays={orders?.hours.byZone} hoursHref={orders?.hoursHref}
                 zones={form.zones}
                 cities={[]}
                 nationwide
                 onChange={(zones) => set({ zones })}
               />
             )}
+            {orders && <OrderHoursDays form={form} hours={orders.hours} href={orders.hoursHref} />}
           </div>
+        )}
+        {orders?.shown && (
+          <ShippingSettings form={orders.parcel} set={(patch) => { orders.set(patch); setSaved(false); }} shared={orders.shared} page={orders.page} />
         )}
         {/* MEH-3977: after delivery's own options, so they stay under it. */}
         <PartnerStoresField
           value={form.partnerStores}
           onChange={(partnerStores) => set({ partnerStores })}
+          onOpenChange={setStoresTicked}
+          error={missing.of("partner-stores-names")}
         />
         {/* MEH-4423 (T9): «דוכן בשוק» — the declaration; the markets, days
             and hours are «מיקומים» rows of kind «דוכן שוק». */}
@@ -684,7 +710,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         </div>
         <OrderLeadField value={form.leadDays} onChange={(leadDays) => set({ leadDays })} />
         {neitherType && (
-          <p className="text-xs text-danger-600">{t("type_validation")}</p>
+          <InlineMessage size="xs">{t("type_validation")}</InlineMessage>
         )}
       </div>
 

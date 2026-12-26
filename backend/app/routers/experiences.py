@@ -19,7 +19,6 @@ from typing import Any, cast
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
-from sqlalchemy import func
 from sqlalchemy.orm import Query as OrmQuery
 from sqlalchemy.orm import joinedload, object_session, Session
 
@@ -30,6 +29,7 @@ from app.auth import (
     require_verified_producer,
 )
 from app.database import get_db
+from app.services.listing_delivery_filters import _city_matches  # MEH-2602
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_listing import is_business, is_business_row  # MEH-2459
 from app.models import Experience, Producer, User
@@ -71,6 +71,7 @@ from app.services.experience_notifications import (
     notify_admin_new_submission,
 )
 from app.services.registrations import (
+    lock_item,
     refuse_too_few_places,  # MEH-2871
     method_problem,
     registered_counts,
@@ -354,7 +355,7 @@ def list_experiences(
         known = [c for c in dict.fromkeys(given) if c in EXPERIENCE_CATEGORIES]
         q = q.filter(Experience.category.in_(known))
     if city:
-        q = q.filter(func.lower(Experience.city) == city.lower())
+        q = q.filter(_city_matches(Experience.city, city))
     # MEH-4019: «בתיאום מראש» after the dated ones (its date is a placeholder).
     # Keep identical ordering for the server's first paint and client refresh,
     # even when two experiences share the same date or time.
@@ -536,7 +537,12 @@ def submit_experience_for(
     _by_arrangement_create(data)  # MEH-4019
     if data.price_on_request:  # MEH-4423: «מחיר בפנייה» holds no price
         data.price_per_person = None
-    refuse_past_date(data.event_date)  # MEH-3224 (D6)
+    # MEH-3224 (D6). A recurring one goes on after today's hour, and a course's
+    # meetings are checked one by one (course_meetings.normalise_meetings).
+    refuse_past_date(
+        data.event_date,
+        at=None if data.is_recurring or data.course_meetings else data.event_time,
+    )
     assert_own_new_images(actor, data.image_url)  # MEH-3247
     # MEH-2763: the method's prerequisite (mobile / phone / URL).
     problem = method_problem(
@@ -804,20 +810,6 @@ def _by_arrangement_edit(ex: Experience, payload: dict[str, Any]) -> set[str]:
     return set_here
 
 
-def _experience_for_edit(
-    db: Session, experience_id: UUID, data: ExperienceUpdate
-) -> Experience | None:
-    """MEH-3441: an edit of the dates locks the row, as the sign-up path does
-    before it counts a date (registrations.py::_experience_for_signup), so a
-    sign-up cannot land on a date this edit is removing."""
-    query = db.query(Experience).filter(Experience.id == experience_id)
-    # MEH-4019: by_arrangement too — the date-opened email reads the
-    # interested rows a concurrent sign-up could be adding.
-    if {"sessions", "is_recurring", "by_arrangement"} & data.model_fields_set:
-        query = query.with_for_update()
-    return query.first()
-
-
 @router.put("/{experience_id}", response_model=ExperienceDetailOut)
 @limiter.limit("60/hour")  # MEH-3022
 def update_experience(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3022 added the slowapi request
@@ -828,7 +820,7 @@ def update_experience(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ExperienceDetailOut | dict[str, Any]:
-    ex = _experience_for_edit(db, experience_id, data)
+    ex = db.query(Experience).filter(Experience.id == experience_id).first()
     if not ex:
         raise HTTPException(status_code=404, detail="החוויה לא נמצאה")
     if ex.host_user_id != user.id:
@@ -907,10 +899,10 @@ def update_experience_row(
     background_tasks: BackgroundTasks,
 ) -> dict[str, Any]:
     """MEH-3873: the ONE update path — the owner's PUT /experiences/{id} and
-    the admin's PUT /admin/experiences/{id} both land here. `ex` must have
-    been read with `_experience_for_edit` (the row lock). The caller has
-    already decided that `actor` may edit it."""
+    the admin's PUT /admin/experiences/{id} both land here. The caller
+    has already decided that `actor` may edit it."""
 
+    lock_item(db, ex)
     # MEH-2852: read BEFORE the edit — a content edit resets an approved
     # experience to pending, which takes its public page down.
     was_public = _is_public(ex)
@@ -927,7 +919,16 @@ def update_experience_row(
     scheduling = _by_arrangement_edit(ex, payload)  # MEH-4019: before the course rule
     _course_edit(ex, payload)  # MEH-3898: before the date rules read it
     # MEH-3224 (D6): same rule as events.update_event.
-    refuse_past_date(payload.get("event_date"), ex.event_date)  # type: ignore[arg-type]
+    at: Any = payload.get("event_time", ex.event_time)
+    old_at: Any = ex.event_time
+    if payload.get("is_recurring", ex.is_recurring):
+        at = old_at = None
+    refuse_past_date(
+        payload.get("event_date", ex.event_date),
+        ex.event_date,  # type: ignore[arg-type]
+        at=at,
+        old_at=old_at,
+    )
     assert_own_new_images(actor, payload.get("image_url"), ex.image_url)  # MEH-3247
     _refuse_inverted_range(ex, payload)
     refuse_too_few_places(  # MEH-2871
@@ -956,6 +957,7 @@ def update_experience_row(
         was_date=ex.event_date,
     )
     gone = _sessions_edit(ex, payload)  # MEH-3441
+    sessions_svc.refuse_uncounted_tally(ex, payload)  # MEH-4799
     before = item_state(ex)
     old_meetings = ex.course_meetings  # MEH-3898
     for field, value in payload.items():
@@ -1044,6 +1046,7 @@ def delete_experience(
     # experience's existence isn't leaked. Admin-override preserved above.
     if not (is_owner or is_admin):
         raise HTTPException(status_code=404, detail="החוויה לא נמצאה")
+    lock_item(db, ex)
     # MEH-2852: only a page that was public has anything to take down.
     removed_urls = indexnow.experience_urls(ex.id) if _is_public(ex) else []
     # MEH-3227: registrants are told before the cascade removes their rows.

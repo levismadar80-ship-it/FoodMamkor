@@ -244,17 +244,10 @@ describe("share page — redirects and recovery (MEH-3749 review)", () => {
   });
 });
 
-// MEH-4386: «החנות של העסק» says the page is the website, and names «הזמנות»
-// only for a business that takes site orders. The t() stub returns keys, so the
-// key is what is asserted. Discrimination: a fixed key → one of the two goes red.
-describe("«שיתוף» — «החנות של העסק» line follows site orders (MEH-4386)", () => {
-  it("a business that takes site orders gets the line that names orders", async () => {
-    stateRef.current = { ...stateRef.current, takesOrders: true };
-    render(<SharePage />);
-    expect((await screen.findByTestId("vanity-hint")).textContent).toBe("hint_orders");
-  });
-
-  it("a business without site orders gets the line without orders", async () => {
+// MEH-4467: one line for every business; it no longer splits by site orders.
+describe("«שיתוף» — «החנות של העסק» line", () => {
+  it.each([true, false])("takes site orders: %s → the same line", async (takesOrders) => {
+    stateRef.current = { ...stateRef.current, takesOrders };
     render(<SharePage />);
     expect((await screen.findByTestId("vanity-hint")).textContent).toBe("hint");
   });

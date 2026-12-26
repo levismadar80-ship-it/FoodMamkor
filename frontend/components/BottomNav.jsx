@@ -422,7 +422,12 @@ export default function BottomNav() {
             <Pressable
               type="button"
               data-replay-tap="" // a tap before React runs is kept (MEH-4467)
-              onClick={() => setSheetOpen((v) => !v)}
+              // iOS does not focus a tapped button; the sheet, and the chat opened
+              // from it, return focus here on close (MEH-4821).
+              onClick={(event) => {
+                event.currentTarget.focus();
+                setSheetOpen((v) => !v);
+              }}
               aria-haspopup="dialog"
               aria-expanded={sheetOpen}
               aria-label={

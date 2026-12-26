@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth-context";
 import { usePathname } from "@/i18n/navigation";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import Pressable from "@/components/ui/Pressable";
+import InlineMessage from "@/components/ui/InlineMessage";
 import IconButton from "@/components/ui/IconButton";
 
 // MEH-1071: per-session dismiss key. sessionStorage (not localStorage) so the
@@ -76,14 +77,14 @@ export default function VerifyBanner() {
       <div className="flex items-center justify-center gap-3 text-sm flex-wrap pe-11">
         <span className="text-text inline-flex items-center gap-1"><EnvelopeSimple size={16} className="text-accent" />{t("auth.verify.banner")}</span>
         {resendError ? (
-          <span className="text-error text-xs font-medium">{resendError}</span>
+          <InlineMessage as="span" size="xs" className="font-medium">{resendError}</InlineMessage>
         ) : !resendSent ? (
           <Pressable
             onClick={handleResend}
             disabled={resendSending}
             className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50"
           >
-            {t("auth.verify.resend")}
+            {resendSending ? t("auth.verify.sending") : t("auth.verify.resend")}
           </Pressable>
         ) : (
           <span className="text-green-700 text-xs font-medium">{t("auth.verify.sent")}</span>

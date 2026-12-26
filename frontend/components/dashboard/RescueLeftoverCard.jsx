@@ -68,7 +68,7 @@ export default function RescueLeftoverCard({ total, donated, businessName, city 
         {donated > 0 ? (
           <p className="text-sm text-text" data-testid="rescue-leftover-done">
             {t("leftover_done", { count: donated })}{" "}
-            <Pressable tapArea onClick={() => onDonated(0)} disabled={busy} data-testid="rescue-leftover-undo" className="underline text-primary font-medium disabled:opacity-50">
+            <Pressable tapArea onClick={() => onDonated(0)} busy={busy} data-testid="rescue-leftover-undo" className="underline text-primary font-medium disabled:opacity-50">
               {tCommon("undo")}
             </Pressable>
           </p>
@@ -81,7 +81,7 @@ export default function RescueLeftoverCard({ total, donated, businessName, city 
                 ))}
               </Select>
             </div>
-            <Button variant="outlined" onClick={() => onDonated(qty)} disabled={busy} data-testid="rescue-leftover-donated">
+            <Button variant="outlined" onClick={() => onDonated(qty)} busy={busy} data-testid="rescue-leftover-donated">
               {t("leftover_donated")}
             </Button>
           </div>

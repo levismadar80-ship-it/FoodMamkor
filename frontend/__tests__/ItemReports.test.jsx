@@ -73,6 +73,37 @@ describe("ReportButton for one item", () => {
     expect(screen.getByTestId("report-group_buy")).toHaveTextContent("דיווח על קבוצת הרכישה");
   });
 
+  // MEH-4467: a second tap while the first was on its way sent the report twice,
+  // and the message from a failed try stayed up beside the next one.
+  it("a second submit while the first is on its way sends nothing more", async () => {
+    let answer;
+    apiMock.post.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    render(<ReportButton kind="recipe" itemId="rec-1" />);
+    fireEvent.click(screen.getByText("דיווח על המתכון"));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "תמונה לא מתאימה" } });
+    // A submit event bubbles from the field to its form, past the button.
+    const field = screen.getByRole("textbox");
+    fireEvent.submit(field);
+    fireEvent.submit(field);
+    expect(apiMock.post).toHaveBeenCalledTimes(1);
+    await act(async () => answer({ data: {} }));
+    expect(screen.getByText("תודה על הדיווח")).toBeInTheDocument();
+  });
+
+  it("the message of a failed try goes when the next try starts", async () => {
+    apiMock.post.mockRejectedValueOnce({ response: { data: { detail: "לא נשלח" } } });
+    render(<ReportButton kind="recipe" itemId="rec-1" />);
+    fireEvent.click(screen.getByText("דיווח על המתכון"));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "תמונה לא מתאימה" } });
+    // A submit event bubbles from the field to its form, past the button.
+    const field = screen.getByRole("textbox");
+    fireEvent.submit(field);
+    expect(await screen.findByText("לא נשלח")).toBeInTheDocument();
+    apiMock.post.mockImplementationOnce(() => new Promise(() => {}));
+    fireEvent.submit(field);
+    expect(screen.queryByText("לא נשלח")).toBeNull();
+  });
+
   it("has no separator (it stands alone at the end of the page)", () => {
     const { container } = render(<ReportButton kind="recipe" itemId="rec-1" quiet />);
     expect(container.textContent).not.toContain("·");

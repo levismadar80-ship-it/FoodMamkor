@@ -56,7 +56,7 @@ const RING_C = 2 * Math.PI * RING_R;
 const FILL_ICON = { maps: MapPin, page: Storefront, ai: Robot, products: Tag, orders: Basket, hours: Clock, faq: QuestionIcon, updates: BellRinging, reviews: Star, details: IdentificationCard, replies: ChatCircleText, mentions: Megaphone, photos: Camera };
 const BAND_TONE = {
   strong: { stroke: "stroke-primary", text: "text-primary" },
-  partial: { stroke: "stroke-warning-600", text: "text-warning-700" },
+  partial: { stroke: "stroke-warning-700", text: "text-warning-700" },
   weak: { stroke: "stroke-danger-600", text: "text-danger-700" },
 };
 

@@ -14,6 +14,7 @@ from datetime import timedelta
 
 import pytest
 
+from app import pricing
 from app.models.product_orders import ProductOrderItem
 from app.services import product_order_outbox as outbox
 from app.services.product_order_customer_messages import customer_messages
@@ -32,6 +33,7 @@ BUYER = {
     "ready_email": "ready",
     "closed_email": "declined",
     "change_email": "change_proposed",
+    "no_show_email": "no_show",
 }
 BUSINESS = {
     "new_order": "pending",
@@ -56,6 +58,8 @@ def test_no_order_email_is_missing_from_the_lists():
 
 def _send(db, monkeypatch, kind, **over):
     sent = []
+    # MEH-3180: the «לא הגיע» email is closed until the site owner opens it.
+    monkeypatch.setattr(pricing, "BUYER_REPORTS_OPEN", True)
 
     def fake_mail(to, subject, body, html=None, **kwargs):
         sent.append((subject, body, html))

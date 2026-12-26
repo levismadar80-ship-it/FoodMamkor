@@ -1,7 +1,7 @@
 """MEH-4210: a consent_version key must keep meaning one wording.
 
 newsletter_subscribers.consent_version is the s.30A proof of WHAT a subscriber
-agreed to. If the footer form, the confirm page or the confirm/welcome emails
+agreed to. If the footer form, the line under it, the confirm page or the confirm/welcome emails
 change while NEWSLETTER_CONSENT_VERSION stays the same, new rows would claim a
 wording nobody showed them. This pins a hash of that wording to the key.
 
@@ -27,6 +27,9 @@ PINNED = {
     "2026-12-footer-v2": "8f1e8d75a4eb6e7d994dceb023b2cdb5a8ab6a953ca40699ce856070c1dca101",
     "2026-12-footer-v3": "b5e76a5e7455246dc3f7c6f4e946410f16bf55f72a34fc2ab178e100b234f616",
     "2026-12-footer-v4": "a2cbdecf8c0aad49017d00d929ede8b2c20a227b089f8f0cb908c17a4e2f4af9",
+    "2026-12-footer-v5": "ac59c40ea990d558ba26c36f445c26721c13de59d411120a99572935886c57d0",
+    # MEH-4467: from v6 the hash also covers the line under the form.
+    "2026-12-footer-v6": "948cae97a9cf555a4b5b5e228748e09232469b354f0ac9ced3e595423072f202",
 }
 
 
@@ -53,6 +56,7 @@ def _wording() -> str:
     }
     parts = [
         json.dumps(footer, ensure_ascii=False, sort_keys=True),
+        he["privacy"]["collection_notice"]["newsletter"],
         json.dumps(he["newsletter_confirm"], ensure_ascii=False, sort_keys=True),
         _email_source(marketing._send_newsletter_confirm),
         _email_source(marketing._send_newsletter_welcome),

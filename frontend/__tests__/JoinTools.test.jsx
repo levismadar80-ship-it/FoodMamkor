@@ -23,9 +23,9 @@ vi.mock("@/components/BusinessCtaLink", () => ({
 // JoinRecentAndDemo.test.jsx covers it (moved here from /join, 22/12).
 vi.mock("@/components/join/JoinLiveDemo", () => ({ default: () => <section data-testid="join-live-demo" /> }));
 vi.mock("@/components/join/JoinFeatures", () => ({
-  default: ({ headingAs = "h2", lead = null }) => {
+  default: ({ headingAs = "h2", after = null }) => {
     const H = headingAs;
-    return <section data-testid="join-features"><H>features.heading</H>{lead}</section>;
+    return <section data-testid="join-features"><H>features.heading</H>{after}</section>;
   },
 }));
 
@@ -91,8 +91,8 @@ describe("MEH-4024 · /join/tools", () => {
     expect(screen.getByTestId("join-live-demo")).toBeTruthy();
   });
 
-  // MEH-4619 22/12 (Sapir's pick): the two tools that need no signup open the page.
-  it("opens with the free tools: the presence check and the price calculator, right under the h1", async () => {
+  // MEH-4619 22/12 (Sapir's pick): the two tools that need no signup have a block of their own; MEH-4467 24/12 put it under the tools.
+  it("has the free tools, the presence check and the price calculator, under the list of tools", async () => {
     render(await JoinToolsPage({ params: Promise.resolve({ locale: "he" }) }));
     const block = screen.getByTestId("join-free-tools");
     expect(screen.getByTestId("join-free-tool-check").getAttribute("href")).toBe("/join/check");
@@ -103,7 +103,7 @@ describe("MEH-4024 · /join/tools", () => {
     expect(screen.getByTestId("join-free-tool-calc").textContent).toContain("calc_link");
     expect(screen.getByTestId("join-free-tool-check").textContent).toContain("check_link");
     const h1 = screen.getByRole("heading", { level: 1 });
-    // Cold read 22/12: cards above the title read as an ad, so the title comes first.
+    // Cold read 22/12: cards above the title read as an ad.
     expect(h1.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(block).queryByRole("heading")).toBeNull();
   });

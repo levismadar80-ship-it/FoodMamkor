@@ -274,7 +274,7 @@ describe("ListingHubTabs — what a tab does", () => {
     // ArrowRight = previous in Hebrew reading order (hooks/useTabsKeyboard.js),
     // so from the first tab it wraps to «סלי הפתעה».
     fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
-    expect(document.activeElement).toBe(tabs[1]);
+    expect(tabs[1]).toHaveFocus();
     // ...and that is ALL it does. A route-changing tab does not activate on
     // focus, or a keyboard user could not read the row without being taken
     // off the page. Enter on the focused anchor is what navigates.
@@ -288,7 +288,7 @@ describe("ListingHubTabs — what a tab does", () => {
     const tabs = screen.getAllByRole("tab");
     tabs[0].focus();
     fireEvent.keyDown(tabs[0], { key: "ArrowLeft" });
-    expect(document.activeElement).toBe(tabs[1]);
+    expect(tabs[1]).toHaveFocus();
     expect(onSelect, "switching in place is cheap, so focus selects").toHaveBeenCalledWith("experiences");
   });
 });

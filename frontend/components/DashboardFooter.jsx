@@ -4,6 +4,7 @@
 // MEH-2578: locale-aware Link — next/link dropped the /en prefix, and with
 // localeDetection off an /en reader landed on the Hebrew page.
 import { Link } from "@/i18n/navigation";
+import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 // MEH-2850: Link elements here carry prefetch={false} — this renders inside
 // the site chrome on every page it appears on, and its targets are static, so
 // a viewport prefetch would fetch them IN FULL. See Header.jsx.
@@ -38,7 +39,7 @@ export default function DashboardFooter({ year, publicPage = false }) {
   return (
     <footer data-testid="dashboard-footer" data-after-page="" data-site-footer={publicPage ? "" : undefined} className="bg-primary-dark">
       <div className="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <p className="inline-flex items-center gap-2 text-green-100" style={{ fontSize: "11px" }}>
+        <p className="inline-flex items-center gap-2 text-xs text-green-100">
           <Image
             src="/logo-on-warm-dark.svg"
             alt=""
@@ -59,6 +60,8 @@ export default function DashboardFooter({ year, publicPage = false }) {
           )}
           {[
             { href: "/terms", label: t("nav.footer.terms") },
+            // MEH-4815: the owner's own terms (licensing, pricing) sit one tap away.
+            { href: BUSINESS_TERMS_PATH, label: t("nav.footer.business_terms") },
             { href: "/privacy", label: t("nav.footer.privacy_short") },
             // MEH-867: IL IS 5568 — the accessibility statement must stay
             // reachable from every page's footer. The MEH-1954 card lists five

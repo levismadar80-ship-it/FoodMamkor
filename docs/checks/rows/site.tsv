@@ -1,9 +1,9 @@
 kind	item	check	prio	result	date	commit	evidence	value	note
-state	כל המסכים: טעינה	look	2	unchecked					
-state	כל המסכים: הטעינה נכשלה, עם כפתור ניסיון חוזר	look	2	unchecked					
+state	כל המסכים: טעינה	look	2	passed	2026-12-25	19546e00	project-files:audits/hard-conditions/2026-12-24.md		כל הדפים, בטלפון, כל קריאה נכשלת ואז מתעכבת (טסט 95). בלי חלונות ושורות סגורות. התיקונים ב-PR 7690
+state	כל המסכים: הטעינה נכשלה, עם כפתור ניסיון חוזר	look	2	passed	2026-12-25	19546e00	project-files:audits/hard-conditions/2026-12-24.md		כל הדפים, בטלפון, כל קריאה נכשלת ואז מתעכבת (טסט 95). בלי חלונות ושורות סגורות. התיקונים ב-PR 7690
 state	כל המסכים: בלי אינטרנט	look	2	unchecked					
 state	כל המסכים: שם ארוך מאוד	look	2	unchecked					
-state	כל המסכים: טקסט ב-200%	look	2	unchecked					
+state	כל המסכים: טקסט ב-200%	look	2	passed	2026-12-25	19546e00	project-files:audits/hard-conditions/2026-12-24.md		נמדד בטלפון ב-132 דפים, כל טופסי העריכה של עסק עם משלוחים, ועסק בלי תמונה. במחשב רק מדגם. בלי חלונות ושורות סגורות. התיקונים ב-PR 7670 וב-PR 7690
 state	כל המסכים: ערכה כהה	look	2	unchecked					
 state	כל המסכים: אנגלית	look	2	unchecked					
 site	קורא מסך אמיתי (VoiceOver, NVDA, TalkBack)	access	1	unchecked					לא נמצא תיעוד שנעשתה פעם
@@ -26,3 +26,33 @@ site	טקסטים מול ההחלטות של ספיר: עברית, מסכי ני
 site	טקסטים מול ההחלטות של ספיר: תוכן שנשמר במסד הנתונים (רשימת בדיקה, קטגוריות, הגדרות)	text	2	found	2026-12-25	ebd906640	project-files:audits/stale-rules-2026-12-25/findings2.md		רשימת הבדיקה לאישור; המיגרציה מוכנה ועוד לא מוזגה
 site	טקסטים מול ההחלטות של ספיר: אנגלית מלאה	text	2	unchecked					
 site	טקסטים מול ההחלטות של ספיר: הודעות שגיאה, מחרוזות קצרות, קבצים מצורפים וסרטונים	text	2	unchecked					
+state	כל המסכים: לחיצה כפולה על כל כפתור	walk	2	passed	2026-12-25	19546e00	project-files:audits/hard-conditions/2026-12-24.md		1,421 כפתורים ב-114 דפים, בטלפון. ב-18 דפים שנפתחים מקישור בהודעה הכפתור לא נבדק. חוזר בכל לילה על שביעית מהדפים (טסט 96, PR 7838)
+state	חלונות ושורות סגורות: טקסט ב-200%	look	2	passed	2026-12-25	e2baa726b	project-files:train2/edge-sweep/evidence		על e2baa726b עם התיקונים של אותו שינוי. נמדד בטלפון מדומה 375 (Chromium): מה שנפתח בלחיצה בדפי spec 96, כאורח, לקוח, בית עסק ומנהל, מול שרת בגרסה ישנה יותר; דפים שנפלו תוקנו ורצו שוב, לא כל הסט. בלי iPhone אמיתי, בלי מחשב, ובלי חלונות שנפתחים רק אחרי מילוי טופס
+state	חלונות ושורות סגורות: הטעינה נכשלה או מתעכבת	look	2	unchecked					
+state	טפסים שדורשים בחירות (אירוע, סדנה, הזמנה ידנית): לחיצה כפולה על השליחה	walk	2	unchecked					
+site	הגדרות של בתי עסק: שתי הגדרות שנשמעות דומה או סותרות	text	2	found	2026-12-25	82df179178	project-files:audits/owner-settings-overlap-2026-12-25/README.md		10 נמצאו ותוקנו; הגדרות המשלוח במקום אחד; מסכי הניהול נקראו כקוד, בלי תמונות
+site	מראה גנרי: קריאה חיצונית של 15 עמודים, טלפון ומחשב	look	2	found	2026-12-24	b172a828d	project-files:audits/ai-look/fable-read.md		התיקונים בטיפול; commit לפי שעת הבדיקה
+site	עיצוב: מיילי חשבון, הזמנה לבעלות ומצבי הרשמה	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/fable-design-check/account-emails.md		commit לפי שעת הבדיקה
+site	עיצוב: מצבי הזמנה, לוח ההזמנות ומיילי הזמנה	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/fable-design-check/orders-and-emails.md		commit לפי שעת הבדיקה
+site	עיצוב: מסכי בעל העסק והמיילים אליו	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/fable-design-check/owner-screens-and-emails.md		commit לפי שעת הבדיקה
+site	עיצוב: מיילים של אירועים, שקיות וקניות קבוצתיות	look	2	found	2026-12-24	9e3cc8a97	project-files:audits/fable-design-check/event-bag-group-emails.md		30 מיילים, 25 חזרו לתיקון; commit לפי שעת הבדיקה
+site	האם האתר מספר על הכלים שלו: עמודים, טופס ההזמנה ומיילי החודש הראשון	text	2	found	2026-12-24	9e3cc8a97	project-files:audits/feature-marketing-2026-12-24/audit.md		commit לפי שעת הבדיקה
+site	האם האתר מספר על הכלים שלו: כל כלי בנפרד מול המסך שלו	text	2	unchecked					
+site	האם האתר מספר על הכלים שלו: הרשתות החברתיות	text	2	unchecked					
+site	גודל כפתורים: כל דף כמו שהוא נפתח	look	2	found	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		155 דפים. התיקונים ב-#7587
+site	גודל כפתורים: חלונות, טפסים ותפריטים אחרי לחיצה	look	2	found	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		כל כפתור בגוף הדף. התיקונים ב-#7587
+site	גודל כפתורים: אחרי טעינה שנכשלה	look	2	found	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		דף הסלים בלוח הבקרה. התיקון מוכן, עוד לא באתר
+site	גודל כפתורים: דפים מקישור אישי	look	2	found	2026-12-25	ebd9066404	project-files:audits/button-check-2026-12-25/README.md		עם תשובות לדוגמה. /claim, התיקון ב-#7587
+site	גודל כפתורים: אחרי שמירה שהצליחה	look	2	found	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		התיקונים בגרסה הקרובה
+site	גודל כפתורים: חלון שנפתח מתוך חלון	look	2	found	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		התיקונים בגרסה הקרובה
+site	גודל כפתורים: דפים בלי דוגמה באתר הבדיקות	look	2	passed	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		בעותק מקומי עם דוגמאות
+site	כפתורים שנוגעים זה בזה, בכל הדפים	look	2	found	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		אשרי ודחי בניהול. תוקן, עוד לא באתר
+site	טפסים: הודעת שגיאה נראית ומוקראת	access	2	found	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		תאריך חובה עצר בלי הודעה. תוקן, עוד לא באתר
+site	טפסים של בית עסק: שמירה אמיתית	walk	2	passed	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		עותק מקומי, טלפון ומחשב
+site	טפסים של ניהול: שמירה אמיתית	walk	2	found	2026-12-25	e2baa726be	project-files:form-checks/recipes/admin.md		עותק מקומי, טלפון ומחשב, נקרא שוב אחרי טעינה מחדש. תוקן, עוד לא באתר. לא נבדקו: מפתחות כניסה, תאריך על תג תעודה, יצירת עמוד טיוטה, העלאת תמונה, שליחת מייל אמיתי, ספארי וטלפון אמיתי
+site	טפסים של לקוח: שמירה אמיתית	walk	2	unchecked					
+site	כל הדפים: מקלדת ומה שקורא מסך מקבל	access	2	found	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		כותרות בניהול. תוקן, עוד לא באתר
+site	טבלאות: כותרת מעל כל עמודה	look	2	found	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		חוויות בניהול. תוקן, עוד לא באתר
+site	העלאת צילום עד הסוף	walk	2	passed	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		באתר הבדיקות
+site	מייל אמיתי מטופס צור קשר	walk	2	passed	2026-12-25	baad1ff378	project-files:audits/button-check-2026-12-25/README.md		אתר הבדיקות, הגיע לתיבה
+site	כניסה מלאה עם Google	walk	2	unchecked					

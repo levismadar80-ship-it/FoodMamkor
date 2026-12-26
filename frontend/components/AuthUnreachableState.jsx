@@ -7,6 +7,8 @@
  *           dashboard, settings, orders, invites) shows when a
  *           token is stored but /auth/me never answered: a network error with
  *           a retry, in place. Not a redirect to /login.
+ * Look:     components/StatusPage.jsx, like every page that is one message:
+ *           one title, and the two buttons full width on a phone.
  * Does NOT: decide anything. lib/auth-context.js sets `authUnreachable` (only
  *           on a failure that is not a 401/403) and owns `retrySession`.
  * Why:      before MEH-3172 both layouts read `!loading && !user` as "signed
@@ -23,31 +25,20 @@
  */
 import { WifiSlash } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import Button from "@/components/ui/Button";
-import EmptyState from "@/components/ui/EmptyState";
+import StatusPage from "@/components/StatusPage";
 import { useAuth } from "@/lib/auth-context";
 
-// EmptyState is not @ts-check'd: its destructured props read as required.
-const Empty = /** @type {any} */ (EmptyState);
-
-/** @param {{ className?: string }} props */
-export default function AuthUnreachableState({ className = "max-w-3xl mx-auto px-4" }) {
+export default function AuthUnreachableState() {
   const t = useTranslations("error");
   const tMenu = useTranslations("account.menu");
   const { retrySession, logout } = useAuth();
   return (
-    <div data-testid="auth-unreachable" className={className}>
-      <Empty
-        icon={WifiSlash}
-        title={t("mapper.network")}
-        ctaLabel={t("retry")}
-        ctaOnClick={retrySession}
-      />
-      <div className="flex justify-center -mt-6 pb-6">
-        <Button variant="outlined" onClick={logout}>
-          {tMenu("logout")}
-        </Button>
-      </div>
-    </div>
+    <StatusPage
+      testid="auth-unreachable"
+      icon={WifiSlash}
+      title={t("mapper.network")}
+      primary={{ label: t("retry"), onClick: retrySession }}
+      secondary={{ label: tMenu("logout"), onClick: logout }}
+    />
   );
 }

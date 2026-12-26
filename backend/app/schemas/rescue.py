@@ -442,6 +442,9 @@ class RescueMyOrderOut(RescueOrderCreatedOut):
     # MEH-4467: this reservation's own terms; the business's settings may have
     # changed since. A paid deposit still leaves the balance for pickup.
     prepay_timing: Literal["advance", "deposit"] | None = None
+    # She may have paid the business ahead (marked, stored terms or today's
+    # link): once it is cancelled the page says whom to ask about the money.
+    may_have_paid: bool = False
 
 
 class RescueHistoryOut(BaseModel):

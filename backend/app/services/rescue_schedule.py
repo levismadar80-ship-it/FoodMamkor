@@ -12,7 +12,8 @@ Does NOT: email anyone. Cancelling a day that is already published goes
 Related:  app/schemas/rescue_schedule.py (the JSON shape) ·
           app/services/rescue_writes.py:193 publish_offer (the same rules for a
           bag published by hand) · app/startup.py _run_rescue_schedule_job
-History:  MEH-3703 (creation)
+History:  MEH-3703 (creation); Refs MEH-4467 (no bag on the business's
+          vacation or closed dates: she had to set the same holiday twice)
 """
 
 from __future__ import annotations
@@ -39,6 +40,7 @@ from app.schemas.rescue_schedule import (
 )
 from app.services.capabilities import billing_state, paid_tools_open
 from app.services.hebrew_calendar import rest_windows
+from app.services.product_order_menu import closed_days as business_closed_days
 from app.services.rescue_reads import RESERVE_CLOSES_BEFORE_END, reserve_days
 from app.services.rescue_writes import lock_offer_publishing
 from app.utils.clock import ISRAEL_TZ
@@ -117,6 +119,38 @@ def _window_touches_rest(day: date, routine: RescueScheduleStored) -> bool:
     return any(
         start < closes and end > opens for opens, closes in rest_windows(day, day)
     )
+
+
+def no_bag_days(
+    db: Session,
+    location: ProducerLocation,
+    routine: RescueScheduleStored,
+    first: date,
+    last: date,
+) -> list[date]:
+    """The routine's own days from `first` to `last` on which no bag goes up
+    although nobody skipped them. The publisher and the dashboard both ask
+    here, so the screen never promises a bag the job leaves out:
+    - Shabbat, a festival or the eve's rest time, for a business that keeps it
+      (MEH-4423: a festival on a Tuesday is the case a weekday tick cannot avoid);
+    - a day the business is closed by its own calendar: a vacation, «סגור
+      זמנית», a date marked closed in the special hours (the same reading as
+      product orders), or a day before it opens."""
+    producer: Producer = location.producer
+    observant = _keeps_shabbat(db, producer.id)
+    closed = business_closed_days(producer)
+    opens = producer.opening_date
+    days = [first + timedelta(days=n) for n in range((last - first).days + 1)]
+    return [
+        day
+        for day in days
+        if routine.weekdays & weekday_bit(day)
+        and (
+            closed.covers(day)
+            or (opens is not None and day < opens)
+            or (observant and _window_touches_rest(day, routine))
+        )
+    ]
 
 
 def can_host(
@@ -228,12 +262,9 @@ def _publish_point(
     now: datetime,
 ) -> int:
     count = 0
-    # MEH-4423: a Shabbat-observant business never gets a bag published by the
-    # routine on Shabbat, a festival, or a Friday / eve window inside the rest
-    # time (a festival on a Tuesday is the case a weekday tick cannot avoid).
-    observant = _keeps_shabbat(db, location.producer_id)
+    left_out = no_bag_days(db, location, routine, *reserve_days(today))
     for day in _due_days(routine, today):
-        if observant and _window_touches_rest(day, routine):
+        if day in left_out:
             continue
         bag = _bag_for(location, routine, day)
         # Not offered: a window whose reserve cut-off passed (nobody could
@@ -319,9 +350,9 @@ def set_skip_range(
     skip: bool,
     today: date,
 ) -> RescueScheduleStored | None:
-    """Skip (or bring back) every routine day from `start` to `end`, a
-    holiday or a vacation. Only the routine's weekdays are stored, so the list
-    stays short. None for a point with no routine (left untouched). Raises
+    """Skip (or bring back) every day from `start` to `end`, a holiday or a
+    vacation. The days the routine does not work on are stored too: a weekday
+    added to it later is inside the same vacation. None for a point with no routine (left untouched). Raises
     ValueError for a range that starts before the day after tomorrow or ends
     past HOLIDAY_DAYS_AHEAD: no bag in it can be up yet, so nothing is
     cancelled and no reservation is touched."""
@@ -332,11 +363,10 @@ def set_skip_range(
     skips = {d for d in routine.skip_dates if d >= today}
     day = start
     while day <= end:
-        if routine.weekdays & weekday_bit(day):
-            if skip:
-                skips.add(day)
-            else:
-                skips.discard(day)
+        if skip:
+            skips.add(day)
+        else:
+            skips.discard(day)
         day += timedelta(days=1)
     routine.skip_dates = sorted(skips)
     location.rescue_schedule = routine.model_dump(mode="json")  # type: ignore[assignment]

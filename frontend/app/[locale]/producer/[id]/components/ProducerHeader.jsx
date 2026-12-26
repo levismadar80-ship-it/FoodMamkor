@@ -1,5 +1,5 @@
 // @ts-check
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Clock, MapPin, Star, StarOfDavid } from "@phosphor-icons/react";
@@ -42,6 +42,7 @@ import FactLine from "@/components/ui/FactLine";
 import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { catInk } from "@/lib/category-ink";
 
 // Google answers with a rating only from this many reviews (backend
 // google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
@@ -53,16 +54,6 @@ const GOOGLE_MIN_REVIEWS = SERVER.google_min_reviews;
 const KOSHER_CHIP =
   "inline-flex min-h-[28px] items-center rounded-full border border-border bg-surface-card px-2.5 py-0.5 text-sm text-text";
 
-// The «·» between facts on the one line. aria-hidden: a screen reader gets the
-// facts as separate runs already.
-function FactsSeparator() {
-  return (
-    <span aria-hidden="true" className="opacity-60">
-      ·
-    </span>
-  );
-}
-
 // The category's own glyph + colour from lib/category-registry (the same pair
 // as its map pin), 16px, before the category name. An unknown or renamed
 // category resolves to the registry fallback → render nothing rather than a
@@ -71,12 +62,15 @@ function FactsSeparator() {
 function CategoryGlyph({ category }) {
   const { glyph: Glyph, isFallback } = resolveCategoryGlyph(category);
   if (isFallback) return null;
-  const { color } = styleForProducer({ categories: [category] });
+  // textColor: the readable tint where the pin colour is too light on cream.
+  const style = styleForProducer({ categories: [category] });
+  const color = style.textColor ?? style.color;
   return (
     <Glyph
       size={16}
       weight="regular"
-      style={{ color }}
+      className="cat-ink"
+      style={catInk(color)}
       aria-hidden="true"
       data-testid="producer-header-category-glyph"
     />
@@ -99,7 +93,7 @@ function CategoryGlyph({ category }) {
  *
  * The 3-state order status lives HERE and only here (one green per page —
  * revision-2 #2): open = primary, closed = muted, vacation = gold-deep
- * (#7a5a10 on cream #f5f0e8 = 5.61:1, AA ✓; the pre-revision #8B6914 failed).
+ * (docs/DESIGN.md «Contrast targets»).
  *
  * Sits inside the main column of the two-column grid in ProducerDetail.jsx —
  * breadcrumb, gallery, and mobile tab bar live OUTSIDE the grid.
@@ -262,7 +256,7 @@ export default function ProducerHeader({
         // pull-quote — is ALSO an `a[href="#reviews"]` inside this header, so
         // an href selector resolves to two elements; the id keeps them apart.
         data-testid="trust-strip-rating"
-        className="inline-flex items-center gap-1.5 rounded text-text hover:text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary transition-colors"
+        className="relative after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[''] inline-flex items-center gap-1.5 rounded text-text hover:text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary transition-colors"
       >
         <Star size={18} weight="fill" className="text-accent" aria-hidden="true" />
         <span className="numeric font-headline-md text-lg font-bold" dir="ltr">
@@ -425,22 +419,26 @@ export default function ProducerHeader({
           Rating decimal stays dir="ltr" + .numeric so RTL can't flip
           "4.8" → "8.4" (MEH-763). */}
       {facts.length > 0 && (
+        // Each fact carries its dot in the 20px before it, and the line starts
+        // 20px early inside a clipped box, so the dot shows only between two
+        // facts on one line, never where the line breaks (MEH-4467).
+        <div className="-mx-1 overflow-x-clip px-1">
         <p
           // Load jumps 04/12: our rating (text-lg, 28px) leaves this line
           // when the Google chip arrives and leads; with min-h-7 the line
           // keeps its height, so nothing under it moves (measured: 4px).
-          className={`flex items-center flex-wrap gap-x-2 gap-y-1 text-sm text-muted mt-3${
+          className={`-ms-5 flex items-center flex-wrap gap-y-1 text-sm text-muted mt-3${
             producer.google_place_id && producer.reviews_count > 0 ? " min-h-7" : ""
           }`}
           data-testid="producer-header-meta"
         >
-          {facts.map((fact, i) => (
-            <Fragment key={fact.key}>
-              {i > 0 && <FactsSeparator />}
+          {facts.map((fact) => (
+            <span key={fact.key} className="relative inline-flex items-center ps-5 before:absolute before:start-2 before:opacity-60 before:content-['·']">
               {fact}
-            </Fragment>
+            </span>
           ))}
         </p>
+        </div>
       )}
 
       {/* Status line — the status ALONE (Sapir, 30/10: a separate line, so a

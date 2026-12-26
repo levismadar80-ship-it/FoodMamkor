@@ -75,6 +75,13 @@ describe("experience page — minimum to run", () => {
     expect(screen.getByTestId("experience-min").textContent).toBe("הסדנה יוצאת לפועל");
   });
 
+  // MEH-4799: the sum mixes every date (and an old number of none of them).
+  it("with dates it never claims the minimum was reached", async () => {
+    const sessions = [{ date: "2099-11-20", time: "10:00", participants_count: 0, spots_left: 8 }];
+    await page({ min_participants: 4, participants_count: 6, spots_left: null, sessions });
+    expect(screen.getByTestId("experience-min").textContent).toBe("נפתחת ב-4 נרשמים לפחות");
+  });
+
   it("minimum with no cap still shows", async () => {
     await page({ min_participants: 3, participants_count: 0, max_participants: null, spots_left: null });
     expect(screen.queryByTestId("experience-capacity")).not.toBeInTheDocument();

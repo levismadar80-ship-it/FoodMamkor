@@ -89,17 +89,17 @@ def test_a_row_at_the_first_instant_counts_and_one_at_the_next_month_does_not(db
 # ── the threshold, reached at exactly its value ─────────────────────────────
 
 
-def test_history_and_would_pay_count_a_month_at_exactly_the_threshold(db):
-    # Kills `value >= threshold → >` in the history (count and total) and in
-    # _would_pay (through the year's income).
+def test_a_month_at_exactly_the_threshold_reached_it_and_pays_nothing(db):
+    # Kills `value >= threshold → >` in the history's count, and a commission
+    # that starts at the threshold and not above it.
     producer = make_producer(db)
     _row(db, producer, NOV.start() + timedelta(days=3), base=THRESHOLD, fee=500)
     o = billing_summary.overview(db, NOV)
     nov = o["history"][0]
     assert nov["month"] == "2026-11"
     assert nov["businesses_over_threshold"] == 1
-    assert nov["would_pay_total_agorot"] == 500
-    assert o["year"]["income_agorot"] == 500
+    assert nov["would_pay_total_agorot"] == 0
+    assert o["year"]["income_agorot"] == 0
 
 
 def test_two_months_in_a_row_at_the_threshold_count_as_two_months(db):
@@ -123,9 +123,9 @@ def test_year_to_date_reads_each_month_once(db, monkeypatch):
     calls = []
     real = billing_summary._bookings_by_business
 
-    def counting(db_, month):
+    def counting(db_, month, told):
         calls.append(month.label())
-        return real(db_, month)
+        return real(db_, month, told)
 
     monkeypatch.setattr(billing_summary, "_bookings_by_business", counting)
     billing_summary.overview(db, NOV)
@@ -139,7 +139,7 @@ def test_year_to_date_adds_every_month_from_january(db):
     assert billing_summary.year_to_date(db, NOV)["income_agorot"] == 0
     producer = make_producer(db)
     for m in (Month(2026, 1), Month(2026, 10), NOV):
-        _row(db, producer, m.start() + timedelta(days=2), base=THRESHOLD, fee=300)
+        _row(db, producer, m.start() + timedelta(days=2), base=2 * THRESHOLD, fee=600)
     _row(
         db, producer, Month(2026, 12).start() + timedelta(days=2), base=THRESHOLD, fee=7
     )
@@ -160,7 +160,7 @@ def test_the_percent_and_the_highest_alert_reached(db, monkeypatch):
     # Three levels, so the last one passed differs from [+1] and [-2].
     monkeypatch.setattr(pricing, "EXEMPT_DEALER_ALERT_PERCENTS", (50, 70, 90))
     producer = make_producer(db)
-    _row(db, producer, NOV.start() + timedelta(days=2), base=THRESHOLD, fee=9_000)
+    _row(db, producer, NOV.start() + timedelta(days=2), base=2 * THRESHOLD, fee=18_000)
     y = billing_summary.year_to_date(db, NOV)
     assert (y["percent"], y["alert_percent"]) == (90, 90)  # all three passed: the last
     _row(db, producer, NOV.start() + timedelta(days=3), base=THRESHOLD, fee=901)
@@ -186,8 +186,10 @@ def test_the_subscriber_fee_uses_the_list_each_row_was_recorded_under(db, monkey
     )
     monkeypatch.setitem(PRICE_LISTS, other.version, other)
     producer = make_producer(db)
-    _row(db, producer, NOV.start(), base=20000)
-    _row(db, producer, NOV.start(), base=0, fee=0, kind="rescue_bag", quantity=3)
+    _row(db, producer, NOV.start(), base=THRESHOLD)  # carries no commission
+    later = NOV.start() + timedelta(days=1)
+    _row(db, producer, later, base=20000)
+    _row(db, producer, later, base=0, fee=0, kind="rescue_bag", quantity=3)
     db.query(BillableEvent).update({"price_list_version": other.version})
     db.commit()
     s = billing_summary.summarize(db, producer.id, NOV)
@@ -226,7 +228,7 @@ def test_the_admin_view_judges_each_month_by_its_own_threshold(db, version_2):
                 occurred_at=datetime(2027, month, 10, 12, tzinfo=ISRAEL_TZ),
                 quantity=1,
                 base_amount_agorot=base,
-                fee_agorot=6000,
+                fee_agorot=base * 5 // 100,
                 price_list_version=1 if month == 3 else 2,
                 status="counted",
             )
@@ -241,8 +243,8 @@ def test_the_admin_view_judges_each_month_by_its_own_threshold(db, version_2):
     over = {h["month"]: h["businesses_over_threshold"] for h in may["history"]}
     assert (over["2027-03"], over["2027-04"], over["2027-05"]) == (1, 1, 0)
     pay = {h["month"]: h["would_pay_total_agorot"] for h in may["history"]}
-    assert (pay["2027-03"], pay["2027-05"]) == (6000, 0)
-    assert may["year"]["income_agorot"] == 12000
+    assert (pay["2027-03"], pay["2027-05"]) == (1000, 0)
+    assert may["year"]["income_agorot"] == 1000 + 500
 
 
 # ── the notice each business got (MEH-3180) ─────────────────────────────────

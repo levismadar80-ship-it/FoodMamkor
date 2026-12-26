@@ -25,6 +25,8 @@ import { detailToMessage } from "@/lib/errors";
 import { canMarkPaid } from "@/lib/order-paid";
 import { addOrderPayment, deleteOrderPayment, leftAgorot, paidAgorot } from "@/lib/order-payments";
 import { dayLabel, israelDay, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { showToast } from "@/lib/toast";
+import { useAskFirst } from "@/lib/use-ask-first";
 import useIsraelToday from "@/lib/use-israel-today";
 
 import OrderPaymentForm from "./OrderPaymentForm";
@@ -54,7 +56,7 @@ function Progress({ order, today }) {
   );
 }
 
-/** @param {{ payment: any, busy: boolean, onDelete: () => void }} props */
+/** @param {{ payment: any, busy: boolean, onDelete: () => Promise<unknown> }} props */
 function PaymentRow({ payment, busy, onDelete }) {
   const t = useTranslations("dashboard.producer.orders.payments");
   const tMethods = useTranslations("dashboard.producer.payment_info.methods");
@@ -63,18 +65,21 @@ function PaymentRow({ payment, busy, onDelete }) {
     method: tMethods(payment.method),
     date: shortDay(payment.paid_on),
   });
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   return (
     <li className="flex items-center justify-between gap-2 text-sm" data-testid="order-payment-row">
       <span>{text}</span>
       <IconButton
         label={t("delete")}
-        disabled={busy}
-        onClick={onDelete}
+        busy={busy}
+        onClick={() => ask({ title: tAsk("payment.title"), body: tAsk("payment.body", { payment: text }), confirm: t("delete"), run: onDelete })}
         className="w-11 h-11 rounded-full text-fg-muted"
         data-testid="order-payment-delete"
       >
         <Trash size={16} aria-hidden="true" />
       </IconButton>
+      {question}
     </li>
   );
 }
@@ -105,6 +110,7 @@ function usePaymentCall(onChanged) {
 /** @param {{ order: any, onChanged: (order: any) => void }} props */
 export default function OrderPayments({ order, onChanged }) {
   const t = useTranslations("dashboard.producer.orders.payments");
+  const tSettings = useTranslations("dashboard.producer.orders.settings");
   const today = useIsraelToday();
   const [open, setOpen] = useState(false);
   const { busy, error, run } = usePaymentCall(onChanged);
@@ -130,7 +136,9 @@ export default function OrderPayments({ order, onChanged }) {
           busy={busy}
           onCancel={() => setOpen(false)}
           onSave={async (payment) => {
-            if (await run(() => addOrderPayment(order.id, payment))) setOpen(false);
+            if (!(await run(() => addOrderPayment(order.id, payment)))) return;
+            setOpen(false);
+            showToast.success(tSettings("saved"));
           }}
         />
       )}

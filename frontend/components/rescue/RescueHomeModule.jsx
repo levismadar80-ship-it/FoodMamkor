@@ -55,7 +55,7 @@ export default function RescueHomeModule({ city = "" }) {
 
   // MEH-3702: the block says «היום», so tomorrow's bags wait for /rescue.
   const offers =
-    answer && answer.city === city ? answer.rows.filter((o) => bagDay(o.date, day) === "today") : null;
+    answer && answer.city === city ? answer.rows.filter((o) => bagDay(o.date, day) === "today") : null; // guard-ok: is the answer the one for the town now picked
   if (!enabled || !city || !offers || offers.length === 0) return null;
 
   const total = offers.length;

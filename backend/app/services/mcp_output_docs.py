@@ -154,8 +154,8 @@ _PRODUCT: Docs = {
     "products[].name": "The product's name (Hebrew).",
     "products[].description": "Its description, shortened.",
     "products[].price": "Its price; null when the business shows none.",
-    "products[].price.min": "Lowest price in shekels.",
-    "products[].price.max": "Highest price in shekels (sizes); equals min when one price.",
+    "products[].price.min": "Lowest price in shekels, over the sizes in stock.",
+    "products[].price.max": "Highest price in shekels, over the sizes in stock; equals min when one price, null when a size has no price yet.",
     "products[].price.currency": "Always ILS.",
     "products[].price.unit": "What the price is per (unit, kg, pack...).",
     "products[].allergens": (
@@ -239,6 +239,10 @@ _BUYER_ORDER_FIELDS: Docs = {
         "confirmed or ready, null before and after."
     ),
     "business_note": "A note the business wrote to her.",
+    "refund_note": (
+        "True on a cancelled order she may already have paid for: the money went "
+        "straight to the business, so she asks the business about a refund."
+    ),
     "proposal": "The change the business offers; null unless change_proposed.",
     "proposal.slot_start": "The new time it offers, start (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.slot_end": "The new time it offers, end (ISO 8601 with a UTC offset; say it in Israel time).",
@@ -501,8 +505,8 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "products": "What can be ordered.",
         "products[].id": "Pass as product_id to quote_order and send_order.",
         "products[].name": "Product name (Hebrew).",
-        "products[].price_ils": "Price in shekels (lowest, when it has sizes).",
-        "products[].price_max_ils": "Highest price in shekels.",
+        "products[].price_ils": "Price in shekels (the lowest size in stock, when it has sizes).",
+        "products[].price_max_ils": "Highest price in shekels, over the sizes in stock.",
         "products[].price_unit": "What the price is per.",
         "products[].price_is_estimate": "True when the final price depends on weight.",
         "products[].in_stock": "False: cannot be ordered now.",
@@ -650,6 +654,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].next_tier.price": "Price per unit there, in shekels.",
         "results[].participants": "Who joined.",
         "results[].participants.joined": "How many joined so far.",
+        "results[].participants.joined_outside_site": "How many of them joined off the site; the business counts them.",
         "results[].participants.needed": "How many it needs to happen.",
         "results[].units_left": "Units still available; null when no cap.",
         "results[].joins_closed": "True: no more joining.",

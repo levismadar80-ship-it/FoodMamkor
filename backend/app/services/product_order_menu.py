@@ -26,7 +26,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from sqlalchemy import ColumnElement, and_, func, or_, select, true
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.config import settings
 from app.models.catalog import Product, ProducerLocation
@@ -36,7 +36,10 @@ from app.models.product_orders import (
     ProducerOrderSettings,
     ProducerOrderWindow,
 )
+from app.services import order_cutoffs  # Refs MEH-4467
 from app.services import order_places
+from app.pricing import billing_is_on
+from app.services.capabilities import orders_stopped, stopped_among
 from app.services.producer_listing import is_business_row
 from app.services import product_order_delivery as delivery
 from app.services import product_order_shipping as shipping  # MEH-4293
@@ -119,7 +122,7 @@ def is_test_run(producer: Producer | None, buyer: User | None) -> bool:
     )
 
 
-def takes_orders(
+def _set_up_for_orders(
     producer: Producer | None,
     row: ProducerOrderSettings | None,
     buyer: User | None = None,
@@ -138,6 +141,19 @@ def takes_orders(
         and row.enabled
         and row.business_id_number
     )
+
+
+def takes_orders(
+    producer: Producer | None,
+    row: ProducerOrderSettings | None,
+    buyer: User | None = None,
+) -> bool:
+    """_set_up_for_orders, and billing did not stop new paid orders: a business
+    that did not approve the payment terms takes none (MEH-3180, business terms §4)."""
+    if producer is None or not _set_up_for_orders(producer, row, buyer):
+        return False
+    db = object_session(producer) if billing_is_on() else None
+    return db is None or not orders_stopped(db, producer.id)
 
 
 def auto_confirms(row: ProducerOrderSettings) -> bool:
@@ -433,8 +449,12 @@ def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any
         .all()
     )
     by_producer = {row.producer_id: row for row in rows}
+    # takes_orders, with the billing stop read once for the whole page.
+    stopped = stopped_among(db, ids)
     takers = [
-        by_producer[p.id] for p in producers if takes_orders(p, by_producer.get(p.id))
+        by_producer[p.id]
+        for p in producers
+        if p.id not in stopped and _set_up_for_orders(p, by_producer.get(p.id))
     ]
     with_menu = _with_menu_products(db, takers)
     ready = with_menu & _handing_over(db, list(with_menu))  # MEH-4561
@@ -466,8 +486,8 @@ def offered_slots(
     """The slots the business offers at `now_utc`.
 
     `as_business=True` is the business proposing a new time to a buyer: she
-    is bound neither by the notice she asks of buyers (lead time 0) nor by
-    her own cap per slot — she may choose to take one more."""
+    is bound neither by the notice she asks of buyers (lead time 0), nor by
+    «מקבלים הזמנות עד», nor by her own cap per slot — she may choose to take one more."""
     return open_and_full_slots(db, producer, row, now_utc, as_business)[0]
 
 
@@ -533,6 +553,8 @@ def open_and_full_slots(
         key=lambda s: (s.start, s.fulfilment, s.place()),
     )
     if not as_business:
+        cutoffs = order_cutoffs.place_cutoffs(db, [producer])[producer.id]
+        slots = order_cutoffs.still_open(slots, cutoffs, now_utc)
         slots = _reachable_slots(db, producer, slots, bool(point_ids))
     cap = row.auto_confirm_slot_cap
     if as_business or cap is None or not slots:

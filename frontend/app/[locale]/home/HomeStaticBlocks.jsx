@@ -203,7 +203,7 @@ export function HomeFeaturedProducer({ featured }) {
     <section className="bg-primary text-background" data-testid="home-featured">
       <div className="max-w-7xl mx-auto px-4 md:px-12 py-12 md:py-20">
         <div className="relative pt-4 mb-8">
-          <span className="absolute top-0 start-0 w-10 h-[2px] bg-gold-on-dark" aria-hidden="true" />
+          <span className="absolute top-0 start-0 w-10 h-[2px] bg-current text-gold-on-dark" aria-hidden="true" />
           <h2 className="font-headline-lg text-2xl md:text-4xl font-bold text-background">{t("eyebrow")}</h2>
         </div>
         {/* The column gap is in px on purpose: twelve columns carry eleven
@@ -301,7 +301,7 @@ export function HomeFeaturedProducer({ featured }) {
  * MEH-2824: the shared full-green ClosingCtaBand (was MEH-1041's cream surface
  * + green pill). It is the last section before the footer (HomeClient.jsx), so
  * it ends the page on the brand green like /join. Copy unchanged except the
- * heading, now neutral plural, and the button, now «מצטרפים» like /join — one
+ * heading, now neutral plural, and the button, now «פותחים חנות» like /join — one
  * band, one button site-wide (Sapir 08/11; home.cta.button retired).
  */
 /** @param {{ communityProducersCount?: number | null }} props */

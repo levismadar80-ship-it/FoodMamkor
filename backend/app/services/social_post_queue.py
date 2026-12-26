@@ -252,9 +252,14 @@ def cancel_queued(db: Session, producer_id: object) -> int:
         return 0
     # Business row first, the same order as queue_for_producer and the
     # consent toggle: a queue racing this cancel waits, then reads the
-    # committed status. Only the id is selected, so the caller's unflushed
+    # committed status. key_share (FOR NO KEY UPDATE): a sign-up holds its event
+    # and writes a billing row that points at this business; a full lock here and
+    # the event lock after it (booking_cancellations) would wait for each other.
+    # Only the id is selected, so the caller's unflushed
     # change on the row (status inactive) is left alone.
-    db.query(Producer.id).filter(Producer.id == producer_id).with_for_update().first()
+    db.query(Producer.id).filter(Producer.id == producer_id).with_for_update(
+        key_share=True
+    ).first()
     return int(
         db.query(SocialPost)
         .filter(SocialPost.producer_id == producer_id, SocialPost.status == "queued")

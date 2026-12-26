@@ -1,5 +1,5 @@
 /**
- * MEH-3430 — «העלו תפריט». The matrix (5-state rule): products 0 / 2 / 3 →
+ * MEH-3430 — «העלאת תפריט». The matrix (5-state rule): products 0 / 2 / 3 →
  * strip, strip, button; review open with 1 row and with many; a row without a
  * price; the cap; a failed read; publish → the list reloads. Rendered with the
  * real he.json so the approved strings are read, not keys.
@@ -54,6 +54,12 @@ describe("MenuImport — where it shows (MEH-3430)", () => {
     expect(strip).toHaveTextContent(M.strip_title);
     expect(strip).toHaveTextContent(M.strip_body);
     expect(within(strip).getByRole("button", { name: M.button })).toBeInTheDocument();
+  });
+
+  it("says where a file is sent above the buttons, since a picked file is sent at once", () => {
+    mount(0);
+    const notice = screen.getByTestId("menu-import-notice");
+    expect(notice.compareDocumentPosition(screen.getAllByRole("button")[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("2 products: still the strip", () => {

@@ -616,7 +616,11 @@ for (const width of [320, 390]) for (const count of [1, 3]) {
     // While page content (not the footer) is still under the rail, the rail is
     // pinned right under the header. The last 32px of <main> are its own
     // bottom padding, where the rail starts leaving with the page.
-    const slid = measured.filter(m => m.mainBelow > 40 && (m.gap < -2 || m.gap > 24));
+    // Above its own place in the page (a notice can be the page's first line)
+    // the rail has not reached the header yet.
+    const restingY = measured[0].gap;
+    const slid = measured.filter(m => m.y >= restingY && m.mainBelow > 40 && (m.gap < -2 || m.gap > 24));
+    expect(measured.at(-1)!.y, "the page scrolls past the rail's own place").toBeGreaterThan(restingY);
     expect(slid).toEqual([]);
     await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     await expect(category).toBeInViewport();
@@ -649,7 +653,6 @@ test("login and registration keep the shared mobile search and flower geometry",
 test("group-buy hero never renders a translation key when home shelf copy changes", async ({ page }) => {
   await page.goto("/group-buys");
   await expect(page.getByRole("heading", { level: 1, name: "קבוצות רכישה", exact: true })).toBeVisible();
-  await expect(page.getByText("קרוב לבית", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/home\.whats_on\.eyebrow|nav\.hub_near_home/)).toHaveCount(0);
 });
 

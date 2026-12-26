@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	קורא מסך אמיתי (VoiceOver, NVDA, TalkBack)	access	1	found	2026-12-25	156da4545	project-files:audits/screen-reader/2026-12-25-home.txt		Orca, עמוד הבית וההתחברות בלבד. כל כפתורי השמירה נקראים «שמירה» בלי שם העסק (PR 7716), והקישור לעסק נקרא פעמיים בכל כרטיס. VoiceOver ו-NVDA לא נבדקו

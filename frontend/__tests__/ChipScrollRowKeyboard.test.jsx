@@ -182,7 +182,7 @@ describe("ChipScrollRow — the keyboard its role=toolbar promises (MEH-2199 chu
     const evt = new KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true });
     first.dispatchEvent(evt);
     expect(evt.defaultPrevented).toBe(false);
-    expect(document.activeElement).toBe(first);
+    expect(first).toHaveFocus();
   });
 });
 

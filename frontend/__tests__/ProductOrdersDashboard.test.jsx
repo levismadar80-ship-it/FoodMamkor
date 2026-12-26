@@ -119,7 +119,7 @@ describe("board: 0 / 1 / many × the four lists", () => {
 
   it("0 orders: the approved empty state, no tabs", () => {
     renderBoard([]);
-    expect(screen.getByText("עוד אין הזמנות. כשתגיע הראשונה, נודיע לכם בוואטסאפ ובמייל.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "עוד אין הזמנות" })).toBeInTheDocument();
     expect(screen.queryByRole("tablist")).toBeNull();
   });
 
@@ -213,11 +213,12 @@ describe("settings body", () => {
     lead_time_hours: 2,
     businessId: "512345678",
   };
-  it("sends every field, an empty minimum as null", () => {
+  it("sends its own fields, an empty minimum as null, and leaves shipping alone", () => {
     expect(toBody(form).body).toEqual({
       enabled: true,
       auto_confirm: false,
       auto_confirm_slot_cap: null,
+      auto_confirm_repeats: false,
       cancel_cutoff_hours: 2,
       shabbat_observant: false,
       min_order_agorot: null,
@@ -229,11 +230,7 @@ describe("settings body", () => {
       // MEH-4389: off unless switched on, with the server's default 3 days.
       custom_requests: false,
       custom_lead_days: 3,
-      // MEH-4293: nationwide shipping, off with nothing filled in.
-      shipping_enabled: false,
-      shipping_fee_agorot: null,
-      shipping_free_above_agorot: null,
-      shipping_transit_days: null,
+      // No shipping_* key: the parcel (MEH-4293) is saved from the delivery card.
     });
   });
   it("auto-confirm without a cap, or a junk amount, is stopped before the request", () => {
@@ -336,7 +333,7 @@ describe("settings cards: open until ordering is set up, closed after", () => {
     for (const id of ["order-settings", "order-windows"]) {
       const card = screen.getByTestId(id);
       expect(card).not.toHaveAttribute("open");
-      fireEvent.click(within(card).getByRole("heading"));
+      fireEvent.click(within(card).getByRole("heading", { level: 2 }));
       expect(card).toHaveAttribute("open");
     }
   });

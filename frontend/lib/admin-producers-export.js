@@ -8,8 +8,7 @@
 // MEH-213 — the "location mode" columns (physical / delivery / nationwide /
 // delivery-cities) match the Hebrew labels used in admin Excel imports.
 
-// "YYYY-MM-DD" prefix length on an ISO 8601 date string.
-const ISO_DATE_LENGTH = 10;
+import { israelToday } from "@/lib/israel-date";
 
 const HEADERS = [
   "שם", "עיר", "טלפון", "אינסטגרם", "אתר", "סטטוס", "slug",
@@ -47,7 +46,7 @@ export function exportProducersToCSV(producers) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `producers-${new Date().toISOString().slice(0, ISO_DATE_LENGTH)}.csv`;
+  a.download = `producers-${israelToday()}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }

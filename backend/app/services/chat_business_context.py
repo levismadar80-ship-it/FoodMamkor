@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -33,13 +34,20 @@ from sqlalchemy.orm import Session, selectinload
 from app.market import MARKET  # MEH-4443
 from app.allergens import detail_if_declared
 from app.limits import MAX_PRODUCTS as LIMITS_MAX_PRODUCTS
-from app.data.cities import CITY_ALIASES, ISRAEL_CITIES, canonical_city, city_key
+from app.data.cities import (
+    CITY_ALIASES,
+    ISRAEL_CITIES,
+    canonical_city,
+    town_key,
+)
 from app.models import Producer
 from app.schemas.catalog import ProductOut
 from app.services import chat_business_extras as extras
 from app.services.availability_validation import opening_soon  # MEH-4571
+from app.services.mcp_business_out import price_span
 from app.services.order_places import ORDER_POINT_KINDS  # MEH-4206
 from app.services.producer_listing import is_business
+from app.services.product_order_menu import closed_days
 from app.utils.clock import israel_now, israel_today
 from app.utils.weekdays import days_of  # MEH-3618
 
@@ -295,15 +303,15 @@ def _delivers_to(producer: Any, city: str) -> bool | None:
     # not a delivery (producer_listing's «משלוחים» filter reads it the same way).
     if not producer.offers_delivery:
         return False
-    key = city_key(city)
+    key = town_key(city)
     if producer.delivery_nationwide:
-        excluded = {city_key(c) for c in (producer.delivery_excluded_cities or [])}
+        excluded = {town_key(c) for c in (producer.delivery_excluded_cities or [])}
         return key not in excluded
     # MEH-3972: «משלוחים» with no cities is «משלוחים בתיאום מראש» on the page.
     # No list means no answer for one city — None, never a «no».
     if not producer.delivery_areas:
         return None
-    return any(city_key(a.city) == key for a in producer.delivery_areas)
+    return any(town_key(a.city) == key for a in producer.delivery_areas)
 
 
 # ---------- the facts ----------
@@ -313,11 +321,44 @@ def _money(value: Any) -> str | None:
     return None if value is None else f"{value} {MARKET.currency_symbol}"
 
 
-def _price(p: Any) -> str:
-    low = f"{p.price_min} {MARKET.currency_symbol}"
-    if p.price_max is not None and p.price_max != p.price_min:
-        return f"{low} עד {p.price_max} {MARKET.currency_symbol}"
-    return low
+def _amount_words(amount: Any) -> str:
+    return f"{amount} {MARKET.currency_symbol}"
+
+
+def _own_price(size: Any) -> Decimal | None:
+    if size.price_agorot is None:
+        return None
+    return Decimal(size.price_agorot).scaleb(-2)
+
+
+def _price(p: Any) -> str | None:
+    """Over the sizes in stock, so a box sold at 55 and 75 is not «55»."""
+    span = price_span(
+        p.price_min,
+        p.price_min if p.price_max is None else p.price_max,
+        ((_own_price(v), v.in_stock) for v in p.variants),
+    )
+    if span is None:
+        return None
+    low, high = span
+    if high is None:
+        return f"החל מ-{_amount_words(low)}"
+    return (
+        _amount_words(low)
+        if low == high
+        else f"{_amount_words(low)} עד {_amount_words(high)}"
+    )
+
+
+def _size_line(size: Any) -> dict[str, Any]:
+    """One size or flavour the page lists; no price = the product's price."""
+    price = _own_price(size)
+    out: dict[str, Any] = {"name": size.name}
+    if price is not None:
+        out["price"] = _amount_words(price)
+    if not size.in_stock:
+        out["sold_out"] = True
+    return out
 
 
 _TAGS = (
@@ -336,6 +377,7 @@ def _product_details(p: ProductOut) -> dict[str, Any]:
         "description": (p.description or "")[:200],
         "ingredients": (p.ingredients or "")[:300],
         "storage": (p.storage_info or "")[:200],
+        "sizes_or_flavours": [_size_line(v) for v in p.variants],
         "tags_on_page": [label for flag, label in _TAGS if getattr(p, flag)],
         # MEH-3618: «זמין בימי שישי» — only when the product is limited.
         "made_only_on_days": (
@@ -362,8 +404,9 @@ def _product(row: Any, groups: dict[str, str] | None = None) -> dict[str, Any]:
     send can never reach the chat."""
     p = ProductOut.model_validate(row)
     item: dict[str, Any] = {"name": p.name}
-    if p.price_min is not None:
-        item["price"] = _price(p)
+    price = _price(p)
+    if price is not None:
+        item["price"] = price
         # MEH-3510: the page's word («למארז»), not the stored code («pack»).
         item["per"] = extras.PRICE_UNIT_HE.get(p.price_unit or "", p.price_unit)
     if groups and p.group_id in groups:
@@ -392,8 +435,9 @@ def _availability(producer: Any) -> tuple[str | None, str | None]:
     return state, until.isoformat() if until else None
 
 
-def _delivery(producer: Any, on_vacation: bool, now: datetime) -> dict[str, Any]:
+def _delivery(producer: Any, now: datetime) -> dict[str, Any]:
     window = getattr(producer, "order_window", None)
+    closed = closed_days(producer)
     return {
         "offers_delivery": bool(producer.offers_delivery),
         "nationwide": bool(producer.delivery_nationwide),
@@ -404,9 +448,7 @@ def _delivery(producer: Any, on_vacation: bool, now: datetime) -> dict[str, Any]
                 # MEH-3510: every day (MEH-3484), and the next date computed
                 # here — the model never counts days itself.
                 "days": extras.row_days(a) or None,
-                "next_delivery": extras.next_delivery(
-                    extras.row_days(a), window, on_vacation, now
-                ),
+                "next_delivery": extras.next_delivery(a, window, closed, now),
                 "zone": getattr(a, "zone_name", None),
                 "min_order": _money(a.min_order),
                 "fee": _money(a.delivery_fee),
@@ -573,7 +615,7 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         "order_window": producer.order_window,
         "on_vacation_until": until,
         "taking_orders": state,
-        "delivery": _delivery(producer, state == "on_vacation", now),
+        "delivery": _delivery(producer, now),
         "pickup_points": _public_pickup_points(producer, point_days or {}),
         "how_to_order": {
             # MEH-3584: the channel the page's contact button really uses.

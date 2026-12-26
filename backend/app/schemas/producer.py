@@ -82,7 +82,201 @@ from app.schemas.catalog import (
 
 
 # --- Producer ---
-class ProducerAdminCreate(BaseModel):
+# MEH-291 → MEH-2758 → MEH-2782: the availability enum is pause-only, like
+# Google / Etsy / Wolt / Uber Eats — hours (the order window) plus one pause
+# switch. `available_today` / `full_this_week` were removed: MEH-2758 stopped
+# every write, and alembic f2b8d4c61a07 moved the rows still holding them to
+# accepting_orders, so the read and write sets are the same two values again.
+AVAILABILITY_STATES = (
+    "accepting_orders",  # default — «פתוח להזמנות»
+    "on_vacation",  # «בהפסקה» (requires vacation_until)
+)
+WRITABLE_AVAILABILITY_STATES = AVAILABILITY_STATES
+
+
+# MEH-2272 chunk 2: `state_to_legacy` (enum -> legacy pair) is gone. Its last
+# callers were the dict responses in routers/producer_me.py; no response
+# carries is_available_today / availability_status any more.
+
+
+# MEH-1490: normalize the Google Place ID. Blank → None (admin clears the
+# mapping). URL-safe charset only ([A-Za-z0-9_-]) — a place_id is exactly that,
+# so a pasted Maps URL (contains "/", ":", ".") is rejected with a clear Hebrew
+# error instead of being stored and silently 204-ing forever. MEH-2582: one
+# function for both writers (ProducerUpdate and GooglePlaceIdIn).
+def normalize_google_place_id(v: str | None) -> str | None:
+    if v is None:
+        return None
+    v = v.strip()
+    if not v:
+        return None
+    if len(v) > 300:
+        raise ValueError("מזהה Google Place ארוך מדי")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", v):
+        raise ValueError(
+            "מזהה Google Place לא תקין. הדביקי את ה-place_id בלבד (לא כתובת URL)"
+        )
+    return v
+
+
+class PageDetailsMixin(BaseModel):
+    """What the admin form shows both on «הוספת בית עסק» and on the edit page,
+    with its checks. The create and the edit inherit it, so a field cannot be
+    known to one and dropped by the other (25/12/2026: twelve were). It does not
+    say who may write a field: the owner's PUT is limited by
+    _PRODUCER_WRITABLE_FIELDS (services/producer_owner_update.py).
+    """
+
+    # MEH-1490: admin-only Google Maps Place ID mapping. Present on the shared
+    # ProducerUpdate schema but withheld from _PRODUCER_WRITABLE_FIELDS in
+    # routers/producer_me.py, so only the admin PUT (admin.py bulk setattr) can
+    # write it — owners cannot self-map. Validated below (URL-safe charset,
+    # ≤300). No rating value is ever accepted or stored (live-fetch only).
+    google_place_id: str | None = None
+    owner_photo_url: str | None = Field(default=None, max_length=500)
+    # MEH-1242 PR5: owner-editable opening hours (free text). Was absent from
+    # ProducerUpdate — so both the owner PUT and the admin PUT (admin.py:214,
+    # same schema) silently dropped it. Present on ProducerOwnerOut already.
+    opening_hours: str | None = None
+    # MEH-1508 ch2: business-level dietary scope — owner declares, admin
+    # cross-checks. Shared by the owner PUT (producer_me.py, gated by
+    # _PRODUCER_WRITABLE_FIELDS) and the admin PUT (admin.py bulk setattr).
+    # Validated below — the columns are NOT NULL, so the validator rejects an
+    # explicit null (an omitted field is dropped by exclude_unset, never validated).
+    vegan_scope: str | None = None
+    vegetarian_scope: str | None = None
+    gluten_free_facility: str | None = None
+    lactose_free_facility: str | None = None
+    # MEH-2072: the licence expiry the admin reads off the document. Present on
+    # the shared ProducerUpdate schema but withheld from
+    # _PRODUCER_WRITABLE_FIELDS in routers/producer_me.py, so only the admin PUT
+    # (admin.py bulk setattr) can write it — exactly the google_place_id
+    # arrangement above, and for the same reason: this is a record of what the
+    # ADMIN verified against a document, so an owner-writable version would be
+    # self-certification. A test asserts the owner PUT cannot write it.
+    #
+    # Deliberately NO validator. A past date is legitimate input — capturing an
+    # already-lapsed licence during review is precisely the case this ticket
+    # exists to make visible — so vacation_until's "must not be in the past"
+    # rule would be actively wrong here. Explicit null clears the value.
+    license_expires_at: date | None = None
+    # MEH-1494 chunk B: the editor's reasoning for the pick. ADMIN-ONLY in both
+    # directions — absent from _PRODUCER_WRITABLE_FIELDS so an owner cannot
+    # write her own citation, and never on a public serializer (asserted by
+    # name in test_meh1494_recommended_at_note.py). `recommended_at` is NOT
+    # here: it is stamped from the transition in admin.py, not supplied by the
+    # caller, so accepting it would be a second authority over the same clock.
+    #
+    # The 500-char cap is the card's own ruling: it rejected `String(500)` on
+    # the COLUMN (an editorial note is internal text and the column stays Text)
+    # and said the length limit belongs in chunk B's validator. This is it.
+    recommended_note: str | None = Field(default=None, max_length=500)
+    # MEH-291 — the 4-value availability enum; since MEH-2272 the only
+    # availability field this schema accepts.
+    availability_state: str | None = None
+    vacation_until: date | None = None
+    # MEH-1541: self-reported founding year (optional). Range-validated below
+    # (1800 ≤ year ≤ current year). Shared by the owner PUT (producer_me.py,
+    # gated by _PRODUCER_WRITABLE_FIELDS) and the admin PUT (admin.py bulk setattr).
+    established_year: int | None = None
+
+    # MEH-1494 chunk B: the editor's note is free text an admin types, so it
+    # gets the MEH-555 floor like every other admin-visible free-text field —
+    # "???" is exactly the input that rule exists to reject.
+    #
+    # Blank clears the field rather than failing. That distinction is the
+    # reason this is not a bare `_min_letters_validator`: an admin removing a
+    # note she no longer stands behind is a legitimate edit, and the un-pick
+    # path in admin.py deliberately does NOT clear the note, so clearing it by
+    # hand has to be possible. Sending nothing at all leaves it untouched
+    # (`exclude_unset`); sending "" or whitespace is the explicit clear.
+    #
+    # REUSES: backend/app/schemas/schemas.py:252 (_min_letters_validator) —
+    # same floor, same Hebrew message, same three scripts (MEH-2236).
+    @field_validator("recommended_note")
+    @classmethod
+    def _validate_recommended_note(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        cleaned = sanitize_text(v, max_length=500)
+        if cleaned is None or not cleaned.strip():
+            return None
+        return _min_letters_validator(cleaned)
+
+    # MEH-1490: see normalize_google_place_id above.
+    @field_validator("google_place_id")
+    @classmethod
+    def _validate_google_place_id(cls, v: str | None) -> str | None:
+        return normalize_google_place_id(v)
+
+    # MEH-1508 ch2: the validation debt from chunk 1 — VARCHAR has no enum type,
+    # so the app is the only guard. These run ONLY on an explicitly-provided value
+    # (Pydantic v2 validate_default=False), so an omitted field is untouched; an
+    # explicit null is rejected because the columns are NOT NULL and a null write
+    # would 500 on the constraint.
+    @field_validator("vegan_scope", "vegetarian_scope")
+    @classmethod
+    def _validate_dietary_scope(cls, v: str | None) -> str | None:
+        allowed = {"unknown", "some", "all"}
+        if v not in allowed:
+            raise not_in_list(allowed)
+        return v
+
+    @field_validator("gluten_free_facility", "lactose_free_facility")
+    @classmethod
+    def _validate_facility_scope(cls, v: str | None) -> str | None:
+        allowed = {"unknown", "shared", "dedicated"}
+        if v not in allowed:
+            raise not_in_list(allowed)
+        return v
+
+    @field_validator("availability_state")
+    @classmethod
+    def _validate_availability_state(cls, v: str | None) -> str | None:
+        # MEH-2758: membership only. The pause-only rule needs the CURRENT
+        # state (an admin form resubmitting a legacy row's unchanged value must
+        # still save), so it lives in admin.py, not here.
+        if v is not None and v not in AVAILABILITY_STATES:
+            raise not_in_list(AVAILABILITY_STATES)
+        return v
+
+    @model_validator(mode="after")
+    def _validate_vacation_until(self) -> Self:
+        # AUD-039: the admin write path must not persist an already-past
+        # return date. Israel-tz "today" (not server UTC) so an admin in
+        # Israel isn't blocked on a date that's still today locally. Only
+        # guards the vacation intent — a stale date on a non-vacation update
+        # is ignored (the router/serializer already clears it).
+        if (
+            self.availability_state == "on_vacation"
+            and self.vacation_until is not None
+            and self.vacation_until < israel_today()
+        ):
+            raise ValueError("תאריך החזרה לחופשה חייב להיות עתידי")
+        return self
+
+    # MEH-1541: founding-year range guard. Runs ONLY on an explicitly-provided
+    # value (an omitted field is dropped by exclude_unset, never validated); an
+    # explicit null clears the column (nullable). Upper bound is Israel-tz
+    # "today" year so an owner near new-year isn't blocked on a valid current
+    # year. Out-of-range → 422 with the single Hebrew detail the spec locks.
+    @field_validator("established_year")
+    @classmethod
+    def _validate_established_year(cls, v: int | None) -> int | None:
+        if v is None:
+            return None
+        if v < 1800 or v > israel_today().year:
+            raise ValueError("שנת ההקמה לא תקינה")
+        return v
+
+    # MEH-1335: owner photo — image-URL guard, not just scheme (MEH-1222 class).
+    @field_validator("owner_photo_url")
+    @classmethod
+    def _validate_owner_photo_url(cls, v: str | None) -> str | None:
+        return _image_url_validator(v)
+
+
+class ProducerAdminCreate(PageDetailsMixin):
     """Used by admin form — pre-approved, supports all extended fields."""
 
     # MEH-2322: True = a DRAFT prepared for its owner to claim (owner-claim
@@ -142,6 +336,7 @@ class ProducerAdminCreate(BaseModel):
     # grant-verified (verified_at) only; column stays at default False (drops ch6).
     # MEH-18
     is_recommended: bool = False
+    in_season_until: date | None = None  # as on ProducerAdminUpdate
     images: list[str] = Field(default_factory=list, max_length=MAX_GALLERY_IMAGES)
     category_ids: list[int] = Field(default_factory=list, max_length=MAX_SMALL_LIST)
     delivery_area_cities: list[Annotated[str, Field(max_length=100)]] = Field(
@@ -333,44 +528,7 @@ class ProducerAdminCreate(BaseModel):
         return cap_list(v, MAX_DELIVERY_CITIES, DELIVERY_CITIES_DETAIL)
 
 
-# MEH-291 → MEH-2758 → MEH-2782: the availability enum is pause-only, like
-# Google / Etsy / Wolt / Uber Eats — hours (the order window) plus one pause
-# switch. `available_today` / `full_this_week` were removed: MEH-2758 stopped
-# every write, and alembic f2b8d4c61a07 moved the rows still holding them to
-# accepting_orders, so the read and write sets are the same two values again.
-AVAILABILITY_STATES = (
-    "accepting_orders",  # default — «פתוח להזמנות»
-    "on_vacation",  # «בהפסקה» (requires vacation_until)
-)
-WRITABLE_AVAILABILITY_STATES = AVAILABILITY_STATES
-
-
-# MEH-2272 chunk 2: `state_to_legacy` (enum -> legacy pair) is gone. Its last
-# callers were the dict responses in routers/producer_me.py; no response
-# carries is_available_today / availability_status any more.
-
-
-# MEH-1490: normalize the Google Place ID. Blank → None (admin clears the
-# mapping). URL-safe charset only ([A-Za-z0-9_-]) — a place_id is exactly that,
-# so a pasted Maps URL (contains "/", ":", ".") is rejected with a clear Hebrew
-# error instead of being stored and silently 204-ing forever. MEH-2582: one
-# function for both writers (ProducerUpdate and GooglePlaceIdIn).
-def normalize_google_place_id(v: str | None) -> str | None:
-    if v is None:
-        return None
-    v = v.strip()
-    if not v:
-        return None
-    if len(v) > 300:
-        raise ValueError("מזהה Google Place ארוך מדי")
-    if not re.fullmatch(r"[A-Za-z0-9_-]+", v):
-        raise ValueError(
-            "מזהה Google Place לא תקין. הדביקי את ה-place_id בלבד (לא כתובת URL)"
-        )
-    return v
-
-
-class ProducerUpdate(SeenMixin):
+class ProducerUpdate(PageDetailsMixin, SeenMixin):
     name: SanitizedBusinessNameField | None = None
     # MEH-1626 chunk 3: surfaced by the family-based guard, NOT by the
     # asymmetry scan — both siblings were equally unvalidated, so the pair
@@ -402,12 +560,6 @@ class ProducerUpdate(SeenMixin):
     # MEH-4564: table-booking link (Ontopo, Tabit…).
     reservation_url: str | None = Field(default=None, max_length=500)
     slug: str | None = None
-    # MEH-1490: admin-only Google Maps Place ID mapping. Present on the shared
-    # ProducerUpdate schema but withheld from _PRODUCER_WRITABLE_FIELDS in
-    # routers/producer_me.py, so only the admin PUT (admin.py bulk setattr) can
-    # write it — owners cannot self-map. Validated below (URL-safe charset,
-    # ≤300). No rating value is ever accepted or stored (live-fetch only).
-    google_place_id: str | None = None
     top_product_name: SanitizedLabelField | None = None
     # MEH-2137 switch: the owner now votes by IDENTITY. Ownership cannot be
     # checked here — it needs the DB — so producer_me.py 422s a product that
@@ -421,28 +573,14 @@ class ProducerUpdate(SeenMixin):
     # "https://bread.jpg" bare-filename-host rejection) — it feeds next/image
     # on the public producer page, same surface class as images[].
     owner_bio: str | None = None
-    owner_photo_url: str | None = Field(default=None, max_length=500)
     # MEH-3611: the logo. Same image-URL guard as owner_photo_url; ownership
     # (MEH-3247) is checked in PUT /producers/me.
     logo_url: str | None = Field(default=None, max_length=500)
-    # MEH-1242 PR5: owner-editable opening hours (free text). Was absent from
-    # ProducerUpdate — so both the owner PUT and the admin PUT (admin.py:214,
-    # same schema) silently dropped it. Present on ProducerOwnerOut already.
-    opening_hours: str | None = None
     grass_fed: bool | None = None
     organic_certified: bool | None = None
     # «עסק של מילואימניקים» — owner-declared. NOT NULL column: an explicit null
     # is rejected below (an omitted field is dropped by exclude_unset).
     reservist_owned: bool | None = None
-    # MEH-1508 ch2: business-level dietary scope — owner declares, admin
-    # cross-checks. Shared by the owner PUT (producer_me.py, gated by
-    # _PRODUCER_WRITABLE_FIELDS) and the admin PUT (admin.py bulk setattr).
-    # Validated below — the columns are NOT NULL, so the validator rejects an
-    # explicit null (an omitted field is dropped by exclude_unset, never validated).
-    vegan_scope: str | None = None
-    vegetarian_scope: str | None = None
-    gluten_free_facility: str | None = None
-    lactose_free_facility: str | None = None
     # MEH-293/MEH-479: dietary flags moved to products.is_X.
     has_delivery: bool | None = None
     pickup_points: bool | None = None
@@ -451,19 +589,6 @@ class ProducerUpdate(SeenMixin):
     # whenever category_ids OR producer_license_number is in the body — see
     # routers/producer_me.py + routers/admin.py.
     producer_license_number: str | None = Field(default=None, max_length=20)
-    # MEH-2072: the licence expiry the admin reads off the document. Present on
-    # the shared ProducerUpdate schema but withheld from
-    # _PRODUCER_WRITABLE_FIELDS in routers/producer_me.py, so only the admin PUT
-    # (admin.py bulk setattr) can write it — exactly the google_place_id
-    # arrangement above, and for the same reason: this is a record of what the
-    # ADMIN verified against a document, so an owner-writable version would be
-    # self-certification. A test asserts the owner PUT cannot write it.
-    #
-    # Deliberately NO validator. A past date is legitimate input — capturing an
-    # already-lapsed licence during review is precisely the case this ticket
-    # exists to make visible — so vacation_until's "must not be in the past"
-    # rule would be actively wrong here. Explicit null clears the value.
-    license_expires_at: date | None = None
     admin_notes: str | None = None
     # MEH-766 ch3: is_verified removed from ProducerUpdate — the admin PUT
     # setattr-loop can no longer write it (verification = grant-verified only).
@@ -476,17 +601,6 @@ class ProducerUpdate(SeenMixin):
     # it would ship a dead toggle, and no test drives the flip through the
     # admin PUT, so CI would have stayed green. Corrected on the card.
     is_recommended: bool | None = None
-    # MEH-1494 chunk B: the editor's reasoning for the pick. ADMIN-ONLY in both
-    # directions — absent from _PRODUCER_WRITABLE_FIELDS so an owner cannot
-    # write her own citation, and never on a public serializer (asserted by
-    # name in test_meh1494_recommended_at_note.py). `recommended_at` is NOT
-    # here: it is stamped from the transition in admin.py, not supplied by the
-    # caller, so accepting it would be a second authority over the same clock.
-    #
-    # The 500-char cap is the card's own ruling: it rejected `String(500)` on
-    # the COLUMN (an editorial note is internal text and the column stays Text)
-    # and said the length limit belongs in chunk B's validator. This is it.
-    recommended_note: str | None = Field(default=None, max_length=500)
     # MEH-2272: the two legacy availability fields are no longer accepted
     # here. They were writes onto columns that nothing reads since MEH-2271;
     # on the admin PUT they still reached those columns through the bulk
@@ -553,18 +667,10 @@ class ProducerUpdate(SeenMixin):
     )
     # MEH-210 Phase 2 — custom WhatsApp question chips
     custom_questions: list[str] | None = Field(None, max_length=MAX_SMALL_LIST)
-    # MEH-291 — the 4-value availability enum; since MEH-2272 the only
-    # availability field this schema accepts.
-    availability_state: str | None = None
-    vacation_until: date | None = None
     # MEH-4571: «נפתח בקרוב» until this Israel day; explicit null clears it.
     # No past-date check: a past date is simply "open", and the admin form
     # resubmits every field, so a check would block unrelated saves.
     opening_date: date | None = None
-    # MEH-1541: self-reported founding year (optional). Range-validated below
-    # (1800 ≤ year ≤ current year). Shared by the owner PUT (producer_me.py,
-    # gated by _PRODUCER_WRITABLE_FIELDS) and the admin PUT (admin.py bulk setattr).
-    established_year: int | None = None
     # MEH-1543: optional weekly order-acceptance window. dict (per-day
     # open/close) or explicit null to clear. Validated below (day keys, HH:MM
     # 24h, close>open → 422 Hebrew). Owner-writable path opened in
@@ -615,41 +721,12 @@ class ProducerUpdate(SeenMixin):
     def _sanitize_short_description(cls, v: str | None) -> str | None:
         return sanitize_text(v, max_length=200)
 
-    # MEH-1494 chunk B: the editor's note is free text an admin types, so it
-    # gets the MEH-555 floor like every other admin-visible free-text field —
-    # "???" is exactly the input that rule exists to reject.
-    #
-    # Blank clears the field rather than failing. That distinction is the
-    # reason this is not a bare `_min_letters_validator`: an admin removing a
-    # note she no longer stands behind is a legitimate edit, and the un-pick
-    # path in admin.py deliberately does NOT clear the note, so clearing it by
-    # hand has to be possible. Sending nothing at all leaves it untouched
-    # (`exclude_unset`); sending "" or whitespace is the explicit clear.
-    #
-    # REUSES: backend/app/schemas/schemas.py:252 (_min_letters_validator) —
-    # same floor, same Hebrew message, same three scripts (MEH-2236).
-    @field_validator("recommended_note")
-    @classmethod
-    def _validate_recommended_note(cls, v: str | None) -> str | None:
-        if v is None:
-            return v
-        cleaned = sanitize_text(v, max_length=500)
-        if cleaned is None or not cleaned.strip():
-            return None
-        return _min_letters_validator(cleaned)
-
     # MEH-829: sanitize the owner-editable address on PATCH /producers/me, same
     # bleach strip as the register path (_sanitize_address on ProducerRegister).
     @field_validator("address")
     @classmethod
     def _sanitize_address(cls, v: str | None) -> str | None:
         return sanitize_text(v, max_length=255)
-
-    # MEH-1490: see normalize_google_place_id above.
-    @field_validator("google_place_id")
-    @classmethod
-    def _validate_google_place_id(cls, v: str | None) -> str | None:
-        return normalize_google_place_id(v)
 
     # MEH-1335: owner bio — strip HTML + cap at 300 (spec: "כמה מילים עלייך",
     # dashboard textarea counter matches this server-side cap).
@@ -659,23 +736,10 @@ class ProducerUpdate(SeenMixin):
         return sanitize_text(v, max_length=300)
 
     # MEH-1335: owner photo — image-URL guard, not just scheme (MEH-1222 class).
-    @field_validator("owner_photo_url", "logo_url")
+    @field_validator("logo_url")
     @classmethod
-    def _validate_owner_photo_url(cls, v: str | None) -> str | None:
+    def _validate_logo_url(cls, v: str | None) -> str | None:
         return _image_url_validator(v)
-
-    # MEH-1508 ch2: the validation debt from chunk 1 — VARCHAR has no enum type,
-    # so the app is the only guard. These run ONLY on an explicitly-provided value
-    # (Pydantic v2 validate_default=False), so an omitted field is untouched; an
-    # explicit null is rejected because the columns are NOT NULL and a null write
-    # would 500 on the constraint.
-    @field_validator("vegan_scope", "vegetarian_scope")
-    @classmethod
-    def _validate_dietary_scope(cls, v: str | None) -> str | None:
-        allowed = {"unknown", "some", "all"}
-        if v not in allowed:
-            raise not_in_list(allowed)
-        return v
 
     @field_validator("grass_fed", "has_delivery", "organic_certified")
     @classmethod
@@ -695,24 +759,6 @@ class ProducerUpdate(SeenMixin):
             raise invalid_value(
                 "null is not allowed; omit the field to leave it unchanged"
             )
-        return v
-
-    @field_validator("gluten_free_facility", "lactose_free_facility")
-    @classmethod
-    def _validate_facility_scope(cls, v: str | None) -> str | None:
-        allowed = {"unknown", "shared", "dedicated"}
-        if v not in allowed:
-            raise not_in_list(allowed)
-        return v
-
-    @field_validator("availability_state")
-    @classmethod
-    def _validate_availability_state(cls, v: str | None) -> str | None:
-        # MEH-2758: membership only. The pause-only rule needs the CURRENT
-        # state (an admin form resubmitting a legacy row's unchanged value must
-        # still save), so it lives in admin.py, not here.
-        if v is not None and v not in AVAILABILITY_STATES:
-            raise not_in_list(AVAILABILITY_STATES)
         return v
 
     @field_validator("order_window")
@@ -951,35 +997,6 @@ class ProducerUpdate(SeenMixin):
         self._check_places()
         self._check_delivery_reach()
         return self
-
-    @model_validator(mode="after")
-    def _validate_vacation_until(self) -> Self:
-        # AUD-039: the admin write path must not persist an already-past
-        # return date. Israel-tz "today" (not server UTC) so an admin in
-        # Israel isn't blocked on a date that's still today locally. Only
-        # guards the vacation intent — a stale date on a non-vacation update
-        # is ignored (the router/serializer already clears it).
-        if (
-            self.availability_state == "on_vacation"
-            and self.vacation_until is not None
-            and self.vacation_until < israel_today()
-        ):
-            raise ValueError("תאריך החזרה לחופשה חייב להיות עתידי")
-        return self
-
-    # MEH-1541: founding-year range guard. Runs ONLY on an explicitly-provided
-    # value (an omitted field is dropped by exclude_unset, never validated); an
-    # explicit null clears the column (nullable). Upper bound is Israel-tz
-    # "today" year so an owner near new-year isn't blocked on a valid current
-    # year. Out-of-range → 422 with the single Hebrew detail the spec locks.
-    @field_validator("established_year")
-    @classmethod
-    def _validate_established_year(cls, v: int | None) -> int | None:
-        if v is None:
-            return None
-        if v < 1800 or v > israel_today().year:
-            raise ValueError("שנת ההקמה לא תקינה")
-        return v
 
     # MEH-1577: a bad payload is a clean 422 here. Since MEH-4467 the table also
     # refuses a negative amount (ck_producers_amounts), as a 500; the ceiling is

@@ -185,7 +185,7 @@ describe("ImageGallery imaged state — mobile carousel (MEH-1047 chunk 2)", () 
     const progress = screen.getByTestId("gallery-progress");
     expect(progress).toBeInTheDocument();
     // gold fill child present
-    expect(progress.querySelector(".bg-accent")).not.toBeNull();
+    expect(progress.querySelector(".bg-current.text-accent")).not.toBeNull();
     // dots + arrows removed — their aria-labels must no longer exist
     expect(screen.queryByLabelText(/עבור לתמונה/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText("תמונה קודמת")).not.toBeInTheDocument();

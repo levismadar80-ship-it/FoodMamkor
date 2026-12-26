@@ -187,11 +187,10 @@ describe("per-slot cap: also without auto-confirm", () => {
     api.put.mockResolvedValue({ data: {} });
     const settings = { ...form, auto_confirm_slot_cap: null, min_order_agorot: null, alcohol_licensed: false, producer_id: P1 };
     render(wrap(<OrderSettingsCard settings={settings} onSaved={() => {}} />));
-    const cap = screen.getByTestId("orders-slot-cap");
-    fireEvent.click(screen.getByTestId("orders-auto"));
-    expect(cap.value).toBe("3");
-    fireEvent.click(screen.getByTestId("orders-auto"));
-    expect(cap.value).toBe("");
+    fireEvent.click(document.getElementById("orders-approval-all"));
+    expect(screen.getByTestId("orders-slot-cap").value).toBe("3");
+    fireEvent.click(document.getElementById("orders-approval-hand"));
+    expect(screen.getByTestId("orders-slot-cap").value).toBe("");
     await act(async () => fireEvent.click(screen.getByTestId("orders-settings-save")));
     expect(api.put.mock.calls[0][1].auto_confirm_slot_cap).toBeNull();
   });

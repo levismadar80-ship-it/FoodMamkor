@@ -84,7 +84,7 @@ describe("ImageGallery — focus returns to the invoker on close (MEH-1247)", ()
     const close = await screen.findByTestId("lightbox-close");
     fireEvent.click(close);
 
-    expect(document.activeElement).toBe(hero);
+    expect(hero).toHaveFocus();
   });
 
   it("desktop grid: a secondary cell invoker regains focus on close", async () => {
@@ -94,7 +94,7 @@ describe("ImageGallery — focus returns to the invoker on close (MEH-1247)", ()
     fireEvent.click(cell);
     fireEvent.click(await screen.findByTestId("lightbox-close"));
 
-    expect(document.activeElement).toBe(cell);
+    expect(cell).toHaveFocus();
   });
 
   it("single image: closing returns focus to the full-width banner button", async () => {
@@ -105,6 +105,6 @@ describe("ImageGallery — focus returns to the invoker on close (MEH-1247)", ()
     fireEvent.click(banner);
     fireEvent.click(await screen.findByTestId("lightbox-close"));
 
-    expect(document.activeElement).toBe(banner);
+    expect(banner).toHaveFocus();
   });
 });

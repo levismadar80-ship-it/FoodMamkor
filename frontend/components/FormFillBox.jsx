@@ -33,6 +33,8 @@ import { useTranslations } from "next-intl";
 import { Camera, CaretDown, NotePencil } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import AiNotice from "@/components/AiNotice";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -74,12 +76,13 @@ async function readPhoto(file, producerId) {
 /**
  * @param {{ form: string, title: string, intro: string, shortIntro?: string,
  *   onDraft: (draft: Record<string, unknown>) => void,
- *   producerId?: string | null, photo?: boolean }} props
+ *   producerId?: string | null, photo?: boolean, headingAs?: "h2" | "h3" }} props
  *   producerId: an admin writing for this business (the admin route)
  *   shortIntro: what the closed box says instead of `intro`
+ *   headingAs: h2 right under the page's title (every form); h3 inside a card
  *   photo: offer «או העלו צילום של המודעה» (the boxes about a post)
  */
-export default function FormFillBox({ form, title, intro, shortIntro = undefined, onDraft, producerId = null, photo = false }) {
+export default function FormFillBox({ form, title, intro, shortIntro = undefined, onDraft, producerId = null, photo = false, headingAs: Title = "h2" }) {
   const t = useTranslations("page_fill");
   const tMissing = useTranslations("forms.missing");
   const [open, setOpen] = useState(false);
@@ -158,7 +161,7 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
         <NotePencil size={24} aria-hidden="true" className="shrink-0 text-primary mt-0.5" />
         <div className="min-w-0 flex-1">
           {/* The title is the toggle: no new copy for an «open» button. */}
-          <h3 className="font-bold text-text">
+          <Title className="font-bold text-text">
             <Pressable
               type="button"
               aria-expanded={open}
@@ -170,7 +173,7 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
               {title}
               <CaretDown size={16} aria-hidden="true" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
             </Pressable>
-          </h3>
+          </Title>
           <p className="text-sm text-fg-muted">{open ? intro : (shortIntro ?? intro)}</p>
         </div>
       </div>
@@ -185,6 +188,8 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
           disabled={photoReading}
           data-testid={`form-fill-${form}-text`}
         />
+        {/* Above the photo button: a picked photo is sent at once. */}
+        <AiNotice kind={photo ? "ai_fill_both" : "ai_fill_text"} testId={`form-fill-${form}-notice`} />
         {photo && (
           <div>
             <input ref={fileRef} type="file" accept={PHOTO_ACCEPT} className="sr-only" tabIndex={-1}
@@ -192,18 +197,18 @@ export default function FormFillBox({ form, title, intro, shortIntro = undefined
               onChange={(e) => onPhoto(e.target.files?.[0])} />
             <Button type="button" variant="secondary" size="sm" loading={photoReading} loadingText={t("photo_reading")} disabled={photoReading || reading}
               leadingIcon={<Camera size={16} aria-hidden="true" />}
-              onClick={() => fileRef.current?.click()} data-testid={`form-fill-${form}-photo`}>
+              onClick={() => fileRef.current?.click()} data-testid={`form-fill-${form}-photo`} className="w-full sm:w-auto">
               {t("photo")}
             </Button>
           </div>
         )}
         {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
-        <div className="flex flex-wrap gap-2">
+        <ActionRow>
           <Button onClick={() => read()} loading={reading} loadingText={t("reading")} disabled={photoReading} data-testid={`form-fill-${form}-read`}>
             {t("read")}
           </Button>
-          <Button variant="ghost" onClick={() => setOpen(false)}>{t("cancel")}</Button>
-        </div>
+          <Button variant="outlined" onClick={() => setOpen(false)}>{t("cancel")}</Button>
+        </ActionRow>
       </div>
     </section>
   );

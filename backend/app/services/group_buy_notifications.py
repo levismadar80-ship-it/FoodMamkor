@@ -37,10 +37,12 @@ from __future__ import annotations
 from typing import Any
 
 import logging
+from collections.abc import Collection
 from datetime import datetime
 
 from app.config import settings
 from app.services.email import send_email
+from app.services.prepay_copy import buyer_refund_line
 from app.utils.clock import ISRAEL_TZ
 from app.models.utc_datetime import as_utc
 
@@ -151,8 +153,12 @@ def send_funded_notifications(  # noqa: PLR0913
     test_cause: bool = False,
     late_joiner: bool = False,
     pickup: str = "",
+    joined: int | None = None,
 ) -> None:
     """BackgroundTasks entry point — dispatches both sides, never raises.
+
+    MEH-4802: ``joined`` = everyone in the group, off the site too, for the
+    business's email; left out, it is the number of participants mailed.
 
     MEH-3289: ``late_joiner`` = one participant joined a group that was
     already funded; only she is mailed, the business was told at funding.
@@ -171,7 +177,7 @@ def send_funded_notifications(  # noqa: PLR0913
             notify_producer_funded(
                 producer_email,
                 title,
-                len(participant_emails),
+                len(participant_emails) if joined is None else joined,
                 group_buy_id,
                 test_cause=test_cause,
             )
@@ -255,7 +261,11 @@ def notify_participant_joined(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
 
 
 def notify_participant_cancelled(
-    participant_email: str, title: str, producer_name: str, test_cause: bool = False
+    participant_email: str,
+    title: str,
+    producer_name: str,
+    test_cause: bool = False,
+    may_have_paid: bool = False,
 ) -> None:
     """Fired when the business cancels or closes its group buy, once per participant.
 
@@ -267,7 +277,7 @@ def notify_participant_cancelled(
     body = (
         f"שלום,\n\n"
         f'הקבוצה שהצטרפתם אליה, "{title}", בוטלה על ידי {producer_name}.\n'
-        f"לשאלות צרו קשר עם {producer_name}.\n\n"
+        f"{buyer_refund_line(producer_name) if may_have_paid else f'לשאלות צרו קשר עם {producer_name}.'}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(
@@ -280,14 +290,19 @@ def notify_participant_cancelled(
 
 
 def notify_participant_cancelled_delisted(
-    participant_email: str, title: str, producer_name: str, test_cause: bool = False
+    participant_email: str,
+    title: str,
+    producer_name: str,
+    test_cause: bool = False,
+    may_have_paid: bool = False,
 ) -> None:
     """MEH-2498: the group was cancelled because the SITE took the business off.
 
     Not the business's own cancel, so the wording of notify_participant_cancelled
     («בוטלה על ידי {name}. לשאלות צרו קשר עם {name}») would be false here. Same
-    subject and shape; no link (the group is off the site) and no contact
-    details (PRIVACY CONTRACT); the reason for the delisting is not given.
+    subject and shape; no link (the group is off the site) and none of the
+    business's contact details (PRIVACY CONTRACT); a member who may have paid
+    gets our own address, as she has no page left to reach the business by; the reason for the delisting is not given.
     Decided under Sapir's delegation 28/10/2026.
     """
     subject = f'מהמקור: הקבוצה "{title}" בוטלה'
@@ -295,7 +310,7 @@ def notify_participant_cancelled_delisted(
         f"שלום,\n\n"
         f'הקבוצה שהצטרפתם אליה, "{title}", בוטלה כי בית העסק {producer_name} '
         f"כבר לא מופיע במהמקור.\n"
-        f"אם סיכמתם משהו ישירות מול בית העסק, אפשר להמשיך מולו כרגיל.\n\n"
+        f"{buyer_refund_line(producer_name, off_site=True) if may_have_paid else 'אם סיכמתם משהו ישירות מול בית העסק, אפשר להמשיך מולו כרגיל.'}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(
@@ -315,6 +330,7 @@ def send_cancelled_notifications(  # noqa: PLR0913 — +test_cause, the MEH-2952
     *,
     delisted: bool = False,
     test_cause: bool = False,
+    payers: Collection[str] = (),
 ) -> None:
     """BackgroundTasks entry point for the cancel email — never raises.
 
@@ -333,7 +349,13 @@ def send_cancelled_notifications(  # noqa: PLR0913 — +test_cause, the MEH-2952
         if not participant_email:
             continue
         try:
-            notify(participant_email, title, producer_name, test_cause=test_cause)
+            notify(
+                participant_email,
+                title,
+                producer_name,
+                test_cause=test_cause,
+                may_have_paid=participant_email in payers,
+            )
         except Exception:  # noqa: BLE001 — one failure must not stop the rest
             logger.exception(
                 "[group-buy] cancel notification to a participant failed "
@@ -346,7 +368,11 @@ def send_cancelled_notifications(  # noqa: PLR0913 — +test_cause, the MEH-2952
 
 
 def notify_participant_expired(
-    participant_email: str, title: str, producer_name: str, test_cause: bool = False
+    participant_email: str,
+    title: str,
+    producer_name: str,
+    test_cause: bool = False,
+    may_have_paid: bool = False,
 ) -> None:
     """MEH-3287: the deadline passed before the group reached its minimum.
 
@@ -360,8 +386,10 @@ def notify_participant_expired(
     body = (
         f"שלום,\n\n"
         f'הקבוצה שהצטרפתם אליה, "{title}" של {producer_name}, לא הגיעה '
-        f"למספר המשתתפים הנדרש עד המועד האחרון, ולכן היא לא יוצאת לפועל.\n\n"
-        f"בברכה,\nצוות מהמקור"
+        f"למספר המשתתפים הנדרש עד המועד האחרון, ולכן היא לא יוצאת לפועל.\n"
+        + (f"{buyer_refund_line(producer_name)}\n" if may_have_paid else "")
+        + "\n"
+        "בברכה,\nצוות מהמקור"
     )
     _send_email(
         participant_email,
@@ -478,14 +506,23 @@ def business_back_at_goal(title: str, joins: int, group_buy_id: str) -> Business
     )
 
 
-def business_closed_below_goal(title: str, joins: int, goal: int) -> BusinessNews:
+def business_closed_below_goal(
+    title: str, joins: int, goal: int, outside: int = 0
+) -> BusinessNews:
+    """``joins`` is everyone; ``outside`` of them joined off the site
+    (MEH-4802), so no email of ours reached them."""
     if joins:
         were = "הייתה" if joins == 1 else "היו"
         text = (
             f"המועד האחרון להצטרפות עבר, ו{were} בקבוצה {_joins_phrase(joins)} "
             f"מתוך {goal} הנדרשות. היא לא יוצאת לפועל, ואין מה להכין. "
-            "שלחנו על זה מייל למי שהצטרפו."
         )
+        if not outside:
+            text += "שלחנו על זה מייל למי שהצטרפו."
+        elif joins > outside:
+            text += "שלחנו על זה מייל רק למי שהצטרפו באתר."
+        else:
+            text += "מי שהצטרפו מחוץ לאתר לא קיבלו מאיתנו מייל."
     else:
         text = (
             "המועד האחרון להצטרפות עבר, ולא היו הצטרפויות לקבוצה. היא לא יוצאת לפועל."

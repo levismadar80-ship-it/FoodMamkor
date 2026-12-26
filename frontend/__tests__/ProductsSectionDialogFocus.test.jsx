@@ -56,9 +56,9 @@ describe("product delete confirm — focus (MEH-2491)", () => {
     const [first, last] = dialog.querySelectorAll("button");
     last.focus();
     fireEvent.keyDown(window, { key: "Tab" });
-    expect(document.activeElement).toBe(first);
+    expect(first).toHaveFocus();
     fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
-    expect(document.activeElement).toBe(last);
+    expect(last).toHaveFocus();
   });
 
   // Each close test first puts focus inside the dialog, as a keyboard user's
@@ -68,7 +68,7 @@ describe("product delete confirm — focus (MEH-2491)", () => {
     dialog.querySelector("button").focus();
     fireEvent.click(screen.getByRole("button", { name: P.delete_confirm.cancel }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
   });
 
   it("Escape also returns focus to the row's delete button", async () => {
@@ -76,7 +76,7 @@ describe("product delete confirm — focus (MEH-2491)", () => {
     dialog.querySelector("button").focus();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    expect(trigger).toHaveFocus();
   });
 });
 
@@ -123,7 +123,7 @@ async function openDuplicate() {
 describe("duplicate-name confirm — focus (MEH-2491)", () => {
   it("focus starts on «בטלו», the choice that sends nothing", async () => {
     await openDuplicate();
-    expect(document.activeElement).toBe(screen.getByTestId("duplicate-cancel"));
+    expect(screen.getByTestId("duplicate-cancel")).toHaveFocus();
   });
 
   // CI review on #3780: confirming starts the save, which disables the submit
@@ -144,7 +144,7 @@ describe("duplicate-name confirm — focus (MEH-2491)", () => {
     const { submit } = await openDuplicate();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(submit);
+    expect(submit).toHaveFocus();
   });
 });
 

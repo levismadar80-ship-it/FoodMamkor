@@ -114,6 +114,7 @@ const ROUTES = {
   "/mcp": { kind: "indexed" },
   "/register/producer": { kind: "indexed" },
   "/terms": { kind: "indexed" },
+  "/terms/business": { kind: "indexed", linkedFrom: ["app/[locale]/terms/page.js", "href={BUSINESS_TERMS_PATH}"] }, // MEH-4815
   // /producers is emitted by the paginated index walk in app/sitemap.js.
   "/producers": { kind: "family", sitemap: '"/producers"', linkedFrom: ["components/Footer.jsx", '"/producers"'] },
   "/events": { kind: "hub" },

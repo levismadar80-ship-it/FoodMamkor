@@ -10,6 +10,7 @@ import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useCityLabel } from "@/lib/place-names-context";
+import AssistantButton from "@/components/AssistantButton";
 import { HERO_IMAGE, HERO_PHONE_IMAGE } from "@/lib/home-hero-image";
 import { HOME_FILTER_ANCHOR_ID } from "@/lib/home-filter-anchor";
 
@@ -368,6 +369,8 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           searchAriaLabel={`${t("nav.search_label")} · ${t("home.search.sr_label")}`}
           filterTestId="home-hero-filter-button"
           className={`${bar.className} min-w-0 flex-1`} />
+        {/* The assistant, in the place every page has it (Header.jsx). */}
+        <AssistantButton className="ms-[4px]" />
       </div>
     </div>
     {/* From md up: the SAME bar, city · search · filter (Sapir 22/12). The

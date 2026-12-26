@@ -67,7 +67,25 @@ const files = ["app", "components"].flatMap((d) => walk(path.join(ROOT, d))).map
 const ALERT_ATTR = /<[a-zA-Z][^<>]*\srole=(?:"alert"|'alert'|\{[^{}]*["'`]alert["'`][^{}]*\})/g;
 const countAlerts = (src) => (src.match(ALERT_ATTR) || []).length;
 
+// A red message that appears after a press and is only coloured text is silent
+// to a screen reader (found on «צרו קשר» and 14 more, 25/12). A field's own
+// error is told by its id, which the input points at with aria-describedby.
+const SHOWN_ERROR = /(?:[eE]rror\w*|[fF]ailed|"error")\)? (?:&&|\?) \(?\s*<(?:p|div|span)(\s[^<>]*|)>/g;
+const silentErrors = (src) =>
+  [...src.matchAll(SHOWN_ERROR)].filter(([, a]) => /text-(?:error|danger)|bg-danger/.test(a) && !/\s(?:role|aria-live|id)=/.test(a)).length;
+// Part of the page as it loads, not an answer to a press.
+const SILENT_ALLOWED = { "app/[locale]/admin/ai-visibility/page.js": 1 };
+
 describe("InlineMessageGuard (MEH-3072)", () => {
+  it("a red message that appears is announced", () => {
+    expect(silentErrors('{error && <p className="text-sm text-error">{error}</p>}')).toBe(1);
+    expect(silentErrors('{status === "error" && (\n  <div className="bg-danger-50 p-3">x</div>)}')).toBe(1);
+    expect(silentErrors('{error && <p id="city-error" className="text-error">x</p>}')).toBe(0);
+    expect(silentErrors("{error && <InlineMessage>{error}</InlineMessage>}")).toBe(0);
+    const over = files.filter((f) => silentErrors(f.src) > (SILENT_ALLOWED[f.rel] || 0)).map((f) => f.rel);
+    expect(over).toEqual([]);
+  });
+
   it("self-test: counts an attribute, not a comment", () => {
     expect(countAlerts('<p className="text-sm text-error" role="alert">x</p>')).toBe(1);
     expect(countAlerts("<p role='alert'>x</p>")).toBe(1);
@@ -95,6 +113,17 @@ describe("InlineMessageGuard (MEH-3072)", () => {
       .filter(([, n, allowed]) => n < allowed)
       .map(([rel, n, allowed]) => `${rel}: ${n} < ${allowed}`);
     expect(stale).toEqual([]);
+  });
+
+  // MEH-4467: a tinted box with no padding reads as marked-up text (the Google
+  // profile page, 24/12/2026). The padding is the caller's, so check each caller.
+  const barePanels = (/** @type {string} */ src) =>
+    (src.match(/<InlineMessage\b(?:=>|[^>])*?variant="box"(?:=>|[^>])*>/g) || []).filter((tag) => !/\bp[xy]?-\d/.test(tag));
+
+  it("a boxed message has padding inside its tint", () => {
+    expect(barePanels('<InlineMessage tone="info" variant="box" className="mt-4">')).toHaveLength(1);
+    expect(barePanels('<InlineMessage variant="box" onClick={() => go()} className="px-4 py-3">')).toHaveLength(0);
+    expect(files.filter((f) => barePanels(f.src).length > 0).map((f) => f.rel)).toEqual([]);
   });
 
   it("the one red: no text-danger-* on an InlineMessage", () => {

@@ -107,7 +107,7 @@ vi.mock("@phosphor-icons/react", () => {
     return Icon;
   };
   return {
-    MagnifyingGlass: stub("MagnifyingGlass"), SealCheck: stub("SealCheck"),
+    MagnifyingGlass: stub("MagnifyingGlass"), Sparkle: stub("Sparkle"), SealCheck: stub("SealCheck"),
     ShoppingBagOpen: stub("ShoppingBagOpen"),
     Compass: stub("Compass"), MapTrifold: stub("MapTrifold"), Flower: stub("Flower"), CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"),
     ShoppingBag: stub("ShoppingBag"), ShoppingCartSimple: stub("ShoppingCartSimple"),

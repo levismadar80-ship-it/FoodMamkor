@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.utils.clock import utc_now
+from app.services.advertising_mail import NEWSLETTER_ADVERTISING_VERSIONS
 from app.services.email_layout import button, frame, note_row
 from app.services.email import send_email
 from app.services.holiday_campaigns import campaign_unsubscribe_headers
@@ -108,14 +109,21 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # MEH-4210: names the wording a subscriber saw when she consented, stored in
 # newsletter_subscribers.consent_version. The wording behind this key: the
 # footer form (he.json nav.footer.newsletter_*) and the confirm page and email
-# «אישור הרשמה לעדכונים ממהמקור». A new wording gets a new key, so every row
+# «אישור הרשמה למיילים של מהמקור, ובהם פרסומת». A new wording gets a new key, so every row
 # keeps pointing at what its subscriber actually read:
 # tests/test_meh4210_consent_wording_pinned.py fails when the wording changes
 # under an unchanged key.
 # MEH-4359: v2 = the welcome email without the emoji and the «!»; same words.
 # MEH-4779: v3 = the confirm and welcome emails describe the site in the approved words.
 # MEH-3652: v4 = the same words with commas and colons instead of long dashes.
-NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v4"
+# MEH-4467: v5 = the same words, the small grey text is darker.
+# MEH-4467: v6 = the form, the confirm email and the confirm page say the mail
+# includes advertising. The
+# versions that said so are in services/advertising_mail.py: a new key whose
+# wording still does joins them, or its subscribers get no holiday email.
+NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v6"
+# What a confirm link without `cv` agreed to: links mailed before `cv` existed.
+_LINK_BEFORE_CV = "2026-12-footer-v4"
 CONFIRM_TTL = timedelta(hours=48)
 
 
@@ -125,12 +133,25 @@ def _utcnow() -> datetime:
 
 def create_confirm_token(email: str) -> str:
     exp = int((_utcnow() + CONFIRM_TTL).timestamp())
-    payload = {"sub": email, "scope": _CONFIRM_SCOPE, "exp": exp}
+    # cv = the wording she saw. The link lives 48 h, so a click can come after
+    # the wording changed, and must record what she read (MEH-4467).
+    payload = {
+        "sub": email,
+        "scope": _CONFIRM_SCOPE,
+        "exp": exp,
+        "cv": NEWSLETTER_CONSENT_VERSION,
+    }
     return jose_jwt.encode({"alg": settings.algorithm}, payload, _unsubscribe_key())
 
 
 def decode_confirm_token(token: str) -> str | None:
     """Return the email for a valid, unexpired confirm token, else None. Never raises."""
+    read = _read_confirm_token(token)
+    return read[0] if read else None
+
+
+def _read_confirm_token(token: str) -> tuple[str, str] | None:
+    """(email, the wording she saw), or None. Never raises."""
     try:
         token_obj = jose_jwt.decode(
             token, _unsubscribe_key(), algorithms=[settings.algorithm]
@@ -143,7 +164,9 @@ def decode_confirm_token(token: str) -> str | None:
     if token_obj.claims.get("scope") != _CONFIRM_SCOPE:
         return None
     sub = token_obj.claims.get("sub")
-    return sub if isinstance(sub, str) and sub else None
+    if not isinstance(sub, str) or not sub:
+        return None
+    return sub, str(token_obj.claims.get("cv") or _LINK_BEFORE_CV)
 
 
 # ============================================================
@@ -193,9 +216,11 @@ def subscribe_newsletter(
     """MEH-3300 (D13): double opt-in. Nothing is written here.
 
     A new address gets a confirmation email; the row, the Resend sync and the
-    welcome email wait for POST /newsletter/confirm. An address already on the
-    list gets no email (grandfathered) and the same answer, so the response
-    never reveals who is subscribed.
+    welcome email wait for POST /newsletter/confirm. An address on the list
+    that already agreed to advertising gets no email; one that agreed to an
+    older wording gets the confirmation, the only way it can agree to this one
+    (MEH-4467). The answer is the same for all, so it never reveals who is
+    subscribed.
     """
     require_human(request, "newsletter")  # MEH-4467
     email = data.email.lower().strip()
@@ -208,7 +233,10 @@ def subscribe_newsletter(
         # MEH-2611: a row that predates the Resend sync still reaches Resend;
         # sync_subscribe never clears an existing opt-out.
         background_tasks.add_task(sync_subscribe, email)
-    else:
+    if (
+        existing is None
+        or existing.consent_version not in NEWSLETTER_ADVERTISING_VERSIONS
+    ):
         # Background, like the existing-row branch, so the response time does
         # not tell a new address from a subscribed one (reviewer, PR #4636).
         background_tasks.add_task(_send_newsletter_confirm, email)
@@ -226,21 +254,31 @@ def confirm_newsletter(
     """MEH-3300: the confirm page POSTs the token from a button click (a GET
     from a mail scanner confirms nothing). Idempotent: a second click is 200
     and sends no second welcome."""
-    email = decode_confirm_token(data.token)
-    if not email:
+    read = _read_confirm_token(data.token)
+    if read is None:
         raise HTTPException(status_code=400, detail="הקישור אינו תקין או שפג תוקפו.")
-    email = email.lower().strip()
-    exists = (
+    email, version = read[0].lower().strip(), read[1]
+    exists: Any = (
         db.query(NewsletterSubscriber)
         .filter(NewsletterSubscriber.email == email)
         .first()
     )
     created = False
-    if exists and exists.consented_at is None:
+    if exists and (
+        exists.consented_at is None
+        or (
+            version in NEWSLETTER_ADVERTISING_VERSIONS
+            and exists.consent_version not in NEWSLETTER_ADVERTISING_VERSIONS
+        )
+    ):
         # MEH-4210: a row from before the consent record proves it now, once.
-        # A row that already has a consent keeps the first one.
+        # MEH-4467: and one that agreed to «updates» only can agree to
+        # advertising too. Otherwise a row keeps its first consent.
+        if exists.consented_at is not None:
+            exists.earlier_consented_at = exists.consented_at
+            exists.earlier_consent_version = exists.consent_version
         exists.consented_at = utc_now()
-        exists.consent_version = NEWSLETTER_CONSENT_VERSION
+        exists.consent_version = version
         db.commit()
     if not exists:
         # MEH-4210: the click is the consent; record when and on which wording.
@@ -248,7 +286,7 @@ def confirm_newsletter(
             NewsletterSubscriber(
                 email=email,
                 consented_at=utc_now(),
-                consent_version=NEWSLETTER_CONSENT_VERSION,
+                consent_version=version,
             )
         )
         try:
@@ -263,30 +301,33 @@ def confirm_newsletter(
 
 
 def _send_newsletter_confirm(email: str) -> None:
-    """Strings 9-11 (approved 14/11). Fail-open like every send_email call."""
+    """Says what she agrees to; the consent is the click on the page it opens
+    (MEH-3300, MEH-4467). No offer in it: it answers a request, it is not
+    advertising. Fail-open like every send_email call."""
     token = create_confirm_token(email)
     confirm_url = f"{settings.frontend_url}/newsletter/confirm?token={token}"
-    subject = "אישור הרשמה לעדכונים ממהמקור"
+    subject = "אישור הרשמה למיילים של מהמקור, ובהם פרסומת"
     body = (
-        "קיבלנו בקשה לשלוח עדכונים ממהמקור לכתובת הזו. כדי לאשר, לחצו על הכפתור. "
-        "הקישור תקף ל-48 שעות. לא ביקשתם? אפשר להתעלם מהמייל, והכתובת לא תצורף."
+        "קיבלנו בקשה לשלוח לכתובת הזאת מיילים של מהמקור: עדכונים ופרסומת לאתר ולבתי העסק שבו, "
+        "למשל לקראת חגים. כדי להסכים, לחצו על הכפתור ואשרו בעמוד שייפתח. אפשר לבטל בקישור שבכל מייל. "
+        "הקישור תקף ל-48 שעות. לא ביקשתם? אפשר להתעלם מהמייל, ולא ישתנה דבר."
     )
     html_body = frame(
         subject,
         f"""\
             <p style="color:#1C1A17;font-size:15px;line-height:1.8;margin:0 0 24px;">{body}</p>
         """,
-        button(confirm_url, "אישור הרשמה")
+        button(confirm_url, "להמשך לאישור")
         + note_row(
             """\
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">
-            <p style="color:#5C584F;font-size:12px;line-height:1.6;margin:0;">
+            <p style="color:#4B4840;font-size:12px;line-height:1.6;margin:0;">
             מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.
             </p>
             """
         ),
     )
-    plain = f"{subject}\n\n{body}\n\nאישור הרשמה: {confirm_url}\n\nמהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
+    plain = f"{subject}\n\n{body}\n\nלהמשך לאישור: {confirm_url}\n\nמהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק."
     send_email(email, subject, plain, html=html_body, kind="newsletter_confirm")
 
 
@@ -306,9 +347,9 @@ def _send_newsletter_welcome(email: str) -> None:
             נכתוב כשיש משהו ששווה לספר: בית עסק חדש, אירוע קרוב או מתכון של העונה. בלי ספאם, ואפשר לבטל בכל רגע.
             </p>
             <hr style="border:none;border-top:1px solid #E5DFD3;margin:0 0 20px;">
-            <p style="color:#5C584F;font-size:12px;line-height:1.6;margin:0;">
+            <p style="color:#4B4840;font-size:12px;line-height:1.6;margin:0;">
             מהמקור: אוכל מבתי עסק מקומיים. ההזמנה והתשלום ישירות מול בית העסק.<br>
-            <a href="{unsubscribe_url}" style="color:#5C584F;text-decoration:underline;">לבטל הרשמה</a>
+            <a href="{unsubscribe_url}" style="color:#4B4840;text-decoration:underline;">לבטל הרשמה</a>
             </p>
         """,
     )

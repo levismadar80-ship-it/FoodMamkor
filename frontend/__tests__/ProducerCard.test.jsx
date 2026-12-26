@@ -50,14 +50,13 @@ vi.mock("next-intl", () => ({
       aria_declared: "בית עסק מוצהר",
     };
     if (flat[key]) return flat[key];
-    if (key === "producer.card.aria.image_missing") return `${values.name}: תמונה חסרה`;
     // MEH-3080: the business page header's review count, reused on the card.
     if (key === "producer.detail.header.review_count") {
       return values.count === 1 ? "ביקורת אחת" : values.count === 2 ? "שתי ביקורות" : `${values.count} ביקורות`;
     }
     if (key === "producer.card.favorites_count_short") {
-      // Match the HE plural rendering for `{count} שמרו` (one/two/other).
-      return `${values.count} שמרו`;
+      // Match the HE plural rendering for «נשמר # פעמים».
+      return `נשמר ${values.count} פעמים`;
     }
     // MEH-1678: mirrors the real he.json shape ("משלוח: {amount}") so the
     // component's AMOUNT_SENTINEL split behaves identically under test —
@@ -744,10 +743,25 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(mainLink).toBeTruthy();
   });
 
+  // 25/12: a real screen reader read the business twice on every card, once for
+  // the photo and once for the name, and Tab stopped twice.
+  it.each([
+    ["a photo", () => fullProducer],
+    ["no photo", () => minimalProducer],
+  ])("a card with %s is one link for a screen reader and the keyboard", (_label, producer) => {
+    render(<ProducerCard producer={producer()} />);
+    const heard = screen.getAllByRole("link");
+    expect(heard).toHaveLength(1);
+    expect(heard[0]).toContainElement(screen.getByRole("heading", { level: 3 }));
+    const photo = screen.getByTestId("producer-card-media").closest("a");
+    expect(photo).toHaveAttribute("href", heard[0].getAttribute("href"));
+    expect(photo).toHaveAttribute("tabindex", "-1");
+  });
+
   it("appends ?from=referrer to both image and title links", () => {
     render(<ProducerCard producer={fullProducer} referrer="home" />);
     const tagged = screen
-      .getAllByRole("link")
+      .getAllByRole("link", { hidden: true })
       .filter((l) => l.getAttribute("href")?.includes("?from=home"));
     expect(tagged.length).toBeGreaterThanOrEqual(2);
   });
@@ -794,7 +808,12 @@ describe("ProducerCard — Phase B anatomy", () => {
         producer={{ ...minimalProducer, delivers: true, offers_pickup: true, sells_on_site: true, delivery_fee: 29, takes_site_orders: true }}
       />,
     );
-    expect(screen.getByTestId("card-fulfillment")).toHaveTextContent("משלוח: 29 ₪ · איסוף עצמי · חנות");
+    const line = screen.getByTestId("card-fulfillment");
+    expect(line).toHaveTextContent("משלוח: 29 ₪ איסוף עצמי חנות");
+    // MEH-4467: each fact draws its dot before it, and the box clips the first
+    // dot of every row, so no row starts or ends with one.
+    expect(line.parentElement.className).toContain("overflow-x-clip");
+    expect([...line.children].map((fact) => fact.className.includes("before:content-['·']"))).toEqual([true, true, true]);
     const orders = screen.getByTestId("card-site-orders");
     expect(orders).toHaveTextContent("הזמנה במהמקור");
     expect(orders.className).toMatch(/text-primary/);
@@ -978,13 +997,13 @@ describe("ProducerCard — state that follows props and auth (MEH-4467)", () => 
     authState.user = { id: "u1", producer_id: null };
     const at = (n) => <ProducerCard producer={{ ...fullProducer, favorites_count: n }} />;
     const view = render(at(7));
-    expect(screen.getByText("7 שמרו")).toBeInTheDocument();
+    expect(screen.getByText("נשמר 7 פעמים")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("card-heart"));
-    expect(await screen.findByText("8 שמרו")).toBeInTheDocument();
+    expect(await screen.findByText("נשמר 8 פעמים")).toBeInTheDocument();
     view.rerender(at(8));
-    expect(screen.getByText("8 שמרו")).toBeInTheDocument();
+    expect(screen.getByText("נשמר 8 פעמים")).toBeInTheDocument();
     view.rerender(at(7));
-    expect(screen.getByText("7 שמרו")).toBeInTheDocument();
+    expect(screen.getByText("נשמר 7 פעמים")).toBeInTheDocument();
   });
 });
 
@@ -1463,7 +1482,6 @@ describe("Hebrew mobile producer-card edge cases", () => {
     const title = screen.getByRole("heading", { name });
     expect(title).toHaveAttribute("dir", "auto");
     expect(title).toHaveClass("line-clamp-2", "[overflow-wrap:anywhere]");
-    expect(screen.getByRole("img", { name: `${name}: תמונה חסרה` })).toBeInTheDocument();
     expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[25/27]", "sm:aspect-square");
     expect(screen.queryByTestId("card-rating")).not.toBeInTheDocument();
     expect(screen.queryByTestId("card-review-count")).not.toBeInTheDocument();

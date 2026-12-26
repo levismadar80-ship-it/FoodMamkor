@@ -93,6 +93,17 @@ export function eventPast(ev, today) {
 }
 
 /**
+ * Deleting this event or workshop may mail other people, so it asks first
+ * (lib/use-undo-rows.js does the rest with no question). Sign-up on the site
+ * is enough: the count here leaves out the waiting list, which is mailed too,
+ * and whoever signed up since the list was read.
+ * @param {any} item @param {boolean} past
+ */
+export function deleteMayMail(item, past) {
+  return !past && (item.registration_method === "site_form" || (item.registered_count ?? 0) > 0);
+}
+
+/**
  * @param {any[]} items
  * @param {(row: any) => boolean} isPast
  * @param {(row: any) => string} dayOf "" sorts after the dated rows

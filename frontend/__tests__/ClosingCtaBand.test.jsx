@@ -159,7 +159,7 @@ describe("ClosingCtaBand — the one look", () => {
 
 describe("home: the closing business section is the shared band", () => {
   // The client message set the home page really gets (lib/client-messages.js,
-  // MEH-4088: core + the home route's own): «מצטרפים» comes from `join`.
+  // MEH-4088: core + the home route's own): «פותחים חנות» comes from `join`.
   function renderHomeCta(communityProducersCount = null) {
     return render(
       <NextIntlClientProvider locale="he" messages={clientMessagesFor("/", he)}>
@@ -198,7 +198,7 @@ describe("home: the closing business section is the shared band", () => {
     expect(screen.queryByText(/^0 בתי עסק/)).not.toBeInTheDocument();
   });
 
-  it("one band, one button: «מצטרפים» like /join (Sapir 08/11, decision 1)", () => {
+  it("one band, one button: «פותחים חנות» like /join (Sapir 08/11, decision 1)", () => {
     renderHomeCta();
     const links = screen.getByTestId("home-cta").querySelectorAll("a");
     expect(links).toHaveLength(1);

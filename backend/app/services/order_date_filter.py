@@ -35,6 +35,7 @@ from app.models.product_orders import (
     ProducerOrderWindow,
     ProductOrder,
 )
+from app.services import order_cutoffs  # Refs MEH-4467
 from app.services import order_places
 from app.services import product_order_delivery as delivery
 from app.services.product_order_slots import (
@@ -252,6 +253,7 @@ def slot_day_answers(
     ids = [row.producer_id for row, _ in candidates]
     windows = _windows_by_producer(db, ids)
     leads = _longest_leads(db, [row for row, _ in candidates])
+    cutoffs = order_cutoffs.place_cutoffs(db, [p for _, p in candidates])
     offset = (day - israel_today()).days
     day_slots: dict[Any, list[Slot]] = {}
     later: set[Any] = set()
@@ -270,6 +272,7 @@ def slot_day_answers(
             for s in _slots_on(row, mine, closed, horizon, day)
             if fulfilment is None or s.fulfilment == fulfilment
         ]
+        slots = order_cutoffs.still_open(slots, cutoffs[row.producer_id], utc_now())
         if slots:
             day_slots[row.producer_id] = slots
     _drop_unpriced_delivery(db, day_slots, {p.id: p for _, p in candidates})

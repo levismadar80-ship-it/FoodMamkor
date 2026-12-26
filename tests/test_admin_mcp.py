@@ -653,6 +653,24 @@ def test_get_business_with_an_unknown_id_is_a_tool_error(client, db, admin_on):
     assert result["isError"] is True
 
 
+@pytest.mark.parametrize("typed", ["0501234567", "050-123-4567", "+972 50-123-4567"])
+@pytest.mark.parametrize("stored", ["0501234567", "+972501234567"])
+def test_search_finds_a_business_by_phone_in_any_notation(
+    client, db, admin_on, stored, typed
+):
+    make_producer(db, status="approved")
+    wanted = make_producer(db, status="approved")
+    wanted.phone = stored
+    db.commit()
+    _, tokens = _connect_admin(client, _admin(db))
+    out = _payload(
+        _call(
+            client, tokens["access_token"], "admin_search_businesses", {"query": typed}
+        )
+    )
+    assert [b["id"] for b in out["businesses"]] == [str(wanted.id)]
+
+
 def test_search_leads_by_phone_digits(client, db, admin_on):
     lead = OutreachLead(name="ליד לבדיקה", phone="050-123-4567", status="new")
     other = OutreachLead(name="ליד אחר", phone="052-999-0000", status="new")

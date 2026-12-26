@@ -1,7 +1,7 @@
 /**
  * MEH-3180: detail on the price list sits in closed rows (Sapir 23/12). What
  * a business pays must never move into one: price, percent, the month's
- * threshold, and that the page-only track carries a commission too.
+ * threshold, and that orders can be stopped to pay no commission.
  */
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -36,17 +36,17 @@ describe.each(["he", "en"])("price list, closed rows (%s)", (locale) => {
   it("keeps every price in view with all rows closed", async () => {
     const view = await render();
     const rows = [...view.querySelectorAll("details")];
-    expect(rows).toHaveLength(11);
+    expect(rows).toHaveLength(10);
     expect(rows.every((row) => !row.hasAttribute("open"))).toBe(true);
     rows.forEach((row) => row.remove());
-    for (const key of ["results_lead", "sub_price", "sub_note", "sub_fee_no_rescue", "fee_price", "fee_note", "stay_price", "stay_note", "early_body_no_rescue"]) {
+    for (const key of ["results_lead", "sub_price", "sub_note", "sub_fee_no_rescue", "fee_price", "fee_note", "fee_off", "launch_title", "launch_body", "step2_title", "step2_body", "step3_title", "step3_body", "early_body_no_rescue"]) {
       expect(view.textContent, key).toContain(t(key, v));
     }
   });
 
   it("drops no sentence: the detail is inside the rows", async () => {
     const inRows = [...(await render()).querySelectorAll("details")].map((row) => row.textContent).join("\n");
-    for (const key of ["sub_example", "fee_item_order", "fee_example", "stay_body", "notice_body", "cancel_body", "unpaid_body"]) {
+    for (const key of ["sub_example", "fee_item_order", "notice_body", "cancel_body", "unpaid_body_no_rescue"]) {
       expect(inRows, key).toContain(t(key, v));
     }
   });

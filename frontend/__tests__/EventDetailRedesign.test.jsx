@@ -265,6 +265,7 @@ describe("MEH-2675 — category chip", () => {
   it("a known category → link to the events list filtered by it", async () => {
     await renderEvent();
     const chip = screen.getByTestId("event-category");
+    expect(chip.classList.contains("tap-area")).toBe(true);
     expect(chip.tagName).toBe("A");
     expect(chip.getAttribute("href")).toBe(`/events?category=${encodeURIComponent("שוק")}`);
   });
@@ -335,6 +336,30 @@ describe("MEH-2989 — no repeated information", () => {
   });
 });
 
+describe("a cancelled event says so", () => {
+  it("shows the notice and no add-to-calendar", async () => {
+    await renderEvent({ is_active: false });
+    expect(screen.getByTestId("event-cancelled-notice").textContent).toContain("events.detail.cancelled_notice");
+    expect(screen.queryByTestId("event-past-notice")).toBeNull();
+    expect(screen.queryByText("events.calendar.add")).toBeNull();
+  });
+});
+
+describe("few places left", () => {
+  it.each([
+    [2, "experiences.detail.spots_left_few"],
+    [12, "events.detail.participants_limit"],
+  ])("%i free → %s", async (spots_left, key) => {
+    await renderEvent({ max_participants: 20, spots_left });
+    expect(screen.getByTestId("event-info").textContent).toContain(key);
+  });
+
+  it("a cancelled event does not count places left", async () => {
+    await renderEvent({ is_active: false, max_participants: 20, spots_left: 2 });
+    expect(screen.getByTestId("event-info").textContent).not.toContain("spots_left_few");
+  });
+});
+
 // MEH-4821: on a phone the chat button sat over the sign-up and calendar buttons.
 describe("the chat button steps aside for the sign-up controls", () => {
   const actions = () => queryAllByAttribute("data-chat-hide", document.body, /^/).find((el) => el.contains(screen.getByTestId("event-actions"))) ?? null;
@@ -345,14 +370,5 @@ describe("the chat button steps aside for the sign-up controls", () => {
   it("a past event has nothing to sign up to: no mark", async () => {
     await renderEvent({ event_date: "2020-01-01" });
     expect(actions()).toBeNull();
-  });
-});
-
-describe("a cancelled event says so", () => {
-  it("shows the notice and no add-to-calendar", async () => {
-    await renderEvent({ is_active: false });
-    expect(screen.getByTestId("event-cancelled-notice").textContent).toContain("events.detail.cancelled_notice");
-    expect(screen.queryByTestId("event-past-notice")).toBeNull();
-    expect(screen.queryByText("events.calendar.add")).toBeNull();
   });
 });

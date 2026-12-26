@@ -24,6 +24,7 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import ActionRow from "@/components/ui/ActionRow";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import { useMissingFields } from "@/lib/use-missing-fields";
 
 /** @param {any} data */
@@ -97,11 +98,11 @@ export function VideoCard() {
     <div className="space-y-2 pt-4 mt-4 border-t border-border" data-testid="video-card" id="video">
       <div className="flex items-baseline gap-2">
         <span className="text-sm font-medium">{t("label")}</span>
-        <span className="text-2xs text-fg-muted">{t("where")}</span>
+        <span className="text-xs text-fg-muted">{t("where")}</span>
       </div>
 
       {isLoading && <div className="h-5" aria-hidden="true" data-testid="video-loading" />}
-      {loadError && <InlineMessage size="xs">{t("load_error")}</InlineMessage>}
+      {loadError && <ListLoadError inline message={t("load_error")} onRetry={() => mutate()} testId="video-load-error" />}
 
       {live && !broken && <VideoLine video={live} label={t("live_label")} />}
       {broken && (
@@ -143,11 +144,11 @@ export function VideoCard() {
         />
         {/* MEH-4606: one width for every action; the remove confirm is its own row under the line that asks. */}
         <ActionRow>
-          <Button type="submit" size="sm" loading={busy} data-testid="video-submit">
+          <Button type="submit" size="sm" busy={busy} data-testid="video-submit">
             {t("submit")}
           </Button>
           {(live || pending) && !confirmRemove && (
-            <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(true)} disabled={busy} data-testid="video-remove">
+            <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(true)} busy={busy} data-testid="video-remove">
               {t("remove")}
             </Button>
           )}
@@ -156,10 +157,10 @@ export function VideoCard() {
           <div className="space-y-2">
             <p className="text-xs">{live ? t("remove_confirm_live") : t("remove_confirm")}</p>
             <ActionRow>
-              <Button variant="danger" size="sm" onClick={remove} loading={busy} data-testid="video-remove-confirm">
+              <Button variant="danger" size="sm" onClick={remove} busy={busy} data-testid="video-remove-confirm">
                 {t("remove_yes")}
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(false)} disabled={busy}>
+              <Button variant="outlined" size="sm" onClick={() => setConfirmRemove(false)} disabled={busy}>
                 {t("remove_cancel")}
               </Button>
             </ActionRow>

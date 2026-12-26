@@ -22,7 +22,18 @@ vi.mock("@/lib/api", () => ({
 }));
 
 const K = he.dashboard.producer.kashrut;
+const C = he.dashboard.producer.certificates;
 const BADGES = he.kashrut.badges;
+const PHOTO = "https://res.cloudinary.com/demo/image/upload/v1/cert.jpg";
+
+// MEH-4467: a request needs a photo of the certificate. Call after render.
+async function addPhoto() {
+  api.post.mockResolvedValueOnce({ data: { url: PHOTO } });
+  fireEvent.change(screen.getByTestId("kashrut-cert-input"), {
+    target: { files: [new File(["x"], "c.jpg", { type: "image/jpeg" })] },
+  });
+  await screen.findByText(K.upload_replace_cta);
+}
 
 function renderCard(profile = {}, props = {}) {
   return render(
@@ -146,6 +157,7 @@ describe("Edit-tab KashrutCard (isolation)", () => {
       renderCard({ no_kashrut_certificate: true }, { onSave });
       await waitFor(() => expect(api.get).toHaveBeenCalled());
       fireEvent.change(screen.getByTestId("kashrut-badge-select"), { target: { value: "mehadrin" } });
+      await addPhoto();
       fireEvent.click(screen.getByRole("button", { name: K.submit_cta }));
       await waitFor(() => expect(onSave).toHaveBeenCalledWith({ no_kashrut_certificate: false }));
     });
@@ -157,11 +169,16 @@ describe("Edit-tab KashrutCard (isolation)", () => {
     fireEvent.change(screen.getByTestId("kashrut-badge-select"), {
       target: { value: "mehadrin" },
     });
+    // MEH-4467: no photo, no request (it could never be approved).
+    fireEvent.click(screen.getByRole("button", { name: K.submit_cta }));
+    expect(screen.getByRole("alert")).toHaveTextContent(C.photo_hint);
+    expect(api.post).not.toHaveBeenCalled();
+    await addPhoto();
     fireEvent.click(screen.getByRole("button", { name: K.submit_cta }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith("/producers/me/kashrut-request", {
         badge_code: "mehadrin",
-        cert_url: null,
+        cert_url: PHOTO,
       }),
     );
     expect(await screen.findByText(K.success)).toBeInTheDocument();
@@ -169,12 +186,13 @@ describe("Edit-tab KashrutCard (isolation)", () => {
 
   it("surfaces the backend 409 Hebrew detail inline, not a vanishing toast", async () => {
     const detail = "בקשה לתג הזה כבר ממתינה לאישור";
-    api.post.mockRejectedValueOnce({ response: { data: { detail } } });
     renderCard();
     await waitFor(() => expect(api.get).toHaveBeenCalled());
     fireEvent.change(screen.getByTestId("kashrut-badge-select"), {
       target: { value: "rabanut" },
     });
+    await addPhoto();
+    api.post.mockRejectedValueOnce({ response: { data: { detail } } });
     fireEvent.click(screen.getByRole("button", { name: K.submit_cta }));
     expect(await screen.findByText(detail)).toBeInTheDocument();
     expect(screen.getByRole("alert")).toBeInTheDocument();
@@ -289,6 +307,7 @@ describe("Edit-tab KashrutCard (isolation)", () => {
       renderCard({ kashrut_badges: ["badatz"] });
       await waitFor(() => expect(rows()).toHaveLength(1));
       fireEvent.change(screen.getByTestId("kashrut-badge-select"), { target: { value: "badatz" } });
+      await addPhoto();
       fireEvent.click(screen.getByRole("button", { name: K.submit_cta }));
       await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
       await waitFor(() => expect(rows()).toHaveLength(0));
