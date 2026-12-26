@@ -38,7 +38,7 @@ import { israelDay, isWeighedUnit } from "@/lib/order-basics";
 import { sumDigits } from "@/lib/utils";
 import { withSeen } from "@/lib/use-seen";
 
-export { israelDay, isWeighedUnit };
+export { israelDay };
 
 const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
