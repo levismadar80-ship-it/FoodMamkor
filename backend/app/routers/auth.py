@@ -185,10 +185,10 @@ def issue_session(
     leaves it out and gets a new one.
     """
     fp = generate_fingerprint()
-    if session_id is None:
-        log_sign_in(user.id, user.role)
     sid = _set_refresh_cookie(response, user, session_id)
     _set_fingerprint_cookie(response, fp)
+    if session_id is None:
+        log_sign_in(user.id, user.role)
     return create_access_token(
         user.id,  # type: ignore[arg-type]
         user.token_version,  # type: ignore[arg-type]
