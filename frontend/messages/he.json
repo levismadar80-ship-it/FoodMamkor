@@ -1776,6 +1776,8 @@
         "amount": "{amount} ₪",
         "amount_estimate": "עד {amount} ₪",
         "delivery_free": "חינם",
+        "free_delivery_short": "עוד {sum} למשלוח חינם",
+        "free_delivery_reached": "הגעתם למשלוח חינם",
         "order_by": "כדי לקבל ב{day}, שלחו את הבקשה עד {by}.",
         "after_send": "אחרי השליחה בית העסק מאשר את ההזמנה, ונשלח לכם הודעה בוואטסאפ.",
         "not_paying_now": "לא משלמים עכשיו.",

@@ -16825,6 +16825,17 @@
             "title": "Delivery Fee Agorot",
             "type": "integer"
           },
+          "free_above_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Above Agorot"
+          },
           "has_estimate": {
             "title": "Has Estimate",
             "type": "boolean"
