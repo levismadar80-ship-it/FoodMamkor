@@ -42,7 +42,7 @@ function NoteLines({ notes, leadId }) {
       {notes.split("\n").map((line, i) => (
         <li key={i} className="[overflow-wrap:anywhere]">
           {URL_LINE.test(line) ? (
-            <Link href={line} target="_blank" rel="noopener noreferrer" dir="ltr">
+            <Link href={line} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center min-h-touch md:min-h-0">
               {line}
             </Link>
           ) : (

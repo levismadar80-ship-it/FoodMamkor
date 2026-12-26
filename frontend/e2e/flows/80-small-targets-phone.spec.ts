@@ -99,7 +99,7 @@ test.describe("every control on a phone is at least 44px to the finger (MEH-4482
   }
   // The seeded list is empty: the page above has rows only while spec 37 holds
   // its leads open in another worker, so the row's links were seen by luck.
-  test("/admin/outreach with a lead: website, matching page, phone and Instagram", async ({ page, baseURL }) => {
+  test("/admin/outreach with a lead: every link of its card", async ({ page, baseURL }) => {
     await signInAs(page, "admin");
     const lead = {
       id: "00000000-0000-4000-8000-000000004821",
@@ -111,6 +111,9 @@ test.describe("every control on a phone is at least 44px to the finger (MEH-4482
       website: "https://example.com",
       status: "new",
       source: "self_request",
+      notes: "https://example.com/menu",
+      suggested_by_name: "דנה",
+      suggested_by_email: "d@example.com",
       matching_draft: { id: "00000000-0000-4000-8000-000000004822", name: "דף", status: "draft", sendable: true },
     };
     await page.route(/\/api\/admin\/outreach(\?.*)?$/, (route) => route.fulfill({ json: [lead] }));
