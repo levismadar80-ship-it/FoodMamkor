@@ -729,11 +729,17 @@ export default function MapComponent({
           else showToast.error(t(fix.error === "invalid" ? "geo_invalid" : "geo_failure"));
           return;
         }
+        // MEH-4821: with «reduce motion» on, the map jumps instead of flying.
+        // The fix also adds the «מרחק מהמיקום שלכם» row, which pushes the map
+        // down on a phone. Both in one frame read as one jump of the whole
+        // screen (layout shift 0.905, flows/87), so the row is painted first.
+        const animate = !prefersReducedMotion();
+        if (!animate) await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
         if (!mapInstanceRef.current) return;
         /** @type {[number, number]} */
         const latlng = [fix.lat, fix.lng];
         programmaticMoveRef.current = true;
-        mapInstanceRef.current.flyTo(latlng, 13, { duration: 1.2, animate: !prefersReducedMotion() });
+        mapInstanceRef.current.flyTo(latlng, 13, { duration: 1.2, animate });
         if (myLocationMarkerRef.current) {
           myLocationMarkerRef.current.setLatLng(latlng);
         } else {
