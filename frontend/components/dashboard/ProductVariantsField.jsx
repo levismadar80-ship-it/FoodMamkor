@@ -92,6 +92,28 @@ export function bodyFrom(rows) {
 }
 
 /**
+ * After a save: the stored rows when the form is still what was sent;
+ * otherwise her rows, with the ids the server gave the new ones, so the next
+ * save updates them instead of adding them again (MEH-4467).
+ * @param {Row[]} now
+ * @param {{ sent: Row[], stored: { id: string, name: string, price_agorot?: number | null, in_stock: boolean }[] }} saved
+ * @returns {Row[]}
+ */
+export function rowsAfterSave(now, { sent, stored }) {
+  if (JSON.stringify(now) === JSON.stringify(sent)) return rowsFrom(stored);
+  // A new row is found by its name: the stored list may come back in another order.
+  const known = new Set(sent.map((r) => r.id).filter(Boolean));
+  const fresh = stored.filter((v) => !known.has(v.id));
+  /** @type {Map<string, string>} */
+  const idByKey = new Map();
+  for (const r of sent) {
+    const match = r.id ? null : fresh.find((v) => v.name === r.name.trim() && ![...idByKey.values()].includes(v.id));
+    if (match) idByKey.set(r.key, match.id);
+  }
+  return now.map((r) => (!r.id && idByKey.has(r.key) ? { ...r, id: idByKey.get(r.key) ?? null } : r));
+}
+
+/**
  * @param {{
  *   productId: string,
  *   variants?: { id: string, name: string, price_agorot?: number | null, in_stock: boolean }[],
@@ -124,7 +146,7 @@ export default function ProductVariantsField({ productId, variants = [], onSaved
       const payload = bodyFrom(rows);
       const res = await api.put(`/products/${productId}/variants`, seen.add(payload));
       const { data } = res;
-      setRows(rowsFrom(data.variants));
+      setRows((now) => rowsAfterSave(now, { sent: rows, stored: data.variants }));
       seen.open(data); // the rows now show the stored list, whoever saved it
       onSaved(data.variants);
       showToast.success(t("saved"));

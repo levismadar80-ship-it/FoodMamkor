@@ -107,11 +107,13 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
       // Track (and show) the normalized value that was actually persisted —
       // storing the raw textarea value would leave a phantom-dirty gap when
       // the input carried trailing whitespace (PR review nit).
-      setBio(owner_bio ?? "");
+      // MEH-4467: a field she typed in while the save was on its way keeps
+      // her text (and shows as unsaved).
+      setBio((now) => (now === bio ? owner_bio ?? "" : now));
       setSavedBio(owner_bio ?? "");
-      setContactName(contact_name ?? "");
+      setContactName((now) => (now === contactName ? contact_name ?? "" : now));
       setSavedContactName(contact_name ?? "");
-      setYear(established_year ?? "");
+      setYear((now) => (now === year ? established_year ?? "" : now));
       setSavedYear(established_year ?? "");
       setSaved(true);
     } catch (err) {
@@ -221,7 +223,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
       </div>
 
       {/* ONE explicit save for the bio (the photo self-persists on upload). */}
-      <CardSaveButton t={t} saving={saving} saved={saved} onClick={save} disabled={!dirty} />
+      <CardSaveButton t={t} saving={saving} saved={saved && !dirty} onClick={save} disabled={!dirty} />
 
       {error && (
         <InlineMessage size="xs" className="flex items-start gap-1.5">

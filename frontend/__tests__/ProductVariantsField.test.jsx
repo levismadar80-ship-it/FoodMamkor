@@ -9,7 +9,7 @@ vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn() } }));
 vi.mock("@phosphor-icons/react", async (importOriginal) => ({ ...(await importOriginal()), ArrowUp: () => <span />, ArrowDown: () => <span />, Trash: () => <span /> }));
 
 import api from "@/lib/api";
-import ProductVariantsField, { MAX_VARIANTS, bodyFrom, hasBadPrice, rowsFrom } from "@/components/dashboard/ProductVariantsField";
+import ProductVariantsField, { MAX_VARIANTS, bodyFrom, hasBadPrice, rowsAfterSave, rowsFrom } from "@/components/dashboard/ProductVariantsField";
 import { buildJsonLd } from "@/lib/seo";
 
 const S = "05000000-0000-4000-8000-000000000005";
@@ -95,6 +95,15 @@ describe("ProductVariantsField (MEH-3617)", () => {
     render(<ProductVariantsField productId={P} variants={variants} onSaved={() => {}} />);
     expect(screen.queryByTestId("product-variant-add")).toBeNull();
     expect(screen.getByTestId("product-variant-cap")).toBeTruthy();
+  });
+
+  // MEH-4467 (R7): she typed while the save was on its way.
+  it("after a save, rows typed meanwhile stay, and a new row sent gets its stored id", () => {
+    const sent = [{ key: "new-1", id: null, name: "קטנה", price: "45", in_stock: true }];
+    const now = [{ ...sent[0], name: "קטנה מאוד" }, { key: "new-2", id: null, name: "", price: "", in_stock: true }];
+    const stored = [{ id: S, name: "קטנה", price_agorot: 4500, in_stock: true }];
+    expect(rowsAfterSave(now, { sent, stored })).toEqual([{ ...now[0], id: S }, now[1]]);
+    expect(rowsAfterSave(sent, { sent, stored })).toEqual(rowsFrom(stored));
   });
 
   it("bodyFrom drops a blank row; an empty price is null", () => {

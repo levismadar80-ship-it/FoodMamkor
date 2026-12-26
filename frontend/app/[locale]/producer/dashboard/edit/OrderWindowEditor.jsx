@@ -17,7 +17,7 @@
  */
 
 import { useState, useEffect, useMemo } from "react";
-import { useSeededState } from "@/lib/use-seeded-state";
+import { useSeededDraft } from "@/lib/use-seeded-state";
 import { useSeen } from "@/lib/use-seen";
 import { useTranslations } from "next-intl";
 import { Warning, CheckCircle, Plus, X } from "@phosphor-icons/react";
@@ -59,10 +59,14 @@ export default function OrderWindowEditor({
   const seedPayload = useMemo(() => JSON.stringify(serializeOrderWindow(seedDays)), [seedDays]);
   // Re-seed when the parent profile changes under us (another card's save
   // patched it). Keyed on the stored value, so an unrelated re-render can't
-  // clobber in-progress edits.
-  const [days, setDays] = useSeededState(seed, () => daysFromOrderWindow(seed));
+  // clobber in-progress edits. MEH-4467: nor can the answer to a save wipe
+  // what she typed while it was on its way.
+  const [days, setDays, markSent] = useSeededDraft(seed, {
+    make: () => daysFromOrderWindow(seed),
+    toKey: (d) => JSON.stringify(d),
+  });
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(/** @type {string | false} */ (false));
   const [errorMsg, setErrorMsg] = useState(null);
 
   const current = serializeOrderWindow(days);
@@ -154,10 +158,13 @@ export default function OrderWindowEditor({
     setErrorMsg(null);
     try {
       const payload = { order_window: current };
+      markSent(days);
       onSave(seen.saved(payload, await api.put(saveUrl, seen.add(payload))));
       // MEH-1270 pattern: keep the ✓ until the next edit.
-      setSaved(true);
+      // MEH-4467: «נשמר» is said about what was sent; an edit after it hides it.
+      setSaved(JSON.stringify(current));
     } catch (err) {
+      markSent(null);
       setErrorMsg(detailToMessage(err?.response?.data?.detail) || t("save_error"));
     } finally {
       setSaving(false);
@@ -301,7 +308,7 @@ export default function OrderWindowEditor({
       </div>
 
       {/* MEH-1270 persistent success confirmation (single live region). */}
-      {saved && !errorMsg && (
+      {saved === JSON.stringify(current) && !errorMsg && (
         <p
           className="mt-3 flex items-center gap-1.5 text-xs text-primary"
           role="status"

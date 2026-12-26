@@ -50,7 +50,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { useMountMoment } from "@/lib/use-client-store";
-import { useSeededState } from "@/lib/use-seeded-state";
+import { useSeededDraft } from "@/lib/use-seeded-state";
 import { useSeen } from "@/lib/use-seen";
 import Pressable from "@/components/ui/Pressable";
 
@@ -81,9 +81,13 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
   // Re-seed when the stored value (or the clock) changes under us — during
   // render, not in an effect (MEH-4467). seedRows is memoised on [seed, today].
   // Typed loosely, as the old useState([]) was: new rows (addRow) carry no asUsual.
-  const [rows, setRows] = useSeededState(seedRows, () => /** @type {any[]} */ (seedRows));
+  // MEH-4467: the answer to a save never wipes what she typed while it was on its way.
+  const [rows, setRows, markSent] = useSeededDraft(seedRows, {
+    make: () => /** @type {any[]} */ (seedRows),
+    toKey: (r) => JSON.stringify(r),
+  });
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(/** @type {string | false} */ (false));
   const [errorMsg, setErrorMsg] = useState(null);
 
   const current = serializeSpecialHours(rows);
@@ -189,8 +193,10 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
     setErrorMsg(null);
     try {
       const payload = { special_hours: current };
+      markSent(rows);
       onSave(seen.saved(payload, await api.put("/producers/me", seen.add(payload))));
-      setSaved(true);
+      // MEH-4467: «נשמר» is said about what was sent; an edit after it hides it.
+      setSaved(JSON.stringify(current));
       // MEH-3770: orders she already accepted on a date she just closed.
       // Only dates newly closed in this save, from today on: a note edit does
       // not re-warn about a date she closed (and saw the warning for) before.
@@ -201,6 +207,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
         .map(([day]) => day);
       if (closedDates.length > 0) warnClosedDayOrders({ dates: closedDates }, { t: tClosed, locale });
     } catch (error) {
+      markSent(null);
       setErrorMsg(detailToMessage(error?.response?.data?.detail) || tRange("save_error"));
     } finally {
       setSaving(false);
@@ -386,7 +393,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
         )}
       </ActionRow>
 
-      {saved && !errorMsg && (
+      {saved === JSON.stringify(current) && !errorMsg && (
         <p
           className="mt-3 flex items-center gap-1.5 text-xs text-primary"
           role="status"
