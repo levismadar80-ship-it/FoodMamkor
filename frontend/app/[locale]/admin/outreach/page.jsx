@@ -324,7 +324,7 @@ export default function AdminOutreachPage() {
                         the stacked-card label keeps the RTL start side. */}
                     <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.phone")}>
                       {lead.phone ? (
-                        <ExternalLink href={telHref(lead.phone) ?? undefined} dir="ltr" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+                        <ExternalLink href={telHref(lead.phone) ?? undefined} dir="ltr" className="inline-flex items-center min-h-touch md:min-h-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
                           {lead.phone}
                         </ExternalLink>
                       ) : (
@@ -337,7 +337,7 @@ export default function AdminOutreachPage() {
                           dir="ltr"
                           href={instagramUrl(lead.instagram)}
                           newTab
-                          className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+                          className="inline-flex items-center min-h-touch md:min-h-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
                         >
                           @{instagramHandle(lead.instagram)}
                         </ExternalLink>
