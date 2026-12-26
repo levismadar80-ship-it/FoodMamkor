@@ -156,7 +156,13 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // row instead of a chip. MEH-2744: that row then shows only the threshold.
   // MEH-3861: the same Israel day OfferBadge reads, so card and chip agree.
   const today = useIsraelToday();
-  const freeAbove = freeDeliveryThreshold(producer.active_offer, today);
+  const offerFreeAbove = freeDeliveryThreshold(producer.active_offer, today);
+  // Sapir 26/12: under «משלוח חינם» a card read «משלוח לכל הארץ: 35 ₪» for a
+  // business whose terms say free from 500 ₪ (the filter counts that, MEH-4074).
+  // The business's own threshold now reaches the card too; an offer's wins.
+  const ownFreeAbove = producer.free_delivery_above != null && producer.delivery_fee !== 0
+    ? { value: producer.free_delivery_above, unit: "ils" } : null;
+  const freeAbove = offerFreeAbove ?? ownFreeAbove;
   // Same namespace BadgeRow.jsx and KashrutBadgeStrip.jsx:115 use, so the
   // overflow rows read the identical `kashrut.badges.*.label` strings the
   // visible pills and the detail page read.
@@ -873,7 +879,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         {/* MEH-2676: a thresholded free-delivery offer renders in the
             delivery row below instead — one delivery item, amount visible. */}
         {/* First-order promos stay on the business page; delivery cost stays here. */}
-        {!freeAbove && /** @type {{ offer_type?: string } | null | undefined} */ (producer.active_offer)?.offer_type !== "first_order" && (
+        {!offerFreeAbove && /** @type {{ offer_type?: string } | null | undefined} */ (producer.active_offer)?.offer_type !== "first_order" && (
           <OfferBadge offer={producer.active_offer} variant="chip" />
         )}
         {/* /MEH-1823 */}
