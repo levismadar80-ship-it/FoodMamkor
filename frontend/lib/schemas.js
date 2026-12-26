@@ -501,8 +501,8 @@ export const ProducerListSchema = z.object({
   // `.nullable()`, not a truthiness-friendly default: delivery_fee=0 is a
   // VALUE ("משלוח חינם"), not an absence — same distinction DeliveryBlock.jsx
   // and MEH-1942 already pin for the per-area field. Both declared even
-  // though ProducerCard only renders delivery_fee (free_delivery_above stays
-  // a detail-page-only display, PR body §"card scope") — declaring is what
+  // though at first ProducerCard rendered only delivery_fee (since 26/12 it
+  // also states free_delivery_above, «חינם מעל») — declaring is what
   // stops the strip; a field can be declared without being rendered here.
   delivery_fee: z.number().nullable().optional(),
   free_delivery_above: z.number().nullable().optional(),

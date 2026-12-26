@@ -157,11 +157,17 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-3861: the same Israel day OfferBadge reads, so card and chip agree.
   const today = useIsraelToday();
   const offerFreeAbove = freeDeliveryThreshold(producer.active_offer, today);
-  // Sapir 26/12: under «משלוח חינם» a card read «משלוח לכל הארץ: 35 ₪» for a
-  // business whose terms say free from 500 ₪ (the filter counts that, MEH-4074).
+  // Sapir 26/12: under «משלוח חינם» a card stated only the fee for a business
+  // whose terms say free from an order total (the filter counts that, MEH-4074).
   // The business's own threshold now reaches the card too; an offer's wins.
-  const ownFreeAbove = producer.free_delivery_above != null && producer.delivery_fee !== 0
-    ? { value: producer.free_delivery_above, unit: "ils" } : null;
+  // Not when a delivery city sets a different total of its own: the card has
+  // no city, so it would promise a total that holds in none of them.
+  const ownTotal = producer.free_delivery_above;
+  const areaTotals = producer.delivery_nationwide ? [] : (producer.delivery_areas ?? [])
+    .map((area) => area?.free_delivery_above)
+    .filter((total) => total != null && total !== ownTotal);
+  const ownFreeAbove = ownTotal != null && producer.delivery_fee !== 0 && areaTotals.length === 0
+    ? { value: ownTotal, unit: "ils" } : null;
   const freeAbove = offerFreeAbove ?? ownFreeAbove;
   // Same namespace BadgeRow.jsx and KashrutBadgeStrip.jsx:115 use, so the
   // overflow rows read the identical `kashrut.badges.*.label` strings the
