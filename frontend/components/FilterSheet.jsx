@@ -285,7 +285,7 @@ export default function FilterSheet({
     if (!open) return;
     const prevActive = document.activeElement;
     // Choices held at open (useHoldChoices): the panel itself, until they come.
-    if (holdChoices) panelRef.current?.focus();
+    if (panelRef.current?.querySelector('[aria-busy="true"]')) panelRef.current.focus();
     else focusables()[0]?.focus();
     return () => {
       if (prevActive instanceof HTMLElement) prevActive.focus();

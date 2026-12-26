@@ -92,7 +92,7 @@ describe("useFacetCounts", () => {
     get.mockResolvedValue({ headers: { "x-facet-counts": '{"vegan":2}' } });
     const { result, rerender } = renderHook(({ open }) => useFacetCounts(open, {}), { initialProps: { open: false } });
     rerender({ open: true });
-    await act(async () => {});
+    await act(() => vi.advanceTimersByTimeAsync(0));
     expect(get).toHaveBeenCalledTimes(1);
     await settle(1000);
     expect(get).toHaveBeenCalledTimes(1);
@@ -167,7 +167,10 @@ describe("the panel opens once, with the right choices", () => {
     await act(() => vi.advanceTimersByTimeAsync(500));
     frames.push(shown());
     expect(screen.getByTestId("filter-sheet-choices-pending")).toHaveAttribute("aria-busy", "true");
+    // Focus waits on the panel, not on a button that the choices then push down.
+    expect(screen.getByRole("dialog")).toHaveFocus();
     await act(async () => answer({ headers: { "x-facet-counts": ZERO_DIET } }));
+    expect(screen.getByRole("dialog")).not.toHaveFocus();
     const last = shown();
     expect(last).not.toContain("chip-vegan");
     expect(last.length).toBeGreaterThan(0);
@@ -201,7 +204,7 @@ describe("the panel opens once, with the right choices", () => {
     await act(() => vi.advanceTimersByTimeAsync(400));
     expect(get).toHaveBeenCalledTimes(1);
     rerender(<Page open params={{}} />);
-    await act(async () => {});
+    await act(() => vi.advanceTimersByTimeAsync(0));
     expect(screen.getByTestId("filter-sheet-choices-pending")).toBeInTheDocument();
     await act(() => vi.advanceTimersByTimeAsync(200));
     expect(get).toHaveBeenCalledTimes(2);
