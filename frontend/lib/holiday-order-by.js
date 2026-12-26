@@ -34,10 +34,23 @@ export async function loadHolidayOrderBy(items, holidayDay) {
     const res = await serverFetch(`${API_URL}/producers/holiday-order-by?${query}`, { next: { revalidate: 60 } });
     if (!res.ok) return {};
     const body = await res.json();
-    return body && typeof body === "object" && !Array.isArray(body) ? body : {};
+    return body && typeof body === "object" && !Array.isArray(body) ? withoutPassed(body) : {};
   } catch {
     return {};
   }
+}
+
+/**
+ * The cached answer can be older than its minute (stale-while-revalidate), so a
+ * moment that has passed since is dropped. Not «closed»: another place of the
+ * same business may still take orders, and only the server knows.
+ * @param {Record<string, OrderBy>} body
+ */
+function withoutPassed(body) {
+  const now = Date.now();
+  return Object.fromEntries(
+    Object.entries(body).filter(([, entry]) => !entry?.open_until || new Date(entry.open_until).getTime() > now),
+  );
 }
 
 /** @param {Date} when @param {string} locale */

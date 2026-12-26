@@ -8,6 +8,8 @@ import uuid
 from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
+from sqlalchemy import event
+
 from app.config import settings
 from app.models.catalog import DeliveryArea, ProducerLocation, Product
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
@@ -27,6 +29,7 @@ def orders_on(monkeypatch):
 
 
 def _area(db, producer, day="שישי", cutoff=("חמישי", "12:00")):
+    producer.offers_delivery = True
     db.add(
         DeliveryArea(
             producer_id=producer.id,
@@ -168,6 +171,91 @@ def test_site_orders_with_an_earlier_stated_cutoff(db):
     )
     db.commit()
     assert _entry(db, producer) == {"open_until": THURSDAY_NOON}
+
+
+def _site_delivery(db, weekday=FRI):
+    """Takes delivery orders on the site, at hours shared by every city."""
+    producer = _site_business(db, weekday=weekday, lead_time_hours=2)
+    db.query(ProducerOrderWindow).filter_by(producer_id=producer.id).update(
+        {"fulfilment": "delivery"}
+    )
+    producer.delivery_fee = 20
+    db.commit()
+    return producer
+
+
+def test_a_site_delivery_closes_with_the_city_and_not_with_the_slot(db):
+    producer = _site_delivery(db)
+    _area(db, producer, cutoff=("רביעי", "12:00"))
+    assert _entry(db, producer) == {
+        "open_until": datetime(2027, 1, 20, 10, 0, tzinfo=UTC)
+    }
+
+
+def test_a_site_delivery_on_a_day_no_city_gets_is_no_promise(db):
+    producer = _site_delivery(db)
+    _area(db, producer, day="רביעי", cutoff=None)
+    assert _entry(db, producer) is None
+
+
+def test_a_site_delivery_to_the_whole_country(db):
+    producer = _site_delivery(db)
+    producer.offers_delivery = producer.delivery_nationwide = True
+    db.commit()
+    # Friday 11:00 Israel = 09:00 UTC, two hours earlier.
+    assert _entry(db, producer) == {
+        "open_until": datetime(2027, 1, 22, 7, 0, tzinfo=UTC)
+    }
+
+
+def test_site_pickup_that_closed_leaves_a_delivery_ordered_by_phone(db):
+    producer = _site_business(db, weekday=SUN)
+    assert _entry(db, producer) == {"open_until": None}
+    _area(db, producer)
+    assert _entry(db, producer) == {"open_until": THURSDAY_NOON}
+
+
+def test_a_business_that_ships_is_never_called_closed(db):
+    producer = _site_business(
+        db, weekday=SUN, shipping_enabled=True, shipping_fee_agorot=3000
+    )
+    assert _entry(db, producer) is None
+
+
+def test_a_business_that_has_not_opened_gives_no_line(db):
+    producer = make_producer(db)
+    _area(db, producer)
+    producer.opening_date = HOLIDAY + timedelta(days=30)
+    db.commit()
+    assert _entry(db, producer) is None
+
+
+def test_areas_left_from_a_delivery_she_switched_off(db):
+    producer = make_producer(db)
+    _area(db, producer)
+    producer.offers_delivery = False
+    db.commit()
+    assert _entry(db, producer) is None
+
+
+def test_the_number_of_queries_does_not_grow_with_the_cards(db):
+    ids = [_site_business(db).id for _ in range(6)]
+    ids += [_site_delivery(db).id for _ in range(6)]
+    counts = []
+
+    def count(*_args):
+        counts[-1] += 1
+
+    engine = db.get_bind()
+    event.listen(engine, "before_cursor_execute", count)
+    try:
+        for asked in (ids[:1] + ids[-1:], ids):
+            db.expire_all()
+            counts.append(0)
+            holiday_order_by(db, asked, HOLIDAY, NOW)
+    finally:
+        event.remove(engine, "before_cursor_execute", count)
+    assert counts[0] == counts[1]
 
 
 def test_a_business_that_is_not_listed_is_left_out(db):

@@ -57,8 +57,12 @@ def city_days(db: Session, producer_id: Any, city: str | None) -> CityDays:
         return CityDays(zone=None, days=frozenset())
     rows = db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer_id).all()
     row = next((a for a in rows if town_key(str(a.city)) == wanted), None)
-    if row is None:
-        return CityDays(zone=None, days=frozenset())
+    return CityDays(zone=None, days=frozenset()) if row is None else area_days(row)
+
+
+def area_days(row: DeliveryArea) -> CityDays:
+    """One delivery_areas row as the delivery rules see it (MEH-4870: read for
+    many businesses at once by holiday_order_by)."""
     # A row saved before delivery_days has only delivery_day (DeliveryAreaOut
     # sends the form the same fallback).
     stored: Any = row.delivery_days or ([row.delivery_day] if row.delivery_day else [])

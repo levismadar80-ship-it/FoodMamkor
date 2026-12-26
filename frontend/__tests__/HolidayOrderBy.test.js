@@ -57,6 +57,16 @@ describe("loadHolidayOrderBy", () => {
     );
   });
 
+  it("drops a moment that passed while the answer sat in the cache", async () => {
+    const [past, ahead] = [-1, 1].map((min) => new Date(Date.now() + min * 60_000).toISOString());
+    serverFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ a: { open_until: past }, b: { open_until: ahead }, c: { open_until: null } }),
+    });
+    const lines = await loadHolidayOrderBy([{ id: "a" }], "2027-01-23");
+    expect(Object.keys(lines)).toEqual(["b", "c"]);
+  });
+
   it("a failed read hides the lines and never the page", async () => {
     serverFetch.mockResolvedValueOnce({ ok: false });
     expect(await loadHolidayOrderBy([{ id: "a" }], "2027-01-23")).toEqual({});
