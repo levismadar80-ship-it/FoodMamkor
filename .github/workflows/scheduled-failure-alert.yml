@@ -24,6 +24,7 @@ name: Scheduled failure alert
       - "E2E Tests"
       - "Golden path"
       - "Recurring checks"
+      - "Product pictures"
     types: [completed]
 
 permissions: {}

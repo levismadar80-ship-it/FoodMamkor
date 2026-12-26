@@ -35,6 +35,7 @@
 | הגיבוי הלילי רץ | שהגיבוי האחרון של מסד הנתונים בן פחות מ-26 שעות | משימה בשרת, כל 30 דקות (`backend/app/services/job_staleness.py`) | Railway | פעילה מהעלייה הבאה לאוויר | Sentry (מייל כש-Sentry כבוי) |
 | ניקוי PR ישנים | PR שלא זזו | `.github/workflows/stale.yml`, 08:00 | GitHub | פעילה | תווית על ה-PR |
 | ניקוי בדיקות PR מיושנות | מבטל רק בדיקות PR שממתינות על קומיט שכבר הוחלף; הפעלה ידנית לקריאה בלבד | `.github/workflows/stale-pr-runs.yml`, בדקה 23 בכל שעה (UTC) | GitHub | פעילה | סיכום הריצה ב-GitHub Actions |
+| תמונות וסרטונים של /join | שהתמונות והסרטונים של המסכים שלנו ב-/join ובעמודים שלו עדיין מראים את המסך כמו שהוא היום ([product-shots.md](../features/product-shots.md)). את המדריכים ואת /join/orders מצלמת הבדיקה השבועית | `.github/workflows/product-shots.yml`, 00:23 UTC | GitHub | פעילה | PR אחד עם התמונות שהשתנו; issue `ci-alert` כשנכשל |
 | סריקת אבטחה CodeQL | חולשות אבטחה בקוד | `.github/workflows/codeql.yml`, ראשון 03:17 UTC | GitHub | פעילה | לשונית Security ב-GitHub |
 | **סבב בוקר מאוחד** | שגיאות ב-Sentry, משימות GitHub שנכשלו, מיילים על מכסות וחיוב. ביום ב׳ גם שדות ההרשמה. ביום א׳ גם דייג'סט «מה חדש» וסיכום שבועי | משימה מתוזמנת, 08:41 | א׳ | מושהית, ממתינה להפעלה | הודעה בפרויקט, כרטיסים ב-Linear |
 | גיבוי Linear ל-Drive | עותק של כל כרטיס, לפני שמוחקים כרטיסים סגורים | `infra/apps-script/linear-backup.gs`, ג׳ ושבת 23:00 (Apps Script, בלי AI) | Google | פעילה (הותקנה 16/12, ריצה ראשונה: 81 כרטיסים) | Drive, תיקיית «כרטיסים לפי MEH»; מייל כשנכשל |

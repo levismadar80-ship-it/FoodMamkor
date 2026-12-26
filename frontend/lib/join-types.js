@@ -14,6 +14,8 @@
  * History:  MEH-4619 (creation, 21/12/2026).
  */
 
+import PRODUCT_SHOTS from "./product-shots.json";
+
 const JOIN_TYPES_BASE = "/join/for";
 
 /** @typedef {{ src: string, width: number, height: number }} Screen */
@@ -31,8 +33,8 @@ const WORKSHOPS = Object.freeze({
   categories: [],
   query: "experience=true",
   page: true,
-  hero: { src: "/join/for/workshops-signup.webp", width: 800, height: 1305 },
-  screen: { src: "/join/for/workshops-guest-list.webp", width: 713, height: 593 },
+  hero: PRODUCT_SHOTS["for-workshops-signup"],
+  screen: PRODUCT_SHOTS["for-workshops-guest-list"],
   ownerScreen: true,
 });
 
@@ -47,12 +49,12 @@ const WORKSHOPS = Object.freeze({
  * @type {ReadonlyArray<{ slug: string, key: string, categories: readonly string[], screen: Screen, hero?: "shop" | Screen, ownerScreen?: boolean, query?: string, page?: boolean }>}
  */
 export const JOIN_TYPES = Object.freeze([
-  { slug: "cakes", key: "cakes", categories: ["cakes-desserts"], screen: { src: "/join/for/cakes-by-size.webp", width: 800, height: 1520 } },
-  { slug: "bakery", key: "bakery", categories: ["bread"], screen: { src: "/join/for/bakery-order-hour.webp", width: 720, height: 1523 }, hero: "shop" },
-  { slug: "farm", key: "farm", categories: ["veg", "fruit", "herbs"], screen: { src: "/join/for/farm-delivery.webp", width: 716, height: 1344 } },
-  { slug: "dairy-eggs", key: "dairy_eggs", categories: ["dairy", "eggs"], screen: { src: "/join/for/dairy-front.webp", width: 800, height: 1677 } },
-  { slug: "pantry", key: "pantry", categories: ["honey", "oil", "spices", "ferments", "chocolate", "drinks", "coffee"], screen: { src: "/join/for/pantry-by-size.webp", width: 800, height: 1280 } },
-  { slug: "cooked-to-order", key: "cooked", categories: ["cooked-to-order", "prepared"], screen: { src: "/join/for/cooked-prep-day.webp", width: 720, height: 755 }, ownerScreen: true },
+  { slug: "cakes", key: "cakes", categories: ["cakes-desserts"], screen: PRODUCT_SHOTS["for-cakes-by-size"] },
+  { slug: "bakery", key: "bakery", categories: ["bread"], screen: PRODUCT_SHOTS["for-bakery-order-hour"], hero: "shop" },
+  { slug: "farm", key: "farm", categories: ["veg", "fruit", "herbs"], screen: PRODUCT_SHOTS["for-farm-delivery"] },
+  { slug: "dairy-eggs", key: "dairy_eggs", categories: ["dairy", "eggs"], screen: PRODUCT_SHOTS["for-dairy-front"] },
+  { slug: "pantry", key: "pantry", categories: ["honey", "oil", "spices", "ferments", "chocolate", "drinks", "coffee"], screen: PRODUCT_SHOTS["for-pantry-by-size"] },
+  { slug: "cooked-to-order", key: "cooked", categories: ["cooked-to-order", "prepared"], screen: PRODUCT_SHOTS["for-cooked-prep-day"], ownerScreen: true },
   WORKSHOPS,
 ]);
 

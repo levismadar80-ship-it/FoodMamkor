@@ -16,6 +16,7 @@ import DisclosureRow from "@/components/ui/DisclosureRow";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { PRICING_PATH, latestPriceList, pricingCopyValues } from "@/lib/pricing";
+import PRODUCT_SHOTS from "@/lib/product-shots.json";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 
 /**
@@ -75,7 +76,7 @@ const COMPARISONS = [
     faq: ["system", "google", "stock", "shipping"],
   },
 ];
-const MAP_SHOT = "/images/join/map-area.webp";
+const MAP_SHOT = PRODUCT_SHOTS["compare-map-area"].src;
 const WRAP = "mx-auto max-w-5xl px-4 sm:px-6";
 
 export async function generateMetadata({ params }) {

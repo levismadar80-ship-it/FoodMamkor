@@ -3,6 +3,7 @@ import { test, expect, type Page } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
+import PRODUCT_SHOTS from "../../../lib/product-shots.json";
 import { pricingCopyValues } from "../../../lib/pricing";
 
 /**
@@ -463,13 +464,13 @@ test.describe("manual › /join (MEH-995)", () => {
       }
       await scope(page).getByTestId("join-clip").scrollIntoViewIfNeeded();
       await expect.poll(() => videoUrls.length, { timeout: 10_000 }).toBeGreaterThan(0);
-      expect([...new Set(videoUrls)]).toEqual(["/images/join/clip-page.mp4"]);
+      expect([...new Set(videoUrls)]).toEqual([PRODUCT_SHOTS["clip-page"].src]);
       if (browserName !== "chromium") {
         // Positive control for the zero-bytes read above: once the clip is in
         // view, this engine must report bytes for it — otherwise a "0" before
         // interaction would be the instrument, not the page.
         await expect
-          .poll(() => bodyBytes.get("/images/join/clip-page.mp4") ?? 0, { timeout: 15_000 })
+          .poll(() => bodyBytes.get(PRODUCT_SHOTS["clip-page"].src) ?? 0, { timeout: 15_000 })
           .toBeGreaterThan(0);
       }
     });

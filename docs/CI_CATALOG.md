@@ -34,7 +34,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 **כלי ידני** (רץ רק כשמישהי לוחצת).
 
 <!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
-35 workflows · 33 פעילים · 2 כבויים ב-GitHub · 16 רצים על PR · 13 מתוזמנים · 3 ידניים בלבד.
+36 workflows · 34 פעילים · 2 כבויים ב-GitHub · 16 רצים על PR · 14 מתוזמנים · 3 ידניים בלבד.
 
 ### שער מיזוג
 
@@ -79,8 +79,9 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | `codeql.yml` | CodeQL | סריקת אבטחה של הקוד (CodeQL) ב-JavaScript/TypeScript, Python ו-GitHub Actions. רצה על ה-batch של תור המיזוג (לא על כל push ל-PR, מ-MEH-4782), אחרי כל מיזוג ל-staging שנוגע בקוד, ופעם בשבוע (ראשון 03:17 UTC). | push → staging רק כשקבצים מסוימים השתנו<br>PR → staging רק כשקבצים מסוימים השתנו<br>תזמון `17 3 * * 0` UTC<br>ידני | 1 | רק ב-PR | לא | ה-thread שפתח את ה-PR; ממצא פתוח מופיע ב-Security, Code scanning | פעיל |
 | `golden-path.yml` | Golden path | שבעת חשבונות ה-golden path עוברים על staging: פעם בשבוע (שני 04:00 UTC) וידנית לפני גרסה. ריצה מתוזמנת שנכשלת פותחת ci-alert שמגיע ל-Linear. | ידני<br>תזמון `0 4 * * 1` UTC | 1 | לא | לא | ה-thread התורן (issue עם תווית ci-alert) | פעיל |
 | `placeholder-search-cron.yml` | Placeholder search rot | חיפוש שבועי של טקסטים זמניים שנשכחו באתר. | תזמון `0 5 * * 0` UTC<br>ידני | 1 | — | לא | thread תחזוקה | פעיל |
+| `product-shots.yml` | Product pictures | מצלם מחדש כל לילה את התמונות והסרטונים של המסכים שלנו (/join והעמודים שלו), ופותח PR אחד עם מה שהשתנה. את המדריכים ואת /join/orders מצלם recurring-checks.yml. | תזמון `23 0 * * *` UTC<br>ידני | 1 | כן | לא | ה-thread התורן (issue עם תווית ci-alert) | פעיל |
 | `recurring-checks.yml` | Recurring checks | שבועי: בקשות אקראיות לשרת וסריקה של האתר החי (קריאה בלבד). שבועי: כל שומרי הריפו והקטלוג מול ה-workflows, ותזכורת לדוח הכניסות. חודשי: גרסה ראשית של MCP ותזכורת לבדיקות עם AI. חודשי (ב-4): בדיקת מוטציות על קוד הכסף וההרשאות. שבועי (א׳): סט הזהב של קוראי ה-AI על staging. רבעוני: תזכורת לפרטיות, תקנון ונגישות. פותח issue ב-GitHub רק כשיש ממצא. | תזמון `40 4 * * 1`, `23 6 1 * *`, `23 7 2 1,4,7,10 *`, `13 8 * * 0`, `17 22 3 * *`, `37 1 * * 6`, `17 5 * * *`, `37 3 * * 2` UTC<br>ידני | 12 | לא | לא | thread תחזוקה | פעיל |
-| `scheduled-failure-alert.yml` | Scheduled failure alert | כשריצה מתוזמנת או ריצה על main נכשלת, פותח issue אחד לכל workflow עם תווית ci-alert ומשייך אותו לספיר, ומוסיף תגובה כשהוא כבר פתוח. | אחרי workflow אחר (completed) אחרי Backup restore drill, Dependency Audit, Deploy, Post-deploy checks, iOS Safari check (simulator), Placeholder search rot, E2E Tests, Golden path, Recurring checks | 1 | לא | לא | ה-thread התורן (issue עם תווית ci-alert) | פעיל |
+| `scheduled-failure-alert.yml` | Scheduled failure alert | כשריצה מתוזמנת או ריצה על main נכשלת, פותח issue אחד לכל workflow עם תווית ci-alert ומשייך אותו לספיר, ומוסיף תגובה כשהוא כבר פתוח. | אחרי workflow אחר (completed) אחרי Backup restore drill, Dependency Audit, Deploy, Post-deploy checks, iOS Safari check (simulator), Placeholder search rot, E2E Tests, Golden path, Recurring checks, Product pictures | 1 | לא | לא | ה-thread התורן (issue עם תווית ci-alert) | פעיל |
 | `uptime.yml` | Uptime probe | האתר והשרת עונים (חי + מוכן), כל 30 דקות. שני כישלונות ברצף פותחים issue. | תזמון `*/30 * * * *` UTC<br>ידני | 1 | לא | לא | ה-thread התורן (issue עם תווית uptime) | פעיל |
 
 ### תחזוקה
