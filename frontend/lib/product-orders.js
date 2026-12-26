@@ -480,10 +480,15 @@ export async function loadOrderHistory(orderId) {
  * owner, so a refused read asks the owner's own preview (the same slots).
  */
 export async function offeredSlots(producerId) {
+  return (await loadOrderMenu(producerId)).slots ?? [];
+}
+
+/** The business's order menu, or its own preview when the public one is refused. @param {string} producerId */
+export async function loadOrderMenu(producerId) {
   const { data } = await api
     .get(`/producers/${producerId}/order-menu`)
     .catch(() => api.get("/producers/me/order-menu/preview"));
-  return GetOrderMenuProducersProducerIdOrderMenuGetResponse.parse(data).slots ?? [];
+  return GetOrderMenuProducersProducerIdOrderMenuGetResponse.parse(data);
 }
 
 /**

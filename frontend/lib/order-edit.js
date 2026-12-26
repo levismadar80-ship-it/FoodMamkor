@@ -1,0 +1,125 @@
+// @ts-check
+/**
+ * Module:   order-edit
+ * Purpose:  The rules of «לשנות» on an order that was taken on: which menu
+ *           products can be added to it, what the order would cost after the
+ *           change, and the body the server gets.
+ * Touches:  GET the business's order menu; PUT
+ *           /producers/me/product-orders/{id}/lines (editOrderLines).
+ * Does NOT: decide the price. The server does (services/product_order_edit.py);
+ *           the sum here is what the form shows before saving.
+ * Related:  components/dashboard/orders/OrderEditDialog.jsx
+ * History:  Refs MEH-3962 (creation, 26/12/2026; from Shopify's order edit)
+ */
+
+import api from "@/lib/api";
+import { loadOrderMenu } from "@/lib/product-orders";
+import { lineKey, variantsOf } from "@/lib/product-variants";
+
+/** The statuses whose order can change (the server's EDITABLE_STATUSES). */
+const EDITABLE = new Set(["confirmed", "ready"]);
+
+/** @typedef {{ key: string, productId: string, variantId: string | null, name: string, priceAgorot: number, estimate: boolean, qty: number }} AddedLine */
+/** @typedef {import("@/lib/manual-free-lines").FreeLine} FreeLine */
+/** @typedef {{ qtys: Record<string, number>, added: AddedLine[], free: FreeLine[] }} Draft */
+
+/** A request outside the menu has a price and no lines, so nothing to edit. @param {any} order */
+export function canEditLines(order) {
+  return EDITABLE.has(order.status) && !order.is_custom && order.items.every((/** @type {any} */ line) => line.id);
+}
+
+/** Every line at the quantity it has now. @param {any} order @returns {Draft} */
+export function startDraft(order) {
+  return { qtys: Object.fromEntries(order.items.map((/** @type {any} */ l) => [l.id, l.qty])), added: [], free: [] };
+}
+
+/** @param {any} product @param {any} order */
+function fitsOrder(product, order) {
+  if (!product.in_stock) return false;
+  // The age declaration is the buyer's to make, not the business's.
+  if (product.contains_alcohol && !order.age_declared) return false;
+  if (order.fulfilment === "shipping" && !product.ships) return false;
+  // A dish with a choice that must be made cannot be added from a plain list.
+  return !(product.option_groups ?? []).some((/** @type {any} */ g) => g.min_select > 0);
+}
+
+/**
+ * The menu products (each size its own entry) that can be added, without the
+ * ones already on the order: their quantity is changed on their own line.
+ * @param {any[]} products @param {any} order @param {AddedLine[]} added
+ * @returns {AddedLine[]}
+ */
+export function addableLines(products, order, added) {
+  const plain = order.items.filter((/** @type {any} */ l) => l.product_id && (l.options ?? []).length === 0);
+  const taken = new Set([
+    ...plain.map((/** @type {any} */ l) => lineKey(l.product_id, l.variant_id)),
+    ...added.map((l) => l.key),
+  ]);
+  return products
+    .filter((p) => fitsOrder(p, order))
+    .flatMap((p) => {
+      const variants = variantsOf(p).filter((v) => v.in_stock);
+      const sizes = variantsOf(p).length > 0 ? variants : [null];
+      return sizes.map((v) => ({
+        key: lineKey(p.id, v?.id),
+        productId: p.id,
+        variantId: v?.id ?? null,
+        name: v ? `${p.name} · ${v.name}` : p.name,
+        priceAgorot: v?.price_agorot ?? p.price_max_agorot,
+        // A size with a price of its own is exact, whatever the product's range.
+        estimate: typeof v?.price_agorot === "number" ? false : p.price_is_estimate,
+        qty: 1,
+      }));
+    })
+    .filter((l) => !taken.has(l.key));
+}
+
+/** Whether anything differs from the order as it is. @param {any} order @param {Draft} draft */
+export function isChanged(order, draft) {
+  return draft.added.length + draft.free.length > 0 || order.items.some((/** @type {any} */ l) => draft.qtys[l.id] !== l.qty);
+}
+
+/** Whether no product would be left. @param {Draft} draft */
+export function isEmptied(draft) {
+  return draft.added.length + draft.free.length === 0 && Object.values(draft.qtys).every((qty) => qty === 0);
+}
+
+/** By how much the products' sum moves, in agorot. @param {any} order @param {Draft} draft */
+export function changeAgorot(order, draft) {
+  const kept = order.items.reduce((/** @type {number} */ sum, /** @type {any} */ l) => sum + (draft.qtys[l.id] - l.qty) * l.unit_price_agorot, 0);
+  const added = draft.added.reduce((sum, l) => sum + l.qty * l.priceAgorot, 0);
+  return kept + added + draft.free.reduce((sum, l) => sum + l.qty * l.priceAgorot, 0);
+}
+
+/**
+ * The final price was set and a line priced as an estimate changed: only the
+ * business knows what it costs now, and the server asks for it.
+ * @param {any} order @param {Draft} draft
+ */
+export function needsFinalPrice(order, draft) {
+  if ((order.final_total_agorot ?? null) === null) return false;
+  return draft.added.some((l) => l.estimate) || order.items.some((/** @type {any} */ l) => l.price_is_estimate && draft.qtys[l.id] !== l.qty);
+}
+
+/** @param {any} order @param {Draft} draft @param {number | null} finalAgorot */
+export function editBody(order, draft, finalAgorot) {
+  return {
+    keep: order.items
+      .filter((/** @type {any} */ l) => draft.qtys[l.id] > 0)
+      .map((/** @type {any} */ l) => ({ line_id: l.id, qty: draft.qtys[l.id] })),
+    items: draft.added.map((l) => ({ product_id: l.productId, ...(l.variantId ? { variant_id: l.variantId } : {}), qty: l.qty })),
+    free_items: draft.free.map((l) => ({ name: l.name, qty: l.qty, unit_price_agorot: l.priceAgorot })),
+    ...(finalAgorot === null ? {} : { final_total_agorot: finalAgorot }),
+  };
+}
+
+/** @param {string} orderId @param {ReturnType<typeof editBody>} body @returns {Promise<any>} the updated order */
+export async function editOrderLines(orderId, body) {
+  const { data } = await api.put(`/producers/me/product-orders/${orderId}/lines`, body);
+  return data;
+}
+
+/** The business's products as its order menu lists them. @param {string} producerId */
+export async function loadAddable(producerId) {
+  return (await loadOrderMenu(producerId)).products;
+}

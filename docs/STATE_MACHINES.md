@@ -88,7 +88,7 @@ when the line has moved.
   `business_simple_move`, with the note «אזל המלאי של …». Orders that keep
   other lines keep their status (a line and the total change, no event row).
   Order edit (26/12/2026): `PUT /producers/me/product-orders/{order_id}/lines`
-  changes the lines of a `pending` / `confirmed` / `ready` order and never its
+  changes the lines of a `confirmed` / `ready` order and never its
   status; it writes one event row whose `from_status` equals `to_status`, with
   the change in `note` (`backend/app/services/product_order_edit.py`).
   Paid mark (MEH-3962): `product_orders.paid_at`, a timestamp beside the

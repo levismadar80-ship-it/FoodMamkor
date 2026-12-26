@@ -103,7 +103,7 @@ def test_a_quantity_up_moves_the_total_and_logs_one_event(client, db, flag_on):
 def test_a_line_off_and_a_menu_line_and_a_free_line_added(client, db, flag_on):
     shop = Shop(db)
     cake = _cake(db, shop)
-    order = _order(db, shop, "pending", [_line(shop.bread, BREAD), _line(cake, CAKE)])
+    order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD), _line(cake, CAKE)])
     keep = [k for k in _keep(order) if k["line_id"] == str(order.items[1].id)]
     body = {
         "keep": keep,
@@ -149,7 +149,7 @@ def test_an_estimate_with_a_set_final_price_needs_a_new_one(client, db, flag_on)
 
 def test_refused_whole_nothing_left_closed_proposal_stale_twin(client, db, flag_on):
     shop = Shop(db)
-    order = _order(db, shop, "pending", [_line(shop.bread, BREAD)])
+    order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD)])
     empty = client.put(_url(order), json={"keep": []}, headers=shop.headers)
     assert empty.json()["detail"]["code"] == "order_edit_empty"
     stale = client.put(
@@ -162,7 +162,7 @@ def test_refused_whole_nothing_left_closed_proposal_stale_twin(client, db, flag_
         headers=shop.headers,
     )
     assert twin.json()["detail"]["code"] == "order_edit_twin_line"
-    for status in ("handed", "change_proposed", "cancelled"):
+    for status in ("pending", "handed", "change_proposed", "cancelled"):
         other = _order(db, shop, status, [_line(shop.bread, BREAD)])
         res = client.put(_url(other), json={"keep": _keep(other, **{"חלה": 2})}, headers=shop.headers)
         assert res.status_code == 409, status
@@ -186,7 +186,7 @@ def test_the_days_limit_counts_the_new_lines_once(client, db, flag_on):
 
 def test_no_change_writes_nothing(client, db, flag_on):
     shop = Shop(db)
-    order = _order(db, shop, "pending", [_line(shop.bread, BREAD)])
+    order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD)])
     res = client.put(_url(order), json={"keep": _keep(order)}, headers=shop.headers)
     assert res.status_code == 200, res.text
     assert _edits(db, order) == []
@@ -194,7 +194,7 @@ def test_no_change_writes_nothing(client, db, flag_on):
 
 def test_staff_can_and_another_business_cannot(client, db, flag_on, mails):
     shop = Shop(db)
-    order = _order(db, shop, "pending", [_line(shop.bread, BREAD)])
+    order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD)])
     person = _staff(client, db, shop, mails)
     res = client.put(_url(order), json={"keep": _keep(order, **{"חלה": 2})}, headers=auth_header(person))
     assert res.status_code == 200, res.text
@@ -222,7 +222,7 @@ def test_the_history_says_what_changed(client, db, flag_on):
 
 def test_alcohol_needs_the_buyers_own_age_declaration(client, db, flag_on):
     shop = Shop(db, alcohol_licensed=True)
-    order = _order(db, shop, "pending", [_line(shop.bread, BREAD)])
+    order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD)])
     body = {"keep": _keep(order), "items": [{"product_id": str(shop.wine.id), "qty": 1}]}
     res = client.put(_url(order), json=body, headers=shop.headers)
     assert res.status_code == 409
@@ -258,7 +258,7 @@ def test_the_paid_mark_follows_the_new_total(client, db, flag_on, logged, qty, s
 def test_an_order_is_changed_a_bounded_number_of_times(client, db, flag_on, monkeypatch):
     monkeypatch.setattr(product_order_edit, "MAX_EDITS_PER_ORDER", 1)
     shop = Shop(db)
-    order = _order(db, shop, "pending", [_line(shop.bread, BREAD)])
+    order = _order(db, shop, "confirmed", [_line(shop.bread, BREAD)])
     first = client.put(_url(order), json={"keep": _keep(order, **{"חלה": 2})}, headers=shop.headers)
     assert first.status_code == 200
     second = client.put(_url(order), json={"keep": _keep(order, **{"חלה": 5})}, headers=shop.headers)

@@ -57,9 +57,10 @@ function FreeLineRow({ line }) {
 /**
  * The three fields and «הוספה להזמנה». Inside the order sheet it sits in the
  * sheet's own <form>, so Enter adds the line instead of sending the order.
- * @param {{ onDone: () => void }} props
+ * `onAdd` takes the line instead of the store (OrderEditDialog.jsx keeps its own).
+ * @param {{ onDone: () => void, onAdd?: (line: Omit<FreeLine, "id">) => void }} props
  */
-function FreeLineForm({ onDone }) {
+export function FreeLineForm({ onDone, onAdd = addFreeLine }) {
   const t = useTranslations("producer.detail.order_sheet.free_line");
   const tUnits = useTranslations("producer.offer.units");
   const tCommon = useTranslations("reviews"); // «ביטול», a public namespace (messages-hygiene: reuse, not a copy)
@@ -71,7 +72,7 @@ function FreeLineForm({ onDone }) {
       setError(read.error);
       return;
     }
-    addFreeLine(read.line);
+    onAdd(read.line);
     setTyped(BLANK);
     setError(null);
     onDone();

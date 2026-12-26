@@ -16,7 +16,8 @@ Does NOT: re-price a line that stays: it keeps the price the buyer was quoted.
           (the same as an order it adds by hand); the daily stock IS checked.
           Does NOT recompute the delivery fee or check the minimum order.
           Does NOT edit an order waiting for the buyer's answer to a proposed
-          change (its proposed total was priced with these lines), nor a
+          change (its proposed total was priced with these lines), nor one
+          still waiting for the business («להציע שינוי» covers it), nor a
           closed one. Does NOT commit: the route does.
 Related:  app/services/product_order_sold_out.py (a line off many orders at
           once, the same arithmetic), app/services/product_order_create.py
@@ -53,9 +54,11 @@ from app.services.product_order_create import (
 )
 from app.services.product_order_free_lines import free_lines
 from app.services.product_order_guards import order_settings
-from app.services.product_order_sold_out import EDITABLE_STATUSES
 from app.services.product_order_state import Actor
 
+# Taken on and not handed over. Not a waiting order: «להציע שינוי» changes it
+# and asks the buyer, and an edit would pass over that.
+EDITABLE_STATUSES = ("confirmed", "ready")
 MAX_EDITS_PER_ORDER = 20  # one event row each; the history shows them all
 NOTE_MAX = 500  # product_order_events.note (ck_product_order_events_note_len)
 

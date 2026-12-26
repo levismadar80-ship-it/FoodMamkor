@@ -10123,7 +10123,8 @@
           "who_admin": "Mehamakor team",
           "who_system": "Automatic",
           "empty": "No changes on this order yet",
-          "failed": "We couldn't load the history."
+          "failed": "We couldn't load the history.",
+          "edited": "Items changed"
         },
         "destinations": {
           "title": "Send orders to someone else too",
@@ -10321,6 +10322,26 @@
           "moved_ready": "{n, plural, one {One order ready for pickup} other {# orders ready for pickup}}",
           "skipped": "{n, plural, one {One order was not updated and is still ticked. After «Done», handle it on its own card.} other {# orders were not updated and are still ticked. After «Done», handle each on its own card.}}",
           "none_left": "No more orders to update here"
+        },
+        "edit": {
+          "button": "Edit",
+          "button_label": "Edit the items in {name}'s order",
+          "title": "Edit the order's items",
+          "add_label": "Add an item from the menu",
+          "add_choose": "Choose an item",
+          "add_option": "{name}, ₪{price}",
+          "total_after": "To pay after the change: ₪{total}",
+          "final_price": "New final price in shekels, without delivery",
+          "final_price_help": "The change includes an item with an estimated price, so enter what all the items cost now.",
+          "no_message": "The customer is not notified of the change. After saving you can send them a ready WhatsApp message.",
+          "emptied": "Keep at least one item. To cancel the whole order, go back to the card and press “Cancel the order”.",
+          "save": "Save the change",
+          "saved": "The order was updated. To pay now: ₪{after} instead of ₪{before}.",
+          "saved_same": "The order was updated. The total did not change.",
+          "unpaid_again": "The order is no longer marked as paid, because the total went up.",
+          "tell": "The customer was not notified. It is best to let them know:",
+          "tell_no_phone": "The customer was not notified.",
+          "message": "Hello {name}, we updated your order for {day}:\n{items}\nTo pay: ₪{total}"
         }
       },
       "weekly_summary": {

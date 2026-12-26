@@ -1,0 +1,169 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   OrderEditDialog
+ * Purpose:  «לשנות» on an order that was taken on: a − n + on every line (0
+ *           takes it off), a product added from the menu or written by hand,
+ *           and the sum after the change, before it is saved.
+ * Touches:  PUT /producers/me/product-orders/{id}/lines and the order menu,
+ *           through lib/order-edit.js.
+ * Does NOT: write to the customer. No message template covers a changed
+ *           order, so the card offers a ready WhatsApp text after the save
+ *           (OrderEditResult.jsx), and the form says so before it.
+ * Related:  OrderCard.jsx (opens it), components/public/OrderStepper.jsx,
+ *           FreeLines.jsx (the hand-written line)
+ * History:  Refs MEH-3962 (creation, 26/12/2026)
+ */
+
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Plus } from "@phosphor-icons/react";
+
+import ActionRow from "@/components/ui/ActionRow";
+import Button from "@/components/ui/Button";
+import Dialog from "@/components/ui/Dialog";
+import Heading from "@/components/ui/Heading";
+import InlineMessage from "@/components/ui/InlineMessage";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import OrderStepper from "@/components/public/OrderStepper";
+import { detailToMessage } from "@/lib/errors";
+import { addableLines, changeAgorot, editBody, editOrderLines, isChanged, isEmptied, loadAddable, needsFinalPrice, startDraft } from "@/lib/order-edit";
+import { agorotFromInput, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { FreeLineForm } from "./FreeLines";
+import useLineText from "./use-line-text";
+
+/** @typedef {import("@/lib/order-edit").Draft} Draft */
+
+/** One line and its − n +. @param {{ id: string, name: string, text: string, qty: number, onQty: (qty: number) => void }} props */
+function Row({ id, name, text, qty, onQty }) {
+  return (
+    <li className="flex items-center justify-between gap-3 py-2" data-testid="order-edit-line">
+      <span className={`min-w-0 flex-1 break-words text-sm ${qty === 0 ? "text-fg-muted line-through" : "text-text"}`}>{text}</span>
+      <OrderStepper outlined product={{ id, name, in_stock: true }} qty={qty} onChange={(_, next) => onQty(next)} />
+    </li>
+  );
+}
+
+/** @param {{ order: any, draft: Draft, setDraft: (next: Draft) => void }} props */
+function Lines({ order, draft, setDraft }) {
+  const lineText = useLineText();
+  /** @template {{ qty: number }} T @param {T[]} list @param {T} line @param {number} qty */
+  const withQty = (list, line, qty) => (qty === 0 ? list.filter((l) => l !== line) : list.map((l) => (l === line ? { ...l, qty } : l)));
+  return (
+    <ul className="divide-y divide-border">
+      {order.items.map((/** @type {any} */ line) => {
+        const qty = draft.qtys[line.id];
+        return (
+          <Row key={line.id} id={line.id} name={line.name} text={lineText({ ...line, qty: qty || line.qty })} qty={qty}
+            onQty={(next) => setDraft({ ...draft, qtys: { ...draft.qtys, [line.id]: next } })} />
+        );
+      })}
+      {draft.added.map((line) => (
+        <Row key={line.key} id={line.key} name={line.name} text={lineText(line)} qty={line.qty}
+          onQty={(next) => setDraft({ ...draft, added: withQty(draft.added, line, next) })} />
+      ))}
+      {draft.free.map((line) => (
+        <Row key={line.id} id={line.id} name={line.name} text={lineText(line)} qty={line.qty}
+          onQty={(next) => setDraft({ ...draft, free: withQty(draft.free, line, next) })} />
+      ))}
+    </ul>
+  );
+}
+
+/** Add from the menu, or a line that is not on it. @param {{ order: any, draft: Draft, setDraft: (next: Draft) => void }} props */
+function AddProduct({ order, draft, setDraft }) {
+  const t = useTranslations("dashboard.producer.orders.edit");
+  const tFree = useTranslations("producer.detail.order_sheet.free_line");
+  const [products, setProducts] = useState(/** @type {any[]} */ ([]));
+  const [writing, setWriting] = useState(false);
+  useEffect(() => {
+    let live = true;
+    // A menu that did not load leaves the hand-written line, which needs none.
+    loadAddable(order.producer_id).then((list) => live && setProducts(list)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [order.producer_id]);
+  const choices = addableLines(products, order, draft.added);
+  const pick = (/** @type {string} */ key) => {
+    const line = choices.find((c) => c.key === key);
+    if (line) setDraft({ ...draft, added: [...draft.added, line] });
+  };
+  return (
+    <div className="space-y-2">
+      {choices.length > 0 && (
+        <Select label={t("add_label")} value="" onChange={(/** @type {any} */ e) => pick(e.target.value)} data-testid="order-edit-add">
+          <option value="">{t("add_choose")}</option>
+          {choices.map((c) => <option key={c.key} value={c.key}>{t("add_option", { name: c.name, price: shekelsText(c.priceAgorot) })}</option>)}
+        </Select>
+      )}
+      {writing ? (
+        <FreeLineForm
+          onAdd={(line) => setDraft({ ...draft, free: [...draft.free, { ...line, id: `free-${draft.free.length}-${line.name}` }] })}
+          onDone={() => setWriting(false)}
+        />
+      ) : (
+        <Button type="button" variant="text" size="sm" className="-ms-2 underline" onClick={() => setWriting(true)}
+          leadingIcon={<Plus size={16} aria-hidden="true" />} data-testid="order-edit-free">
+          {tFree("open")}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** @param {{ order: any, onClose: () => void, onDone: (order: any) => void }} props */
+export default function OrderEditDialog({ order, onClose, onDone }) {
+  const t = useTranslations("dashboard.producer.orders.edit");
+  const tActions = useTranslations("dashboard.producer.orders.actions");
+  const [draft, setDraft] = useState(() => startDraft(order));
+  const [price, setPrice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(/** @type {string | null} */ (null));
+  const asksPrice = needsFinalPrice(order, draft);
+  const emptied = isEmptied(draft);
+
+  const save = async (/** @type {any} */ e) => {
+    e.preventDefault();
+    if (busy) return;
+    const typed = asksPrice ? agorotFromInput(price) : null;
+    if (typed !== null && Number.isNaN(typed)) {
+      setError(tActions("price_needed"));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      onDone(await editOrderLines(order.id, editBody(order, draft, typed)));
+    } catch (err) {
+      setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tActions("failed"));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog mobileSheet labelledBy="order-edit-title" size="sm" as="form" onSubmit={save} onClose={onClose} testId="order-edit-dialog">
+      <div className="space-y-4">
+        <Heading level={2} size={3} id="order-edit-title">{t("title")}</Heading>
+        <Lines order={order} draft={draft} setDraft={setDraft} />
+        <AddProduct order={order} draft={draft} setDraft={setDraft} />
+        {asksPrice ? (
+          <Input label={t("final_price")} helperText={t("final_price_help")} inputMode="decimal" dir="ltr" value={price}
+            onChange={(/** @type {any} */ e) => setPrice(e.target.value)} data-testid="order-edit-price" />
+        ) : (
+          <p className="font-bold text-text" aria-live="polite" data-testid="order-edit-total">
+            {t("total_after", { total: shekelsText(toPayAgorot(order) + changeAgorot(order, draft)) })}
+          </p>
+        )}
+        <p className="text-sm text-fg-muted">{emptied ? t("emptied") : t("no_message")}</p>
+        {error && <InlineMessage tone="error">{error}</InlineMessage>}
+        <ActionRow>
+          <Button type="submit" loading={busy} disabled={emptied || !isChanged(order, draft)} data-testid="order-edit-save">{t("save")}</Button>
+          <Button variant="outlined" type="button" onClick={onClose} data-autofocus>{tActions("back")}</Button>
+        </ActionRow>
+      </div>
+    </Dialog>
+  );
+}
