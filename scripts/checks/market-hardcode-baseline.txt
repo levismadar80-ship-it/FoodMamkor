@@ -83,7 +83,7 @@
 1	site-domain	frontend/app/[locale]/producer/dashboard/page.js
 1	site-domain	frontend/app/[locale]/v/[token]/page.js
 1	locale-tag	frontend/components/CalendarView.jsx
-13	currency-sign	frontend/components/DeliveryBlock.jsx
+12	currency-sign	frontend/components/DeliveryBlock.jsx
 2	currency-sign	frontend/components/DeliveryChecker.jsx
 2	currency-sign	frontend/components/DeliveryTerms.jsx
 1	currency-sign	frontend/components/EventEntryRow.jsx
@@ -92,7 +92,7 @@
 1	currency-sign	frontend/components/MenuReviewRow.jsx
 1	currency-sign	frontend/components/OfferBadge.jsx
 2	currency-sign	frontend/components/PricingCalculator.jsx
-2	currency-sign	frontend/components/ProductPrice.jsx
+1	currency-sign	frontend/components/ProductPrice.jsx
 6	currency-sign	frontend/components/ProductsSection.jsx
 1	site-domain	frontend/components/StoryCardCanvas.jsx
 1	phone-code	frontend/components/SupportContactSheet.jsx

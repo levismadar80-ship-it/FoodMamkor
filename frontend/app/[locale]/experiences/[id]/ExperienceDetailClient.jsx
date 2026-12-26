@@ -318,7 +318,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             <Link
               href={`/experiences?category=${encodeURIComponent(cat.key)}`}
               data-testid="experience-category"
-              className="inline-flex items-center gap-1 bg-surface-card text-accent text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+              className="tap-area inline-flex items-center gap-1 bg-surface-card text-accent text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
             >
               <CatIcon size={12} weight="bold" aria-hidden="true" />
               {tCat(cat.labelKey)}
@@ -498,6 +498,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     isFull={isFull}
                     sessions={ex.sessions ?? []}
                     maxParty={ex.max_participants}
+                    pricePerPerson={ex.price_on_request ? null : ex.price_per_person}
                     waitlistHref={waitlistHref}
                     onWaitlistClick={() => trackChannelClick(hostBiz?.producer_id, "whatsapp")}
                     waitlistLabel={t("waitlist_cta")}
