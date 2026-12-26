@@ -1,7 +1,7 @@
 """which orders a staff member or an extra address gets
 
 Revision ID: f2d6b9e4a1c7
-Revises: e4c8a1f7b3d9
+Revises: b581d5ac8774 (re-chained after MEH-4858 joined the train; was e4c8a1f7b3d9)
 Create Date: 2026-12-26 18:00:00.000000+00:00
 
 MEH-4467 (Sapir, 26/12/2026). Expand-only (ADR-007): three new columns and
@@ -19,7 +19,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "f2d6b9e4a1c7"
-down_revision: Union[str, None] = "e4c8a1f7b3d9"
+down_revision: Union[str, None] = "b581d5ac8774"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
