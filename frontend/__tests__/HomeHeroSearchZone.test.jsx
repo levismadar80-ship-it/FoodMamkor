@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, act, fireEvent, waitFor, within } from "@testing-library/react";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import HeaderSearchSheet from "@/components/HeaderSearchSheet";
 import he from "../messages/he.json";
@@ -29,16 +29,19 @@ vi.mock("@/components/EnSearchNotice", () => ({ default: () => null }));
 vi.mock("next-intl", async () => {
   const he = (await import("../messages/he.json")).default;
   const lookup = (path) => path.split(".").reduce((o, k) => (o == null ? o : o[k]), he);
-  return {
-    useTranslations: (ns) => (key, vars) => {
+  const translator = (ns) => {
+    const t = (key, vars) => {
       const full = ns ? `${ns}.${key}` : key;
       const raw = lookup(full);
       if (typeof raw !== "string") return full;
       return vars
         ? Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), raw)
         : raw;
-    },
+    };
+    t.rich = (key) => t(key);
+    return t;
   };
+  return { useTranslations: translator };
 });
 vi.mock("framer-motion", () => {
   const strip = ({ children, initial, animate, whileInView, viewport, transition, ...p }, Tag) => (
@@ -323,9 +326,8 @@ describe("MEH-3080 — a highlighted city name stays one line", () => {
     renderSheet();
     fireEvent.change(screen.getByTestId("hero-search"), { target: { value: "לחם" } });
     const option = await waitFor(() => {
-      const el = document.querySelector('[data-testid="hero-search-dropdown"] [role="option"]');
-      if (!el) throw new Error("no option yet");
-      return el;
+      const cities = within(screen.getByTestId("hero-search-dropdown")).getByRole("group");
+      return within(cities).getByRole("option");
     });
     expect(option.textContent).toBe("בית לחם הגלילית");
     const kids = [...option.childNodes].filter((n) => n.nodeType === 1 || n.textContent.trim());
@@ -345,9 +347,8 @@ describe("ADR-046 row 2 — the hero links to no business", () => {
   it("renders no photo row and no business link", () => {
     render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-photo-row")).toBeNull();
-    // The one link is the cart in the docked search row (Sapir 22/12), not a business.
-    const links = screen.queryAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(links).toEqual(["/cart"]);
+    // No link at all: the cart is in the phone's bottom bar (MEH-4821).
+    expect(screen.queryAllByRole("link")).toEqual([]);
   });
 });
 
@@ -385,17 +386,10 @@ it("is the same search bar as the top row: city, then search, then filter, stick
   expect(onPick).toHaveBeenCalledTimes(1);
 });
 
-it("keeps the cart in the docked row, after the search bar, as the header does on every other page (Sapir 22/12)", () => {
-  // On home the header row is hidden on a phone and this slot takes its place,
-  // so without a cart here a scrolled visitor had no way to her carts.
+it("the search has the docked row to itself: the cart is in the bottom bar (MEH-4821)", () => {
   render(<HomeHero discoveryEntry={{ fulfillment: "all", onPick: vi.fn() }} />);
-  const cart = screen.getByTestId("header-cart-link");
-  expect(cart).toHaveAttribute("href", "/cart");
-  // After the phone search bar and before the desktop bar: the phone's docked row.
-  const search = screen.getByTestId("home-search-entry");
-  const desktop = screen.getByTestId("home-search-entry-desktop");
-  expect(search.compareDocumentPosition(cart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(cart.compareDocumentPosition(desktop) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByTestId("home-search-entry")).toBeInTheDocument();
+  expect(screen.queryByTestId("header-cart-link")).toBeNull();
 });
 
 it.each(["/producers", "/map"])("restores the committed query from %s before the toolbar registers", (path) => {
