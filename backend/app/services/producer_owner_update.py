@@ -64,6 +64,7 @@ from app.services.producer_me_writes import (
     _resolve_top_product,
     _sync_active_offer,
     _sync_delivery_areas,
+    free_dropped_images,
     reconcile_secondary_phone,
 )
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
@@ -683,15 +684,9 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
     # / deadlock leaves DB and Cloudinary in sync. Helper does the set
     # diff + dedup + per-URL fail-open destroy; failures log via
     # app.upload and the cleanup script catches misses on its next run.
-    if "images" in payload:
-        from app.cloudinary_utils import destroy_removed_images
-
-        destroy_removed_images(
-            old_images,
-            producer.images or [],  # type: ignore[arg-type]
-            context="producer_me.update_my_producer images",
-            db=db,  # MEH-3247
-        )
+    free_dropped_images(
+        db, producer, payload, old_images, "producer_me.update_my_producer images"
+    )
     _free_replaced_logo(db, producer, payload, old_logo_url)  # MEH-3611
 
     # MEH-54: fire delivery area alerts for newly added cities.

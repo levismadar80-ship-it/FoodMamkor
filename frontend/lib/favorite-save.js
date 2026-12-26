@@ -29,7 +29,7 @@ import { setSavedLocal } from "@/lib/saved-cache";
  */
 
 /** The bare call, for a caller that keeps the lists itself. @param {string | number} producerId @param {Undo} [undo] */
-export const postFavorite = (producerId, undo) => api.post(`/users/me/favorites/${producerId}`, ...(undo ? [undo] : []));
+export const postFavorite = (producerId, undo) => api.post(`/users/me/favorites/${producerId}`, ...(undo ? [{ saved_at: undo.saved_at, alerts: undo.alerts }] : []));
 /** @param {string | number} producerId */
 export const deleteFavorite = (producerId) => api.delete(`/users/me/favorites/${producerId}`);
 
@@ -129,7 +129,7 @@ export function setSavedItem(itemType, itemId, next, setHeart, onRemoved) {
       setSavedLocal(itemType, itemId, on);
     },
     () => (next ? api.post(`/users/me/saved/${itemType}/${itemId}`) : api.delete(`/users/me/saved/${itemType}/${itemId}`)),
-    (undo) => api.post(`/users/me/saved/${itemType}/${itemId}`, undo),
+    (undo) => api.post(`/users/me/saved/${itemType}/${itemId}`, undo && { saved_at: undo.saved_at }),
     onRemoved,
   );
 }

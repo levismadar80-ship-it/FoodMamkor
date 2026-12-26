@@ -356,6 +356,27 @@ def _assert_keeps_a_photo(
         )
 
 
+def free_dropped_images(
+    db: Session,
+    producer: Producer,
+    payload: dict[str, Any],
+    old: Any,
+    context: str,
+) -> None:
+    """MEH-375: free the photos a save dropped from the gallery. Called after the
+    commit, so a failed save leaves the database and Cloudinary in step."""
+    if "images" not in payload:
+        return
+    from app.cloudinary_utils import destroy_removed_images
+
+    destroy_removed_images(
+        old,
+        producer.images or [],  # type: ignore[arg-type]
+        context=context,
+        db=db,  # MEH-3247
+    )
+
+
 def _lock_producer_updates(db: Session, producer_id: UUID) -> None:
     """Serialize concurrent owner PUTs on one producer, until this commit.
 

@@ -60,6 +60,7 @@ from app.services.producer_approval import (
 from app.services.producer_me_writes import (  # MEH-3475
     _apply_delivery_cities,
     _apply_delivery_rows,
+    free_dropped_images,
     reconcile_secondary_phone,  # MEH-3339
 )
 from app.services.producer_queries import (
@@ -516,15 +517,9 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
 
     # MEH-375: post-commit cleanup. Helper handles set diff + dedup +
     # fail-open per-URL destroy.
-    if "images" in payload:
-        from app.cloudinary_utils import destroy_removed_images
-
-        destroy_removed_images(
-            old_images,
-            producer.images or [],  # type: ignore[arg-type]
-            context="admin.admin_update_producer images",
-            db=db,  # MEH-3247
-        )
+    free_dropped_images(
+        db, producer, payload, old_images, "admin.admin_update_producer images"
+    )
     from app.cloudinary_utils import destroy_replaced  # MEH-3611
 
     destroy_replaced(
