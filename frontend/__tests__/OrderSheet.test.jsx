@@ -118,6 +118,12 @@ describe("OrderSheet", () => {
     forgetOrderDrafts();
   });
 
+  // MEH-4821: beside a long business name the 44px close shrank to 30px.
+  it("the close button keeps its width beside a long title", async () => {
+    renderSheet();
+    expect(await screen.findByTestId("order-sheet-x")).toHaveClass("w-11", "shrink-0");
+  });
+
   it("shows the server's total and the disclosure lines before sending", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     renderSheet();
@@ -311,6 +317,9 @@ describe("OrderSheet", () => {
   });
 
   it("picks the only slot for her, and waits for a tap when there are several", async () => {
+    // The slots are on 20/11/2026: freeze the day, or their cancel time is past.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-01T08:00:00Z"));
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     const { unmount } = render(
       <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
@@ -323,6 +332,7 @@ describe("OrderSheet", () => {
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
     // The deadline follows the picked slot: the cancel sentence joins the line.
     expect(screen.getByTestId("order-sheet-terms").textContent).toMatch(/^אפשר לבטל או לשנות עד /);
+    vi.useRealTimers();
     unmount();
     renderSheet();
     await waitFor(() => expect(screen.getByTestId("order-sheet-send").textContent).toBe(SEND_56));

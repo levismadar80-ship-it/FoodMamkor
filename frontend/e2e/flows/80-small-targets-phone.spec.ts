@@ -7,14 +7,14 @@
  *           measures (the CI screen reviewer uses the same check, and its
  *           exceptions live there, each with its reason). Fix a finding with
  *           `min-h-touch md:min-h-0` or `.tap-area`, not with an exception.
- * Touches:  nothing, reads only.
+ * Touches:  nothing, reads only (the lead on /admin/outreach is a stubbed answer).
  * Does NOT: open menus and dialogs, look at /en, or see whether two hit areas
  *           overlap (65-tap-steal-sweep does, on the pages with cards).
  * Related:  e2e/_screen-checks.mjs · 00-screen-checks-selftest (its controls) ·
  *           78-cut-labels-phone (the same page lists)
  * History:  MEH-4482 (creation, after 615 → 0).
  */
-import { test, expect, type Page } from "./_cloudinary-stub";
+import { test, expect, type Locator, type Page } from "./_cloudinary-stub";
 import { runLayoutChecks } from "../_screen-checks.mjs";
 import { barePath, FLAGGED, OWNER_FRAME, PAGES, settled, watchFailedReads } from "./_owner-sweep";
 import { signInAs } from "./_real-session";
@@ -53,6 +53,23 @@ async function expectNoSmallTarget(page: Page, path: string, baseURL: string | u
   expect(out.filter((f) => f.check === 3).map((f) => f.detail), `small targets on ${path}`).toEqual([]);
 }
 
+/** How tall the unbroken strip through the link's middle is where a finger hits the link itself. */
+async function hitHeight(link: Locator): Promise<number> {
+  await link.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  return link.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const hits = (y: number) => el.contains(document.elementFromPoint(x, y));
+    const middle = Math.round(r.top + r.height / 2);
+    if (!hits(middle)) return 0;
+    let top = middle;
+    let bottom = middle;
+    while (hits(top - 1)) top -= 1;
+    while (hits(bottom + 1)) bottom += 1;
+    return bottom - top + 1;
+  });
+}
+
 test.describe("every control on a phone is at least 44px to the finger (MEH-4482)", () => {
   // eslint-disable-next-line playwright/no-skipped-test -- a phone check; the desktop floor is 32 and is not this spec's
   test.skip(({ isMobile }) => !isMobile, "phone widths only");
@@ -62,6 +79,17 @@ test.describe("every control on a phone is at least 44px to the finger (MEH-4482
       await expectNoSmallTarget(page, path, baseURL);
     });
   }
+
+  // The two lines are 28px apart, so 44px centred on each would overlap, and
+  // the check above skips a link with words beside it (MEH-4821).
+  test("/contact: WhatsApp and email each answer 44px, neither over the other", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+    await page.goto("/contact");
+    await settled(page);
+    expect(await hitHeight(page.getByTestId("contact-whatsapp"))).toBeGreaterThanOrEqual(44);
+    expect(await hitHeight(page.locator('main a[href^="mailto:"]').first())).toBeGreaterThanOrEqual(44);
+  });
+
   for (const path of OWNER) {
     test(`${path}`, async ({ page, baseURL }) => {
       await signInAs(page, "producer");
@@ -69,6 +97,32 @@ test.describe("every control on a phone is at least 44px to the finger (MEH-4482
       await expect(page.locator(OWNER_FRAME).first(), "control: inside the owner dashboard").toBeAttached();
     });
   }
+
+  // The seeded list is empty: the page above has rows only while spec 37 holds
+  // its leads open in another worker, so the row's links were seen by luck.
+  test("/admin/outreach with a lead: every link of its card", async ({ page, baseURL }) => {
+    await signInAs(page, "admin");
+    const lead = {
+      id: "00000000-0000-4000-8000-000000004821",
+      name: "חוות הדוגמה",
+      city: "חיפה",
+      category: "ירקות",
+      phone: "0501234567",
+      instagram: "@farm_example",
+      website: "https://example.com",
+      status: "new",
+      source: "self_request",
+      notes: "https://example.com/menu",
+      suggested_by_name: "דנה",
+      suggested_by_email: "d@example.com",
+      matching_draft: { id: "00000000-0000-4000-8000-000000004822", name: "דף", status: "draft", sendable: true },
+    };
+    await page.route(/\/api\/admin\/outreach(\?.*)?$/, (route) => route.fulfill({ json: [lead] }));
+    await expectNoSmallTarget(page, "/admin/outreach", baseURL);
+    await expect(page.getByTestId(`matching-draft-${lead.id}`).getByRole("link"), "control: the row was drawn").toBeVisible();
+    await expect(page.locator('main a[href="tel:+972501234567"], main a[href="tel:0501234567"]').first()).toBeVisible();
+  });
+
   for (const path of ADMIN) {
     test(`${path}`, async ({ page, baseURL }) => {
       await signInAs(page, "admin");

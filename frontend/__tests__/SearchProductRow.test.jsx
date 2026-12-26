@@ -81,9 +81,20 @@ describe("SearchProductRow", () => {
     const flyRow = within(screen.getByTestId("search-product-card"));
     expect(screen.getByTestId("search-product-card").dataset.cartFly).toBe("");
     expect(flyRow.getByTestId("order-add")).toBeTruthy();
-    expect(flyRow.getByTestId("product-thumb")).toBeTruthy();
+    // No photo: a text card, never a square with the product's first letter.
+    expect(flyRow.queryByTestId("product-thumb")).toBeNull();
     expect(screen.getByTestId("search-product-business").textContent).toBe("חוות הגדי · מצפה רמון");
     expect(linkNamed("גבינת עיזים רכה").getAttribute("href")).toBe("/havat-hagdi");
+  });
+
+  it("some photos: text cards, a small photo only where there is one", async () => {
+    renderRow([
+      card(),
+      card({ id: "55555555-5555-4555-8555-555555555555", image_url: "https://res.cloudinary.com/demo/image/upload/a.jpg" }),
+    ]);
+    const cards = await screen.findAllByTestId("search-product-card");
+    // Only the card with a photo draws one; no letter square for the others.
+    expect(cards.map((one) => Boolean(within(one).queryByTestId("product-thumb")))).toEqual([false, true]);
   });
 
   it("many products from several businesses: one card each", async () => {

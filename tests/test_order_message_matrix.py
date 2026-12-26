@@ -39,6 +39,14 @@ CONFIRMED = (
 CLOSED = ({("closed", WA)}, set())
 BUYER_CANCELLED = ({("buyer_cancelled", MAIL)}, set())
 READY = ({("ready", WA)}, set())
+
+
+def _with(messages, kind):
+    """The same messages, and an email of this kind to the business."""
+    guest, extra = messages
+    return guest | {(kind, MAIL)}, extra
+
+
 NOTHING = (set(), set())
 
 EXPECTED = {
@@ -51,13 +59,13 @@ EXPECTED = {
     ("pending", "declined", "admin"): CLOSED,
     ("pending", "cancelled", "customer"): BUYER_CANCELLED,
     ("pending", "cancelled", "system"): CLOSED,
-    ("pending", "expired", "system"): CLOSED,
-    ("change_proposed", "confirmed", "customer"): CONFIRMED,
+    ("pending", "expired", "system"): _with(CLOSED, "expired"),
+    ("change_proposed", "confirmed", "customer"): _with(CONFIRMED, "change_accepted"),
     ("change_proposed", "cancelled", "customer"): BUYER_CANCELLED,
     ("change_proposed", "cancelled", "business"): CLOSED,
     ("change_proposed", "cancelled", "admin"): CLOSED,
     ("change_proposed", "cancelled", "system"): CLOSED,
-    ("change_proposed", "expired", "system"): CLOSED,
+    ("change_proposed", "expired", "system"): _with(CLOSED, "change_unanswered"),
     ("confirmed", "ready", "business"): READY,
     ("confirmed", "ready", "admin"): READY,
     ("confirmed", "handed", "business"): (set(), {("review_request", MAIL)}),

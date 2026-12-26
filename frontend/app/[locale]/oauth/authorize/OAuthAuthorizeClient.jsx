@@ -33,6 +33,7 @@ import { OAuthCheckSchema, OAuthDecisionSchema } from "@/lib/api-responses";
 import StatusPage from "@/components/StatusPage";
 import InlineMessage from "@/components/ui/InlineMessage";
 import BrandLoader from "@/components/BrandLoader";
+import AuthUnreachableState from "@/components/AuthUnreachableState";
 
 const OAUTH_KEYS = [
   "response_type",
@@ -160,6 +161,7 @@ function Consent({ check, params }) {
       icon={PlugsConnected}
       title={t(audienceKeys(check).title, { app: check.client_name })}
       testid="oauth-consent"
+      stickyActions
       primary={{
         label: t("approve"),
         onClick: () => !busy && decide("/oauth/authorize/approve"),
@@ -173,7 +175,16 @@ function Consent({ check, params }) {
           {check.scopes.map((scope) => (
             <li key={scope} className="flex gap-2 text-fg-muted">
               <CheckCircle size={20} className="shrink-0 text-primary mt-0.5" aria-hidden="true" />
-              <span>{t(scopeKey(scope, check))}</span>
+              {/* Same words, one sentence to a line: as one block it was not read. */}
+              <span>
+                {t(scopeKey(scope, check))
+                  .split(/(?<=\.)\s+/)
+                  .map((sentence, i) => (
+                    <span key={sentence} className={i ? "mt-1.5 block" : "block"}>
+                      {sentence}
+                    </span>
+                  ))}
+              </span>
             </li>
           ))}
         </ul>
@@ -234,11 +245,13 @@ function AuthorizeBody() {
   const search = useSearchParams();
   const [params] = useState(() => readParams(search));
   const check = useCheck(params);
-  const { user, loading } = useAuth();
+  const { user, loading, authUnreachable } = useAuth();
   if (check === "loading" || loading) return <BrandLoader label={t("loading")} className="min-h-[calc(100svh-200px)]" />;
   if (check === "invalid") {
     return <StatusPage icon={LinkBreak} title={t("invalid_title")} body={t("invalid_body")} testid="oauth-invalid" />;
   }
+  // MEH-4467: a session the server could not confirm is not a guest.
+  if (!user && authUnreachable) return <AuthUnreachableState className="max-w-xl mx-auto px-4 py-10" />;
   if (!user) return <SignInFirst check={check} />;
   // Only an owner connection needs a business; the server checks every
   // audience again (an admin connection: the role and a passkey).

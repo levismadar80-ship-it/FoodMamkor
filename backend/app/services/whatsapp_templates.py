@@ -18,11 +18,11 @@ The subclasses mirror the live templates exactly (names, languages,
 and field order verified against the call sites in Phase 0):
 
     producer_welcome_v1    he  1 param  (producer_name) — superseded at signup by v2
-    producer_welcome_v2    he  1 param  (producer_name) — MEH-2320, sent at signup
-    producer_approved_v1   he  1 param  (producer_name)
-    producer_changes_requested_v1 he 2 params (producer_name, missing_details)
-    after_hours_response_he he 0 params
-    vacation_response_he_v2 he 1 param  (recipient: who got the message)
+    producer_welcome_v3    he  1 param  (producer_name) — MEH-2320, sent at signup
+    producer_approved_v2   he  1 param  (producer_name)
+    producer_changes_requested_v2 he 2 params (producer_name, missing_details)
+    after_hours_response_he_v2 he 0 params
+    vacation_response_he_v3 he 1 param  (recipient: who got the message)
     producer_otp_v1        he  1 param  (code) — AUTHENTICATION category,
                                               copy-code button
 
@@ -35,7 +35,7 @@ AND the copy-code URL-button component — a body-only payload 400s.
 
 History:  MEH-672 (creation, chunk 1); MEH-754 (OtpCodeV1 — OTP via
           authentication template, copy-code button); MEH-1051
-          (ProducerChangesRequestedV1 — first 2-param template); MEH-4443
+          (ProducerChangesRequestedV2 — first 2-param template); MEH-4443
           (every field flattened and capped by the base class, body fit to
           1024: flatten_wa_param, _fit_body, UNCUT_FIELDS).
 """
@@ -207,29 +207,30 @@ class ProducerWelcomeV1(WhatsAppTemplate):
     producer_name: str
 
 
-class ProducerWelcomeV2(WhatsAppTemplate):
+class ProducerWelcomeV3(WhatsAppTemplate):
     """Sent to a producer at signup (MEH-2320). One param: business name.
 
     Replaces V1 at registration. V1's Meta copy says the profile is
     «נמצא כרגע בבדיקה» right after signup, which has been untrue since
-    the submit-for-review gate (MEH-2097). V2 says the account is open
-    and that the profile goes to review only after «שליחה לבדיקה».
+    the submit-for-review gate (MEH-2097). Since V2 the text says the account
+    is open and goes to review only after «שליחה לבדיקה»; V3 speaks to
+    everyone (MEH-4407).
     """
 
-    name: ClassVar[str] = "producer_welcome_v2"
-    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 21/11/2026
+    name: ClassVar[str] = "producer_welcome_v3"
+    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 25/12/2026
     producer_name: str
 
 
-class ProducerApprovedV1(WhatsAppTemplate):
+class ProducerApprovedV2(WhatsAppTemplate):
     """Sent once an admin approves the producer. One param: business name."""
 
-    name: ClassVar[str] = "producer_approved_v1"
-    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 21/11/2026
+    name: ClassVar[str] = "producer_approved_v2"
+    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 25/12/2026
     producer_name: str
 
 
-class ProducerChangesRequestedV1(WhatsAppTemplate):
+class ProducerChangesRequestedV2(WhatsAppTemplate):
     """Sent when an admin requests completion details (MEH-1011 flow).
 
     Two params in {{n}} placeholder order: business name, what's missing.
@@ -237,29 +238,29 @@ class ProducerChangesRequestedV1(WhatsAppTemplate):
     `to_components()` emits both body parameters in declaration order.
     """
 
-    name: ClassVar[str] = "producer_changes_requested_v1"
-    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 21/11/2026
+    name: ClassVar[str] = "producer_changes_requested_v2"
+    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 25/12/2026
     producer_name: str
     missing_details: str
 
 
-class AfterHoursResponseHe(WhatsAppTemplate):
+class AfterHoursResponseHeV2(WhatsAppTemplate):
     """Auto-reply outside business hours. No params."""
 
-    name: ClassVar[str] = "after_hours_response_he"
-    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 21/11/2026
+    name: ClassVar[str] = "after_hours_response_he_v2"
+    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 25/12/2026
 
 
-class VacationResponseHeV2(WhatsAppTemplate):
+class VacationResponseHeV3(WhatsAppTemplate):
     """Auto-reply while on vacation. One param: who got the message.
 
-    Meta's approved body reads «הודעתך ל{{1}} התקבלה», so {{1}} is a name.
+    The body reads «ההודעה שלכם ל{{1}} התקבלה», so {{1}} is a name.
     Until 9/12/2026 the code sent the ISO return date there, and customers
     read «הודעתך ל2026-12-20 התקבלה» (Sapir chose the name, 9/12).
     """
 
-    name: ClassVar[str] = "vacation_response_he_v2"
-    meta_category: ClassVar[str] = "MARKETING"  # WhatsApp Manager, read 21/11/2026
+    name: ClassVar[str] = "vacation_response_he_v3"
+    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 25/12/2026
     recipient: str
 
 
@@ -340,23 +341,22 @@ class FavoriteAlertHeV1(WhatsAppTemplate):
         ]
 
 
-class KashrutExpiryReminderV1(WhatsAppTemplate):
+class KashrutExpiryReminderV2(WhatsAppTemplate):
     """MEH-1673: reminds a business owner ~30 days before her kashrut
     certificate expires, so the badge (and the MEH-1672 certificate display)
     stays continuous.
 
-    UTILITY category, no buttons — three body params in {{n}} order:
-    owner/business name, business name, expiry date. The base
-    `to_components()` emits all three in declaration order.
+    UTILITY category, no buttons — two body params in {{n}} order: the
+    contact's name (or the business name when there is none) and the expiry
+    date. The base `to_components()` emits both in declaration order.
 
-    # DO NOT rename — `kashrut_expiry_reminder` is the name registered with
+    # DO NOT rename — `kashrut_expiry_reminder_v2` is the name registered with
     # Meta; a mismatch returns error 132001 (template does not exist).
     """
 
-    name: ClassVar[str] = "kashrut_expiry_reminder"
-    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 21/11/2026
+    name: ClassVar[str] = "kashrut_expiry_reminder_v2"
+    meta_category: ClassVar[str] = "UTILITY"  # WhatsApp Manager, read 25/12/2026
     owner_name: str
-    producer_name: str
     expires_at: str
 
 
@@ -368,7 +368,7 @@ class RescueCodesDigestV1(WhatsAppTemplate):
     UTILITY category, no buttons — three body params in {{n}} order:
 
         {{1}} producer_name — the business's name
-        {{2}} window        — the pickup window, "HH:MM–HH:MM" on the Israel clock
+        {{2}} window        — the pickup window, "HH:MM-HH:MM" on the Israel clock
         {{3}} codes         — the code list, "NNNN (qty)" per order, joined
                               with ", " — e.g. "0431 (2), 0887 (1)"
 
@@ -464,6 +464,19 @@ class ProductOrderNewV1(WhatsAppTemplate):
     starts: str
     ends: str
     link: str
+
+
+class ProductOrderAutoV1(ProductOrderNewV1):
+    """To the business: an order the site approved in its name (Sapir
+    24/12/2026). The fields of ProductOrderNewV1, whose text asks for approval.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_auto_v1"
+    # Submitted 24/12/2026, approved as UTILITY 25/12. Its switch is
+    # order_destination_outbox.AUTO_APPROVED_LIVE.
+    meta_category: ClassVar[str] = "UTILITY"
 
 
 class ProductOrderWaitingV1(WhatsAppTemplate):

@@ -141,6 +141,7 @@ function ManualOrderForm({ producer }) {
           onClose={() => setOpenId(null)}
           onPrev={undefined}
           onNext={undefined}
+          listHasPhoto={all.some((p) => Boolean(p.image_url))}
           order={orderCart.menu ? {
             orderable: orderCart.byId.get(String(openProduct.id)) ?? null,
             picks: orderCart.picks,

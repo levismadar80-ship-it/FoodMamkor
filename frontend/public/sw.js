@@ -1,20 +1,66 @@
 /**
- * Static Web Push service worker (MEH-1326).
+ * Static service worker: Web Push (MEH-1326) and the offline page (MEH-4793).
  *
- * Push-only: `push` + `notificationclick` handlers. Deliberately NO `fetch`
- * handler, NO caching, NO precache — this SW never touches the network for
- * page loads, so there is zero cache-poisoning surface. It is served
- * statically from /public (no bundler plugin), which is why it survives the
- * Turbopack migration that killed next-pwa (MEH-372).
+ * The only thing it caches is the two offline pages. A page load always goes
+ * to the network; the cached page is shown only when the network fails, so a
+ * stale page of the site can never be served. Every other request (API, images,
+ * scripts) is left to the browser: the handler returns without respondWith.
  *
- * Registered on-demand from frontend/lib/push.js (subscribeToPush →
- * navigator.serviceWorker.register('/sw.js')), only after the user enables
- * push and the backend returns a VAPID key.
+ * DO NOT cache site pages or API answers here (MEH-1326): prices, stock and
+ * signed-in screens would go stale on the device.
  *
- * Ported from the retired frontend/worker/index.js — WITHOUT the MEH-50
- * "שוק שישי" setTimeout block (unreliable: only fires while the SW is alive;
- * server-side push replaces it).
+ * Served from /public with no bundler plugin (next-pwa died with the Turbopack
+ * move, MEH-372). Registered for every visitor by
+ * components/ServiceWorkerRegister.jsx, and by lib/push.js on a push opt-in.
+ *
+ * To switch the offline page off: delete the "fetch" listener below and deploy.
+ * Keep the file and the registration: unregistering would end everyone's push.
  */
+
+// Bump the number when an offline page changes: a new name re-fetches both.
+const OFFLINE_CACHE = "offline-v1";
+const OFFLINE_HE = "/offline.html";
+const OFFLINE_EN = "/offline-en.html";
+
+self.addEventListener("install", (event) => {
+  // A fix here takes over at once, not after every tab closes. Safe: no page
+  // depends on which version of this file is running.
+  self.skipWaiting();
+  event.waitUntil(
+    caches
+      .open(OFFLINE_CACHE)
+      .then((cache) => cache.addAll([OFFLINE_HE, OFFLINE_EN].map((url) => new Request(url, { cache: "reload" }))))
+      // Push must still install when an offline page could not be fetched.
+      .catch(() => {})
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const names = await caches.keys();
+      await Promise.all(names.filter((n) => n.startsWith("offline-") && n !== OFFLINE_CACHE).map((n) => caches.delete(n)));
+      // The page request starts while the worker boots, so it adds no wait.
+      await self.registration.navigationPreload?.enable();
+    })()
+  );
+});
+
+async function pageOrOffline(event) {
+  try {
+    return (await event.preloadResponse) || (await fetch(event.request));
+  } catch (error) {
+    const { pathname } = new URL(event.request.url);
+    const english = pathname === "/en" || pathname.startsWith("/en/");
+    const page = await caches.match(english ? OFFLINE_EN : OFFLINE_HE);
+    if (!page) throw error;
+    return page;
+  }
+}
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.mode === "navigate" && event.request.method === "GET") event.respondWith(pageOrOffline(event));
+});
 
 /**
  * The number on the installed app's icon (Badging API). Only a push that names

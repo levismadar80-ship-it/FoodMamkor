@@ -38,9 +38,10 @@ vi.mock("@/i18n/navigation", () => ({
 // Stable identity — the pages' load effects depend on `user`; a fresh
 // object per render would loop the effect forever.
 const stableUser = { id: "u1", role: "producer" };
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: stableUser, loading: false }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: stableUser, loading: false });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 
 vi.mock("@/lib/api", () => ({
   default: {

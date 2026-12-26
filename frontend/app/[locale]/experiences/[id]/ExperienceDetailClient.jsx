@@ -219,6 +219,10 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const shownTime = firstSession ? firstSession.time : ex.event_time;
   const isCourse = meetings.length > 0;
   const isPast = when === "past";
+  // A course is over after its last meeting, not after the first.
+  const lastMeeting = meetings[meetings.length - 1];
+  const ended = isCourse ? eventWhen(lastMeeting.date, today) === "past" : isPast;
+  const isCancelled = ex.is_active === false;
   const hasCoords = ex.lat != null && ex.lng != null;
   // Address-built Waze / Google only for a public venue: a home address is
   // gated (MEH-1417) and must not leak through a link either.
@@ -238,7 +242,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   // MEH-2768: the host's own tally plus the on-site sign-ups.
   const signedUp = (ex.participants_count ?? 0) + (ex.registered_count ?? 0);
   const minReached = showMin && signedUp >= ex.min_participants;
-  const canCalendar = isApproved && !ex.is_recurring && !byArrangement && !isCourse && !isPast;
+  const canCalendar = isApproved && !isCancelled && !ex.is_recurring && !byArrangement && !isCourse && !isPast;
   const icsEvent = {
     id: `experience-${ex.id}`,
     title: ex.title,
@@ -351,6 +355,15 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                 {t("host_label")} {hostName}
               </p>
             )
+          )}
+          {/* The page stays up after a cancel or the date, so it says which. */}
+          {(isCancelled || ended) && (
+            <p
+              className="mt-5 rounded-md bg-surface-card px-4 py-3 text-sm text-text"
+              data-testid={isCancelled ? "experience-cancelled-notice" : "experience-past-notice"}
+            >
+              {t(isCancelled ? "cancelled_notice" : "past_notice")}
+            </p>
           )}
         </div>
 
@@ -468,8 +481,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
               </div>
             )}
             {isApproved && (
-              <div className="border-t border-border p-4 space-y-3">
-                {/* MEH-2768: the CTA follows the host's «איך נרשמים?» choice.
+              <div className="border-t border-border p-4 space-y-3" data-chat-hide={showCta ? "" : undefined}>
+                {/* MEH-4821: the mark moves the phone's chat button aside for
+                    the sign-up. MEH-2768: the CTA follows the host's «איך נרשמים?» choice.
                     A full workshop keeps the WhatsApp waitlist, but only when
                     there is a mobile to reach. */}
                 {showCta && (
@@ -544,8 +558,8 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
           )}
 
           {ex.description && (
-            <div className="bg-surface border border-border rounded-lg p-6 leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(ex.description)}>
-              {ex.description}
+            <div className="w-fit bg-surface border border-border rounded-lg p-6 leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(ex.description)}>
+              <div className="max-w-read">{ex.description}</div>
             </div>
           )}
 

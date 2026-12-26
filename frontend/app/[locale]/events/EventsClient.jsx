@@ -83,6 +83,7 @@ const EXPERIENCE_CATEGORY_KEYS = withAll(EXPERIENCE_CATEGORIES);
 // MEH-2847: clearing an already-empty selection keeps the SAME array, so it
 // is not a state change and does not refetch — as setCategory("") on "" was.
 const clearCategories = (prev) => (prev.length ? [] : prev);
+const ELSEWHERE_ROWS = 3;
 
 // MEH-2980: which hub tab a pathname names — null for anything else (tests
 // render on "/"). Works with or without the /en prefix.
@@ -378,7 +379,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // MEH-3080 (Sapir 23/12): on a phone the chat launcher lay over a row's save
   // heart and its link, so it steps aside while rows (or their skeletons) are
   // on screen. A screen with nothing in it keeps the chat: help is useful there.
-  const feedHasRows = busy || !(loadError || isZero);
+  const elsewhereShown = filteredToZero && !searchQuery && Boolean(serverRows?.length);
+  const feedHasRows = busy || !(loadError || isZero) || elsewhereShown;
   // Sapir 23/12/2026: one or two rows leave most of the page blank, so places
   // to visit follow them. The whole tab only: a filter is a narrower question.
   const fewRows = !busy && !loadError && !filtersActive && view === "list" && rows.length > 0 && rows.length <= FEW_ROWS;
@@ -484,7 +486,10 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       city: `max-md:col-span-2 max-md:row-start-2 ${hideOnConnectedPhone}`,
       filter: hideOnConnectedPhone,
       chipRow: `max-md:col-span-2 ${hideOnConnectedPhone}`,
-      end: "max-md:col-start-2 max-md:row-start-1 max-md:self-center",
+      // ms-auto: when the tabs need the whole line, this switch sits on the next
+      // one, first beside the fallback city control and then alone. Without it the
+      // switch jumped 170px across as that control left (MEH-4821).
+      end: "max-md:ms-auto max-md:col-start-2 max-md:row-start-1 max-md:self-center",
     }}
       city={<div data-discovery-fallback="whats-on">
         {/* MEH-3080 (Sapir 15/12): the city row and dialog of every discovery page. */}
@@ -637,7 +642,21 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         ) : filteredToZero && searchQuery ? (
           <OfferSearchNoMatch query={searchQuery} onClear={() => setSearchQuery("")} testId="events-search-empty" />
         ) : filteredToZero ? (
-          <NoResults t={t} onReset={resetFilters} />
+          <>
+            <NoResults t={t} onReset={resetFilters} />
+            {/* 24/12/2026: what is on elsewhere, so a town or category with
+                nothing is not the end of the page. */}
+            {serverRows?.length > 0 && (
+              <section data-testid="events-elsewhere">
+                <SectionHeading size="content" className="leading-none pb-1.5">
+                  {isExp ? t("more_experiences_heading") : t("more_events_heading")}
+                </SectionHeading>
+                {serverRows.slice(0, ELSEWHERE_ROWS).map((row) => (
+                  <EventEntryRow key={row.id} entry={toEventEntry(row, tab, t)} freeLabel={t("free")} />
+                ))}
+              </section>
+            )}
+          </>
         ) : datasetEmpty ? (
           <EmptyState tab={tab} t={t} businesses={initialBusinesses} />
         ) : view === "calendar" ? (

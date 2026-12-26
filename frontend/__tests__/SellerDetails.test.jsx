@@ -16,7 +16,7 @@ import { OrderStatusView } from "@/app/[locale]/order/[id]/OrderStatusClient";
 
 const NUMBER = "512345678";
 const NOT_A_PARTY = "מהמקור לא המוכרת ולא צד לעסקה.";
-const LAW = "לפי חוק הגנת הצרכן, מי שמוכר באתר מציג את שמו ומספר העוסק לפני ההזמנה.";
+const LAW = "לפי חוק הגנת הצרכן, מי שמוכר מרחוק מציג לפני ההזמנה, בין השאר, את שמו ואת מספר העוסק שלו.";
 
 /** @param {any} node */
 const wrap = (node) => render(<NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">{node}</NextIntlClientProvider>);

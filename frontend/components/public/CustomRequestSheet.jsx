@@ -39,17 +39,18 @@ import { detailToMessage } from "@/lib/errors";
 import { isolate } from "@/lib/bidi";
 import { formatDate } from "@/lib/format-date";
 import { newOrderKey, sameIlPhone } from "@/lib/order-sheet";
-import { CUSTOM_MAX_GUESTS, CUSTOM_REQUEST_INTENT, CUSTOM_TEXT_MAX, customDayBounds, customRequestBody, customRequestDraft, sendCustomRequest } from "@/lib/custom-request";
+import { CUSTOM_MAX_GUESTS, CUSTOM_REQUEST_INTENT, CUSTOM_TEXT_MAX, customDayBounds, customRequestBody, customRequestDraft, customRequestKey, sendCustomRequest } from "@/lib/custom-request";
 import { markOrderSent } from "@/lib/order-sent-mark";
 import { setPendingAction } from "@/lib/pending-action";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import { useNow } from "@/lib/use-israel-today";
+import { useKeptDraft } from "@/lib/use-kept-draft";
 import { useKnownPhone } from "@/lib/use-known-phone";
 import { readUserCity } from "@/lib/use-user-city";
 
 const UNPROCESSABLE = 422;
 
-/** @param {any} me @param {string[]} ways @param {any} [draft] */
+/** @param {any} me @param {string[]} ways @param {any} [draft] what she wrote before the form closed */
 function blankForm(me, ways, draft = null) {
   const kept = customRequestDraft(draft ?? {});
   if (kept.fulfilment && !ways.includes(kept.fulfilment)) delete kept.fulfilment;
@@ -62,6 +63,8 @@ function blankForm(me, ways, draft = null) {
     phone: me?.phone_verified ? (me.phone ?? "") : "",
     code: "",
     ...kept,
+    // Only an account has a photo of its own (CustomRequestPhoto).
+    ...(me && draft?.imageUrl ? { imageUrl: draft.imageUrl } : {}),
   };
 }
 
@@ -85,17 +88,16 @@ function FormPart({ n, title, testId, children }) {
 }
 
 /**
- * @param {{ producer: any, leadDays: number, ways: string[], draft?: any, onClose: () => void }} props
- *   draft: what a guest had written before she left to sign in for a photo.
+ * @param {{ producer: any, leadDays: number, ways: string[], onClose: () => void }} props
  */
-export default function CustomRequestSheet({ producer, leadDays, ways, draft = null, onClose }) {
+export default function CustomRequestSheet({ producer, leadDays, ways, onClose }) {
   const t = useTranslations("producer.detail.custom_request");
   const ts = useTranslations("producer.detail.order_sheet");
   const router = useRouter();
   const locale = useLocale();
   const auth = /** @type {any} */ (useOptionalAuth());
   const me = auth?.user ?? null;
-  const [form, setForm] = useState(() => blankForm(me, ways, draft));
+  const [form, setForm, forgetForm] = useKeptDraft(customRequestKey(producer.id), (kept) => blankForm(me, ways, kept));
   const [key] = useState(newOrderKey);
   const [codeAsked, setCodeAsked] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -124,6 +126,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
       const href = await sendCustomRequest(body);
       // The code proved her phone and her account kept it (as in OrderSheet).
       if (me && !verified) void auth?.refreshUser?.();
+      forgetForm();
       markOrderSent(href);
       router.push(href);
     } catch (err) {
@@ -138,7 +141,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
     <Dialog onClose={onClose} labelledBy="custom-request-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="custom-request-sheet">
       <div className="flex items-start justify-between gap-3 mb-3">
         <Heading level={2} size={3} id="custom-request-title" className="pt-1.5">{t("title", { name: isolate(producer?.name ?? "") })}</Heading>
-        <IconButton label={ts("close")} onClick={onClose} className="-mt-1 -me-2 w-11 h-11 flex items-center justify-center rounded-full text-text hover:bg-primary/[0.06] focus-ring" data-autofocus="">
+        <IconButton label={ts("close")} onClick={onClose} className="-mt-1 -me-2 w-11 h-11 shrink-0 flex items-center justify-center rounded-full text-text hover:bg-primary/[0.06] focus-ring" data-autofocus="">
           <X size={20} aria-hidden="true" />
         </IconButton>
       </div>

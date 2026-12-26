@@ -8,7 +8,7 @@ Cloudinary download; asserts what lands in the bucket, not how it got there.
 import io
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageChops
 
 from app.config import settings
 from app.services import image_mirror
@@ -23,7 +23,7 @@ from app.services.image_mirror import (
 # The WebP copies plus the og JPEG (MEH-4190, 14/12).
 KEYS_PER_IMAGE = len(MIRROR_RATIOS) * len(MIRROR_WIDTHS) + 1
 PATH = "v1733/mehamakor/u/ab/cd.jpg"
-DONE = f"done/v2/{PATH}"
+DONE = f"done/v3/{PATH}"
 LEGACY_DONE = f"done/v1/{PATH}"
 OG = f"og/w1200/{PATH}"
 
@@ -92,6 +92,25 @@ def _serve(monkeypatch, body, fetched=None):
         return FakeResp(body)
 
     monkeypatch.setattr(image_mirror.httpx, "get", get)
+
+
+@pytest.fixture(autouse=True)
+def cloudinary_faces(monkeypatch):
+    """Cloudinary's answer about faces, on a 900x1200 asset. A test puts the
+    boxes ([x, y, width, height]) or an exception in it."""
+    import cloudinary.api
+
+    answer = {"faces": [], "asked": []}
+
+    def resource(public_id, **kwargs):
+        assert kwargs == {"faces": True}
+        answer["asked"].append(public_id)
+        if isinstance(answer["faces"], Exception):
+            raise answer["faces"]
+        return {"width": 900, "height": 1200, "faces": answer["faces"]}
+
+    monkeypatch.setattr(cloudinary.api, "resource", resource)
+    return answer
 
 
 @pytest.fixture
@@ -367,6 +386,26 @@ def test_sweep_deletes_copies_whose_original_is_gone(monkeypatch, sweep):
 
 
 @pytest.mark.usefixtures("r2")
+def test_sweep_deletes_only_keys_the_mirror_writes(sweep):
+    # 25/12: the bucket also held the map's background (65 packs and
+    # ready.txt). The sweep read them as orphans and deleted all 66.
+    gone = PATH.replace("v1733", "v1000")
+    not_ours = {
+        "tiles/v1/ready.txt",
+        "tiles/v1/he/9/1_2.bin",
+        "some-new-folder/w640/photo.webp",
+        f"some-new-folder/w640/{gone}",
+        "one-file-at-the-top.txt",
+        "o/w640/not-a-version/photo.jpg",
+        "done/notes.txt",
+    }
+    ours = set(image_mirror.all_keys(gone)) | {f"4x3/w999/{gone}"}
+    s3 = FakeS3(existing={DONE} | not_ours | ours)
+    assert sweep([URL], s3) == (0, 0)
+    assert set(s3.deleted) == ours
+
+
+@pytest.mark.usefixtures("r2")
 def test_sweep_never_prunes_on_an_empty_listing(sweep):
     s3 = FakeS3(existing={DONE, f"4x3/w320/{PATH}"})
     assert sweep([], s3) == (0, 0)
@@ -376,7 +415,7 @@ def test_sweep_never_prunes_on_an_empty_listing(sweep):
 def _bucket_of(n_images):
     """n_images originals, each with its done marker and one copy: 2n keys."""
     paths = [PATH.replace("cd.jpg", f"img{i}.jpg") for i in range(n_images)]
-    keys = {f"done/v2/{p}" for p in paths} | {f"4x3/w320/{p}" for p in paths}
+    keys = {f"done/v3/{p}" for p in paths} | {f"4x3/w320/{p}" for p in paths}
     urls = [URL.replace("cd.jpg", f"img{i}.jpg") for i in range(n_images)]
     return urls, keys
 
@@ -573,3 +612,164 @@ def test_an_ordinary_photo_keeps_the_full_og_quality():
         filled.quantization
         == Image.open(io.BytesIO(_save_jpeg(filled, 82))).quantization
     )
+
+
+# MEH-4813: a crop keeps the faces in. The photo below is green with a red
+# "face", so the red pixels in a copy say how much of the face it shows.
+
+
+def _portrait(faces, size=(900, 1200)):
+    img = Image.new("RGB", size, (40, 104, 83))
+    for x, y, w, h in faces:
+        img.paste((230, 20, 20), (x, y, x + w, y + h))
+    return _save_jpeg(img, quality=95)
+
+
+def _red_share(body, crop_scale):
+    """Red pixels of a copy, in pixels of the source."""
+    img = Image.open(io.BytesIO(body)).convert("RGB")
+    r, g, b = img.split()
+    is_red = [
+        band.point(rule)
+        for band, rule in (
+            (r, lambda v: 255 * (v > 150)),
+            (g, lambda v: 255 * (v < 110)),
+            (b, lambda v: 255 * (v < 110)),
+        )
+    ]
+    both = ImageChops.darker(ImageChops.darker(*is_red[:2]), is_red[2])
+    red = both.histogram()[255]
+    return red * (crop_scale / img.width) ** 2
+
+
+ALL_CROPS = ["4x3", "16x10", "1x1", "16x9", "og"]
+
+
+@pytest.mark.usefixtures("r2")
+@pytest.mark.parametrize("crop", ALL_CROPS)
+@pytest.mark.parametrize(
+    "faces",
+    [
+        [[400, 60, 200, 260]],  # near the top: the centred crop cut it
+        [[300, 900, 200, 260]],  # near the bottom
+        [[100, 80, 150, 200], [600, 160, 150, 200]],  # two people
+    ],
+)
+def test_faces_stay_whole_in_every_crop(monkeypatch, cloudinary_faces, crop, faces):
+    cloudinary_faces["faces"] = faces
+    _serve(monkeypatch, _portrait(faces))
+    s3 = FakeS3()
+    assert mirror_image(URL, s3) is True
+    body = s3.puts[f"{crop}/w1200/{PATH}"]["Body"]
+    whole = sum(w * h for _x, _y, w, h in faces)
+    assert _red_share(body, 900) == pytest.approx(whole, rel=0.04)
+    assert cloudinary_faces["asked"] == ["mehamakor/u/ab/cd"]
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_face_already_in_the_centre_does_not_move_the_crop():
+    keep = image_mirror.Box(0.4, 0.45, 0.6, 0.55)
+    img = Image.open(io.BytesIO(_portrait([[0, 0, 900, 300]])))
+    assert (
+        image_mirror._crop_to(img, (4, 3), keep).tobytes()
+        == image_mirror._crop_to(img, (4, 3)).tobytes()
+    )
+
+
+def test_a_face_too_tall_for_the_crop_keeps_the_forehead():
+    assert image_mirror._window(1200, 500, (0.1, 0.9)) == 120
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_wide_photo_is_not_asked_about(monkeypatch, cloudinary_faces):
+    _serve(monkeypatch, _jpeg(1200, 800))
+    mirror_image(URL, FakeS3())
+    assert cloudinary_faces["asked"] == []
+
+
+@pytest.mark.usefixtures("r2")
+def test_no_answer_shows_the_photo_and_asks_again_at_night(
+    monkeypatch, sweep, cloudinary_faces
+):
+    cloudinary_faces["faces"] = RuntimeError("rate limited")
+    fetched = []
+    _serve(monkeypatch, _jpeg(900, 1200), fetched)
+    s3 = FakeS3()
+    assert mirror_image(URL, s3) is True
+    assert f"4x3/w640/{PATH}" in s3.puts
+    assert DONE not in s3.puts
+    # The night after, still no answer: reported, nothing downloaded again.
+    s3.existing = dict.fromkeys(s3.puts, 10)
+    s3.bodies = {f"o/w1200/{PATH}": s3.puts[f"o/w1200/{PATH}"]["Body"]}
+    assert sweep([URL], s3) == (0, 0)
+    assert sweep.reports == ["1 photos got no answer about faces tonight"]
+    assert DONE not in s3.puts
+    cloudinary_faces["faces"] = []
+    assert sweep([URL], s3) == (1, 0)
+    assert DONE in s3.puts
+    assert fetched == [URL]
+
+
+def _older_photos(n):
+    paths = [PATH.replace("cd", f"cd{i}") for i in range(n)]
+    s3 = FakeS3(existing={f"done/v2/{p}" for p in paths})
+    s3.bodies = {f"o/w1200/{p}": _jpeg(900, 1200) for p in paths}
+    return [URL.replace(PATH, p) for p in paths], s3
+
+
+@pytest.mark.usefixtures("r2")
+def test_photos_with_no_answer_do_not_block_a_new_photo(
+    monkeypatch, sweep, cloudinary_faces
+):
+    cloudinary_faces["faces"] = RuntimeError("rate limited")
+    older, s3 = _older_photos(5)
+    _serve(monkeypatch, _jpeg(1200, 800))
+    assert sweep([*older, URL], s3) == (1, 0)
+    assert DONE in s3.puts
+    assert len(cloudinary_faces["asked"]) == 3  # then it stops asking
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_night_asks_about_a_limited_number_of_photos(
+    monkeypatch, sweep, cloudinary_faces
+):
+    monkeypatch.setattr(image_mirror, "SWEEP_MAX_FACE_LOOKUPS", 2)
+    older, s3 = _older_photos(4)
+    assert sweep(older, s3) == (2, 0)
+    assert len(cloudinary_faces["asked"]) == 2
+    assert sweep.reports == []
+
+
+@pytest.mark.usefixtures("r2")
+def test_boxes_of_a_photo_stored_on_its_side_are_not_used(cloudinary_faces):
+    cloudinary_faces["faces"] = [[400, 60, 200, 260]]  # on a 900x1200 asset
+    assert image_mirror.faces_in(PATH, (900, 1200)) is not None
+    assert image_mirror.faces_in(PATH, (1200, 900)) is None
+
+
+def test_a_photo_with_a_rotate_tag_is_measured_upright():
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    buf = io.BytesIO()
+    Image.new("RGB", (1200, 900)).save(buf, "JPEG", exif=exif)
+    assert image_mirror._upright_size(buf.getvalue()) == (900, 1200)
+
+
+@pytest.mark.usefixtures("r2")
+@pytest.mark.parametrize("marker", ["done/v1", "done/v2"])
+def test_the_sweep_copies_an_older_photo_again_only_when_it_has_a_face(
+    monkeypatch, sweep, cloudinary_faces, marker
+):
+    faces = [[400, 60, 200, 260]]
+    cloudinary_faces["faces"] = faces
+    s3 = FakeS3(existing={f"{marker}/{PATH}"})
+    s3.bodies = {f"o/w1200/{PATH}": _portrait(faces)}
+    fetched = []
+    _serve(monkeypatch, _portrait(faces), fetched)
+    assert sweep([URL], s3) == (1, 0)
+    assert fetched == [URL]
+    assert _red_share(s3.puts[f"4x3/w1200/{PATH}"]["Body"], 900) == pytest.approx(
+        200 * 260, rel=0.04
+    )
+    assert len(cloudinary_faces["asked"]) == 1
+    assert s3.order[-1] == DONE

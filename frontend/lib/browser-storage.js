@@ -61,6 +61,7 @@ export const STAYS_ON_THE_DEVICE = [
   "mehamakor.orderPushOff",
   "friday_mode_override",
   "favorite_hint_shown",
+  "app_open_counted", // this opening of the installed app was already counted (MEH-4467)
   "guest_favorites_signin_hint",
   "user_city", // a settlement, chosen signed in or not (MEH-1485: a sign-out leaves it)
   "user_location",

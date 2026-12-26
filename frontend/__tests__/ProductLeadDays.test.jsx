@@ -116,6 +116,19 @@ describe("OrderSheet — lead days", () => {
 });
 
 describe("the owner's field", () => {
+  it("while a save runs the select keeps focus and takes no second change (MEH-4467)", () => {
+    const onSave = vi.fn();
+    const { rerender } = render(withIntl(<LeadDaysField id="x" value={2} busy={false} onSave={onSave} />));
+    const select = screen.getByTestId("lead-days-x");
+    select.focus();
+    rerender(withIntl(<LeadDaysField id="x" value={2} busy onSave={onSave} />));
+    expect(select).toBeEnabled();
+    expect(select).toHaveFocus();
+    expect(select).toHaveAttribute("aria-busy", "true");
+    fireEvent.change(select, { target: { value: "5" } });
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
   it("offers «אין צורך» and the days up to the server's cap of 30, shows the saved value, and saves a change", () => {
     const onSave = vi.fn();
     render(withIntl(<LeadDaysField id="x" value={2} busy={false} onSave={onSave} />));

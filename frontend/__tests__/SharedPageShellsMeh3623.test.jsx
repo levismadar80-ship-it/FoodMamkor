@@ -1,7 +1,7 @@
 // MEH-3623: the shared shells that replaced copies in the legal pages and the
 // business guides. Behaviour only: render / call, then read what came out.
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import LegalPage from "@/components/legal/LegalPage";
 import { buildGuideBlocks } from "@/lib/guide-blocks";
 
@@ -36,6 +36,21 @@ describe("LegalPage", () => {
     { id: "a", title: "כותרת א", body: "גוף א" },
     { id: "b", title: "כותרת ב", body: "גוף ב" },
   ];
+
+  // Contents cells: few sections (none) / many (closed, then open).
+  it("long documents get a closed contents list that links every section", () => {
+    const many = ["a", "b", "c", "d", "e"].map((id) => ({ id, title: `T ${id}`, body: id }));
+    const { rerender } = render(
+      <LegalPage testId="legal-z" heading="h" dateLines={["d"]} sections={many.slice(0, 4)} contentsLabel="תוכן" />,
+    );
+    expect(screen.queryByTestId("legal-contents")).toBeNull();
+    rerender(<LegalPage testId="legal-z" heading="h" dateLines={["d"]} sections={many} contentsLabel="תוכן" />);
+    const box = screen.getByTestId("legal-contents");
+    expect(box.open).toBe(false);
+    fireEvent.click(screen.getByText("תוכן"));
+    expect(box.open).toBe(true);
+    expect(within(box).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["#a", "#b", "#c", "#d", "#e"]);
+  });
 
   it("renders the heading, every date line and one h2 per section", () => {
     render(

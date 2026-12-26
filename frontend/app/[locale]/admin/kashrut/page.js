@@ -18,6 +18,7 @@ import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import DateField from "@/components/ui/DateField";
 import KashrutCertReading from "@/components/admin/KashrutCertReading";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { useAdminList } from "@/lib/use-admin-list";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -45,12 +46,12 @@ export default function AdminKashrutPage() {
   const locale = useLocale();
   const [statusFilter, setStatusFilter] = useState("pending");
   // MEH-4467: the queue is a cached read (useAdminList), not a load() that an
-  // effect calls; a failed read still toasts.
-  const list = useAdminList("/admin/kashrut", {
-    params: { status: statusFilter },
-    onError: () => showToast.error(t("kashrut.load_error")),
-  });
-  const { rows, loading } = list;
+  // effect calls. A failed read shows an error with a retry, never «no requests».
+  const list = useAdminList("/admin/kashrut", { params: { status: statusFilter } });
+  const { rows } = list;
+  // «נסו שוב» shows the loading rows; rows already on screen stay when a
+  // later read fails, with the error above them.
+  const loading = list.loading || (Boolean(list.error) && list.validating && rows.length === 0);
   const [rejectModal, setRejectModal] = useState(null); // request id
   const [rejectNotes, setRejectNotes] = useState("");
   // MEH-2518: approve asks for the expiry printed on the certificate (it used
@@ -243,10 +244,16 @@ export default function AdminKashrutPage() {
         </Select>
       </div>
 
+      {list.error && !loading && (
+        <AdminLoadError testId="kashrut-load-error" message={t("kashrut.load_error")} onRetry={() => load()} />
+      )}
+
       {loading ? (
         <SkeletonTable rows={5} cols={5} label={t("common.loading_f")} />
       ) : rows.length === 0 ? (
-        <p className="text-fg-muted">{t("kashrut.no_requests")}</p>
+        !list.error && (
+          <p className="text-fg-muted">{t("kashrut.no_requests")}</p>
+        )
       ) : (
         <AdminPagedList rows={rows} resetKey={statusFilter}>
           {(shown) => (
@@ -287,7 +294,7 @@ export default function AdminKashrutPage() {
                           <ExternalLink
                             href={row.cert_url}
                             newTab
-                            className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs"
+                            className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs"
                           >
                             {t("kashrut.cert_view")}
                           </ExternalLink>

@@ -83,8 +83,9 @@ _REASONS = {
     "provider": "השליחה נכשלה",
     "error": "השליחה נכשלה",
 }
-# Not a failure, and not proof that the business heard either: the WhatsApp
-# says «waiting for your approval», so an auto-confirmed order has only the email.
+# Not a failure, and not proof that the business heard either: no WhatsApp went
+# out for an order that did not wait for approval, because the business approved
+# it by hand first (or AUTO_APPROVED_LIVE is off).
 _NOT_SENT_BY_DESIGN = "auto_confirmed"
 
 SUBJECT = "מהמקור: {business} לא קיבלו הודעה על הזמנה חדשה"

@@ -157,5 +157,9 @@ describe("AdminIdentityMatchesPanel", () => {
     api.get.mockRejectedValueOnce(new Error("network"));
     fireEvent.click(screen.getByRole("button", { name: T.check }));
     expect(await screen.findByText(T.load_error)).toBeTruthy();
+    // The retry asks again.
+    api.get.mockResolvedValueOnce({ data: { matches: [] } });
+    fireEvent.click(screen.getByTestId("identity-matches-load-error-retry"));
+    expect(await screen.findByTestId("identity-matches-empty")).toBeTruthy();
   });
 });

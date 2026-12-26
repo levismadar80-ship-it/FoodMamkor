@@ -5,7 +5,7 @@ import { distinctFrom } from "@/lib/distinct-text";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { ShoppingCart, Clock, MapPin, Truck, CalendarBlank, ArrowRight, Info } from "@phosphor-icons/react";
+import { UsersThree, Clock, MapPin, Truck, CalendarBlank, ArrowRight, Info } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryBar from "@/components/DiscoveryBar";
@@ -45,6 +45,7 @@ import { useNow } from "@/lib/use-israel-today";
 import { hebrewLang } from "@/lib/hebrew-lang";
 import { pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
 import { useCityLabel } from "@/lib/place-names-context";
+import { keepNumbersWhole } from "@/lib/keep-numbers-whole";
 
 const NO_BUSINESS_FACETS = []; // The shared sheet contains only city and group status.
 
@@ -108,7 +109,7 @@ function GroupBuyCard({ gb }) {
           />
         ) : (
           <div className="absolute inset-0 grid place-items-center" data-testid="group-buy-image-missing">
-            <ShoppingCart size={48} weight="regular" className="text-primary/70" aria-hidden="true" />
+            <UsersThree size={48} weight="regular" className="text-primary/70" aria-hidden="true" />
           </div>
         )}
         {discount > 0 && (
@@ -200,7 +201,7 @@ function GroupBuyCard({ gb }) {
                 {/* Design pass 09/12: two lines, not one. A pickup note usually
                     ends with its hours («…יום ה' שאחרי סגירת הקבוצה, 17:00»),
                     and one truncated line cut exactly them off at 390. */}
-                <span className="line-clamp-2">{note}</span>
+                <span className="line-clamp-2">{keepNumbersWhole(note)}</span>
               </span>
             ))}
         </div>
@@ -414,7 +415,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           // MEH-2994: the shared empty state (was a hand-built copy of it,
           // MEH-862) — same icon and the same two strings.
           <div data-testid="group-buys-empty">
-            <EmptyState icon={ShoppingCart} circle size="md" title={t("empty_title")} description={t("empty_subtitle")} headingLevel={2} />
+            <EmptyState icon={UsersThree} circle size="md" title={t("empty_title")} description={t("empty_subtitle")} headingLevel={2} />
             {/* MEH-3117: the way out — the group-buy alert (MEH-2828). */}
             <HubAlertHint kind="group_buys" cta={false} className="-mt-6 pb-10" />
             <EmptyPageBusinesses kind="season" initial={initialBusinesses} />

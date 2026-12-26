@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { useKeptDraft } from "@/lib/use-kept-draft";
 import { serverTextLimit } from "@/lib/server-text-limit";
 import { distinctFrom } from "@/lib/distinct-text";
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
@@ -8,7 +9,7 @@ import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
-import { ShoppingCart } from "@phosphor-icons/react";
+import { UsersThree } from "@phosphor-icons/react";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import api from "@/lib/api";
 import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
@@ -76,7 +77,8 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
   const t = useTranslations("group_buys.dashboard.form");
   // MEH-848: shared generic error copy (collapsed from group_buys.dashboard.form.errors.generic).
   const tError = useTranslations("error");
-  const [form, setForm] = useState({
+  // Closing the form unsaved keeps all she filled in; it goes once created.
+  const [form, setForm, forgetForm] = useKeptDraft("group-buy", (kept) => kept ?? {
     title: "",
     description: "",
     product_name: "",
@@ -106,12 +108,18 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
   const [windowError, setWindowError] = useState(/** @type {string | null} */ (null));
   const deliveryRef = useRef(null);
   // MEH-3610: the pickup branch and the allergens, as a rescue bag carries.
-  const [allergens, setAllergens] = useState(/** @type {string[]} */ ([]));
-  const [locationId, setLocationId] = useState("");
   // slk item 2 stage C: optional lower prices by the group's total units.
-  const [tierRows, setTierRows] = useState(/** @type {{ id: number, units: string, price: string }[]} */ ([]));
-  const [tiersOpen, setTiersOpen] = useState(false);
-  const [bulk, setBulk] = useState(/** @type {{ units: string, price: string } | null} */ (null)); // MEH-4446
+  // MEH-4446: `bulk`, «הנחת כמות».
+  const [{ allergens, locationId, tierRows, tiersOpen, bulk }, setExtras, forgetExtras] = useKeptDraft("group-buy:extras", {
+    allergens: /** @type {string[]} */ ([]),
+    locationId: "",
+    tierRows: /** @type {{ id: number, units: string, price: string }[]} */ ([]),
+    tiersOpen: false,
+    bulk: /** @type {{ units: string, price: string } | null} */ (null),
+  });
+  /** @param {string} field @returns {(change: any) => void} a setter of one of them, as useState's */
+  const setExtra = (field) => (change) =>
+    setExtras((old) => ({ ...old, [field]: typeof change === "function" ? change(old[field]) : change }));
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
   const tEventForm = useTranslations("events.form"); // the approved fill intro, one key
@@ -176,6 +184,8 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         // not in the device's zone.
         deadline: israelWallClockToIso(form.deadline),
       });
+      forgetForm();
+      forgetExtras();
       showToast.success(t("toast_created")); // MEH-1446
       onCreated();
     } catch (err) {
@@ -312,8 +322,8 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           placeholder={t("max_units_placeholder")}
           dir="ltr"
         />
-        <GroupBuyPriceTiersFields rows={tierRows} onChange={setTierRows} open={tiersOpen} onOpen={() => setTiersOpen(true)} />
-        <GroupBuyBulkPriceFields value={bulk} onChange={setBulk} />
+        <GroupBuyPriceTiersFields rows={tierRows} onChange={setExtra("tierRows")} open={tiersOpen} onOpen={() => setExtra("tiersOpen")(true)} />
+        <GroupBuyBulkPriceFields value={bulk} onChange={setExtra("bulk")} />
 
         {/* MEH-992 deadline helper (what the date means + Israel time) rides the
             Input helperText slot. */}
@@ -404,9 +414,9 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         <GroupBuySafetyFields
           idPrefix="gb-new"
           allergens={allergens}
-          onAllergens={setAllergens}
+          onAllergens={setExtra("allergens")}
           locationId={locationId}
-          onLocation={setLocationId}
+          onLocation={setExtra("locationId")}
         />
       </div>
 
@@ -892,7 +902,7 @@ export default function ProducerGroupBuysPage() {
         // exclusive — never mounted together (settings/page.jsx precedent).
         !showForm && (
           <EmptyState
-            icon={ShoppingCart}
+            icon={UsersThree}
             title={t("empty_title")}
             // MEH-1709: while unapproved the description IS the why-locked
             // string — one region, one explanation, one (absent) affordance.

@@ -148,7 +148,7 @@ test.describe("C1 — customer (email)", () => {
       const context = await c1.newContext(browser);
       try {
         const page = await context.newPage();
-        // Cached for 60 s like any public page (golden/public-page.ts).
+        // Cached like any public page (golden/public-page.ts).
         await expectOnPublicPage(page, `/producer/${producerId}`, (p) =>
           p.getByTestId("reviews-summary"),
         );
