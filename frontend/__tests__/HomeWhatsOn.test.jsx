@@ -476,7 +476,7 @@ describe("HomeWhatsOn — what one row says", () => {
       screen.getByText(title).closest('[data-testid="whats-on-row"]').querySelector('[data-testid="whats-on-price"]');
     expect(price("אירוע 1").textContent).toBe("90\u00A0₪");
     expect(price("אירוע 2").textContent).toBe("כניסה חופשית");
-    expect(price("חוויה 3").textContent).toBe("180\u00A0₪");
+    expect(price("חוויה 3").textContent).toBe("180\u00A0₪ price_unit.person");
     // The group price, with the regular one struck through before it.
     expect(price("רכישה 4").textContent).toBe("48\u00A0₪38\u00A0₪");
     expect(price("רכישה 4").querySelector(".line-through").textContent).toBe("48\u00A0₪");

@@ -20,8 +20,8 @@ import { contactHref, orderFormOnWebsite } from "@/lib/contact-method";
 import { formatPrice } from "@/lib/utils";
 
 // MEH-1678: bidi-safe amount interpolation — the amount sits INSIDE a Hebrew
-// sentence ("משלוח: {amount}"), so it gets a `<bdi>` rather than the whole
-// string forced `dir="ltr"`, which would reorder the Hebrew words.
+// sentence ("משלוח: {amount}"), so it gets an isolated span in the page's own
+// direction. Not <bdi>: a price has no letters, so it would read left-to-right.
 const AMOUNT_SENTINEL = "\u0000";
 /** @param {string} text */
 function splitAroundAmount(text) {
@@ -41,7 +41,7 @@ function FreeAboveText({ t, freeAbove }) {
   return (
     <span className="font-semibold text-primary [overflow-wrap:anywhere]" data-testid="card-free-above">
       {before}
-      <bdi>{amount}</bdi>
+      <span className="[unicode-bidi:isolate]">{amount}</span>
       {after}
     </span>
   );
@@ -75,7 +75,7 @@ function DeliveryText({ t, label, fee, freeAbove, nationwide }) {
         {typeof fee.fee === "number" && fee.fee > 0 && (
           <>
             {": "}
-            <bdi>{formatPrice(fee.fee)}</bdi>
+            <span className="[unicode-bidi:isolate]">{formatPrice(fee.fee)}</span>
           </>
         )}
       </span>
@@ -88,7 +88,7 @@ function DeliveryText({ t, label, fee, freeAbove, nationwide }) {
   return (
     <span data-testid="card-delivery-fee">
       {before}
-      <bdi>{formatPrice(fee.fee)}</bdi>
+      <span className="[unicode-bidi:isolate]">{formatPrice(fee.fee)}</span>
       {after}
     </span>
   );

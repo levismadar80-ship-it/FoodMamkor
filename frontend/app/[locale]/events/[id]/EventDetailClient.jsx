@@ -236,7 +236,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
             <Link
               href={`/events?category=${encodeURIComponent(event.category)}`}
               data-testid="event-category"
-              className="inline-flex items-center gap-1 bg-green-50 text-primary text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+              className="tap-area inline-flex items-center gap-1 bg-green-50 text-primary text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
             >
               <CatIcon size={12} weight="bold" aria-hidden="true" />
               {eventCategoryLabel(tEvents, event.category, "event", locale)}
@@ -337,7 +337,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                 {event.price_on_request
                   ? tPrice("varies")
                   : event.price > 0
-                    ? <span dir="ltr">{formatPrice(event.price)}</span>
+                    ? <span>{formatPrice(event.price)}</span>
                     : t("free")}
               </p>
             </div>

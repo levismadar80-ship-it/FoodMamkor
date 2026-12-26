@@ -477,16 +477,13 @@ function PickupRows({ locations, t, tMap, producer = null }) {
 // states a condition on something already unconditional. The free fact wins.
 //
 // Returns an array of {before, amount, after} segments rather than a string, so
-// each ₪ amount can be rendered inside <bdi> — the HTML-native bidi isolate.
-//
-// Same intent as AreaTermsRow's `<span dir="ltr">{formatPrice(...)}</span>` above
-// (MEH-1168 P1: RTL otherwise reorders "35₪"), but the amount here sits INSIDE a
-// Hebrew sentence, so dir="ltr" on the whole line would reorder the Hebrew
-// around it. <bdi> isolates the number alone and leaves the sentence RTL.
+// each ₪ amount sits in its own isolated span. The span inherits the page's
+// direction, so ₪ is on the same side as in every price (24/12). Not <bdi>:
+// «35 ₪» has no letters, so <bdi> resolves to left-to-right.
 //
 // Not the Unicode isolate characters (U+2066/U+2069): those work, but they land
 // in textContent, where they are invisible and silently break any getByText /
-// Playwright assertion written against the rendered copy. <bdi> leaves the text
+// Playwright assertion written against the rendered copy. A span leaves the text
 // clean. The sentinel split is what lets a translated string carry an element in
 // the middle without next-intl rich-text plumbing for a two-word line.
 // Written as the ESCAPE "\u0000", never a literal NUL byte in the source: a
@@ -732,9 +729,7 @@ export default function DeliveryBlock({
       {/* MEH-1577: cost before geography — the reader's first question is
           "what does delivery cost", not "where do they go" (Baymard: surprise
           costs are the #1 abandonment driver). Absent from the DOM entirely
-          when the owner has stated neither value. The ₪ amounts are bidi-
-          isolated for the same reason AreaTermsRow's min_order is (MEH-1168 P1):
-          RTL otherwise reorders "35₪". */}
+          when the owner has stated neither value. */}
       {feeSegments && (
         <FactLine icon={Truck} className="text-sm text-text mb-4" data-testid="delivery-fee-line">
           <span>
@@ -742,7 +737,7 @@ export default function DeliveryBlock({
               <span key={seg.before || i}>
                 {i > 0 && " · "}
                 {seg.before}
-                {seg.amount != null && <bdi>{seg.amount}</bdi>}
+                {seg.amount != null && <span className="[unicode-bidi:isolate]">{seg.amount}</span>}
                 {seg.after}
               </span>
             ))}

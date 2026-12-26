@@ -139,6 +139,26 @@ describe("MEH-3315 — «כמה אנשים»", () => {
     expect(values).toEqual(Array.from({ length: last }, (_, i) => String(i + 1)));
   });
 
+  // Skills sweep 24/12, finding 4: several people, one visible total.
+  it.each([
+    [220, "4", "סה״כ: 4 × 220\u00A0₪ = 880\u00A0₪"],
+    [220, "1", null],
+    [null, "4", null],
+    [0, "4", null],
+  ])("price %s for %s people → total line %s", (pricePerPerson, people, line) => {
+    cta({ method: "site_form", pricePerPerson });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    fireEvent.change(screen.getByLabelText(S.party_size, { exact: false }), { target: { value: people } });
+    expect(screen.queryByTestId("registration-total")?.textContent ?? null).toBe(line);
+  });
+
+  it("a full workshop (waitlist) shows no total: nothing is being paid for", () => {
+    cta({ method: "site_form", pricePerPerson: 220, isFull: true });
+    fireEvent.click(screen.getByTestId("registration-open"));
+    fireEvent.change(screen.getByLabelText(S.party_size, { exact: false }), { target: { value: "4" } });
+    expect(screen.queryByTestId("registration-total")).toBeNull();
+  });
+
   it("not enough places → the server's «נשארו רק 2 מקומות» in the banner", async () => {
     api.post.mockRejectedValue({ response: { status: 409, data: { detail: { code: "registration_not_enough", message: "נשארו רק 2 מקומות" } } } });
     cta({ method: "site_form" });
