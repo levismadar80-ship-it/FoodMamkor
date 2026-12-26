@@ -107,7 +107,7 @@ export default function ChatWidget({ launcher = true } = {}) {
   const [open, setOpen] = useState(false);
   // MEH-4467: the phone's Back closes the panel, as every other overlay.
   useBackCloses(open, () => setOpen(false));
-  const [messages, setMessages] = useState([openingMessage]);
+  const [messages, setMessages] = useState(/** @type {{ role: string, content: string, links?: { text: string, href: string }[] }[]} */ ([openingMessage]));
   // MEH-3489: the business the panel is scoped to (null = the site chat).
   // The opening line is kept in a ref so the API filter below drops it by
   // reference, whichever opening is showing.

@@ -66,7 +66,7 @@ export function buildChatFaq(messages) {
     .filter((topic) => !FAQ_LEFT_OUT.includes(topic.id))
     .map((topic) => {
       const a = read(messages, topic.a);
-      const path = topic.id === "shoppers.my_area" ? "/recommend" : topic.link?.href;
+      const path = topic.id === "shoppers.my_area" ? "/recommend" : ("link" in topic ? topic.link?.href : undefined);
       return {
         id: topic.id,
         q: read(messages, topic.q),

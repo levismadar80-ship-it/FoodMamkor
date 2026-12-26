@@ -18,9 +18,12 @@ import { splitNamedLinks, splitSiteLinks } from "@/lib/site-pages";
  */
 export default function ChatMessageText({ text, links = [] }) {
   const t = useTranslations("chat.pages");
+  const parts = splitSiteLinks(text)
+    .map((part) => (part.type === "text" ? splitNamedLinks(part.value, links) : [part]))
+    .flat();
   return (
     <>
-      {splitSiteLinks(text).flatMap((part) => (part.type === "text" ? splitNamedLinks(part.value, links) : [part])).map((part, i) =>
+      {parts.map((part, i) =>
         part.type === "link" ? (
           <Link
             key={i}
