@@ -1717,7 +1717,7 @@
           "phone_bad": "Enter a valid Israeli phone number for the person receiving the gift",
           "phone_help": "The business or the driver will use this number to arrange the delivery. The site sends no messages to it.",
           "message": "Gift message (optional)",
-          "message_example": "For example: Congratulations, love from Dana",
+          "message_example": "For example: Congratulations from all of us",
           "message_help": "The message goes to the business with the order. Remember to sign your name.",
           "yours": "Your details",
           "payment": "You pay for the gift. Arrange it with the business before the delivery."
