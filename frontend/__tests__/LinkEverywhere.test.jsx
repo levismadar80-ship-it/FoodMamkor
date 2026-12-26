@@ -30,16 +30,19 @@ describe("LinkEverywhere", () => {
     expect(LINK_PLACES).toEqual(["instagram", "facebook", "google", "whatsapp", "website"]);
     for (const place of LINK_PLACES) {
       expect(screen.getByTestId(`link-place-${place}`)).toBeTruthy();
-      expect(screen.getByTestId(`link-done-${place}`).getAttribute("aria-pressed")).toBe("false");
+      expect(screen.getByTestId(`link-done-${place}`).checked).toBe(false);
     }
   });
 
-  it("draws copying and «עשיתי» differently, before and after the tick (MEH-4467)", () => {
+  // MEH-4821 (Sapir 26/12): ten equal wide buttons in one card. A row is a
+  // tick named by its place, and one quiet copy that says which place it is for.
+  it("is a checklist: a tick and one copy button per place, each named by the place", () => {
     render(<LinkEverywhere producer={producer} />);
-    const look = (/** @type {string} */ id) => screen.getByTestId(id).className;
-    expect(look("link-done-instagram")).not.toBe(look("link-copy-instagram"));
-    fireEvent.click(screen.getByTestId("link-done-instagram"));
-    expect(look("link-done-instagram")).not.toBe(look("link-copy-instagram"));
+    expect(screen.getAllByRole("button")).toHaveLength(LINK_PLACES.length);
+    for (const place of LINK_PLACES) {
+      expect(screen.getByRole("checkbox", { name: new RegExp(`links\\.${place}\\.label`) })).toBe(screen.getByTestId(`link-done-${place}`));
+      expect(screen.getByRole("button", { name: new RegExp(`links\\.copy: .*links\\.${place}\\.label`) })).toBe(screen.getByTestId(`link-copy-${place}`));
+    }
   });
 
   it("copies a link tagged with from=share and the row's place as utm_source", async () => {
@@ -56,22 +59,22 @@ describe("LinkEverywhere", () => {
   it("ticks and unticks a row, and keeps the ticks for this business across mounts", () => {
     const { unmount } = render(<LinkEverywhere producer={producer} />);
     fireEvent.click(screen.getByTestId("link-done-instagram"));
-    expect(screen.getByTestId("link-done-instagram").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("link-done-instagram").checked).toBe(true);
     expect(JSON.parse(window.localStorage.getItem(KEY))).toEqual(["instagram"]);
     unmount();
 
     render(<LinkEverywhere producer={producer} />);
-    expect(screen.getByTestId("link-done-instagram").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("link-done-facebook").getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByTestId("link-done-instagram").checked).toBe(true);
+    expect(screen.getByTestId("link-done-facebook").checked).toBe(false);
     fireEvent.click(screen.getByTestId("link-done-instagram"));
-    expect(screen.getByTestId("link-done-instagram").getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByTestId("link-done-instagram").checked).toBe(false);
     expect(JSON.parse(window.localStorage.getItem(KEY))).toEqual([]);
   });
 
   it("ignores a stored value that is not a list of known places", () => {
     window.localStorage.setItem(KEY, JSON.stringify(["instagram", "tiktok"]));
     render(<LinkEverywhere producer={producer} />);
-    expect(screen.getByTestId("link-done-instagram").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("link-done-instagram").checked).toBe(true);
   });
 
   it("still works when storage throws", () => {
@@ -83,7 +86,7 @@ describe("LinkEverywhere", () => {
     });
     render(<LinkEverywhere producer={producer} />);
     fireEvent.click(screen.getByTestId("link-done-whatsapp"));
-    expect(screen.getByTestId("link-done-whatsapp").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("link-done-whatsapp").checked).toBe(true);
     get.mockRestore();
     set.mockRestore();
   });
@@ -92,7 +95,6 @@ describe("LinkEverywhere", () => {
   it("copies the badge HTML: one link to the business page, counted as a share, holding only the badge image", async () => {
     render(<LinkEverywhere producer={producer} />);
     expect(screen.getByTestId("link-website-badge").getAttribute("src")).toContain("/site-badge.svg");
-    expect(screen.getByTestId("link-copy-website").textContent).toContain("links.website.copy");
     fireEvent.click(screen.getByTestId("link-copy-website"));
     await waitFor(() => expect(copyMock.copyText).toHaveBeenCalledTimes(1));
     const html = copyMock.copyText.mock.calls[0][0];
@@ -116,8 +118,8 @@ describe("LinkEverywhere", () => {
   it("keeps ticks saved before the website row existed, and ticks the new row", () => {
     window.localStorage.setItem(KEY, JSON.stringify(["instagram", "facebook", "google", "whatsapp"]));
     render(<LinkEverywhere producer={producer} />);
-    expect(screen.getByTestId("link-done-whatsapp").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("link-done-website").getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByTestId("link-done-whatsapp").checked).toBe(true);
+    expect(screen.getByTestId("link-done-website").checked).toBe(false);
     fireEvent.click(screen.getByTestId("link-done-website"));
     expect(JSON.parse(window.localStorage.getItem(KEY))).toContain("website");
   });
