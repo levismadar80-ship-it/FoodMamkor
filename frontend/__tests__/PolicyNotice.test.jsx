@@ -31,7 +31,7 @@ describe("the notice about the terms and the privacy policy", () => {
       // Closed: one short line that holds no link. The list opens on a press.
       const line = messages.sweep_tail.layout.policy_notice;
       expect(line).not.toMatch(/<(terms|privacy|business)>/);
-      expect(line.replace(/<[^>]+>/g, "").length).toBeLessThan(65);
+      expect(line.replaceAll(/<\/?more>/g, "").length).toBeLessThan(65);
       const box = screen.getByRole("group");
       expect(box).not.toHaveAttribute("open");
       fireEvent.click(screen.getByText(what));
