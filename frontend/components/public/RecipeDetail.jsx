@@ -170,7 +170,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
   ].filter(Boolean);
 
   return (
-    <article className="max-w-6xl mx-auto pb-10">
+    <article className="max-w-7xl mx-auto pb-10">
       {/* Hero. No photo → a low strip, never a tall empty box. MEH-2844:
           the strip carries the recipe card's seed (MEH-2833 board 8 —
           RecipeCard.jsx: same Seed, same props, the recipe's own colour)
@@ -203,7 +203,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
               alt={recipe.title}
               fill
               priority
-              sizes="(max-width: 767px) 100vw, 1120px"
+              sizes="(max-width: 767px) 100vw, 1248px"
               className="object-cover"
               onError={() => setFailedSrc(heroSrc)}
             />

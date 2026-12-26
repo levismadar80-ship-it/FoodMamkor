@@ -5,4 +5,4 @@
  * use. Plain module (not "use client") so the server page /rescue can read
  * the string itself rather than a client reference.
  */
-export const HUB_CONTENT_CLASS = "max-w-5xl mx-auto px-4";
+export const HUB_CONTENT_CLASS = "max-w-7xl mx-auto px-4";
