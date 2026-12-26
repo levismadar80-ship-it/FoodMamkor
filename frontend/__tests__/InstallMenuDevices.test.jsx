@@ -16,6 +16,7 @@ const ANDROID_CHROME = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537
 function setDevice(ua, touchPoints = 0, standalone = false) {
   Object.defineProperty(navigator, "userAgent", { value: ua, configurable: true });
   Object.defineProperty(navigator, "maxTouchPoints", { value: touchPoints, configurable: true });
+  Object.defineProperty(navigator, "platform", { value: /Macintosh/.test(ua) ? "MacIntel" : "", configurable: true });
   window.matchMedia = vi.fn().mockReturnValue({ matches: standalone });
 }
 function renderRow() {

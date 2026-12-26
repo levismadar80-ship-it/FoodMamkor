@@ -9,17 +9,15 @@ import Pressable from "@/components/ui/Pressable";
 import { trackEvent } from "@/lib/analytics";
 import { COOKIE_CONSENT_EVENT, hasFullCookieConsent } from "@/lib/cookie-consent";
 import { useHydrated } from "@/lib/use-client-store";
+import { isIosWebKit } from "@/components/IosViewportPin";
 
 const OPEN_KEY = "app_open_counted";
 const isInstalledApp = () => window.matchMedia?.("(display-mode: standalone)")?.matches || navigator.standalone === true;
 
 // iPadOS 13+ Safari asks for the desktop site and names itself «Macintosh», so
-// the word «iPad» alone missed every iPad (Sapir 26/12). A Mac has no touch
-// screen; an iPad reports several touch points.
-export function isAppleTouchDevice() {
-  const ua = navigator.userAgent || "";
-  return /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
-}
+// the word «iPad» alone missed every iPad (Sapir 26/12). One check for the
+// whole site: IosViewportPin's, which already reads the touch points.
+const isAppleTouchDevice = () => isIosWebKit(navigator);
 
 // Instagram, Facebook, TikTok and LINE open links in their own window, which has
 // no «Add to Home Screen» and no install event. The row there says to open the
