@@ -1,0 +1,89 @@
+"""A business that changed hands does not keep the old owner's people (MEH-4467).
+
+The admin's «ניתוק בעלים» ended the old owner's own access, her calendar link
+and her hand-over links, but her staff member and the address that got a copy
+of every order were let back in the moment the next owner joined.
+"""
+
+from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
+    Shop,
+    flag_on,
+    send,
+    sent,
+)
+from app.models.order_destinations import ProducerOrderDestination
+from app.models.producer_staff import ProducerStaff
+from app.models.product_orders import ProductOrder
+from test_meh4424_order_destinations import add_destination, deliveries
+from test_producer_staff import (  # noqa: F401 — fixtures
+    ACCEPT,
+    ORDERS,
+    _invite,
+    _staff,
+    _token,
+    mails,
+)
+from tests.conftest import auth_header, make_user
+
+
+def _hand_over(client, db, shop, detach=True):
+    """The admin detaches the owner; another account takes the business."""
+    if detach:
+        admin = make_user(db, role="admin", email="admin@example.com")
+        done = client.post(
+            f"/admin/producers/{shop.id}/detach-owner",
+            json={
+                "confirm_name": shop.producer.name,
+                "expected_owner_user_id": str(shop.owner.id),
+            },
+            headers=auth_header(admin),
+        )
+        assert done.status_code == 200, done.text
+    db.expire_all()
+    new_owner = make_user(db, role="producer", email="new-owner@example.com")
+    new_owner.producer_id = shop.producer.id
+    new_owner.is_producer = True
+    db.commit()
+    return new_owner
+
+
+def test_her_staff_member_stays_out_when_the_next_owner_joins(
+    client, db, flag_on, mails
+):
+    shop, other = Shop(db), Shop(db)
+    person = _staff(client, db, shop, mails)
+    elsewhere = _staff(client, db, other, mails)
+    _hand_over(client, db, shop)
+    assert client.get(ORDERS, headers=auth_header(person)).status_code == 403
+    # control: another business's staff is untouched
+    assert client.get(ORDERS, headers=auth_header(elsewhere)).status_code == 200
+
+
+def test_an_invite_she_sent_does_not_open_the_next_owners_orders(
+    client, db, flag_on, mails
+):
+    shop = Shop(db)
+    person = make_user(db, email="invited@example.com")
+    assert _invite(client, shop, person.email).status_code == 200
+    token = _token(mails)
+    new_owner = _hand_over(client, db, shop)
+    late = client.post(ACCEPT, json={"token": token}, headers=auth_header(person))
+    assert late.status_code == 404
+    assert db.query(ProducerStaff).count() == 0
+    # The next owner can invite the same person herself.
+    shop.headers = auth_header(new_owner)
+    assert _invite(client, shop, person.email).status_code == 200
+
+
+def test_her_copy_address_hears_of_no_order_of_the_next_owner(
+    client, db, flag_on, sent
+):
+    shop, other = Shop(db), Shop(db)
+    gone = add_destination(db, shop)
+    kept = add_destination(db, other)
+    _hand_over(client, db, shop)
+    assert send(client, shop, sent).status_code == 201
+    order = db.query(ProductOrder).one()
+    assert deliveries(db, order.id) == []
+    assert db.get(ProducerOrderDestination, gone.id).removed_at is not None
+    assert db.get(ProducerOrderDestination, kept.id).removed_at is None
