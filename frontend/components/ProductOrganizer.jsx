@@ -554,7 +554,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
           {sectionsOf(order, groups).map((s) => (
             <section key={s.id || "none"} data-testid="product-order-section" data-group={s.id}>
               {groups.length > 0 && (
-                <h4 className="text-xs font-medium text-fg-muted mb-1 truncate" title={s.name || t("product_group_none")}>
+                <h4 className="text-xs font-medium text-fg-muted mb-1 truncate own-direction" title={s.name || t("product_group_none")}>
                   {s.name || t("product_group_none")}
                 </h4>
               )}

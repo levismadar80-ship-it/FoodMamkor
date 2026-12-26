@@ -3,6 +3,7 @@
  * (MEH-2866: ADMIN_TRANSITIONS = OWNER_TRANSITIONS), sends expected_status,
  * and reloads on a 409.
  */
+import { getToasts } from "@/lib/toast";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -99,6 +100,9 @@ describe("buttons per status (0 / 1 / many)", () => {
   });
 });
 
+// MEH-4467: the answer is a toast, seen from any row of the list.
+const said = (type) => getToasts().filter((x) => x.type === type).map((x) => x.message);
+
 describe("the request and a 409", () => {
   it("sends expected_status = the status on screen", async () => {
     apiMock.patch.mockResolvedValue({ data: {} });
@@ -114,20 +118,20 @@ describe("the request and a 409", () => {
     const before = apiMock.get.mock.calls.length;
     fireEvent.click(screen.getByTestId("gb-move-cancelled"));
     confirmAsked(apiMock.patch);
-    expect(await screen.findByText("קבוצת הרכישה השתנתה")).toBeInTheDocument();
+    await waitFor(() => expect(said("error")).toContain("קבוצת הרכישה השתנתה"));
     await waitFor(() => expect(apiMock.get.mock.calls.length).toBeGreaterThan(before));
   });
 
-  it("the error is cleared by the next action that succeeds", async () => {
+  it("the next action that succeeds says so", async () => {
     apiMock.patch.mockRejectedValueOnce({ response: { status: 409, data: { detail: "קבוצת הרכישה השתנתה" } } });
     apiMock.patch.mockResolvedValueOnce({ data: {} });
     await renderWith([gb(7, "funded")]);
     fireEvent.click(screen.getByTestId("gb-move-fulfilled"));
-    expect(await screen.findByText("קבוצת הרכישה השתנתה")).toBeInTheDocument();
+    await waitFor(() => expect(said("error")).toContain("קבוצת הרכישה השתנתה"));
     fireEvent.click(await screen.findByTestId("gb-move-cancelled"));
     confirmAsked();
     await waitFor(() => expect(apiMock.patch).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(screen.queryByText("קבוצת הרכישה השתנתה")).not.toBeInTheDocument());
+    await waitFor(() => expect(said("success")).toHaveLength(1));
   });
 });
 

@@ -124,8 +124,8 @@ export default function AdminReportsPage() {
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-24 flex-1">
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1 basis-56">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Heading level={3} size={4}>{r.producer_name}</Heading>
                         {r.auto_flagged && (
                           <StatePill tone="error">{t("reports.auto_flag_badge")}</StatePill>

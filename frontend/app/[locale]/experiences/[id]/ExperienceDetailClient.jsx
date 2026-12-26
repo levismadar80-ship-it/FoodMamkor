@@ -368,7 +368,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                   letterClassName="text-sm font-bold"
                 />
                 <span>{t("host_label")} {hostName}</span>
-                <CaretLeft size={14} className="text-primary ltr:rotate-180" aria-hidden="true" />
+                <CaretLeft size={14} className="shrink-0 text-primary ltr:rotate-180" aria-hidden="true" />
               </Link>
             ) : (
               <p data-testid="experience-byline" className="text-base text-text">

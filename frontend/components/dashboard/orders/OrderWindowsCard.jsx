@@ -26,6 +26,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useCityLabel } from "@/lib/place-names-context";
 import { CaretDown, Plus } from "@phosphor-icons/react";
 
 import FieldHelpLabel from "@/components/FieldHelpLabel";
@@ -164,6 +165,7 @@ function PlaceHours({ testId, name, checkLabel, rows, ofPlace, newRow, seedSize,
  */
 export default function OrderWindowsCard({ windows, orderWindow, collapsed = false, onSaved = undefined, draft = null, deliveryPriced = true, style = null, pickupPoints = null, deliveryZones = null, timeMode = null }) {
   const t = useTranslations("dashboard.producer.orders.windows");
+  const cityLabel = useCityLabel();
   const tHours = useTranslations("dashboard.producer.order_window");
   const tHelp = useTranslations("dashboard.producer.orders.help");
   const [prefilled, setPrefilled] = useState(() => (windows.length === 0 ? prefillFrom(orderWindow) : []));

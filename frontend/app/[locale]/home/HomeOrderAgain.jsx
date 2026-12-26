@@ -61,7 +61,7 @@ function OrderAgainCard({ order }) {
     <div className={CARD} data-testid="home-order-again-card">
       <ProductThumb src={order.producer_image_url} name={order.producer_name} px={THUMB_PX} className="w-full h-[72px]" decorative />
       <div className="p-2.5 flex flex-col gap-1 flex-1">
-        <p className="font-headline-md font-bold text-sm truncate text-text">{order.producer_name}</p>
+        <p className="font-headline-md font-bold text-sm truncate own-direction text-text">{order.producer_name}</p>
         <p className="text-xs truncate text-fg-muted">{whatLine(order.items, t)}</p>
         <Button size="sm" variant="outlined" className="mt-auto self-start" onClick={go} data-testid="home-order-again-button">
           {t("order_again.button")}

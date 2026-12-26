@@ -12,6 +12,7 @@
 import { Link } from "@/i18n/navigation";
 import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
+import CityName from "@/components/i18n/CityName";
 import { CalendarPlus } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useOwnerList } from "@/lib/use-owner-list";
@@ -154,7 +155,7 @@ export default function ManageEventsPage() {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <Heading level={2} size={4} className="truncate">{ev.title}</Heading>
+            <Heading level={2} size={4} className="line-clamp-2 break-words">{ev.title}</Heading>
             {past ? (
               <StatePill tone="neutral">{t("badge_past")}</StatePill>
             ) : (
@@ -165,7 +166,7 @@ export default function ManageEventsPage() {
           </div>
           <p className="text-xs text-fg-muted mt-1">
             {formatEventDate(ev.event_date, locale, { day: "numeric", month: "long", year: "numeric" })}
-            {ev.city ? ` · ${ev.city}` : ""}
+            {ev.city ? <> · <CityName city={ev.city} /></> : ""}
           </p>
         </div>
         <ManageRowActions

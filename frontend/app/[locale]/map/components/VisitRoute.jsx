@@ -158,7 +158,7 @@ export function VisitRoutePill() {
 function StopName({ stop, onClose }) {
   const lines = (
     <>
-      <span className={`truncate font-medium text-text ${stop.path ? "underline decoration-primary/35 underline-offset-4" : ""}`}>{stop.name}</span>
+      <span className={`truncate own-direction font-medium text-text ${stop.path ? "underline decoration-primary/35 underline-offset-4" : ""}`}>{stop.name}</span>
       {stop.place && <span className="truncate text-xs text-fg-muted">{stop.place}</span>}
     </>
   );

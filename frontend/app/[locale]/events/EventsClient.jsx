@@ -3,7 +3,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { optionalChunk } from "@/lib/optional-chunk";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 // MEH-2245: the tab is the ROUTE (/events vs /experiences). MEH-3463: the URL
 // is the ONLY source of the tab — read through usePathname; a switch is a real
 // router.push, and the shared (whats-on)/layout.js keeps this screen mounted.
@@ -71,7 +71,7 @@ import { releaseOfferCityGate } from "@/lib/offer-city-gate-inline";
 
 // MEH-869: category sets moved to the shared lib/event-categories.js
 // (were duplicated across 5 call-sites). withAll() prepends the "all" chip.
-const FilterSheet = dynamic(optionalChunk(() => import("@/components/FilterSheet"), "FilterSheet"));
+const FilterSheet = dynamic(windowChunk(() => import("@/components/FilterSheet"), "FilterSheet"), { ssr: false, loading: WindowLoading });
 
 const CATEGORY_KEYS = withAll(EVENT_CATEGORIES);
 

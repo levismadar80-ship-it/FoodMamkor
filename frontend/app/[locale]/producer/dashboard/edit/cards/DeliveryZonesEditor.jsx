@@ -18,8 +18,9 @@
  *           empty line; an empty name is filled from the zone's cities).
  */
 import { useTranslations } from "next-intl";
+import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
 import { Trash } from "@phosphor-icons/react";
-import { DELIVERY_DAYS } from "@/lib/delivery-days";
+import { DELIVERY_DAYS, deliveryDayText } from "@/lib/delivery-days";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";
@@ -154,6 +155,8 @@ function withCities(zones, i, picked) {
  */
 export default function DeliveryZonesEditor({ zones, cities, nationwide = false, onChange, hourDays = {}, hoursHref, headingAs = "h4" }) {
   const t = useTranslations("dashboard.producer.delivery");
+  const cityLabel = useCityLabel();
+  const namesLocale = useNamesLocale();
   /** @param {string[]} picked */
   const suggest = (picked) =>
     suggestZoneName(picked, (key, v) => t(`zone_name_suggest_${key}`, v));
@@ -206,6 +209,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
               <CheckGroup
                 legend={t("zone_cities_label")}
                 items={cities}
+                nameOf={cityLabel}
                 checked={z.cities}
                 onToggle={(c) => toggleCity(i, c)}
                 testid={`delivery-zone-${i}-city`}
@@ -218,6 +222,7 @@ export default function DeliveryZonesEditor({ zones, cities, nationwide = false,
               <CheckGroup
                 legend={t("zone_days_label")}
                 items={DELIVERY_DAYS}
+                nameOf={(/** @type {string} */ d) => deliveryDayText(d, namesLocale)}
                 checked={z.days}
                 onToggle={(d) => toggleDay(i, d)}
                 testid={`delivery-zone-${i}-day`}
@@ -293,9 +298,9 @@ function ZoneHeader({ t, zone, index, nationwide, onName, onRemove }) {
 }
 
 /**
- * @param {{ legend: string, items: string[], checked: string[], onToggle: (v: string) => void, testid: string }} props
+ * @param {{ legend: string, items: string[], nameOf: (item: string) => string, checked: string[], onToggle: (v: string) => void, testid: string }} props
  */
-function CheckGroup({ legend, items, checked, onToggle, testid }) {
+function CheckGroup({ legend, items, nameOf, checked, onToggle, testid }) {
   return (
     <fieldset className="min-w-0">
       <legend className="text-xs text-muted mb-1">{legend}</legend>
@@ -308,7 +313,7 @@ function CheckGroup({ legend, items, checked, onToggle, testid }) {
               onChange={() => onToggle(item)}
               data-testid={`${testid}-${item}`}
             >
-              {item}
+              {nameOf(item)}
             </Checkbox>
           </li>
         ))}

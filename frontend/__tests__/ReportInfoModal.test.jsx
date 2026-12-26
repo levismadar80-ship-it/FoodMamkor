@@ -38,8 +38,12 @@ vi.mock("@/lib/api", () => ({
 
 import ReportInfoModal from "@/components/ReportInfoModal";
 import { showToast } from "@/lib/toast";
+import { forgetKeptDrafts } from "@/lib/use-kept-draft";
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  forgetKeptDrafts();
+});
 
 const SLUG = "chavat-hanisui";
 
@@ -178,6 +182,31 @@ describe("ReportInfoModal dialog contract (MEH-2039)", () => {
     expect(panel.parentElement.getAttribute("role")).toBe("presentation");
     expect(panel.className).not.toContain("inset-0");
     expect(panel).toHaveAttribute("aria-modal", "true");
+  });
+});
+
+describe("the page draws the window only while it is open (MEH-4467)", () => {
+  const type = (text) => fireEvent.change(document.getElementById("report-info-message"), { target: { value: text } });
+  const open = () => render(<ReportInfoModal open onClose={() => {}} producerSlug={SLUG} />);
+
+  it("closed and opened again: the text is still there", () => {
+    const first = open();
+    type("סגורים בשישי");
+    first.unmount();
+    open();
+    expect(document.getElementById("report-info-message").value).toBe("סגורים בשישי");
+  });
+
+  it("sent: the next time it is empty", async () => {
+    apiPostSpy.mockResolvedValueOnce({ data: { ok: true } });
+    const first = open();
+    type("סגורים בשישי");
+    await act(async () => {
+      fireEvent.submit(screen.getByRole("dialog").querySelector("form"));
+    });
+    first.unmount();
+    open();
+    expect(document.getElementById("report-info-message").value).toBe("");
   });
 });
 

@@ -15,6 +15,7 @@
 import { useState } from "react";
 import { PriceVatHint } from "@/components/dashboard/ListingHints";
 import { useTranslations } from "next-intl";
+import CityName from "@/components/i18n/CityName";
 import { BagAllergensField, BagItemsField, PickupNotePointer } from "@/components/dashboard/RescueBagContents";
 import RescueDisclosure from "@/components/dashboard/RescueDisclosure";
 import RescueItemFields, { itemIncomplete } from "@/components/dashboard/RescueItemFields";
@@ -65,7 +66,7 @@ export default function RescuePublishForm({ titled, form, setForm, item, setItem
         <Select label={t("field.point")} size="md" value={pointId} onChange={(/** @type {any} */ e) => setPointId(e.target.value)} data-testid="rescue-publish-point">
           {points.map((l) => (
             <option key={l.id} value={String(l.id)}>
-              {[l.label, l.address].filter(Boolean).join(" · ") || l.city}
+              {[l.label, l.address].filter(Boolean).join(" · ") || <CityName city={l.city} />}
             </option>
           ))}
         </Select>

@@ -28,6 +28,8 @@ import { useRouter, Link as LocaleLink } from "@/i18n/navigation";
 import { z } from "zod";
 import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
+import { useCityLabel } from "@/lib/place-names-context";
+import CityName from "@/components/i18n/CityName";
 import { Eye, MagnifyingGlass, ChatCircle, Phone, Leaf, Star } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
@@ -462,7 +464,7 @@ function PickupHostsCard({ data }) {
               {row.email}
             </ExternalLink>
             <span className="text-fg-muted">·</span>
-            <span>{row.city}</span>
+            <span><CityName city={row.city} /></span>
           </li>
         ))}
       </ul>
@@ -480,6 +482,7 @@ function PickupHostsCard({ data }) {
  */
 function CoverageRequestsCard({ data }) {
   const t = useTranslations("dashboard.producer.analytics.coverage_requests");
+  const cityLabel = useCityLabel();
   const rows = Array.isArray(data) ? data : [];
   if (rows.length === 0) return null;
   return (
@@ -490,7 +493,7 @@ function CoverageRequestsCard({ data }) {
       <ul className="space-y-2">
         {rows.map((row) => (
           <li key={row.city} className="text-sm text-text" data-testid="coverage-request-row">
-            {row.count === 1 ? t("row_one", { city: row.city }) : t("row_many", { count: row.count, city: row.city })}
+            {row.count === 1 ? t("row_one", { city: cityLabel(row.city) }) : t("row_many", { count: row.count, city: cityLabel(row.city) })}
           </li>
         ))}
       </ul>
@@ -727,7 +730,7 @@ function TopCitiesBarChart({ data }) {
       <ul className="space-y-2" data-testid="top-cities-list">
         {data.map((row) => (
           <li key={row.city} className="flex items-center justify-between text-sm">
-            <span className="text-text">{row.city}</span>
+            <span className="text-text"><CityName city={row.city} /></span>
             <span className="text-fg-muted">{row.count}</span>
           </li>
         ))}
@@ -742,7 +745,7 @@ function TopCitiesBarChart({ data }) {
         return (
           <li key={row.city} className="text-sm">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-text">{row.city}</span>
+              <span className="text-text"><CityName city={row.city} /></span>
               <span className="text-fg-muted">{row.count}</span>
             </div>
             <div data-testid="city-bar" className="h-2 bg-green-50 rounded-full overflow-hidden">

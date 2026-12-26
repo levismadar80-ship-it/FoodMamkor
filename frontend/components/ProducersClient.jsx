@@ -48,7 +48,7 @@ import {
 import { applyAxisToggle, normalizeAxisState } from "@/lib/filter-taxonomy"; // MEH-4379
 import FilterSheet from "@/components/FilterSheet";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
-import { optionalChunk } from "@/lib/optional-chunk";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import usePersonalMatch from "@/lib/use-personal-match";
 import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
 import { withChipIcons } from "@/lib/chip-icons";
@@ -96,7 +96,7 @@ import { restoreTypedBeforeSubmit, typedBeforeHydration } from "@/lib/replay-pre
 import { useCityLabel } from "@/lib/place-names-context";
 
 // MEH-4360: opens only after a tap, so its code loads then (spec 60, first-load budget).
-const PersonalMatchSheet = dynamic(optionalChunk(() => import("@/components/PersonalMatchSheet"), "PersonalMatchSheet"), { ssr: false });
+const PersonalMatchSheet = dynamic(windowChunk(() => import("@/components/PersonalMatchSheet"), "PersonalMatchSheet"), { ssr: false, loading: WindowLoading });
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx

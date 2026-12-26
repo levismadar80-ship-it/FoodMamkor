@@ -94,8 +94,8 @@ export default function EmailLinkConfirm({ token, endpoint, copy, testid, parse 
       body={copy.body}
       primary={{
         label: copy.button,
-        // A double tap while the request is in flight sends nothing more.
-        onClick: status === "sending" ? () => {} : confirm,
+        onClick: confirm,
+        busy: status === "sending",
         testid: `${testid}-button`,
       }}
       testid={testid}

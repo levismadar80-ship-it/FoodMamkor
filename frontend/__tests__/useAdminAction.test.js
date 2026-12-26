@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
@@ -9,6 +11,8 @@ vi.mock("@/lib/toast", () => ({ showToast: { error: vi.fn() } }));
 vi.mock("@/lib/errors", () => ({ errorMessage: (e) => `mapped:${e.message}` }));
 // MEH-848: the hook now reads useTranslations("error") for errorMessage copy.
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
+
+const ROOT = resolve(__dirname, "..");
 
 function deferred() {
   let resolve, reject;
@@ -96,5 +100,18 @@ describe("useAdminAction", () => {
     });
     expect(onError).toHaveBeenCalledTimes(1);
     expect(showToast.error).not.toHaveBeenCalled();
+  });
+});
+
+// MEH-4467: the outreach queue ran its buttons through run() and never read
+// isBusy, so a slow request looked like a dead button.
+describe("every screen that runs an action shows that it runs", () => {
+  it("takes isBusy together with run", () => {
+    const uses = ["app", "components"]
+      .flatMap((dir) => readdirSync(join(ROOT, dir), { recursive: true }).map((file) => join(ROOT, dir, String(file))))
+      .filter((file) => /\.jsx?$/.test(file))
+      .flatMap((file) => [...readFileSync(file, "utf8").matchAll(/\{([^}]*)\}\s*=\s*useAdminAction\(/g)].map((m) => ({ file: relative(ROOT, file), takes: m[1] })));
+    expect(uses.length, "the walk found the screens").toBeGreaterThan(5);
+    expect(uses.filter((use) => !use.takes.includes("isBusy")).map((use) => use.file)).toEqual([]);
   });
 });

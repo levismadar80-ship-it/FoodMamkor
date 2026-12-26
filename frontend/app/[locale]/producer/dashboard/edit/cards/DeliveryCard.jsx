@@ -13,6 +13,8 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
+import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
+import CityName from "@/components/i18n/CityName";
 import PlaceWhenField from "@/components/PlaceWhenField";
 import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -24,7 +26,7 @@ import { resolveStoreHours } from "@/lib/hours";
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
 import CitiesAutocomplete from "@/components/CitiesAutocomplete";
-import { DELIVERY_DAYS } from "@/lib/delivery-days";
+import { DELIVERY_DAYS, deliveryDayText } from "@/lib/delivery-days";
 import CardSaveButton from "./CardSaveButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useMissingFields } from "@/lib/use-missing-fields";
@@ -82,6 +84,8 @@ function keepDays(stored, day) {
 // MEH-4590: `catalog` = delivery rows read from her catalog screenshots, or null.
 export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me", catalog = null, zonesHeadingAs = "h4" }) {
   const t = useTranslations("dashboard.producer.delivery");
+  const cityLabel = useCityLabel();
+  const namesLocale = useNamesLocale();
   const tOrders = useTranslations("dashboard.producer.orders.settings");
   const tMap = useTranslations("map.producer_card");
   const tStands = useTranslations("market_stands"); // MEH-4423
@@ -567,7 +571,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                         // MEH-3484: a zoned city takes the zone's values, so
                         // its own boxes would be overwritten on save.
                         <li key={c} className="flex flex-wrap items-center justify-between gap-x-2 text-sm min-h-11" data-testid={`delivery-city-zone-${c}`}>
-                          <span data-testid="delivery-city-name" className="min-w-16 flex-1 break-words">{c}</span>
+                          <span data-testid="delivery-city-name" className="min-w-16 flex-1 break-words"><CityName city={c} /></span>
                           <span className="text-xs text-fg-muted">{t("city_in_zone", { zone: zoneOf[c] })}</span>
                         </li>
                       ) : (
@@ -577,7 +581,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                         >
                           {/* MEH-4778: the name has its own line on a phone. Beside
                               the boxes it kept 28px and showed «חד…». */}
-                          <span data-testid="delivery-city-name" className="w-full font-medium md:w-auto md:min-w-0 md:flex-1 md:font-normal break-words">{c}</span>
+                          <span data-testid="delivery-city-name" className="w-full font-medium md:w-auto md:min-w-0 md:flex-1 md:font-normal break-words"><CityName city={c} /></span>
                           {/* MEH-3475: each box carries its own visible caption —
                               two bare number boxes side by side read alike. */}
                           <label className="flex flex-col gap-0.5 text-xs text-muted">
@@ -589,7 +593,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                             max={MAX_DELIVERY_MONEY}
                             step="1"
                             value={form.fees[c] ?? ""}
-                            aria-label={t("area_fee_aria", { city: c })}
+                            aria-label={t("area_fee_aria", { city: cityLabel(c) })}
                             data-testid={`delivery-fee-input-${c}`}
                             onChange={(e) =>
                               set({ fees: { ...form.fees, [c]: e.target.value } })
@@ -607,7 +611,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                             max={MAX_DELIVERY_MONEY}
                             step="1"
                             value={form.mins[c] ?? ""}
-                            aria-label={t("area_min_aria", { city: c })}
+                            aria-label={t("area_min_aria", { city: cityLabel(c) })}
                             data-testid={`delivery-min-input-${c}`}
                             onChange={(e) =>
                               set({ mins: { ...form.mins, [c]: e.target.value } })
@@ -618,7 +622,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                           <Select inline size="xs"
                             className="max-w-full"
                             value={form.days[c] || ""}
-                            aria-label={t("day_select_aria", { city: c })}
+                            aria-label={t("day_select_aria", { city: cityLabel(c) })}
                             data-testid={`delivery-day-select-${c}`}
                             onChange={(e) =>
                               set({ days: { ...form.days, [c]: e.target.value } })
@@ -627,7 +631,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                             <option value="">{t("day_arranged")}</option>
                             {DELIVERY_DAYS.map((d) => (
                               <option key={d} value={d}>
-                                {d}
+                                {deliveryDayText(d, namesLocale)}
                               </option>
                             ))}
                           </Select>

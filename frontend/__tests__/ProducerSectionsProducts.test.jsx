@@ -25,6 +25,7 @@ vi.mock("next/image", () => ({
 // page now loads lazily resolve to the real components, so the tests still see them.
 // optionalChunk passes the loader through, so the mock below still reads its source (MEH-3946).
 vi.mock("@/lib/optional-chunk", () => ({ optionalChunk: (load) => load }));
+vi.mock("@/components/ui/window-chunk", () => ({ windowChunk: (load) => load, WindowLoading: () => null }));
 vi.mock("next/dynamic", async () => ({
   default: (await import("./helpers/real-dynamic")).realDynamic(),
 }));

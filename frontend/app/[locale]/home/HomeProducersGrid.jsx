@@ -54,6 +54,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore, { SHOW_MORE_COMPACT_CLASSES } from "@/components/ui/ShowMore";
 import { useMountMoment } from "@/lib/use-client-store";
 import { useFacetCounts } from "@/lib/use-facet-counts";
+import ListLoadError from "@/components/ui/ListLoadError";
 import Pressable from "@/components/ui/Pressable";
 import { DISCOVERY_PINNED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
@@ -162,6 +163,7 @@ export function HomeProducersGrid({
   onSelectDayCity,
   onNearMe,
   geoEmptyNotice,
+  retryFeed = null,
   regionFallback,
   // MEH-3080 (11/12): the page's one location question (HomeLocationControl),
   // drawn between the heading and the filter row.
@@ -410,13 +412,15 @@ export function HomeProducersGrid({
   if (!producersLoading && !paintedOnce) setPaintedOnce(true);
   // An empty state is not kept: its copy names the old filter («no delivery to
   // A» while B loads). It gives way to the skeleton, as before.
-  const showSkeleton = producersLoading && (!paintedOnce || producers.length === 0);
+  const showSkeleton = producersLoading && (!paintedOnce || producers.length === 0 || retryFeed !== null);
+  // MEH-4467: these rows answer another filter, so they are not shown.
+  const feedFailed = retryFeed !== null && !producersLoading;
   const showResultCount = !showSkeleton && !producersLoading && !unfiltered && producers.length > 0;
   // MEH-3080: the counter's row is held (its text hidden) while a filtered set
   // loads over the dimmed results. Drawing the row only when the set arrived
   // pushed every card below it down by one row under a reader who had already
   // scrolled to them (CLS 0.43 at 320px, spec 58's fulfillment-picker test).
-  const holdResultCount = !showSkeleton && !unfiltered && producers.length > 0;
+  const holdResultCount = !showSkeleton && !feedFailed && !unfiltered && producers.length > 0;
   // MEH-3080: a new result set is new cards, not the old cards moved. Keyed by
   // the filters the shown set answers (updated when its load ends, so the
   // dimmed old set keeps its nodes meanwhile, and «load more» keeps them
@@ -429,7 +433,7 @@ export function HomeProducersGrid({
   // MEH-3080: the band sits inside the grid once there is a first row to
   // follow, and in the same slot of the skeleton before that, so it does not
   // jump from under the list into the grid when the cards arrive.
-  const bandInGrid = !showSkeleton && visibleProducers.length >= FIRST_ROW;
+  const bandInGrid = !showSkeleton && !feedFailed && visibleProducers.length >= FIRST_ROW;
   const bandInSkeleton = showSkeleton && !!afterFirstRow;
   // MEH-2537: focus under the sticky «סינון» — lib/keep-focused-chip-clear.js.
   return (
@@ -611,6 +615,8 @@ export function HomeProducersGrid({
           {/* MEH-3080: one first page of cards, so the cards replace it in place. */}
           <SkeletonProducerGrid count={HOME_FIRST_PAGE} slot={afterFirstRow} slotAfter={FIRST_ROW} />
         </div>
+      ) : feedFailed ? (
+        <ListLoadError message={t("map.errors.load_failed")} onRetry={retryFeed} testId="home-producers-load-error" />
       ) : (
         <div
           data-home-filter-hide

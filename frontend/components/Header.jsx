@@ -48,12 +48,13 @@ import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
 import dynamic from "next/dynamic";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import { optionalChunk } from "@/lib/optional-chunk";
 import { useDismiss } from "@/lib/use-dismiss";
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
 // optionalChunk (MEH-3946): if the chunk fails to load, the header stays and
 // only the sheet is missing.
-const HeaderSearchSheet = dynamic(optionalChunk(() => import("@/components/HeaderSearchSheet"), "HeaderSearchSheet"), { ssr: false });
+const HeaderSearchSheet = dynamic(windowChunk(() => import("@/components/HeaderSearchSheet"), "HeaderSearchSheet"), { ssr: false, loading: WindowLoading });
 
 /**
  * MEH-1703 chunk 2 — ORDER stays here, identity comes from the registry.
@@ -950,7 +951,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
               <Avatar src={user.avatar_url} name={user.name} size={38} tone="none" decorative />
             </span>
             <div className="min-w-0">
-              <p className="font-bold text-base text-text m-0 truncate">{user.name}</p>
+              <p className="font-bold text-base text-text m-0 truncate own-direction">{user.name}</p>
               <p className="text-xs text-fg-muted mt-0.5 m-0">{t("account.sheet.connected")}</p>
             </div>
           </div>

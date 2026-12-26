@@ -849,7 +849,7 @@ export default function ProductsSection({
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm text-text truncate">{product.name}</p>
+                <p className="font-medium text-sm text-text truncate own-direction">{product.name}</p>
                 {isTopProduct(product) && (
                   <p className="text-xs font-medium text-primary">{t("card.top_product_badge")}</p>
                 )}

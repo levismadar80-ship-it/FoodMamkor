@@ -50,7 +50,7 @@ export default function ItemInterestCard({ interest }) {
           <ol className="space-y-1.5">
             {products.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 text-sm">
-                <span className="text-text truncate">{p.name}</span>
+                <span className="text-text truncate own-direction">{p.name}</span>
                 <span className="text-fg-muted tabular-nums shrink-0">{t("opens", { count: p.clicks })}</span>
               </li>
             ))}

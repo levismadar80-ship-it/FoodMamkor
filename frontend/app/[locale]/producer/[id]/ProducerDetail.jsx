@@ -2,6 +2,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -48,7 +49,7 @@ import { scrollBehavior } from "@/lib/reduced-motion";
 
 // MEH-3216 stage 5c: loaded only when a buyer opens it, so a business page
 // that takes no orders carries none of the form's code.
-const OrderSheet = dynamic(() => import("@/components/public/OrderSheet"), { ssr: false });
+const OrderSheet = dynamic(windowChunk(() => import("@/components/public/OrderSheet"), "OrderSheet"), { ssr: false, loading: WindowLoading });
 
 // Layout effect on the client, plain effect on the server (no layout there).
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;

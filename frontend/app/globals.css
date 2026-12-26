@@ -312,6 +312,18 @@ html[dir="rtl"] {
   text-align: match-parent;
 }
 
+/* A name or a note cut to one line starts from its own first letter. Without
+   this a Latin name on the Hebrew site, and a Hebrew one on /en, loses its
+   beginning («…with walnuts and raisins»). Only for a line that is one name:
+   in a sentence of ours the page's direction is the right one. No isolate()
+   around the text: the direction is read from outside it.
+   Guard: frontend/__tests__/CutNameKeepsItsStart.test.js */
+.own-direction {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+
 /* MEH-4353 — light is the default; dark mode is a choice (Sapir 06/12).
    With no choice the root still says `only light` (MEH-3927): that is the
    signal Chrome's Auto Dark Theme honours, so a phone in dark mode does not
@@ -1960,7 +1972,10 @@ body:has([aria-modal="true"]:not(
   .enter-sheet { animation: enter-sheet 280ms cubic-bezier(0.32, 0.72, 0, 1); }
   .enter-dialog { animation: enter-dialog 200ms cubic-bezier(0.25, 1, 0.5, 1); }
   .enter-popover { animation: enter-popover 150ms cubic-bezier(0.25, 1, 0.5, 1); }
+  /* A wait shorter than this shows nothing, so a fast window does not flash. */
+  .enter-late { animation: enter-late 200ms ease-out 350ms backwards; }
 }
+@keyframes enter-late { from { opacity: 0; } }
 @keyframes enter-scrim { from { background-color: transparent; } }
 @keyframes enter-sheet { from { transform: translateY(100%); } }
 @keyframes enter-dialog { from { opacity: 0; scale: 0.96; } }

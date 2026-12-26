@@ -189,10 +189,11 @@ function Consent({ check, params }) {
       stickyActions
       primary={{
         label: t("approve"),
-        onClick: () => !busy && decide("/oauth/authorize/approve"),
+        onClick: () => decide("/oauth/authorize/approve"),
+        busy,
         testid: "oauth-approve",
       }}
-      secondary={{ label: t("cancel"), onClick: () => !busy && decide("/oauth/authorize/deny"), testid: "oauth-deny" }}
+      secondary={{ label: t("cancel"), onClick: () => decide("/oauth/authorize/deny"), busy, testid: "oauth-deny" }}
     >
       <div className="mt-6 text-start">
         <p className="font-semibold text-text mb-2">{t("can_heading")}</p>

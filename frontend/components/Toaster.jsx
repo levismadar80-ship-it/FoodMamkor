@@ -24,9 +24,17 @@ const DEFAULT_ICONS = {
  */
 export default function Toaster() {
   const [toasts, setToasts] = useState([]);
+  // MEH-4467: an action inside an open window answers in a toast. Under the
+  // window (z-toast) a phone sheet hid it completely, so a failed action looked
+  // like a button that does nothing. While a window is open the stack goes above
+  // it, and to the top of the screen, away from the window's own buttons.
+  const [overWindow, setOverWindow] = useState(false);
 
   useEffect(() => {
-    const update = () => setToasts([...getToasts()]);
+    const update = () => {
+      setToasts([...getToasts()]);
+      setOverWindow(document.querySelector('[role="dialog"][aria-modal="true"]') !== null);
+    };
     update();
     const unsubscribe = subscribe(update);
     return () => {
@@ -64,7 +72,11 @@ export default function Toaster() {
       // the directive from the className and made it an unused-directive ERROR
       // (eslint.config.mjs:15 reportUnusedDisableDirectives). Caught by lint.
       // eslint-disable-next-line no-restricted-syntax -- rtl-ok: horizontal centering idiom
-      className="vv-pin fixed bottom-[calc(var(--bottom-nav-clearance,5rem)+var(--cookie-banner-h,0px))] md:bottom-6 left-1/2 -translate-x-1/2 z-toast w-[92vw] max-w-[28rem] flex flex-col-reverse items-center gap-2 pointer-events-none"
+      className={`fixed left-1/2 -translate-x-1/2 w-[92vw] max-w-[28rem] flex items-center gap-2 pointer-events-none ${
+        overWindow
+          ? "top-[max(1rem,env(safe-area-inset-top))] z-toast-over-window flex-col"
+          : "vv-pin bottom-[calc(var(--bottom-nav-clearance,5rem)+var(--cookie-banner-h,0px))] md:bottom-6 z-toast flex-col-reverse"
+      }`}
       role="status"
       aria-live="polite"
       aria-atomic="true"

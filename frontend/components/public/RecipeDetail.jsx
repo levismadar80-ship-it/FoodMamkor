@@ -371,7 +371,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                         </span>
                       )}
                       <div className="min-w-0">
-                        <p className="font-medium text-text truncate">{p.name}</p>
+                        <p className="font-medium text-text truncate own-direction">{p.name}</p>
                         {numericPrice ? (
                           <p className="text-sm text-text font-medium"><ProductPrice product={p} /></p>
                         ) : p.price_range ? (

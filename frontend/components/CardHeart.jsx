@@ -16,11 +16,11 @@ import { labelWithItem } from "@/lib/label-in-name";
 import { useAuth } from "@/lib/auth-context";
 import { useHeartSave } from "@/lib/use-heart-save";
 import { watchFavorited } from "@/lib/watch-favorited";
-import { optionalChunk } from "@/lib/optional-chunk";
+import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 
 // Opens only when the browser could not keep a guest's save, so its code (and
 // the Google sign-in it brings) stays out of every list's first load (spec 60).
-const LoginPromptModal = dynamic(optionalChunk(() => import("@/components/LoginPromptModal"), "LoginPromptModal"), { ssr: false });
+const LoginPromptModal = dynamic(windowChunk(() => import("@/components/LoginPromptModal"), "LoginPromptModal"), { ssr: false, loading: WindowLoading });
 
 /**
  * Card-level heart. Distinct from <FavoriteButton> (producer detail):

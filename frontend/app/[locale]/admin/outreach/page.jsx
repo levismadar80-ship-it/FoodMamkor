@@ -86,7 +86,7 @@ export default function AdminOutreachPage() {
   // complement of this one.
   const [sourceFilter, setSourceFilter] = useState(null);
   const [page, setPage] = useState(1);
-  const { run } = useAdminAction();
+  const { run, isBusy } = useAdminAction();
   const [addOpen, setAddOpen] = useState(false);
   const [scriptOpen, setScriptOpen] = useState(false);
   const [waLeadId, setWaLeadId] = useState(null);
@@ -135,7 +135,7 @@ export default function AdminOutreachPage() {
     }
   });
 
-  const handleStatusChange = async (id, status) => {
+  const handleStatusChange = (id, status) => run(`status:${id}`, async () => {
     await api
       .patch(`/admin/outreach/${id}`, { status })
       .then(() => {
@@ -143,7 +143,7 @@ export default function AdminOutreachPage() {
         load();
       })
       .catch(() => showToast.error(t("outreach.toasts.status_failed")));
-  };
+  });
 
   const handleMintToken = (id) => run(`mint:${id}`, async () => {
     try {
@@ -357,6 +357,7 @@ export default function AdminOutreachPage() {
                       <Select inline size="xs"
                         value={lead.status}
                         onChange={(e) => handleStatusChange(lead.id, e.target.value)}
+                        disabled={isBusy(`status:${lead.id}`)}
                         aria-label={t("outreach.columns.status")}
                         data-testid={`status-select-${lead.id}`}
                       >
@@ -372,6 +373,7 @@ export default function AdminOutreachPage() {
                         <Button variant="primary" size="sm"
                           type="button"
                           onClick={() => handleMintToken(lead.id)}
+                          busy={isBusy(`mint:${lead.id}`)}
                           title={t("outreach.actions.prefill_title")}
                           aria-label={`${t("outreach.actions.prefill")}: ${lead.name}`}
                         >
@@ -396,11 +398,13 @@ export default function AdminOutreachPage() {
                             locale={locale}
                             t={t}
                             onThank={handleThankSuggester}
+                            busy={isBusy(`thank:${lead.id}`)}
                           />
                         )}
                         <Pressable
                           type="button"
                           onClick={() => ask({ title: tAsk("lead.title", { name: lead.name }), body: tAsk("no_restore"), confirm: tAsk("lead.confirm"), run: () => handleDelete(lead.id) })}
+                          busy={isBusy(`delete:${lead.id}`)}
                           aria-label={`${t("outreach.actions.delete")}: ${lead.name}`}
                           className="text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 min-h-touch md:min-h-8"
                         >
@@ -482,7 +486,7 @@ function isSuggestion(lead) {
  * screen-reader user gets the reason a sighted user gets from the hover — a
  * title attribute alone reaches neither keyboard nor AT users.
  */
-function ThankSuggesterCell({ lead, locale, t, onThank }) {
+function ThankSuggesterCell({ lead, locale, t, onThank, busy }) {
   const thankedDate = lead.suggester_thanked_at
     ? formatDate(lead.suggester_thanked_at, locale)
     : null;
@@ -493,6 +497,7 @@ function ThankSuggesterCell({ lead, locale, t, onThank }) {
       <Pressable
         type="button"
         onClick={() => onThank(lead.id)}
+        busy={busy}
         data-testid={`thank-suggester-${lead.id}`}
         className="text-xs px-2 py-1 rounded-lg border border-border text-primary hover:bg-green-50 min-h-touch md:min-h-8"
       >

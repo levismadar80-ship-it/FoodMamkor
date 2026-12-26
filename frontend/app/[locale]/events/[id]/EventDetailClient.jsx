@@ -439,7 +439,7 @@ function Byline({ event }) {
       {/* MEH-3461: the shared Avatar (was a hand-drawn circle). */}
       <Avatar name={event.producer_name} fallback="" size={28} tone="soft" aria-hidden="true" letterClassName="text-sm font-bold" />
       <span>{ownerLabel}</span>
-      <CaretLeft size={14} className="text-primary ltr:rotate-180" aria-hidden="true" />
+      <CaretLeft size={14} className="shrink-0 text-primary ltr:rotate-180" aria-hidden="true" />
     </Link>
   );
 }

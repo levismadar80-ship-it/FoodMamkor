@@ -246,7 +246,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
         >
           <Bell size={16} weight="fill" className="text-primary shrink-0" aria-hidden="true" />
           <span className="shrink-0">{t("heading")}</span>
-          <span className="font-normal text-fg-muted truncate min-w-0" title={producerName}>
+          <span className="font-normal text-fg-muted truncate own-direction min-w-0" title={producerName}>
             ({producerName})
           </span>
         </Heading>
