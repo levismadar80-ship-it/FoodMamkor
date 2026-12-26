@@ -36,7 +36,7 @@ export function popularProducts(grid, ids) {
 }
 
 /** MEH-4863: this many products at most carry «הכי מוזמן». */
-export const MOST_ORDERED_MARKS = 3;
+const MOST_ORDERED_MARKS = 3;
 
 /**
  * The products that carry «הכי מוזמן», as string ids: the first of the ranked
