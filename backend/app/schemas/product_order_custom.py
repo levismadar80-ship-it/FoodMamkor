@@ -22,10 +22,10 @@ from app.schemas.product_order_buy import (
     ORDER_NOTE_MAX,
     Fulfilment,
     _clean,
-    _LETTER,
     _MIN_NAME_LETTERS,
     _MIN_NOTE_LETTERS,
 )
+from app.utils.letters import count_letters
 
 REQUEST_TEXT_DETAIL = "צריך לכתוב מה תרצו שנכין"
 GUESTS_DETAIL = f"מספר המוזמנים צריך להיות בין 1 ל-{CUSTOM_REQUEST_MAX_GUESTS}"
@@ -61,7 +61,7 @@ class CustomRequestIn(BaseModel):
     def _real_text(cls, value: str) -> str:
         # MEH-555: free text an owner reads needs at least three letters.
         cleaned = _clean(value) or ""
-        if len(_LETTER.findall(cleaned)) < _MIN_NOTE_LETTERS:
+        if count_letters(cleaned) < _MIN_NOTE_LETTERS:
             raise ValueError(REQUEST_TEXT_DETAIL)
         return cleaned
 
@@ -69,7 +69,7 @@ class CustomRequestIn(BaseModel):
     @classmethod
     def _real_name(cls, value: str) -> str:
         cleaned = _clean(value) or ""
-        if len(_LETTER.findall(cleaned)) < _MIN_NAME_LETTERS:
+        if count_letters(cleaned) < _MIN_NAME_LETTERS:
             raise ValueError(NAME_DETAIL)
         return cleaned
 

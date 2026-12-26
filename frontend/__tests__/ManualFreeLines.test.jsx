@@ -59,6 +59,15 @@ describe("readFreeLine (the server's bounds)", () => {
     expect(readFreeLine({ name: "פת", qty: "99", price: "" })).toEqual({ line: { name: "פת", qty: 99, priceAgorot: 0 } });
   });
 
+  it("counts letters in any script, as the server does (MEH-4467)", () => {
+    for (const name of ["Торт", "كعكة", "Tarte"]) {
+      expect(readFreeLine({ name, qty: "1", price: "10" }).line?.name).toBe(name);
+    }
+    for (const name of ["12", "ــــ", "??"]) {
+      expect(readFreeLine({ name, qty: "1", price: "10" }).line).toBeUndefined();
+    }
+  });
+
   it("names the field that is wrong", () => {
     expect(readFreeLine({ name: "א", qty: "1", price: "5" })).toEqual({ error: "name" });
     expect(readFreeLine({ name: "12", qty: "1", price: "5" })).toEqual({ error: "name" });

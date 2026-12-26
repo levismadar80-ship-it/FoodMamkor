@@ -147,6 +147,7 @@ def normalise(query: str) -> str:
     Geresh/gershayim and mid-word final letters are deliberately left alone:
     a stored name may hold a real ׳ or a compound like "אבןעזרא", and
     rewriting the query would stop it matching (fresh review, PR #4776).
+    sign_spellings adds the other ways to write such a sign instead.
     """
     return (query or "").translate(_NIQQUD)
 
@@ -316,6 +317,28 @@ def token_variants(token: str) -> list[str]:
     return variants
 
 
+# MEH-4467: one sign, several characters. A phone types ’ and ״ where the
+# owner's keyboard typed ' and ", and a pasted name brings a maqaf.
+_SAME_SIGN = ("'׳’‘", '"״”“', "-־–")
+# Room for two kinds of sign in one word (1 + 4 x 4). A token of every sign is
+# not a name, and must not multiply the query.
+_MAX_SPELLINGS = 17
+
+
+def sign_spellings(word: str) -> list[str]:
+    """«ג'ינג'ר» as every way its signs are written: ' ׳ ’ ‘, " ״ ” “, - ־ –.
+
+    Separate patterns, not a LIKE wildcard: «ד_ר» for «ד"ר» would match «דור».
+    The word as typed is always first; one without such a sign is alone.
+    """
+    spellings = [word]
+    for signs in _SAME_SIGN:
+        if any(sign in word for sign in signs):
+            folded = [w.translate({ord(c): signs[0] for c in signs}) for w in spellings]
+            spellings += [w.replace(signs[0], sign) for sign in signs for w in folded]
+    return list(dict.fromkeys(spellings))[:_MAX_SPELLINGS]
+
+
 def token_patterns(token: str) -> list[str]:
     """LIKE patterns for one token — every variant escaped.
 
@@ -323,4 +346,8 @@ def token_patterns(token: str) -> list[str]:
     without declaring the escape char there leaves user `%`/`_` live
     (MEH-1176). No raw interpolation of the token anywhere else.
     """
-    return [f"%{escape_like(variant)}%" for variant in token_variants(token)]
+    return [
+        f"%{escape_like(spelling)}%"
+        for variant in token_variants(token)
+        for spelling in sign_spellings(variant)
+    ]

@@ -13,7 +13,6 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-4296 (BulkActionIn /
           BulkActionOut: one move on several orders)
 """
 
-import re
 from datetime import datetime, time
 from typing import Any, Literal
 from uuid import UUID
@@ -32,6 +31,7 @@ from app.schemas.product_options import OrderLineOptionOut  # MEH-4572
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.schemas.product_order_payments import OrderPaymentOut  # MEH-3962
 from app.models.utc_datetime import as_utc
+from app.utils.letters import count_letters
 
 Fulfilment = Literal["pickup", "delivery"]
 # MEH-4293 stage 0: an order (not a window, not a custom request) may also be
@@ -47,7 +47,6 @@ SHIPPING_NO_REPEAT_DETAIL = "משלוח לכל הארץ אי אפשר להזמי
 PROPOSAL_EMPTY_DETAIL = "צריך להציע מועד אחר או סכום אחר"
 NOTE_DETAIL = "צריך לכתוב הסבר קצר"
 
-_LETTER = re.compile(r"[א-תa-zA-Z]")
 _MIN_NAME_LETTERS = 2
 _MIN_NOTE_LETTERS = 3
 
@@ -186,7 +185,7 @@ class OrderCreateIn(BaseModel):
     @classmethod
     def _real_name(cls, value: str) -> str:
         cleaned = _clean(value) or ""
-        if len(_LETTER.findall(cleaned)) < _MIN_NAME_LETTERS:
+        if count_letters(cleaned) < _MIN_NAME_LETTERS:
             raise ValueError(NAME_DETAIL)
         return cleaned
 
@@ -586,7 +585,7 @@ class ProposeChangeIn(BaseModel):
     @classmethod
     def _explained(cls, value: str) -> str:
         cleaned = _clean(value) or ""
-        if len(_LETTER.findall(cleaned)) < _MIN_NOTE_LETTERS:
+        if count_letters(cleaned) < _MIN_NOTE_LETTERS:
             raise ValueError(NOTE_DETAIL)
         return cleaned
 
