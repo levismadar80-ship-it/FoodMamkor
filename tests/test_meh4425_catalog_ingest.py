@@ -9,6 +9,7 @@ from decimal import Decimal
 
 import pytest
 
+from app.config import settings
 from app.limits import MAX_PRODUCTS
 from app.models.catalog import Product
 from app.models.catalog_sync import CatalogConnection, CatalogSyncRun
@@ -19,7 +20,8 @@ from app.services.catalog_ingest import (
     record_failure,
 )
 from app.services.owner_products import apply_product_update, mark_owner_edits
-from conftest import make_producer
+from app.services.product_order_sold_out import sold_out_for_day
+from conftest import auth_header, make_producer, make_user
 
 NOW = datetime(2026, 12, 8, 1, 0, tzinfo=timezone.utc)
 
@@ -357,3 +359,66 @@ def test_the_shrink_guard_leaves_every_product_as_it_was(db):
     ingest_snapshot(db, c, _items(3), NOW + timedelta(hours=1))
     after = {k: (p.source_hash, p.in_stock) for k, p in _products(db, c).items()}
     assert before == after
+
+
+def test_a_source_silent_about_stock_does_not_undo_a_sold_out(db):
+    # Shopify's «sync put my sold out product back in stock». A sheet with no
+    # stock column says nothing about stock; a new price in it is not «back».
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(price="30"), NOW)
+    _publish(db, c)
+    _products(db, c)["s1"].in_stock = False
+    db.commit()
+    ingest_snapshot(db, c, _items(price="33"), NOW + timedelta(hours=1))
+    got = _products(db, c)
+    assert got["s1"].price_min == Decimal("33")
+    assert got["s1"].in_stock is False and got["s0"].in_stock is True
+
+
+def _says(stock, price):
+    return [SourceItem(f"s{i}", f"לחם {i}", price, in_stock=stock) for i in range(3)]
+
+
+@pytest.mark.parametrize("way", ["one", "bulk", "sold_out_day"])
+def test_the_owners_sold_out_wins_over_a_source_that_says_in_stock(
+    client, db, monkeypatch, way
+):
+    # ADR-044 §4 «owner edits win», on each of the screens that switch stock.
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
+    c = _conn(db)
+    ingest_snapshot(db, c, _says(True, "30"), NOW)
+    _publish(db, c)
+    owner = make_user(db, role="producer", email_verified=True)
+    owner.producer_id = c.producer_id
+    db.commit()
+    product = _products(db, c)["s1"]
+    if way == "one":
+        r = client.put(
+            f"/producers/me/products/{product.id}/ordering",
+            json={
+                "is_orderable": True,
+                "in_stock": False,
+                "contains_alcohol": False,
+            },
+            headers=auth_header(owner),
+        )
+        assert r.status_code == 200, r.text
+    elif way == "bulk":
+        r = client.patch(
+            "/producers/me/products/ordering",
+            json={"product_ids": [str(product.id)], "in_stock": False},
+            headers=auth_header(owner),
+        )
+        assert r.status_code == 200, r.text
+    else:
+        sold_out_for_day(
+            db, c.producer_id, product.id, NOW.date(), "business", mark_product=True
+        )
+        db.commit()
+    db.expire_all()
+    assert _products(db, c)["s1"].in_stock is False
+
+    ingest_snapshot(db, c, _says(True, "33"), NOW + timedelta(hours=1))
+    got = _products(db, c)
+    assert got["s1"].price_min == Decimal("33")
+    assert got["s1"].in_stock is False and got["s0"].in_stock is True

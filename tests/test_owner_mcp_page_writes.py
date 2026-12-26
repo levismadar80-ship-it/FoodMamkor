@@ -278,6 +278,29 @@ def test_out_of_stock_toggle_saves(client, db, flag_on):  # noqa: F811
     assert db.get(Product, shop.bread.id).in_stock is False
 
 
+def test_out_of_stock_on_a_synced_product_is_kept_by_the_next_sync(client, db, flag_on):  # noqa: F811
+    # ADR-044 §4 «owner edits win»: the lock the sync reads is recorded here too.
+    from app.models.catalog_sync import CatalogConnection
+
+    shop, token = _token(client, db)
+    conn = CatalogConnection(
+        producer_id=shop.producer.id,
+        kind="sheet",
+        source_url="https://docs.google.com/spreadsheets/d/x",
+        source_key="x",
+        status="active",
+    )
+    db.add(conn)
+    db.flush()
+    bread = db.get(Product, shop.bread.id)
+    bread.connection_id, bread.external_id = conn.id, "s1"
+    db.commit()
+    args = {"product_id": str(bread.id), "in_stock": False}
+    _ok(_confirm(client, token, "update_product", args))
+    db.expire_all()
+    assert "in_stock" in db.get(Product, bread.id).owner_edited_fields
+
+
 def test_another_business_product_is_not_found(client, db):
     _, token = _token(client, db)
     other = Shop(db)

@@ -187,8 +187,11 @@ def _set(product: Product, f: str, value: Any) -> bool:
 
 def _stock(product: Product, c: _Checked) -> bool:
     """Stock follows the source on its own, whatever happens to the price.
-    An item that says nothing about stock but is present is in stock (it
-    may be back after it went missing)."""
+    A source that says nothing about stock changes nothing: only an item that
+    went missing (_mark_gone forgot its hash) is in stock again when it is
+    back. Otherwise a new price would undo the owner's «אזל»."""
+    if c.item.in_stock is None and product.source_hash is not None:
+        return False
     wanted = True if c.item.in_stock is None else c.item.in_stock
     return _set(product, "in_stock", wanted)
 

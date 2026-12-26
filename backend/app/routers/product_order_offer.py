@@ -66,6 +66,7 @@ from app.services import product_order_delivery as delivery  # MEH-3970
 from app.services.delivery_zones import follow_order_hours, zone_names  # MEH-4157
 from app.services.edit_conflict import merge_with_newer  # MEH-3625
 from app.services.order_access import OrderAccess, require_order_access
+from app.services.owner_products import mark_owner_edits
 from app.services.product_order_menu_view import (
     menu_body as _menu_body,
 )  # MEH-2109: shared with the MCP
@@ -304,6 +305,7 @@ def patch_products_ordering(
         if change.get("is_orderable") and product.price_min is None:
             change.pop("is_orderable")
             needs_price.append(product.id)
+        mark_owner_edits(product, change)  # a catalog sync keeps her «אזל»
         for field, value in change.items():
             setattr(product, field, value)
         # MEH-4293: alcohol never ships (no age check at the door).
@@ -354,6 +356,7 @@ def put_product_ordering(
     fields = body.model_dump(exclude_unset=True)
     _set_variant_limits(product, body)
     fields.pop("variant_limits", None)
+    mark_owner_edits(product, fields)
     for field, value in fields.items():
         setattr(product, field, value)
     # MEH-4293: alcohol never ships (no age check at the door).
