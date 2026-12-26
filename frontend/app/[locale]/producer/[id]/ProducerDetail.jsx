@@ -140,7 +140,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   const noCart = isOwner && !ownerOrderMenu;
   const cartCount = noCart ? 0 : orderCart.count;
   // MEH-4002: shuts when the cart empties («−» on the last line in the sheet).
-  const [orderSheetOpen, setOrderSheetOpen] = useOrderSheetOpen(cartCount);
+  const [orderSheetOpen, setOrderSheetOpen] = useOrderSheetOpen(cartCount, orderCart.openRequests);
 
   // MEH-1693: the post-save AlertPrefsPanel is owned HERE, not by either heart.
   // The page has two hearts on different surfaces — the hero overlay circle
@@ -374,6 +374,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             onReviewsTotalChange={setReviewsCount}
             initialReviewsPage={initialReviewsPage}
             orderCart={noCart ? null : orderCart}
+            onOpenOrder={() => setOrderSheetOpen(true)}
             ownerTakesOrders={noCart && Boolean(orderCart.menu)}
           />
         </div>
