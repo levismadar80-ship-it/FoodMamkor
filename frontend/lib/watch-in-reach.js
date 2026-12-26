@@ -15,7 +15,7 @@
 
 /** Marks the button inside a larger block. The block around it (channels,
  * a question link) stays on screen long after the button has gone. */
-export const INLINE_CTA = "[data-inline-cta]";
+const INLINE_CTA = "[data-inline-cta]";
 
 // Half of a 48px button: with less than that showing under the header the
 // button counts as gone.
