@@ -10730,6 +10730,7 @@
         "image_autosave_failed": "התמונה הועלתה אבל עדיין לא נשמרה. לחצו שמירה כדי לנסות שוב",
         "top_product_failed": "לא הצלחנו לעדכן את המוצר המוביל. נסו שוב"
       },
+      "import_cta": "ייבוא מוצרים",
       "load_retry_cta": "נסו שוב",
       "empty": {
         "title": "הוסיפו את המוצר הראשון שלכם",
@@ -10831,6 +10832,7 @@
       "add_submit_cta": "הוספת מוצר",
       "add_submitting": "בהוספה…",
       "card": {
+        "menu_edit": "עריכה",
         "edit_aria_template": "ערכו {name}",
         "delete_aria_template": "מחקו {name}",
         "top_product_badge": "מוצר מוביל",

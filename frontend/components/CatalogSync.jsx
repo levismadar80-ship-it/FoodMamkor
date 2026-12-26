@@ -69,11 +69,13 @@ function toConnections(data) {
 /**
  * `hidden`: a product form is open; the entry button steps aside, a panel in
  * progress stays. `onSynced`: a run changed products — the parent reloads.
+ * `folded`: the host's «ייבוא מוצרים» is closed (MEH-4821): only the entry
+ * button steps aside; a connected sheet, a result and a load error stay.
  * `beforeWrite`: called when the panel opens and when a run starts (a delete that
  * waits for its undo goes first, MEH-4467).
- * @param {{ onSynced: () => void, hidden?: boolean, beforeWrite?: () => unknown }} props
+ * @param {{ onSynced: () => void, hidden?: boolean, folded?: boolean, beforeWrite?: () => unknown }} props
  */
-export default function CatalogSync({ onSynced, hidden = false, beforeWrite = undefined }) {
+export default function CatalogSync({ onSynced, hidden = false, folded = false, beforeWrite = undefined }) {
   const t = useTranslations("settings.products.catalog_sync");
   const tp = useTranslations("settings.products");
   const tErr = useTranslations("error");
@@ -320,6 +322,7 @@ export default function CatalogSync({ onSynced, hidden = false, beforeWrite = un
   }
   if (!open) {
     if (hidden || connections === null) return null;
+    if (folded) return resultBlock ? <div className="mb-4">{resultBlock}</div> : null;
     return (
       <div data-testid="catalog-button" className="mb-4">
         <Button type="button" variant="outlined" size="sm" leadingIcon={<Table size={16} aria-hidden="true" />}

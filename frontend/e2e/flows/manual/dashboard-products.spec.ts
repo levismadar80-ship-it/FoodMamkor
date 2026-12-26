@@ -433,7 +433,8 @@ test.describe("products card — edit flow", () => {
     const writes: Rec[] = [];
     await stubEdit(page, two(), writes);
     await openProducts(page);
-    await rowOf(page, "לחם שיפון").getByRole("button", { name: "מחקו לחם שיפון" }).click();
+    await rowOf(page, "לחם שיפון").getByRole("button", { name: "אפשרויות עבור: לחם שיפון" }).click();
+    await page.getByRole("menuitem", { name: "מחיקה" }).click();
     const dialog = page.getByRole("dialog", { name: 'למחוק את "לחם שיפון"?' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText("אחרי המחיקה יהיו לכם כמה שניות לבטל אותה. אחר כך אי אפשר להחזיר את המוצר.")).toBeVisible();
@@ -443,7 +444,8 @@ test.describe("products card — edit flow", () => {
     expect(writes, "cancel must not DELETE").toHaveLength(0);
 
     const confirmDelete = async () => {
-      await rowOf(page, "לחם שיפון").getByRole("button", { name: "מחקו לחם שיפון" }).click();
+      await rowOf(page, "לחם שיפון").getByRole("button", { name: "אפשרויות עבור: לחם שיפון" }).click();
+      await page.getByRole("menuitem", { name: "מחיקה" }).click();
       await page.getByRole("dialog", { name: 'למחוק את "לחם שיפון"?' }).getByRole("button", { name: "מחיקה" }).click();
       await expect(page.getByText("המוצר נמחק")).toBeVisible();
       await expect(rowOf(page, "לחם שיפון")).toHaveCount(0);

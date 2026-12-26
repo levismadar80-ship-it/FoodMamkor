@@ -219,7 +219,7 @@ export const UPLOADS: UploadEntry[] = [
   { file: "components/dashboard/PackagingStampField.jsx", role: "producer", at: `${EDIT}#products`, open: ["הוספת מוצר", "פרטים נוספים"], input: "product-stamp-upload" },
   { file: "components/producer/TestimonialsCard.jsx", role: "producer", at: "/producer/dashboard/reviews", input: "testimonials-input", to: "/producers/me/testimonials", onlyRefusals: OF_THE_SERVER },
   { file: "components/MenuImport.jsx", role: "producer", at: `${EDIT}#products`, input: "menu-file-input", to: "/producers/me/menu-import/read", onlyRefusals: READS },
-  { file: "components/MenuImportScreenshots.jsx", role: "producer", at: `${EDIT}#products`, open: ["#wolt-entry"], input: "wolt-file-input", onlyRefusals: READS },
+  { file: "components/MenuImportScreenshots.jsx", role: "producer", at: `${EDIT}#products`, open: ["ייבוא מוצרים", "#wolt-entry"], input: "wolt-file-input", onlyRefusals: READS },
   { file: "components/FormFillBox.jsx", role: "producer", at: "/producer/dashboard/events/new", open: ["#form-fill-event-toggle"], input: "form-fill-event-photo-input", onlyRefusals: READS },
   { file: "components/pricing/PricingAiFill.jsx", role: "guest", at: "/about/for-businesses/guides/product-pricing", open: ["#pricing-ai-fill"], input: "pricing-ai-photo-input", onlyRefusals: READS },
   { file: "app/[locale]/register/producer/steps/ImportOpener.jsx", role: "guest", at: "/register/producer?import=1", open: ["#import-way-menu", "העסק והתוכן"], input: "import-file", onlyRefusals: READS },

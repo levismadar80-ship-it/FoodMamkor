@@ -10736,6 +10736,7 @@
         "image_autosave_failed": "The image uploaded but isn't saved yet. Click Save to retry",
         "top_product_failed": "We couldn't update your top product. Please try again"
       },
+      "import_cta": "Import products",
       "load_retry_cta": "Try again",
       "empty": {
         "title": "Add your first product",
@@ -10837,6 +10838,7 @@
       "add_submit_cta": "Add product",
       "add_submitting": "Adding…",
       "card": {
+        "menu_edit": "Edit",
         "edit_aria_template": "Edit {name}",
         "delete_aria_template": "Delete {name}",
         "top_product_badge": "Top product",
