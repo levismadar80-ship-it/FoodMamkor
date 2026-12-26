@@ -561,7 +561,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | 496 | PUT | `/producers/me/products/{product_id}/ordering` | `product_order_offer.put_product_ordering` | business/organizer | `tests/test_daily_stock.py:247` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:136` | 9 |
 | 497 | GET | `/producers/me/order-menu/preview` | `product_order_offer.get_my_order_menu_preview` | business/organizer | `tests/test_meh3746_order_menu_preview.py:63` | `tests/test_meh3746_order_menu_preview.py:115` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 3 |
 | 498 | GET | `/producers/me/orders/prep` | `product_order_offer.get_my_prep_list` | registered user | `tests/test_daily_stock.py:329` | `tests/test_daily_stock.py:556` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 2 |
-| 499 | GET | `/producers/{producer_id}/order-menu` | `product_order_offer.get_order_menu` | anonymous (optional auth) | `tests/test_auto_confirm_told_before_send.py:39` | n/a | e2e-mock `frontend/e2e/flows/94-cart-back-to-order.spec.ts:66` | 1 |
+| 499 | GET | `/producers/{producer_id}/order-menu` | `product_order_offer.get_order_menu` | anonymous (optional auth) | `tests/test_auto_confirm_told_before_send.py:39` | n/a | e2e-mock `frontend/e2e/flows/94-cart-back-to-order.spec.ts:68` | 1 |
 | 500 | GET | `/producers/me/option-groups` | `product_options.list_option_groups` | business/organizer | `tests/test_meh4572_dish_options.py:95` | `tests/test_meh4572_dish_options.py:360` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 3 |
 | 501 | POST | `/producers/me/option-groups` | `product_options.create_option_group` | business/organizer | `tests/test_meh3625_edit_conflict_orders.py:187` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 7 |
 | 502 | PUT | `/producers/me/option-groups/{group_id}` | `product_options.update_option_group` | business/organizer | `tests/test_meh4572_dish_options.py:93` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 9 |
@@ -616,9 +616,9 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | 551 | POST | `/producers/me/product-orders/manual/quote` | `product_order_owner_add.quote_owner_order` | registered user | `tests/test_meh4200_owner_order.py:107` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 6 |
 | 552 | PUT | `/producers/me/product-orders/customers/note` | `product_order_notes.put_customer_note` | business/organizer | `tests/test_meh4038_owner_notes.py:51` | `tests/test_meh4038_owner_notes.py:200` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 5 |
 | 553 | PUT | `/producers/me/product-orders/{order_id}/owner-note` | `product_order_notes.put_order_owner_note` | registered user | `tests/test_meh4038_owner_notes.py:43` | `tests/test_meh4038_owner_notes.py:110` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 6 |
-| 554 | POST | `/producers/me/push-subscription` | `business_push.save_push_subscription` | registered user | `tests/test_meh4650_order_push.py:100` | `tests/test_meh4650_order_push.py:230` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 4 |
-| 555 | GET | `/producers/me/push-subscription` | `business_push.read_push_subscription` | registered user | `tests/test_meh4650_order_push.py:114` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 6 |
-| 556 | DELETE | `/producers/me/push-subscription` | `business_push.remove_push_subscription` | registered user | `tests/test_meh4650_order_push.py:117` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 7 |
+| 554 | POST | `/producers/me/push-subscription` | `business_push.save_push_subscription` | registered user | `tests/test_meh4650_order_push.py:101` | `tests/test_meh4650_order_push.py:231` | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 4 |
+| 555 | GET | `/producers/me/push-subscription` | `business_push.read_push_subscription` | registered user | `tests/test_meh4650_order_push.py:115` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 6 |
+| 556 | DELETE | `/producers/me/push-subscription` | `business_push.remove_push_subscription` | registered user | `tests/test_meh4650_order_push.py:118` | GAP | e2e-mock `frontend/e2e/flows/manual/home-02.spec.ts:508` | 7 |
 | 557 | POST | `/producers/me/product-orders/{order_id}/payments` | `product_order_payments.add_order_payment` | registered user | `tests/test_order_margin.py:298` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 8 |
 | 558 | DELETE | `/producers/me/product-orders/{order_id}/payments/{payment_id}` | `product_order_payments.delete_order_payment` | registered user | `tests/test_order_payments.py:108` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 9 |
 | 559 | GET | `/producers/me/product-orders/month` | `product_order_month_report.get_orders_month` | business/organizer | `tests/test_order_month_report.py:91` | `tests/test_order_month_report.py:172` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:44` | 3 |
@@ -769,7 +769,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/account-deleted` | GAP | GAP | GAP |
 | `/business-gone` | GAP | `frontend/__tests__/ProducerGonePage.test.jsx:202` | covered |
 | `/c/[token]` | GAP | GAP | GAP |
-| `/cart` | `frontend/e2e/flows/94-cart-back-to-order.spec.ts:62` | `frontend/__tests__/CartEmptyServerList.test.jsx:18` | covered |
+| `/cart` | `frontend/e2e/flows/94-cart-back-to-order.spec.ts:64` | `frontend/__tests__/CartEmptyServerList.test.jsx:18` | covered |
 | `/categories` | GAP | `frontend/__tests__/CategoriesPageTiles.test.jsx:26` | covered |
 | `/claim/[token]` | GAP | GAP | GAP |
 | `/claim` | GAP | `frontend/__tests__/title-pattern.test.js:182` | covered |
@@ -898,7 +898,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` â
 | `/admin/help` | GAP | `frontend/__tests__/AdminHelp.test.jsx:7` | covered |
 | `/admin/kashrut` | GAP | `frontend/__tests__/AdminKashrutCertReading.test.jsx:7` | covered |
 | `/admin/name-change-requests` | GAP | `frontend/__tests__/AdminFailedLoads.test.jsx:13` | covered |
-| `/admin/outreach` | `frontend/e2e/flows/37-outreach-prefill.spec.ts:328` | `frontend/__tests__/AdminOutreach.test.jsx:3` | covered |
+| `/admin/outreach` | `frontend/e2e/flows/37-outreach-prefill.spec.ts:335` | `frontend/__tests__/AdminOutreach.test.jsx:3` | covered |
 | `/admin` | `frontend/e2e/flows/25-role-reachability.spec.ts:130` | `frontend/__tests__/AdminDashboardStats.test.jsx:3` | covered |
 | `/admin/producers/[id]/edit` | `frontend/e2e/flows/46-owner-invite.spec.ts:319` | `frontend/__tests__/AdminClaimLink.test.jsx:20` | covered |
 | `/admin/producers/new` | `frontend/e2e/flows/manual/admin-producer-form-licence.spec.ts:299` | `frontend/__tests__/FailedListIsNotEmpty.test.jsx:15` | covered |

@@ -7,7 +7,8 @@
  *           device stays. On a shared device the next person must not find
  *           her cart, her conversation or whom she contacted (OWASP ASVS 5.0
  *           V14.3.1).
- * Touches:  removes keys from both storages, on sign-out and account deletion.
+ * Touches:  removes keys from both storages, on sign-out and account deletion;
+ *           takes the number off the app icon (lib/app-badge.js).
  * Does NOT: run when a session merely expires: the same person is still there
  *           (lib/auth-context.js `logout`). Does not touch the server's copy
  *           of a cart, or cookies.
@@ -18,6 +19,7 @@
  *
  * A name that ends with `*` stands for every key that begins with it.
  */
+import { showWaitingOnIcon } from "@/lib/app-badge";
 import { notifyClientStore } from "@/lib/use-client-store";
 
 export const GOES_ON_SIGN_OUT = [
@@ -57,6 +59,7 @@ export const STAYS_ON_THE_DEVICE = [
   "theme",
   "cookieConsent",
   "mehamakor.orderRing",
+  "mehamakor.orderPushOff",
   "friday_mode_override",
   "mehamakor.signed_out_at", // when the last sign-out was, so the other open tabs sign out too
   "favorite_hint_shown",
@@ -131,6 +134,9 @@ export function forgetPersonalStorage({ thisTabOnly = false } = {}) {
   if (!thisTabOnly) forgetIn(() => globalThis.localStorage);
   forgetIn(() => globalThis.sessionStorage);
   notifyClientStore();
+  // The number on the app icon is her business's, and outlives the page too.
+  // Shared by the whole device, so a tab that only follows a sign-out leaves it.
+  if (!thisTabOnly) showWaitingOnIcon(0);
 }
 
 const SIGNED_OUT_AT = "mehamakor.signed_out_at";
