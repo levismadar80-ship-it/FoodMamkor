@@ -831,6 +831,15 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     },
   );
 
+  it("the map and the favourites, with no corner button, keep the assistant's button on a computer", () => {
+    for (const path of ["/map", "/favorites"]) {
+      pathnameRef.current = path;
+      const view = render(<Header />);
+      expect(screen.getByTestId("header-assistant"), path).not.toHaveClass("md:hidden");
+      view.unmount();
+    }
+  });
+
   it("the assistant's button is beside the search on a phone, and not in the owner's or admin's screens (MEH-4821)", () => {
     const { unmount } = render(<Header />);
     expect(screen.getByTestId("header-assistant")).toHaveClass("md:hidden");

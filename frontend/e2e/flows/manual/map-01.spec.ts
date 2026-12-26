@@ -137,14 +137,17 @@ test.describe("manual › chat FAB hidden on /map (map-quality PR 3)", () => {
     await stubExternal(page);
     await gotoMap(page);
     const shell = shellOf(page, info);
-    await expect(page.getByRole("button", { name: CHAT_OPEN_HE })).toHaveCount(0);
+    // The way in is the header's round button (Sapir 26/12), not a floating one.
+    await expect(page.getByTestId("header-assistant")).toBeVisible();
+    await expect(page.getByTestId("chat-launcher")).toHaveCount(0);
     const toggle = shell.getByTestId("map-legend-toggle");
     await expect(toggle).toBeVisible();
     await toggle.click();
     await expect(shell.getByTestId("map-legend-panel")).toBeVisible();
     // CONTROL — the same launcher, one route over.
     await page.goto("/");
-    await expect(page.getByRole("button", { name: CHAT_OPEN_HE })).toHaveCount(1, FIRST_PAINT);
+    await expect(page.getByTestId("chat-launcher")).toHaveCount(1, FIRST_PAINT);
+    await expect(page.getByRole("button", { name: CHAT_OPEN_HE })).toHaveCount(1);
   });
 
   // MT:PR3:3 — `/en/map`: no launcher in English either.
@@ -152,7 +155,8 @@ test.describe("manual › chat FAB hidden on /map (map-quality PR 3)", () => {
     desktopOnly(info, "desktop row only (MT:PR3:3)");
     await stubExternal(page);
     await gotoMap(page, "/en/map");
-    await expect(page.getByRole("button", { name: CHAT_OPEN_EN })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: CHAT_OPEN_EN })).toHaveCount(1); // the header's
+    await expect(page.getByTestId("chat-launcher")).toHaveCount(0);
     await expect(page.getByRole("button", { name: CHAT_OPEN_HE })).toHaveCount(0);
   });
 });

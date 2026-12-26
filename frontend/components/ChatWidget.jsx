@@ -217,8 +217,14 @@ export default function ChatWidget({ launcher = true } = {}) {
     }
   }, [open]);
 
+  // Only after a close. The chat's code arrives with the first request, so its
+  // first run here is still closed with the button already noted: returning
+  // focus then used the note up, and the first real close had nowhere to go.
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (open || !returnFocusRef.current) return;
+    const closed = wasOpenRef.current && !open;
+    wasOpenRef.current = open;
+    if (!closed || !returnFocusRef.current) return;
     const el = returnFocusRef.current;
     returnFocusRef.current = null;
     if (el.isConnected) el.focus();

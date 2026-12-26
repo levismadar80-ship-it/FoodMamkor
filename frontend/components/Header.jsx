@@ -39,6 +39,7 @@ import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import HeaderAccountButton from "@/components/HeaderAccountButton";
 import AssistantButton from "@/components/AssistantButton";
+import { assistantInHeaderOnly } from "@/lib/business-chat";
 import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
 import { hasBottomNav, isAdminRoute, isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
@@ -253,9 +254,15 @@ export default function Header() {
   const intent = useIntentPrefetch(); // MEH-3628
   const inWorkArea = isWorkArea(pathname);
   // MEH-4821: beside the search on every phone page (HomeHero draws home's).
-  // From md up only a business page has it; elsewhere the corner button is on.
+  // From md up it stays where no corner button floats: a business page, the
+  // map and the favourites. Elsewhere the corner button is on.
   const askBusiness = mobileToolbar?.askBusiness;
   const showAssistant = askBusiness || (!inWorkArea && !fromHome);
+  const assistantOnDesktop = !!askBusiness || assistantInHeaderOnly(pathname);
+  // The two sides keep one width, so the search stays on the page's axis
+  // (spec 76). On a business page the search gives way instead.
+  const [logoSide, actionSide] = askBusiness ? ["md:min-w-32", "md:min-w-max"]
+    : assistantOnDesktop ? ["md:min-w-[12.5rem]", "md:min-w-[12.5rem]"] : ["md:min-w-32", "md:min-w-32"];
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef(null);
   const headerRef = useRef(null);
@@ -537,7 +544,7 @@ export default function Header() {
           {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir
               11/12): the nav links that shared this group left the desktop
               header; on md+ the logo cell is the grid's first column. */}
-          <div className="flex shrink-0 items-center md:min-w-32 md:justify-self-start">
+          <div className={`flex shrink-0 items-center ${logoSide} md:justify-self-start`}>
             <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch w-touch justify-center md:w-auto" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
@@ -589,10 +596,10 @@ export default function Header() {
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
-          {/* On a business page the assistant joins it, so it is wider than the
+          {/* Where the assistant joins it from md up, it is wider than the
               8rem the grid reserves: the column then takes the row's real width
               and the search gives way, or the button covers the search. */}
-          <div className={`flex flex-1 md:flex-none ${askBusiness ? "md:min-w-max" : "md:min-w-32"} md:justify-self-end min-w-0 justify-end items-center gap-[4px] md:gap-3`}>
+          <div className={`flex flex-1 md:flex-none ${actionSide} md:justify-self-end min-w-0 justify-end items-center gap-[4px] md:gap-3`}>
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
@@ -626,7 +633,7 @@ export default function Header() {
                 toolbar={mobileToolbar} reserveFilter={reserveFilter} />
             )}
             {/* Before the cart, so the cart keeps its place on a business page. */}
-            {showAssistant && <AssistantButton askBusiness={askBusiness} className={askBusiness ? "" : "md:hidden"} />}
+            {showAssistant && <AssistantButton askBusiness={askBusiness} className={assistantOnDesktop ? "" : "md:hidden"} />}
             {/* On a phone the owner's dashboard puts its «עוזרת» here, in the same
                 place and shape (OwnerAssistant portals it in). */}
             <span id="header-owner-tools" className="contents" />

@@ -53,6 +53,16 @@ export function openBusinessChat(business, from = "page") {
 }
 
 /**
+ * Pages of the site chat that keep the corner free, so from md up the way in
+ * is the header's round button, as on a phone. One list for both sides: the
+ * corner button off (ChatWidgetLazy) with no button in the header left these
+ * two pages with no way in on a computer (26/12). A business page has its own.
+ * @param {string | null | undefined} pathname locale-stripped
+ */
+export const assistantInHeaderOnly = (pathname) =>
+  pathname === "/favorites" || pathname === "/map" || !!pathname?.startsWith("/map/");
+
+/**
  * Opens the assistant about the whole site (MEH-4821), and counts where it was
  * opened from.
  * @param {"header" | "search" | "no_results" | "account_menu"} from

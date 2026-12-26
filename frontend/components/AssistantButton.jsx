@@ -4,7 +4,8 @@
  * Module:   AssistantButton
  * Purpose:  The one door to the AI assistant on a phone (MEH-4821, Sapir
  *           25/12): a round button beside the search, in the same place on
- *           every page, and a row with words for the search screen. On a
+ *           every page, and a row with words for the search screen. The map
+ *           and the favourites show the button on a computer too. On a
  *           business page it opens the assistant about that business.
  * Does NOT: draw the chat or call the API (ChatWidget.jsx); show on the owner
  *           dashboard or the admin (the dashboard has its own assistant in its

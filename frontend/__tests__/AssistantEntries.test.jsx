@@ -68,6 +68,17 @@ describe("the assistant on a phone (MEH-4821)", () => {
     expect(screen.getByRole("dialog", { name: he.chat.panel_title })).toBeInTheDocument();
   });
 
+  it("closing it the first time returns focus to the button, though the panel loaded after the tap", () => {
+    const { rerender } = render(intl(<AssistantButton />));
+    const button = screen.getByTestId("header-assistant");
+    fireEvent.click(button);
+    rerender(intl(<><AssistantButton /><ChatWidget launcher={false} /></>));
+    screen.getByLabelText(he.chat.input_label).focus();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
   it("the row in the search says in words what it is", () => {
     const onClick = vi.fn();
     render(intl(<AssistantRow onClick={onClick} />));
