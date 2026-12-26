@@ -78,8 +78,8 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *     so the Hebrew placeholder no longer collides with the submit arrow;
  *     replaces the MEH-968 dir="ltr" + ps-11 attempt.
  *   - MEH-4467 (Sapir 23/12): from md: up the link groups sit side by side,
- *     so the footer is half as tall from xl:, a third shorter at md:. «גלו» (at most 7 links) is always
- *     shorter than its neighbours (8 each), so a gated link that arrives late
+ *     so the footer is half as tall from xl:, a third shorter at md:. «גלו» (at most 9 links) is never
+ *     taller than its neighbours (9 and 8), so a gated link that arrives late
  *     no longer moves anything and MEH-3847's height hold (discoverReserve)
  *     is gone.
  *   - MEH-4467 (Sapir 23/12): on a phone the empty bands shrink, same links,
@@ -176,8 +176,8 @@ export default function Footer({ year }) {
     // Sapir 26/12: the season hub (MEH-4406) and the category index (MEH-4615)
     // were reachable only from one home section and the category pages. The
     // labels repeat each page's approved heading (season_page.heading,
-    // producers.filters.category_all). Each discover page has a footer
-    // decision in PublicPageReachabilityGuard.test.js FOOTER.
+    // producers.filters.category_all). Every page offered to Google has a
+    // footer decision in FooterCoverageGuard.test.js (NOT_IN_FOOTER).
     { href: "/categories", label: t("nav.footer.categories") },
     { href: "/producers/season", label: t("nav.footer.season") },
     // MEH-4785: a guest on a computer has no account menu, so this is her way

@@ -18,8 +18,14 @@
  *   3. a NOT_IN_FOOTER entry's parent page is not in the footer itself (a page
  *      left out of the footer is one tap from a page that is in it).
  *
- * Known limit: a footer link behind a flag or supply gate (events, rescue…)
- * counts even when the gate hides it today, as in the MEH-3265 guard.
+ * Known limits:
+ *   - a footer link behind a flag or supply gate (events, rescue…) counts
+ *     even when the gate hides it today, as in the MEH-3265 guard;
+ *   - only the static list and the hubs are read. Families that app/sitemap.js
+ *     builds from data (business pages, categories, regions, holidays, diets,
+ *     /join/for/*) are not; their index pages are what the footer carries;
+ *   - it checks that a `via` page is in the footer, not that it still links
+ *     the child; PublicPageReachabilityGuard holds that some link exists.
  */
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
@@ -40,7 +46,7 @@ const FOOTER_CONSTANTS = { PRICING_PATH, ORDERS_GUIDE_PATH };
  */
 const NOT_IN_FOOTER = {
   "/join/compare": { via: "/join/tools", why: "a block of /join and /join/tools, one comparison for a business deciding" },
-  "/join/check": { via: "/join/tools", why: "one of the free tools, listed at the top of /join/tools" },
+  "/join/check": { via: "/join/tools", why: "one of the free tools, in the free-tools block of /join/tools" },
   "/join/rescue": { via: "/join/tools", why: "the guide of one tool, linked from that tool's row" },
   "/join/group-buys": { via: "/join/tools", why: "the guide of one tool, linked from that tool's row" },
   "/register/producer": { via: "/join", why: "the sign-up form; the footer leads to /join, whose button opens it" },
