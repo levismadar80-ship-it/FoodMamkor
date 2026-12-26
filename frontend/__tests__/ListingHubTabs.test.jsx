@@ -293,9 +293,6 @@ describe("ListingHubTabs — what a tab does", () => {
   });
 });
 
-describe("ListingHubTabs — what the row loads (page weight of /events)", () => {
-});
-
 describe("ListingHubTabs — the trailing action is ONE element", () => {
   it("renders the action once, outside the tablist", () => {
     render(<ListingHubTabs active="events" action={<a href="/x">הוסיפו אירוע</a>} />);
