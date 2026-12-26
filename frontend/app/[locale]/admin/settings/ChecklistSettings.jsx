@@ -73,7 +73,7 @@ const LABEL_LETTER_RE = /[א-תa-zA-Z]/g;
 
 /** The fields wrap so a long item is read whole; an item is still one line.
  * @param {string} v */
-const oneLine = (v) => v.replace(/\s*\n\s*/g, " ");
+const withoutLineBreaks = (v) => v.replace(/\s*\n\s*/g, " ");
 
 const labelLetterCount = (label) =>
   ((label || "").trim().match(LABEL_LETTER_RE) || []).length;
@@ -277,7 +277,7 @@ export default function ChecklistSettings({ preload } = {}) {
                   }}
                   label={t("item_label")}
                   value={item.label}
-                  onChange={(e) => update(index, { label: oneLine(e.target.value) })}
+                  onChange={(e) => update(index, { label: withoutLineBreaks(e.target.value) })}
                   {...serverTextLimit(SHARED.field_max.AdminChecklistItemIn.label)}
                   // Inline, on the row that is wrong, rather than one message
                   // under the button: the admin edits a list of up to a dozen
@@ -290,7 +290,7 @@ export default function ChecklistSettings({ preload } = {}) {
                   rows={2}
                   label={t("hint_label")}
                   value={item.hint}
-                  onChange={(e) => update(index, { hint: oneLine(e.target.value) })}
+                  onChange={(e) => update(index, { hint: withoutLineBreaks(e.target.value) })}
                   {...serverTextLimit(SHARED.field_max.AdminChecklistItemIn.hint)}
                 />
               </div>
