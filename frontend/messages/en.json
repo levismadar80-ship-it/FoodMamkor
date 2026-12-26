@@ -14445,6 +14445,7 @@
     "clear_confirm_body": "This action cannot be undone.",
     "clear_confirm_yes": "Empty",
     "line_removed": "Removed from the cart",
+    "delivery_fee_later": "Any delivery fee is calculated later in the order",
     "clear_confirm_no": "Cancel",
     "empty_title": "No carts here",
     "empty_body": "When you add a product on the page of a business that takes orders on the site, the cart is kept here.",
