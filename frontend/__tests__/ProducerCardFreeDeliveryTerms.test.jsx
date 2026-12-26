@@ -22,10 +22,6 @@ vi.mock("next-intl", async () => {
     useLocale: () => "he",
   };
 });
-vi.mock("next/link", () => ({
-  default: ({ children, href, ...p }) => <a href={href} {...p}>{children}</a>,
-}));
-vi.mock("next/image", () => ({ default: ({ src, alt }) => <img src={src} alt={alt} /> }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), prefetch: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/",
@@ -47,9 +43,7 @@ vi.mock("@/lib/favorites-cache", () => ({
   setFavoritedLocal: () => {},
   subscribeFavorites: () => () => {},
 }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
-}));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("./helpers/plain-link")).PlainLink }));
 vi.mock("@phosphor-icons/react", async () => (await import("./helpers/phosphor-card-icons")).phosphorCardIcons);
 
 const base = { id: 1, name: "משק לבדיקה", city: "חיפה", categories: [], images: [] };
