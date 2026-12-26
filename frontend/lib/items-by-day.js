@@ -12,7 +12,7 @@
 const BARE_DAY = /^\d{4}-\d{2}-\d{2}/;
 
 /**
- * @template {{ event_date?: string | null, by_arrangement?: boolean | null }} T
+ * @template {{ event_date?: string | null, by_arrangement?: boolean | null, [key: string]: any }} T
  * @param {T[]} items
  * @returns {Map<string, T[]>} YYYY-MM-DD → that day's items
  */
