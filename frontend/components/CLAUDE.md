@@ -226,8 +226,7 @@ when the line is missing.
 
 ## Gotchas
 - **Central components require `/adversarial-review`** even on a green
-  build — e.g. `MapClient.jsx`, `ProducerCard.jsx`
-  listed in `.claude/central-components.json` (workflow rule 20).
+  build: `.claude/central-components.json` (workflow rule 20).
 - **One i18n mechanism**: `next-intl` only. The old
   `lib/language-context.js` (`useLanguage()`) and `lib/i18n-key-map.js` are
   deleted; `OneI18nMechanismGuard.test.js` fails if either comes back.

@@ -149,7 +149,8 @@ def test_open_group_buys_come_with_their_page_and_closed_ones_do_not(db):
 
 def test_words_that_match_nothing_bring_what_is_open_and_say_so(db):
     _buy(db, make_producer(db), "שמן מהכפר")
-    found = tools.run_search_tool("list_open_group_buys", {"query": "קבוצה"})
+    # «קבוצה» is a kind word and finds every buy (services/offer_search.py).
+    found = tools.run_search_tool("list_open_group_buys", {"query": "גלידה"})
     assert len(found["results"]) == 1 and found["notes"] == [tools.NOTE_ALL]
 
 
