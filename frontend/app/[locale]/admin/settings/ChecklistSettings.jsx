@@ -260,11 +260,12 @@ export default function ChecklistSettings({ preload } = {}) {
         {items.map((item, index) => (
           <li
             key={item.id ?? `new-${index}`}
-            className={`py-3 ${item.active ? "" : "opacity-60"}`}
+            className="py-3"
           >
             {item.id && !editing.has(item.id) && labelIsValid(item.label) ? (
               <div className="break-words">
-                <p className="text-sm font-medium">{item.label}</p>
+                {/* Grey, not faded: 60% of the grey under it fell below a readable contrast. */}
+                <p className={`text-sm font-medium ${item.active ? "" : "text-muted"}`}>{item.label}</p>
                 {item.hint && <p className="text-xs text-muted mt-1">{item.hint}</p>}
               </div>
             ) : (
