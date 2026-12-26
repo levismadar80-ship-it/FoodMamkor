@@ -29,7 +29,7 @@ import OwnerEditBar from "./components/OwnerEditBar";
 import ProducerHeader from "./components/ProducerHeader";
 import ProducerSections from "./components/ProducerSections";
 import StickyContactBar from "./components/StickyContactBar";
-import OrderBar from "@/components/public/OrderBar";
+import OrderBar, { takesSiteOrdersFirst } from "@/components/public/OrderBar";
 import PendingAlerts from "@/components/public/PendingAlerts";
 import { trackEvent } from "@/lib/analytics";
 import { useOrderCart } from "@/lib/use-order-cart";
@@ -141,7 +141,10 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // this, not on `producer`, or they run against the loading line, find
   // nothing, and never run again (the sticky bar stayed parked in WebKit).
   const painted = Boolean(producer) && !loading && (Boolean(initialProducer) || activities.ready);
-  const { inlineCTARef, isBarVisible } = useStickyBar({ producerId: painted ? producer.id : null });
+  const { inlineCTARef, isBarVisible } = useStickyBar({
+    producerId: painted ? producer.id : null,
+    buttonKey: takesSiteOrdersFirst(producer),
+  });
   // MEH-3216 stage 5b: the buyer's picks, shared by the product rows and the
   // order bar. Reads the menu only for a business that takes orders.
   const orderCart = useOrderCart(producer);

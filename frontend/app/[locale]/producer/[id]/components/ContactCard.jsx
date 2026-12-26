@@ -408,6 +408,7 @@ export default function ContactCard({ producer, isVacation }) {
               className="flex-1 min-w-[min(10rem,100%)]"
               onClick={scrollToProducts}
               data-testid="site-order-cta"
+              data-inline-cta=""
             >
               {t("producer.detail.order_cart.cta")}
             </Button>
