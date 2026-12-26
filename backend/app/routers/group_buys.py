@@ -48,6 +48,7 @@ from app.services.seller_details import (  # MEH-4467
 )
 from app.services.group_buy_no_show import group_or_404
 from app.utils.clock import utc_now
+from app.listing_filters import PUBLIC_STATUS_TABS
 from app.api_errors import api_error_detail
 from app.services.group_buy_views import _enrich
 from app.services.group_buy_join_mails import (
@@ -69,7 +70,6 @@ me_router = APIRouter(tags=["group-buys"])
 
 
 # MEH-3128: the three tabs /group-buys shows (GroupBuysClient.jsx chips).
-PUBLIC_STATUS_TABS = ("open", "funded", "fulfilled")
 
 
 @router.get("", response_model=list[GroupBuyOut])

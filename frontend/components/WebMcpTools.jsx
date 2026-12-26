@@ -8,8 +8,8 @@
  * Touches:  POST /api/mcp only when an agent calls the tool.
  * Does NOT: render anything, run in a browser without WebMCP (no
  *           document.modelContext / navigator.modelContext → nothing happens),
- *           or expose any write. The tool's schema is a subset of the
- *           backend's (services/mcp_protocol.py), held by a pytest. The server's
+ *           or expose any write. The tool's input schema is the
+ *           backend's own (services/mcp_protocol.py), held by a pytest. The server's
  *           tool result is passed to the agent as is: the page never reads it,
  *           so rule 19 (Zod before consuming) has nothing to validate here.
  * Related:  docs/MCP.md · https://developer.chrome.com/docs/ai/webmcp/imperative-api
@@ -22,8 +22,8 @@ import { useEffect } from "react";
 import SEARCH_TOOL from "@/lib/webmcp-search-tool.json";
 
 // The tool definition is data shared with a backend test
-// (tests/test_meh2109_agent_site.py), which checks every argument here against
-// the server's own schema, so the two cannot drift.
+// (tests/test_meh2109_agent_site.py), which holds its arguments to the
+// server's own schema (and rewrites the file), so the two cannot drift.
 export const WEBMCP_TOOL = SEARCH_TOOL;
 
 /**

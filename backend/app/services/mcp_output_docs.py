@@ -644,12 +644,14 @@ OUTPUT_DOCS: dict[str, Docs] = {
     "search_group_buys": {
         **_ENVELOPE,
         "results[].title": "The group buy's name.",
+        "results[].status": "open, funded (reached its minimum) or fulfilled (done).",
         "results[].url": "Its page; joining happens there.",
         "results[].product": "What is bought.",
         "results[].unit": "The unit it is sold in.",
         "results[].price_per_unit": "Prices per unit.",
         "results[].price_per_unit.regular": "The business's usual price.",
         "results[].price_per_unit.group": "The group price now.",
+        "results[].price_per_unit.final": "The price paid, once the buy closed; null before.",
         "results[].price_per_unit.currency": "Always ILS.",
         "results[].bulk_price": (
             "Quantity discount: a lower price for one order of at least"
