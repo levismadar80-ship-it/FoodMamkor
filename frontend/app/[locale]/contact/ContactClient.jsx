@@ -166,7 +166,9 @@ export default function ContactClient() {
                 href={getWhatsAppChatHref(env.NEXT_PUBLIC_SUPPORT_PHONE || "972500000000")}
                 newTab
                 data-testid="contact-whatsapp"
-                className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
+                // MEH-4821: 44px to a finger with nothing moved. The two lines are
+                // 28px apart, so this one grows up and the email line grows down.
+                className="relative before:absolute before:inset-x-0 before:-top-5 before:-bottom-1 before:content-[''] text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
               >
                 {t("whatsapp_label")}
               </ExternalLink>
@@ -177,7 +179,7 @@ export default function ContactClient() {
               <span>{t("email_label")}</span>
               <ExternalLink
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="tap-area text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
+                className="relative before:absolute before:inset-x-0 before:-top-1 before:-bottom-5 before:content-[''] text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
                 dir="ltr"
               >
                 <EmailAddress email={CONTACT_EMAIL} />
