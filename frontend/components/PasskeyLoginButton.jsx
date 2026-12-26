@@ -55,8 +55,9 @@ export default function PasskeyLoginButton({ onSuccess, onStart }) {
   };
 
   return (
-    <div>
-      <div className="relative" data-passkey-only={hydrated ? undefined : ""}>
+    // The mark is on the outer box: hidden inside it, the box would still take a gap of the form's grid.
+    <div data-passkey-only={hydrated ? undefined : ""}>
+      <div className="relative">
         <Pressable
           type="button"
           onClick={signIn}

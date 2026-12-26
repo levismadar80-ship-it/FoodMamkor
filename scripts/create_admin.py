@@ -69,8 +69,10 @@ def main() -> int:
 
         existing = user_by_email(db, email)
         if existing:
-            # A key that signed the owner in alone must not become an admin's.
-            forget_all(db, existing)
+            # A key that signed the owner in alone must not become an admin's. An
+            # admin keeps the keys: a new password must not drop the second step.
+            if existing.role != "admin":
+                forget_all(db, existing)
             existing.role = "admin"
             existing.password_hash = hash_password(password)
             existing.is_blocked = False

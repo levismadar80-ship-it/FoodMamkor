@@ -213,3 +213,18 @@ class TestCreateAdminVerified:
         assert user.role == "admin"
         assert user.email_verified is True
         assert db.query(AdminPasskey).filter_by(user_id=user_id).count() == 0
+
+    def test_an_admin_keeps_the_passkey_when_the_password_is_reset(self, db, monkeypatch):
+        email = "admin-with-key@example.com"
+        admin = User(email=email, name="אדמין", password_hash="$argon2id$dummy", role="admin", email_verified=True)
+        db.add(admin)
+        db.commit()
+        user_id = admin.id
+        db.add(AdminPasskey(user_id=user_id, credential_id=b"y", public_key=b"k"))
+        db.commit()
+
+        monkeypatch.setattr(sys, "argv", ["create_admin.py", email, "AdminPass123"])
+        assert _load_create_admin().main() == 0
+
+        db.expire_all()
+        assert db.query(AdminPasskey).filter_by(user_id=user_id).count() == 1

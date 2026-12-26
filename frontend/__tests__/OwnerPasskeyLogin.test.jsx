@@ -100,7 +100,7 @@ describe("the first paint", () => {
     const text = renderToString(
       <NextIntlClientProvider locale="he" messages={he}>{page()}</NextIntlClientProvider>,
     );
-    expect(text).toMatch(/data-passkey-only=""/);
+    expect(text).toMatch(/^<div data-passkey-only="">/); // the outer box, so no gap is left on the page
     expect(text).toMatch(/data-passkey-last=""/);
   });
 

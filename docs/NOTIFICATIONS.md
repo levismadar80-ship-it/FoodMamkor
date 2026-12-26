@@ -12,7 +12,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-117 send sites · 114 on a single channel.
+118 send sites · 115 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -39,6 +39,7 @@
 | `services/auth_emails.py` | `send_email_changed_notice` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_owner_invite_code_email` | מייל | בית עסק / מנהלת |
 | `services/auth_emails.py` | `send_owner_invite_email` | מייל | בית עסק / מנהלת |
+| `services/auth_emails.py` | `send_passkey_notice` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_password_changed_notice` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_reset_email` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_verify_email` | מייל | משתמשת (חשבון) |
