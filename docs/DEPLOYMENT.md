@@ -821,27 +821,27 @@ For deeper coverage, see the smoke checklist in [TESTING.md](./TESTING.md).
 
 ## GitHub Actions auto-deploy
 
-**The problem this solves.** Vercel auto-deploys cleanly off every push to
-`main` *and* `staging` via its native GitHub integration — that part is
-fire-and-forget. Railway, however, has bitten us before: its **Watch Paths**
-config (set in §2.2 to `backend/**,Dockerfile,.dockerignore`)
-is great at skipping pointless rebuilds for doc-only PRs, but it means a
-merge that doesn't touch any of those paths leaves Railway running an older
-commit than Vercel. Production then "looks" updated (frontend ships) while
-the backend silently lags — sometimes by days. We hit this exactly: Railway
-was stuck on `1a8b35d` while `main` had moved on through `chat.py` and
-several other backend changes, and the chat widget was 500'ing in
-production.
+**The problem this solves.** Vercel deploys every push to `main` *and*
+`staging` by itself. Railway does too, usually within seconds, but it has
+missed releases: on v1.5.6 and v1.5.51 it opened no deployment at all, and the
+new pages ran against the old server until someone deployed by hand. Of the
+releases since 15/11/2026, the four that Railway started late or not at all
+were v1.5.1, v1.5.6, v1.5.11 and v1.5.51, and three of them are the only ones
+with more than 2,000 changed files. That is a pattern, not a proven cause.
+Smaller releases are the other half of the fix.
 
-**The fix.** A GitHub Actions workflow at
-[`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) runs on every
-push to `main` *or* `staging`, installs the **Railway CLI**, and runs
-`railway redeploy` against the matching environment. This kicks Railway
-into a fresh deploy regardless of which paths the merge touched. Two jobs,
-gated by branch — production and staging each have **their own
-environment-scoped Railway token** (`RAILWAY_PRODUCTION_TOKEN` and
-`RAILWAY_STAGING_TOKEN`) and run independently. Vercel keeps doing its
-own thing — this workflow does **not** touch Vercel.
+**The fix.** [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml)
+runs on every push to `main` *or* `staging` and calls
+`scripts/ci/railway_ensure_deployed.py` for every service of that environment.
+It waits up to two minutes for Railway's own deployment of the commit. A
+service that got none is told to deploy exactly that commit
+(`railway redeploy --commit <sha>`). A plain `railway redeploy` rebuilds the
+last deployment, so the old commit: that is why the step before 26/12/2026 did
+not help. If the branch has moved on, nothing is asked: an older commit never
+replaces a newer one. By hand, the same is Railway → the service → Ctrl+K →
+«Deploy Latest Commit». Two jobs, gated by branch: production and staging each
+have **their own environment-scoped Railway token** (`RAILWAY_PRODUCTION_TOKEN`
+and `RAILWAY_STAGING_TOKEN`). This workflow does **not** touch Vercel.
 
 > **Why CLI instead of Deploy Hooks?** Railway's Deploy Hooks feature
 > isn't available on our plan. The CLI works on every plan.
@@ -865,7 +865,7 @@ merge PR → main                        merge PR → staging
           RAILWAY_TOKEN=$PROD_TOKEN               RAILWAY_TOKEN=$STAGING_TOKEN
           RAILWAY_ENVIRONMENT=production          RAILWAY_ENVIRONMENT=staging
         npm i -g @railway/cli                   npm i -g @railway/cli
-        railway redeploy --service $SVC --yes   railway redeploy --service $SVC --yes
+        railway_ensure_deployed.py $SHA $SVC…   railway_ensure_deployed.py $SHA $SVC…
 ```
 
 Both jobs read the same `RAILWAY_SERVICE_NAME` variable (defaults to
@@ -989,16 +989,10 @@ on each job.
   the staging job on missing `RAILWAY_STAGING_TOKEN`. Either job can be
   unconfigured without affecting the other — useful if you want to wire up
   one environment first and the other later.
-- **Fail-loud when the CLI errors.** If `railway redeploy` exits non-zero
-  (bad token, wrong service name, wrong environment scope, Railway outage,
-  network failure), the step fails with the CLI's own error message and
-  the job fails. Fix the underlying issue (rotate the token, fix the
-  service name variable, wait out the outage) and re-run the workflow.
-  **Exception (MEH-3002):** when Railway still answers "currently
-  building / deploying / cannot be redeployed" after every retry, the job
-  ends with a `::notice::` and stays green. Railway's own GitHub
-  auto-deploy is building that same push, so a failure there was a race
-  with that build, not an outage. Any other CLI error still fails the job.
+- **Fail-loud when the CLI errors.** A CLI error (bad token, wrong service
+  name, Railway outage, network failure), an answer that names no commits, or
+  a build of this commit that failed ends the job red, with the reason. Fix it
+  and re-run the workflow; a service that already has the commit is left alone.
 - **Branch gating.** Each job has an `if: github.ref == 'refs/heads/<branch>'`
   guard. A push to `main` runs only the production job; a push to
   `staging` runs only the staging job. The other job is skipped — no
