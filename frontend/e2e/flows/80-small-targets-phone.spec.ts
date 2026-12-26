@@ -7,7 +7,7 @@
  *           measures (the CI screen reviewer uses the same check, and its
  *           exceptions live there, each with its reason). Fix a finding with
  *           `min-h-touch md:min-h-0` or `.tap-area`, not with an exception.
- * Touches:  nothing, reads only.
+ * Touches:  nothing, reads only (the lead on /admin/outreach is a stubbed answer).
  * Does NOT: open menus and dialogs, look at /en, or see whether two hit areas
  *           overlap (65-tap-steal-sweep does, on the pages with cards).
  * Related:  e2e/_screen-checks.mjs · 00-screen-checks-selftest (its controls) ·
@@ -97,6 +97,32 @@ test.describe("every control on a phone is at least 44px to the finger (MEH-4482
       await expect(page.locator(OWNER_FRAME).first(), "control: inside the owner dashboard").toBeAttached();
     });
   }
+
+  // The seeded list is empty: the page above has rows only while spec 37 holds
+  // its leads open in another worker, so the row's links were seen by luck.
+  test("/admin/outreach with a lead: every link of its card", async ({ page, baseURL }) => {
+    await signInAs(page, "admin");
+    const lead = {
+      id: "00000000-0000-4000-8000-000000004821",
+      name: "חוות הדוגמה",
+      city: "חיפה",
+      category: "ירקות",
+      phone: "0501234567",
+      instagram: "@farm_example",
+      website: "https://example.com",
+      status: "new",
+      source: "self_request",
+      notes: "https://example.com/menu",
+      suggested_by_name: "דנה",
+      suggested_by_email: "d@example.com",
+      matching_draft: { id: "00000000-0000-4000-8000-000000004822", name: "דף", status: "draft", sendable: true },
+    };
+    await page.route(/\/api\/admin\/outreach(\?.*)?$/, (route) => route.fulfill({ json: [lead] }));
+    await expectNoSmallTarget(page, "/admin/outreach", baseURL);
+    await expect(page.getByTestId(`matching-draft-${lead.id}`).getByRole("link"), "control: the row was drawn").toBeVisible();
+    await expect(page.locator('main a[href="tel:+972501234567"], main a[href="tel:0501234567"]').first()).toBeVisible();
+  });
+
   for (const path of ADMIN) {
     test(`${path}`, async ({ page, baseURL }) => {
       await signInAs(page, "admin");

@@ -269,6 +269,13 @@ async function stubExperiencesCount(page: Page): Promise<void> {
   await page.route((u) => /\/api\/events\/upcoming\/?$/.test(u.pathname), empty);
   await page.route((u) => /\/api\/group-buys\/?$/.test(u.pathname), empty);
   await page.route((u) => /\/api\/rescue\/offers\/?$/.test(u.pathname), empty);
+  // MEH-4821: and for the account menu's «ההזמנות שלי» gate, which asks
+  // `GET /users/me/orders/any` (60/minute, my_orders_any.py) on every page
+  // load of a signed-in user. Measured on run 51901352612 (desktop): the
+  // admin-list test red twice on that 429 and nothing else.
+  await page.route((u) => /\/api\/users\/me\/orders\/any\/?$/.test(u.pathname), (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ any: false }) }),
+  );
 }
 
 async function openPrefillAsGuest(
