@@ -7,7 +7,7 @@
  *           code did that (MEH-4467).
  * How to use it: a material change (a new company that gets data, a new use,
  *           less for the visitor) writes what changed in
- *           `sweep_tail.layout.policy_notice` (messages/he.json, en.json) and moves POLICY_NOTICE_UNTIL
+ *           `sweep_tail.layout.policy_notice_changes` (messages/he.json, en.json) and moves POLICY_NOTICE_UNTIL
  *           about 30 days ahead, in the same PR. A change that is not material
  *           moves neither. Either way __tests__/PolicyNotice.test.jsx asks for
  *           the decision when the terms version or a list of the policy grows.

@@ -22,12 +22,20 @@ const translator = (locale, messages) => createTranslator({ locale, messages, na
 
 describe("the notice about the terms and the privacy policy", () => {
   it.each([
-    ["he", he, "תנאי השימוש", "מדיניות הפרטיות", "תנאי התשלום לבתי עסק"],
-    ["en", en, "Terms of Use", "Privacy Policy", "payment terms for businesses"],
+    ["he", he, "תנאי השימוש", "מדיניות הפרטיות", "תנאי התשלום לבתי עסק", "מה השתנה?"],
+    ["en", en, "Terms of Use", "Privacy Policy", "payment terms for businesses", "What changed?"],
   ])(
     "%s: says what changed and links to the pages until its last day",
-    (locale, messages, terms, privacy, business) => {
-      render(<PolicyNotice t={translator(locale, messages)} today={POLICY_NOTICE_UNTIL} />);
+    (locale, messages, terms, privacy, business, what) => {
+      const { container } = render(<PolicyNotice t={translator(locale, messages)} today={POLICY_NOTICE_UNTIL} />);
+      // Closed: one short line that holds no link. The list opens on a press.
+      const line = container.querySelector("summary");
+      expect(line).toHaveTextContent(what);
+      expect(line?.querySelector("a")).toBeNull();
+      expect(line?.textContent?.length).toBeLessThan(65);
+      expect(container.querySelector("details")).not.toHaveAttribute("open");
+      line?.click();
+      expect(container.querySelector("details")).toHaveAttribute("open");
       expect(screen.getByRole("link", { name: terms })).toHaveAttribute("href", "/terms");
       expect(screen.getByRole("link", { name: privacy })).toHaveAttribute("href", "/privacy");
       expect(screen.getByRole("link", { name: business })).toHaveAttribute("href", "/terms/business");
@@ -46,7 +54,7 @@ describe("the notice about the terms and the privacy policy", () => {
 describe("a change that looks material", () => {
   const DECIDE =
     "Is this material for people who use the site (a new company that gets data, a new use, less for them)? " +
-    "Then write what changed in policy_notice and move POLICY_NOTICE_UNTIL (lib/policy-notice.js). Update this test either way.";
+    "Then write what changed in policy_notice_changes and move POLICY_NOTICE_UNTIL (lib/policy-notice.js). Update this test either way.";
 
   it("a new terms version", () => {
     const constants = readFileSync(join(__dirname, "../../backend/app/constants.py"), "utf8");

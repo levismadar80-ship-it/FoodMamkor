@@ -245,5 +245,5 @@ share_page.intro	15
 staff_invite.intro	17
 sweep_tail.alert_prefs.whatsapp_verify_description	20
 sweep_tail.layout.old_browser_body	24
-sweep_tail.layout.policy_notice	27
+sweep_tail.layout.policy_notice_changes	26
 weekly_summary_unsubscribe.success_body	22

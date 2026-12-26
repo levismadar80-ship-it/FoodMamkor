@@ -15,7 +15,7 @@
  *           components/producer/WhatsNewUpdates.jsx (months).
  * History:  survey 23/12/2026 topic 8 (creation: the second screen with the
  *           same row, MEH-3612, rule of two); Refs MEH-2827 (the shorter
- *           /about and /mcp pages: looks `card` and `inline`).
+ *           /about and /mcp pages: looks `card` and `inline`); MEH-4467 (`strip`).
  */
 import { CaretDown } from "@phosphor-icons/react/ssr";
 
@@ -38,13 +38,19 @@ const LOOK = {
     summary: "w-fit gap-1.5 text-primary rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
     body: "read-lines pt-1 text-base leading-relaxed text-text/90",
   },
+  /** One small centred line across the page (PolicyNotice). */
+  strip: {
+    box: "text-sm text-center",
+    summary: "mx-auto w-fit gap-1.5 px-2 text-text rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
+    body: "mx-auto max-w-2xl px-2 pb-3 leading-relaxed text-balance",
+  },
 };
 
 /**
  * `className` places the row in its list (which borders it drops).
  * `defaultOpen` is the first state only; the tap decides from there.
  *
- * @param {{ label: import("react").ReactNode, sub?: import("react").ReactNode, children: import("react").ReactNode, look?: "list" | "card" | "inline", testId?: string, className?: string, defaultOpen?: boolean }} props
+ * @param {{ label: import("react").ReactNode, sub?: import("react").ReactNode, children: import("react").ReactNode, look?: "list" | "card" | "inline" | "strip", testId?: string, className?: string, defaultOpen?: boolean }} props
  */
 export default function DisclosureRow({ label, sub, children, look = "list", testId, className = "", defaultOpen = false }) {
   const cls = LOOK[look];
