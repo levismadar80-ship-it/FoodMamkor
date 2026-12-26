@@ -10,7 +10,9 @@
  *           "the button makes use of the full screen in mobile sizes").
  * Does NOT: decide which action is offered or render the form itself —
  *           RegistrationCta.jsx owns both and passes them in as children.
- * Related:  components/RegistrationCta.jsx (the only caller),
+ * Related:  components/RegistrationCta.jsx (bar and sheet); the bar alone also in
+ *           rescue/[offerId]/RescueOfferAction.jsx and
+ *           components/group-buy/GroupBuyJoinAction.jsx (MEH-4821),
  *           app/[locale]/producer/[id]/components/StickyContactBar.jsx (the
  *           producer page's sticky bar — same show-when-inline-is-gone rule),
  *           components/public/ProductSheet.jsx (scroll-lock + Escape + Tab
