@@ -369,6 +369,7 @@ def test_the_days_the_quickest_product_needs(db):
     producer = _site_business(db, lead_time_hours=2)
     db.query(Product).filter_by(producer_id=producer.id).update({"lead_days": 3})
     db.add(Product(producer_id=producer.id, name="עוגה", price_min=90, lead_days=7))
+    db.add(Product(producer_id=producer.id, name="אזל", price_min=9, in_stock=False))
     db.commit()
     # Friday 22/1 less three days: until the end of Tuesday 19/1 in Israel.
     assert _entry(db, producer) == {
@@ -378,4 +379,19 @@ def test_the_days_the_quickest_product_needs(db):
 
 def test_a_business_that_takes_personal_requests_is_not_called_closed(db):
     producer = _site_business(db, weekday=SUN, custom_requests=True)
+    assert _entry(db, producer) is None
+
+
+def test_a_point_the_site_has_no_hours_for_is_ordered_by_phone(db):
+    producer = _site_business(db, weekday=SUN)
+    _point(db, producer)
+    on_site = db.query(ProducerLocation).filter_by(
+        producer_id=producer.id, kind="pickup"
+    )
+    db.query(ProducerOrderWindow).filter_by(producer_id=producer.id).update(
+        {"location_id": on_site.one().id}
+    )
+    db.commit()
+    assert _entry(db, producer) == {"open_until": None}
+    _point(db, producer)
     assert _entry(db, producer) is None

@@ -65,13 +65,15 @@ def _first_day(holiday: date) -> date:
     return holiday - timedelta(days=SHOW_DAYS_BEFORE)
 
 
-def _point_rows(producer: Producer, days_of: dict[Any, set[int]]) -> list[StatedRow]:
-    """(weekdays, cutoff) of each pickup point: its own closing time, else the
-    business's single order day."""
+def _point_rows(
+    producer: Producer, days_of: dict[Any, set[int]], on_the_site: set[Any]
+) -> list[StatedRow]:
+    """(weekdays, cutoff) of each pickup point the site has no hours for: its
+    own closing time, else the business's single order day."""
     business = window_cutoff(producer.order_window)  # type: ignore[arg-type]
     found: list[StatedRow] = []
     for loc in producer.locations:
-        if loc.kind not in order_places.ORDER_POINT_KINDS:
+        if loc.kind not in order_places.ORDER_POINT_KINDS or loc.id in on_the_site:
             continue
         cutoff = row_cutoff(loc.order_cutoff_day, loc.order_cutoff_time) or business
         days = days_of.get(loc.id) or _weekdays(loc.pickup_days)
@@ -255,6 +257,7 @@ def _shortest_leads(
     on_menu = [
         and_(
             Product.producer_id == producer_id,
+            Product.in_stock.isnot(False),
             menu_product_clause(bool(row.alcohol_licensed)),
         )
         for producer_id, row in settings.items()
@@ -348,11 +351,10 @@ def holiday_order_by(
         )
         # A way to receive that the site does not sell is still ordered from
         # the business itself, by the hours on her page.
-        on_the_site = {slot.fulfilment for slot in slots}
-        stated: list[StatedRow] = []
-        if "pickup" not in on_the_site:
-            stated += _point_rows(producer, _pickup_weekdays(mine))
-        stated += _area_rows(producer, "delivery" in on_the_site)
+        points = {slot.location_id for slot in slots if slot.fulfilment == "pickup"}
+        delivers = any(slot.fulfilment == "delivery" for slot in slots)
+        stated = _point_rows(producer, _pickup_weekdays(mine), points)
+        stated += _area_rows(producer, delivers)
         closed = closed_days(producer)
         if stated and not closed.open_ended:
             deadlines += stated_deadlines(
