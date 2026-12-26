@@ -256,17 +256,20 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // «סינון» sheet are right from their first frame instead of losing choices
   // when the answer lands. No row found (a town spelled otherwise, a server
   // list that never came) = unknown, and the sheet waits for the answer.
-  const townRows = useMemo(() => {
-    const inTown = busy && serverRows ? serverRows.filter((row) => !city || row.city === city) : [];
+  const serverTownRows = useMemo(() => {
+    const inTown = (serverRows ?? []).filter((row) => !city || row.city === city);
     return inTown.length > 0 ? inTown : null;
-  }, [busy, serverRows, city]);
+  }, [serverRows, city]);
+  const townRows = busy ? serverTownRows : null;
   // MEH-3124: the categories with at least one result for {tab, city}, read
   // from the category-less list of {tab, city} when it is cached — never a
   // second request for it (MEH-2984). Unknown → every chip shows.
   const { cache } = useSWRConfig();
   const categorylessRows = categories.length
     ? (cache.get(unstable_serialize(apiKey(endpoint, { params: city ? { city } : {} })))?.data ??
-      (!city ? serverRows : undefined) ?? townRows)
+      // Also once the answer is in: it holds the picked categories only, and
+      // «unknown» would put every category back into the open panel.
+      (!city ? serverRows : undefined) ?? serverTownRows)
     : undefined;
   const presentRows = categories.length ? categorylessRows : (list.data ?? townRows);
   const present = {

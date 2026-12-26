@@ -152,6 +152,18 @@ describe("server-first list (MEH-2233)", () => {
     expect(names).not.toContain("events.categories.tasting");
   });
 
+  it("?city= with a category: the answer does not bring back categories the town lacks", async () => {
+    window.history.replaceState(null, "", `/?city=${encodeURIComponent("חיפה")}&category=${encodeURIComponent("קטיף")}`);
+    api.get.mockResolvedValue({ data: [row("only", "2026-11-27", "קטיף")] });
+    const elsewhere = { ...row("far", "2026-11-19", "טעימות"), city: "אילת" };
+    render(<EventsClient initialRows={{ events: [...ROWS, elsewhere], experiences: null }} />, { wrapper: FreshSwr });
+    expect(await screen.findByText("event only")).toBeVisible();
+    const names = within(screen.getByTestId("chip-row")).getAllByRole("button").map((b) => b.textContent);
+    expect(names).toEqual(expect.arrayContaining(["events.categories.market", "events.categories.harvest"]));
+    expect(names).not.toContain("events.categories.tasting");
+    expect(names).not.toContain("events.categories.other");
+  });
+
   it("an arrival with a filter in the URL fetches, with that filter", async () => {
     window.history.replaceState(null, "", "/?city=%D7%97%D7%99%D7%A4%D7%94");
     render(<EventsClient initialRows={seeded} />, { wrapper: FreshSwr });

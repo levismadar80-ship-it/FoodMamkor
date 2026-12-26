@@ -270,8 +270,14 @@ export default function FilterSheet({
     return desktop ? all.filter((el) => !el.hasAttribute("data-phone-only")) : all;
   };
 
-  const choices = useHoldChoices(Boolean(open), optionCountsSettled && !holdBeforeGroups);
-  const holdChoices = choices === "hold";
+  const choices = useHoldChoices(Boolean(open), optionCountsSettled);
+  // `beforeGroups` waits for as long as it takes: unlike the numbers, there is
+  // no full set to fall back on, and a failed list ends the wait too.
+  const [groupsSeen, setGroupsSeen] = useState(false);
+  if (open && !holdBeforeGroups && !groupsSeen) setGroupsSeen(true);
+  if (!open && groupsSeen) setGroupsSeen(false);
+  const groupsWait = holdBeforeGroups && !groupsSeen;
+  const holdChoices = choices === "hold" || groupsWait;
   // This opening began by waiting: the panel keeps the height it opened with.
   const [held, setHeld] = useState(false);
   if (holdChoices && !held) setHeld(true);
@@ -493,7 +499,7 @@ export default function FilterSheet({
             hangs from the bottom, so growing or shrinking when the choices come
             moved all of it (CLS 0.18 on /map). Most lists fill it anyway. */}
         <div className={held ? "max-lg:min-h-[64dvh]" : undefined} data-testid="filter-sheet-choices">
-        {!phoneHasAreaPicker && !(holdBeforeGroups && holdChoices) && beforeGroups}
+        {!phoneHasAreaPicker && !groupsWait && beforeGroups}
 
         {holdChoices ? (
           // 26/12: the choices wait for their numbers, so the panel does not
