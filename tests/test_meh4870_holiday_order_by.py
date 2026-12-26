@@ -12,7 +12,11 @@ from sqlalchemy import event
 
 from app.config import settings
 from app.models.catalog import DeliveryArea, ProducerLocation, Product
-from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
+from app.models.product_orders import (
+    ProducerOrderSettings,
+    ProducerOrderWindow,
+    ProductOrder,
+)
 from app.services.holiday_order_by import SHOW_DAYS_BEFORE, holiday_order_by
 
 from tests.conftest import add_main_address, make_producer
@@ -395,3 +399,54 @@ def test_a_point_the_site_has_no_hours_for_is_ordered_by_phone(db):
     assert _entry(db, producer) == {"open_until": None}
     _point(db, producer)
     assert _entry(db, producer) is None
+
+
+def _fill(db, producer, start, count, **over):
+    """`count` orders waiting in the slot that starts at `start`."""
+    for _ in range(count):
+        db.add(
+            ProductOrder(
+                producer_id=producer.id,
+                customer_name="דנה לוי",
+                customer_phone="+972501234567",
+                fulfilment="pickup",
+                slot_start=start,
+                slot_end=start + timedelta(hours=1),
+                estimated_total_agorot=5000,
+                status="pending",
+                **over,
+            )
+        )
+    db.commit()
+
+
+def test_nothing_in_stock_is_no_deadline_on_the_site(db):
+    producer = _site_business(db)
+    db.query(Product).filter_by(producer_id=producer.id).update({"in_stock": False})
+    db.commit()
+    assert _entry(db, producer) is None
+    # The closing time she states for orders by phone still counts.
+    _area(db, producer)
+    assert _entry(db, producer) == {"open_until": THURSDAY_NOON}
+
+
+def test_a_full_last_slot_gives_the_deadline_of_the_one_before(db):
+    # Friday 22/1/2027, slots at 10:00 and 11:00 in Israel, a day's notice.
+    producer = _site_business(db, auto_confirm_slot_cap=2)
+    ten = datetime(2027, 1, 22, 8, 0, tzinfo=UTC)
+    eleven = ten + timedelta(hours=1)
+    _fill(db, producer, eleven, 1)
+    _fill(db, producer, eleven, 3, is_custom=True, guests=10)  # takes no seat (MEH-4390)
+    assert _entry(db, producer) == {"open_until": eleven - timedelta(days=1)}
+    _fill(db, producer, eleven, 1)
+    assert _entry(db, producer) == {"open_until": ten - timedelta(days=1)}
+
+
+def test_every_coming_slot_full_promises_nothing(db):
+    producer = _site_business(db, auto_confirm_slot_cap=1)
+    now = datetime(2027, 1, 18, 8, 0, tzinfo=UTC)
+    ten = datetime(2027, 1, 22, 8, 0, tzinfo=UTC)
+    _fill(db, producer, ten, 1)
+    _fill(db, producer, ten + timedelta(hours=1), 1)
+    # What is left before the holiday is a Friday that has passed.
+    assert _entry(db, producer, now=now) == {"open_until": None}

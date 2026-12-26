@@ -9,10 +9,9 @@ Touches:  Reads producers, pickup points, delivery areas, order windows and
 Does NOT: invent a deadline. A business that takes no orders on the site and
           states no closing time gets no entry, so its card shows no line.
           Does NOT know a city (the holiday page has none): the earliest
-          deadline still open wins. Does NOT count a full slot, and of the
-          products' own lead days counts only the shortest: a card cannot say
-          which product is wanted. Does NOT
-          give a date for a parcel by post: nobody knows when it arrives.
+          deadline still open wins. A slot the business's cap has filled gives
+          no deadline. Of the products' own lead days it counts only the
+          shortest: a card cannot say which product is wanted. Does NOT give a date for a parcel by post: nobody knows when it arrives.
 Related:  services/next_handover.py (stated cutoffs) ·
           services/product_order_slots.py compute_slots (site orders) ·
           frontend/lib/holiday-order-by.js (the words) ·
@@ -246,6 +245,36 @@ def _reachable(
     return [slot for slot in slots if slot.fulfilment not in gone]
 
 
+def _with_room(
+    db: Session,
+    slots_of: dict[Any, list[Slot]],
+    settings: dict[Any, ProducerOrderSettings],
+    now: datetime,
+) -> dict[Any, list[Slot]]:
+    """Without the coming slots a business's cap has filled, as on its order
+    menu. A slot that has passed stays: it says orders have closed. One query."""
+    from app.services.order_date_filter import _loads
+
+    caps = {
+        pid: int(settings[pid].auto_confirm_slot_cap)
+        for pid, slots in slots_of.items()
+        if slots and settings[pid].auto_confirm_slot_cap is not None
+    }
+    if not caps:
+        return slots_of
+    starts = [slot.start for pid in caps for slot in slots_of[pid]]
+    loads = _loads(db, caps, min(starts), max(starts) + timedelta(seconds=1))
+    return slots_of | {
+        pid: [
+            slot
+            for slot in slots_of[pid]
+            if slot.start <= now
+            or loads[pid].taken(slot.start, slot.fulfilment, slot.place()) < cap
+        ]
+        for pid, cap in caps.items()
+    }
+
+
 def _shortest_leads(
     db: Session, settings: dict[Any, ProducerOrderSettings]
 ) -> dict[Any, int]:
@@ -329,21 +358,26 @@ def holiday_order_by(
             Producer.id.in_(on_site), home_place_clause(Producer.id)
         )
     }
+    # A menu with nothing in stock sells nothing on the site, whatever its hours.
+    slots_of = {
+        p.id: _reachable(
+            db,
+            p,
+            _slots_before(p, settings[p.id], windows.get(p.id, []), holiday),
+            p.id in homes,
+        )
+        for p in producers
+        if p.id in settings and p.id in leads
+    }
+    with_room = _with_room(db, slots_of, settings, now)
     found: dict[str, dict[str, Any]] = {}
     for producer in producers:
         mine = windows.get(producer.id, [])
         row = settings.get(producer.id)
-        slots: list[Slot] = []
-        if row is not None:
-            slots = _reachable(
-                db,
-                producer,
-                _slots_before(producer, row, mine, holiday),
-                producer.id in homes,
-            )
+        slots = slots_of.get(producer.id, [])
         lead_hours = int(row.lead_time_hours) if row is not None else 0
         deadlines = site_deadlines(
-            slots,
+            with_room.get(producer.id, []),
             cutoffs.get(producer.id, {}),
             lead_hours,
             leads.get(producer.id, 0),
