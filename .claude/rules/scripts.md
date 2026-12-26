@@ -13,7 +13,7 @@ hand steps.
 | Step | Script | What it prints |
 |---|---|---|
 | Read a PR's CI | `bash scripts/ci/pr-ci-summary.sh <pr>` | counts, up to 25 log error lines per failed check, NOTEs on older failed runs; exit 0 green, 1 failed, 2 running or cancelled, 3 checks unreadable |
-| Before closing a PR without merging it | `python scripts/pr/landed-check.py <pr> [<pr> …]` | per PR: REMAINING MATCH, REMAINING CARRIED #N or REVIEW NEEDED; exit 2 = matches need review, 1 = inconclusive or error. No verdict authorizes closure |
+| Before closing a PR without merging it; list a merge train's `## Members` (CI then closes them) | `python scripts/pr/landed-check.py <pr> …`; `python scripts/pr/close-train-members.py --list <pr> …` | MATCH, CARRIED #N or REVIEW NEEDED, never leave to close; lines |
 | Prove a bug fix: does its test fail without it, and where else does the same bug live (rule 50) | `python scripts/pr/fix-proof.py [--commit <sha>]`; `python scripts/pr/variant-hunt.py '<regex>' [--without '<regex>'] [--commit <sha>]` | `Fix proof:` line: PROVEN, NOT PROVEN or UNMEASURED + first failing test (checkout untouched); `Siblings:` line: places left with the same shape, after checking the search sees the fixed bug |
 | Check the PR body before opening the PR or editing its body | `bash scripts/pr/check-body.sh <body-file> [--title t] [--labels a,b]` | PASS / FAIL and message per body guard |
 | Everything CI would fail on, before a push | `bash scripts/prepush.sh [--body <file>]` | PASS / FAIL, in parallel: guards, related tests, API contract, `// @ts-check` types, body guards (`--body`); a failure's last lines |
