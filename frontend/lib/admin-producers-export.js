@@ -9,10 +9,12 @@
 // delivery-cities) match the Hebrew labels used in admin Excel imports.
 //
 // MEH-4869 — a business types its own name, so every cell goes through
-// csvCell: one that starts like a formula opens as text, not as a formula.
+// csvCell: one that starts like a formula opens as text, not as a formula. The phone is
+// written with a dash (phoneText): a bare number loses its leading 0 in Excel.
 
 import { csvCell } from "@/lib/admin-billing-export";
 import { israelToday } from "@/lib/israel-date";
+import { phoneText } from "@/lib/registrations-export";
 
 const HEADERS = [
   "שם", "עיר", "טלפון", "אינסטגרם", "אתר", "סטטוס", "slug",
@@ -28,7 +30,7 @@ function buildRow(p) {
     (p.delivery_areas || []).map((da) => da.city).filter(Boolean),
   )];
   return [
-    p.name, p.city || "", p.phone || "", p.instagram || "", p.website || "", p.status, p.slug || "",
+    p.name, p.city || "", phoneText(p.phone || ""), p.instagram || "", p.website || "", p.status, p.slug || "",
     // MEH-213 — location mode columns
     p.has_physical_location !== false ? "כן" : "לא",
     p.offers_delivery ? "כן" : "לא",

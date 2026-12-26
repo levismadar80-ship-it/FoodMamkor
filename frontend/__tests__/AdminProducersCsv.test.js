@@ -46,6 +46,15 @@ describe("exportProducersToCSV (MEH-4869)", () => {
     expect(line.match(/"'=/g)).toHaveLength(6);
   });
 
+  it("a phone keeps its leading 0: with a dash a spreadsheet reads text, not a number", () => {
+    const phone = (raw) => file([business({ phone: raw })])[1].split(",")[2];
+    expect(phone("0501234567")).toBe('"050-123-4567"');
+    parts = [];
+    expect(phone("972501234567")).toBe('"050-123-4567"');
+    parts = [];
+    expect(phone(null)).toBe('""');
+  });
+
   it("0, 1 and many businesses: a header and that many lines, ordinary names unchanged", () => {
     expect(file([])).toHaveLength(1);
     parts = [];
