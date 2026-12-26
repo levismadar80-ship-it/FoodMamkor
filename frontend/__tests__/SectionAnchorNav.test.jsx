@@ -26,8 +26,8 @@ vi.mock("@/lib/cloudinary", async (importOriginal) => ({
 // Hand-enumerated: every glyph ProducerSections + its children + the nav load.
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
-  Basket: () => null,
-  ShoppingBag: () => null, // MEH-4000: site_orders chip icon
+  Basket: () => null, ShoppingBagOpen: () => null,
+  ShoppingBag: () => null, ShoppingCartSimple: () => null, // MEH-4000: site_orders chip icon
   CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
   CalendarBlank: () => null,
