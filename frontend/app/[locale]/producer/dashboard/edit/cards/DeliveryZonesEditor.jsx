@@ -29,6 +29,7 @@ import DeliveryTimeFields from "./DeliveryTimeFields";
 import { ZoneHourDays } from "./OrderHoursDays";
 import Checkbox from "@/components/ui/Checkbox";
 import SHARED from "@/lib/server-constants.json";
+import { MARKET } from "@/lib/site-region";
 
 // Backend MAX_DELIVERY_MONEY (schemas.py) / MAX_DELIVERY_ZONES (limits.py) / ZONE_NAME_MAX
 // (schemas/catalog.py), via lib/server-constants.json.
@@ -335,6 +336,7 @@ function ZoneMoney({ t, zone, index, onChange }) {
             <Input
               inline
               size="xs"
+              startAdornment={MARKET.currencySymbol}
               type="number"
               inputMode="numeric"
               min={min}

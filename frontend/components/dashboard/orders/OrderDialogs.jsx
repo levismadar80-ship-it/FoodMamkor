@@ -33,6 +33,7 @@ import { act, agorotFromInput, dayLabel, estimateKind, handoverOf, hhmm, shekels
 import { useKeptDraft } from "@/lib/use-kept-draft";
 import SHARED from "@/lib/server-constants.json";
 import { toggleInSet } from "@/lib/toggle-in-set";
+import { MARKET } from "@/lib/site-region";
 
 const REASONS = /** @type {const} */ (["reason_stock", "reason_full", "reason_other"]);
 
@@ -109,6 +110,7 @@ export function ConfirmWeighedDialog({ order, onClose, onDone }) {
       {order.has_estimate && (
         <Input
           label={priceTitle}
+          startAdornment={MARKET.currencySymbol}
           inputMode="decimal"
           dir="ltr"
           value={price}
@@ -227,7 +229,7 @@ export function ProposeDialog({ order, slots, onClose, onDone }) {
       {dayOrder && (
         <TimeOfDaySelect label={t("handover_time")} value={handover} onChange={setHandover} required testId="order-propose-handover-time" />
       )}
-      <Input label={t(custom ? "price_total" : "propose_total")} inputMode="decimal" dir="ltr" value={total} required={custom}
+      <Input label={t(custom ? "price_total" : "propose_total")} startAdornment={MARKET.currencySymbol} inputMode="decimal" dir="ltr" value={total} required={custom}
         onChange={(/** @type {any} */ e) => setText({ total: e.target.value, note })} data-testid="order-propose-total" />
       <Textarea label={t(custom ? "price_note" : "propose_note")} required value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setText({ total, note: e.target.value })} />
     </FormDialog>

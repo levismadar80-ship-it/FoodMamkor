@@ -806,7 +806,7 @@ describe("ProducerCard — Phase B anatomy", () => {
 
   it.each([
     ["הזמנה בוואטסאפ", { primary_contact_method: "whatsapp", phone: "0501234567" }],
-    ["הזמנה באתר העסק", { primary_contact_method: "external_order", website: "https://example.com", external_order_form: "https://example.com/order" }],
+    ["הזמנה באתר בית העסק", { primary_contact_method: "external_order", website: "https://example.com", external_order_form: "https://example.com/order" }],
   ])("labels the card on every list: %s", (label, fields) => {
     // The same card on home and in every list: no referrer is needed (25/12).
     render(<ProducerCard producer={{ ...minimalProducer, ...fields }} />);
@@ -1213,7 +1213,7 @@ describe("ProducerCard — badge overflow chip (MEH-991)", () => {
       expect(panel).toHaveTextContent(heBadgeCopy(BADGE_CONFIG.kosher).tooltip);
       // Asserted against the config rather than a copied literal: a paraphrase
       // in the component would pass a hardcoded string but not this.
-      expect(heBadgeCopy(BADGE_CONFIG.lactose_free).tooltip).toBe("לעסק יש מוצרים ללא לקטוז מסומנים בקטלוג.");
+      expect(heBadgeCopy(BADGE_CONFIG.lactose_free).tooltip).toBe("לבית העסק יש מוצרים ללא לקטוז מסומנים בקטלוג.");
     });
 
     it("renders label only — no empty line — for a badge with no tooltip", () => {

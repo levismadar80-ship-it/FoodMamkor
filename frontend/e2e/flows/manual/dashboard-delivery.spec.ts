@@ -170,7 +170,7 @@ const cityChip = (page: Page, city: string) => body(page).getByRole("button", { 
 // `input`: the card also holds a native <select> (order lead days, #7152), which is a combobox too.
 const combobox = (page: Page) => body(page).locator('input[role="combobox"]');
 const feeInput = (page: Page) => body(page).locator("#delivery-fee");
-const freeAboveInput = (page: Page) => body(page).getByLabel("משלוח חינם מעל (₪)");
+const freeAboveInput = (page: Page) => body(page).getByLabel("משלוח חינם מעל");
 
 const EXCLUDED_LABEL = "משלוחים לכל הארץ, חוץ מהערים האלה:";
 const CITIES_LABEL = "ערים שמשלוחים אליהן";

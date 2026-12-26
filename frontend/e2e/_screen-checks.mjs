@@ -1222,6 +1222,76 @@ export async function navRowChecks(page) {
 }
 
 /**
+ * The same number of the same thing, said twice in one place (Sapir 26/12,
+ * MEH-4467: «ל־3 יישובים» and right under it «לכל אזורי המשלוח (3 יישובים)»).
+ *
+ * Each text was right alone; only the drawn page had both, and only on a
+ * desktop, where the closed row's summary stands over its open details. So
+ * this reads what is painted: a number (or «שני», «שתי») with a plural noun,
+ * and a second painted text of the same section, card or row that says it too.
+ *
+ * Skipped: words between which a card or a row of a list stands (two cards may
+ * both have 3 products), lengths of time, and a «הצגת כל 6 הביקורות» button:
+ * its number is what the tap brings.
+ * Not covered: a repeat with no number in it («לכל הארץ» twice); for the
+ * delivery rows __tests__/BusinessInfo.test.jsx holds it.
+ * @param {import("@playwright/test").Page} page
+ */
+export async function repeatedFactChecks(page) {
+  return page.evaluate(() => {
+    const PLACE = 'section,article,li,tr,dialog,[role="dialog"],[role="listitem"],[role="row"],[id^="section-"],[data-testid*="card"]';
+    const FACT = /(?:^|[^\d.,:/–-])(?:[לבהמכש]{1,2}[־-]?)?(\d{1,3}|שני|שתי)\s+(ה?[א-ת]{2,}(?:ים|ות))(?![א-ת])/g;
+    const TIME = new Set(["ימים", "שעות", "דקות", "שניות", "שבועות", "חודשים"]);
+    const SHOW_ALL = /^הצגת\s/;
+    const factsOf = (text) => {
+      const found = new Set();
+      for (const [, n, word] of text.matchAll(FACT)) {
+        const noun = word.length > 4 ? word.replace(/^ה/, "") : word;
+        // «יום שני בשעות 10:00» is a week day, not two hours.
+        if (!TIME.has(noun) && !TIME.has(word.replace(/^[בלמו]/, ""))) found.add(`${/\d/.test(n) ? n : 2} ${noun}`);
+      }
+      return found;
+    };
+    const lines = new Map();
+    const said = new Map();
+    let blocks = 0;
+    const main = document.querySelector("main") || document.body;
+    const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      let el = walker.currentNode.parentElement;
+      // A button is its own line even when it is inline-block beside other text.
+      while (el && el !== main) {
+        const { display } = getComputedStyle(el);
+        if (!display.startsWith("inline") || (display !== "inline" && el.matches('button,a,summary,[role="button"]'))) break;
+        el = el.parentElement;
+      }
+      if (el) lines.set(el, `${lines.get(el) || ""}${walker.currentNode.textContent}`);
+    }
+    for (const [el, raw] of lines) {
+      if (el.closest('option,script,style,noscript,svg,[aria-hidden="true"],.sr-only')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 2 || r.height <= 2 || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      const text = raw.replace(/\s+/g, " ").trim();
+      if (!text || SHOW_ALL.test(text)) continue;
+      blocks += 1;
+      const place = el.closest(PLACE) || main;
+      for (const fact of factsOf(text)) {
+        if (!said.has(place)) said.set(place, new Map());
+        const here = said.get(place);
+        here.set(fact, [...(here.get(fact) || []), text.slice(0, 60)]);
+      }
+    }
+    const out = [];
+    for (const here of said.values()) {
+      for (const [fact, texts] of here) {
+        if (texts.length > 1) out.push({ severity: "WARN", checkName: "Same fact twice", detail: `«${fact}»: ${texts.slice(0, 3).map((t) => `"${t}"`).join(" and ")}` });
+      }
+    }
+    return { out, metrics: { blocks } };
+  });
+}
+
+/**
  * Everything a screenshot review measures, in one call.
  * `problems` is the list to read; an empty list means the measurable half
  * passed, not that the screen is right (the checklist is the other half).
@@ -1238,6 +1308,7 @@ export async function screenChecks(page, label = "") {
   const loneButtons = await loneButtonChecks(page);
   const buttonGroups = await buttonGroupChecks(page);
   const navRows = await navRowChecks(page);
+  const repeatedFacts = await repeatedFactChecks(page);
   const problems = [
     ...layout.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...images.broken.map((s) => `[HIGH] Broken image: ${s}`),
@@ -1249,6 +1320,7 @@ export async function screenChecks(page, label = "") {
     ...loneButtons.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...buttonGroups.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
     ...navRows.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
+    ...repeatedFacts.out.map((f) => `[${f.severity}] ${f.checkName}: ${f.detail}`),
   ];
-  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, buttonGroups, navRows };
+  return { viewport: { width: layout.W, height: layout.H }, problems, layout, images, axe, discovery, placement, numberRows, loneButtons, buttonGroups, navRows, repeatedFacts };
 }

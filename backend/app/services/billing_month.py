@@ -281,7 +281,7 @@ def build_summary_email(
         report = (
             "יש ברשימה הזמנה שלא התקיימה? אפשר לדווח עליה עד "
             f"{_notice_day(report_until)}, כולל. לא נחייב עליה עד שנבדוק, "
-            "ואם לא התקיימה היא תרד מהחשבון.\n\n"
+            "ואם לא התקיימה נוריד אותה מהסכום לתשלום.\n\n"
         )
     count = statement.bookings
     counted = "נספרה הזמנה אחת" if count == 1 else f"נספרו {count} הזמנות"

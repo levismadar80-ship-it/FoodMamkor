@@ -479,7 +479,7 @@ def _mail_skipped(
         _buyer_email(db, repeat),
         f"ההזמנה הקבועה מ{name} ל{_repeat_day(start)} לא נוצרה",
         f"לא הצלחנו ליצור את ההזמנה הקבועה ל{when}.\nהסיבה: {reason}\n\n"
-        f"{warning}\n\nאפשר להזמין בעצמכם בעמוד של בית העסק.\n"
+        f"{warning}\n\nאפשר להזמין בעצמכם.\n"
         f"לעמוד של בית העסק: {_page_link(producer)}",
         test_cause=test,
     )

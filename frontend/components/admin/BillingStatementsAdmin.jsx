@@ -43,6 +43,7 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
+import { MARKET } from "@/lib/site-region";
 
 /** @typedef {import("zod").infer<typeof PageOut>} Page */
 /** @typedef {Page["reports"][number]} Report */
@@ -196,6 +197,7 @@ function StatementCard({ statement, onDone }) {
               min={1 / AGOROT_PER_SHEKEL}
               step={1 / AGOROT_PER_SHEKEL}
               label={t("lower.amount")}
+              startAdornment={MARKET.currencySymbol}
               value={amount}
               onChange={(/** @type {import("react").ChangeEvent<HTMLInputElement>} */ e) => setAmount(e.target.value)}
             />

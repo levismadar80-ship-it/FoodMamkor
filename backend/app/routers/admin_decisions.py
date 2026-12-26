@@ -430,7 +430,7 @@ def request_producer_changes(
             db,
             "producer_changes_requested",
             producer_user.email,  # type: ignore[arg-type]
-            f'מהמקור: נשאר פרט אחד לפני האישור של "{p_name}"',
+            f'מהמקור: נשארו פרטים להשלמה לפני האישור של "{p_name}"',
             _producer_changes_requested_body(p_name, feedback, dashboard_link),  # type: ignore[arg-type]
             test_cause=p_test,
         )

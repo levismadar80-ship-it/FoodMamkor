@@ -150,7 +150,7 @@ describe("RescueTab — both publish buttons, same facts (MEH-2935)", () => {
     fireEvent.click(screen.getByTestId("rescue-publish-more"));
     const allergen = screen.getByTestId("rescue-allergen-milk");
     expect(allergen.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText("מחיר לסל (₪)")).toBeTruthy();
+    expect(screen.getByText("מחיר לסל")).toBeTruthy();
   });
 });
 

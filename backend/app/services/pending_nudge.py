@@ -280,8 +280,8 @@ assert _BODY_ORGANIZER != _BODY, "the organizer body twin must differ"
 # draft missing only that was stamped and mailed nothing. Opens with the
 # checklist's own label for the code, like the lines above.
 _MISSING_ITEM_EMAIL = (
-    "• אישור כתובת המייל: לוחצים על הקישור שבמייל האישור ששלחנו. "
-    "לא מוצאים אותו? בלוח הבקרה אפשר לבקש מייל חדש."
+    "• אישור כתובת המייל: לוחצים על הקישור ששלחנו. "
+    "לא מוצאים אותו? בלוח הבקרה אפשר לבקש קישור חדש."
 )
 
 _ITEM_COPY: dict[str, str] = {

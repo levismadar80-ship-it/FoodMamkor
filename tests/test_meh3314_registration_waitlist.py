@@ -241,7 +241,7 @@ def test_waitlist_emails_copy(monkeypatch):
     assert s1 == "נכנסתם לרשימת ההמתנה ל«יום פתוח»"
     assert "יציאה מרשימת ההמתנה: https://x/registration/t" in b1
     assert s2 == "התפנה מקום ב«יום פתוח»"
-    assert "התפנה מקום ב«יום פתוח» אצל מאפיית הגליל." in b2
+    assert "המקום אצל מאפיית הגליל." in b2
     assert "להרשמה: https://x/events/1" in b2
 
 

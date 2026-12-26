@@ -50,7 +50,7 @@ def send_reset_email(
     body = (
         f"{_account_greeting(name)}\n\n"
         f"קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.\n\n"
-        f"לאיפוס הסיסמה לחצו על הקישור. הוא תקף לשעה אחת.\n"
+        f"לבחירת סיסמה חדשה לחצו על הקישור. הוא תקף לשעה אחת.\n"
         f"{reset_link}\n\n"
         f"אם הבקשה לא הגיעה מכם, אפשר להתעלם מהמייל הזה. החשבון בטוח.\n\n"
         f"בברכה,\nצוות מהמקור"
@@ -59,7 +59,7 @@ def send_reset_email(
         html_escape(heading_from_subject(subject)),
         greeting_html(_account_greeting(name))
         + """\
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.<br>לאיפוס הסיסמה לחצו על הכפתור. הקישור תקף לשעה אחת.</p>
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">קיבלנו בקשה לאיפוס הסיסמה בחשבון במהמקור.<br>לבחירת סיסמה חדשה לחצו על הכפתור. הקישור תקף לשעה אחת.</p>
         """,
         button(reset_link, "איפוס סיסמה")
         + note_row(
@@ -342,8 +342,7 @@ def send_duplicate_attempt_email(
 def send_deletion_email(email: str, name: str, test_cause: bool = False) -> None:
     body = (
         f"{_account_greeting(name)}\n\n"
-        f"החשבון במהמקור נמחק.\n"
-        f"החשבון, המועדפים, המוצרים והדירוגים נמחקו לצמיתות. הרשמה לאירוע או לסדנה נשמרת עד 30 יום אחרי המועד. הזמנות שהזמנתם נשארות אצל בית העסק, בלי השם, הטלפון והכתובת שלכם. רישומי חיוב נשמרים כמו שהחוק מחייב, בלי פרטים אישיים.\n\n"
+        f"החשבון במהמקור נמחק, יחד עם המועדפים, המוצרים והביקורות, לצמיתות. הרשמה לאירוע או לסדנה נשמרת עד 30 יום אחרי המועד. הזמנות שהזמנתם נשארות אצל בית העסק, בלי השם, הטלפון והכתובת שלכם. רישומי חיוב נשמרים כמו שהחוק מחייב, בלי פרטים אישיים.\n\n"
         # Neutral plural (Sapir, 04/11/2026): every reader-facing imperative in
         # this module is plural or infinitive, never feminine or masculine
         # singular. Was "צור" (MEH-1965), then "צרי".
@@ -551,7 +550,7 @@ def send_owner_invite_email(
     body = (
         f"{greeting}\n\n"
         f"כמו שסיכמנו, הכנתי את החנות של {business} במהמקור.\n\n"
-        f"נשאר צעד אחד: לבדוק את החנות, לקבוע סיסמה ולאשר את התקנון ואת הצהרת "
+        f"נשאר צעד אחד: לבדוק את החנות, לקבוע סיסמה ולאשר את תנאי השימוש ואת הצהרת "
         f"הרישוי. אחרי האישור החנות באוויר, ואפשר לנהל אותה ישירות.\n\n"
         f"[בדיקה ואישור החנות]\n"
         f"{link}\n\n"
@@ -572,7 +571,7 @@ def send_owner_invite_email(
         greeting_html(greeting)
         + f"""\
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;">כמו שסיכמנו, הכנתי את החנות של {business_html} במהמקור.</p>
-            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">נשאר צעד אחד: לבדוק את החנות, לקבוע סיסמה ולאשר את התקנון ואת הצהרת הרישוי. אחרי האישור החנות באוויר, ואפשר לנהל אותה ישירות.</p>
+            <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">נשאר צעד אחד: לבדוק את החנות, לקבוע סיסמה ולאשר את תנאי השימוש ואת הצהרת הרישוי. אחרי האישור החנות באוויר, ואפשר לנהל אותה ישירות.</p>
         """,
         button(link, "בדיקה ואישור החנות")
         + note_row(

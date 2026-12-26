@@ -48,6 +48,7 @@ import { JOIN_TYPES_CLAIMS } from "./ledger-join-types";
 import { JOIN_WORKSHOPS_CLAIMS } from "./ledger-join-workshops";
 import { ORDER_AND_PRICE_CLAIMS } from "./ledger-orders-pricing";
 import { PROCESS_CLAIMS } from "./ledger-process";
+import { BUSINESS_WORD_CLAIMS } from "./ledger-business-word";
 import { VERIFIED_BADGE_CLAIMS } from "./ledger-verified-badge";
 
 export const SITE_CLAIMS = {
@@ -130,7 +131,7 @@ export const SITE_CLAIMS = {
       { says: "«המליצו על בית עסק» is in the footer of /about", check: "vitest:__tests__/FooterNavGroups.test.jsx::groups the links: 'גלו' (what to find) · 'עלינו' (who we are) · 'לבתי עסק'" },
     ],
   },
-  "shopper_faq.items.how.q": { sha: "c1b265dd9443", noClaim: "a question; its answer carries the claims" },
+  "shopper_faq.items.how.q": { sha: "4c1c8a25edbe", noClaim: "a question; its answer carries the claims" },
   "about.img.duo_credit": {
     sha: "b04682686c67",
     claims: [
@@ -686,7 +687,7 @@ export const SITE_CLAIMS = {
       { says: "the pages there are real: a test business is not on the list", check: "pytest:tests/test_meh2952_is_test_exclusion.py::TestBusinessSurfaces::test_listing" },
     ],
   },
-  "join.tools_link": { sha: "f71f37e2505c", claims: [{ says: "the page it opens holds the two tools", check: "vitest:__tests__/JoinTools.test.jsx::has the free tools, the presence check and the price calculator, under the list of tools" }] },
+  "join.tools_link": { sha: "1238b1a1d17b", claims: [{ says: "the page it opens holds the two tools", check: "vitest:__tests__/JoinTools.test.jsx::has the free tools, the presence check and the price calculator, under the list of tools" }] },
   "join.free_tools.check_title": { sha: "f49493db2694", noClaim: "a question about the reader's own business" },
   "join.free_tools.check_text": {
     sha: "98c285696fbd",
@@ -1015,6 +1016,7 @@ export const SITE_CLAIMS = {
   ...JOIN_WORKSHOPS_CLAIMS,
   ...PROCESS_CLAIMS,
   ...GUIDE_CLAIMS,
+  ...BUSINESS_WORD_CLAIMS,
   ...VERIFIED_BADGE_CLAIMS,
   "join.compare.col_page": {
     sha: "61b185ed4bef",

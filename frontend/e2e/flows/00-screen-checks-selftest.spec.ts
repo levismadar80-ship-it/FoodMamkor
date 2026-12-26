@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { buttonGroupChecks, loneButtonChecks, navRowChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { buttonGroupChecks, loneButtonChecks, navRowChecks, repeatedFactChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
@@ -598,5 +598,34 @@ test.describe("screenChecks self-test: layout shift", () => {
     const r = await screenChecks(page, "shift");
     expect(r.discovery.metrics.cls).toBeGreaterThan(0.1);
     expect(r.problems.join("\n")).toContain("Layout shift");
+  });
+});
+
+/** MEH-4467 (Sapir 26/12: «למה כתוב פעמיים 3 ישוביים»). */
+test.describe("repeatedFactChecks self-test (MEH-4467)", () => {
+  const SUMMARY = "<p>ל־3 יישובים</p>";
+  for (const [what, body, found] of [
+    ["a count in a row's summary and in its button is said twice", `<section>${SUMMARY}<button>לכל אזורי המשלוח (3 יישובים)</button></section>`, 1],
+    ["«שני» and «2» are the same number", "<section><p>לשני יישובים</p><p>2 יישובים</p></section>", 1],
+    ["the noun with and without «ה» is the same", "<section><p>6 ביקורות</p><p>כל 6 הביקורות כאן</p></section>", 1],
+    ["two cards may say the same", "<ul><li><p>3 מוצרים</p></li><li><p>3 מוצרים</p></li></ul>", 0],
+    ["the same number of something else", `<section>${SUMMARY}<p>3 מוצרים</p></section>`, 0],
+    ["a weekday is not a number", "<section><p>יום שני 28.12</p><p>ימי שני ושלישי</p></section>", 0],
+    ["nor is a weekday before its hours", "<section><p>משלוח ביום שני בשעות 10:00</p><p>איסוף ביום שני בשעות 12:00</p></section>", 0],
+    ["a «show all» button names what it opens", "<section><p>6 ביקורות</p><button>הצגת כל 6 הביקורות</button></section>", 0],
+    ["a number and its noun in two spans are one text", "<section><p><b>3</b> <span>יישובים</span></p><p>ל־3 יישובים</p></section>", 1],
+    ["words that are not painted do not count", `<section>${SUMMARY}<p style="display:none">3 יישובים</p></section>`, 0],
+    ["a length of time may be the same twice", "<section><p>הכנה: 3 ימים</p><p>משלוח: 3 ימים</p></section>", 0],
+  ] as const) {
+    test(what, async ({ page }) => {
+      await load(page, doc(body));
+      const r = await repeatedFactChecks(page);
+      expect(r.out.map((f) => f.detail)).toHaveLength(found);
+    });
+  }
+
+  test("screenChecks lists it", async ({ page }) => {
+    await load(page, doc(`${CLEAN}<section>${SUMMARY}<p>משלוח ל-3 יישובים</p></section>`));
+    expect((await screenChecks(page, "facts")).problems.join("\n")).toContain("Same fact twice");
   });
 });

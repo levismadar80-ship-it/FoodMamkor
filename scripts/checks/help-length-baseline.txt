@@ -180,7 +180,7 @@ my_orders.guest_link.verify_description	27
 newsletter_confirm.body	27
 option_groups.upsell_tip	15
 order_destination_verify.body	19
-order_destination_verify.privacy	18
+order_destination_verify.privacy	20
 order_handover.code_hint	19
 order_handover.live_note	15
 order_repeat.business_line	15
@@ -199,7 +199,7 @@ producer.detail.order_sheet.cart_reminder_hint	30
 producer.detail.order_sheet.refund_line	37
 producer.posts.closed_hint	19
 producer.posts.intro	19
-producers.product_results.cart_full	18
+producers.product_results.cart_full	17
 product_weekdays.editor_where	16
 recipes.form.fill.intro	15
 recommend.own.field_photos_hint	15

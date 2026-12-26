@@ -270,7 +270,7 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
       new: {
         key: "new",
         label: "חדש",
-        tooltip: "העסק הצטרף אלינו בחודש האחרון.",
+        tooltip: "בית העסק הצטרף אלינו בחודש האחרון.",
         color: "muted",
         aboutHref: null,
       },
@@ -284,7 +284,7 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
       gluten_free: {
         key: "gluten_free",
         label: "ללא גלוטן",
-        tooltip: "לעסק יש מוצרים ללא גלוטן מסומנים בקטלוג.",
+        tooltip: "לבית העסק יש מוצרים ללא גלוטן מסומנים בקטלוג.",
         color: "muted",
         aboutHref: null,
       },
@@ -293,7 +293,7 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
       vegetarian: {
         key: "vegetarian",
         label: "מתאים לצמחונים",
-        tooltip: "לעסק יש מוצרים צמחוניים מסומנים בקטלוג.",
+        tooltip: "לבית העסק יש מוצרים צמחוניים מסומנים בקטלוג.",
         color: "muted",
         aboutHref: null,
       },
@@ -301,7 +301,7 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
         key: "vegan",
         label: "מתאים לטבעונים",
         // MEH-1508 (Sapir 09/11): + the milk/egg allergy sentence.
-        tooltip: "לעסק יש מוצרים טבעוניים מסומנים בקטלוג. אם יש אלרגיה לחלב או לביצים, כדאי לשאול אותם ישירות.",
+        tooltip: "יש מוצרים טבעוניים מסומנים בקטלוג. אם יש אלרגיה לחלב או לביצים, כדאי לשאול את בית העסק.",
         color: "muted",
         aboutHref: null,
       },
@@ -324,14 +324,14 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
       lactose_free: {
         key: "lactose_free",
         label: "ללא לקטוז",
-        tooltip: "לעסק יש מוצרים ללא לקטוז מסומנים בקטלוג.",
+        tooltip: "לבית העסק יש מוצרים ללא לקטוז מסומנים בקטלוג.",
         color: "muted",
         aboutHref: null,
       },
       no_added_sugar: {
         key: "no_added_sugar",
         label: "ללא סוכר מוסף",
-        tooltip: "לעסק יש מוצרים ללא סוכר מוסף מסומנים בקטלוג.",
+        tooltip: "לבית העסק יש מוצרים ללא סוכר מוסף מסומנים בקטלוג.",
         color: "muted",
         aboutHref: null,
       },
@@ -345,7 +345,7 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
       delivery: {
         key: "delivery",
         label: "משלוח",
-        tooltip: "העסק מוסר או שולח לכתובת שלכם.",
+        tooltip: "בית העסק מוסר או שולח לכתובת שלכם.",
         color: "muted",
         aboutHref: null,
       },
@@ -361,7 +361,7 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
       rescue_saving: {
         key: "rescue_saving",
         label: "מצילים מזון",
-        tooltip: "בחודש האחרון העסק מסר סלי הפתעה, כך שאוכל לא נזרק.",
+        tooltip: "בחודש האחרון בית העסק מסר סלי הפתעה, כך שאוכל לא נזרק.",
         color: "muted",
         aboutHref: null,
       },

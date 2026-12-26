@@ -1,25 +1,23 @@
 # Directory: `frontend/components/`
 
 ## Purpose
-React components for the Next.js 16 App Router frontend.
-Hebrew RTL (`dir="rtl"` is set at the layout root). JavaScript with
+React components of the Next.js 16 App Router frontend.
+Hebrew RTL (`dir="rtl"` at the layout root). JavaScript with
 JSDoc — no TypeScript.
 
 ## Canonical pattern
-`frontend/components/Footer.jsx:1-40` — file-header docstring documenting
-MEH-XX history, structure top→bottom, scope guarantees, and any
-intentional a11y/contrast deviation with rationale. Mirror this header
-shape on any new non-trivial component. For sticky/scroll-aware
-behavior see `frontend/components/Header.jsx`.
+`frontend/components/Footer.jsx:1-40` — file header: MEH-XX history, structure
+top→bottom, scope guarantees, any a11y/contrast deviation and why.
+Mirror it on a non-trivial component. Sticky/scroll-aware: `Header.jsx`.
 
 ## Shared components — look here before writing one
 A button, field, dialog, message, heading, toggle,
 avatar, loading state or "back" link already has ONE owner below. Build from it
 (`className` for layout only); never copy its classes into a new file. Import
-by path (`@/components/ui/Dialog`), not from the `ui/index.js` barrel: an
-export nobody imports there fails the Knip dead-code ratchet.
-The last column is the guard that pins the owner or its look; some cover only
-part (noted in the row) — read the guard's header. Full rules: `docs/DESIGN.md`.
+by path (`@/components/ui/Dialog`), not from the `ui/index.js` barrel (an
+unused export there fails the Knip ratchet).
+The last column is the guard that pins the owner or its look; some cover
+part (see the row): read the header. Full rules: `docs/DESIGN.md`.
 `ComponentCatalogGuard.test.js` fails when a `ui/` file is missing from this table.
 Raw HTML controls, headings and links outside `ui/`, raw colours in `style`, and
 `ref=` on a component with no `forwardRef` are ESLint findings whose totals may
@@ -27,8 +25,9 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 
 | Need | Owner | Guard |
 |---|---|---|
-| Filled / outlined / destructive action; spinner over the label in one width (`loading`), text of its own (`loadingText`), check + «נשמר» (`saved` + `savedText`) | `ui/Button.jsx` | `ButtonPrimitiveGuard`, `ActionShapeGuard` (pill shape) |
-| Text field: labelled (`md`), compact (`size="sm"`/`"xs"`), in a row (`inline`) | `ui/Input.jsx` | `HandWrittenRatchet` (no new raw text field), `FieldLookGuard` (look) |
+| Filled / outlined / destructive action; spinner over the label in one width (`loading`), text of its own (`loadingText`), check + «נשמר» (`saved` + `savedText`) | `ui/Button.jsx` | `ButtonPrimitiveGuard`, `ActionShapeGuard` (pill) |
+| A field with its button inside; no second field or tick box | `ui/FieldAction.jsx` | `FieldAction` |
+| Text field: labelled (`md`), compact (`size="sm"`/`"xs"`), in a row (`inline`); price: ₪ in `startAdornment` | `ui/Input.jsx` | `PriceFieldCurrencyGuard`, `HandWrittenRatchet` (no new raw text field), `FieldLookGuard` (look) |
 | Screen whose fields hold someone else’s details: request no browser autofill with the standard off hint | `ui/autofill-scope.jsx` `<AutofillScope>` (once per screen) | `AdminAutofillScope` |
 | Current / repeat password with the eye toggle (a NEW password with the strength list: `PasswordInput.jsx`) | `ui/PasswordField.jsx` | `HandWrittenRatchet` |
 | The save button of an owner's edit card | `app/[locale]/producer/dashboard/edit/cards/CardSaveButton.jsx` | — |

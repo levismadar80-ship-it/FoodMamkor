@@ -64,3 +64,5 @@ state	ביטול של הסרה: מסך כהה	walk	2	unchecked
 state	לב של אירוע, סדנה ומתכון: שמירה, הסרה וביטול בדפדפן	walk	2	unchecked					
 state	יציאה מרשימת המתנה של קנייה קבוצתית: שאלה לפני, בדפדפן	walk	2	unchecked					
 state	מסלול מלא במפה: ההודעה פותחת את המסלול, בדפדפן	walk	2	unchecked					
+site	אותו פרט פעמיים על אותו מסך: 136 דפים, 390 ו-1280	text	2	unchecked					
+site	אותו פרט פעמיים: 768 ו-1024, חלונות, סלי הצלה, אנגלית, מיילים, /admin/analytics, תובנות ועוקבים	text	2	unchecked					

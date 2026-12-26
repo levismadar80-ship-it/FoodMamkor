@@ -171,6 +171,19 @@ describe("plain towns in a day group read as one line", () => {
     expect(screen.getByText("זכרון יעקב")).toBeInTheDocument();
   });
 
+  // MEH-4467: an old area holds «כל יום», which is not a day name.
+  it("«כל יום» heads its group as it is, never «ימי כל יום»", () => {
+    renderBlock({ offers_delivery: true, delivery_areas: [town("1", "חיפה", "שלישי"), { id: "2", city: "עכו", delivery_day: "כל יום" }] });
+    expect(document.body.textContent).toContain("ימי שלישי");
+    expect(document.body.textContent).toContain("כל יום");
+    expect(document.body.textContent).not.toContain("ימי כל");
+  });
+
+  it("«כל יום» shared by every town: «המשלוחים יוצאים כל יום»", () => {
+    renderBlock({ offers_delivery: true, delivery_areas: [{ id: "1", city: "חיפה", delivery_day: "כל יום", min_order: 50 }, { id: "2", city: "עכו", delivery_day: "כל יום", min_order: 90 }] });
+    expect(screen.getByTestId("delivery-order-cutoff").textContent).toBe("המשלוחים יוצאים כל יום");
+  });
+
   it("fees vary: towns on the business fee still read as one line, with that fee once", () => {
     renderBlock({
       offers_delivery: true,
@@ -243,7 +256,7 @@ describe("the town list beside the checker", () => {
   it("many: closed behind one button naming the towns; open shows them; close hides them again", () => {
     renderBlock({ offers_delivery: true, delivery_areas: towns(4) });
     const toggle = screen.getByTestId("delivery-list-toggle");
-    expect(toggle.textContent).toBe("לכל אזורי המשלוח (4 יישובים)");
+    expect(toggle.textContent).toBe("לכל אזורי המשלוח");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("כרמיאל")).toBeNull();
     fireEvent.click(toggle);

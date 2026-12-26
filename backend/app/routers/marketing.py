@@ -116,7 +116,9 @@ _CONFIRM_SCOPE = "newsletter_confirm"
 # wording still does joins them, or its subscribers get no holiday email.
 # MEH-4467: v7 = the same consent; the field is named «עדכונים במייל» and the
 # privacy link has a text of its own.
-NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v7"
+# MEH-4467: v8 = the same consent in a shorter line under the form, and what the
+# mail brings (businesses before a holiday) above it (Sapir 26/12).
+NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v8"
 # What a confirm link without `cv` agreed to: links mailed before `cv` existed.
 _LINK_BEFORE_CV = "2026-12-footer-v4"
 CONFIRM_TTL = timedelta(hours=48)

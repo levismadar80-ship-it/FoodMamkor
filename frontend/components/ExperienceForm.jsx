@@ -71,6 +71,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { clearFieldError, fieldSetter } from "@/lib/field-setter";
+import { MARKET } from "@/lib/site-region";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -886,6 +887,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             <Input
               id="experience-price"
               label={t("field_price")}
+              startAdornment={MARKET.currencySymbol}
               type="number"
               min="0"
               step="1"

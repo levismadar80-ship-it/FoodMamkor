@@ -181,11 +181,11 @@ describe("FilterSheet (MEH-1075)", () => {
       // not by counting <p> elements: a count would pass if the copy silently
       // changed, and these exact sentences are what MEH-1507 locked.
       for (const gone of [
-        "עסקים עם מוצרים טבעוניים בקטלוג",
-        "עסקים עם מוצרים צמחוניים בקטלוג",
-        "עסקים עם מוצרים ללא גלוטן בקטלוג",
-        "עסקים עם מוצרים ללא לקטוז בקטלוג",
-        "עסקים עם מוצרים ללא סוכר מוסף בקטלוג",
+        "בתי עסק עם מוצרים טבעוניים בקטלוג",
+        "בתי עסק עם מוצרים צמחוניים בקטלוג",
+        "בתי עסק עם מוצרים ללא גלוטן בקטלוג",
+        "בתי עסק עם מוצרים ללא לקטוז בקטלוג",
+        "בתי עסק עם מוצרים ללא סוכר מוסף בקטלוג",
       ]) {
         expect(screen.queryByText(gone)).not.toBeInTheDocument();
       }
@@ -200,10 +200,10 @@ describe("FilterSheet (MEH-1075)", () => {
     it("keeps each explanation behind an ⓘ that opens in place and never filters", () => {
       const { props } = renderSheet();
       const DISCLOSURES = [
-        ["free_delivery", "חינם תמיד, או החל מסכום שמופיע בעמוד העסק"],
-        ["site_orders", "בתי עסק שאפשר לשלוח להם הזמנה ישירות מעמוד העסק"],
+        ["free_delivery", "חינם תמיד, או החל מסכום שמופיע בעמוד בית העסק"],
+        ["site_orders", "בתי עסק שאפשר לשלוח להם הזמנה ישירות מעמוד בית העסק"],
         ["grass_fed", "לפי הצהרת בית העסק"],
-        ["open_for_orders_now", "עסקים שחלון ההזמנות שהגדירו פתוח ברגע זה"],
+        ["open_for_orders_now", "בתי עסק שחלון ההזמנות שהגדירו פתוח ברגע זה"],
         // MEH-4237: the badge tooltips' closing period is dropped in a line.
         ["kosher", "בית העסק הציג תעודת כשרות"],
         ["verified", "בית העסק הציג מסמך רישוי או אישור פטור רשמי"],

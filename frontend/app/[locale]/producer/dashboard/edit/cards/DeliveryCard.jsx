@@ -46,6 +46,7 @@ import ShippingSettings from "@/components/dashboard/orders/ShippingSettings"; /
 import { useOrderSide } from "./use-order-side";
 import OrderHoursDays from "./OrderHoursDays";
 import Select from "@/components/ui/Select";
+import { MARKET } from "@/lib/site-region";
 
 // MEH-1577: backend schemas.py MAX_DELIVERY_MONEY (generated copy). The ceiling
 // exists to catch a typo before the round-trip 422, not as security.
@@ -487,6 +488,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                 </label>
                 <Input inline size="sm"
                   id="delivery-fee"
+                  startAdornment={MARKET.currencySymbol}
                   type="number"
                   inputMode="numeric"
                   min="0"
@@ -507,6 +509,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                 </label>
                 <Input inline size="sm"
                   id="free-delivery-above"
+                  startAdornment={MARKET.currencySymbol}
                   type="number"
                   inputMode="numeric"
                   min="1"
@@ -579,7 +582,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                               two bare number boxes side by side read alike. */}
                           <label className="flex flex-col gap-0.5 text-xs text-muted">
                             {t("area_fee_label")}
-                          <Input inline size="xs"
+                          <Input inline size="xs" startAdornment={MARKET.currencySymbol}
                             type="number"
                             inputMode="numeric"
                             min="0"
@@ -592,12 +595,12 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                               set({ fees: { ...form.fees, [c]: e.target.value } })
                             }
                             placeholder={t("area_fee_placeholder")}
-                            className="w-20 max-w-full"
+                            className="w-24 max-w-full"
                           />
                           </label>
                           <label className="flex flex-col gap-0.5 text-xs text-muted">
                             {t("area_min_label")}
-                          <Input inline size="xs"
+                          <Input inline size="xs" startAdornment={MARKET.currencySymbol}
                             type="number"
                             inputMode="numeric"
                             min="1"
@@ -609,7 +612,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                             onChange={(e) =>
                               set({ mins: { ...form.mins, [c]: e.target.value } })
                             }
-                            className="w-20 max-w-full"
+                            className="w-24 max-w-full"
                           />
                           </label>
                           <Select inline size="xs"

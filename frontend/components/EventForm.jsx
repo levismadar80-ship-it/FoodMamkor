@@ -62,6 +62,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
 import { fieldSetter } from "@/lib/field-setter";
+import { MARKET } from "@/lib/site-region";
 
 const DEFAULTS = {
   title: "",
@@ -500,6 +501,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
               <Input
                 id="price"
                 label={t("field_price_label")}
+                startAdornment={MARKET.currencySymbol}
                 type="number"
                 min="0"
                 value={form.price_on_request ? "" : form.price}
