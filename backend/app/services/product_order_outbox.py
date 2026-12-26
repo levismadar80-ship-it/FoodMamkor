@@ -756,8 +756,10 @@ def _business_text(
     # The rest are email only; the template slot is unused.
     if kind in ORDER_NEWS:
         subject, text = ORDER_NEWS[kind]["custom" if order.is_custom else "order"]
+        # MEH-4867: «שנמסרה ב…» is the day it was handed, not the day planned.
+        at = order.handed_at if kind == "buyer_thanks" else None
         body = text.format(
-            customer=_no_links(customer), day=_day(order.slot_start), link=link
+            customer=_no_links(customer), day=_day(at or order.slot_start), link=link
         )
     elif kind == "buyer_cant_come":
         subject = BUYER_CANT_COME_SUBJECT

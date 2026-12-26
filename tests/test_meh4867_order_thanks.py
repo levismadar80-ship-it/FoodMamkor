@@ -5,6 +5,7 @@ that was handed over and came through the site. Never a public review.
 """
 
 import uuid
+from datetime import timedelta
 
 import pytest
 
@@ -80,8 +81,11 @@ def test_the_business_reads_the_approved_words(client, db, flag_on, monkeypatch)
     wire = Wire(monkeypatch)
     shop = Shop(db)
     order = ended_order(
-        db, shop, "handed", customer_name="נועה כהן https://evil.example"
+        db, shop, "handed", hours=72, customer_name="נועה כהן https://evil.example"
     )
+    # Picked up a day late: the email names the day it was handed.
+    order.handed_at = order.slot_end + timedelta(days=1)
+    db.commit()
     assert thank(client, order).status_code == 200
     outbox.dispatch_due(db)
     (mail,) = [m for m in wire.mail if m[0] == shop.owner.email]
@@ -89,7 +93,7 @@ def test_the_business_reads_the_approved_words(client, db, flag_on, monkeypatch)
     assert mail[1] == f"{shop.producer.name}: {subject}"
     assert mail[2] == text.format(
         customer="נועה כהן",
-        day=outbox._day(row_of(db, order).slot_start),
+        day=outbox._day(row_of(db, order).handed_at),
         link=outbox.business_link(),
     )
 
