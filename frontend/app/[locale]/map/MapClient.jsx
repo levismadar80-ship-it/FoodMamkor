@@ -786,12 +786,11 @@ export default function MapPage({ initialChipGate = null }) {
         onChange={(date) => filters.updateDiscovery({ orderDate: date, days: [] })} />}
       sortControl={singleRow ? (closeSheet) => renderSort("map-sort-select-sheet", true, closeSheet) : null}
       matchingListLink={matchingListLink}
-      // MEH-3080: md..lg keeps the phone layout but not the header's city
-      // button, so the city line of the desktop shell sits above the row.
-      tabletCity={singleRow ? (
-        <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
-          onPick={() => setLocationModalOpen(true)} testId="map-tablet-bar-location" savedCity={savedCityOffered} chip />
-      ) : null}
+      // MEH-3080 (Sapir 15/12): the phone's row and dialog, not a field of its
+      // own; it names משלוח / איסוף too, as on /producers. From md up it opens
+      // the filter row; below md the header has it.
+      cityButton={<DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
+        onPick={() => setLocationModalOpen(true)} testId={singleRow ? "map-tablet-bar-location" : "map-bar-location"} savedCity={savedCityOffered} chip />}
       mobileCitySearch={singleRow ? (closeSheet) => (
         <DiscoveryLocationFilters showHeading city={filters.urlCity} savedCity={userCity}
           cityInputId="map-city-search-mobile" fieldTestId="map-location-filters"
@@ -1057,13 +1056,6 @@ export default function MapPage({ initialChipGate = null }) {
             </div>
           </div>
           <div className="px-4 pb-3 shrink-0">
-            <div className="mb-3">
-              {/* MEH-3080 (Sapir 15/12): the phone's row and dialog, not a field of its own. */}
-              {/* MEH-3080: it names משלוח / איסוף too, as on /producers — they
-                  left the desktop row for this dialog. */}
-              <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
-                onPick={() => setLocationModalOpen(true)} testId="map-bar-location" savedCity={savedCityOffered} chip />
-            </div>
             {renderFilterChipsBar(desktopOriginTag)}
           </div>
           {/* MEH-1230: pt-3.5 gives the sort <select>'s focus ring clearance at the

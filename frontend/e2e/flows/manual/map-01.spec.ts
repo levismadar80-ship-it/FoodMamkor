@@ -336,7 +336,13 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
     const { shell } = await gotoWithCatalog(page, info);
     const row = shell.getByTestId("map-desktop-row");
     await expect(row).toBeVisible();
-    await expect(row.getByTestId("map-filters-button")).toBeVisible();
+    // Sapir 26/12: the city shares the line with «סינון», as on every list page.
+    const [city, filter] = [row.getByTestId("map-bar-location"), row.getByTestId("map-filters-button")];
+    await expect(filter).toBeVisible();
+    await expect.poll(async () => {
+      const [a, b] = [await city.boundingBox(), await filter.boundingBox()];
+      return a && b ? Math.abs(a.y + a.height / 2 - b.y - b.height / 2) : null;
+    }, "city and «סינון» on one line").toBeLessThanOrEqual(2);
     await expect(row.getByRole("toolbar", { name: he.map.chip_scroll.category_aria })).toBeVisible();
     await expect(shell.getByTestId("map-service-row")).toHaveCount(0);
     await expect(serviceChip(shell, "has_delivery")).toHaveCount(0);

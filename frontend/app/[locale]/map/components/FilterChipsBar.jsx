@@ -99,9 +99,8 @@ function FilterChipsBarLayout({
   singleRow = false,
   connected = false,
   mobileCitySearch = null,
-  // MEH-3080: the city line for md..lg, where the header's city button is
-  // gone and the phone layout stays (the desktop shell starts at lg).
-  tabletCity = null,
+  // The city button that opens the row from md up; below md the header has it.
+  cityButton = null,
   scopeDetails = null,
   // «מתי?» (MEH-4074): the panel's first topic.
   whenFilter = null,
@@ -299,8 +298,8 @@ function FilterChipsBarLayout({
           gone; every attribute filter now lives only in FilterSheet. */}
       {singleRow ? (
         <>
-          {connected && tabletCity && <div className="hidden md:block mb-2">{tabletCity}</div>}
           <div data-testid="map-service-row" className="flex items-center gap-2 min-w-0">
+            {connected && <div data-discovery-slot="city" className="hidden md:block shrink-0 max-w-64">{cityButton}</div>}
             <div data-discovery-fallback="map" data-testid="map-filters-fallback" className={connected ? "hidden md:block relative shrink-0" : "relative shrink-0"}>
               {filtersButton}
             </div>
@@ -310,13 +309,16 @@ function FilterChipsBarLayout({
         </>
       ) : (
         // MEH-3080 (Sapir 15/12, «האם בכוונה יש 2 שורות במחשב במפה»): the
-        // shared DiscoveryBar, one row: «סינון» then the categories, as on
-        // /producers. משלוח / איסוף עצמי are picked in the city dialog (the
-        // city line above opens it) and «הזמנה במהמקור» is in «סינון», the
-        // /producers desktop split. The city line stays above the row: the
-        // list pane is 320–640px wide, a phone's width, so the row keeps the
-        // phone's shape there. Not pinned: only the list under it scrolls.
+        // shared DiscoveryBar: city, «סינון», categories, as on every list
+        // page. משלוח / איסוף עצמי are picked in the city dialog and «הזמנה
+        // במהמקור» is in «סינון», the /producers desktop split. The list pane
+        // can be narrower than a phone (the 25/75 split, a long city name):
+        // then the categories take the next line and the city stays beside
+        // «סינון», never alone (Sapir 26/12).
+        // Not pinned: only the list under it scrolls.
         <DiscoveryBar pinned={false} testId="map-desktop-row"
+          className="flex lg:flex-wrap" slots={{ city: "lg:max-w-[min(16rem,calc(100%-7rem))]", chipRow: "lg:min-w-36" }}
+          city={cityButton}
           filter={<>{filtersButton}{filterSheet}</>}
           chipRow={categoryRow("")} />
       )}

@@ -821,8 +821,8 @@ export const SHELL_ONLY: Record<string, { shell: "desktop" | "phone"; why: strin
   "map-list-count": { shell: "desktop", why: "desktop list count; the phone shows sheet-count in the bottom sheet" },
   "map-sort-select": { shell: "desktop", why: "the desktop list header; the phone's is map-sort-select-sheet, first in the «סינון» sheet, outside the shell (MEH-3080)" },
   "map-filters-button": { shell: "desktop", why: "the phone opens the same sheet from the top bar's filter icon, header-discovery-filters, outside the shell (MEH-3080)" },
-  "map-bar-location": { shell: "desktop", why: "the city row; the phone opens the same dialog from the top bar, header-discovery-location, outside the shell (MEH-3080)" },
-  "map-desktop-row": { shell: "desktop", why: "the one-row bar's container («סינון» then the categories); the phone's is map-service-row" },
+  "map-bar-location": { shell: "desktop", why: "the city button, first in map-desktop-row; the phone opens the same dialog from the top bar, header-discovery-location, outside the shell (MEH-3080)" },
+  "map-desktop-row": { shell: "desktop", why: "the one-row bar's container (city, «סינון», categories); the phone's is map-service-row" },
   // mobile
   "map-service-row": { shell: "phone", why: "the phone's chip row container; desktop's is map-desktop-row" },
   "map-service-chip-has_delivery": { shell: "phone", why: "desktop picks delivery in the city dialog (MEH-3080)" },

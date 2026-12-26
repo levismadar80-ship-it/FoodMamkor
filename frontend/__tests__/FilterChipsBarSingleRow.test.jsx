@@ -54,6 +54,12 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
     expect(screen.queryByTestId("map-service-chip-has_delivery")).toBeNull();
   });
 
+  it("computer: the city opens the same row, before «סינון» (Sapir 26/12)", () => {
+    render(<FilterChipsBar {...baseProps} cityButton={<span data-testid="city">בחרו עיר</span>} />);
+    expect(screen.getByTestId("map-desktop-row")).toContainElement(screen.getByTestId("city"));
+    expect(screen.getByTestId("city").compareDocumentPosition(screen.getByTestId("map-filters-button")) & 4).toBe(4);
+  });
+
   it("phone (singleRow): ONE rail — «סינון» first, then the categories, then the service chips, as on /producers", () => {
     render(<FilterChipsBar {...baseProps} singleRow />);
     const rail = screen.getByTestId("map-service-row");
