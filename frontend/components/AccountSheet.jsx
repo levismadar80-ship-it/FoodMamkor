@@ -6,13 +6,14 @@
 import { Link } from "@/i18n/navigation";
 import JoinLink from "@/components/join/JoinLink";
 import { useEffect, useRef } from "react";
-import { User, ArrowUpLeft, X } from "@phosphor-icons/react";
+import { User, ArrowUpLeft, Sparkle, X } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { useTranslations } from "next-intl";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import ThemePicker, { ThemeIcon } from "@/components/ThemePicker";
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
+import { openSiteChat } from "@/lib/business-chat";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import Avatar from "@/components/ui/Avatar";
 import { InstallMenuAction } from "@/components/InstallPrompt";
@@ -61,7 +62,8 @@ function Icon({ id, ...props }) {
   return <C weight="regular" {...props} />;
 }
 
-export default function AccountSheet({ open, onClose, user, logout }) {
+/** @param {{ open: boolean, onClose: () => void, user: any, logout: () => void, workArea?: boolean }} props */
+export default function AccountSheet({ open, onClose, user, logout, workArea = false }) {
   const t = useTranslations();
   const panelRef = useRef(null);
   const isIn = !!user;
@@ -277,6 +279,21 @@ export default function AccountSheet({ open, onClose, user, logout }) {
                     is mirrored there to keep pointing outward. */}
                 {!isIn && <ArrowUpLeft size={16} weight="bold" className="ms-auto text-gold-deep ltr:-scale-x-100" aria-hidden="true" />}
               </JoinLink>
+            </li>
+          )}
+          {/* MEH-4821: the assistant, with words. The sheet closes first, so
+              its focus trap has let go when the chat takes the focus. The
+              dashboard and the admin have no site chat to open. */}
+          {!workArea && (
+            <li className={liCls}>
+              <Pressable type="button" aria-haspopup="dialog" data-testid="account-ask-assistant" className={rowCls}
+                onClick={() => {
+                  onClose();
+                  requestAnimationFrame(() => openSiteChat("account_menu"));
+                }}>
+                <Sparkle size={20} className={iconCls} aria-hidden="true" />
+                {t("chat.launcher_open_label")}
+              </Pressable>
             </li>
           )}
           {row("settings") && (

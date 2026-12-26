@@ -87,8 +87,8 @@ export default function StatusPage({
         )}
         {children}
         {(primary || secondary) && (
-          // MEH-2109: the phone chat launcher steps aside while the actions
-          // are on screen (MEH-2835's data-chat-hide). A status page is short
+          // MEH-2109: a leftover of the phone's old floating chat button, which
+          // stepped aside here (data-chat-hide; there is none since MEH-4821). A status page is short
           // and centred, so its buttons sit where the launcher floats: on the
           // OAuth consent page it covered «לא לאשר» (staging run 13/12).
           <div

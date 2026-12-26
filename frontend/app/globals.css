@@ -417,6 +417,8 @@ html {
      term outside would double-count it exactly where it matters (notched
      phones). Fallback total 72 + 8 = 5rem, so the no-var render is unchanged.
      The md override below is untouched: no pill there, so no clearance. */
+  /* MEH-4821: nothing publishes --chat-fab-clearance since the phone has no
+     floating chat button; the 0 fallback applies. */
   /* MEH-2835: + the mobile chat launcher's room while it is on screen
      (ChatWidget publishes --chat-fab-clearance; absent → 0). The footer owns
      this reserve (MEH-2824 rule below), so on pages that end in the green
@@ -673,7 +675,9 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   body:has(footer[data-site-footer]) {
     padding-bottom: 0;
   }
-  /* Below md the launcher's 64px is fixed here too, for the reason of the
+  /* Below md 64px of green stay under the footer: the back-to-top button sits
+     there (MEH-4821; the floating chat button it was made for is gone).
+     It is a constant, for the reason of the
      MEH-4300 rule below: the widget remounts on a route change and published
      --chat-fab-clearance a frame or more after the page was shown, so the
      footer grew 64px after Back from a business page (spec 58, staging and

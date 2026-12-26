@@ -25,6 +25,7 @@ import { highlightMatch } from "@/lib/highlight-match";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { avatarInitial } from "@/components/ui/Avatar";
 import { OfferLine, offerPath, offersOf } from "@/components/SearchOffers";
+import { AssistantRow } from "@/components/AssistantButton";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote";
 import { producerPath } from "@/lib/producer-path";
 import Pressable from "@/components/ui/Pressable";
@@ -176,6 +177,8 @@ export default function HeroSearch({
   onDraftChange = undefined,
   onSearch = undefined,
   resultsHref = (query) => `/producers?q=${encodeURIComponent(query)}`,
+  /** @type {((from: "search" | "no_results") => void) | undefined} */
+  onAskAssistant = undefined,
 }) {
   const t = useTranslations("search.hero");
   // The two product lines were written with this group (MEH-4019).
@@ -661,6 +664,10 @@ export default function HeroSearch({
             </div>
           )}
 
+          {/* Right under «no results», before the long lists of suggestions:
+              this is where a question helps most (MEH-4821). */}
+          {foundNothing && onAskAssistant && <AssistantRow onClick={() => onAskAssistant("no_results")} />}
+
           {/* Only rows live in the listbox: a note or a link inside it is a
               child a listbox may not have (axe aria-required-children). */}
           {/* Keyed: when the answer swaps the rows for a message, a new list is
@@ -827,12 +834,8 @@ export default function HeroSearch({
 
       {/* ---- Empty-input dropdown (recent searches) ---- */}
       {showEmpty && (
-        <div
-          id={listboxId}
-          role="listbox"
-          data-testid="hero-search-discovery"
-          className={`z-hero-suggestions ${panelClass}`}
-        >
+        <div className={`z-hero-suggestions ${panelClass}`}>
+        <div id={listboxId} role="listbox" data-testid="hero-search-discovery">
           {queryRow && <ul role="presentation">{queryRow}</ul>}
           {shownRecent.length > 0 && (
           <Section title={t("recent_heading")} testId="hero-search-history">
@@ -903,6 +906,9 @@ export default function HeroSearch({
               })}
             </Section>
           )}
+        </div>
+        {/* Outside the listbox, which may hold only options. */}
+        {onAskAssistant && <AssistantRow onClick={() => onAskAssistant("search")} />}
         </div>
       )}
     </div>

@@ -38,9 +38,9 @@ import { useCityLabel } from "@/lib/place-names-context";
  * Related:  components/Header.jsx (opens it), components/HeroSearch.jsx,
  *           hooks/useDialogFocus.js (the modal contract, DialogContractGuard).
  *
- * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean, fromProducers?: boolean, initialQuery?: string, scopeSearchLabel?: string, onDraftChange?: (query: string) => void, onSearch?: (query: string) => void, scopedSearch?: (actions: { close: () => void, searchSite: (query: string) => void }) => import("react").ReactNode }} props
+ * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean, fromProducers?: boolean, initialQuery?: string, scopeSearchLabel?: string, onDraftChange?: (query: string) => void, onSearch?: (query: string) => void, scopedSearch?: (actions: { close: () => void, searchSite: (query: string) => void }) => import("react").ReactNode, onAskAssistant?: (from: "search" | "no_results") => void }} props
  */
-export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, scopeSearchLabel, onDraftChange, onSearch, scopedSearch }) {
+export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, scopeSearchLabel, onDraftChange, onSearch, scopedSearch, onAskAssistant }) {
   const t = useTranslations();
   const cityLabel = useCityLabel();
   const [siteQuery, setSiteQuery] = useState(/** @type {string | null} */ (null));
@@ -113,6 +113,12 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
                 onDraftChange={onDraftChange}
                 onSearch={onSearch}
                 resultsHref={resultsHref}
+                // The sheet closes first, so its focus trap has let go when
+                // the chat takes the focus.
+                onAskAssistant={onAskAssistant ? (from) => {
+                  onClose();
+                  requestAnimationFrame(() => onAskAssistant(from));
+                } : undefined}
               />
             )}
           </div>

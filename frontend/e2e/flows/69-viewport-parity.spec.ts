@@ -137,6 +137,13 @@ const KNOWN: readonly Known[] = [
     card: "MEH-4821",
   },
   {
+    page: /^\/$/,
+    side: "phone",
+    key: /^button שאלו את העוזרת$/,
+    reason: "The round assistant button beside the phone's search (HomeHero.jsx, Sapir 25/12); desktop opens the same chat from its floating corner button, which this spec leaves out as fixed.",
+    card: "MEH-4821",
+  },
+  {
     page: /^\/(producers|map)$/,
     side: "phone",
     key: /^button (משלוח|איסוף עצמי)$/,

@@ -1289,8 +1289,8 @@ reads as a rendering bug (the ghost-strip class). Rules:
   which opens the same account sheet, and no cart.
   At the end of `BottomNav` the cart is a round button of its own, apart from
   the tabs (`BottomNavCart`, MEH-4821): a ring when empty, filled green with a
-  count when a cart is saved. It is the only filled circle at the bottom of a
-  phone screen, so the chat launcher above it is light there. The bar holds at
+  count when a cart is saved. It is the only round button at the bottom of a
+  phone screen (the assistant opens from beside the search). The bar holds at
   most five places, the cart included.
 - **Never hardcode a stacked-chrome offset in px/vh.** A sticky layer that sits
   below another measures the layer above at runtime. `Header` publishes its
@@ -1535,7 +1535,8 @@ icons doing the same job look the same anywhere on the site.
   where AI answers or writes (the business chat, the owner assistant, the AI
   description, the menu-photo import). Anywhere else, pick an icon that says
   what the thing is. `frontend/__tests__/SparkleOnlyForAi.test.js` lists the
-  files allowed to import it.
+  files allowed to import it. The assistant itself is a Sparkle everywhere, never
+  a chat bubble, which reads as WhatsApp or a person (Sapir 25/12, MEH-4821).
 - **One symbol per meaning (Sapir 25/12/2026, MEH-4821).** Choose the symbol
   people already know for the thing, put a word beside it, and check this list
   before using one for something new:

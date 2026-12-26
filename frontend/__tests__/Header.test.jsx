@@ -819,6 +819,18 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     },
   );
 
+  it("the assistant's button is beside the search on a phone, and not in the owner's or admin's screens (MEH-4821)", () => {
+    const { unmount } = render(<Header />);
+    expect(screen.getByTestId("header-assistant")).toHaveClass("md:hidden");
+    unmount();
+    for (const path of ["/producer/dashboard", "/producer/dashboard/products", "/admin", "/admin/producers"]) {
+      pathnameRef.current = path;
+      const view = render(<Header />);
+      expect(screen.queryByTestId("header-assistant"), path).toBeNull();
+      view.unmount();
+    }
+  });
+
   it("keeps the account's place while the session is read (MEH-4821)", () => {
     pathnameRef.current = "/producer/dashboard/products";
     userRef.current = null;

@@ -109,10 +109,9 @@ export default function JoinStickyBar() {
       // MEH-1333 / MEH-2253: hidden = out of the tab order and the a11y tree.
       inert={!visible ? INERT_PRESENT : undefined}
     >
-      {/* The bottom-END corner belongs to the chat launcher (rtl.md, MEH-1135).
-          On a phone it steps aside while this bar is shown (data-chat-hide
-          above), so the text runs to the bar's end. From md it stays: the group
-          sits at the START and stops well short of it. */}
+      {/* The bottom-END corner belongs to the chat launcher (rtl.md, MEH-1135)
+          from md up, so there the group sits at the START and stops well short
+          of it. A phone has no launcher (MEH-4821): the text runs to the end. */}
       <div
         data-testid="join-sticky-content"
         className="mx-auto flex max-w-5xl items-center justify-start gap-3 px-4 py-3 sm:px-6 md:gap-5"

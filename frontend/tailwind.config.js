@@ -93,7 +93,6 @@ const Z_INDEX = {
   "map-attribution": "1001", // Leaflet attribution (globals.css)
   autocomplete: "1010", // address / city suggestion lists
   header: "1050", // global sticky header
-  "chat-launcher-mobile": "1050", // ChatWidget launcher below lg (inline style)
   "reading-progress": "1054", // ReadingProgress line on articles: above the header, under the navigation bar
   "cart-fly": "1054", // lib/fly-to-cart.js product photo on its way to the bag: over the header it lands on, under every sheet
   "nav-progress": "1055", // top bar while the next page loads (NavigationProgress)

@@ -4,6 +4,7 @@ import { holdWrites, rapidTaps, HEBREW } from "./_real-touch";
 import { pickDay, israelDayPlus } from "./_delivery-days-shared";
 import { pickDate } from "./_pick-date";
 import { signInAs } from "./_real-session";
+import { openAndCloseAssistant } from "./_assistant";
 
 /**
  * Spec:     69-send-once-and-offline (MEH-4300 parts C and D)
@@ -249,7 +250,7 @@ test.describe("network drop mid-send (MEH-4300 D)", () => {
     // on a chunk no visitor missed (24/12, PR 7613). A text page asks for one
     // late piece of code, the chat, so the network goes once that is in.
     const { field, send, note } = await openNewsletter(page, "/terms");
-    await expect(page.getByTestId("chat-launcher"), "the page's last lazy code").toBeAttached({ timeout: 15_000 });
+    await openAndCloseAssistant(page); // the page's last lazy code
     await context.setOffline(true);
     await send.click();
     await expect(note, "no message after a send with no network").toContainText(HEBREW, { timeout: 15_000 });

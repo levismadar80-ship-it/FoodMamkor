@@ -28,7 +28,6 @@ import { useTranslations, useLocale } from "next-intl";
 import { useHydrated } from "@/lib/use-client-store";
 import LogoLockup from "@/components/brand/LogoLockup";
 import SeedMark from "@/components/brand/SeedMark";
-import { Sparkle } from "@phosphor-icons/react";
 import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySearchBar";
 import { requestDiscoveryLocation, useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { SEARCH_SCOPES } from "@/lib/offer-search";
@@ -39,6 +38,8 @@ import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-431
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import HeaderAccountButton from "@/components/HeaderAccountButton";
+import AssistantButton from "@/components/AssistantButton";
+import { openSiteChat } from "@/lib/business-chat";
 import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
 import { hasBottomNav, isAdminRoute, isOwnerDashboardRoute } from "@/lib/bottom-nav-routes";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
@@ -243,19 +244,14 @@ export default function Header() {
   // change to one cannot leak into the other.
   const desktopSearchLabel = committedSearch || searchLabel || t("home.search.sr_label");
   const mobileSearchName = searchActionLabel.includes(visibleSearchLabel) ? searchActionLabel : `${visibleSearchLabel} · ${searchActionLabel}`;
-  const assistantButton = mobileToolbar?.askBusiness ? (
-    <Pressable type="button" aria-haspopup="dialog" aria-label={t("chat.business.find_ask")}
-      title={t("chat.business.find_ask")}
-      onClick={(event) => { event.currentTarget.focus(); mobileToolbar.askBusiness?.(); }}
-      className="grid size-touch shrink-0 place-items-center rounded-full border border-border bg-surface text-primary focus-ring"
-      data-testid="header-business-assistant">
-      <Sparkle size={20} aria-hidden="true" />
-    </Pressable>
-  ) : null;
   // A hub's city narrows its offers, not the separate global business search.
   const mobileSearchScope = fromHome || pathname === "/map" || pathname === "/producers" ? mobileToolbar?.scopeLabel : undefined;
   const intent = useIntentPrefetch(); // MEH-3628
   const inWorkArea = isWorkArea(pathname);
+  // MEH-4821: beside the search on every phone page (HomeHero draws home's).
+  // From md up only a business page has it; elsewhere the corner button is on.
+  const askBusiness = mobileToolbar?.askBusiness;
+  const showAssistant = askBusiness || (!inWorkArea && !fromHome);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef(null);
   const headerRef = useRef(null);
@@ -631,10 +627,8 @@ export default function Header() {
                 onSearch={(target) => openSearch(target)}
                 toolbar={mobileToolbar} reserveFilter={reserveFilter} />
             )}
-            {/* One assistant button at every width (it was rendered twice, one
-                per breakpoint). Before the cart, so the cart keeps its place on
-                a business page too. */}
-            {assistantButton}
+            {/* Before the cart, so the cart keeps its place on a business page. */}
+            {showAssistant && <AssistantButton askBusiness={askBusiness} className={askBusiness ? "" : "md:hidden"} />}
             {/* On a phone the bottom bar has the cart (MEH-4821); the header
                 keeps it where there is no bar, such as a business page. The
                 owner dashboard and the admin have no bar either, but there the
@@ -685,6 +679,9 @@ export default function Header() {
         scopedSearch={mobileToolbar?.scopedSearch}
         scopeSearchLabel={offerSearchKey ? searchLabel : undefined}
         onSearch={mobileToolbar?.onSearch ? (query) => { mobileToolbar.onSearch?.(query); setSearchOpen(false); } : undefined}
+        // The row sits in the search of the whole site, so it opens the chat
+        // about the whole site, on a business page too.
+        onAskAssistant={inWorkArea ? undefined : openSiteChat}
         onClose={() => setSearchOpen(false)} />
     )}
     </>

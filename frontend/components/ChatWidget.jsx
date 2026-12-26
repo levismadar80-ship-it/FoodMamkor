@@ -1,15 +1,15 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChatCircleDots, X, PaperPlaneTilt } from "@phosphor-icons/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Sparkle, X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useMediaQuery } from "@/lib/use-client-store";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
 import CollectionNotice from "@/components/CollectionNotice";
 import ChatMessageText from "@/components/ChatMessageText";
-import { INERT_PRESENT } from "@/lib/inert-attr";
+import { trackEvent } from "@/lib/analytics";
 import { COLOR } from "@/lib/color-tokens";
 import { CHAT_INPUT_MAX, useBusinessChatRequest } from "@/lib/business-chat";
 import BusinessChatAfterAnswer from "@/components/BusinessChatAfterAnswer";
@@ -17,40 +17,27 @@ import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 
 /**
- * ChatWidget — floating Q&A bot, all screen sizes.
+ * ChatWidget — the site's AI assistant: its panel at every width, and from md
+ * up a floating button in the bottom-end corner.
  *
- * MEH-2499 (28/10) reverses MEH-1410 (21/07, desktop-only): the launcher is
- * back on mobile as an icon-only circle above the BottomNav pill. What made
- * MEH-1410 hide it — a second floating control stacked on bottom navigation —
- * was answered by hiding the launcher on scroll-down; since 4/11 it stays put
- * on every viewport (a launcher that moves read as broken on a phone).
+ * Launcher (md and up): a 48px circle with the site's one AI mark, Sparkle
+ *   (docs/DESIGN.md «Icons»), 24px from the bottom and the inline end
+ *   (MEH-1135: logical, so it follows the locale), above the cookie banner
+ *   through --cookie-banner-h. Clean: no X, no badge, no dot.
+ * Phone (MEH-4821, Sapir 25/12): no floating button. It covered the list and
+ *   sat on top of the bottom bar's cart, and it stepped aside on so many
+ *   screens that it had no steady place. Now the assistant is one round button
+ *   beside the search on every page (components/AssistantButton.jsx), plus a
+ *   row with words in the search screen and in the account menu. They ask this
+ *   widget to open through lib/business-chat.js. History of the phone button:
+ *   MEH-1410, MEH-2499, MEH-2835.
  *
- * MEH-1617: every user-facing string moved to the `chat.*` namespace in
- * messages/{he,en}.json. The copy is UNCHANGED — a move, not a rewrite. The
- * one structural change is the suggested-prompt keying; see
- * ANSWERED_PROMPT_IDS below for why it had to change.
+ * Panel: a phone gets it full width from the bottom; from md up 360px in the
+ *   corner. Its title says what it answers about: the site or one business.
  *
- * Launcher:
- *   Mobile (MEH-2499): icon-only circle, always shown, pinned to
- *     the end/inline edge. MEH-850: bottom = safe-area + pill-clearance +
- *     var(--cookie-banner-h, 0) via calc() — it self-clears the cookie banner
- *     when shown and sits just above the BottomNav pill when dismissed. z 1050 (desktop launcher + panel: 9999).
- *   Desktop: the same circle (MEH-3080, 22/12: the pill with words lay over
- *     the text of a business card). Inline style — 24px bottom, 24px
- *     inline-end. MEH-1135: positioned with logical `insetInlineEnd` (was
- *     physical `right`) so the FAB owns the bottom-END corner in every locale
- *     (RTL → physical left, LTR → physical right).
- *   Clean: no X, no badge, no dot. Tap to toggle open/close.
- *
- * Panel:
- *   Mobile: full-width from bottom. Desktop: 360px bottom-right.
- *
- * Business page (MEH-3489, `businessOnly`): no launcher. BusinessChatPrompt
- *   opens the panel for that business (lib/business-chat.js); the question
- *   carries producer_id, and focus returns to that button on close.
- *
- * Coexistence: positioning reads the `--cookie-banner-h` CSS var published by
- * CookieBanner (MEH-850) — no JS event handshake.
+ * Business page (MEH-3489) and /map, /favorites: `launcher={false}`, the panel
+ *   opens only on request. A business's questions carry producer_id, and focus
+ *   returns to the button that asked.
  */
 
 // Suggested prompts — restructured April 2026 (feature/chatbot-plain-hebrew-v2)
@@ -106,33 +93,18 @@ const ANSWERED_PROMPT_IDS = new Set(["register", "find_nearby"]);
 // MEH-4717: this is the client's per-request timeout, not a server deadline. The
 // previous 15 s default could show an error while the reply was still running.
 const CHAT_TIMEOUT_MS = 60000;
-// MEH-2835: the mobile launcher is `w-12 h-12` (48px); + the 16px gap it keeps
-// above the BottomNav pill.
-const CHAT_FAB_CLEARANCE_VAR = "--chat-fab-clearance";
-const CHAT_FAB_CLEARANCE = "64px";
-// MEH-4300: from md up the launcher (24px from the bottom, 48px tall) covered
-// the footer's last row at the end of every page. That reserve is NOT published
-// from here: globals.css gives the footer a fixed 72px from md up. This widget
-// is loaded lazily and mounted again on a route change (Back from a business
-// page mounts a new instance), so a reserve set from here came a frame or more
-// after the page was shown, and the page grew 72px after Back (spec 58, staging
-// 10/12). Static CSS is there in the first frame of every page.
-
-const canObservePage = () => typeof window !== "undefined" && typeof window.IntersectionObserver !== "undefined";
-
-/** The round button's colours: green on desktop, quiet on a phone (MEH-4821). */
-const launcherLook = (isDesktop) =>
-  isDesktop
-    ? "bg-primary text-white ring-2 ring-background hover:bg-primary-dark"
-    : "bg-surface text-primary ring-1 ring-primary/40";
+// MEH-4300: the launcher (24px from the bottom, 48px tall, md and up) would
+// cover the footer's last row at the end of every page. globals.css gives the
+// footer a fixed 72px there; the reserve is static CSS, not set from here,
+// because this widget mounts late and the page would grow after Back (spec 58).
 
 /**
- * @param {{ hideOnMobile?: boolean, businessOnly?: boolean }} [props]
- * businessOnly (MEH-3489, the business page): no launcher at all; the panel
- * opens only when the page asks (lib/business-chat.js), scoped to that
- * business.
+ * @param {{ launcher?: boolean }} [props]
+ * launcher=false (a business page, /map, /favorites): no floating button on
+ * any width; the panel opens only when something on the page asks for it
+ * (lib/business-chat.js).
  */
-export default function ChatWidget({ hideOnMobile = false, businessOnly = false } = {}) {
+export default function ChatWidget({ launcher = true } = {}) {
   const t = useTranslations("chat");
   // MEH-1981: notice-at-collection. The line names Anthropic itself — "to whom
   // the data is passed" is a mandatory §11 item, not something a link can
@@ -181,127 +153,6 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   const viewportKnown = desktopQuery !== null;
   const isDesktop = desktopQuery === true;
 
-  // The mobile launcher used to step aside on scroll-down (MEH-2499). On a
-  // phone that read as a button that "does not stay in place" (Sapir, 31/10),
-  // so since 4/11 it stays put on every viewport, like the business list's.
-
-  // MEH-850: cookie-banner clearance is now handled purely in CSS via the
-  // `--cookie-banner-h` var (published by CookieBanner) in the launcher's
-  // bottom calc() below — no JS visibility state / event listener needed.
-
-  // MEH-2835: while the MOBILE launcher is on screen (and its panel closed),
-  // publish the room it takes — its 48px circle + a 16px gap — as
-  // --chat-fab-clearance on <html>, the --cookie-banner-h pattern. globals.css
-  // adds it to --bottom-inset, so every page's last line (and the footer's
-  // newsletter arrow) ends above the launcher; BackToTop reads it to know
-  // whether the launcher slot is taken. Desktop, an open panel, or a launcher
-  // kept off this page → the var is removed (0).
-  // MEH-2835 PR 2: one mechanism for "step aside" — any element carrying
-  // data-chat-hide hides the MOBILE launcher while it intersects the viewport
-  // (the map, a form, the business page's sticky contact bar while shown).
-  // The set is re-scanned on DOM changes (route changes, a bar toggling its
-  // attribute), throttled to one scan per frame. Desktop never steps aside.
-  // MEH-3987: `null` = not known yet. This widget is mounted again on a route
-  // change, and the observer answers a frame or two later; starting from
-  // "not hidden" drew the launcher (and its 64px of footer room) for that
-  // moment on every page where something hides it, e.g. while the cookie
-  // banner is up. Until every observed element has answered, the launcher
-  // waits.
-  const [hiddenByPage, setHiddenByPage] = useState(/** @type {boolean | null} */ (null));
-  useEffect(() => {
-    // Not known yet either: the launcher waits for the viewport, then for the
-    // observer (a `false` here is what drew it for a moment on every mount).
-    if (!viewportKnown) return undefined;
-    // Desktop never steps aside, and without an observer nothing can hide
-    // it: `steppedAside` below reads both as "not hidden" (MEH-4467: derived,
-    // not written from here).
-    if (isDesktop || !canObservePage()) return undefined;
-    const observed = new Set();
-    const inView = new Set();
-    const answered = new Set();
-    /** true / false once it can be told; otherwise whatever it was. */
-    const verdict = (prev) => {
-      if (inView.size > 0) return true;
-      for (const el of observed) if (!answered.has(el)) return prev;
-      return false;
-    };
-    const io = new window.IntersectionObserver((entries) => {
-      for (const e of entries) {
-        answered.add(e.target);
-        if (e.isIntersecting) inView.add(e.target);
-        else inView.delete(e.target);
-      }
-      setHiddenByPage(verdict);
-    });
-    const scan = () => {
-      const now = new Set(document.querySelectorAll("[data-chat-hide]"));
-      for (const el of observed) {
-        if (!now.has(el)) {
-          io.unobserve(el);
-          observed.delete(el);
-          inView.delete(el);
-          answered.delete(el);
-        }
-      }
-      for (const el of now) {
-        if (!observed.has(el)) {
-          io.observe(el);
-          observed.add(el);
-        }
-      }
-      setHiddenByPage(verdict);
-    };
-    scan();
-    // `pending` (not the rAF id) gates the throttle: an id assigned after a
-    // synchronously-run callback would leave the gate shut for good.
-    let pending = false;
-    let frame = 0;
-    const mo = new MutationObserver(() => {
-      if (pending) return;
-      pending = true;
-      frame = window.requestAnimationFrame(() => {
-        pending = false;
-        scan();
-      });
-    });
-    mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-chat-hide"] });
-    return () => {
-      io.disconnect();
-      mo.disconnect();
-      if (frame) window.cancelAnimationFrame(frame);
-    };
-  }, [viewportKnown, isDesktop]);
-  // An open panel stays open: stepping aside only applies to the closed launcher.
-  const steppedAside = hiddenByPage !== false && !isDesktop && !open && canObservePage();
-
-  const launcherOnMobile = viewportKnown && !isDesktop && !hideOnMobile && !open && !steppedAside;
-  const clearance = launcherOnMobile ? CHAT_FAB_CLEARANCE : null;
-  // A layout effect, so the reserve is on <html> before the browser paints the
-  // commit that shows the launcher (an effect runs after that paint).
-  useLayoutEffect(() => {
-    if (typeof document === "undefined") return;
-    const root = document.documentElement;
-    if (!clearance) {
-      root.style.removeProperty(CHAT_FAB_CLEARANCE_VAR);
-      return;
-    }
-    root.style.setProperty(CHAT_FAB_CLEARANCE_VAR, clearance);
-    return () => {
-      root.style.removeProperty(CHAT_FAB_CLEARANCE_VAR);
-    };
-  }, [clearance]);
-  // MEH-3080/MEH-4467: a layout-effect cleanup or a second lazy mount can
-  // briefly remove the room even while the launcher remains mounted. Keep the
-  // same root var stable in the passive effect; the layout effect paints it
-  // first and this one repairs any cleanup race before the next user frame.
-  useEffect(() => {
-    if (typeof document === "undefined") return undefined;
-    const root = document.documentElement;
-    if (clearance) root.style.setProperty(CHAT_FAB_CLEARANCE_VAR, clearance);
-    else root.style.removeProperty(CHAT_FAB_CLEARANCE_VAR);
-    return undefined;
-  }, [clearance]);
-
   // MEH-3489: a business page asked for its chat — a fresh conversation about
   // that business (a site conversation is not carried into it).
   const tBusiness = useTranslations("chat.business");
@@ -327,9 +178,26 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
     pendingAskRef.current = next.ask || null;
     setOpen(true);
   }, [tBusiness]);
-  useBusinessChatRequest(openForBusiness);
+  // MEH-4821: the site chat, asked for by the header button, the search screen
+  // or the account menu. A conversation about one business is not carried in.
+  const openForSite = useCallback(() => {
+    if (document.activeElement instanceof HTMLElement) returnFocusRef.current = document.activeElement;
+    if (businessIdRef.current !== null) {
+      businessIdRef.current = null;
+      openingRef.current = openingMessage;
+      setMessages([openingMessage]);
+      setBusiness(null);
+      setError("");
+    }
+    pendingAskRef.current = null;
+    setOpen(true);
+  }, [openingMessage]);
+  useBusinessChatRequest(openForBusiness, openForSite);
 
-  const handleOpen = () => setOpen(true);
+  const handleOpen = () => {
+    trackEvent("assistant_opened", { from: "corner", about: "site" });
+    setOpen(true);
+  };
 
   // ── Standard chat effects ──
   useEffect(() => {
@@ -411,15 +279,6 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   const handleSubmit = (e) => { e.preventDefault(); sendMessage(input); };
 
   // ── Positioning (all inline — no Tailwind specificity fights) ──
-  // MEH-850: mobile bottom = safe-area + pill-clearance(72px) + 16px gap +
-  // var(--cookie-banner-h, 0px). The var is published by CookieBanner while it's
-  // shown, so the FAB self-clears the banner at ANY height and falls back to
-  // sitting above the pill when the banner is gone — no fixed-px banner guess.
-  // MEH-2148: derived from the published clearance instead of restating 88px.
-  // 72 + 16 = 88 at the fallback, so this is exact parity. The safe-area term
-  // moved inside the fallback because the var already carries the inset.
-  const MOBILE_LAUNCHER_BOTTOM =
-    `calc(var(--bottom-nav-clearance, calc(4.5rem + env(safe-area-inset-bottom, 0px))) + 16px + var(--cookie-banner-h, 0px))`;
   // MEH-1135: logical inline-end (was physical `right`). Distances (16/24) and
   // the MEH-850 vertical calc are unchanged — only the horizontal axis flips
   // from physical to logical, so the FAB tracks the inline-END corner per locale.
@@ -430,23 +289,9 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   /** @type {import("react").CSSProperties} */
   const launcherStyle = {
     position: "fixed", zIndex: "var(--z-chat)",
-    insetInlineEnd: isDesktop ? 24 : 16,
-    bottom: isDesktop ? DESKTOP_BOTTOM : MOBILE_LAUNCHER_BOTTOM,
+    insetInlineEnd: 24,
+    bottom: DESKTOP_BOTTOM,
   };
-  // MEH-2499: on mobile the launcher sits just above the BottomNav pill and
-  // BackToTop (z-1000) but BELOW every sheet/prompt that can cover the same
-  // corner — CookieBanner 1100, FilterSheet 1200, Toaster 2000, InstallPrompt
-  // 9997. At 9999 it painted over the open filter sheet's end corner. The
-  // panel keeps 9999 (it is the sheet here).
-  if (!isDesktop) Object.assign(launcherStyle, { zIndex: "var(--z-chat-launcher-mobile)" });
-  // MEH-2835 PR 2: stepping aside = a 150ms fade, no pointer events, inert.
-  if (!isDesktop) {
-    Object.assign(launcherStyle, {
-      transition: "opacity 150ms ease",
-      opacity: steppedAside ? 0 : 1,
-      pointerEvents: steppedAside ? "none" : undefined,
-    });
-  }
   // MEH-1135: desktop 360px box anchors to the same bottom-END corner as the
   // launcher (insetInlineEnd:24, insetInlineStart:auto); mobile stays full-width
   // (both inline insets 0 → spans edge-to-edge in either direction).
@@ -462,23 +307,21 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   };
 
   if (!viewportKnown) return null;
-  // MEH-2512: form pages (ChatWidgetLazy) keep the launcher off phones.
-  if (hideOnMobile && !isDesktop) return null;
-  // MEH-3489: the business page has no floating button (MEH-1168).
-  if (businessOnly && !open) return null;
+  // MEH-4821: a phone has no floating button on any page. The assistant opens
+  // from the round button beside the search (AssistantButton).
+  const showLauncher = launcher && isDesktop;
+  if (!showLauncher && !open) return null;
 
   return (
     <>
-      {/* ── Launcher ── (none on the business page, MEH-3489) */}
+      {/* ── Launcher ── (from md up, and not where launcher=false) */}
       {/* A floating circle: its look is its own, so it sits on ui/Pressable
           (draws nothing), not on a Button size. */}
-      {!businessOnly && <Pressable
+      {showLauncher && <Pressable
         onClick={open ? () => setOpen(false) : handleOpen}
         style={launcherStyle}
         data-testid="chat-launcher"
         data-yield-to-modal=""
-        data-stepped-aside={steppedAside ? "true" : undefined}
-        inert={steppedAside ? INERT_PRESENT : undefined}
         // MEH-2793: `print:hidden` — a floating chat button has no business on
         // paper, and it printed over the A6 QR card (MEH-2785) and the A5
         // rescue counter card (MEH-2649). The class goes on the component's
@@ -494,16 +337,13 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
           // cream ring and adds a dark outline outside it — the old
           // ring-primary/40 vanished on green and replaced the cream ring.
           "vv-pin print:hidden flex items-center justify-center rounded-full shadow-lg transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text",
-          // MEH-4821: on a phone it sits right above the bottom bar's cart, which is
-          // green when it holds something. Two green circles one over the other
-          // read as a pair, so here the chat is the quiet one.
-          launcherLook(isDesktop),
+          "bg-primary text-white ring-2 ring-background hover:bg-primary-dark",
           "w-12 h-12",
         ].join(" ")}
         aria-label={open ? t("launcher_close_label") : t("launcher_open_label")}
         aria-expanded={open}
       >
-        {open ? <X size={24} weight="bold" /> : <ChatCircleDots size={24} />}
+        {open ? <X size={24} weight="bold" /> : <Sparkle size={24} aria-hidden="true" />}
       </Pressable>}
 
       {/* ── Chat panel ── */}
@@ -514,14 +354,14 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
           role="dialog"
           aria-modal="false"
           data-yield-to-modal=""
-          aria-label={business ? tBusiness("panel_title", { name: business.name }) : t("panel_label")}
+          aria-label={business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
         >
           {/* Header */}
           <div className="bg-primary text-white px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2 min-w-0">
-              <ChatCircleDots size={20} aria-hidden="true" className="flex-shrink-0" />
+              <Sparkle size={20} aria-hidden="true" className="flex-shrink-0" />
               <span className="font-headline-md font-bold text-base truncate">
-                {business ? tBusiness("panel_title", { name: business.name }) : t("panel_title")}
+                {business ? tBusiness("page_title", { name: business.name }) : t("panel_title")}
               </span>
             </div>
             <Pressable
@@ -592,7 +432,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
               ref={inputRef} id="chat-input" type="text"
               value={input} onChange={(e) => setInput(e.target.value)}
               placeholder={t("input_placeholder")} maxLength={CHAT_INPUT_MAX} disabled={sending}
-              className="flex-1 min-w-0 min-h-touch md:min-h-0 px-2 md:px-0 bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-fg-muted disabled:opacity-50"
+              className="flex-1 min-w-0 min-h-touch md:min-h-8 px-2 bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-fg-muted disabled:opacity-50"
               style={{ caretColor: COLOR.primary }}
               autoComplete="off"
             />
@@ -604,15 +444,15 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
               <PaperPlaneTilt size={16} weight="fill" style={{ transform: "scaleX(-1)" }} />
             </IconButton>
           </form>
-          <CollectionNotice
-            message={tNotice("chat")}
-            linkLabel={tPrivacyLink("privacy_link")}
-            testId="chat-collection-notice"
-            // The only surface that overrides the default: the composer sits on a
-            // white panel over the page, so the notice paints the same white and
-            // shares the composer's horizontal padding instead of the form default.
-            className="bg-surface px-3 pb-2"
-          />
+          {/* The composer's white runs on behind the notice; flow-root keeps the
+              notice's own top margin inside it (it showed as a strip of the page). */}
+          <div className="flow-root bg-surface px-3 pb-2">
+            <CollectionNotice
+              message={tNotice("chat")}
+              linkLabel={tPrivacyLink("privacy_link")}
+              testId="chat-collection-notice"
+            />
+          </div>
         </div>
       )}
     </>
