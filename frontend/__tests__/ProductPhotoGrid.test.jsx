@@ -22,6 +22,7 @@ function show(props) {
         onOpen={onOpen}
         producerId="biz"
         inPreview={false}
+        mostOrdered={new Set()}
         orderCart={menu.length > 0 ? { byId: new Map(menu.map((m) => [m.id, m])), picks: props.picks ?? {}, change } : null}
         {...props}
       />
@@ -69,6 +70,24 @@ describe("ProductPhotoGrid", () => {
     const [first, second] = screen.getAllByRole("listitem");
     expect(first).not.toHaveClass("hidden");
     expect(second).toHaveClass("hidden", "md:block");
+  });
+
+  // MEH-4863
+  it("«הכי מוזמן» is on a product in the set, not on one that is sold out", () => {
+    show({
+      products: [product("a"), product("b"), product("c")],
+      menu: [orderable("a"), orderable("b", { in_stock: false }), orderable("c")],
+      mostOrdered: new Set(["a", "b"]),
+    });
+    const [a, b, c] = screen.getAllByTestId("product-row");
+    expect(a).toHaveTextContent("הכי מוזמן");
+    expect(b).not.toHaveTextContent("הכי מוזמן");
+    expect(c).not.toHaveTextContent("הכי מוזמן");
+  });
+
+  it("the leading product keeps its one label", () => {
+    show({ lead: product("a"), eyebrow: "המוצר המוביל", products: [product("b")], mostOrdered: new Set(["a"]) });
+    expect(screen.queryByTestId("product-most-ordered")).not.toBeInTheDocument();
   });
 
   it("no «+» for a business that takes no orders", () => {
