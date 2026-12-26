@@ -1535,6 +1535,24 @@ icons doing the same job look the same anywhere on the site.
   description, the menu-photo import). Anywhere else, pick an icon that says
   what the thing is. `frontend/__tests__/SparkleOnlyForAi.test.js` lists the
   files allowed to import it.
+- **One symbol per meaning (Sapir 25/12/2026, MEH-4821).** Choose the symbol
+  people already know for the thing, put a word beside it, and check this list
+  before using one for something new:
+
+  | Meaning | Symbol |
+  |---|---|
+  | The customer's cart (bottom bar, header, empty cart page) | `ShoppingCartSimple` |
+  | A group buy | `UsersThree` |
+  | Surprise bags, everywhere (a basket beside the cart reads as a second cart) | `ShoppingBagOpen` |
+  | A business's orders (dashboard) | `Basket` |
+  | Ordering on the site | `BrandSeedGlyph` |
+  | Delivery | `Truck` |
+
+  The cart was the square `ShoppingBag`, which at 20px reads as a box; the
+  word under it says «עגלה», so it is a cart.
+  `frontend/__tests__/IconMeanings.test.js` holds the cart and the bags to
+  this list and keeps `ShoppingCart` and `ShoppingBag` out, as `SparkleOnlyForAi`
+  does for AI; a new use adds its file there. The other rows are read by the reviewer.
 - **The build keeps only these weights (MEH-4277).** A loader in
   `frontend/next.config.js` (`turbopack.rules`, `PHOSPHOR_WEIGHTS`) drops the
   others from every icon module, about half of each icon's bytes. A weight

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, act, fireEvent, waitFor, queryAllByAttribute } from "@testing-library/react";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import HeaderSearchSheet from "@/components/HeaderSearchSheet";
 import he from "../messages/he.json";
@@ -336,17 +336,24 @@ describe("MEH-3080 — a highlighted city name stays one line", () => {
 // 13/12: the md+ hero photo row was taken out again (ADR-046 row 2); the
 // hero renders no business link at any width.
 describe("ADR-046 row 2 — the hero links to no business", () => {
-  it("keeps the flower without the wordmark on the mobile hero", () => {
+  it("has a logo on the photo and one in the sticky row for when the photo leaves", () => {
     render(<HomeHero {...baseProps} />);
-    expect(screen.getByTestId("home-hero-brand-mark")).toBeInTheDocument();
-    expect(screen.getByTestId("home-hero").innerHTML, "no wordmark (it carries data-logo-locale)").not.toContain("data-logo-locale");
+    const mark = screen.getByTestId("home-hero-brand-mark");
+    const docks = queryAllByAttribute("data-home-search-entry", document.body, /^/);
+    expect(docks.some((el) => el.contains(mark)), "the row that docks at the top").toBe(true);
+    expect(mark.innerHTML.match(/data-seed-mark/g)).toHaveLength(2); // light and dark theme
+    expect(screen.getByTestId("home-photo-logo").innerHTML, "the photo's own logo").toContain("data-seed-mark");
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    fireEvent.click(mark);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+    scrollTo.mockRestore();
   });
 
   it("renders no photo row and no business link", () => {
     render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-photo-row")).toBeNull();
-    // No link at all: the cart is in the phone's bottom bar (MEH-4821).
-    expect(screen.queryAllByRole("link")).toEqual([]);
+    // One link, the logo's: the cart is in the phone's bottom bar (MEH-4821).
+    expect(screen.queryAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/"]);
   });
 });
 

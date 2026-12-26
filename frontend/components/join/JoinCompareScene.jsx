@@ -13,7 +13,7 @@
  * History:  MEH-4574 (creation, 24/12/2026).
  */
 import Image from "next/image";
-import { ArrowLeft, LockSimple, MagnifyingGlass, MapPin, ShoppingBag, Truck } from "@phosphor-icons/react/ssr";
+import { ArrowLeft, LockSimple, MagnifyingGlass, MapPin, ShoppingCartSimple, Truck } from "@phosphor-icons/react/ssr";
 
 const SHOP_PHOTO = "/images/join/shop-cover.webp";
 const CHALLAH = "/images/join/sample-challah.webp";
@@ -109,7 +109,7 @@ export function HandoffScene({ t, tag }) {
         <p className="mb-4 flex items-center gap-2 rounded-full bg-background-alt px-4 py-1.5 text-sm text-text">
           <LockSimple size={16} aria-hidden="true" />{t("address")}
         </p>
-        <p className="mb-4 flex items-center gap-2 text-text"><ShoppingBag size={20} aria-hidden="true" />{t("cart")}</p>
+        <p className="mb-4 flex items-center gap-2 text-text"><ShoppingCartSimple size={20} aria-hidden="true" />{t("cart")}</p>
         <span className={`${FAKE_BUTTON} border border-text/40 text-text`}>{t("checkout")}</span>
       </Side>
     </div>
