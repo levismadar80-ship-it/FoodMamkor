@@ -3,7 +3,7 @@
 // photo and name). Nothing once the business answered, and nothing when the
 // business has no person to show. Rendered with the real he.json.
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -26,7 +26,7 @@ describe("OrderSentTo", () => {
     // Decorative: the name is in the sentence, so a photo that fails to load is not an unnamed image.
     const photo = screen.getByTestId("order-sent-to-photo");
     expect(photo.getAttribute("aria-hidden")).toBe("true");
-    expect(photo.querySelector("img")?.getAttribute("src")).toContain("owner_1.jpg");
+    expect(within(photo).getByRole("presentation", { hidden: true }).getAttribute("src")).toContain("owner_1.jpg");
   });
 
   it("says «לבית העסק» when there is a photo but no contact name", () => {
