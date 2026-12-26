@@ -212,7 +212,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   // MEH-2991: the host's WhatsApp link comes from the one contact table
   // (lib/contact-method.js) — null for no number or a landline, which
   // WhatsApp cannot reach. MEH-2768: no recipient-less fallback.
-  const waitlistHref = hostBiz ? contactHref("whatsapp", { phone: hostBiz.producer_phone }, waitText) : null;
+  const waitlistHref = contactHref("whatsapp", { phone: ex.host?.producer_phone }, waitText);
 
   // MEH-2549: the event page's structure (MEH-2548) in the experience's
   // gold — cover + date tile, host byline, one details card with share +
@@ -518,7 +518,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     itemId={ex.id}
                     title={ex.title}
                     method={ex.registration_method}
-                    phone={hostBiz?.producer_phone}
+                    phone={ex.host?.producer_phone}
                     producerId={hostBiz?.producer_id}
                     producerName={hostName}
                     url={ex.registration_url}
@@ -539,7 +539,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                 )}
                 {/* MEH-2549: share + add-to-calendar, as on the event page.
                     Not before the approval: the link opens for nobody else. */}
-                {isApproved && (
+                {isApproved && !preview && (
                 <div className="flex flex-wrap gap-3" data-testid="experience-actions">
                   <ShareButton
                     variant="outline"

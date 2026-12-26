@@ -62,7 +62,7 @@ function countsOutsideSignups(ev, today) {
 export default function ManageEventsPage() {
   const t = useTranslations("dashboard.producer.manage_events");
   const tAsk = useTranslations("ask_first");
-  const tJoin = useTranslations("join");
+  const tGuides = useTranslations("dashboard.producer.guides");
   const tPosts = useTranslations("producer.posts"); // one text for a delete that failed
   const { ask, question } = useAskFirst();
   const tList = useTranslations("registration.list");
@@ -240,7 +240,7 @@ export default function ManageEventsPage() {
           {t(NOT_LIVE_NOTE_KEY[user.producer_status])}
         </p>
       )}
-      <ToolGuideLink href={guidePath("events-workshops")} label={tJoin("guide_links.events_workshops")} testId="events-guide-link" className="mb-3" />
+      <ToolGuideLink href={guidePath("events-workshops")} label={tGuides("rows.events_workshops")} testId="events-guide-link" className="mb-3" />
       {loadFailed ? (
         <ListLoadError message={tList("load_error")} onRetry={retry} testId="manage-events-error" />
       ) : items === null ? (

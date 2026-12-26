@@ -712,6 +712,10 @@ class TestPublicVisibilityRequiresApprovedBusiness:
         resp = client.get(f"/experiences/{ex.id}", headers=auth_header(host))
         assert resp.status_code == 200
         assert resp.json()["id"] == str(ex.id)
+        # MEH-4316: her preview needs the phone behind the button, and no link.
+        assert resp.json()["host"]["producer_phone"] == host.producer.phone
+        assert host.producer.phone
+        assert not resp.json()["host"].get("producer_id")
 
     def test_admin_still_sees_it_while_business_pending(self, client, db):
         host = _make_host(db, producer_status="pending")

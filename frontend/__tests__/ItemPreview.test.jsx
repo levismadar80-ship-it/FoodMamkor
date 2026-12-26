@@ -4,7 +4,7 @@
  * customer ones: a preview link that was shared must still take a sign-up.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -52,6 +52,13 @@ const fillAndSend = () => {
   fireEvent.submit(screen.getByTestId("registration-form"));
 };
 
+// The form asks the human check first and posts after it, so wait past both.
+const expectNothingSent = async () => {
+  expect(screen.getByTestId("registration-submit")).toBeDisabled();
+  await act(() => new Promise((done) => setTimeout(done, 20)));
+  expect(api.post).not.toHaveBeenCalled();
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   api.post.mockResolvedValue({ data: { status: "registered" } });
@@ -66,8 +73,7 @@ describe.each(PAGES)("%s page with ?preview=1", (...page) => {
     show(page);
     expect(await screen.findByTestId("item-preview-banner")).toHaveTextContent(he.registration.preview.banner);
     fillAndSend();
-    expect(screen.getByTestId("registration-submit")).toBeDisabled();
-    expect(api.post).not.toHaveBeenCalled();
+    await expectNothingSent();
   };
   it("the owner sees the strip and cannot sign up", () => seesStripAndCannotSignUp(OWNER));
   it("so does an admin", () => seesStripAndCannotSignUp({ id: "a", role: "admin" }));
@@ -86,7 +92,7 @@ describe.each(PAGES)("%s page with ?preview=1", (...page) => {
     show(page);
     expect(screen.queryByTestId("item-preview-banner")).toBeNull();
     fillAndSend();
-    expect(api.post).not.toHaveBeenCalled();
+    await expectNothingSent();
   });
 
   it("control: the owner without the flag gets the ordinary page", async () => {

@@ -19,7 +19,7 @@ export default function ItemPreviewBar({ kind }) {
   const t = useTranslations("registration.preview");
   return (
     <div className="max-w-[1100px] mx-auto px-4 pt-4 pb-4">
-      <BackLink href={`/producer/dashboard/${kind}`} label={t(`back_${kind}`)} />
+      <BackLink href={`/producer/dashboard/${kind}`} label={t("back")} />
       <PreviewBanner className="mt-2" data-testid="item-preview-banner">
         {t("banner")}
       </PreviewBanner>

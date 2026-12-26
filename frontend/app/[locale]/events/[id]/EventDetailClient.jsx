@@ -325,6 +325,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               {cta}
               {/* MEH-2468 share + add-to-calendar; MEH-2548 as two equal
                   buttons with icons (Luma, Eventbrite). */}
+              {/* MEH-4316: no link out of a preview; a business not yet approved would share a 404. */}
+              {!preview && (
               <div className="flex flex-wrap gap-3" data-testid="event-actions">
                 <ShareButton
                   variant="outline"
@@ -346,6 +348,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                   </Button>
                 )}
               </div>
+              )}
             </div>
           </div>
         </aside>
