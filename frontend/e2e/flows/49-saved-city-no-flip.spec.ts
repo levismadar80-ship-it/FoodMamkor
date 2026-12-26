@@ -132,14 +132,9 @@ const LIST_REPEATS = 3;
 const READS_PRODUCERS = new Set(["/producers", "/map"]);
 const overListLimit = (path: string) => READS_PRODUCERS.has(path) && test.info().repeatEachIndex >= LIST_REPEATS;
 
-/** The lists that share the city button, with the desktop's own row. */
-const LISTS = [
-  ["/producers", "producers-bar-location"],
-  ["/map", "map-bar-location"],
-  ["/events", "events-bar-location"],
-  ["/experiences", "events-bar-location"],
-  ["/group-buys", "group-buys-bar-location"],
-] as const;
+/** The lists that share the header bar's city button. */
+const LISTS = ["/producers", "/map", "/events", "/experiences", "/group-buys"] as const;
+const CITY_IDS = ["header-discovery-location", "header-bar-location"];
 
 test.describe("MEH-3857 the saved city is offered, never filled in", () => {
   // MEH-3080 (Sapir 23/12): home's search bar offers it, one tap applies it.
@@ -252,8 +247,8 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth), "pixels cut off the word").toBeLessThanOrEqual(1);
   });
 
-  for (const [path, row] of LISTS) {
-    const ids = ["header-discovery-location", "map-tablet-bar-location", row];
+  for (const path of LISTS) {
+    const ids = CITY_IDS;
 
     test(`${path}: the city button offers the saved city from the first frame, and one tap applies it`, async ({ page }) => {
       // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's repeat index, not on the page
@@ -312,9 +307,9 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     const mobile = (page.viewportSize()?.width ?? 1280) < 768;
     /* eslint-disable playwright/no-conditional-in-test -- the branch is the Playwright project's viewport (phone or desktop), which the product cannot move */
     // MEH-3080 (Sapir 15/12): one city control. Phone: the top bar's city
-    // button; desktop: the page's city row. Both open the location dialog.
+    // button; desktop: the same bar's city part. Both open the location dialog.
     // The status is on the page's row at every width, so there is no «סינון».
-    const cityControl = page.getByTestId(mobile ? "header-discovery-location" : "group-buys-bar-location").filter({ visible: true });
+    const cityControl = page.getByTestId(mobile ? "header-discovery-location" : "header-bar-location").filter({ visible: true });
     await expect(page.getByTestId("group-buys-applied-scope")).toHaveCount(0);
     await expect(page.getByTestId("header-discovery-filters").filter({ visible: true })).toHaveCount(0);
     const statusRow = page.getByTestId("group-buys-desktop-status");

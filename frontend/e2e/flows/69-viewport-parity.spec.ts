@@ -141,20 +141,6 @@ const KNOWN: readonly Known[] = [
     card: "MEH-3080",
   },
   {
-    page: /^\/(producers|map|events|experiences|group-buys)$/,
-    side: "desktop",
-    key: /^button (בחירת עיר ואופן קבלה · )?בחרו עיר.*$/,
-    reason: "Desktop's city row (DiscoveryEntryRow); the phone opens the same LocationModal from the top bar's «עיר» button (site chrome). 66-discovery-city-parity checks that each width has exactly one.",
-    card: "MEH-3080",
-  },
-  {
-    page: /^\/(map|producers|events|experiences)$/,
-    side: "desktop",
-    key: /^button סינון( · \d+)?$/,
-    reason: "On the phone the filter sheet opens from the top bar's filter icon (site chrome, out of this spec). 76-discovery-bar-parity opens both sheets and compares what is inside.",
-    card: "MEH-3080",
-  },
-  {
     page: /^\/(map|producers)$/,
     side: "desktop",
     key: /^select מיון בתי עסק$/,

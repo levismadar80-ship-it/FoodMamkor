@@ -32,6 +32,7 @@ import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySea
 import { requestDiscoveryLocation, useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { SEARCH_SCOPES } from "@/lib/offer-search";
 import { pageHasOwnSearch } from "@/lib/page-search";
+import { DISCOVERY_FILTER_ANCHOR_ID } from "@/lib/discovery-filter-anchor";
 import { useHistoryChromePath } from "@/lib/use-history-chrome-path";
 import "@/lib/use-back-closes"; // its popstate listener has to be added before Next's (see the file)
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
@@ -401,6 +402,17 @@ export default function Header() {
     window.scrollTo({ top: 0, behavior: "auto" });
   };
 
+  // The one city · search · «סינון» bar, the same on a phone and on a computer.
+  const listBar = {
+    showLocation: hasDiscoveryArea,
+    locationLabel: mobileToolbar?.locationLabel,
+    savedCity: mobileToolbar?.savedCity ?? SAVED_CITY_PENDING,
+    locationAriaName: t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area"),
+    onLocation: () => requestDiscoveryLocation(pathname ?? "/"),
+    onSearch: (/** @type {HTMLElement} */ target) => openSearch(target),
+    toolbar: mobileToolbar, reserveFilter,
+  };
+
   return (
     <>
       <header
@@ -441,7 +453,8 @@ export default function Header() {
         data-discovery-chrome-route={pathname}
         data-home-search-header={fromHome ? "" : undefined}
         data-top-bar="always"
-        className="sticky top-0 z-header pointer-events-none bg-background"
+        // inline-size: the bar row below asks how many rem the header is wide.
+        className="sticky top-0 z-header pointer-events-none bg-background [container-type:inline-size]"
       >
         {/* Nav-shell — centers the pill. When the strip rendered above already
             provided desktop top-padding, drop the pill's md+ top padding to
@@ -498,7 +511,7 @@ export default function Header() {
             // The side columns are 1fr each (never narrower than their
             // content), so the centre stays centred; the search column has
             // min 0 and gives way first when text is enlarged (MEH-2522).
-            "md:grid md:grid-cols-[1fr_minmax(0,34rem)_1fr] md:gap-6 md:border-b",
+            "md:grid md:grid-cols-[1fr_minmax(0,34rem)_1fr] md:gap-3 lg:gap-6 md:border-b",
             // MEH-732 guardrail: animate background + shadow (+ the ink/border
             // cross-fade for AA legibility over the hero) — NOT padding (no
             // layout reflow on scroll) and never backdrop-filter.
@@ -583,7 +596,22 @@ export default function Header() {
               hold. A field with its label at the start and the brand's filled
               magnifier at the end (Airbnb's header search). It opens the same
               HeaderSearchSheet. */}
-          <div className="hidden min-w-0 items-center gap-2 md:flex">
+          {/* With enlarged text the box takes a row of its own under the logo and
+              the account: squeezed between them its buttons lay over each other. */}
+          <div className={`relative hidden min-w-0 items-center gap-2 md:flex ${hasDiscoveryArea && !noShopperSearch ? BAR_ROW_IF_BIG_TEXT : ""}`}>
+          {/* On a list page and the map it is home's own bar, city · search ·
+              «סינון» in one box (Sapir 26/12: one component on every page), so
+              the page under it keeps only its categories. */}
+          {hasDiscoveryArea && !noShopperSearch ? <>
+            <DiscoverySearchBar wide className="w-full" {...listBar}
+              locationTestId="header-bar-location"
+              searchTestId="header-search"
+              searchLabel={desktopSearchLabel}
+              searchAriaLabel={searchActionLabel}
+              filterTestId="header-filters-button" />
+            {/* Where the page's «סינון» panel opens from lg up (FilterSheet). */}
+            <div id={DISCOVERY_FILTER_ANCHOR_ID} className="absolute inset-x-0 bottom-0" />
+          </> :
           <Pressable
             onClick={(e) => openSearch(e.currentTarget)}
             aria-label={searchActionLabel}
@@ -598,12 +626,12 @@ export default function Header() {
             data-testid="header-search"
           >
             <SearchPillContent label={desktopSearchLabel} iconEnd />
-          </Pressable>
+          </Pressable>}
           </div>
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
-          <div className="flex flex-1 md:flex-none md:min-w-32 md:justify-self-end min-w-0 justify-end items-center gap-[4px] md:gap-3">
+          <div className="flex flex-1 md:flex-none md:min-w-32 md:justify-self-end md:col-start-3 md:row-start-1 min-w-0 justify-end items-center gap-[4px] md:gap-3">
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
@@ -622,19 +650,12 @@ export default function Header() {
                 so on home the header leaves it out (HomeHero renders it), as on
                 every page with a search of its own (lib/page-search.js). */}
             {!noShopperSearch && (
-              <DiscoverySearchBar className="md:hidden flex-1"
-                showLocation={hasDiscoveryArea}
+              <DiscoverySearchBar className="md:hidden flex-1" {...listBar}
                 locationTestId="header-discovery-location"
-                locationLabel={mobileToolbar?.locationLabel}
-                savedCity={mobileToolbar?.savedCity ?? SAVED_CITY_PENDING}
-                locationAriaName={t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area")}
-                onLocation={() => requestDiscoveryLocation(pathname ?? "/")}
                 searchTestId="header-search-mobile"
                 searchLabel={visibleSearchLabel ?? t("nav.search_label")}
                 searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
-                searchContext={mobileSearchScope}
-                onSearch={(target) => openSearch(target)}
-                toolbar={mobileToolbar} reserveFilter={reserveFilter} />
+                searchContext={mobileSearchScope} />
             )}
             {/* Before the cart, so the cart keeps its place on a business page. */}
             {showAssistant && <AssistantButton askBusiness={askBusiness} className={askBusiness ? "" : "md:hidden"} />}
@@ -1036,6 +1057,11 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
     </div>
   );
 }
+
+// 48rem is the narrowest header (768px) at the normal text size, so only
+// enlarged text gets here: 150% on a tablet, 200% on a computer up to 1535px.
+const BAR_ROW_IF_BIG_TEXT =
+  "[@container_(max-width:47.9rem)]:col-span-full [@container_(max-width:47.9rem)]:row-start-2";
 
 // MEH-3080: the header's search entry looks like a field (Airbnb's header
 // pill): a bordered pill holding the brand's filled magnifier and the words

@@ -7,7 +7,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { UsersThree, Clock, MapPin, Truck, CalendarBlank, ArrowRight, Info, UserPlus, Target, CheckCircle } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
-import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import { DISCOVERY_CHIP_ICON } from "@/components/ui/discovery-chip";
 import LocationModal from "@/components/LocationModal";
@@ -316,7 +315,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   const load = () => list.mutate();
   // After `items`: the scoped search filters the rows this read returned.
   const searchResults = useMemo(() => searchRows(items), [items, searchRows]);
-  const { connected } = useMobileDiscoveryPanel({
+  useMobileDiscoveryPanel({
     filters: false, // the status is the only filter, and it is on the row
     route: "/group-buys",
     ...searchPanelFor(loading || error || items.length > 0),
@@ -355,18 +354,15 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
         {/* Keep the hub's desktop controls exactly where they were. On a phone
             with the shared Header the list only summarizes the applied scope. */}
         <div className="contents">
-          {/* MEH-3080 (Sapir 15/12, «הכפתורים לא נראים מסודרים»): one desktop
-              row, city then status, the shape of every discovery bar (city ·
-              «סינון» · chips). There is no «סינון» here: the status is the only
+          {/* MEH-3080 (Sapir 15/12, «הכפתורים לא נראים מסודרים»): one row, the
+              status; the city is in the header's bar at every width. There is no «סינון» here: the status is the only
               filter and it is on the row, on a phone too (Sapir 26/12). */}
           <DiscoveryBar phoneChips className="md:mb-1" testId="group-buys-bar"
-            slots={{ city: connected ? "max-md:hidden" : "", chipRow: "max-md:-mx-4 max-md:px-4 max-md:mb-1" }}
-            city={<div data-discovery-fallback="group-buys"><DiscoveryEntryRow city={city || null} showFulfillment={false}
-              onPick={() => setLocationOpen(true)} testId="group-buys-bar-location" savedCity={savedCityOffered} chip /></div>}
+            slots={{ chipRow: "max-md:-mx-4 max-md:px-4 max-md:mb-1" }}
             chipRow={<div data-testid="group-buys-desktop-status">{renderStatus()}</div>} />
         </div>
         {city && (
-          <div className="mb-2 flex flex-wrap gap-2 md:hidden" aria-live="polite" data-testid="group-buys-applied-scope">
+          <div className="mb-2 flex flex-wrap gap-2" aria-live="polite" data-testid="group-buys-applied-scope">
             <AppliedFilterPill label={cityLabel(city)} onRemove={() => submitCity("")} testId="group-buys-active-city" />
           </div>
         )}

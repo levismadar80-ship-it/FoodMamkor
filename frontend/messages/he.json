@@ -11337,6 +11337,7 @@
       "apply_no_count": "הצגת תוצאות",
       "apply_events": "{count, plural, one {הצגת אירוע אחד} two {הצגת שני אירועים} other {הצגת # אירועים}}",
       "apply_experiences": "{count, plural, one {הצגת חוויה אחת} two {הצגת שתי חוויות} other {הצגת # חוויות}}",
+      "apply_bags": "{count, plural, one {הצגת סל אחד} two {הצגת שני סלים} other {הצגת # סלים}}",
       "clear": "ניקוי הכול",
       "group_offers": "מה קורה אצל בתי העסק",
       "group_supervisor": "מי משגיח"
@@ -11715,8 +11716,7 @@
         "group_day": "יום איסוף",
         "group_diet": "כשרות ותזונה",
         "group_type": "סוג הסל",
-        "kosher_note": "«כשר» מציג רק בתי עסק שתעודת הכשרות שלהם נבדקה.",
-        "apply": "{count, plural, one {הצגת סל אחד} two {הצגת שני סלים} other {הצגת # סלים}}"
+        "kosher_note": "«כשר» מציג רק בתי עסק שתעודת הכשרות שלהם נבדקה."
       }
     },
     "row": {

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
+import { renderWithTopBar } from "./helpers/top-bar";
 import ProducersClient from "@/components/ProducersClient";
 import {
   buildChipParams,
@@ -31,6 +32,8 @@ let params = {};
 // its mount on /producers is pinned in ProducersClientSearch.test.jsx.
 // MEH-2767: the chip gate counts the unfiltered snapshot hook; see the helper.
 import { setCatalogSnapshot } from "./helpers/catalog-snapshot";
+
+const render = renderWithTopBar("/producers");
 vi.mock("@/lib/use-catalog-snapshot", async () =>
   (await import("./helpers/catalog-snapshot")).catalogSnapshotMock);
 vi.mock("@/lib/use-chip-copy", async () => (await import("./helpers/he-chip-copy")).chipCopyMock);
@@ -224,7 +227,7 @@ const propsBase = (initialItems) => ({
 // the sheet on the second call and the assertion would fail for a reason that
 // has nothing to do with the gate.
 const openSheet = () => {
-  const btn = screen.getByTestId("producers-filters-button");
+  const btn = screen.getByTestId("header-filters-button");
   if (btn.getAttribute("aria-expanded") !== "true") fireEvent.click(btn);
 };
 const CHIP = () => {

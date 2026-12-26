@@ -32,7 +32,7 @@ async function openWithOneRow(page: Page, route: WhatsOnRoute, dated: boolean) {
 }
 const isDesktop = (info: TestInfo) => info.project.name === "desktop";
 
-/** The one city control each width shows (DiscoveryEntryRow on desktop; on the phone the header button, or the hero row on the home page). */
+/** The one city control each width shows (the search bar's city part: in the header, or under home's title). */
 function cityControl(page: Page, info: TestInfo) {
   return isDesktop(info)
     ? page.locator('[data-testid$="-bar-location"]:visible')

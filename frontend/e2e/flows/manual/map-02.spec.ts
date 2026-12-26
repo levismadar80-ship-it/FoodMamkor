@@ -122,7 +122,7 @@ test.describe("manual › map city search width + dropdown z-index", () => {
     const clipped = await list.getByRole("option").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).length);
     expect(clipped, "no option may be truncated").toBe(0);
     await list.getByRole("option", { name: "ראשון לציון", exact: true }).click();
-    await expect(page.getByTestId("map-bar-location")).toContainText("ראשון לציון");
+    await expect(page.getByTestId("header-bar-location")).toContainText("ראשון לציון");
   });
 
   test("mobile: the city search in the Area picker submits the selected option, not the prefix", async ({ page }, info) => {
@@ -474,7 +474,6 @@ test.describe("manual › /map service row fits narrow phones (MEH-2514)", () =>
         /* eslint-enable playwright/no-conditional-in-test, playwright/no-conditional-expect */
         const trigger = filtersButton(shell);
         await expect(trigger).toHaveAccessibleName(new RegExp(`^${FILTERS_BTN}`));
-        await expect(shell.getByTestId("map-filters-button")).toBeHidden();
         const fb = await box(trigger);
         const row = await box(shell.getByTestId("map-service-row"));
         expect(fb.height).toBeGreaterThanOrEqual(44);
@@ -578,10 +577,7 @@ test.describe("manual › /map desktop ↔ phone: one control, one place (MEH-27
       expect(desktop.has(id), `desktop inventory saw ${id}`).toBe(true);
       expect(mobile.has(id), `phone inventory saw ${id}`).toBe(true);
     }
-    // «סינון»: desktop's sits in the shell; the phone's is the top bar's filter
-    // icon (mobile discovery bar, MEH-3080), outside the shell — both open the
-    // same sheet. Checked here so the SHELL_ONLY row below cannot hide a loss.
-    expect(desktop.has("map-filters-button"), "desktop inventory saw map-filters-button").toBe(true);
+    // City and «סינון» are the header bar's at every width, outside both shells.
     await expect(page.getByTestId("header-discovery-filters")).toBeVisible();
 
     const moved = [...desktop]

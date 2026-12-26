@@ -160,6 +160,7 @@ function order(over = {}) {
 
 let RescueSection;
 let RescueList;
+let TopBar;
 let RescueHomeModule;
 let RescueConfirmation;
 
@@ -173,6 +174,7 @@ beforeEach(async () => {
   fetchOffers.mockResolvedValue([offer()]);
   ({ default: RescueSection } = await import("@/components/rescue/RescueSection"));
   ({ default: RescueList } = await import("@/components/rescue/RescueList"));
+  ({ TopBar } = await import("./helpers/top-bar")); // the same module registry as the page
   ({ default: RescueHomeModule } = await import("@/components/rescue/RescueHomeModule"));
   ({ default: RescueConfirmation } = await import("@/components/rescue/RescueConfirmation"));
 });
@@ -327,10 +329,10 @@ describe("the full list — the town arrives late (staging 5/11)", () => {
     fetchOffers
       .mockImplementationOnce(() => new Promise((r) => { releaseTownless = r; }))
       .mockResolvedValueOnce([]);
-    const { rerender } = render(<RescueList initialCity="" />);
-    rerender(<RescueList initialCity="תל אביב-יפו" />);
+    const { rerender } = render(<><TopBar route="/rescue" /><RescueList initialCity="" /></>);
+    rerender(<><TopBar route="/rescue" /><RescueList initialCity="תל אביב-יפו" /></>);
     expect((await screen.findByTestId("rescue-list-empty")).textContent).toContain("תל אביב-יפו");
-    expect(screen.getByTestId("rescue-bar-location")).toHaveTextContent("תל אביב-יפו");
+    expect(await screen.findByTestId("header-bar-location")).toHaveTextContent("תל אביב-יפו");
     releaseTownless([offer()]);
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByTestId("rescue-bag-row")).toBeNull();

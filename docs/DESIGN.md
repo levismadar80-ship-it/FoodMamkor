@@ -941,6 +941,14 @@ is in «סינון». A choice is never in both. A page with nothing left for «
 no such button (group buys), and a row with one kind is not drawn. The city is a
 button that opens the city window, never a text field on the page.
 
+**City, search and «סינון» are one box, the same on every list (Sapir, 26/12/2026).**
+`DiscoverySearchBar` is the only place that draws them: under the title on home, in
+the header on every other list and on the map, at every width. A page registers its
+city and its panel (`frontend/lib/mobile-discovery-toolbar.ts`) and draws no button of
+its own; `discovery-bar-guard.sh` fails one that does. From 1024px the panel opens
+under the box, below that it is a bottom sheet. Words with no room are left out
+whole («חיפוש» instead of the sentence, then the magnifier alone), never cut.
+
 **Fields look the same everywhere (MEH-3092, 13/11/2026).** Every bordered
 `input` / `textarea` / `select` — the shared `ui/Input.jsx` included — is
 `rounded-sm` and carries `focus-ring` (or an explicit focus-visible ring), so no

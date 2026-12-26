@@ -2140,12 +2140,7 @@ body:has([aria-modal="true"]:not(
   /* On the home route the hero/compact header already owns mobile filters.
      Decide on first paint, not after the client toolbar registers: the
      duplicate row otherwise disappears during hydration, moving the grid. */
-  body:has([data-home-search-header]) [data-home-filter-fallback],
-  body:has([data-discovery-chrome-route="/producers"]) [data-discovery-fallback="producers"],
-  body:has([data-discovery-chrome-route="/events"], [data-discovery-chrome-route="/experiences"]) [data-discovery-fallback="whats-on"],
-  body:has([data-discovery-chrome-route="/group-buys"]) [data-discovery-fallback="group-buys"],
-  body:has([data-discovery-chrome-route="/rescue"]) [data-discovery-fallback="rescue"],
-  body:has([data-discovery-chrome-route="/map"]) [data-discovery-fallback="map"] {
+  body:has([data-home-search-header]) [data-home-filter-fallback] {
     display: none;
   }
   /* On home the search bar lives in the page (HomeHero, sticky) and docks

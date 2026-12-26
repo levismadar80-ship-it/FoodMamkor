@@ -42,8 +42,8 @@ const WIDTHS = [390, 768, 1024, 1280] as const;
 
 /** A job, and every control that does it. */
 const JOBS = {
-  city: ["header-discovery-location", "home-entry-location", "home-bar-location", "producers-bar-location", "events-bar-location", "group-buys-bar-location"],
-  filter: ["header-discovery-filters", "home-hero-filter-button", "home-filters-button", "producers-filters-button", "events-filters-button"],
+  city: ["header-discovery-location", "home-entry-location", "home-bar-location", "header-bar-location"],
+  filter: ["header-discovery-filters", "home-hero-filter-button", "home-filters-button", "header-filters-button"],
   categories: ["home-category-grid", "home-category-row", "producers-category-row", "events-chips-category"],
   status: ["group-buys-desktop-status"],
 } as const;
@@ -122,7 +122,7 @@ for (const route of ["/", "/producers", "/events"] as const) {
   test(`${route}: the open filter panel keeps its title and buttons on a short computer screen`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 665 });
     await page.goto(route);
-    const trigger = page.locator('[data-testid="home-filters-button"]:visible, [data-testid="producers-filters-button"]:visible, [data-testid="events-filters-button"]:visible').first();
+    const trigger = page.locator('[data-testid="home-filters-button"]:visible, [data-testid="header-filters-button"]:visible').first();
     await hydrated(trigger, `${route} «סינון»`);
     await trigger.click();
     const panel = page.locator("#filter-sheet-panel");
@@ -163,9 +163,11 @@ for (const width of WIDTHS) {
     await page.goto("/rescue");
     await expect(page.getByTestId("rescue-bag-row")).toHaveCount(14);
     const bar = page.getByTestId("rescue-controls");
-    // On a phone city and «מיון» are the header's: its button, and its «סינון».
+    // The city is in the header's bar. «מיון» is on the page from lg, and below it inside the bar's «סינון».
     // eslint-disable-next-line playwright/no-conditional-in-test -- the width is this test's parameter
-    const [city, sort] = width < 768 ? ["header-discovery-location", "header-discovery-filters"] : ["rescue-bar-location", "rescue-list-sort"];
+    const city = width < 768 ? "header-discovery-location" : "header-bar-location";
+    // eslint-disable-next-line playwright/no-conditional-in-test -- the width is this test's parameter
+    const sort = width < 768 ? "header-discovery-filters" : width < 1024 ? "header-filters-button" : "rescue-list-sort";
     await hydrated(page.getByTestId(city).locator("visible=true").first(), "/rescue city button");
     // A field to type a city in, under the header's search, read as two searches.
     await expect(page.locator("main").locator("input:visible, [role=combobox]:not(select):visible")).toHaveCount(0);

@@ -14,8 +14,6 @@ import { useScrolledPast } from "@/lib/use-scrolled-past";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
-import { HOME_FILTER_ANCHOR_ID } from "@/lib/home-filter-anchor";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles } from "@/lib/home-categories";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
@@ -365,7 +363,7 @@ export function HomeProducersGrid({
   );
 
   // The panel is drawn once. Home's bar is in the hero, so from lg up the panel
-  // mounts under it (HOME_FILTER_ANCHOR_ID); below lg FilterSheet is a bottom
+  // mounts under it (FilterSheet, DISCOVERY_FILTER_ANCHOR_ID); below lg FilterSheet is a bottom
   // sheet on <body> wherever it is mounted.
   const filterSheet = (
     <FilterSheet
@@ -390,11 +388,9 @@ export function HomeProducersGrid({
       beforeGroups={allFilters && placeOptions}
       serviceExtra={!allFilters && placeOptions}
       whenExtra={deliveryPanel !== true && <OrderDateRow value={filters.available_on ?? ""} onChange={onWhen} showTitle={false} />}
-      // Home's own bar ends with «סינון», so the panel opens at its end edge.
-      align={unifiedMobile ? "end" : "start"}
+      align="start"
     />
   );
-  const panelAnchor = unifiedMobile && filterSheetOpen ? document.getElementById(HOME_FILTER_ANCHOR_ID) : null;
 
   // MEH-3080: the grid shows the whole catalog (no category, place or chip), so
   // its total is the number of businesses /producers lists.
@@ -456,7 +452,7 @@ export function HomeProducersGrid({
       {/* City and «סינון» are in home's search bar at every width (HomeHero,
           DiscoverySearchBar; ADR-046 row 3). This row is the fallback for a
           page without the header's discovery chrome. */}
-      {panelAnchor ? createPortal(filterSheet, panelAnchor) : unifiedMobile && filterSheet}
+      {unifiedMobile && filterSheet}
       {!unifiedMobile && <div ref={setFilterBand}
         data-top-bar="always"
         className={`${DISCOVERY_PINNED} -mx-4 px-4 py-1.5 mb-2`}

@@ -324,15 +324,16 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
   });
 
   // MT:MEH-1075:8 (retired by MEH-3080) — the sheet no longer carries «משלוח».
-  // MEH-3080 (Sapir 15/12): the desktop row is «סינון» + the categories, one
-  //   row, as on the phone; delivery and pickup are picked in the city dialog
+  // MEH-3080 (Sapir 15/12, 26/12): city and «סינון» are in the header's bar and
+  //   the row is the categories, as on the phone; delivery and pickup are picked in the city dialog
   //   only (no chip, no sheet switch), «הזמנה במהמקור» sits in «סינון».
-  test("desktop: one row, «סינון» then the categories; delivery and pickup are not on the row nor in the sheet", async ({ page }, info) => {
-    desktopOnly(info, "the one-row desktop bar (FilterChipsBar.jsx, DiscoveryBar)");
+  test("desktop: the row holds the categories; delivery and pickup are not on it nor in the sheet", async ({ page }, info) => {
+    desktopOnly(info, "the desktop category row (FilterChipsBar.jsx, DiscoveryBar)");
     const { shell } = await gotoWithCatalog(page, info);
     const row = shell.getByTestId("map-desktop-row");
     await expect(row).toBeVisible();
-    await expect(row.getByTestId("map-filters-button")).toBeVisible();
+    await expect(row.getByRole("button", { name: FILTERS_BTN })).toHaveCount(0);
+    await expect(page.locator("header").getByTestId("header-bar-location")).toBeVisible();
     await expect(row.getByRole("toolbar", { name: he.map.chip_scroll.category_aria })).toBeVisible();
     await expect(shell.getByTestId("map-service-row")).toHaveCount(0);
     await expect(serviceChip(shell, "has_delivery")).toHaveCount(0);
@@ -382,7 +383,6 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
     const bar = shell.getByTestId("map-mobile-bar");
     await expect(bar.getByRole("button", { name: MP.aria.center_on_me })).toHaveCount(0);
     await expect(bar.getByRole("button", { name: NM.aria })).toHaveCount(0);
-    await expect(bar.getByTestId("map-filters-button")).toBeHidden();
     await expect(citySearchInput(page, info)).toHaveCount(0);
     await openCitySearch(page, info);
     const panel = locationModal(page);

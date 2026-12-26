@@ -75,7 +75,7 @@ import { heAxisCopy } from "../_axis-label";
  *           `producer-card`, `badge-overflow`, `badge-overflow-popover` (+
  *           `-backdrop`), `badge-tooltip-<key>`, `card-order-window` (+
  *           `-closed`),
- *           `card-rating`, `location-line`, `producers-filters-button`,
+ *           `card-rating`, `location-line`, `header-filters-button`,
  *           `chip-<key>`, `active-search-chip`. Added under this chunk
  *           (attribute-only, ProducersClient.jsx): `producers-search-form`,
  *           `producers-category-row`, `producers-category-label`,
@@ -413,7 +413,7 @@ async function gotoProducers(page: Page, path: string): Promise<void> {
 }
 
 function listingFilters(page: Page): Locator {
-  return page.locator(':is([data-testid="header-discovery-filters"],[data-testid="producers-filters-button"]):visible');
+  return page.locator(':is([data-testid="header-discovery-filters"],[data-testid="header-filters-button"]):visible');
 }
 
 function headerSearch(page: Page): Locator {
@@ -645,7 +645,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     await gotoFiltered(page, `/producers?city=${encodeURIComponent(city)}&vegetarian=1`);
     // One city control at every width (MEH-3080): the bar's on desktop, the
     // header's on a phone.
-    const control = page.getByTestId(info.project.name === "desktop" ? "producers-bar-location" : "header-discovery-location").filter({ visible: true });
+    const control = page.getByTestId(info.project.name === "desktop" ? "header-bar-location" : "header-discovery-location").filter({ visible: true });
     await expect(control).toContainText(city);
     const line = scope(page).getByTestId("producers-active-refinements");
     // Control: the line IS rendered with its other removable tag, so a zero

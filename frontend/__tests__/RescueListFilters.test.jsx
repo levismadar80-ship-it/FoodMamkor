@@ -8,15 +8,18 @@
  * true -> "one bag: no button"; `filterBags` skipped -> "a switch filters
  * the list".
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { asDesktop, renderWithTopBar } from "./helpers/top-bar";
 
-import { renderHe as render } from "./helpers/render-with-he";
+import { HeIntl } from "./helpers/render-with-he";
 import he from "../messages/he.json";
 import Pressable from "@/components/ui/Pressable";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { israelToday } from "@/lib/israel-date";
 import { clearUserLocation, setUserLocation } from "@/lib/user-location";
+
+const render = renderWithTopBar("/rescue", HeIntl);
 
 const fetchOffers = vi.fn();
 vi.mock("@/lib/rescue", async (importOriginal) => {
@@ -100,12 +103,12 @@ it("a suggestion commits its complete city, and clear removes the committed city
   const before = fetchOffers.mock.calls.length;
   // A button on the row, as on every list page; the typing is in its window.
   expect(screen.queryByTestId("rescue-city-draft")).toBeNull();
-  fireEvent.click(screen.getByTestId("rescue-bar-location"));
+  fireEvent.click(screen.getByTestId("header-bar-location"));
   fireEvent.change(screen.getByTestId("rescue-city-draft"), { target: { value: "חי" } });
   expect(fetchOffers).toHaveBeenCalledTimes(before);
   fireEvent.click(screen.getByTestId("rescue-city-suggestion"));
   await waitFor(() => expect(fetchOffers.mock.lastCall[0]).toMatchObject({ city: "חיפה" }));
-  fireEvent.click(screen.getByTestId("rescue-bar-location"));
+  fireEvent.click(screen.getByTestId("header-bar-location"));
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: he.modals.location.clear_location }));
   await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBeUndefined());
 });
@@ -122,27 +125,31 @@ it("keeps bag imagery compact without hiding pickup, price, or stock", async () 
 const dayAfterToday = () => new Date(Date.parse(`${israelToday()}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
 describe("RescueList filters", () => {
-  it("0 bags: no button, the empty state", async () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("a computer, 0 bags: no button, the empty state", async () => {
+    asDesktop();
     fetchOffers.mockResolvedValue([]);
     render(<RescueList />);
     await screen.findByTestId("rescue-list-empty");
-    expect(screen.queryByTestId("rescue-filters")).toBeNull();
+    expect(screen.queryByTestId("header-filters-button")).toBeNull();
   });
 
-  it("one bag: no button", async () => {
+  it("a computer, one bag: no button", async () => {
+    asDesktop();
     fetchOffers.mockResolvedValue([MANY[0]]);
     render(<RescueList />);
     await screen.findByTestId("rescue-list-rows");
-    expect(screen.queryByTestId("rescue-filters")).toBeNull();
+    expect(screen.queryByTestId("header-filters-button")).toBeNull();
   });
 
   it("many bags: the panel opens on tap and offers only what matches a bag", async () => {
     fetchOffers.mockResolvedValue(MANY);
     render(<RescueList />);
     expect(screen.queryByTestId("rescue-filters-sheet")).toBeNull();
-    fireEvent.click(await screen.findByTestId("rescue-filters"));
+    fireEvent.click(await screen.findByTestId("header-filters-button"));
     const panel = await screen.findByTestId("rescue-filters-sheet");
-    expect(within(panel).getByText(he.filters.sheet.title)).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: he.filters.sheet.title })).toContainElement(panel);
     expect(within(panel).queryByTestId("rescue-filters-kosher")).not.toBeNull();
     expect(within(panel).queryByTestId("rescue-filters-vegan")).toBeNull();
     // The kinds are on the row only, and only those a bag has.
@@ -156,16 +163,16 @@ describe("RescueList filters", () => {
   it("a switch filters the list, the button counts it, «ניקוי הכל» brings it back", async () => {
     fetchOffers.mockResolvedValue(MANY);
     render(<RescueList />);
-    fireEvent.click(await screen.findByTestId("rescue-filters"));
+    fireEvent.click(await screen.findByTestId("header-filters-button"));
     fireEvent.click(screen.getByTestId("rescue-filters-kosher"));
     await waitFor(() => expect(screen.queryByText("עסק 2")).toBeNull());
     expect(screen.getByText("עסק 1")).toBeTruthy();
     expect(screen.getByText("עסק 3")).toBeTruthy();
-    expect(screen.getByTestId("rescue-filters-apply").textContent).toBe(
+    expect(screen.getByRole("button", { name: /^הצגת .*סל/ }).textContent).toBe(
       "הצגת שני סלים",
     );
-    expect(screen.getByTestId("rescue-filters-count").textContent).toBe(" · 1");
-    fireEvent.click(screen.getByTestId("rescue-filters-clear"));
+    expect(screen.getByTestId("header-filters-button")).toHaveTextContent("1");
+    fireEvent.click(screen.getByRole("button", { name: he.filters.sheet.clear }));
     await screen.findByText("עסק 2");
   });
 
@@ -175,11 +182,11 @@ describe("RescueList filters", () => {
     const row = await screen.findByTestId("rescue-types");
     fireEvent.click(within(row).getByRole("button", { name: f.bakery }));
     await waitFor(() => expect(screen.queryByText("עסק 2")).toBeNull());
-    expect(screen.queryByTestId("rescue-filters-count")).toBeNull();
+    expect(screen.getByTestId("header-filters-button")).not.toHaveTextContent("1");
     // «ניקוי» in the panel clears what the panel holds, not the row.
-    fireEvent.click(screen.getByTestId("rescue-filters"));
+    fireEvent.click(screen.getByTestId("header-filters-button"));
     fireEvent.click(screen.getByTestId("rescue-filters-kosher"));
-    fireEvent.click(screen.getByTestId("rescue-filters-clear"));
+    fireEvent.click(screen.getByRole("button", { name: he.filters.sheet.clear }));
     expect(screen.queryByText("עסק 2")).toBeNull();
     fireEvent.click(within(row).getByText(f.all));
     await screen.findByText("עסק 2");
@@ -213,8 +220,8 @@ describe("RescueList filters", () => {
   it("«הצגת N סלים» closes the panel", async () => {
     fetchOffers.mockResolvedValue(MANY);
     render(<RescueList />);
-    fireEvent.click(await screen.findByTestId("rescue-filters"));
-    fireEvent.click(screen.getByTestId("rescue-filters-apply"));
+    fireEvent.click(await screen.findByTestId("header-filters-button"));
+    fireEvent.click(screen.getByRole("button", { name: /^הצגת .*סל/ }));
     await waitFor(() =>
       expect(screen.queryByTestId("rescue-filters-sheet")).toBeNull(),
     );
@@ -224,7 +231,7 @@ describe("RescueList filters", () => {
     fetchOffers.mockResolvedValue(MANY);
     render(<RescueList limit={3} />);
     await screen.findByTestId("rescue-list-rows");
-    expect(screen.queryByTestId("rescue-filters")).toBeNull();
+    expect(screen.queryByTestId("header-filters-button")).toBeNull();
   });
 
   it("a choice that the data moved away from: a «no match» line and the way back, never a blank", async () => {
@@ -235,31 +242,21 @@ describe("RescueList filters", () => {
     ];
     fetchOffers.mockResolvedValue(rows);
     const view = render(<RescueList />);
-    fireEvent.click(await screen.findByTestId("rescue-filters"));
+    fireEvent.click(await screen.findByTestId("header-filters-button"));
     fireEvent.click(within(screen.getByTestId("rescue-filters-day")).getByText(he.events.list.when_tomorrow));
     await waitFor(() => expect(screen.queryByText("עסק 1")).toBeNull());
-    fireEvent.click(screen.getByTestId("rescue-filters-apply"));
+    fireEvent.click(screen.getByRole("button", { name: /^הצגת .*סל/ }));
     // Midnight: tomorrow's bag is today's now, so «מחר» matches nothing.
     fakeDay = tomorrow;
     view.rerender(<RescueList />);
     const none = await screen.findByTestId("rescue-list-no-match");
     expect(none.textContent).toContain(f.no_match);
-    expect(screen.getByTestId("rescue-filters")).toBeTruthy();
+    expect(screen.getByTestId("header-filters-button")).toBeTruthy();
     fireEvent.click(within(none).getByText(he.filters.sheet.clear));
     await screen.findByText("עסק 2");
   });
 });
 
-
-function RescueHeaderProbe() {
-  const toolbar = useHeaderDiscoveryToolbar("/rescue");
-  return toolbar && (
-    <Pressable data-testid="test-header" aria-expanded={toolbar.open} aria-controls={toolbar.panelId}
-      onClick={(event) => { event.currentTarget.focus(); toolbar.onOpen(); }}>
-      {toolbar.filterLabel}{toolbar.scopeLabel && ` · ${toolbar.scopeLabel}`}
-    </Pressable>
-  );
-}
 
 function RescueAreaProbe() {
   const toolbar = useHeaderDiscoveryToolbar("/rescue");
@@ -309,27 +306,26 @@ describe("shared mobile Rescue toolbar", () => {
   });
   it.each([["zero", []], ["one", [MANY[0]]]])("%s offers: leaves city to the Area picker and hides sort and non-actionable filters", async (_label, offers) => {
     fetchOffers.mockResolvedValue(offers);
-    render(<><RescueHeaderProbe /><RescueList /></>);
+    render(<RescueList />);
     const trigger = await screen.findByRole("button", { name: he.filters.sheet.title });
     fireEvent.click(trigger);
-    const panel = await screen.findByTestId("rescue-mobile-filters-sheet");
-    expect(panel.id).toBe(trigger.getAttribute("aria-controls"));
+    const panel = await screen.findByTestId("rescue-filters-sheet");
+    expect(screen.getByRole("dialog").id).toBe(trigger.getAttribute("aria-controls"));
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     expect(within(panel).queryByTestId("rescue-city-draft")).toBeNull();
     expect(within(panel).queryByTestId("rescue-mobile-sort")).toBeNull();
-    await waitFor(() => expect(within(panel).getByTestId("rescue-filters-apply").disabled).toBe(false));
-    fireEvent.click(within(panel).getByTestId("rescue-filters-apply"));
-    await waitFor(() => expect(screen.queryByTestId("rescue-mobile-filters-sheet")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: /^הצגת .*סל/ }));
+    await waitFor(() => expect(screen.queryByTestId("rescue-filters-sheet")).toBeNull());
     expect(trigger).toHaveFocus();
   });
 
   it("many offers: available day, type/diet and sort stay independent of the selected area", async () => {
     const tomorrow = dayAfterToday();
     fetchOffers.mockResolvedValue([...MANY, { ...offer("4", { category_slug: "bread" }), date: tomorrow }]);
-    render(<><RescueHeaderProbe /><RescueList initialCity="חיפה" /></>);
+    render(<RescueList initialCity="חיפה" />);
     await screen.findByText("עסק 4");
     fireEvent.click(screen.getByRole("button", { name: `${he.filters.sheet.title} · חיפה` }));
-    const panel = await screen.findByTestId("rescue-mobile-filters-sheet");
+    const panel = await screen.findByTestId("rescue-filters-sheet");
     const scope = within(panel);
     expect(scope.queryByTestId("rescue-city-draft")).toBeNull();
     expect(scope.getByTestId("rescue-filters-day")).toBeTruthy();
@@ -339,7 +335,7 @@ describe("shared mobile Rescue toolbar", () => {
     expect(screen.getByTestId("rescue-list-sort").value).toBe("cheap");
     fireEvent.click(scope.getByTestId("rescue-filters-kosher"));
     expect(screen.queryByText("עסק 2")).toBeNull();
-    fireEvent.click(scope.getByTestId("rescue-filters-clear"));
+    fireEvent.click(screen.getByRole("button", { name: he.filters.sheet.clear }));
     await screen.findByText("עסק 2");
     expect(order()).toBe("time");
     expect(fetchOffers.mock.lastCall[0].city).toBe("חיפה");
@@ -347,8 +343,8 @@ describe("shared mobile Rescue toolbar", () => {
 
   it("the home module never registers as /rescue", async () => {
     fetchOffers.mockResolvedValue(MANY);
-    render(<><RescueHeaderProbe /><RescueList limit={3} /></>);
+    render(<RescueList limit={3} />);
     await screen.findByTestId("rescue-list-rows");
-    expect(screen.queryByTestId("test-header")).toBeNull();
+    expect(screen.queryByTestId("header-bar-location")).toBeNull();
   });
 });

@@ -14,11 +14,14 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { renderWithTopBar } from "./helpers/top-bar";
 
-import { renderHe as render } from "./helpers/render-with-he";
+import { HeIntl } from "./helpers/render-with-he";
 import he from "../messages/he.json";
 import { israelToday } from "@/lib/israel-date";
 import { sortBags } from "@/lib/rescue-sort";
+
+const render = renderWithTopBar("/rescue", HeIntl);
 
 const fetchOffers = vi.fn();
 
@@ -125,7 +128,7 @@ describe("the sort control on /rescue", () => {
     const { rerender } = render(<RescueList initialCity="חיפה" />);
     await screen.findAllByTestId("rescue-bag-row");
     expect(fetchOffers).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByTestId("rescue-bar-location"));
+    fireEvent.click(screen.getByTestId("header-bar-location"));
     const field = screen.getByTestId("city-field");
     fireEvent.change(field, { target: { value: "עכו" } });
     fireEvent.keyDown(field, { key: "Enter" });
@@ -134,7 +137,7 @@ describe("the sort control on /rescue", () => {
     rerender(<RescueList initialCity="חיפה" />);
     await waitFor(() => expect(fetchOffers).toHaveBeenCalledTimes(3));
     expect(fetchOffers.mock.calls[2][0]).toEqual({ city: "עכו", lat: 32.8, lng: 35 });
-    expect(screen.getByTestId("rescue-bar-location")).toHaveTextContent("עכו");
+    expect(screen.getByTestId("header-bar-location")).toHaveTextContent("עכו");
   });
 
   it("no bags: no control", async () => {

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { renderWithTopBar } from "./helpers/top-bar";
 import ProducersClient from "@/components/ProducersClient";
 
 // MEH-1081 (MEH-1077 DISC-04): /producers gains a canonical category axis —
@@ -156,7 +157,10 @@ vi.mock("@/components/ChipScrollRow", () => ({
     </div>
   ),
 }));
-vi.mock("@/components/LocationModal", () => ({ default: () => null }));
+vi.mock("@/components/LocationModal", () => ({
+  // eslint-disable-next-line design-system/no-html-button -- a test double, not a control on the site
+  default: ({ open, onClearLocation }) => (open ? <button type="button" onClick={onClearLocation}>clear the city</button> : null),
+}));
 vi.mock("@/components/Skeleton", () => ({ SkeletonProducerGrid: () => null }));
 vi.mock("@/lib/use-user-city", () => ({
   readUserCity: () => null,
@@ -190,6 +194,8 @@ vi.mock("@/lib/api", () => ({
 import api from "@/lib/api";
 import { resetCatalogSnapshot } from "./helpers/catalog-snapshot";
 import { resetCatalogSnapshotCache } from "@/lib/use-catalog-snapshot";
+
+const render = renderWithTopBar("/producers");
 
 // MEH-1088 Part A: category chips with 0 approved producers are hidden once the
 // catalog is fully loaded. These tests exercise the chips, so the fixture seeds
@@ -312,7 +318,7 @@ describe("/producers category axis (MEH-1081)", () => {
     // so reaching one now means opening the sheet first. The point of the case —
     // that a category and an attribute COMPOSE into one URL and one fetch — is
     // unchanged; only the path to the control is.
-    fireEvent.click(screen.getByTestId("producers-filters-button"));
+    fireEvent.click(screen.getByTestId("header-filters-button"));
     fireEvent.click(screen.getByTestId("chip-gluten_free"));
     const url = lastReplaceUrl();
     expect(url).toContain("category=18");
@@ -336,7 +342,7 @@ describe("/producers category axis (MEH-1081)", () => {
     expect(lastPushUrl()).toContain("category=18");
     // Selecting only a category already has a reset in its category row.
     expect(screen.queryByTestId("producers-clear-all")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("producers-filters-button"));
+    fireEvent.click(screen.getByTestId("header-filters-button"));
     fireEvent.click(screen.getByTestId("chip-gluten_free"));
     // With two different refinements, the combined reset is useful.
     fireEvent.click(screen.getByTestId("producers-clear-all"));
@@ -443,9 +449,9 @@ describe("/producers — removing city/search preserves the category selection (
     const row = await screen.findByTestId("chip-row-category");
     fireEvent.click(within(row).getByText(MEAT)); // id 1
     fireEvent.click(within(row).getByText(PANTRY)); // id 18
-    // remove the city via its chip (MEH-2428: the chip is the ONLY city control)
-    const cityBtn = screen.getAllByRole("button").find((b) => b.textContent.includes("חיפה"));
-    fireEvent.click(cityBtn);
+    // remove the city through its one control, the header's (MEH-2428)
+    fireEvent.click(screen.getByTestId("header-bar-location"));
+    fireEvent.click(screen.getByText("clear the city"));
     // the two categories survive — URL keeps repeated ?category=, city is gone
     expect(catParams(lastReplaceUrl())).toEqual(["1", "18"]);
     expect(lastReplaceUrl()).not.toContain("city=");
@@ -471,7 +477,7 @@ describe("/producers — removing city/search preserves the category selection (
 // The control line used to repeat it as "× 📍 חיפה" (the same filter twice),
 // and that tag cleared the city without the delivery day.
 describe("/producers — a city filter has one control (MEH-2428)", () => {
-  it("?city=חיפה → exactly one button names the city, and it is the lit chip", async () => {
+  it("?city=חיפה → exactly one button names the city, and it is the header's", async () => {
     params = { city: "חיפה", vegetarian: "1" };
     render(<ProducersClient {...PROPS} />);
     await screen.findByTestId("chip-row-category");
@@ -479,9 +485,7 @@ describe("/producers — a city filter has one control (MEH-2428)", () => {
     const empty = screen.queryByTestId("producers-filter-empty");
     const named = screen.getAllByRole("button").filter((b) => b.textContent.includes("חיפה") && !empty?.contains(b));
     expect(named).toHaveLength(1);
-    // MEH-4360: the quiz chip is a second toggle row; the city chip is in the one that names it.
-    const cityRow = screen.getAllByTestId("chip-row-toggle").find((row) => within(row).queryByText("חיפה"));
-    expect(within(cityRow).getByText("חיפה")).toHaveAttribute("data-active", "true");
+    expect(named[0]).toBe(screen.getByTestId("header-bar-location"));
     // Control: the vegetarian filter is drawn (the empty list names it), so
     // the single match above is not an unrendered page.
     expect(within(empty).getByTestId("producers-empty-filter-vegetarian")).toBeInTheDocument();
@@ -559,7 +563,7 @@ describe("/producers — the whole catalog is asked for only when it is needed (
     // The control: the page's own mount reads did run.
     await waitFor(() => expect(api.get.mock.calls.map(([path]) => path)).toContain("/categories"));
     expect(producersCalls()).toHaveLength(0);
-    const filters = screen.getByTestId("producers-filters-button");
+    const filters = screen.getByTestId("header-filters-button");
     fireEvent.click(filters);
     await waitFor(() => expect(producersCalls()).toHaveLength(1));
     // Closed and opened again: the same answer, no second request.
@@ -571,7 +575,7 @@ describe("/producers — the whole catalog is asked for only when it is needed (
 
   it.each(["pointerEnter", "touchStart", "focus"])("%s on the filters button asks before the click, once", async (event) => {
     render(<ProducersClient {...PROPS} initialChipGate={GATE} />);
-    const filters = screen.getByTestId("producers-filters-button");
+    const filters = screen.getByTestId("header-filters-button");
     fireEvent[event](filters);
     expect(producersCalls()).toHaveLength(1);
     fireEvent.click(filters);

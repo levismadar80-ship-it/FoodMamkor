@@ -36,7 +36,7 @@ export const DISCOVERY_PINNED =
 /** The same from md up, for a bar whose phone controls are in the site header
  * (DiscoveryBar.jsx). */
 export const DISCOVERY_PINNED_MD =
-  "md:sticky md:top-[var(--chrome-top,82px)] md:z-30 md:bg-background md:has-[#filter-sheet-panel]:z-filter-sheet";
+  "md:sticky md:top-[var(--chrome-top,82px)] md:z-30 md:bg-background";
 
 /** The same below md, for the row of kinds (events, group buys, bags). It is a
  * literal of its own because Tailwind reads class names from the source. */

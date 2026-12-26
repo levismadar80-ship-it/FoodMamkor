@@ -1,9 +1,11 @@
 // @ts-check
 /**
  * Module:   DiscoveryBar
- * Purpose:  The one filter row of every discovery page, in one fixed order:
- *           city · «סינון» · chip row · an end control (a view toggle). From md
- *           up it is always ONE row; a page fills slots and cannot build a row
+ * Purpose:  The one filter row under the header of a discovery page: its chip
+ *           row, then an end control (a view toggle, «מיון»). City and «סינון»
+ *           are in the header's own bar at every width (DiscoverySearchBar,
+ *           Sapir 26/12); their two slots here serve home's fallback only.
+ *           From md up it is always ONE row; a page fills slots and cannot build a row
  *           of its own, so pages cannot drift apart (Sapir 15/12: «הכפתורים
  *           לא נראים מסודרים»; Airbnb DLS / Shopify Polaris: one shared
  *           component per pattern). Below md each page keeps its own phone
@@ -13,8 +15,8 @@
  *           (`phoneChips`): the row answers «which kind?», everything else is
  *           in «סינון», as on /producers and /map (Sapir 26/12).
  * Does NOT: hold filter state, open dialogs, or decide which chips show.
- * Guard:    scripts/checks/discovery-bar-guard.sh (every discovery page uses
- *           it) · e2e/flows/76-discovery-bar-parity.spec.ts (one row on
+ * Guard:    scripts/checks/discovery-bar-guard.sh (no page draws city or
+ *           «סינון» itself) · e2e/flows/76-discovery-bar-parity.spec.ts (one row on
  *           desktop, same controls on phone and desktop).
  */
 
@@ -44,6 +46,7 @@ const SLOT_BASE = /** @type {const} */ ([
  */
 export default function DiscoveryBar({ city = null, filter = null, chipRow = null, end = null, className = "flex", testId, pinned = true, phoneChips = false, slots = {} }) {
   const nodes = new Map([["city", city], ["filter", filter], ["chipRow", chipRow], ["end", end]]);
+  if (![...nodes.values()].some(Boolean)) return null; // no empty pinned band
   const extra = new Map(Object.entries(slots));
   return (
     <div data-discovery-bar="" data-testid={testId} data-top-bar={pinned ? "from-md" : undefined}

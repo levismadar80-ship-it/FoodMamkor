@@ -59,7 +59,7 @@ const liveHub = (page: Page) => page.locator(HUB).filter({ has: page.locator(ROW
 const keptHub = (page: Page) =>
   page.locator(`${HUB}[data-meh2980="kept"]`).filter({ has: page.locator(ROW).filter({ visible: true }) });
 // MEH-3080 (Sapir 15/12): one city control. Phone: the top bar's city button
-// shows the city; desktop: the page's city row. «סינון» is not opened here: a
+// shows the city; desktop: the same bar's city part. «סינון» is not opened here: a
 // town whose events offer no choice has no «סינון» button (EventsClient
 // showChipRow), so its sheet is checked on the whole list, below.
 async function expectCity(page: Page, value: string) {
@@ -67,7 +67,7 @@ async function expectCity(page: Page, value: string) {
   if (mobile) {
     await expect(page.getByTestId("header-discovery-location").filter({ visible: true })).toContainText(value);
   } else {
-    await expect(page.getByTestId("events-bar-location").filter({ visible: true })).toContainText(value);
+    await expect(page.getByTestId("header-bar-location").filter({ visible: true })).toContainText(value);
   }
 }
 // MEH-3773: the hidden copy carries HubShell's <h1> too, so a bare "h1" can
