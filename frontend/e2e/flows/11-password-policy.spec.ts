@@ -193,6 +193,8 @@ test.describe.serial("Password policy wire-up (MEH-306 sub-B)", () => {
   test("Reset: deny-listed password is rejected by the live preview", async ({
     page,
   }) => {
+    // As above: the form of a dead link is hidden once the server has answered.
+    await page.route(/\/auth\/reset-password\/check$/, (route) => route.fulfill({ json: { ok: true } }));
     await page.goto("/reset-password?token=fake-token-for-policy-check");
     // transient double-mount, tolerate — MEH-891
     await page.getByLabel(/^סיסמה חדשה$/).first().fill(DENY_LISTED_12);
