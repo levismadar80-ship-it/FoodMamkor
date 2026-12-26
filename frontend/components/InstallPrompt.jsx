@@ -22,7 +22,7 @@ const isAppleTouchDevice = () => isIosWebKit(navigator);
 // Instagram, Facebook, TikTok and LINE open links in their own window, which has
 // no «Add to Home Screen» and no install event. The row there says to open the
 // site in the browser first, as most visitors arrive from Instagram (26/12).
-export function isInAppBrowser() {
+function isInAppBrowser() {
   const ua = navigator.userAgent || "";
   // Case-sensitive: LINE writes «Line/», and «On-line/» in other agents must not match. Threads is «Barcelona».
   return /FBAN|FBAV|FB_IAB|Instagram|Barcelona|musical_ly|BytedanceWebview| Line\//.test(ua);
