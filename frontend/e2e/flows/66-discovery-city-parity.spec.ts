@@ -58,6 +58,7 @@ async function expectSheetWithoutCity(page: Page, info: TestInfo, route: string)
     ? page.getByRole("button", { name: /^סינון/ }).locator("visible=true").first()
     : page.getByTestId("header-discovery-filters").locator("visible=true");
   await hydrated(trigger, `${route} filter trigger`);
+  await expect(trigger).toBeInViewport();
   await trigger.click();
   const panel = page.locator("#filter-sheet-panel");
   await expect(panel).toBeVisible();

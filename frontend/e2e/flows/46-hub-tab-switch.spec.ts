@@ -244,6 +244,7 @@ test.describe("/events with its one row fixed", () => {
     await expect(page.getByText(WHATS_ON_ROW_TITLE).filter({ visible: true }).first()).toBeVisible();
     const trigger = page.getByTestId("header-discovery-filters").filter({ visible: true });
     await expect(trigger).toHaveCount(1);
+    await expect(trigger).toBeInViewport();
     await trigger.click();
     const sheet = page.locator("#filter-sheet-panel");
     await expect(sheet.getByTestId("events-sheet-refinements")).toBeVisible();

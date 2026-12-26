@@ -124,6 +124,7 @@ for (const route of ["/", "/producers", "/events"] as const) {
     await page.goto(route);
     const trigger = page.locator('[data-testid="home-filters-button"]:visible, [data-testid="header-filters-button"]:visible').first();
     await hydrated(trigger, `${route} «סינון»`);
+    await expect(trigger).toBeInViewport();
     await trigger.click();
     const panel = page.locator("#filter-sheet-panel");
     await expect(panel.getByRole("heading", { level: 2 })).toBeInViewport({ ratio: 1 });
@@ -135,6 +136,27 @@ for (const route of ["/", "/producers", "/events"] as const) {
       const roomLeft = window.innerHeight - banner - el.getBoundingClientRect().bottom;
       return body.scrollHeight <= body.clientHeight + 1 || roomLeft < 24;
     }), { message: "choices are cut while there is room under the panel" }).toBe(true);
+  });
+}
+
+// The panel opens inside the header, a size container. An older Safari measures
+// a fixed child from the container's box (WebKit bug 277122), so the area that
+// closes the panel shrank to the bar and a click went through to a card.
+for (const route of ["/producers", "/events"] as const) {
+  test(`${route}: a click on the page closes the filter panel, also where the header holds fixed children`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(route);
+    const trigger = page.locator('[data-testid="header-filters-button"]:visible');
+    await hydrated(trigger, `${route} «סינון»`);
+    await page.addStyleTag({ content: "header { contain: layout inline-size style !important; }" });
+    await expect(trigger).toBeInViewport();
+    await trigger.click();
+    const panel = page.locator("#filter-sheet-panel");
+    await expect(panel).toBeInViewport();
+    const at = page.url();
+    await page.mouse.click(30, 600);
+    await expect(panel).toBeHidden();
+    expect(page.url()).toBe(at);
   });
 }
 
