@@ -150,7 +150,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
   if (loneTabDecided) return null; // after every hook (rules-of-hooks)
 
   return (
-    <div className="[container:hub-tabs/inline-size] max-w-5xl mx-auto px-4 pt-4" data-testid="listing-hub-tabs">
+    <div className="[container:hub-tabs/inline-size] max-w-7xl mx-auto px-4 pt-4" data-testid="listing-hub-tabs">
       {/* MEH-916: the trailing link is NOT a tab — a tablist may only own
           role="tab" children (axe aria-required-children), so it stays a
           sibling of the tablist rather than a child.
