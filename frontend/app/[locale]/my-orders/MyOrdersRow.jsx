@@ -34,7 +34,11 @@ const KINDS = {
   },
   group_buy: {
     tag: "home.whats_on.type.group_buy",
-    status: Object.fromEntries(["open", "funded", "fulfilled", "cancelled"].map((s) => [s, `my_orders.group_buy_status.${s}`])),
+    status: {
+      ...Object.fromEntries(["open", "funded", "fulfilled", "cancelled"].map((s) => [s, `my_orders.group_buy_status.${s}`])),
+      closed: "group_buys.card.joins_closed",
+      full: "group_buys.detail.full",
+    },
   },
   bag: {
     tag: "home.whats_on.type.rescue",

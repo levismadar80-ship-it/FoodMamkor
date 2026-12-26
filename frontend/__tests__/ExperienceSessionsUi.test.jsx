@@ -243,7 +243,7 @@ describe("RegistrationCta — «מועד» on a workshop with dates", () => {
     expect(screen.queryByTestId("registration-session-full")).toBeNull();
     fireEvent.change(select(), { target: { value: "2026-12-14 10:00" } });
     expect(screen.getByTestId("registration-submit").textContent).toBe(S.waitlist_submit);
-    expect(screen.getByTestId("registration-session-full").textContent).toBe(C.full);
+    expect(screen.getByTestId("registration-session-full").textContent).toBe(he.events.no_places);
     fill();
     fireEvent.click(screen.getByTestId("registration-submit"));
     await waitFor(() => expect(api.post).toHaveBeenCalled());

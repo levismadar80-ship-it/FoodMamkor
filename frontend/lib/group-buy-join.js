@@ -25,8 +25,8 @@ import { groupBuyJoined } from "./group-buy-progress";
 /**
  * Open or funded (MEH-3289: a funded group takes joiners until it is full) and
  * before its deadline. The deadline job runs once a day (MEH-3287), so the
- * status alone is not enough. A full or closed group is still live: its page
- * stays in the sitemap.
+ * status alone is not enough. A full group is still live: its page stays in the
+ * sitemap; a closed one leaves it with the open list the sitemap reads.
  * @param {JoinFacts | null | undefined} gb
  * @param {Date | number} [now]
  */

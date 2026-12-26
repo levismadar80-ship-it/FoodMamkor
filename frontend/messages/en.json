@@ -2154,6 +2154,7 @@
       "progress_label": "{commits} of {min} participants",
       "progress_joined": "{commits} participants",
       "days_left": "{days, plural, one {1 day left} other {# days left}}",
+      "joins_closed": "Joining is closed",
       "expired": "Expired",
       "cta_funded_details": "Details",
       "cta_join": "I want to join!",
@@ -2375,6 +2376,7 @@
         "stop": "Stop new joins",
         "reopen": "Reopen joining",
         "closed_note": "Joining is stopped. People who already joined stay in the group.",
+        "closed_note_unlisted": "Joining is stopped, and the group isn't shown in the lists right now. People who already joined stay in the group.",
         "saved": "Settings saved",
         "failed": "Couldn't save, please try again"
       },
@@ -5083,6 +5085,7 @@
     }
   },
   "events": {
+    "no_places": "No spots left",
     "list": {
       "title": "What's on at local businesses",
       "subtitle": "Weekend after weekend, straight from the source",
@@ -12419,7 +12422,6 @@
       "phone": "Call to sign up",
       "external": "Sign up →",
       "question": "Ask the host",
-      "full": "No spots left",
       "whatsapp_message": "Hi! I'd like to sign up for \"{title}\"",
       "question_message": "Hi! I have a question about \"{title}\"",
       "waitlist_join": "Join the waitlist",

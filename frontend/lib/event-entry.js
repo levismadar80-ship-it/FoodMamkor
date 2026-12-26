@@ -9,6 +9,20 @@
 // ("green" event / "gold" experience) drives the species styling.
 import { findExperienceCategory } from "./event-categories";
 
+/**
+ * No place left to sign up for: the event's one pool of places, or every date
+ * of a workshop that has dates (MEH-3441: each date has its own places). An
+ * event people just come to has no sign-up to be full, one by arrangement has
+ * no date to be full on, and a cancelled one says so on its page. Same rule as the page's sign-up button (RegistrationCta).
+ * @param {{ max_participants?: number | null, spots_left?: number | null, is_active?: boolean,
+ *   registration_method?: string | null, by_arrangement?: boolean, sessions?: Array<{ spots_left?: number | null }> | null }} row
+ */
+export function noPlacesLeft(row) {
+  if (row.registration_method === "none" || row.is_active === false) return false;
+  if (row.sessions?.length) return row.sessions.every((s) => s.spots_left === 0);
+  return !row.by_arrangement && row.max_participants != null && row.spots_left === 0;
+}
+
 export function toEventEntry(row, tab, t) {
   const isExp = tab === "experiences";
   // MEH-2461: an organizer-owned event names its organizer with the approved
@@ -44,6 +58,7 @@ export function toEventEntry(row, tab, t) {
     price: isExp ? row.price_per_person : row.price,
     // MEH-4423: «מחיר בפנייה» — the row says so instead of the free label.
     priceOnRequest: Boolean(row.price_on_request),
+    noPlaces: noPlacesLeft(row), // MEH-4467
     description: row.description,
     accent: isExp ? "gold" : "green",
     href: isExp ? `/experiences/${row.id}` : `/events/${row.id}`,

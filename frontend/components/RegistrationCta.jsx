@@ -87,7 +87,7 @@ function fieldsFrom(detail) {
 
 function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, sellerKnown = false, interest = false, maxParty = null, pricePerPerson = null, paid = false, onDone }) {
   const t = useTranslations("registration.signup");
-  const tCta = useTranslations("registration.cta");
+  const tEvents = useTranslations("events");
   // Same namespace EventForm.jsx:165 reads it from — one owner for the label.
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const [listFull, setListFull] = useState("");
@@ -206,7 +206,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       {/* MEH-3447: why the button now says waitlist — the line a full item shows. */}
       {isFullSession(chosen) && (
         <p className="text-sm font-semibold text-text" data-testid="registration-session-full">
-          {tCta("full")}
+          {tEvents("no_places")}
         </p>
       )}
       <Input id="signup-name" label={t("name")} required autoComplete="name" value={form.name} onChange={set("name")} error={errors.name} />
@@ -370,6 +370,7 @@ function ActionLink({ action, label, testId, onClick }) {
 export default function RegistrationCta(props) {
   const { kind, itemId, title, waitlistLabel, onWaitlistClick, barNote } = props;
   const t = useTranslations("registration.cta");
+  const tEvents = useTranslations("events"); // one key with the list rows (MEH-4467)
   const tSignup = useTranslations("registration.signup");
   const tCommon = useTranslations("common.aria");
   // null = closed · "inline" = in the card (desktop) · "sheet" = full screen (phone)
@@ -494,7 +495,7 @@ export default function RegistrationCta(props) {
           onClose={closeForm}
           openBtnRef={openBtnRef}
           onActionClick={onActionClick}
-          fullText={t("full")}
+          fullText={tEvents("no_places")}
           noneText={t("none")}
           success={success}
           whenText={whenText}

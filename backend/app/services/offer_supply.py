@@ -254,6 +254,10 @@ def group_buy_tab_query(db: Session, status: str, city: str | None) -> Query[Gro
         # next to a join button the commit route refuses. The list only — its
         # page still resolves for a shared link and says the deadline passed.
         q = q.filter(GroupBuy.deadline >= utc_now())
+        # MEH-4467: the tab says «פתוחות להצטרפות», so a group whose business
+        # stopped joins is not in it. Its page and its members' own list read
+        # other queries and keep it.
+        q = q.filter(GroupBuy.joins_closed_at.is_(None))
     if city:
         q = q.filter(_city_matches(GroupBuy.city, city))
     return q

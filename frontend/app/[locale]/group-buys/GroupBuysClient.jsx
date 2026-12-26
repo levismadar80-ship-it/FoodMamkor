@@ -37,7 +37,8 @@ import HubAlertHint from "@/components/HubAlertHint";
 import HostAddCta from "@/components/HostAddCta";
 import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 import { SkeletonBlock } from "@/components/Skeleton";
-import { groupBuyDaysLeft } from "@/lib/group-buy-deadline";
+import GroupBuyTimeLeft from "@/components/group-buy/GroupBuyTimeLeft";
+import { groupBuyJoinState } from "@/lib/group-buy-join";
 import StruckPrice from "@/components/ui/StruckPrice";
 import OfferListMedia from "@/components/ui/OfferListMedia";
 import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
@@ -80,7 +81,8 @@ function GroupBuyCard({ gb, wide = false }) {
   const funded = gb.status === "funded";
   const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
   const pct = groupBuyProgressPct(joined, gb.min_participants);
-  const daysLeft = groupBuyDaysLeft(gb.deadline, now.getTime());
+  // Full or stopped: the card must not ask for more people (MEH-4467).
+  const noMoreJoins = ["full", "closed"].includes(groupBuyJoinState(gb, now));
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const remaining = Math.max(0, gb.min_participants - joined);
   const imgSrc = gb.producer_image_url
@@ -168,7 +170,7 @@ function GroupBuyCard({ gb, wide = false }) {
           <p className="mt-1.5 text-sm font-medium text-text" data-testid="group-buy-progress-line">
             {/* MEH-3289 · MEH-3588: from the minimum on, the count alone —
                 «5 מתוך 5» read as «full» (see detail page). */}
-            {joined >= gb.min_participants
+            {joined >= gb.min_participants || noMoreJoins
               ? t("progress_joined", { commits: joined })
               : funded || remaining === 0
               ? t("progress_label", { commits: joined, min: gb.min_participants })
@@ -182,7 +184,7 @@ function GroupBuyCard({ gb, wide = false }) {
               The quiet refresh after mount brings the list itself up to date. */}
           <span className="inline-flex items-center gap-1.5" suppressHydrationWarning>
             <Clock size={16} aria-hidden="true" className="shrink-0" />
-            {daysLeft > 0 ? t("days_left", { days: daysLeft }) : t("expired")}
+            <GroupBuyTimeLeft gb={gb} now={now.getTime()} />
           </span>
           {pickupWhen && (
             <span className="inline-flex items-start gap-1.5 min-w-0" data-testid="group-buy-card-pickup-window">

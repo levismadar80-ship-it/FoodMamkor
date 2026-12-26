@@ -310,6 +310,15 @@ describe("/favorites — many, mixed", () => {
     for (const k of ["all", "businesses", "events", "experiences", "recipes"]) expect(chip(F[`filter_${k}`])).toBeTruthy();
   });
 
+  it("a full event says so while it is ahead, not once it is over (MEH-4467)", async () => {
+    const full = { max_participants: 10, spots_left: 0, registration_method: "site_form" };
+    serve({ events: [{ ...event(1, 5), ...full }, { ...event(2, -3), ...full }] });
+    await renderPage();
+    await screen.findByText("אירוע 1");
+    expect(screen.getAllByTestId("event-row-full")).toHaveLength(1);
+    expect(within(screen.getByTestId("favorites-section-past")).queryByTestId("event-row-full")).toBeNull();
+  });
+
   it("«אירועים»: upcoming events, then only the past EVENTS", async () => {
     serve(data);
     await renderPage();

@@ -14,7 +14,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import OfferCard from "@/components/ui/OfferCard";
 import { groupBuyJoinState } from "@/lib/group-buy-join";
-import { groupBuyDaysLeft } from "@/lib/group-buy-deadline";
+import GroupBuyTimeLeft from "@/components/group-buy/GroupBuyTimeLeft";
 import { useEventLinks } from "@/lib/preview-mode";
 
 // MEH-2602: the business page lists its open group buys and upcoming
@@ -70,12 +70,13 @@ function GroupBuyRow({ gb }) {
   // clock right after. Never the clock itself while rendering: under
   // cacheComponents that can drop the page from the server HTML.
   const now = useNow().getTime();
-  const daysLeft = groupBuyDaysLeft(gb.deadline, now);
+  // Full or stopped: the card must not ask for more people (MEH-4467).
+  const noMoreJoins = ["full", "closed"].includes(groupBuyJoinState(gb, now));
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const joined = groupBuyJoined(gb); // MEH-4802: off-site people too
   const remaining = Math.max(0, gb.min_participants - joined);
   // MEH-3289 · MEH-3588: from the minimum on, the count alone (see the group-buy page).
-  const progress = joined >= gb.min_participants
+  const progress = joined >= gb.min_participants || noMoreJoins
     ? t("progress_joined", { commits: joined })
     : t("progress_label", { commits: joined, min: gb.min_participants });
 
@@ -125,11 +126,11 @@ function GroupBuyRow({ gb }) {
             className={`min-w-0 grow basis-24 text-xs font-bold ${funded ? "text-primary" : "text-text"}`}
             data-testid="group-buy-progress-line"
           >
-            {funded ? t("funded_banner") : remaining === 0 ? progress : td("remaining_to_open", { n: remaining })}
+            {funded ? t("funded_banner") : remaining === 0 || noMoreJoins ? progress : td("remaining_to_open", { n: remaining })}
           </span>
         </>
       }
-      bandEnd={<span suppressHydrationWarning>{daysLeft > 0 ? t("days_left", { days: daysLeft }) : t("expired")}</span>}
+      bandEnd={<span suppressHydrationWarning><GroupBuyTimeLeft gb={gb} now={now} /></span>}
     />
   );
 }

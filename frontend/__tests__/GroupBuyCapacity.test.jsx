@@ -250,10 +250,16 @@ describe("owner settings", () => {
     fireEvent.click(screen.getByTestId("group-buy-joins-switch"));
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/group-buys/gb-1/settings", { joins_open: false }));
     unmount();
-    render(<GroupBuyOwnerSettings gb={{ ...gb, joins_closed: true }} onSaved={vi.fn()} />);
+    render(<GroupBuyOwnerSettings gb={{ ...gb, status: "funded", joins_closed: true }} onSaved={vi.fn()} />);
+    // A funded group stays under its own public tab, so the note doesn't say it left the lists.
     expect(text("group-buy-joins-closed-owner")).toBe("closed_note");
     fireEvent.click(screen.getByTestId("group-buy-settings-toggle"));
     expect(screen.getByTestId("group-buy-joins-switch").textContent).toBe("reopen");
+  });
+
+  it("an open group closed to joins: the note says it left the lists", () => {
+    render(<GroupBuyOwnerSettings gb={{ ...gb, status: "open", joins_closed: true }} onSaved={vi.fn()} />);
+    expect(text("group-buy-joins-closed-owner")).toBe("closed_note_unlisted");
   });
 
   // MEH-3597 (Sapir 21/11): the pickup time changes here too.
