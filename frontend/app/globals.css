@@ -1565,6 +1565,22 @@ body:has([aria-modal="true"]:not(
   }
 }
 
+/* MEH-4835: iPhone Safari zooms the page in on a tapped field under 16px.
+   On a phone or touch screen every field gets at least 16px; a field's own
+   larger class still wins (:where keeps the floor at element weight), small
+   ones are lifted. File pickers never zoom. DESIGN.md «Type floor»; spec
+   e2e/flows/94-field-text-no-zoom.spec.ts. */
+@media (max-width: 767.98px), (pointer: coarse) {
+  input:where(:not([type="file"])),
+  select,
+  textarea {
+    font-size: max(1rem, 1em);
+  }
+  :is(input:not([type="file"]), select, textarea):is(.text-2xs, .text-xs, .text-sm, .sm\:text-xs, .sm\:text-sm) {
+    font-size: 1rem;
+  }
+}
+
 /* ── MEH-2599 — BrandLoader: the logo mark as the whole-page wait indicator ──
    The mark stands still; its five seeds light up in sequence (a 1.6 s round,
    one seed every 0.16 s — the Google-dots rhythm, in the brand's own colours).
