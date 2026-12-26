@@ -29,7 +29,7 @@ import FilterSheetSection from "@/components/FilterSheetSection";
 // eslint-disable-next-line structural/saved-city-render -- the city dialog is closed until she taps, and the city button offers it from the first frame (spec 49)
 import { useUserCityInRender } from "@/lib/use-user-city";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
-import { WHEN_CHIP_PREFIX, WHEN_KEYS, matchesWhen } from "@/lib/event-date-filter";
+import { WHEN_CHIP_PREFIX, WHEN_KEYS, rowsWhen } from "@/lib/event-date-filter";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
 import useIsraelToday from "@/lib/use-israel-today";
 import ChipScrollRow from "@/components/ChipScrollRow";
@@ -269,14 +269,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // The search first: the date shortcuts below count what it leaves.
   const found = useMemo(() => searchRows(rows), [rows, searchRows]);
   // MEH-3118: the date shortcut narrows the loaded rows on the Israel calendar.
-  const events = useMemo(
-    () => {
-      if (!when) return found;
-      // MEH-4020: a by-arrangement workshop has no date to match.
-      return found.filter((row) => !row.by_arrangement && matchesWhen(row.event_date, when, today));
-    },
-    [found, when, today],
-  );
+  const events = useMemo(() => rowsWhen(found, when, today), [found, when, today]);
   const activeCategories = isExp ? EXPERIENCE_CATEGORY_KEYS : CATEGORY_KEYS;
   const categoryLabel = (entry) =>
     isExp ? tExpCat(entry.labelKey) : tCat(entry.labelKey);
@@ -404,7 +397,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     return Object.fromEntries(
       WHEN_KEYS.map((k) => [
         `${WHEN_CHIP_PREFIX}${k}`,
-        found.filter((row) => !row.by_arrangement && matchesWhen(row.event_date, k, today)).length,
+        rowsWhen(found, k, today).length,
       ]),
     );
   }, [found, busy, loadError, today]);

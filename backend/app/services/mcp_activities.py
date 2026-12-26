@@ -308,18 +308,17 @@ def search_events(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 def _experience_row(data: dict[str, Any]) -> dict[str, Any]:
     host = data["host"] or {}
     by_arrangement = data["by_arrangement"]
-    # A recurring one stays listed after its FIRST occasion (event_date), so a
-    # past date there is history, not "when" — the schedule line says when.
-    first = data["event_date"]
-    dated = not by_arrangement and first >= israel_today()
+    # A recurring one stays listed after its FIRST occasion (event_date): «when»
+    # is its next coming date. None known = the schedule line says when.
+    coming = moved_to_day(data, None, None)
     return {
         "title": data["title"],
         "url": site_url(f"experiences/{data['id']}"),
         "category": data["category"],
-        "date": first.isoformat() if dated else None,
+        "date": coming["event_date"].isoformat() if coming else None,
         "start_time": (
-            data["event_time"].isoformat()
-            if data["event_time"] and not by_arrangement
+            (coming or data)["event_time"].isoformat()
+            if (coming or data)["event_time"] and not by_arrangement
             else None
         ),
         "duration_minutes": data["duration_minutes"],
@@ -398,20 +397,19 @@ def search_experiences(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
         Experience.by_arrangement.asc(), Experience.event_date.asc(), Experience.id
     )
     first, last = _date_arg(arguments, "from_date"), _date_arg(arguments, "to_date")
-    rows: list[Any]
-    if first or last:
-        # A recurring one's coming dates are a JSON list, so the days are read
-        # from the rows. The page loads every listed experience too.
-        rows = query.all()
-    else:
-        total, rows = _page(query, limit, offset)
+    # A recurring one's coming dates are a JSON list, so days and order are read
+    # from the rows. The page loads every listed experience too.
+    rows: list[Any] = query.all()
     ids: list[Any] = [ex.id for ex in rows]
     counts = registered_counts(db, experience_ids=ids)
-    data = [_serialize_list(ex, counts.get(ex.id, 0)) for ex in rows]  # type: ignore[arg-type]
+    data = [_serialize_list(ex, counts.get(ex.id, 0)) for ex in rows]
     if first or last:
         moved = (moved_to_day(d, first, last) for d in data)
-        data = sorted((d for d in moved if d), key=soonest_first)
-        total, data = len(data), data[offset : offset + limit]
+        data = [d for d in moved if d]
+    else:
+        data = [moved_to_day(d, None, None) or d for d in data]
+    data.sort(key=soonest_first)
+    total, data = len(data), data[offset : offset + limit]
     results = [_experience_row(d) for d in data]
     return _envelope(total, results, "experiences", offset)
 

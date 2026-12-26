@@ -184,9 +184,10 @@ def moved_to_day(
     }
 
 
-def soonest_first(data: dict[str, Any]) -> tuple[date, time]:
-    """The order of a dated list, by the day and hour shown."""
-    return data["event_date"], data["event_time"] or time.min
+def soonest_first(data: dict[str, Any]) -> tuple[bool, date, time]:
+    """The order of the list, by the day and hour shown; «by arrangement» last,
+    as on the page."""
+    return data["by_arrangement"], data["event_date"], data["event_time"] or time.min
 
 
 def _bag_type(row: dict[str, Any]) -> str | None:

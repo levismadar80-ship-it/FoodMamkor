@@ -272,3 +272,26 @@ it("uses the connected mobile sheet for date filters and keeps applied choices r
   expect(shown()).toContain("today");
   expect(screen.queryByTestId("events-applied-filters")).toBeNull();
 });
+
+describe("a recurring workshop's coming dates", () => {
+  it("«מחר» lists a workshop whose first date passed and whose next is tomorrow", async () => {
+    const weekly = { ...row("weekly", "2026-11-05"), is_recurring: true, sessions: [{ date: "2026-11-19", time: "18:00" }] };
+    api.get.mockResolvedValue({ data: [...ROWS, weekly] });
+    await mount();
+    await openFilters();
+    fireEvent.click(chip("when:tomorrow"));
+    expect(await screen.findByText("event weekly")).toBeInTheDocument();
+    expect(screen.queryByText("event today")).toBeNull();
+  });
+
+  it("«מחר» dates the card by tomorrow's session when there is one today too", async () => {
+    const weekly = { ...row("weekly", "2026-11-05"), is_recurring: true, sessions: [{ date: "2026-11-18", time: "08:15" }, { date: "2026-11-19", time: "18:45" }] };
+    api.get.mockResolvedValue({ data: [...ROWS, weekly] });
+    await mount();
+    await openFilters();
+    fireEvent.click(chip("when:tomorrow"));
+    expect(await screen.findByText("event weekly")).toBeInTheDocument();
+    expect(screen.getByText(/18:45/)).toBeInTheDocument();
+    expect(screen.queryByText(/08:15/)).toBeNull();
+  });
+});

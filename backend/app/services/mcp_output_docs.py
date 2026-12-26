@@ -619,7 +619,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].title": "The experience's name (Hebrew).",
         "results[].url": "Its page on Mehamakor.",
         "results[].category": "Its kind (Hebrew).",
-        "results[].date": "Date of its first occasion; null when by arrangement or when that date has passed (see recurring_schedule and upcoming_dates).",
+        "results[].date": "Its next coming date; null when by arrangement or when no coming date is set (see recurring_schedule).",
         "results[].start_time": "Start time; null when by arrangement.",
         "results[].duration_minutes": "How long it lasts.",
         "results[].by_arrangement": "True: you book a date with the business.",

@@ -339,6 +339,26 @@ def test_search_experiences_by_dates_orders_by_the_day_that_matched(client, db):
     assert found["total"] == 2
 
 
+def test_search_experiences_shows_a_recurring_workshops_next_date(client, db):
+    host = _host(db, _business(db, "מטבח הגליל", "galil-kitchen"), "h1@example.com")
+    coming = israel_today() + timedelta(days=4)
+    _experience(
+        db,
+        host,
+        "שבועית ותיקה",
+        days=-28,
+        is_recurring=True,
+        sessions=[{"date": coming.isoformat(), "time": "09:00"}],
+    )
+    _experience(db, host, "חד פעמית", days=2)
+
+    found = _ok(client, "search_experiences")["results"]
+
+    assert [e["title"] for e in found] == ["חד פעמית", "שבועית ותיקה"]
+    assert found[1]["date"] == coming.isoformat()
+    assert found[1]["start_time"] == "09:00:00"
+
+
 def test_search_experiences_finds_the_hosts_own_name(client, db):
     host = _host(db, _business(db, "מטבח הגליל", "galil-kitchen"), "h1@example.com")
     host.name = "רותם"

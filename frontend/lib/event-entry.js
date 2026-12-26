@@ -8,6 +8,7 @@
 // understands. Field names diverge between the two APIs; the accent
 // ("green" event / "gold" experience) drives the species styling.
 import { findExperienceCategory } from "./event-categories";
+import { comingDate } from "./event-date-filter";
 
 /**
  * No place left to sign up for: the event's one pool of places, or every date
@@ -28,13 +29,15 @@ export function toEventEntry(row, tab, t) {
   // MEH-2461: an organizer-owned event names its organizer with the approved
   // «מארגן: {name}» line; a business keeps the bare business name.
   const isOrganizerEvent = !isExp && row.owner_kind === "organizer" && row.producer_name;
+  // A recurring workshop shows its next coming date on every card.
+  const next = comingDate(row);
   return {
     id: row.id,
     title: row.title,
-    date: row.event_date,
+    date: next.event_date,
     // MEH-4020: «בתיאום מראש» — the date is a placeholder, the row says so.
     byArrangement: isExp && Boolean(row.by_arrangement),
-    time: row.event_time,
+    time: next.event_time,
     endTime: row.end_time ?? null, // MEH-2469
     // MEH-2666: the experience page names the host's business (MEH-2476);
     // the list row matches it and falls back to her name only without one.

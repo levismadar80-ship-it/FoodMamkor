@@ -15,6 +15,7 @@ import {
   SavedRecipeSchema,
 } from "@/lib/api-responses";
 import { eventWhen } from "@/lib/event-when";
+import { comingDate } from "@/lib/event-date-filter";
 import { israelToday } from "@/lib/israel-date";
 import { experienceOver } from "@/lib/owner-lists";
 
@@ -67,7 +68,7 @@ export function splitByTime(events, experiences, today = israelToday()) {
   // MEH-4020: a by-arrangement workshop (placeholder date) sorts last.
   const byDate = (a, b) =>
     Number(Boolean(a.by_arrangement)) - Number(Boolean(b.by_arrangement)) ||
-    String(a.event_date).localeCompare(String(b.event_date));
+    String(comingDate(a, today).event_date).localeCompare(String(comingDate(b, today).event_date));
   const tag = (kind) => (row) => ({ kind, row });
 
   const upcomingEvents = events.filter((ev) => !isPastEvent(ev)).sort(byDate);

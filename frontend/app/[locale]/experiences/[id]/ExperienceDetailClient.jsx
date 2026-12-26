@@ -38,6 +38,7 @@ import EntityCover from "@/components/EntityCover";
 import { CATEGORY_ICON } from "@/components/EventEntryRow";
 import { downloadIcs } from "@/lib/event-ics";
 import { eventWhen, addressNavLinks } from "@/lib/event-when";
+import { comingDate } from "@/lib/event-date-filter";
 import useIsraelToday from "@/lib/use-israel-today";
 import { AddressNavLinks } from "@/components/NavAppGlyphs";
 import { SkeletonDetail } from "@/components/Skeleton";
@@ -235,8 +236,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   // With a date open it reads like any recurring workshop, from that date —
   // never from the placeholder.
   const firstSession = byArrangement ? (ex.sessions ?? [])[0] : null;
-  const shownDate = firstSession?.date ?? ex.event_date;
-  const shownTime = firstSession ? firstSession.time : ex.event_time;
+  const next = comingDate(ex, today);
+  const shownDate = firstSession?.date ?? next.event_date;
+  const shownTime = firstSession ? firstSession.time : next.event_time;
   const isCourse = meetings.length > 0;
   const isPast = when === "past";
   // A course is over after its last meeting, not after the first.
