@@ -203,7 +203,6 @@
 | `NEXT_PUBLIC_RESCUE_BAGS_ENABLED` | `__tests__/MEH3117RescueAlert.test.jsx` |
 | `NEXT_PUBLIC_SENTRY_DSN` | `__tests__/ClaimTelemetryWiring.test.jsx`, `__tests__/SentryAfterLoad.test.js` |
 | `NODE_ENV` | `__tests__/ClaimTelemetryWiring.test.jsx` |
-| `PICS` | `e2e/.auth/local.gallery.config.ts` |
 | `PLAYWRIGHT_BASE_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` +6 |
 | `PLAYWRIGHT_CHROMIUM_PATH` | `e2e/marketing/join-screenshots.mjs`, `e2e/marketing/site-pictures.mjs`, `scripts/qa-ci-screenshots.mjs` |
 | `PW_WEBKIT` | `e2e/webkit-tls.ts`, `playwright.config.ts` |
