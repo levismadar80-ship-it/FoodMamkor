@@ -198,11 +198,11 @@ describe("count gate — generateMetadata + page", () => {
         ? { ok: true, status: 200, json: async () => ({ p1: { open_until: "2027-03-21T10:00:00Z" }, p2: { open_until: null } }) }
         : listing(url),
     );
-    const html = await render("purim");
-    expect(cards(html)).toBe(HOLIDAY_PAGE_MIN);
-    expect(html.match(/data-testid="order-by"/g)).toHaveLength(2);
-    expect(html).toContain("holiday_pages.order_by_time");
-    expect(html).toContain("holiday_pages.order_closed");
+    const view = await render("purim");
+    expect(cards(view)).toBe(HOLIDAY_PAGE_MIN);
+    expect(view.match(/data-testid="order-by"/g)).toHaveLength(2);
+    expect(view).toContain("holiday_pages.order_by_time");
+    expect(view).toContain("holiday_pages.order_closed");
     expect(serverFetch.mock.calls.some(([u]) => u.includes("holiday=2027-03-23&id=p1&id=p2"))).toBe(true);
   });
 

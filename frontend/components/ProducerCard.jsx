@@ -140,6 +140,19 @@ function useBadgesThatFit(lineRef, earned) {
   return Math.min(shown, cap);
 }
 
+/**
+ * MEH-4870: «הזמנה עד» on the holiday pages; no other list passes it.
+ * @param {{ line: { text: string, closed: boolean } | null }} props
+ */
+function CardOrderBy({ line }) {
+  if (!line) return null;
+  return (
+    <p className={`text-sm font-semibold leading-snug ${line.closed ? "text-fg-muted" : "text-primary"}`} data-testid="card-order-by">
+      {line.text}
+    </p>
+  );
+}
+
 /** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, searchTerm?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync", orderByLine?: { text: string, closed: boolean } | null }} props */
 export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined, orderByLine = null }) {
   const t = useTranslations();
@@ -739,12 +752,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           )}
         </div>
 
-        {/* MEH-4870: «הזמנה עד» on the holiday pages; no other list passes it. */}
-        {orderByLine && (
-          <p className={`text-sm font-semibold leading-snug ${orderByLine.closed ? "text-fg-muted" : "text-primary"}`} data-testid="card-order-by">
-            {orderByLine.text}
-          </p>
-        )}
+        <CardOrderBy line={orderByLine} />
 
         <div className="min-w-0 flex flex-col gap-1" data-testid="card-context-zone">
         {leadText ? (
