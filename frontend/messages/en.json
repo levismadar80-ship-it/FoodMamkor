@@ -13028,6 +13028,7 @@
     "action_confirm_body": "The customer gets a confirmation on WhatsApp",
     "action_propose_body": "Another time or another price",
     "action_decline_body": "If you can't make it",
+    "owner_seen": "When an order waiting for approval appears on your screen, the customer’s order page says “The business has seen it”. They don’t see the time.",
     "owner_estimate": "Products sold by weight show “Estimated price”. You write the final price after weighing.",
     "after_title": "After you approve",
     "after_intro": "From here the order moves through these steps. We send the messages to the customer; you only tap the right button.",
@@ -13264,7 +13265,8 @@
     "link_inactive": "The link to this order no longer works. If you sent it from your account on the site, it is under <orders>My orders</orders>. For any question about it, contact the business directly.",
     "progress": {
       "label": "Order progress",
-      "sent": "Sent"
+      "sent": "Sent",
+      "seen": "The business has seen it"
     },
     "pickup_day": {
       "lead": "Let {business_name} know with a ready WhatsApp message:",
