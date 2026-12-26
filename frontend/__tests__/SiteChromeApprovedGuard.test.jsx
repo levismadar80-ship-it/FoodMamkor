@@ -20,11 +20,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => "he" }));
-vi.mock("next/image", () => ({ default: (props) => <img {...props} alt={props.alt ?? ""} /> }));
-vi.mock("@/components/LanguageToggle", () => ({ default: () => <button type="button">language</button> }));
-vi.mock("@/i18n/navigation", () => ({
+vi.mock("@/components/LanguageToggle", () => ({ default: () => <span>language</span> }));
+vi.mock("@/i18n/navigation", async () => ({
   useRouter: () => ({ prefetch: () => {} }),
-  Link: ({ href, children, prefetch: _prefetch, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  Link: (await import("next/link")).default,
 }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn(() => new Promise(() => {})) } }));
