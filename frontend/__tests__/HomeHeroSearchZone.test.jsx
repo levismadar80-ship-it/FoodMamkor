@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, act, fireEvent, waitFor, within, queryAllByAttribute } from "@testing-library/react";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import HeaderSearchSheet from "@/components/HeaderSearchSheet";
 import he from "../messages/he.json";
@@ -29,16 +29,19 @@ vi.mock("@/components/EnSearchNotice", () => ({ default: () => null }));
 vi.mock("next-intl", async () => {
   const he = (await import("../messages/he.json")).default;
   const lookup = (path) => path.split(".").reduce((o, k) => (o == null ? o : o[k]), he);
-  return {
-    useTranslations: (ns) => (key, vars) => {
+  const translator = (ns) => {
+    const t = (key, vars) => {
       const full = ns ? `${ns}.${key}` : key;
       const raw = lookup(full);
       if (typeof raw !== "string") return full;
       return vars
         ? Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), raw)
         : raw;
-    },
+    };
+    t.rich = (key) => t(key);
+    return t;
   };
+  return { useTranslations: translator };
 });
 vi.mock("framer-motion", () => {
   const strip = ({ children, initial, animate, whileInView, viewport, transition, ...p }, Tag) => (
@@ -134,8 +137,8 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-chips-row")).toBeNull();
     expect(screen.queryByTestId("hero-delivery-cta")).toBeNull();
-    // The two search bars: the phone's and the desktop's (each hidden at the other width).
-    expect(screen.queryAllByRole("button")).toEqual([screen.getByTestId("home-search-entry"), screen.getByTestId("home-search-entry-desktop")]);
+    // The two search bars (each hidden at the other width) and the phone's assistant button (MEH-4821).
+    expect(screen.queryAllByRole("button")).toEqual([screen.getByTestId("home-search-entry"), screen.getByTestId("header-assistant"), screen.getByTestId("home-search-entry-desktop")]);
     expect(screen.queryByText("קרוב אליי")).toBeNull();
   });
 
@@ -262,7 +265,7 @@ describe("MEH-3080 — the header's search sheet", () => {
     const dialog = screen.getByRole("dialog");
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(container.contains(dialog), "portalled, not inside the caller's tree").toBe(false);
-    expect(document.activeElement).toBe(screen.getByTestId("hero-search"));
+    expect(screen.getByTestId("hero-search")).toHaveFocus();
   });
 
   it("closes on Escape and on the close button", () => {
@@ -299,7 +302,7 @@ describe("MEH-3080 — the header's search sheet", () => {
       const { unmount } = render(<HeaderSearchSheet open onClose={() => {}} />);
       expect(document.activeElement).not.toBe(opener);
       unmount();
-      expect(document.activeElement).toBe(opener);
+      expect(opener).toHaveFocus();
     } finally {
       opener.remove();
     }
@@ -323,9 +326,8 @@ describe("MEH-3080 — a highlighted city name stays one line", () => {
     renderSheet();
     fireEvent.change(screen.getByTestId("hero-search"), { target: { value: "לחם" } });
     const option = await waitFor(() => {
-      const el = document.querySelector('[data-testid="hero-search-dropdown"] [role="option"]');
-      if (!el) throw new Error("no option yet");
-      return el;
+      const cities = within(screen.getByTestId("hero-search-dropdown")).getByRole("group");
+      return within(cities).getByRole("option");
     });
     expect(option.textContent).toBe("בית לחם הגלילית");
     const kids = [...option.childNodes].filter((n) => n.nodeType === 1 || n.textContent.trim());
@@ -336,18 +338,24 @@ describe("MEH-3080 — a highlighted city name stays one line", () => {
 // 13/12: the md+ hero photo row was taken out again (ADR-046 row 2); the
 // hero renders no business link at any width.
 describe("ADR-046 row 2 — the hero links to no business", () => {
-  it("keeps the flower without the wordmark on the mobile hero", () => {
+  it("has a logo on the photo and one in the sticky row for when the photo leaves", () => {
     render(<HomeHero {...baseProps} />);
-    expect(screen.getByTestId("home-hero-brand-mark")).toBeInTheDocument();
-    expect(screen.getByTestId("home-hero").innerHTML, "no wordmark (it carries data-logo-locale)").not.toContain("data-logo-locale");
+    const mark = screen.getByTestId("home-hero-brand-mark");
+    const docks = queryAllByAttribute("data-home-search-entry", document.body, /^/);
+    expect(docks.some((el) => el.contains(mark)), "the row that docks at the top").toBe(true);
+    expect(mark.innerHTML.match(/data-seed-mark/g)).toHaveLength(2); // light and dark theme
+    expect(screen.getByTestId("home-photo-logo").innerHTML, "the photo's own logo").toContain("data-seed-mark");
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    fireEvent.click(mark);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+    scrollTo.mockRestore();
   });
 
   it("renders no photo row and no business link", () => {
     render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-photo-row")).toBeNull();
-    // The one link is the cart in the docked search row (Sapir 22/12), not a business.
-    const links = screen.queryAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(links).toEqual(["/cart"]);
+    // One link, the logo's: the cart is in the phone's bottom bar (MEH-4821).
+    expect(screen.queryAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/"]);
   });
 });
 
@@ -385,17 +393,10 @@ it("is the same search bar as the top row: city, then search, then filter, stick
   expect(onPick).toHaveBeenCalledTimes(1);
 });
 
-it("keeps the cart in the docked row, after the search bar, as the header does on every other page (Sapir 22/12)", () => {
-  // On home the header row is hidden on a phone and this slot takes its place,
-  // so without a cart here a scrolled visitor had no way to her carts.
+it("the search has the docked row to itself: the cart is in the bottom bar (MEH-4821)", () => {
   render(<HomeHero discoveryEntry={{ fulfillment: "all", onPick: vi.fn() }} />);
-  const cart = screen.getByTestId("header-cart-link");
-  expect(cart).toHaveAttribute("href", "/cart");
-  // After the phone search bar and before the desktop bar: the phone's docked row.
-  const search = screen.getByTestId("home-search-entry");
-  const desktop = screen.getByTestId("home-search-entry-desktop");
-  expect(search.compareDocumentPosition(cart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(cart.compareDocumentPosition(desktop) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByTestId("home-search-entry")).toBeInTheDocument();
+  expect(screen.queryByTestId("header-cart-link")).toBeNull();
 });
 
 it.each(["/producers", "/map"])("restores the committed query from %s before the toolbar registers", (path) => {

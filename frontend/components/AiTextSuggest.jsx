@@ -18,6 +18,7 @@
  * History:  MEH-3479 (as ProductDescriptionSuggest); MEH-3480 (made generic)
  */
 import { useEffect, useRef, useState } from "react";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -107,7 +108,7 @@ export default function AiTextSuggest({
           maxLength={maxLength}
           onChange={(e) => setText(e.target.value)}
         />
-        <div className="flex flex-wrap gap-2">
+        <ActionRow>
           <Button
             type="button"
             size="sm"
@@ -122,7 +123,7 @@ export default function AiTextSuggest({
           <Button type="button" size="sm" variant="outlined" onClick={() => close()}>
             {t("cancel")}
           </Button>
-        </div>
+        </ActionRow>
       </div>
     );
   }
@@ -136,7 +137,7 @@ export default function AiTextSuggest({
         size="sm"
         variant="secondary"
         onClick={ask}
-        disabled={phase === "loading"}
+        busy={phase === "loading"}
         aria-describedby={hintId}
       >
         {t("cta")}

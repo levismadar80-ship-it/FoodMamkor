@@ -24,6 +24,7 @@ import he from "../messages/he.json";
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
 import api from "@/lib/api";
 import OrderDestinationsCard from "@/components/dashboard/orders/OrderDestinationsCard";
+import { confirmAsked } from "./helpers/ask-first";
 
 const D = he.dashboard.producer.orders.destinations;
 const URL = "/producers/me/order-destinations";
@@ -153,7 +154,10 @@ describe("OrderDestinationsCard", () => {
     expect(api.post).toHaveBeenCalledWith(URL, { channel: "whatsapp", address: "050-1234567", label: null });
     fireEvent.click(screen.getByTestId("destinations-share-whatsapp"));
     expect(open.mock.calls[0][0]).toContain("972501234567");
-    expect(decodeURIComponent(open.mock.calls[0][0])).toContain("https://wa.me/972?text=x");
+    const message = decodeURIComponent(open.mock.calls[0][0]);
+    expect(message).toContain("https://wa.me/972?text=x");
+    // What is kept is said before the person confirms, not after (MEH-4467).
+    expect(message).toMatch(/מהמקור שומרת את המספר שלכם.*https:\/\/\S+\/privacy$/s);
     open.mockRestore();
   });
 
@@ -167,12 +171,12 @@ describe("OrderDestinationsCard", () => {
     const form = screen.getByTestId("destinations-form");
     fireEvent.change(within(form).getByTestId("destinations-address"), { target: { value: "050-1234567" } });
     fireEvent.submit(form);
-    await screen.findByText(D.failed);
+    await screen.findByText(he.registration.list.load_error);
     const destination = screen.getByTestId("destinations-row");
     expect(within(destination).getByTestId("destinations-next-whatsapp")).toBeTruthy();
     expect(screen.queryByTestId("destinations-empty")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: he.error.retry }));
-    await waitFor(() => expect(screen.queryByText(D.failed)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(he.registration.list.load_error)).toBeNull());
     expect(screen.getAllByTestId("destinations-row")).toHaveLength(1);
     expect(screen.getByTestId("destinations-next-whatsapp")).toBeTruthy();
     expect(api.get).toHaveBeenCalledTimes(3);
@@ -227,6 +231,7 @@ describe("OrderDestinationsCard", () => {
     fireEvent.submit(form);
     await screen.findByTestId("destinations-next-whatsapp");
     fireEvent.click(screen.getByTestId("destinations-remove"));
+    confirmAsked(api.delete);
     expect(await screen.findByTestId("destinations-empty")).toBeTruthy();
     expect(screen.queryByTestId("destinations-next-whatsapp")).toBeNull();
   });
@@ -293,6 +298,7 @@ describe("OrderDestinationsCard", () => {
     api.delete.mockResolvedValue({});
     renderIt();
     fireEvent.click(await screen.findByTestId("destinations-remove"));
+    confirmAsked(api.delete);
     expect(await screen.findByTestId("destinations-empty")).toBeTruthy();
     expect(api.get).toHaveBeenCalledTimes(2);
   });
@@ -300,7 +306,7 @@ describe("OrderDestinationsCard", () => {
   it("a failed read says so", async () => {
     api.get.mockRejectedValue(new Error("down"));
     renderIt();
-    expect(await screen.findByText(D.failed)).toBeTruthy();
+    expect(await screen.findByText(he.registration.list.load_error)).toBeTruthy();
   });
 
   it("a refused add shows the server's sentence and keeps the form", async () => {

@@ -55,6 +55,8 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
   const [businessCancelled, setBusinessCancelled] = useState(false);
   // MEH-3702: «היום» or «מחר» in that notice — the cancelled bag's own day.
   const [businessCancelledDay, setBusinessCancelledDay] = useState(/** @type {"today"|"tomorrow"} */ ("today"));
+  // The reservation that was cancelled may have been paid ahead (the server's word).
+  const [mayHavePaid, setMayHavePaid] = useState(false);
   const onCancelledRef = useLatestRef(onCancelled);
 
   // MEH-2680: a reload must not lose the code. Read the buyer's own order on
@@ -87,11 +89,13 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
           setOrder(null);
           // eslint-disable-next-line no-restricted-syntax -- MEH-3861: in the reservations fetch's callback, after the load
           setBusinessCancelledDay(bagDay(byBusiness.date));
+          setMayHavePaid(!!byBusiness.may_have_paid);
           setBusinessCancelled(true);
           return;
         }
         if (hit) {
           setBusinessCancelled(false);
+          setMayHavePaid(!!hit.may_have_paid);
           setOrder(hit);
           // Never un-review: a read that left before a just-sent review must
           // not bring the form back.
@@ -167,6 +171,7 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
       setOrder(null);
       // eslint-disable-next-line no-restricted-syntax -- MEH-3861: in the reservations fetch's callback, after the load
       setBusinessCancelledDay(bagDay(row.date));
+      setMayHavePaid(!!row.may_have_paid);
       setBusinessCancelled(true);
       return true;
     }
@@ -210,6 +215,7 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
     cancelled,
     businessCancelled,
     businessCancelledDay,
+    mayHavePaid,
     reserve,
     cancel,
   };

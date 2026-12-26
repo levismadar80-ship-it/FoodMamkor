@@ -286,8 +286,8 @@ def test_a_certificate_request_needs_the_photo(client, db):
     r = _request(client, owner, "olive-oil-lab", url=None)
     assert r.status_code == 400, r.text
     assert r.json()["detail"]["code"] == "badge_request_photo_required"
-    # control: a kashrut request without a photo is still accepted
-    assert _request(client, owner, "rabanut", url=None).status_code == 201
+    # control: the same request with a photo goes through
+    assert _request(client, owner, "olive-oil-lab").status_code == 201
 
 
 def test_owner_and_admin_lists_carry_the_certificate_expiry(client, db):

@@ -21,16 +21,16 @@ page	/admin/recipes	look	2	found	2026-12-24	948f267	project-files:audits/skills-
 page	/admin/reports	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/admin/reviews	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/admin/settings	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
-page	/admin/social-posts	look	2	unchecked					נבדק רק חלק מהעמוד
-page	/admin/testimonials	look	2	unchecked					נבדק רק חלק מהעמוד
+page	/admin/social-posts	look	2	found	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		שורה אחת, הרבה וטעינה שנכשלה; התיקונים ב-PR 7618 ו-7639
+page	/admin/testimonials	look	2	found	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		שורה אחת, הרבה וטעינה שנכשלה; התיקונים ב-PR 7618 ו-7639
 page	/admin/users	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
-page	/admin/videos	look	2	unchecked					נבדק רק חלק מהעמוד
-page	/admin/whatsapp-failures	look	2	unchecked					נבדק רק חלק מהעמוד
-state	יומן פעולות: עם שורות	look	2	unchecked					
-state	מיילים: עם שורות וכשל	look	2	unchecked					
-state	המלצות לקוחות: עם שורות	look	2	unchecked					
-state	סרטונים: עם שורות	look	2	unchecked					
-state	כשלי וואטסאפ: עם שורות	look	2	unchecked					
+page	/admin/videos	look	2	found	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		שורה אחת, הרבה וטעינה שנכשלה; התיקונים ב-PR 7618 ו-7639
+page	/admin/whatsapp-failures	look	2	found	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		שורה אחת, הרבה וטעינה שנכשלה; התיקונים ב-PR 7618 ו-7639
+state	יומן פעולות: עם שורות	look	2	found	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		שורה אחת, הרבה וטעינה שנכשלה; התיקונים ב-PR 7618 ו-7639
+state	מיילים: עם שורות וכשל	look	2	passed	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		
+state	המלצות לקוחות: עם שורות	look	2	found	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		שורה אחת, הרבה וטעינה שנכשלה; התיקונים ב-PR 7618 ו-7639
+state	סרטונים: עם שורות	look	2	found	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		שורה אחת, הרבה וטעינה שנכשלה; התיקונים ב-PR 7618 ו-7639
+state	כשלי וואטסאפ: עם שורות	look	2	found	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		שורה אחת, הרבה וטעינה שנכשלה; התיקונים ב-PR 7618 ו-7639
 state	פוסט לרשתות: בתור	look	2	unchecked				social_posts.status=queued	
 state	פוסט לרשתות: פורסם	look	2	unchecked				social_posts.status=published	
 state	פוסט לרשתות: בוטל	look	2	unchecked				social_posts.status=cancelled	
@@ -41,8 +41,8 @@ state	קמפיין חג: אושר	look	2	unchecked				holiday_campaigns.status=a
 state	קמפיין חג: נשלח עכשיו	look	2	unchecked				holiday_campaigns.status=sending	
 state	קמפיין חג: נשלח	look	2	unchecked				holiday_campaigns.status=sent	
 state	קמפיין חג: בוטל	look	2	unchecked				holiday_campaigns.status=cancelled	
-state	חלון מיזוג עסקים	look	2	unchecked					
-state	תורים בניהול: שורות שאושרו, נדחו ובוטלו	look	2	unchecked					
-state	נראות ב-AI: רצה עכשיו	look	2	unchecked					
-state	נראות ב-AI: הסתיימה	look	2	unchecked					
-state	נראות ב-AI: נכשלה	look	2	unchecked					
+state	חלון מיזוג עסקים	look	2	found	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		התיקון ב-PR 7619
+state	תורים בניהול: שורות שאושרו, נדחו ובוטלו	look	2	passed	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		
+state	נראות ב-AI: רצה עכשיו	look	2	found	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		התיקון בענף של מסכי הניהול
+state	נראות ב-AI: הסתיימה	look	2	passed	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		
+state	נראות ב-AI: נכשלה	look	2	passed	2026-12-24	4154cdd4	project-files:audits/design-improvements/admin-info.md		

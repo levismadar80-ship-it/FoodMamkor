@@ -395,12 +395,12 @@ test.describe("recipes moderation — /admin/recipes", () => {
     const m = recipeModal(page);
     await expect(m.getByRole("heading", { name: "בקשי שינויים" })).toBeVisible();
     await expect(m.getByText('"חלה מתוקה של שבת"')).toBeVisible();
-    await m.getByRole("button", { name: "אישור" }).click();
+    await m.getByRole("button", { name: "שליחת ההערות" }).click();
     await expect(page.getByText("יש למלא הערה")).toBeVisible();
     expect(posts(writes, "/request-changes")).toHaveLength(0);
     await expect(m).toBeVisible();
     await m.getByRole("textbox").fill("חסרות כמויות מדויקות במרכיבים");
-    await m.getByRole("button", { name: "אישור" }).click();
+    await m.getByRole("button", { name: "שליחת ההערות" }).click();
     await expect(page.getByText("נשלחה בקשה לשינויים")).toBeVisible();
     expect(posts(writes, "/request-changes")[0]).toMatchObject({ url: "/admin/recipes/r-1/request-changes", body: { feedback: "חסרות כמויות מדויקות במרכיבים" } });
     await expect(m).toHaveCount(0);
@@ -421,7 +421,7 @@ test.describe("recipes moderation — /admin/recipes", () => {
     const m = recipeModal(page);
     await expect(m.getByRole("heading", { name: "דחי מתכון" })).toBeVisible();
     await m.getByRole("textbox").fill("תוכן לא רלוונטי לפלטפורמה");
-    await m.getByRole("button", { name: "אישור" }).click();
+    await m.getByRole("button", { name: "דחיית המתכון" }).click();
     await expect(page.getByText("המתכון נדחה")).toBeVisible();
     expect(posts(writes, "/reject")[0]).toMatchObject({ url: "/admin/recipes/r-1/reject", body: { feedback: "תוכן לא רלוונטי לפלטפורמה" } });
     await expect(page.getByTestId("admin-recipes-empty")).toBeVisible();
@@ -683,7 +683,7 @@ test.describe("approvals queue — request changes", () => {
     await stubAdmin(page, { rows: [row({ requested_changes: "תמונה ראשית חסרה", changes_requested_at: "2026-09-04T10:00:00Z" })], writes });
     await openQueue(page);
     await expect(rowOf(page, "עסק לבדיקה").getByText("ממתין להשלמה"), "control: the trail badge never rendered").toBeVisible();
-    await expect(page.getByRole("button", { name: /^רשימת בדיקה לפני אישור/ })).toContainText("/0)");
+    await expect(page.getByRole("button", { name: /^רשימת בדיקה לפני אישור/ })).toContainText(/[(/]0\)/);
     await rowOf(page, "עסק לבדיקה").getByRole("button", { name: "✓ אשר" }).click();
     await expect.poll(() => posts(writes, "/approve").length).toBe(1);
     await expect(page.getByText("העסק אושר")).toBeVisible();

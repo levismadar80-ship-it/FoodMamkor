@@ -54,7 +54,7 @@ export default function Toaster() {
       // (measured: cssLeft 187.5px, computedW 256px, item max-content 382px). Fix:
       // give the container a viewport-driven width (`w-[92vw] max-w-[28rem]`) and
       // `items-center` so the flex column does not stretch its child; the item
-      // sizes itself via `w-fit min-w-[16rem] max-w-full` (below), so short toasts
+      // sizes itself via `w-fit min-w-[min(16rem,100%)] max-w-full` (below), so short toasts
       // stay snug at the 16rem floor and long ones fill up to 92vw/28rem (~2 lines).
       // MEH-2148: the 5rem was a static copy of the nav clearance; derived now,
       // with 5rem kept as the fallback so a pre-hydration or desktop render is
@@ -82,7 +82,7 @@ export default function Toaster() {
           onFocus={() => holdToast(t.key)}
           onBlur={() => releaseToast(t.key)}
           className={[
-            "pointer-events-auto w-fit min-w-[16rem] max-w-full px-5 py-3 rounded-md shadow-lg text-sm font-medium flex items-center gap-3",
+            "pointer-events-auto w-fit min-w-[min(16rem,100%)] max-w-full px-5 py-3 rounded-md shadow-lg text-sm font-medium flex flex-wrap items-center gap-3",
             "animate-[toast-in_200ms_ease-out]",
             t.type === "error"
               ? "bg-danger-600 text-white"
@@ -96,7 +96,7 @@ export default function Toaster() {
               {icon}
             </span>
           )}
-          <span className="min-w-0 flex-1">{t.message}</span>
+          <span className="max-w-full flex-1 break-words">{t.message}</span>
           {t.action?.onClick && (
             <Pressable
               onClick={() => {

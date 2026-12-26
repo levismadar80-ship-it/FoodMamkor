@@ -41,6 +41,8 @@ import {
   ScanForSignupRegisterProducerImportScanPostResponse as ScanOut,
   ReadForSignupRegisterProducerImportReadPostResponse as ReadOut,
 } from "@/lib/generated/api.zod";
+import AiNotice from "@/components/AiNotice";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Input from "@/components/ui/Input";
@@ -87,7 +89,7 @@ async function menuForm(files, source = null) {
 function Way({ icon, title, body, testId, onClick, href }) {
   const inner = (
     <span className="flex items-center gap-3 text-start">
-      <span className="shrink-0 w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center" aria-hidden="true">{icon}</span>
+      <span className="shrink-0 w-11 h-11 rounded-full bg-primary/10 text-primary-dark flex items-center justify-center" aria-hidden="true">{icon}</span>
       <span className="flex flex-col">
         <span className="font-semibold text-text">{title}</span>
         {body && <span className="text-sm text-fg-muted">{body}</span>}
@@ -258,6 +260,8 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
       {t("owner_confirm")}
     </Checkbox>
   );
+  // Not on the link screen: the site scan reads the page itself (services/site_scan.py), no model.
+  const aiNotice = <AiNotice kind="ai_fill_file" testId="import-ai-notice" />;
   const message = error && <InlineMessage size="sm" data-testid="import-error">{error}</InlineMessage>;
 
   if (screen === "link") {
@@ -270,12 +274,12 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
           data-testid="import-url" name="website" spellCheck={false} autoComplete="url" className="text-base" />
         {ownerBox}
         {message}
-        <div className="flex flex-wrap gap-2">
+        <ActionRow>
           <Button type="submit" loading={busy} loadingText={t("scanning")} disabled={busy} data-testid="import-scan">
             {t("scan_cta")}
           </Button>
-          <Button type="button" variant="ghost" onClick={back}>{t("back")}</Button>
-        </div>
+          <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
+        </ActionRow>
       </form>
     );
   }
@@ -286,17 +290,18 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         <PageTitle kind="page" className="text-center">{t("menu_title")}</PageTitle>
         <p className="text-fg-muted text-center">{t("menu_body")}</p>
         {ownerBox}
+        {aiNotice}
         {message}
         <input ref={fileRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
           aria-hidden="true" data-testid="import-file" onChange={(e) => readMenu(e.target.files)} />
-        <div className="flex flex-wrap gap-2">
+        <ActionRow>
           <Button type="button" loading={busy} loadingText={t("reading")} disabled={busy} data-testid="import-pick"
             leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
             onClick={() => { if (!needOwner()) fileRef.current?.click(); }}>
             {t("file_cta")}
           </Button>
-          <Button type="button" variant="ghost" onClick={back}>{t("back")}</Button>
-        </div>
+          <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
+        </ActionRow>
       </section>
     );
   }
@@ -307,17 +312,18 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         <PageTitle kind="page" className="text-center">{t("wolt_title")}</PageTitle>
         <p className="text-fg-muted text-center">{ts("wolt_how")}</p>
         {ownerBox}
+        {aiNotice}
         {message}
         <input ref={fileRef} type="file" accept={ACCEPT_SCREENSHOTS} multiple className="sr-only" tabIndex={-1}
           aria-hidden="true" data-testid="import-wolt-file" onChange={(e) => readWolt(e.target.files)} />
-        <div className="flex flex-wrap gap-2">
+        <ActionRow>
           <Button type="button" loading={busy} loadingText={t("reading")} disabled={busy} data-testid="import-wolt-pick"
             leadingIcon={<Storefront size={16} aria-hidden="true" />}
             onClick={() => { if (!needOwner()) fileRef.current?.click(); }}>
             {ts("pick")}
           </Button>
-          <Button type="button" variant="ghost" onClick={back}>{t("back")}</Button>
-        </div>
+          <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
+        </ActionRow>
       </section>
     );
   }

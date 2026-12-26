@@ -76,7 +76,7 @@ describe("business FAQ: «will it bring me customers?» (MEH-3869)", () => {
 
   it("/about/for-businesses: right after «visibility», one short paragraph, and in the FAQPage JSON-LD", async () => {
     const { container } = render(await ForBusinessesPage(params));
-    const qs = [...container.querySelectorAll("details summary span")].map((s) => s.textContent);
+    const qs = [...container.querySelectorAll("details summary h3")].map((s) => s.textContent);
     const i = qs.indexOf(Q);
     expect(i).toBeGreaterThan(0);
     expect(qs[i - 1]).toBe(he.about_business.faq.visibility.q);

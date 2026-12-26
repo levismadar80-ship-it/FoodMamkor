@@ -25,6 +25,7 @@ from app.services.producer_queries import business_not_found
 from app.data.cities import canonical_city  # MEH-3475
 from app.models import DeliveryArea, Producer, ProducerCategory
 from app.schemas import delivery_time  # MEH-3511
+from app.schemas.producer import PageDetailsMixin
 from app.schemas.schemas import (
     WRITABLE_AVAILABILITY_STATES,
     ProducerAdminCreate,
@@ -34,7 +35,9 @@ from app.schemas.schemas import (
 from app.services import delivery_zones  # MEH-3484
 from app.services import indexnow  # MEH-2852
 from app.services import product_lead_days  # MEH-4145
+from app.services import product_order_shipping  # Refs MEH-4467
 from app.services import retired_slugs  # MEH-2528
+from app.services.city_centroid import follow_town
 from app.services.holiday_hours import refresh_as_usual  # MEH-4568
 from app.services.admin_create_duplicates import refuse_duplicate_create  # MEH-3883
 from app.services.admin_producer_reads import attach_has_owner as _attach_has_owner
@@ -59,6 +62,7 @@ from app.services.producer_queries import (
     create_market_stand_locations,  # MEH-4423
     create_primary_branch_location,
     market_stand_centroids,  # MEH-4423
+    move_primary_branch_town,
     upsert_primary_branch_location,
 )
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
@@ -222,6 +226,22 @@ def _ensure_effective_delivery_state(
     ensure_location_mode(producer, payload)  # MEH-3977
 
 
+def _apply_page_details(producer: Producer, data: ProducerAdminCreate) -> None:
+    """The fields the create shares with the edit, and the editor's pick.
+
+    Copied by the schema's own list, so a field added to PageDetailsMixin is
+    stored here too. Only what was sent: an omitted one keeps the column's
+    default (several are NOT NULL).
+    """
+    shared = {*PageDetailsMixin.model_fields, "is_recommended", "in_season_until"}
+    payload = data.model_dump(include=shared, exclude_unset=True)
+    if payload.get("availability_state") is None:
+        payload.pop("availability_state", None)
+    _apply_recommended_pick(producer, payload)
+    for field, value in payload.items():
+        setattr(producer, field, value)
+
+
 def admin_create_producer_row(
     db: Session, data: ProducerAdminCreate, background_tasks: BackgroundTasks
 ) -> Producer:
@@ -308,6 +328,7 @@ def admin_create_producer_row(
         # until its owner claims it, completes it and submits it for review.
         status="draft" if data.as_draft else "approved",
     )
+    _apply_page_details(producer, data)
     db.add(producer)
     db.flush()
 
@@ -358,6 +379,7 @@ def _write_fields(db: Session, producer: Producer, payload: dict[str, object]) -
     for field, value in payload.items():
         setattr(producer, field, value)
     product_lead_days.order_settings_follow_page(db, producer)
+    product_order_shipping.price_follows_page(db, producer)  # Refs MEH-4467
 
 
 def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge with a newer save; the length is the save's own steps
@@ -447,8 +469,10 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     _guard_availability_change(producer, payload)  # MEH-2758
     old_phone: str | None = producer.phone  # type: ignore[assignment]  # grill B8
 
+    town_before, point_before = producer.city, (producer.lat, producer.lng)
     reconcile_secondary_phone(producer, payload)  # MEH-3339
     _write_fields(db, producer, payload)
+    follow_town(db, producer, town_before, point_before)  # type: ignore[arg-type]
     delivery_time.check_stored(producer)  # MEH-3511: the range on the merged row
     refresh_as_usual(producer)  # MEH-4568: «שעות רגילות בחג» follows the week
 
@@ -477,6 +501,8 @@ def admin_update_producer_row(  # noqa: PLR0915 — MEH-3625 added the merge wit
     # mirror's source off the instance is what makes them unable to drift.
     if "lat" in payload or "lng" in payload:
         upsert_primary_branch_location(db, producer)
+    elif producer.city != town_before:  # guard-ok: asks if the saved text changed
+        move_primary_branch_town(db, producer)
 
     db.commit()
     db.refresh(producer)

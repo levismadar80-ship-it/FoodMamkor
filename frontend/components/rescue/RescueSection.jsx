@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CaretLeft, Clock, MapPin } from "@phosphor-icons/react";
 
-import { bagDay, fetchOffers, israelTime, rescueBagsEnabled, shekels, worthAgorot } from "@/lib/rescue";
+import { bagDay, fetchOffers, pickupEnds, rescueBagsEnabled, shekels, worthAgorot } from "@/lib/rescue";
 import useIsraelToday from "@/lib/use-israel-today";
 import { RESCUE_SECTION_ID, rescueOfferPath } from "@/lib/producer-path";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -138,8 +138,7 @@ function RescueOfferCard({ offer, day, t }) {
   // price (MEH-4421), so never a made-up discount.
   const worthA = worthAgorot(offer);
   const savingPct = worthA ? Math.round((1 - offer.price_agorot / worthA) * 100) : 0;
-  const from = israelTime(offer.pickup_start);
-  const until = israelTime(offer.pickup_end);
+  const ends = pickupEnds(offer);
   const address = offer.producer?.location_address;
   const typical = offer.typical_items?.length > 0 ? t("section.typical", { items: offer.typical_items.join(", ") }) : null;
   const title = item ? offer.item_name : typical;
@@ -178,7 +177,10 @@ function RescueOfferCard({ offer, day, t }) {
       }
       price={price !== null ? t("row.price", { price }) : null}
       priceTestId="rescue-section-price"
-      worth={worth !== null ? t("row.price", { price: worth }) : null}
+      // A bag's worth is an estimate, so it is said in words; an item has a
+      // real regular price, so that one is struck (MEH-4467).
+      worth={worth !== null && item ? t("row.price", { price: worth }) : null}
+      worthNote={worth !== null && !item ? t("offer_page.worth_one", { min: worth }) : null}
       worthTestId="rescue-section-worth"
       saving={savingPct > 0 ? t("section.saving", { pct: savingPct }) : null}
       savingTestId="rescue-section-saving"
@@ -198,12 +200,12 @@ function RescueOfferCard({ offer, day, t }) {
         </>
       }
       bandEnd={
-        from && until && (
+        ends && (
           <span className="flex items-center gap-1" data-testid="rescue-section-pickup">
             <Clock aria-hidden="true" size={14} className="shrink-0" />
             {/* MEH-3585: say the day — the public list is today's bags
                 only, and a bare window reads as «every day». */}
-            {t(bagDay(offer.date, day) === "tomorrow" ? "row.pickup_tomorrow" : "section.pickup_today", { from, until })}
+            {t(bagDay(offer.date, day) === "tomorrow" ? "row.pickup_tomorrow" : "section.pickup_today", ends)}
           </span>
         )
       }

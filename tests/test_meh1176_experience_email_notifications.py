@@ -19,7 +19,9 @@ from test_experiences import _make_experience, _mock_moderation, _payload
 
 
 class TestSubmissionAdminNotification:
-    def test_submit_fires_admin_notification_with_verdict(self, client, db, monkeypatch):
+    def test_submit_fires_admin_notification_with_verdict(
+        self, client, db, monkeypatch
+    ):
         # MEH-4150: a real APPROVED publishes with no admin line; FLAGGED waits.
         _mock_moderation(monkeypatch, status="FLAGGED")
         calls = []
@@ -40,10 +42,12 @@ class TestSubmissionAdminNotification:
         assert len(calls) == 1
         assert calls[0]["title"] == payload["title"]
         assert calls[0]["host_name"] == user.name
-        assert calls[0]["city"] == payload["city"]
+        assert calls[0]["city"] == "תל אביב-יפו"  # its official name
         assert calls[0]["moderation_status"] == "FLAGGED"
 
-    def test_flagged_verdict_is_forwarded_to_the_admin_email(self, client, db, monkeypatch):
+    def test_flagged_verdict_is_forwarded_to_the_admin_email(
+        self, client, db, monkeypatch
+    ):
         _mock_moderation(monkeypatch, status="FLAGGED", reason="בדיקה")
         calls = []
         import app.routers.experiences as router_mod
@@ -88,7 +92,9 @@ class TestHostModerationNotifications:
         import app.services.experience_notifications as router_mod
 
         monkeypatch.setattr(
-            router_mod, "notify_host_approved", lambda *a, test_cause=False: calls.append(a)
+            router_mod,
+            "notify_host_approved",
+            lambda *a, test_cause=False: calls.append(a),
         )
         r = client.post(
             f"/admin/experiences/{ex.id}/approve", headers=auth_header(admin)
@@ -102,7 +108,9 @@ class TestHostModerationNotifications:
         import app.routers.admin_experiences as router_mod
 
         monkeypatch.setattr(
-            router_mod, "notify_host_changes_requested", lambda *a, test_cause=False: calls.append(a)
+            router_mod,
+            "notify_host_changes_requested",
+            lambda *a, test_cause=False: calls.append(a),
         )
         r = client.post(
             f"/admin/experiences/{ex.id}/request-changes",
@@ -118,7 +126,9 @@ class TestHostModerationNotifications:
         import app.routers.admin_experiences as router_mod
 
         monkeypatch.setattr(
-            router_mod, "notify_host_rejected", lambda *a, test_cause=False: calls.append(a)
+            router_mod,
+            "notify_host_rejected",
+            lambda *a, test_cause=False: calls.append(a),
         )
         r = client.post(
             f"/admin/experiences/{ex.id}/reject",

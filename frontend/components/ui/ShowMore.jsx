@@ -2,6 +2,7 @@
 "use client";
 
 import { CaretDown, CaretUp } from "@phosphor-icons/react";
+import Pressable from "./Pressable";
 
 /**
  * Module:   ShowMore
@@ -33,13 +34,13 @@ const SHOW_MORE_BLOCK_CLASSES =
 
 // Shared with a link when the in-place expansion reaches its cap.
 export const SHOW_MORE_COMPACT_CLASSES =
-  "inline-flex max-w-full min-h-touch items-center justify-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-5 text-center text-sm font-semibold text-primary hover:bg-primary/10 active:bg-primary/15 disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+  "inline-flex max-w-full min-h-touch items-center justify-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-5 text-center text-sm font-semibold text-primary-dark hover:bg-primary/10 active:bg-primary/15 disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
 const SIZE_CLASSES = {
   compact: SHOW_MORE_COMPACT_CLASSES,
   block: SHOW_MORE_BLOCK_CLASSES,
   inline:
-    "inline-flex min-h-touch items-center gap-1 text-sm font-semibold text-primary hover:text-primary-dark disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+    "inline-flex min-h-touch items-center gap-1 text-sm font-semibold text-primary-dark hover:text-primary-dark disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
 };
 
 /**
@@ -49,18 +50,19 @@ const SIZE_CLASSES = {
  *   size?: "block" | "inline" | "compact",
  *   expanded?: boolean,
  *   disabled?: boolean,
+ *   busy?: boolean,
  *   className?: string,
  *   "data-testid"?: string,
  *   "aria-controls"?: string,
  * }} props
  */
 export default function ShowMore(props) {
-  const { onClick, label, size = "block", expanded, disabled, className = "" } = props;
+  const { onClick, label, size = "block", expanded, disabled, busy, className = "" } = props;
   const Caret = expanded ? CaretUp : CaretDown;
   return (
-    <button
-      type="button"
+    <Pressable
       onClick={onClick}
+      busy={busy}
       disabled={disabled}
       aria-expanded={expanded}
       aria-controls={props["aria-controls"]}
@@ -73,6 +75,6 @@ export default function ShowMore(props) {
     >
       {label}
       <Caret size={16} weight="bold" aria-hidden="true" className="shrink-0" />
-    </button>
+    </Pressable>
   );
 }

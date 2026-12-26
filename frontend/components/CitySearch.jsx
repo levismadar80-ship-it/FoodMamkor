@@ -387,7 +387,7 @@ export default function CitySearch({
           onKeyDown={handleKeyDown}
           onBlur={settleEnglish}
           placeholder={inputPlaceholder}
-          className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-fg-muted text-start"
+          className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-muted text-start"
           autoComplete="off"
           role="combobox"
           aria-expanded={isOpen && matches.length > 0}

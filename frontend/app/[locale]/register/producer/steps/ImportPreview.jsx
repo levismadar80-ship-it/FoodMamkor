@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import { MapPin } from "@phosphor-icons/react";
 import { formatPrice, formatPriceRange } from "@/lib/utils";
 import { addressLine } from "@/lib/address-line";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 
@@ -71,10 +72,10 @@ export default function ImportPreview({ scan, rows, onBack, onContinue }) {
         )}
       </article>
       <p className="text-sm text-fg-muted">{t("preview_note")}</p>
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button type="button" onClick={onContinue} data-testid="import-continue">{t("continue")}</Button>
-        <Button type="button" variant="ghost" onClick={onBack}>{t("back")}</Button>
-      </div>
+        <Button type="button" variant="outlined" onClick={onBack}>{t("back")}</Button>
+      </ActionRow>
     </section>
   );
 }

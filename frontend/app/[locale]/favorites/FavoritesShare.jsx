@@ -16,6 +16,7 @@
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ShareNetwork, X } from "@phosphor-icons/react";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import CopyButton from "@/components/ui/CopyButton";
 import Dialog from "@/components/ui/Dialog";
@@ -73,20 +74,23 @@ function LiveLink({ token, fresh }) {
       <p id={LINK_ID} dir="ltr" data-clarity-mask="true" className="[overflow-wrap:anywhere] rounded-md bg-background p-2 text-sm text-text">
         {url}
       </p>
-      <div className="flex flex-wrap items-center gap-2">
+      <ActionRow className="[&>:only-child]:justify-self-start">
         {hasSheet && (
           <Button size="sm" onClick={send} data-testid="favorites-share-send">
             {t("send")}
           </Button>
         )}
-        <CopyButton
-          value={url}
-          testId="favorites-share"
-          variant={hasSheet ? "outlined" : "primary"}
-          describedBy={LINK_ID}
-          labels={{ copy: t("copy"), copied: tShare("copied_toast"), copyFailed: tFollowers("share_error") }}
-        />
-      </div>
+        {/* One cell, so the «not copied» line stays under its button. */}
+        <div className="grid">
+          <CopyButton
+            value={url}
+            testId="favorites-share"
+            variant={hasSheet ? "outlined" : "primary"}
+            describedBy={LINK_ID}
+            labels={{ copy: t("copy"), copied: tShare("copied_toast"), copyFailed: tFollowers("share_error") }}
+          />
+        </div>
+      </ActionRow>
     </div>
   );
 }
@@ -111,12 +115,14 @@ function StopShare({ busy, stop }) {
   return (
     <div className="space-y-2" role="group" aria-labelledby="favorites-share-stop-note">
       <p id="favorites-share-stop-note" className="text-sm text-text">{t("stop_note")}</p>
-      <div ref={focusButton} className="flex flex-wrap gap-2">
-        {/* First, where «הפסקת השיתוף» just was: a double tap must not stop the link. */}
-        <Button variant="ghost" size="sm" onClick={() => setAsking(false)}>{t("cancel")}</Button>
-        <Button variant="danger" size="sm" onClick={stop} loading={busy} data-testid="favorites-share-stop-confirm">
-          {t("stop")}
-        </Button>
+      <div ref={focusButton}>
+        <ActionRow>
+          {/* First, where «הפסקת השיתוף» just was: a double tap must not stop the link. */}
+          <Button variant="outlined" size="sm" onClick={() => setAsking(false)}>{t("cancel")}</Button>
+          <Button variant="danger" size="sm" onClick={stop} loading={busy} data-testid="favorites-share-stop-confirm">
+            {t("stop")}
+          </Button>
+        </ActionRow>
       </div>
     </div>
   );

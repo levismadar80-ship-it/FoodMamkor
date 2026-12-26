@@ -101,7 +101,7 @@ export default function AdminDeliveryPaymentPanel({ producerId, producer, report
       {sections.map(({ key, title, Editor }) => (
         <section
           key={key}
-          className="rounded-sm border border-border bg-surface p-4"
+          className="rounded-sm border border-border bg-surface py-4 px-[min(1rem,5vw)]"
           data-testid={`admin-section-${key}`}
         >
           <h2 className="text-base font-semibold mb-3">{title}</h2>

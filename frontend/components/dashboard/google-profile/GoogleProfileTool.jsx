@@ -62,7 +62,7 @@ export default function GoogleProfileTool() {
     return (
       <div className="space-y-6">
         <div data-testid="google-profile-load-error" className="space-y-3">
-          <InlineMessage tone="error" variant="box">{t("load_error")}</InlineMessage>
+          <InlineMessage tone="error" variant="box" className="rounded-md px-4 py-3">{t("load_error")}</InlineMessage>
           <Button size="sm" onClick={() => {
             // Reset here, not in the effect: a synchronous set in an effect re-renders twice (react-hooks/set-state-in-effect).
             setFailed(false);
@@ -81,7 +81,7 @@ export default function GoogleProfileTool() {
       {status.available ? (
         <GoogleProfileLink linked={linked} onChange={(id) => setStatus({ ...status, google_place_id: id })} />
       ) : (
-        <InlineMessage tone="info" variant="box" data-testid="google-profile-unavailable">{t("unavailable")}</InlineMessage>
+        <InlineMessage tone="info" variant="box" className="rounded-md px-4 py-3" data-testid="google-profile-unavailable">{t("unavailable")}</InlineMessage>
       )}
       {status.available && status.google_place_id && <GoogleProfileCheck placeId={status.google_place_id} />}
       {guide}

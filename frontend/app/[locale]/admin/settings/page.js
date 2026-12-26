@@ -8,10 +8,13 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
+import { useAdminAction } from "@/lib/use-admin-action";
+import { useAskFirst } from "@/lib/use-ask-first";
 import { withSeen } from "@/lib/use-seen";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import InfoTooltip from "@/components/InfoTooltip";
 import DateField from "@/components/ui/DateField";
+import InlineMessage from "@/components/ui/InlineMessage";
 import ChecklistSettings from "./ChecklistSettings";
 import PasskeySettings from "./PasskeySettings";
 import { SkeletonForm } from "@/components/Skeleton";
@@ -36,6 +39,7 @@ const preloadInto = (url, set) =>
 export default function AdminSettingsPage() {
   const t = useTranslations("admin");
   const tError = useTranslations("error");
+  const { ask, question } = useAskFirst();
   const [settings, setSettings] = useState(null);
   // MEH-250 — pristine copy of what the server returned; compared to
   // `settings` to compute the diff for the confirm dialog + disable the
@@ -43,9 +47,11 @@ export default function AdminSettingsPage() {
   const [originalSettings, setOriginalSettings] = useState(null);
   const [stored, setStored] = useState(null); // MEH-3625: as the server sent it, before the normalizing below
   const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [tests, setTests] = useState({});
+  const { run, isBusy } = useAdminAction();
   // MEH-509 PR2a — vacation mode is persisted in the same admin_settings
   // table but driven through the typed /admin/settings/vacation endpoint
   // so we never serialize a stale return_date when the toggle flips off.
@@ -107,11 +113,28 @@ export default function AdminSettingsPage() {
       })
       .catch(() => setLoadError(true));
     loadVacation();
-  }, [loadVacation]);
+  }, [attempt, loadVacation]);
 
-  if (loadError) return <div className="text-danger-600 text-sm">{t("settings.load_error")}</div>;
+  const retry = () => {
+    setLoadError(false);
+    setAttempt((n) => n + 1);
+  };
+
+  // One title for every state, as on the admin home (MEH-4467).
+  const title = <PageTitle kind="tool">{t("settings.title")}</PageTitle>;
   const sectionsSettled = Boolean(checklistPreload && passkeyPreload) || waitedEnough;
-  if (!settings || !sectionsSettled) return <SkeletonForm fields={6} label={t("common.loading")} className="max-w-2xl" />;
+  if (loadError || !settings || !sectionsSettled) {
+    return (
+      <div className="space-y-6 max-w-2xl">
+        {title}
+        {loadError ? (
+          <AdminLoadError message={t("settings.load_error")} onRetry={retry} testId="admin-settings-load-error" />
+        ) : (
+          <SkeletonForm fields={6} label={t("common.loading")} />
+        )}
+      </div>
+    );
+  }
 
   const update = (key, value) => {
     setSettings({ ...settings, [key]: value });
@@ -125,14 +148,15 @@ export default function AdminSettingsPage() {
     : [];
   const isDirty = changedKeys.length > 0;
 
-  const save = async () => {
+  const askToSave = () => {
     if (!isDirty) return;
     const summary = changedKeys
       .map((key) => `• ${key}: ${originalSettings[key] || "∅"} → ${settings[key] || "∅"}`)
       .join("\n");
-    if (!globalThis.confirm(`${t("settings.save.confirm_prefix")}\n\n${summary}`)) {
-      return;
-    }
+    ask({ title: t("settings.save.confirm_prefix"), body: summary, confirm: t("settings.save.submit"), danger: false, run: save });
+  };
+
+  const save = async () => {
     setSaving(true);
     try {
       // MEH-3625: only what changed here, so another admin's switch stays.
@@ -182,19 +206,21 @@ export default function AdminSettingsPage() {
     }
   };
 
-  const testService = async (name) => {
-    setTests({ ...tests, [name]: { loading: true } });
+  // MEH-4467: one check at a time per service; a double press sent it twice.
+  const testService = (name) => run(name, async () => {
+    const show = (result) => setTests((prev) => ({ ...prev, [name]: result }));
+    show({ loading: true });
     try {
-      const response = await api.post(`/admin/settings/test/${name}`);
-      setTests({ ...tests, [name]: response.data });
+      show((await api.post(`/admin/settings/test/${name}`)).data);
     } catch (error) {
-      setTests({ ...tests, [name]: { ok: false, error: error.message } });
+      show({ ok: false, error: error.message });
     }
-  };
+  });
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <PageTitle kind="tool">{t("settings.title")}</PageTitle>
+      {question}
+      {title}
 
       {/* MEH-1399: the pre-approval review checklist, now DB-editable. Its own
           component — this file already carries a blanket max-lines-per-function
@@ -326,15 +352,15 @@ export default function AdminSettingsPage() {
             {vacationSaving ? t("settings.save.saving") : t("settings.sections.vacation_save")}
           </Button>
           {vacation.active && !vacation.return_date && (
-            <span className="text-xs text-danger-600">
+            <InlineMessage as="span" size="xs">
               {t("settings.sections.vacation_date_required")}
-            </span>
+            </InlineMessage>
           )}
           {vacationToast && (
-            <span className="text-sm text-primary">{vacationToast}</span>
+            <InlineMessage as="span" tone="success">{vacationToast}</InlineMessage>
           )}
           {vacationError && (
-            <span className="text-sm text-danger-600">{vacationError}</span>
+            <InlineMessage as="span">{vacationError}</InlineMessage>
           )}
         </div>
         </>)}
@@ -355,13 +381,14 @@ export default function AdminSettingsPage() {
               <span className="text-sm">{label}</span>
               <div className="flex items-center gap-3">
                 {result && (
-                  <span className={`text-xs ${result.ok ? "text-primary" : "text-danger-600"}`}>
+                  <InlineMessage as="span" size="xs" tone={testTone(result)}>
                     {statusText}
-                  </span>
+                  </InlineMessage>
                 )}
                 <Button variant="primary" size="sm"
                   aria-label={`${t("settings.tests.test_btn")} ${label}`}
                   onClick={() => testService(key)}
+                  busy={isBusy(key)}
                 >
                   {t("settings.tests.test_btn")}
                 </Button>
@@ -381,7 +408,7 @@ export default function AdminSettingsPage() {
 
       <div className="flex items-center gap-3">
         <Button
-          onClick={save}
+          onClick={askToSave}
           disabled={saving || !isDirty}
           variant="primary" size="sm"
           title={isDirty ? undefined : t("settings.save.nothing_to_save_title")}
@@ -393,10 +420,16 @@ export default function AdminSettingsPage() {
             {t("settings.save.unsaved_count", { count: changedKeys.length })}
           </span>
         )}
-        {saved && !isDirty && <span className="text-sm text-primary">{t("common.saved_check")}</span>}
+        {saved && !isDirty && <InlineMessage as="span" tone="success">{t("common.saved_check")}</InlineMessage>}
       </div>
     </div>
   );
+}
+
+// A test still running is news, not a failure.
+function testTone(result) {
+  if (result.loading) return "info";
+  return result.ok ? "success" : "error";
 }
 
 function Field({ label, children }) {

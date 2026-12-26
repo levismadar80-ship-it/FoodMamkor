@@ -260,10 +260,12 @@ describe("offers the search found, beside the filters", () => {
   const offers = [
     { kind: "event", id: "e1", title: "שוק איכרים", city: "חיפה" },
     { kind: "group_buy", id: "g1", title: "שמן בקבוצה", city: "עכו" },
+    { kind: "event", id: "e2", title: "יום קטיף", city: "בנימינה" },
   ];
   it.each([
-    ["the words alone: all of them", { q: "אוכל" }, ["/events/e1", "/group-buys/g1"]],
+    ["the words alone: all of them", { q: "אוכל" }, ["/events/e1", "/group-buys/g1", "/events/e2"]],
     ["with a city: only that city's", { q: "אוכל", city: "חיפה" }, ["/events/e1"]],
+    ["with a city saved under its short name", { q: "אוכל", city: "בנימינה-גבעת עדה" }, ["/events/e2"]],
     ["with a category, which no offer has: none", { q: "אוכל", category: "2" }, []],
   ])("%s", async (_name, query, expected) => {
     params = query;

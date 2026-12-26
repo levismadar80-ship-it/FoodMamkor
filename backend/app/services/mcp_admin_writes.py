@@ -67,6 +67,7 @@ from app.services.admin_producer_writes import (
 )
 from app.services.leads_sync import _iso
 from app.services.mcp_directory import ToolInputError, site_url
+from app.services.page_contradictions import admin_warning, page_contradictions
 from app.services.mcp_owner_page_writes import (
     _confirm_flag,
     _http_message,
@@ -648,6 +649,7 @@ def admin_create_draft_business(ctx: Any, arguments: dict[str, Any]) -> dict[str
                 if matches
                 else None,
                 _altered_warning(args, after),
+                admin_warning(page_contradictions(None, changes=after)),
             ),
         )
         if matches:
@@ -701,6 +703,7 @@ def admin_update_draft_business(ctx: Any, arguments: dict[str, Any]) -> dict[str
             if _shared_with_business(ctx.db, producer)
             else None,
             _altered_warning(args, after),
+            admin_warning(page_contradictions(producer, changes=after)),
         )
         return _admin_preview(
             ctx,

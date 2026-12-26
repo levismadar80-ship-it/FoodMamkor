@@ -79,9 +79,9 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, wit
   const [asked, setAsked] = useState(false);
   return (
     <li className="py-2" data-testid="order-sheet-line">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-end gap-3">
         {withPhotos && <ProductThumb src={product?.image_url} name={product?.name ?? ""} px={THUMB_PX} className="w-11 h-11 rounded-lg" initialClassName="text-lg" decorative />}
-        <span className="flex-1 min-w-0">
+        <span className="flex-1 basis-20 min-w-0">
           <span className="block text-text">{name}</span>
           {picked && (
             <span className="block text-xs text-fg-muted" data-testid="order-sheet-line-options">
@@ -95,7 +95,7 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, wit
             </span>
           )}
           {onNote && !noteOpen && (
-            <Button type="button" variant="text" size="sm" onClick={() => { setNoteOpen(true); setAsked(true); }} className="-ms-2 -my-1 min-h-touch self-start underline" data-testid="order-sheet-add-line-note">
+            <Button type="button" variant="text" size="sm" onClick={() => { setNoteOpen(true); setAsked(true); }} className="-ms-2 -my-1 min-h-touch self-start whitespace-nowrap underline" data-testid="order-sheet-add-line-note">
               {t("add_line_note")}
             </Button>
           )}

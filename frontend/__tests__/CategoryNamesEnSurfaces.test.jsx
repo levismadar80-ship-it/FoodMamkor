@@ -34,7 +34,7 @@ describe("search-empty category chips — names per locale (MEH-3076)", () => {
   it("/en shows the English name, of the main categories only", () => {
     renderIn("en", en);
     const chips = screen.getAllByTestId("producers-empty-category").map((b) => b.textContent);
-    expect(chips).toEqual(["Bread & Baking"]);
+    expect(chips).toEqual(["Bread & baking"]);
   });
 
   it("/he shows the DB names", () => {

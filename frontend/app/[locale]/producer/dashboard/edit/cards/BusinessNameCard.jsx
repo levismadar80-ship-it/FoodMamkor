@@ -19,8 +19,10 @@ import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
 import Input from "@/components/ui/Input";
 import { SkeletonForm } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import ListLoadError from "@/components/ui/ListLoadError";
 import SHARED from "@/lib/server-constants.json";
 import { useMissingFields } from "@/lib/use-missing-fields";
 
@@ -50,10 +52,14 @@ export function BusinessNameCard({ profile }) {
   const [requestedName, setRequestedName] = useState("");
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState(null);
+  // The last request, when the answer to it was no.
+  const [refused, setRefused] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [justSent, setJustSent] = useState(false);
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -62,13 +68,17 @@ export function BusinessNameCard({ profile }) {
       .then((r) => {
         if (!alive) return;
         const list = Array.isArray(r.data) ? r.data : [];
-        setPending(list.find((x) => x.status === "pending") || null);
+        // A request she sent while this was read stays.
+        setPending((sent) => sent || list.find((x) => x.status === "pending") || null);
+        setLoadFailed(false);
+        // Newest first from the server: an older «no» before a later answer is history.
+        setRefused(list[0]?.status === "rejected" ? list[0] : null);
       })
       .catch(() => {
         // A failed history read must not present as "no pending request" —
         // that would offer a form whose submit is guaranteed to 409. Leave
         // `pending` null but surface the error so the state is legible.
-        if (alive) setError(t("load_error"));
+        if (alive) setLoadFailed(true);
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -76,8 +86,7 @@ export function BusinessNameCard({ profile }) {
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
 
   const trimmed = requestedName.trim();
   const unchanged = trimmed === (profile?.name || "").trim();
@@ -96,12 +105,13 @@ export function BusinessNameCard({ profile }) {
         reason: reason.trim() || null,
       });
       setPending(r.data);
+      setRefused(null);
       setJustSent(true);
       setRequestedName("");
       setReason("");
       showToast.success(t("sent_toast"));
     } catch (err) {
-      setError(detailToMessage(err, t("submit_error")));
+      setError(detailToMessage(err.response?.data?.detail) || t("submit_error"));
     } finally {
       setSaving(false);
     }
@@ -148,6 +158,12 @@ export function BusinessNameCard({ profile }) {
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-3" data-testid="name-change-form">
+          {refused && (
+            <div className="bg-warning-50 border border-warning-300 rounded-md p-4 space-y-1" data-testid="name-change-refused">
+              <p className="text-sm font-semibold text-text">{t("refused_heading")}</p>
+              <p className="text-sm text-fg-muted">{t("refused_detail", { name: refused.requested_name })}</p>
+            </div>
+          )}
           <Input
             id="name-change-input"
             error={missing.of("name-change-input")}
@@ -171,19 +187,24 @@ export function BusinessNameCard({ profile }) {
           {unchanged && trimmed.length > 0 && !missing.of("name-change-input") && (
             <p className="text-sm text-fg-muted">{t("same_name_hint")}</p>
           )}
+          {loadFailed && (
+            <ListLoadError inline message={t("load_error")} onRetry={() => { setLoadFailed(false); setAttempt((n) => n + 1); }} testId="name-change-load-error" />
+          )}
           {error && (
             <InlineMessage data-testid="name-change-error">
               {error}
             </InlineMessage>
           )}
-          <Button
-            type="submit"
-            disabled={saving}
-            variant="primary" size="sm"
-            data-testid="name-change-submit"
-          >
-            {saving ? t("submitting") : t("submit_cta")}
-          </Button>
+          <ActionRow>
+            <Button
+              type="submit"
+              disabled={saving}
+              variant="primary" size="sm"
+              data-testid="name-change-submit"
+            >
+              {saving ? t("submitting") : t("submit_cta")}
+            </Button>
+          </ActionRow>
         </form>
       )}
     </div>

@@ -8,7 +8,7 @@
  * Does NOT: own copy, remember what is open, or grow a list («הצגת עוד» is
  *           ui/ShowMore). A row that is always open from lg, with an icon and
  *           a line of its own, is ui/InfoDisclosureRow.
- * Related:  components/FaqRow.jsx (question rows with the same look) ·
+ * Related:  components/FaqRow.jsx (question rows, in one divided list) ·
  *           components/GuideDetails.jsx (opens by itself for a #hash) ·
  *           app/[locale]/about/AboutClient.jsx · app/[locale]/mcp/page.js ·
  *           components/producer/OwnerGuidesCard.jsx (guide groups) ·

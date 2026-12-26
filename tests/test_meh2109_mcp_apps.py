@@ -103,7 +103,12 @@ def test_every_label_is_an_existing_he_json_value(key):
     node = json.loads(HE_JSON.read_text(encoding="utf-8"))
     for part in mcp_apps.LABEL_KEYS[key].split("."):
         node = node[part]
-    assert mcp_apps.LABELS[key] == node
+    # The site puts the direction marks on the values (lib/rescue.js
+    # pickupEnds); this view has only the label to carry them.
+    label = mcp_apps.LABELS[key]
+    if key == "pickup_window":
+        label = label.replace("\u2066", "").replace("\u2069", "")
+    assert label == node
 
 
 def test_the_customer_server_serves_the_view_its_tool_points_at():

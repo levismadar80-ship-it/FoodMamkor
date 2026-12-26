@@ -98,7 +98,7 @@ describe("ExperienceForm in admin mode", () => {
     expect(api.put).not.toHaveBeenCalled();
     expect(screen.getByText(he.admin.business_events.consent_required)).toBeTruthy();
     // The only invalid field is the box, so focus lands on it.
-    expect(document.activeElement).toBe(document.getElementById("experience-owner-consent"));
+    expect(document.getElementById("experience-owner-consent")).toHaveFocus();
   });
 
   it("an edit with consent goes to PUT /admin/experiences/{id} with owner_consent", async () => {
@@ -158,7 +158,7 @@ describe("AdminBusinessExperiencesPanel", () => {
     apiState.rows = undefined;
     apiState.error = new Error("500");
     wrap(<AdminBusinessExperiencesPanel producerId="p1" hasOwner />);
-    expect(screen.getByText(A.load_error)).toBeTruthy();
+    expect(screen.getByText(he.admin.experiences.error_loading)).toBeTruthy();
     expect(screen.queryByTestId("admin-business-experiences-empty")).toBeNull();
   });
 

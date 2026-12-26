@@ -88,7 +88,7 @@ def _experience(db, host: User, **kw) -> Experience:
         host_user_id=host.id,
         event_date=kw.pop("event_date", israel_today() + timedelta(days=7)),
         location_type=kw.pop("location_type", "home"),
-        city="בנימינה",
+        city="בנימינה-גבעת עדה",
         status=kw.pop("status", "approved"),
         is_active=True,
         participants_count=kw.pop("participants_count", 0),
@@ -257,7 +257,7 @@ class TestExperienceSignup:
         # still shows the city only (MEH-1417).
         ex = _experience(db, _owner(db), address="רחוב הדקל 5")
         client.post(f"/experiences/{ex.id}/registrations", json=_signup())
-        assert sent[0][2].place == "רחוב הדקל 5, בנימינה"
+        assert sent[0][2].place == "רחוב הדקל 5, בנימינה-גבעת עדה"
 
     def test_waitlisted_visitor_gets_the_city_only(self, client, db, sent, monkeypatch):
         import app.routers.registrations as r
@@ -276,7 +276,7 @@ class TestExperienceSignup:
         )
         waitlisted = [m for kind, _, m in sent if kind == "waitlist"]
         assert len(waitlisted) == 1
-        assert waitlisted[0].place == "בנימינה"
+        assert waitlisted[0].place == "בנימינה-גבעת עדה"
 
     def test_unapproved_experience_is_404(self, client, db, sent):
         ex = _experience(db, _owner(db), status="pending")

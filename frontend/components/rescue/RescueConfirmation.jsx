@@ -4,11 +4,12 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import ShareCodeButton, { shareCodeText } from "@/components/rescue/ShareCodeButton";
 import PrepayButton from "@/components/ui/PrepayButton";
 
-import { bagDay, rescueCancelText, israelTime, shekels } from "@/lib/rescue";
+import { bagDay, rescueCancelText, pickupEnds, shekels } from "@/lib/rescue";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import Pressable from "@/components/ui/Pressable";
 
@@ -50,8 +51,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
   // The whole reservation, as the emails say it (an order may hold two bags).
   const price = shekels(order.price_agorot * (order.qty ?? 1));
   const cancelUntil = rescueCancelText(order.cancel_until, t, day); // MEH-3702
-  const from = israelTime(order.pickup_start);
-  const until = israelTime(order.pickup_end);
+  const ends = pickupEnds(order);
   const started = order.pickup_start ? new Date(order.pickup_start) <= now : false;
   // MEH-2694: once the bag is handed, or the cancel cutoff has passed, the API
   // refuses a cancel (409), so the button would be a tap that can only fail.
@@ -85,8 +85,8 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
   const priceKey = payAhead ? (paidConfirmed ? "paid_ahead" : "pay_ahead") : payDeposit ? "pay_deposit" : payRest ? "pay_rest" : "pay";
   // Until the business marks the deposit, the friend can't be told it was paid.
   const friendPays = priceKey === "pay_deposit" && !paidConfirmed ? "pay_rest" : priceKey;
-  const when = from && until
-    ? t(bagDay(order.date, day) === "tomorrow" ? "row.pickup_tomorrow" : "row.pickup", { from, until })
+  const when = ends
+    ? t(bagDay(order.date, day) === "tomorrow" ? "row.pickup_tomorrow" : "row.pickup", ends)
     : null;
 
   return (
@@ -94,7 +94,11 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
       data-testid="rescue-confirmation"
       className="border border-primary/20 bg-background rounded-md px-4 py-5 text-center"
     >
-      <p className="font-body-sm text-sm text-text">{t("confirm.title")}</p>
+      <p className="font-body-sm text-sm text-text">{t(handed ? "confirm.title_handed" : "confirm.title")}</p>
+
+      {/* A handed bag has no code left to say and nothing to pay at the counter. */}
+      {!handed && (
+      <>
 
       {/* 56px, LTR: the code is digits and must not render reversed, and it is
           read aloud across a counter — it is the largest thing on the screen
@@ -111,14 +115,16 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
       <p className="font-body-sm text-sm text-fg-muted mt-1" data-testid="rescue-confirmation-say">
         {t("confirm.say_at_counter")}
       </p>
+      </>
+      )}
 
-      {price !== null && (
+      {price !== null && (!handed || (paidConfirmed && !payDeposit)) && (
         <p className="font-headline-md text-base font-bold text-text mt-3" data-testid="rescue-confirmation-price">
           {t(`confirm.${priceKey}`, { price })}
         </p>
       )}
 
-      {from && until && (
+      {ends && !handed && (
         <p className="font-body-sm text-sm text-text mt-1" data-testid="rescue-confirmation-window">
           {/* MEH-3702: a bag for tomorrow says so; today's keeps the bare window. */}
           {when}
@@ -183,9 +189,9 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
             {t("confirm.cancel_ask_title")}
           </p>
           <p className="font-body-sm text-sm text-fg-muted mt-1">{t("confirm.cancel_ask_body")}</p>
-          <div className="flex flex-wrap justify-center gap-2 mt-3">
+          <ActionRow className="mt-3 sm:mx-auto">
             <Button
-              variant="outlined"
+              variant="danger"
               size="sm"
               onClick={async () => {
                 // The question closes once the attempt is over: on success
@@ -194,12 +200,13 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
                 await onCancel();
                 setAsking(false);
               }}
-              disabled={cancelling}
+              busy={cancelling}
               data-testid="rescue-cancel-yes"
             >
               {t("confirm.cancel_yes")}
             </Button>
             <Button
+              variant="outlined"
               size="sm"
               onClick={() => setAsking(false)}
               disabled={cancelling}
@@ -207,7 +214,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
             >
               {t("confirm.cancel_no")}
             </Button>
-          </div>
+          </ActionRow>
         </div>
       )}
 

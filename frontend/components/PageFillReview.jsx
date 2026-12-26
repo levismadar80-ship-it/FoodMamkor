@@ -22,6 +22,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { parseHours, DAY_KEYS } from "@/lib/hours";
 import { buildRows, buildWrites, canSave, startsChecked } from "@/lib/page-fill";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { showToast } from "@/lib/toast";
@@ -155,12 +156,12 @@ export default function PageFillReview({ draft, profile, saveUrl, owner = true, 
       )}
       {error && <InlineMessage tone="error" size="sm">{error}</InlineMessage>}
       {blocked && count > 0 && <InlineMessage tone="info" size="sm">{t("blocked")}</InlineMessage>}
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         {count > 0 && (
           <Button onClick={save} loading={saving} disabled={blocked} data-testid="page-fill-save">{t("save", { count })}</Button>
         )}
-        {onBack && <Button variant="ghost" onClick={onBack}>{backLabel || t("back")}</Button>}
-      </div>
+        {onBack && <Button variant="outlined" onClick={onBack}>{backLabel || t("back")}</Button>}
+      </ActionRow>
     </div>
   );
 }

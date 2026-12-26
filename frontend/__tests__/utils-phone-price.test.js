@@ -146,8 +146,8 @@ it("decimals capped at 2", () => {
 
 // --- formatPriceRange ---
 
-it("min+max → 35₪–60₪", () => {
-  expect(formatPriceRange(35, 60)).toBe("35\u00A0₪–60\u00A0₪");
+it("min+max → 35–60 ₪, the numbers isolated left to right", () => {
+  expect(formatPriceRange(35, 60)).toBe("\u206635–60\u2069\u00A0₪");
 });
 
 it("min only → 35₪", () => {

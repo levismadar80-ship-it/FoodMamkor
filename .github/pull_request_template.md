@@ -30,14 +30,23 @@ Fix proof:
 Prevents:
 Siblings:
 
+## Guardrail change
+
+<!-- Removes or weakens a deny entry, hook, guard, merge condition, gate job, lint rule, blocking date, or deletes a test?
+"Guardrail change: <what got smaller and why>"; for the rows the guard marks [needs Sapir], end with "— Sapir <date or message link>".
+scripts/checks/guardrail-shrink-guard.sh blocks without it (rule 32). Otherwise delete this section.
+Touches sign-in, upload or permission code? Add "CVE check: <libraries searched, what applies>" (security.md; blocks from 30/12). -->
+
+Guardrail change:
+
 ## Reuse
 
 <!-- Adds a file under frontend/components, frontend/lib, frontend/hooks or backend/app/services?
-Search docs/CODE_INDEX.md and the catalog in frontend/components/CLAUDE.md first, then fill in:
+Search with python3 scripts/code_index.py <words> and the catalog in frontend/components/CLAUDE.md first, then fill in:
 "Reuse: <what you reused or extended>" or "Reuse: none fit — <what you searched>".
 scripts/checks/reuse-line-guard.sh warns when this is empty (MEH-3612).
 Adds a test file? "New tests: <why no existing file fits> — <the real failure it catches>"
-(.claude/rules/testing-specs.md «Two questions before a new test file»). -->
+(.claude/rules/testing-specs.md «Three questions before a new test file»). -->
 
 Reuse:
 New tests:

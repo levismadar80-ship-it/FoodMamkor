@@ -77,7 +77,7 @@ def test_one_off_workshop_is_reminded_recurring_is_not(db, sent):
     _signup(db, weekly, "weekly@example.com")
     assert mod.send_registration_reminders(db, today=TODAY) == 1
     assert [to for to, _, _ in sent] == ["once@example.com"]
-    assert sent[0][1].place == "בנימינה"  # a home address stays private
+    assert sent[0][1].place == "בנימינה-גבעת עדה"  # the official name; a home address stays private
 
 
 def test_unapproved_or_inactive_workshop_is_skipped(db, sent):

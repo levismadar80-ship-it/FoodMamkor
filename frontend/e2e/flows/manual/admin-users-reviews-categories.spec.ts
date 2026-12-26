@@ -557,7 +557,7 @@ test.describe("/admin/users — the role kebab", () => {
   });
 
   // MT:MEH-530:46 — promote through the menu → the same confirm dialog → PUT role=admin.
-  test("«העלי לאדמין» opens the confirm and «אישור» PUTs role=admin, then the badge reads «אדמין»", async ({ page }) => {
+  test("«העלי לאדמין» opens the confirm, and pressing it there PUTs role=admin, then the badge reads «אדמין»", async ({ page }) => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes });
     await openUsers(page);
@@ -566,7 +566,7 @@ test.describe("/admin/users — the role kebab", () => {
     await openKebab(row);
     await menu(page).getByRole("menuitem", { name: "העלי לאדמין" }).click();
     await expect(roleDialog(page, "את בטוחה שברצונך להעניק הרשאות אדמין למשתמשת 4?")).toBeVisible();
-    await page.getByRole("button", { name: "אישור" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "העלי לאדמין" }).click();
     await expect.poll(() => writes).toEqual([{ method: "PUT", url: `/admin/users/${uuid(104)}/role`, body: { role: "admin" } }]);
     await expect(roleDialog(page), "the dialog closes on success").toHaveCount(0);
     await expect(row.getByText("אדמין", { exact: true })).toBeVisible();
@@ -608,7 +608,7 @@ test.describe("/admin/users — the role kebab", () => {
     await expect(menu(page).getByRole("menuitem")).toHaveText(["הסירי הרשאות"]);
     await demote.click();
     await expect(roleDialog(page, "את בטוחה שברצונך להסיר הרשאות אדמין מרונית אדמין?")).toBeVisible();
-    await page.getByRole("button", { name: "אישור" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "הסירי הרשאות" }).click();
     await expect.poll(() => writes).toEqual([{ method: "PUT", url: `/admin/users/${uuid(102)}/role`, body: { role: "consumer" } }]);
     await expect(row.getByText("צרכן")).toBeVisible();
   });
@@ -639,7 +639,7 @@ test.describe("/admin/users — the role kebab", () => {
     // weak thing to match on and would not tell a busy dialog from a typo.
     await openKebab(row);
     await menu(page).getByRole("menuitem", { name: "העלי לאדמין" }).click();
-    const submit = roleDialog(page).getByRole("button", { name: /אישור|…/ });
+    const submit = roleDialog(page).getByRole("button", { name: /^(העלי לאדמין|…)$/ });
     await submit.click();
     await expect(submit, "the PUT is still open").toBeDisabled();
     await page.keyboard.press("Escape");

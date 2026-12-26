@@ -58,7 +58,7 @@ describe("a decision on an old list", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: copy.actions.reject }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "סיבה" } });
-    fireEvent.click(screen.getByRole("button", { name: copy.modal.submit }));
+    fireEvent.click(screen.getByRole("button", { name: copy.modal.reject_submit }));
     await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(3));
     expect(apiMock.post.mock.calls[1][1]).toEqual({ feedback: "סיבה", expected_status: "pending" });
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();

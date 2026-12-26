@@ -32,6 +32,10 @@ from app.schemas.schemas import (
 )
 from app.services.business_identity import identity_matches_many, identity_of
 from app.services.email import send_email
+from app.services.listing_delivery_filters import (
+    _city_matches,
+    city_contains,
+)
 from app.utils.clock import utc_now
 from app.api_errors import api_error_detail
 
@@ -88,7 +92,7 @@ def list_leads(
             )
         q = q.filter(OutreachLead.status == status)
     if city:
-        q = q.filter(func.lower(OutreachLead.city).contains(city.strip().lower()))
+        q = q.filter(city_contains(OutreachLead.city, city))
     if source:
         if source not in VALID_SOURCES:
             raise HTTPException(
@@ -157,15 +161,21 @@ def _kinds(db: Session, ids: set[UUID]) -> dict[UUID, str | None]:
 def existing_lead(
     db: Session, name: str | None, city: str | None
 ) -> OutreachLead | None:
-    """The lead with the same name and city (case-insensitive), if any: the
-    soft-unique rule of `create_lead`, shared with the admin MCP preview."""
+    """The lead with the same name and town, if any: the soft-unique rule of
+    `create_lead`, shared with the admin MCP preview. No town matches only a
+    lead with no town."""
     name_n = _norm(name)
     if not name_n:
         return None
+    same_town = (
+        _city_matches(OutreachLead.city, city)
+        if city and city.strip()
+        else func.coalesce(OutreachLead.city, "") == ""
+    )
     return (
         db.query(OutreachLead)
         .filter(func.lower(OutreachLead.name) == name_n)
-        .filter(func.lower(func.coalesce(OutreachLead.city, "")) == _norm(city))
+        .filter(same_town)
         .first()
     )
 
@@ -190,7 +200,7 @@ def create_lead(
     _: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> OutreachLeadOut | OutreachLead:
-    """Create a lead. Soft-unique on (lower(name), lower(city)) — returns
+    """Create a lead. Soft-unique on (lower(name), town) — returns
     409 with the existing lead's id when a duplicate is detected so the
     admin can navigate to it instead of creating a near-duplicate."""
     existing = existing_lead(db, data.name, data.city)

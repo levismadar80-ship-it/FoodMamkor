@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { submitReview } from "@/lib/rescue";
 import Button from "@/components/ui/Button";
+import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -95,15 +96,15 @@ export default function RescueReview({ orderId, onDone }) {
       </p>
 
       {failed && (
-        <p className="font-body-sm text-sm text-error mt-2" data-testid="rescue-review-error">
+        <InlineMessage className="mt-2" data-testid="rescue-review-error">
           {t("review.failed")}
-        </p>
+        </InlineMessage>
       )}
 
       <Button
         type="button"
         onClick={submit}
-        disabled={!rating || busy}
+        busy={busy} disabled={!rating}
         data-testid="rescue-review-submit"
         variant="primary" size="lg" className="w-full mt-3"
       >

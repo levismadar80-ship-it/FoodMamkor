@@ -13,7 +13,7 @@ const { next, next_organizer: nextOrganizer } = he.auth.register.producer.succes
 /** How each sentence names each item; null = filled in the form itself. */
 const BUSINESS = {
   image: "תמונה של העסק",
-  product: "מוצר ראשון",
+  product: "מוצר ראשון או סדנה",
   category: null,
   location: "מיקום או אזורי משלוח",
   phone_verified: "אימות מספר הוואטסאפ",

@@ -48,6 +48,8 @@ vi.mock("@/components/ProducerCard", () => ({
   default: ({ imagePriority }) => <div data-testid="card" data-priority={imagePriority ?? "lazy"} />,
 }));
 vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
+// Reads its text from the page's i18n provider, which this test does not mount.
+vi.mock("@/components/BusinessListHeading", () => ({ default: () => null }));
 
 let i18nHas = () => false;
 vi.mock("next-intl/server", () => ({

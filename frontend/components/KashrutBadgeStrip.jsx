@@ -240,7 +240,7 @@ export default function KashrutBadgeStrip({
   }
 
   return (
-    <div className="flex flex-wrap gap-1.5 items-center" dir="rtl">
+    <div className="flex flex-wrap gap-1.5 items-center">
       {badges.map((code) => {
         const key = CODE_TO_KEY[code];
         if (!key) return null;

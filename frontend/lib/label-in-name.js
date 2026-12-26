@@ -18,3 +18,17 @@ export function labelInName(visible, label) {
   if (!l || l.startsWith(v)) return l || v;
   return `${v}, ${l}`;
 }
+
+/**
+ * Hearts repeat down a list, so each one names its own item; the same words on
+ * every heart leave a screen-reader user guessing which one it saves.
+ *
+ *   labelWithItem("הוסיפו למועדפים", "מאפיית הגליל") → "הוסיפו למועדפים: מאפיית הגליל"
+ *
+ * @param {string} label
+ * @param {string | null | undefined} itemName
+ */
+export function labelWithItem(label, itemName) {
+  const name = (itemName ?? "").trim();
+  return name ? `${label}: ${name}` : label;
+}

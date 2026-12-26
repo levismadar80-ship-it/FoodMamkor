@@ -120,7 +120,7 @@ describe("pickup and delivery on the create form", () => {
         expect(box).toHaveAttribute("aria-invalid", "true");
         expect(box.getAttribute("aria-describedby")).toContain(err.id);
       }
-      expect(document.activeElement).toBe(pickup);
+      expect(pickup).toHaveFocus();
     });
   }
 
@@ -138,7 +138,7 @@ describe("pickup and delivery on the create form", () => {
       expect(post).not.toHaveBeenCalled();
       expect(delivery).toHaveAttribute("aria-invalid", "true");
       expect(pickup).not.toHaveAttribute("aria-invalid");
-      expect(document.activeElement).toBe(delivery);
+      expect(delivery).toHaveFocus();
     });
 
     it(`a ${label} pickup alone does not send`, async () => {

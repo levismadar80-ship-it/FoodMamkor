@@ -11,7 +11,8 @@
  *           (lib/order-cart-saved.js) and restored on the first menu load,
  *           checked against the menu read then; never inside the preview.
  *           Only her own changes (and «להזמין שוב») write it, so a product
- *           sold out for today stays saved. Two tabs: last write wins.
+ *           sold out for today stays saved. A second tab on the same
+ *           business follows this one (`storage` event, MEH-4467).
  * Does NOT: hold anything but product keys and quantities. The other
  *           hand-offs in are «להזמין שוב» (lib/order-again.js): a stash left
  *           by the order page, and a cart link (lib/order-link.js, MEH-2109),
@@ -22,6 +23,7 @@
  *           MEH-3764 («להזמין שוב» hand-off); 30/11/2026 (saved cart);
  *           MEH-4518 (the owner's free lines count in the bar);
  *           MEH-2109 (cart link from an AI assistant);
+ *           MEH-4821 (`?order=open` from /cart, `openRequests`);
  *           MEH-4575 (remembers how she reached the page, lib/order-channel.js)
  */
 
@@ -29,9 +31,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { applyOrderAgain, takeOrderAgain } from "@/lib/order-again";
-import { takeCartLink } from "@/lib/order-link";
+import { takeCartLink, takeOpenOrder } from "@/lib/order-link";
 import { rememberChannel } from "@/lib/order-channel";
-import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
+import { isSavedCartChange, readSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { showToast } from "@/lib/toast";
 import { keepOrderable, loadOrderMenu, loadOwnerMenuPreview, pickedCount, pickedTotalAgorot, setQty } from "@/lib/order-cart";
 import { freeCount, freeTotalAgorot, useFreeLines } from "@/lib/manual-free-lines";
@@ -51,6 +53,7 @@ import { useManualOrder, useOwnerOrderMenu } from "@/lib/preview-mode";
  *   failed: boolean,
  *   count: number,
  *   totalAgorot: number,
+ *   openRequests: number,
  * }} OrderCart
  */
 
@@ -124,9 +127,14 @@ export function useOrderCart(producer) {
   const [failed, setFailed] = useState(false); // the menu read broke (MEH-4467)
   const [generation, setGeneration] = useState(0);
   const reload = useCallback(() => setGeneration((n) => n + 1), []);
+  // MEH-4821: how many times this page was reached with `?order=open`
+  // (lib/use-order-sheet-open.js opens the sheet when it goes up).
+  const [openRequests, setOpenRequests] = useState(0);
   // The saved cart is read once, on the first menu load of this business;
   // until then nothing is written, or the empty first render would erase it.
   const restoredFor = useRef(/** @type {string | null} */ (null));
+  // The business whose cart the browser holds: from then on storage decides.
+  const stored = useRef(/** @type {string | null} */ (null));
 
   // MEH-4575: how she reached this business (?src=, its QR, Instagram), kept
   // for the order she sends from here. Never in the owner's own preview.
@@ -148,15 +156,24 @@ export function useOrderCart(producer) {
       const loaded = read && read.producer_id === producerId ? read : null;
       setMenu(loaded);
       setReadFor(producerId);
+      // Read with the menu, so the sheet opens in the same render that brings
+      // the restored cart; a menu read that failed leaves it for a reload.
+      const fromCart = Boolean(loaded) && takeOpenOrder();
+      if (fromCart) setOpenRequests((n) => n + 1);
       // MEH-3764: read after the menu, so a stash is spent only once it can be
       // checked against what is orderable now.
       // MEH-2109: or a cart link an AI assistant handed her (lib/order-link.js).
-      const stash = loaded ? takeCartFill(producerId) : null;
+      // From /cart the saved cart is what she just saw, so a stash left from
+      // an earlier read that failed is dropped, not used (MEH-4821).
+      const waiting = loaded ? takeCartFill(producerId) : null;
+      const stash = fromCart ? null : waiting;
       // The saved cart joins on the first load only; a reload of the menu
       // (generation) keeps what is in memory.
       // The first load of a business replaces whatever the hook held, so a
       // cart never carries over from one business to the next.
-      const first = Boolean(loaded) && !preview && restoredFor.current !== producerId;
+      // So does an arrival from /cart: this page may be the one kept behind it
+      // (MEH-3987), still holding the picks from before she changed them there.
+      const first = Boolean(loaded) && !preview && (fromCart || restoredFor.current !== producerId);
       const saved = first ? readSavedCart(producerId) : null;
       if (first) restoredFor.current = producerId;
       const kept = (/** @type {Record<string, number>} */ current) => (loaded ? keepOrderable(current, loaded.products) : {});
@@ -202,9 +219,27 @@ export function useOrderCart(producer) {
     // Refs MEH-4467: a hidden test business (`noindex`) says "no orders" until
     // an admin's browser has asked again; the stash waits for that answer.
     if (!producerId || takesOrders || producer?.noindex) return;
+    takeOpenOrder(); // nothing to open: only clean the address
     if (takeCartLink() || takeOrderAgain(producerId)) showToast.info(t("not_taking"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [producerId, takesOrders]);
+
+  // MEH-4467: the same business open in two tabs is one cart. Without this the
+  // second tab kept the cart after the first one sent it, and could send it again.
+  useEffect(() => {
+    if (!producerId || preview || !menu) return undefined;
+    const read = () => setPicks(keepOrderable(readSavedCart(producerId) ?? {}, menu.products));
+    const follow = (/** @type {StorageEvent} */ event) => {
+      if (isSavedCartChange(event, producerId)) read();
+    };
+    // A page kept alive in the background hears nothing, and Back after a sent
+    // order returns to it with the picks still in memory: catch up on return.
+    // With storage blocked nothing is ever held there, so memory stays.
+    if (stored.current === producerId) read();
+    else if (readSavedCart(producerId)) stored.current = producerId;
+    globalThis.addEventListener("storage", follow);
+    return () => globalThis.removeEventListener("storage", follow);
+  }, [producerId, preview, menu]);
 
   const open = takesOrders ? menu : null;
   const shown = open ? picks : NO_PICKS;
@@ -215,7 +250,11 @@ export function useOrderCart(producer) {
         const next = setQty(current, { id, qty });
         // Her own change is what is saved (an empty cart removes the entry);
         // never from the owner's preview, never before this business's menu.
-        if (producerId && !preview && restoredFor.current === producerId) saveCart(producerId, next);
+        if (producerId && !preview && restoredFor.current === producerId) {
+          // Not saved (storage full): what is stored is older than her picks.
+          if (!saveCart(producerId, next)) stored.current = null;
+          else if (readSavedCart(producerId)) stored.current = producerId;
+        }
         return next;
       });
     },
@@ -232,5 +271,6 @@ export function useOrderCart(producer) {
     failed: takesOrders && failed,
     count: pickedCount(shown) + (open ? freeCount(free) : 0),
     totalAgorot: open ? pickedTotalAgorot(shown, open.products) + freeTotalAgorot(free) : 0,
+    openRequests,
   };
 }

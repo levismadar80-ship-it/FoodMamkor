@@ -61,8 +61,9 @@ class Pair:
         return f"{self.ids[0]}:{self.ids[1]}"
 
 
-def find_pairs(db: Session) -> list[Pair]:
-    """Every pair of real businesses that shares a strong signal.
+def find_pairs(db: Session, among: set[UUID] | None = None) -> list[Pair]:
+    """Every pair of real businesses that shares a strong signal, or only the
+    pairs within `among` (billing_signals: the few that sell).
 
     One load of the table, then each business against the others through the
     same `_match` the creation check uses. Test businesses, and businesses
@@ -82,7 +83,9 @@ def find_pairs(db: Session) -> list[Pair]:
     existing = {
         pid: entry
         for pid, entry in _existing(db).items()
-        if not entry[0].is_test and pid not in test_owned
+        if not entry[0].is_test
+        and pid not in test_owned
+        and (among is None or pid in among)
     }
     pairs: list[Pair] = []
     for pid in sorted(existing, key=str):

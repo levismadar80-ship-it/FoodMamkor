@@ -21,7 +21,7 @@ const ONE_REPORT_GROUP = {
 };
 
 const apiMock = vi.hoisted(() => {
-  const state = { dismissed: false, toggledTo: "inactive", status: "approved", resolveFails: false };
+  const state = { dismissed: false, toggledTo: "inactive", status: "approved", resolveFails: false, dismissFails: 0 };
   return {
     state,
     get: vi.fn((url) => {
@@ -31,7 +31,8 @@ const apiMock = vi.hoisted(() => {
       return Promise.resolve({ data: [] });
     }),
     post: vi.fn((url) => {
-      if (url.includes("/resolve") && state.resolveFails) return Promise.reject({ response: { status: 409, data: { detail: "הדיווח כבר טופל" } } });
+      if (url.includes("/resolve") && state.resolveFails) return Promise.reject({ response: { status: 500, data: {} } });
+      if (url.includes("/dismiss") && state.dismissFails) return Promise.reject({ response: { status: state.dismissFails, data: { detail: "הדיווח כבר טופל" } } });
       if (url.includes("/dismiss") || url.includes("/resolve")) state.dismissed = true;
       if (url.includes("/toggle-status")) return Promise.resolve({ data: { status: state.toggledTo } });
       return Promise.resolve({ data: {} });
@@ -81,6 +82,7 @@ describe("AdminReportsPage — report lifecycle (MEH-1266)", () => {
     apiMock.state.toggledTo = "inactive";
     apiMock.state.status = "approved";
     apiMock.state.resolveFails = false;
+    apiMock.state.dismissFails = 0;
     apiMock.get.mockClear();
     apiMock.post.mockClear();
     toastMock.error.mockClear();
@@ -108,6 +110,29 @@ describe("AdminReportsPage — report lifecycle (MEH-1266)", () => {
     // reload returns [] → producer disappears, dialog closes.
     await waitFor(() => expect(screen.queryByText("מאפיית השכונה")).not.toBeInTheDocument());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  // MEH-4467: a dismissal that broke half way left reports closed on the
+  // server; the retry met 409 on those and the dialog could never finish.
+  it("a report that is closed already does not keep the dialog open", async () => {
+    apiMock.state.dismissFails = 409;
+    render(<AdminReportsPage />, { wrapper: FreshSwr });
+    await screen.findByText("מאפיית השכונה");
+    fireEvent.click(screen.getByText("התעלם"));
+    fireEvent.click(within(screen.getByRole("dialog")).getByText("התעלם"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(toastMock.error).not.toHaveBeenCalled();
+    expect(apiMock.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("a dismissal that failed keeps the dialog for another try", async () => {
+    apiMock.state.dismissFails = 500;
+    render(<AdminReportsPage />, { wrapper: FreshSwr });
+    await screen.findByText("מאפיית השכונה");
+    fireEvent.click(screen.getByText("התעלם"));
+    fireEvent.click(within(screen.getByRole("dialog")).getByText("התעלם"));
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalled());
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("Escape closes the dismiss dialog without POSTing", async () => {

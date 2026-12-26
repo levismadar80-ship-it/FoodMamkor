@@ -293,6 +293,13 @@ def canonical_city(value: str | None) -> str | None:
     return _ALIAS_BY_KEY.get(key) or STATIC_SPELLING_BY_KEY.get(key) or cleaned
 
 
+def town_key(value: str | None) -> str:
+    """The form two city strings are compared in: «בנימינה» and
+    «בנימינה-גבעת עדה» are one town. `city_key` alone evens out dashes, quotes
+    and case, not the everyday names. In SQL use `city_variants`."""
+    return city_key(canonical_city(value))
+
+
 def alias_targets(value: str | None) -> list[str]:
     """MEH-2919 (C5): official names whose everyday alias STARTS WITH `value`.
 

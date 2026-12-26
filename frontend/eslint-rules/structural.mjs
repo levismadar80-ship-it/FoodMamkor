@@ -100,6 +100,52 @@ const producerPathOwner = {
   },
 };
 
+/** The path a router call goes to, when it is written in place: "/x", `/x/${y}`, a ? "/x" : b, producerPath(…). */
+function isBarePath(node) {
+  if (!node) return false;
+  if (node.type === "ConditionalExpression") return isBarePath(node.consequent) || isBarePath(node.alternate);
+  if (node.type === "CallExpression") return node.callee.name === "producerPath";
+  const text = node.type === "TemplateLiteral" ? node.quasis[0].value.cooked : node.value;
+  return typeof text === "string" && text.startsWith("/") && !/^\/en(\/|$)/.test(text);
+}
+
+// MEH-4467: MEH-2578/2579 moved every Link to @/i18n/navigation; the same loss
+// of "/en" stayed in router.push() for ten more files, because nothing looked.
+// Blind spot: a path that arrives in a variable, a router passed as a prop,
+// `location.href = `, and next/navigation's redirect().
+const localeRouter = {
+  meta: {
+    type: "problem",
+    docs: { description: "A link or a router call to a page keeps the reader's language" },
+    schema: [],
+    messages: {
+      link: "next/link drops /en. Import Link from @/i18n/navigation.",
+      assign: "window.location adds no /en: an English reader lands on the Hebrew page. Use the router from @/i18n/navigation, or loginHrefBackHere() for the login page.",
+      push: "next/navigation's router drops /en: an English reader lands on the Hebrew page. Import useRouter from @/i18n/navigation.",
+    },
+  },
+  create(context) {
+    let plainRouter = false;
+    return {
+      ImportDeclaration(node) {
+        if (node.source.value === "next/link") context.report({ node, messageId: "link" });
+        if (node.source.value === "next/navigation" && node.specifiers.some((s) => s.imported?.name === "useRouter")) plainRouter = true;
+      },
+      CallExpression(node) {
+        const { callee } = node;
+        if (callee.type === "MemberExpression" && /^(assign|replace)$/.test(callee.property.name) && (callee.object.property ?? callee.object).name === "location") {
+          const [to] = node.arguments;
+          if (isBarePath(to) || to?.callee?.name === "loginLinkBackHere") context.report({ node, messageId: "assign" });
+          return;
+        }
+        if (!plainRouter || callee.type !== "MemberExpression" || !/^(push|replace)$/.test(callee.property.name)) return;
+        if (!/router$/i.test(callee.object.name ?? "")) return;
+        if (isBarePath(node.arguments[0])) context.report({ node, messageId: "push" });
+      },
+    };
+  },
+};
+
 const MOTION_SOURCES = new Set(["framer-motion", "motion/react", "motion/react-client"]);
 const POSE_PROPS = new Set(["initial", "whileInView"]);
 
@@ -486,6 +532,94 @@ const mapAttribution = {
   },
 };
 
+/**
+ * MEH-4467: a page that says "not found" / "the link is not valid" on ANY failed
+ * read tells a visitor on a weak connection that the thing does not exist.
+ * Reported: a `.catch(…)` (or the rejection handler of `.then`) that never looks
+ * at its error and sets the missing state: setNotFound(true) · setX("invalid") ·
+ * setX(null) where the file shows not-found or invalid-link words under a test of `x` ·
+ * setError(t("…not_found")).
+ * Not seen: a hook whose words live in another file, `await` in try/catch with
+ * the error unused, words that go by another key.
+ */
+const MISSING_SETTER = /^set(NotFound|Missing|Invalid|Gone|Dead)$/;
+const MISSING_WORD = /^(invalid|missing|not[_-]?found|gone|dead)$/i;
+const MISSING_COPY = /(^|[._])(not_found|invalid)([._]|$)/;
+
+const failedIsNotMissing = {
+  meta: {
+    type: "problem",
+    docs: { description: "A failed read is not shown as not-found" },
+    schema: [],
+    messages: {
+      missing:
+        "Any failure (no connection, 429, 5xx) is shown here as «not found». Ask `isRefusal(err)` (lib/errors.js) and show components/LoadFailedPage.jsx or ui/ListLoadError.jsx for the rest.",
+    },
+  },
+  create(context) {
+    /** The names the not-found words depend on: `if (!event) return … t("not_found")`. */
+    const testedNames = new Set();
+    const setsNull = [];
+    const walk = (node, see) => {
+      if (!node || typeof node.type !== "string") return;
+      see(node);
+      for (const key of context.sourceCode.visitorKeys[node.type] ?? []) for (const child of [node[key]].flat()) walk(child, see);
+    };
+    /** The setter calls inside a handler, nested functions included. */
+    const settersIn = (root) => {
+      const calls = [];
+      walk(root, (node) => {
+        if (node.type === "CallExpression" && node.callee.type === "Identifier") calls.push(node);
+      });
+      return calls;
+    };
+    /** `(err) => …` that never mentions `err` looks at it no more than `() => …`. */
+    const readsItsError = (handler) => {
+      const [param] = handler.params;
+      if (param?.type !== "Identifier") return Boolean(param);
+      let read = false;
+      walk(handler.body, (node) => {
+        if (node.type === "Identifier" && node.name === param.name) read = true;
+      });
+      return read;
+    };
+    const readTests = (copy) => {
+      for (let node = copy.parent; node; node = node.parent) {
+        const test = node.test ?? (node.type === "LogicalExpression" ? node.left : null);
+        if (test) walk(test, (n) => n.type === "Identifier" && testedNames.add(n.name.toLowerCase()));
+      }
+    };
+    const check = (handler) => {
+      if (!/^(Arrow)?FunctionExpression$/.test(handler?.type ?? "") || readsItsError(handler)) return;
+      for (const call of settersIn(handler.body)) {
+        const arg = call.arguments[0];
+        if (arg?.type === "CallExpression" && /^set[A-Z]/.test(call.callee.name) && /(^|[._])not_found$/.test(arg.arguments[0]?.value ?? "")) {
+          context.report({ node: call, messageId: "missing" });
+        }
+        if (arg?.type !== "Literal") continue;
+        const { name } = call.callee;
+        if (arg.value === true && MISSING_SETTER.test(name)) context.report({ node: call, messageId: "missing" });
+        else if (typeof arg.value === "string" && /^set[A-Z]/.test(name) && MISSING_WORD.test(arg.value)) context.report({ node: call, messageId: "missing" });
+        else if (arg.value === null && arg.raw === "null" && /^set[A-Z]/.test(name)) setsNull.push(call);
+      }
+    };
+    return {
+      CallExpression(node) {
+        const { callee } = node;
+        if (/^t[A-Z]?\w*$/.test(callee.name ?? "") && typeof node.arguments[0]?.value === "string" && MISSING_COPY.test(node.arguments[0].value)) readTests(node);
+        if (callee.type !== "MemberExpression") return;
+        if (callee.property.name === "catch") check(node.arguments[0]);
+        if (callee.property.name === "then") check(node.arguments[1]);
+      },
+      "Program:exit"() {
+        for (const node of setsNull) {
+          if (testedNames.has(node.callee.name.slice("set".length).toLowerCase())) context.report({ node, messageId: "missing" });
+        }
+      },
+    };
+  },
+};
+
 /*
  * chip-row-gate (MEH-3128, as an AST rule since MEH-3531). Sapir 14/11: «למה
  * להציג סינונים שלא מביאים לשום מקום». Every element that is handed a
@@ -695,6 +829,7 @@ const reducedMotionScroll = {
 export default {
   meta: { name: "structural" },
   rules: {
+    "locale-router": localeRouter,
     "producer-path-owner": producerPathOwner,
     "kept-page-motion": keptPageMotion,
     "dialog-contract": dialogContract,
@@ -703,6 +838,7 @@ export default {
     "tel-href-owner": telHrefOwner,
     "clipboard-owner": clipboardOwner,
     "map-attribution": mapAttribution,
+    "failed-is-not-missing": failedIsNotMissing,
     "chip-row-gate": chipRowGate,
     "saved-city-render": savedCityRender,
     "reduced-motion-scroll": reducedMotionScroll,

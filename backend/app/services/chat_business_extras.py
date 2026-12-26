@@ -11,8 +11,7 @@ Touches:  DB read only — events, experiences, group_buys (through the same
           «is public» queries the site's lists use).
 Does NOT: decide which business (chat_business_context.find), call the model
           or phrase answers (routers/chat.py).
-Related:  frontend/lib/next-delivery.js (the rule ported in `next_delivery`);
-          frontend/lib/order-window-status.js getSingleOrderCutoff;
+Related:  services/next_handover.py (the one rule for the next date);
           routers/experiences.py _public_listing_query;
           routers/group_buys.py _status_tab_query.
 History:  MEH-3510 (creation; reviews the page shows, no names); MEH-3584
@@ -22,7 +21,7 @@ History:  MEH-3510 (creation; reviews the page shows, no names); MEH-3584
 from __future__ import annotations
 
 import re
-from datetime import datetime, timedelta
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy.orm import object_session
@@ -33,23 +32,15 @@ from app.services.group_buy_pricing import (
     committed_units,
     group_buy_unit_price,
 )  # MEH-4416
+from app.services.next_handover import row_cutoff, upcoming_dates, window_cutoff
 from app.services.own_page_link import is_mehamakor_link  # MEH-4147
-from app.utils.clock import ISRAEL_TZ, israel_now, israel_today
+from app.services.product_order_slots import ClosedDays, israel_weekday
+from app.utils.clock import ISRAEL_TZ, israel_today
 from app.utils.phone import split_number  # MEH-4465
 from app.models.utc_datetime import as_utc
 
 # frontend/lib/delivery-days.js DELIVERY_DAYS (Sunday = 0).
 DAYS_HE = ("ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת")
-# frontend/lib/order-window-status.js ORDER_DAY_KEYS.
-ORDER_DAY_KEYS = (
-    "sunday",
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday",
-)
 # messages/he.json price_unit — the words the page shows next to a price.
 PRICE_UNIT_HE = {
     "unit": "ליחידה",
@@ -67,77 +58,25 @@ PRICE_UNIT_HE = {
 }
 MAX_ACTIVITIES = 10  # per kind; a page's worth
 MAX_REVIEWS = 20  # newest with text; the page's first two pages
-_HHMM = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
-_WEEK = 7
-
-
-def _minutes(hhmm: Any) -> int | None:
-    m = _HHMM.match(hhmm) if isinstance(hhmm, str) else None
-    return int(m.group(1)) * 60 + int(m.group(2)) if m else None
-
-
-def _ranges(entry: Any) -> list[dict[str, str]]:
-    """order-window-status.js normalizeDayEntries: list or legacy single dict, valid
-    ranges only, sorted by open."""
-    if not entry:
-        return []
-    items = entry if isinstance(entry, list) else [entry]
-    valid = []
-    for r in items:
-        if not isinstance(r, dict):
-            continue
-        o, c = _minutes(r.get("open")), _minutes(r.get("close"))
-        if o is not None and c is not None and c > o:
-            valid.append(r)
-    return sorted(valid, key=lambda r: str(r["open"]))
-
-
-def single_order_cutoff(order_window: Any) -> tuple[int, str] | None:
-    """order-window-status.js getSingleOrderCutoff: (dayIndex, close) when exactly one
-    order day is open; None when none or several (ambiguous)."""
-    if not isinstance(order_window, dict) or not order_window:
-        return None
-    found: tuple[int, str] | None = None
-    for i, key in enumerate(ORDER_DAY_KEYS):
-        entries = _ranges(order_window.get(key))
-        if not entries:
-            continue
-        if found:
-            return None
-        found = (i, str(entries[-1]["close"]))
-    return found
-
-
-def _day_index(now: datetime) -> int:
-    return (now.weekday() + 1) % _WEEK  # Python Monday=0 → Sunday=0
 
 
 def next_delivery(
-    days: list[str], order_window: Any, on_vacation: bool, now: datetime | None = None
+    area: Any, order_window: Any, closed: ClosedDays, now: datetime
 ) -> dict[str, str] | None:
-    """next-delivery.js nextDeliveryDate. One clear order cutoff → the first
-    delivery day on or after it (can be today); otherwise the first delivery
-    day from tomorrow. None on vacation or with no delivery day."""
-    if on_vacation:
+    """The next date this city's delivery still takes orders for: the business
+    page's own rule (next_handover), so the chat never names a holiday, a
+    closed date or a day whose orders have closed."""
+    cutoff = row_cutoff(
+        getattr(area, "order_cutoff_day", None),
+        getattr(area, "order_cutoff_time", None),
+    )
+    dates = upcoming_dates(
+        row_days(area), cutoff or window_cutoff(order_window), closed, now, count=1
+    )
+    if not dates:
         return None
-    wanted = {DAYS_HE.index(d) for d in days if d in DAYS_HE}
-    if not wanted:
-        return None
-    now = now or israel_now()
-    today_idx, now_min = _day_index(now), now.hour * 60 + now.minute
-    cutoff = single_order_cutoff(order_window)
-    close = _minutes(cutoff[1]) if cutoff else None
-    if cutoff is None or close is None:
-        start = 1
-    else:
-        ahead = (cutoff[0] - today_idx + _WEEK) % _WEEK
-        start = _WEEK if ahead == 0 and now_min >= close else ahead
-    for k in range(start, start + _WEEK):
-        idx = (today_idx + k) % _WEEK
-        if idx in wanted:
-            date = now.date() + timedelta(days=k)
-            return {"date": date.isoformat(), "day": DAYS_HE[idx]}
-    return None
+    day = date.fromisoformat(dates[0]["date"])
+    return {"date": day.isoformat(), "day": DAYS_HE[israel_weekday(day)]}
 
 
 def row_days(area: Any) -> list[str]:

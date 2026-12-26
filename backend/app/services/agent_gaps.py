@@ -12,7 +12,7 @@ Does NOT: record the assistants' questions (the MCP tools carry no question
 Related:  services/mcp_directory.py (business_card) · services/producer_insights
           (agent_appearances, the «opened» count) · routers/producer_me_analytics
           (`agent_gaps`) · frontend components/producer/AiGapsCard.jsx.
-History:  MEH-4616 (creation, 11/12/2026).
+History:  MEH-4616 (creation, 11/12/2026); MEH-4467 (workshop hosts).
 """
 
 from __future__ import annotations
@@ -54,13 +54,16 @@ def _gets_food_to_people(card: dict[str, Any]) -> bool:
     )
 
 
-def gaps_in_card(card: dict[str, Any]) -> list[str]:
-    """The GAP_KEYS the card leaves unanswered, in GAP_KEYS order."""
+def gaps_in_card(card: dict[str, Any], *, has_workshops: bool = False) -> list[str]:
+    """The GAP_KEYS the card leaves unanswered, in GAP_KEYS order.
+
+    MEH-4467: a host who sells workshops has no products to list, so «אילו
+    מוצרים יש לכם?» is not a gap on her page (the submit gate agrees)."""
     products = card.get("products") or []
     missing = {
         "hours": not _card_has_hours(card),
         "delivery": not _gets_food_to_people(card),
-        "products": not products,
+        "products": not products and not has_workshops,
         "prices": bool(products) and not any(p.get("price") for p in products),
         "kashrut": card.get("kashrut_certificate") == "unknown",
         "story": not card.get("story")
@@ -74,11 +77,15 @@ def agent_gaps(db: Session, producer_id: UUID) -> list[str]:
     # Imported here: mcp_directory pulls in the MCP tool layer, which the
     # analytics router does not otherwise need at import time.
     from app.services.mcp_directory import business_card
+    from app.services.submission_gate import owner_experiences_count
 
     producer = db.get(Producer, producer_id)
     if producer is None:
         return []
     try:
-        return gaps_in_card(business_card(db, producer))
+        return gaps_in_card(
+            business_card(db, producer),
+            has_workshops=owner_experiences_count(producer) > 0,
+        )
     except Exception:  # noqa: BLE001 — an insights extra never breaks the page
         return []

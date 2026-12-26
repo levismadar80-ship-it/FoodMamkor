@@ -60,7 +60,7 @@ def get_my_restock_requests(
     db: Session = Depends(get_db),
 ) -> Any:
     """The products of this business the caller waits for (for the button's
-    «נשלח מייל כשיחזור» state). Only the caller's own rows."""
+    «נשלח לכם מייל כשיחזור» state). Only the caller's own rows."""
     return {"product_ids": product_restock.mine_for_producer(db, user.id, producer_id)}
 
 

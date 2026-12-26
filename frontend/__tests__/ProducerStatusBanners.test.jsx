@@ -12,7 +12,7 @@
  * key-echo mock makes those assertions stable again.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -38,9 +38,13 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("@phosphor-icons/react", () => ({
   ChatText: (p) => <span {...p} />,
+  CheckCircle: (p) => <span {...p} />,
+  ClipboardText: (p) => <span {...p} />,
   EnvelopeSimple: (p) => <span {...p} />,
   Eye: (p) => <span {...p} />,
   LockSimple: (p) => <span {...p} />,
+  PauseCircle: (p) => <span {...p} />,
+  XCircle: (p) => <span {...p} />,
   Sparkle: (p) => <span {...p} />,
   Warning: (p) => <span {...p} />,
   WhatsappLogo: (p) => <span {...p} />,
@@ -167,16 +171,16 @@ describe("producer dashboard status banners (MEH-1355)", () => {
     expect([...steps].map((li) => li.getAttribute("aria-current"))).toEqual(["step", null, null]);
   });
 
-  it("inactive: renders the amber banner + support trigger (literal 'inactive')", async () => {
+  it("inactive: the card with its title and one button, support (literal 'inactive')", async () => {
     setup("inactive");
     render(<ProducerDashboardPage />);
     await screen.findByTestId("producer-overview");
 
     const banner = screen.getByTestId("status-inactive-banner");
     expect(banner).toBeInTheDocument();
-    expect(banner.className).toContain("warning");
-    expect(screen.getByText("status.inactive.title")).toBeInTheDocument();
-    expect(screen.getByTestId("status-inactive-support")).toBeInTheDocument();
+    expect(within(banner).getByRole("heading", { name: "status.inactive.title" })).toBeInTheDocument();
+    // The one thing she can do is the card's own button.
+    expect(within(banner).getAllByRole("button")).toEqual([screen.getByTestId("status-inactive-support")]);
     // NOT the rejected banner
     expect(screen.queryByTestId("status-rejected-banner")).not.toBeInTheDocument();
   });

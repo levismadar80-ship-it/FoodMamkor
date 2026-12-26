@@ -104,9 +104,11 @@ export function useIdentityMatch(phone, signedIn, hostRef) {
  */
 function useAccessRequest(phone, requester, hostRef) {
   const [state, setState] = useState({ phone: "", status: "idle", why: "" });
+  // guard-ok: the same typed text, to drop a late answer
   const status = state.phone === phone ? state.status : "idle";
   // A late reply for an older phone never overwrites the current one's state.
   const settle = (/** @type {string} */ next, why = "") =>
+    // guard-ok: the same typed text
     setState((prev) => (prev.phone === phone ? { phone, status: next, why } : prev));
   const send = () => {
     if (status === "sending") return;

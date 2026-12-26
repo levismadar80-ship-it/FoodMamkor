@@ -89,9 +89,10 @@ describe("GroupBuy cancel modal — keyboard + focus (MEH-2199)", () => {
   it("moves focus INTO the dialog when it opens", async () => {
     const { el } = await openDialog();
     await waitFor(() => expect(el.contains(document.activeElement)).toBe(true));
-    // Specifically the first actionable control, per APG — not merely "somewhere
+    // Specifically the way out, the least destructive control (APG, and
+    // DESIGN.md «Ask before what cannot be taken back»), not merely "somewhere
     // inside", which a container with tabindex=-1 would also satisfy.
-    expect(document.activeElement).toBe(within(el).getAllByRole("button")[0]);
+    expect(within(el).getAllByRole("button").at(-1)).toHaveFocus();
   });
 
   it("Escape closes it — and does NOT delete the commitment", async () => {
@@ -135,12 +136,12 @@ describe("GroupBuy cancel modal — keyboard + focus (MEH-2199)", () => {
     // Forwards off the end wraps to the first.
     last.focus();
     fireEvent.keyDown(window, { key: "Tab" });
-    expect(document.activeElement).toBe(first);
+    expect(first).toHaveFocus();
 
     // Backwards off the front wraps to the last.
     first.focus();
     fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
-    expect(document.activeElement).toBe(last);
+    expect(last).toHaveFocus();
   });
 
   it("the ARIA dialog IS the trapped card, not the backdrop behind it", async () => {

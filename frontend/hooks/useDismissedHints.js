@@ -87,10 +87,10 @@ export default function useDismissedHints(producer) {
       if (ok) setLastHidden(null);
       return ok;
     },
-    /** «להחזיר את מה שהסתרתם»: bring back every hidden tip. */
-    restoreAll: async () => {
+    /** «להחזיר את מה שהסתרתם»: bring back these hidden tips. @param {string[]} keys */
+    restore: async (keys) => {
       setLastHidden(null);
-      return setMany([...hints], false);
+      return setMany([...keys], false);
     },
   };
 }

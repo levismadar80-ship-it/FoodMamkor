@@ -198,3 +198,25 @@ def test_each_half_hour_asks_for_another_map_tile(smoke):
     ticks = smoke.MAP_TILE_COLUMNS * smoke.MAP_TILE_ROWS
 
     assert len({smoke.map_tile_url(n * 1800) for n in range(ticks)}) == ticks
+
+
+def test_the_release_walk_waits_before_list_pages_and_fails_on_a_500(
+    smoke, monkeypatch
+):
+    """After three releases (21-23/12/2026) the walk itself made the region pages
+    answer 500, and it reported a pass: only a 404 counted (MEH-4467)."""
+    region, sitemap = f"{BASE}/producers/region/south", f"{BASE}/sitemap.xml"
+    body = f"<loc>{BASE}/map</loc><loc>{region}</loc>".encode()
+    steps = []
+
+    def fetch(url, *_):
+        steps.append(url)
+        return (500 if url == region else 200), body, {}
+
+    monkeypatch.setattr(smoke, "fetch", fetch)
+    monkeypatch.setattr(smoke.time, "sleep", lambda _s: steps.append("wait"))
+    board = smoke.Board()
+    smoke.check_sitemap(BASE, board)
+
+    assert steps == [sitemap, f"{BASE}/map", "wait", region]
+    assert board.failed == 1

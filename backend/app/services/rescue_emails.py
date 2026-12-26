@@ -26,7 +26,7 @@ from app.config import settings
 from app.services.email import send_email
 from app.utils.clock import ISRAEL_TZ
 from app.services.email_layout import button_table, frame
-from app.services.prepay_copy import Prepay, buyer_pay_lines
+from app.services.prepay_copy import Prepay, buyer_pay_lines, buyer_refund_line
 from app.utils.money import shekels_text
 from app.models.utc_datetime import as_utc
 
@@ -82,8 +82,8 @@ class ReservationEmail:
     paid: bool = False
     # MEH-4467: the reservation's own terms (payment_link.refund_timing):
     # "advance", "deposit" or None. A paid deposit still leaves the balance;
-    # terms with no `prepay` mean the business took its link away since, and
-    # she may have paid through it already.
+    # terms with no `prepay` mean the business shows no link (it took it away
+    # since, or asks by a Bit number), and she may have paid already.
     timing: str | None = None
 
 
@@ -151,7 +151,7 @@ def render_reservation_email(
         address_html += f"<br>\n                הוראות איסוף: {e(m.pickup_note)}"
     cancel_html = (
         f"""\
-          <tr><td style="padding:14px 22px 24px;text-align:right;font-size:13px;color:#5c584f;line-height:1.6;">אפשר לבטל בחינם עד {e(cancel_at)}. <a href="{e(page_url)}" style="color:#5c584f;text-decoration:underline;">ביטול השריון</a></td></tr>
+          <tr><td style="padding:14px 22px 24px;text-align:right;font-size:13px;color:#4B4840;line-height:1.6;">אפשר לבטל בחינם עד {e(cancel_at)}. <a href="{e(page_url)}" style="color:#4B4840;text-decoration:underline;">ביטול השריון</a></td></tr>
 """
         if m.cancel_until
         else """\
@@ -172,7 +172,7 @@ def render_reservation_email(
         "",
         f"""\
           <tr><td style="padding:22px 22px 6px;text-align:center;">
-            <div style="font-size:14px;color:#5c584f;margin:0 0 8px;">הקוד שלכם:</div>
+            <div style="font-size:14px;color:#4B4840;margin:0 0 8px;">הקוד שלכם:</div>
             <div style="display:inline-block;background:#eaf3de;border:2px dashed #2e6853;border-radius:12px;padding:10px 22px;font-family:Georgia,'Times New Roman',serif;font-size:44px;font-weight:bold;letter-spacing:10px;color:#1c1a17;direction:ltr;">{e(m.pickup_code)}</div>
 {pay_html}
           </td></tr>
@@ -224,17 +224,21 @@ def _prepay_html(p: Prepay, code: str, price: str) -> str:
     return f"""\
             <div style="font-size:15px;color:#1c1a17;margin:12px 0 0;line-height:1.6;">{e(ask)}</div>
             <div style="margin:12px 0 0;">{button_table(p.link, "לתשלום")}</div>
-            <div style="font-size:13px;color:#5c584f;margin:8px 0 0;line-height:1.6;">{e(via_line)}</div>
+            <div style="font-size:13px;color:#4B4840;margin:8px 0 0;line-height:1.6;">{e(via_line)}</div>
             <div style="font-size:15px;color:#1c1a17;margin:10px 0 0;line-height:1.6;">{e(counter)}</div>"""
 
 
-def send_cancel_email(to: str, producer_name: str, test_cause: bool = False) -> None:
+def send_cancel_email(
+    to: str, producer_name: str, test_cause: bool = False, may_have_paid: bool = False
+) -> None:
     """MEH-2737 — the buyer cancelled; confirm it. Copy approved word for word
     by Sapir on 6/11 (text 4). No code in it: the code is no longer valid."""
     name = " ".join(producer_name.split())
     subject = f"השריון ב{name} בוטל"
     line1 = f"ביטלנו את השריון שלכם לסל ב{name}. הקוד כבר לא בתוקף ואין צורך להגיע."
     line2 = "תודה שביטלתם בזמן, ככה הסל יגיע למישהו אחר."
+    if may_have_paid:
+        line2 = f"{line2} {buyer_refund_line(name)}"
     body = f"{line1}\n{line2}\n\nצוות מהמקור"
 
     e = html_escape
@@ -253,6 +257,13 @@ def send_cancel_email(to: str, producer_name: str, test_cause: bool = False) -> 
         test_cause=test_cause,
         kind="rescue_cancelled",
     )
+
+
+def _nothing_to_do(name: str, may_have_paid: bool, off_site: bool = False) -> str:
+    """«אין מה לשלם» only to a buyer who could not have paid already."""
+    if may_have_paid:
+        return f"אין צורך להגיע. {buyer_refund_line(name, off_site=off_site)}"
+    return "אין צורך להגיע ואין מה לשלם."
 
 
 def _send_bag_cancelled(to: str, name: str, line1: str, test_cause: bool) -> None:
@@ -283,7 +294,11 @@ def _send_bag_cancelled(to: str, name: str, line1: str, test_cause: bool) -> Non
 
 
 def send_business_cancel_email(
-    to: str, producer_name: str, test_cause: bool = False, tomorrow: bool = False
+    to: str,
+    producer_name: str,
+    test_cause: bool = False,
+    tomorrow: bool = False,
+    may_have_paid: bool = False,
 ) -> None:
     """MEH-2738 — the business cancelled today's bag, so the buyer's
     reservation went with it. Copy approved word for word by Sapir on 6/11
@@ -293,13 +308,13 @@ def send_business_cancel_email(
     day = "מחר" if tomorrow else "היום"
     line1 = (
         f"בית העסק {name} ביטל את סל ההפתעה של {day}, ולכן גם השריון שלכם בוטל. "
-        "אין צורך להגיע ואין מה לשלם."
+        f"{_nothing_to_do(name, may_have_paid)}"
     )
     _send_bag_cancelled(to, name, line1, test_cause=test_cause)
 
 
 def send_delisted_cancel_email(
-    to: str, producer_name: str, test_cause: bool = False
+    to: str, producer_name: str, test_cause: bool = False, may_have_paid: bool = False
 ) -> None:
     """MEH-3227 (D1) — the SITE took the business off (suspended, rejected,
     deleted), so its live bags went with it. «בית העסק ביטל» would be false
@@ -308,6 +323,6 @@ def send_delisted_cancel_email(
     name = " ".join(producer_name.split())
     line1 = (
         f"בית העסק {name} כבר לא מופיע במהמקור, ולכן השריון שלכם לסל בוטל. "
-        "אין צורך להגיע ואין מה לשלם."
+        f"{_nothing_to_do(name, may_have_paid, off_site=True)}"
     )
     _send_bag_cancelled(to, name, line1, test_cause=test_cause)

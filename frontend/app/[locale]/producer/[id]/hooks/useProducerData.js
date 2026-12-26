@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 
 import api from "@/lib/api";
+import { isRefusal } from "@/lib/errors";
 import { ProducerDetailSchema } from "@/lib/schemas";
 import { pushRecentlyViewed } from "@/lib/recently-viewed";
 import { trackProducerView } from "@/lib/contact-tracking";
@@ -56,6 +57,9 @@ const ProducerDetailLoose = ProducerDetailSchema.loose();
 export function useProducerData({ params, fetchPath, initialProducer, initialOtherBusinesses = null, isAdmin = false }) {
   const [producer, setProducer] = useState(initialProducer);
   const [loading, setLoading] = useState(!initialProducer);
+  // The read failed (no connection, 429, 5xx), as opposed to «no such business».
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [similarProducers, setSimilarProducers] = useState(initialOtherBusinesses?.similar ?? []);
   // MEH-1146 chunk C: discovery loop — more businesses in the same area (city).
   const [nearbyProducers, setNearbyProducers] = useState(initialOtherBusinesses?.nearby ?? []);
@@ -88,10 +92,17 @@ export function useProducerData({ params, fetchPath, initialProducer, initialOth
         // Was `.catch(() => setProducer(null))` — same behaviour, no longer
         // silent (audit §1, "בליעה שקטה נוספת").
         Sentry.captureException(err, { extra: { path } });
+        setFailed(!isRefusal(err));
         setProducer(null);
       })
       .finally(() => setLoading(false));
-  }, [params.id, fetchPath, initialProducer]);
+  }, [params.id, fetchPath, initialProducer, attempt]);
+
+  const retry = () => {
+    setFailed(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
 
   // Refs MEH-4467 (Sapir's card, 23/12/2026): a business hidden with «עסק בדיקה»
   // (`noindex`) takes orders from an admin only, so a release can be checked on
@@ -193,5 +204,5 @@ export function useProducerData({ params, fetchPath, initialProducer, initialOth
     );
   }, []);
 
-  return { producer, loading, similarProducers, nearbyProducers, setReviewsCount };
+  return { producer, loading, failed, retry, attempt, similarProducers, nearbyProducers, setReviewsCount };
 }

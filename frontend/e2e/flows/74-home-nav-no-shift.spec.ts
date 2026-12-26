@@ -36,10 +36,12 @@ async function mainTop(page: Page) {
   return page.evaluate(() => Math.round(document.getElementById("main-content")!.getBoundingClientRect().top + scrollY));
 }
 
+/** Where home's first block starts: the policy line while it shows, then the hero. */
 async function heroTop(page: Page) {
   const hero = page.getByTestId("home-hero").filter({ visible: true });
   await expect(hero).toHaveCount(1);
-  return hero.evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY));
+  const notice = page.locator("[data-policy-notice]").filter({ visible: true });
+  return notice.or(hero).first().evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY));
 }
 
 test.beforeEach(async ({ page }, testInfo) => {
@@ -66,8 +68,8 @@ test("#main-content starts at the same y on home and on every discovery page", a
 // highlight on a non-zero tab in LTR, where its direction sign is +1.
 for (const [prefix, from, to, link] of [
   ["", "/group-buys", "/", '[data-chrome-track] a[href="/"]'],
-  ["", "/", "/group-buys", 'nav a[href="/group-buys"]'],
-  ["/en", "/", "/group-buys", 'nav a[href$="/group-buys"]'],
+  ["", "/", "/events", '[data-testid="bottom-nav"] a[href="/events"]'],
+  ["/en", "/", "/events", '[data-testid="bottom-nav"] a[href$="/events"]'],
 ] as const) {
   test(`a slow ${prefix}${from} → ${prefix}${to} navigation does not move #main-content`, async ({ page }) => {
     await page.goto(`${prefix}${from}`, { waitUntil: "load" });

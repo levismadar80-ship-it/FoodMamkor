@@ -34,8 +34,17 @@ from app.models.product_orders import (
 )
 from app.services.producer_images import first_image  # MEH-4066
 from app.services.producer_listing import is_business_row
-from app.services.product_order_actions import buyer_can_cancel
-from app.services.product_order_paid import is_owed  # MEH-3962
+from app.services.product_order_actions import buyer_can_cancel, cancel_until
+from app.services.product_order_buyer_answer import (  # MEH-3180
+    answer_options,
+    contests_no_show,
+    standing_answer,
+)
+from app.services.product_order_paid import (
+    cancelled_after_paying,
+    is_owed,
+    with_logged_payment,
+)
 from app.services.review_invite import review_invite_url
 from app.utils.clock import utc_now
 from app.services.address_line import address_line  # MEH-3959
@@ -257,6 +266,7 @@ class _BuyerFacts:
     primary: dict[Any, ProducerLocation]
     points: dict[Any, ProducerLocation]
     closing: dict[Any, ProductOrderEvent]  # the newest event into its status
+    logged: set[Any]  # cancelled orders the business logged a payment on
 
     @classmethod
     def load(
@@ -275,6 +285,7 @@ class _BuyerFacts:
             primary=_primaries(db, pick_ids) if "primary" in parts else {},
             points=_points(db, orders) if "points" in parts else {},
             closing=_closing_events(db, orders) if "closing" in parts else {},
+            logged=with_logged_payment(db, orders) if "closing" in parts else set(),
         )
 
     def pickup_address(self, order: ProductOrder) -> str | None:
@@ -347,6 +358,7 @@ class _BuyerFacts:
         name = producer.name if producer is not None else None
         link = order_prepay_link(producer, order)  # MEH-4199
         usable = order.status in PRODUCT_ORDER_CODE_STATUSES
+        now = utc_now()  # one reading: the button and its deadline agree
         return {
             **_common(order),
             "producer_name": name or "",
@@ -359,11 +371,22 @@ class _BuyerFacts:
             "pickup_navigation_address": self.pickup_navigation_address(order),
             "phone_masked": mask_phone(str(order.customer_phone)),
             "pickup_code": order.pickup_code if usable else None,
-            "can_cancel": buyer_can_cancel(order, cutoff, utc_now()),
+            "can_cancel": buyer_can_cancel(order, cutoff, now),
+            "cancel_until": cancel_until(order, cutoff, now),
             "business_note": self.business_note(order),
             "lapsed_proposal": self.lapsed_proposal(order),
+            # MEH-3180: what she may say about the order now, and what she said.
+            "answer_options": answer_options(
+                order, self.closing.get(order.id), utc_now()
+            ),
+            "buyer_answer": standing_answer(order),
             # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
             "seller_id_number": seller_number,
+            "refund_note": cancelled_after_paying(
+                order,
+                producer.payment_info if producer else None,
+                order.id in self.logged,
+            ),
             "prepay_link": link,  # MEH-4199
             "prepay_timing": prepay_timing(producer.payment_info)
             if link and producer
@@ -508,6 +531,9 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         # «עוד לא ענו» until a tap), and the buyer tapped «לא מסתדר לי».
         "arrival_asked_at": _aware(order.arrival_asked_at),  # type: ignore[arg-type]
         "arrival_cant_at": _aware(order.arrival_cant_at),  # type: ignore[arg-type]
+        # MEH-3180: only this one answer; «not received» and «paid more» are
+        # for the admin, and the page tells the buyer so.
+        "buyer_says_came": contests_no_show(order),
         "owed": is_owed(order),
         # MEH-4200: "owner" = the business added it itself (phone, WhatsApp).
         "source": order.source,

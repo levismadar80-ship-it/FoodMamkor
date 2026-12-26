@@ -12,13 +12,13 @@ describe("The install action does not compete with cookie consent", () => {
   it("the manual iPhone instructions stay in the account menu, not in a portaled banner", () => {
     Object.defineProperty(navigator, "userAgent", { value: "iPhone Mobile Safari", configurable: true });
     render(<>
-      <button>Cookie consent</button>
+      <p>Cookie consent</p>
       <InstallPrompt />
       <ul aria-label="Account"><InstallMenuAction /></ul>
     </>);
     fireEvent.click(screen.getByRole("button", { name: "title" }));
     expect(screen.getByRole("list", { name: "Account" })).toContainElement(screen.getByRole("status"));
-    expect(screen.getByRole("button", { name: "Cookie consent" })).toBeVisible();
+    expect(screen.getByText("Cookie consent")).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

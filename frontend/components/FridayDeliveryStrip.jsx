@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { ShoppingCart } from "@phosphor-icons/react";
+import { Truck } from "@phosphor-icons/react";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import api from "@/lib/api";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
@@ -49,13 +49,13 @@ function ProducerMiniCard({ producer }) {
           </div>
         )}
         <span className="absolute top-1.5 end-1.5 inline-flex items-center gap-0.5 bg-primary text-white text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none">
-          <ShoppingCart size={12} weight="fill" aria-hidden="true" />{t("today")}
+          <Truck size={12} weight="fill" aria-hidden="true" />{t("today")}
         </span>
       </div>
       <div className="px-2 py-1.5">
         <p className="text-xs font-semibold text-text truncate">{producer.name}</p>
         {/* MEH-3001: always one line, so every card matches the skeleton's height */}
-        <p className="text-2xs text-fg-muted truncate">{cityLabel(producer.city) || "\u00a0"}</p>
+        <p className="text-xs text-fg-muted truncate">{cityLabel(producer.city) || "\u00a0"}</p>
       </div>
     </Link>
   );
@@ -80,8 +80,8 @@ export function FridayStripSkeleton() {
             <div key={i} className="skeleton-reveal flex-shrink-0 w-36 rounded-md overflow-hidden border border-border bg-surface">
               <SkeletonBlock as="div" tone="brand" className="h-24" />
               <div className="px-2 py-1.5 space-y-1">
-                <SkeletonBlock as="div" className="h-4 w-24 rounded" />
-                <SkeletonBlock as="div" className="h-3 w-16 rounded" />
+                <SkeletonBlock as="div" className="h-5 md:h-4 w-24 rounded" />
+                <SkeletonBlock as="div" className="h-4 md:h-3 w-16 rounded" />
               </div>
             </div>
           ))}
@@ -174,7 +174,7 @@ export default function FridayDeliveryStrip({ city, onVisibilityChange, initialP
     >
       <div className="max-w-6xl mx-auto">
         <div className="flex items-center gap-2 mb-3">
-          <ShoppingCart size={20} weight="fill" className="text-primary" aria-hidden="true" />
+          <Truck size={20} weight="fill" className="text-primary" aria-hidden="true" />
           <h2 className="font-headline-md font-semibold text-primary text-base">
             {t("title_alt")}
           </h2>

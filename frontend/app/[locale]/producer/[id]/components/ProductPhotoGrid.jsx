@@ -102,7 +102,7 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
           {lead && product.description && (
             <p className="mt-0.5 text-sm text-fg-muted line-clamp-2" lang={hebrewLang(product.description)}><bdi>{product.description}</bdi></p>
           )}
-          <p className={lead ? "mt-1 font-bold text-gold-deep" : "mt-0.5 font-medium text-accent"}>
+          <p className={lead ? "mt-1 font-bold text-text" : "mt-0.5 font-medium text-text"}>
             {product.price_min != null
               ? <ProductPrice product={product} />
               : priceLabelText(product.price_range) || fallbackPrice || t("product_price.varies")}

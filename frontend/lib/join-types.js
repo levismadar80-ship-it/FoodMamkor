@@ -6,7 +6,7 @@
  *           it shows, and the message keys of its three points and two
  *           questions. Owners search «אתר הזמנות לעוגות», not «מהמקור»;
  *           one page per food type answers that search.
- * Does NOT: hold copy (messages `join_types.<key>`), or decide which
+ * Does NOT: hold copy (messages `join_types`, one block per key), or decide which
  *           businesses are listed (the public GET /producers does).
  * Related:  app/[locale]/join/for/[type]/page.js · lib/category-taxonomy.js
  *           (the category slugs) · components/join/RecentBusinesses.jsx
@@ -18,16 +18,21 @@ const JOIN_TYPES_BASE = "/join/for";
 
 /**
  * slug: the URL part. key: the messages block. categories: site category
- * slugs (lib/category-taxonomy.js) whose businesses the page lists.
- * @type {ReadonlyArray<{ slug: string, key: string, categories: readonly string[] }>}
+ * slugs (lib/category-taxonomy.js) whose businesses the page lists. screen: a
+ * real screen of a demo business that shows one of the type's three points
+ * (its text is screen_alt in its own block). hero: what stands beside the
+ * title when that screen opens with no food on it («shop», the demo shop's
+ * front); without it the screen itself does. ownerScreen: the
+ * screen is the owner's, and says so (screen_note).
+ * @type {ReadonlyArray<{ slug: string, key: string, categories: readonly string[], screen: { src: string, width: number, height: number }, hero?: "shop", ownerScreen?: boolean }>}
  */
 export const JOIN_TYPES = Object.freeze([
-  { slug: "cakes", key: "cakes", categories: ["cakes-desserts"] },
-  { slug: "bakery", key: "bakery", categories: ["bread"] },
-  { slug: "farm", key: "farm", categories: ["veg", "fruit", "herbs"] },
-  { slug: "dairy-eggs", key: "dairy_eggs", categories: ["dairy", "eggs"] },
-  { slug: "pantry", key: "pantry", categories: ["honey", "oil", "spices", "ferments", "chocolate", "drinks", "coffee"] },
-  { slug: "cooked-to-order", key: "cooked", categories: ["cooked-to-order", "prepared"] },
+  { slug: "cakes", key: "cakes", categories: ["cakes-desserts"], screen: { src: "/join/for/cakes-by-size.webp", width: 800, height: 1520 } },
+  { slug: "bakery", key: "bakery", categories: ["bread"], screen: { src: "/join/for/bakery-order-hour.webp", width: 720, height: 1523 }, hero: "shop" },
+  { slug: "farm", key: "farm", categories: ["veg", "fruit", "herbs"], screen: { src: "/join/for/farm-delivery.webp", width: 716, height: 1344 } },
+  { slug: "dairy-eggs", key: "dairy_eggs", categories: ["dairy", "eggs"], screen: { src: "/join/for/dairy-front.webp", width: 800, height: 1677 } },
+  { slug: "pantry", key: "pantry", categories: ["honey", "oil", "spices", "ferments", "chocolate", "drinks", "coffee"], screen: { src: "/join/for/pantry-by-size.webp", width: 800, height: 1280 } },
+  { slug: "cooked-to-order", key: "cooked", categories: ["cooked-to-order", "prepared"], screen: { src: "/join/for/cooked-prep-day.webp", width: 720, height: 755 }, ownerScreen: true },
 ]);
 
 /** The three points and two questions every type page shows, in order. */

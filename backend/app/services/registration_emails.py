@@ -64,16 +64,16 @@ def _quiet_link(url: str, label: str = CANCEL_LABEL) -> str:
     e = html_escape
     return (
         '<tr><td style="padding:14px 22px 24px;text-align:right;font-size:13px;">'
-        f'<a href="{e(url)}" style="color:#5c584f;text-decoration:underline;">'
+        f'<a href="{e(url)}" style="color:#4B4840;text-decoration:underline;">'
         f"{e(label)}</a></td></tr>"
     )
 
 
-def _button(url: str, label: str) -> str:
+def _button(url: str, label: str, primary: bool = True) -> str:
     """The label says what the tap opens, never the event's own name (MEH-4467)."""
     return (
         '<tr><td style="padding:16px 22px 24px;text-align:center;">'
-        f"{button_table(url, label, primary=False)}</td></tr>"
+        f"{button_table(url, label, primary)}</td></tr>"
     )
 
 
@@ -146,7 +146,7 @@ class OwnerNewEmail:
 
 def compose_owner_new_registration(m: OwnerNewEmail) -> Mail:
     title = _one_line(m.title)
-    subject = f'הרשמה חדשה ל-"{title}"'
+    subject = f"הרשמה חדשה ל«{title}»"
     lines = [("שם", m.name), ("טלפון", m.phone), ("מייל", m.email)]
     if m.party_size > 1:
         lines.append(("כמה אנשים", str(m.party_size)))
@@ -166,7 +166,7 @@ def compose_owner_new_registration(m: OwnerNewEmail) -> Mail:
         f"{subject}\n\n"
         + "\n".join(f"{k}: {v}" for k, v in lines)
         + (f"\n{spots}" if spots else "")
-        + f"\n\n{m.manage_url}\n\nצוות מהמקור"
+        + f"\n\n{OWNER_LIST_LABEL}: {m.manage_url}\n\nצוות מהמקור"
     )
 
     e = html_escape
@@ -202,8 +202,8 @@ def send_owner_cancellation(
     to: str, m: OwnerCancelEmail, test_cause: bool = False
 ) -> None:
     title = _one_line(m.title)
-    subject = f'ביטול הרשמה ל-"{title}"'
-    body = f"{subject}\n\nשם: {m.name}\n\n{m.manage_url}\n\nצוות מהמקור"
+    subject = f"ביטול הרשמה ל«{title}»"
+    body = f"{subject}\n\nשם: {m.name}\n\n{OWNER_LIST_LABEL}: {m.manage_url}\n\nצוות מהמקור"
     e = html_escape
     html = _shell(
         e(subject), f"<b>שם:</b> {e(m.name)}", _button(m.manage_url, OWNER_LIST_LABEL)
@@ -484,7 +484,7 @@ def send_waitlist_offer(
     rows_html += f"<br><br>\n{e(note)}"
     quiet = (
         '<tr><td style="padding:0 22px 24px;text-align:right;font-size:13px;">'
-        f'<a href="{e(m.cancel_url)}" style="color:#5c584f;text-decoration:underline;">'
+        f'<a href="{e(m.cancel_url)}" style="color:#4B4840;text-decoration:underline;">'
         "יציאה מרשימת ההמתנה</a></td></tr>"
     )
     html = _shell(e(subject), rows_html, _button(item_url, "להרשמה") + quiet)

@@ -85,7 +85,7 @@ export default function ProductsBulkBar({ selected, visible, onSelect, onSaved }
             key={key}
             size="sm"
             variant="outlined"
-            disabled={none || Boolean(state.busy)}
+            busy={Boolean(state.busy)} disabled={none}
             onClick={() => apply(change)}
             data-testid={`products-${key}`}
           >

@@ -2,7 +2,7 @@
 // businesses, active / quiet / both, the quiet line closed / open, a failed fetch,
 // and the page that waits for this answer before it draws.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -106,7 +106,7 @@ describe("the analytics page around it", () => {
     let land;
     serve(new Promise((resolve) => { land = resolve; }));
     inHebrew(<AdminAnalyticsPage />);
-    await act(async () => {});
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/admin/analytics/liquidity"));
     expect(screen.queryByTestId("admin-site-orders")).toBeNull();
     await act(async () => land({ data: answer([row({ name: "משק פנחס", contacts: 3 })]) }));
     expect(screen.getByTestId("liquidity-row")).toBeInTheDocument();

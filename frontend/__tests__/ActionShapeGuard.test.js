@@ -121,6 +121,9 @@ describe("MEH-3058 — actions are pills on every element", () => {
     expect(offenders).toEqual([]);
     // control: the walker really sees action-styled elements (all pills now).
     // 12 on 23/12: links that take buttonLook() carry no static recipe to count.
-    expect(seen.actions, "corpus control").toBeGreaterThan(11);
+    // 11 on 24/12: the «sent» screens moved to ui/DoneMessage, which uses it.
+    // 10 on 25/12: the same move, on top of one more link that takes buttonLook().
+    // Then the admin «שינויים» buttons became <Button>: 9.
+    expect(seen.actions, "corpus control").toBeGreaterThan(8);
   }, 60_000);
 });

@@ -4,6 +4,7 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
 
@@ -54,6 +55,10 @@ export default function OwnerInviteConsents({ testIdPrefix = "owner-invite", ...
             {tReg.rich("terms.combined", {
               tos: (chunks) => (
                 <Link href="/terms" target="_blank" className={LINK_CLASS}>{chunks}</Link>
+              ),
+              // MEH-4815: the business terms, part of /terms.
+              btos: (chunks) => (
+                <Link href={BUSINESS_TERMS_PATH} target="_blank" className={LINK_CLASS}>{chunks}</Link>
               ),
               privacy: (chunks) => (
                 <Link href="/privacy" target="_blank" className={LINK_CLASS}>{chunks}</Link>

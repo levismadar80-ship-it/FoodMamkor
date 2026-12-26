@@ -38,7 +38,7 @@ vi.mock("@phosphor-icons/react", () => {
     Phone: Icon, Globe: Icon, EnvelopeSimple: Icon, InstagramLogo: Icon, FacebookLogo: Icon,
     Receipt: Icon, CalendarCheck: Icon, CaretDown: Icon, CaretUp: Icon,
     Info: Icon, // MEH-2999: fine-print icon
-    Basket: Icon, UsersThree: Icon, CalendarBlank: Icon, CookingPot: Icon, // MEH-3824: offer-switch icons (lib/chip-icons.js)
+    Basket: Icon, ShoppingBagOpen: Icon, UsersThree: Icon, CalendarBlank: Icon, CookingPot: Icon, // MEH-3824: offer-switch icons (lib/chip-icons.js)
   };
 });
 vi.mock("@/components/DeliveryBlock", () => ({ default: () => <div data-testid="delivery" /> }));
@@ -219,7 +219,7 @@ describe("«שעות» states × disclosure (MEH-2803)", () => {
     expect(merged.map((r) => [r.dataset.day, r.dataset.dayTo])).toEqual([["0", "4"], ["5", undefined]]);
     expect(merged[0].children[1].textContent).toContain("7:00–14:00");
     // Open: «כל השבוע» shows a row per day (MEH-1917's second layer).
-    const toggle = within(table.parentElement).getByTestId("hours-table-week-toggle");
+    const toggle = within(table.parentElement.parentElement).getByTestId("hours-table-week-toggle");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");

@@ -11,7 +11,7 @@ import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
 
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 
 import api from "@/lib/api";
@@ -89,7 +89,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
 
   it("no times at all: the «no times» message explains it, no hint under the button", () => {
     renderSheet({ menu: { ...MENU, slots: [] } });
-    expect(screen.getByText(t.no_slots)).toBeTruthy();
+    expect(screen.getByTestId("order-sheet-no-slots").textContent).toBe(t.no_slots);
     expect(hint()).toBeNull();
   });
 
@@ -323,7 +323,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
     fireEvent.click(screen.getByTestId("order-sheet-more-days"));
     expect(days()).toHaveLength(9);
     // The button is gone: focus moves to the first new day, not to <body>.
-    expect(document.activeElement).toBe(days()[7]);
+    expect(days()[7]).toHaveFocus();
     expect(screen.queryByTestId("order-sheet-more-days")).toBeNull();
     // Arrow keys walk the days; the new day's one time is picked.
     fireEvent.keyDown(days()[0], { key: "ArrowDown" });
@@ -344,7 +344,7 @@ describe("OrderSheet summary (MEH-4004)", () => {
     fireEvent.click(screen.getByTestId("order-sheet-other-time"));
     const note = screen.getByTestId("order-sheet-note");
     expect(note.value).toBe(t.other_time_note);
-    expect(document.activeElement).toBe(note);
+    expect(note).toHaveFocus();
     fireEvent.change(note, { target: { value: `${t.other_time_note}ב-15:00` } });
     fireEvent.click(screen.getByTestId("order-sheet-other-time"));
     expect(screen.getByTestId("order-sheet-note").value).toBe(`${t.other_time_note}ב-15:00`);

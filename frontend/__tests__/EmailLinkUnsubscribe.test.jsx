@@ -56,6 +56,10 @@ describe.each(CASES)("%s unsubscribe landing", (_name, Page, endpoint, t) => {
     post.mockRejectedValue({ response: { status: 400 } });
     renderPage(Page, "bad");
     expect(await screen.findByRole("heading", { name: t.error_title })).toBeTruthy();
+    // The line says «write to us», so the page carries the way to do it.
+    expect(screen.getByText(he.error.dead_link_body)).toBeTruthy();
+    expect(screen.getByRole("link", { name: he.nav.footer.contact }).getAttribute("href")).toBe("/contact");
+    expect(screen.getByRole("link", { name: t.cta_home }).getAttribute("href")).toBe("/");
   });
 
   it("503 → try again (not «the link is broken»), and retry re-posts", async () => {

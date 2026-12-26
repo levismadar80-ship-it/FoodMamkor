@@ -70,6 +70,10 @@ describe("errorMessage", () => {
     expect(errorMessage(null, t)).toBeTruthy();
     expect(errorMessage(new Error("boom"), t)).toBeTruthy();
   });
+
+  it("a refusal by the browser itself is not a server that did not answer (MEH-4804)", () => {
+    expect(errorMessage(new DOMException("no", "NotAllowedError"), t)).toBe("generic");
+  });
 });
 
 describe("detailToMessage (MEH-957) — FastAPI detail → display string", () => {

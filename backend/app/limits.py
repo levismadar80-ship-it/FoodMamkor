@@ -67,6 +67,8 @@ MAX_GALLERY_IMAGES = 20
 # ADR-044 §7: catalog sources a business may connect (sheet, CSV, a shop),
 # revoked ones not counted. One is primary; more than three is a mistake.
 MAX_CATALOG_CONNECTIONS = 3
+# MEH-3180: every change of the receipt details, earlier ones included.
+MAX_RECEIPT_DETAILS = 50
 # MEH-4271: customer-praise screenshots (producers.testimonial_images JSONB),
 # a request-list cap like product groups.
 MAX_TESTIMONIAL_IMAGES = 10
@@ -127,6 +129,8 @@ _CAP_DETAIL = {
     "customer_notes": f"אפשר לשמור עד {MAX_CUSTOMER_NOTES} הערות על לקוחות. כדי להוסיף הערה חדשה, צריך קודם למחוק אחת קיימת.",
     # MEH-4650: the 13/11 structure («אותו מבנה גם לשאר הסוגים»).
     "push_devices": f"הגעתם ל-{MAX_PUSH_DEVICES} מכשירים עם התראות, וזה המקסימום. כדי להוסיף את המכשיר הזה, מכבים את ההתראות באחד המכשירים האחרים.",
+    # MEH-3180: earlier consents are kept, so there is nothing to delete.
+    "receipt_details": f"שיניתם את הפרטים לקבלות {MAX_RECEIPT_DETAILS} פעמים, וזה המקסימום. כדי לשנות שוב, כתבו לנו.",
     "catalog_connections": f"אפשר לחבר עד {MAX_CATALOG_CONNECTIONS} גיליונות או קבצים של מוצרים. כדי לחבר עוד אחד, צריך קודם לנתק אחד מהם.",
 }
 
@@ -167,6 +171,7 @@ CAPS = {
     "order_repeats": MAX_ACTIVE_ORDER_REPEATS,
     "customer_notes": MAX_CUSTOMER_NOTES,
     "catalog_connections": MAX_CATALOG_CONNECTIONS,
+    "receipt_details": MAX_RECEIPT_DETAILS,
     "posts": MAX_LIVE_POSTS,
     "faqs": MAX_FAQS,
     "push_devices": MAX_PUSH_DEVICES,
@@ -209,6 +214,8 @@ OWNED_TABLE_CAPS = {
     # MEH-4650: one row per browser; a dead one is deleted when the push
     # service answers 404/410.
     "business_push_subscriptions": "push_devices",
+    # MEH-3180: all of them; a replaced consent is kept as proof.
+    "billing_receipt_details": "receipt_details",
 }
 
 OWNED_TABLE_EXEMPT = {
@@ -247,8 +254,8 @@ OWNED_TABLE_EXEMPT = {
     "business_billing": "at most one row per business by construction: producer_id is the primary key (MEH-3180)",
     "billing_notices": "written by an admin's click or the daily run: one row per business, kind and subject (uq_billing_notices_once, MEH-3180)",
     "billing_tracks": "one running row per business (uq_billing_tracks_one_open); a choice made again before its first day rewrites that row, so an owner adds one row per notice; the route is 20/hour (MEH-3180)",
-    "billing_statements": "system-written: one row per business and month (uq_billing_statements_month, MEH-3180)",
-    "billing_adjustments": "at most one dispute per counted booking (uq_billing_adjustments_event_kind); a refund or a change is written by an admin. No route writes it yet; the one that takes a business's words will carry its own cap (MEH-3180)",
+    "billing_statements": "written by the daily run: one row per business and finished month (uq_billing_statements_month, MEH-3180)",
+    "billing_adjustments": "at most one dispute per counted booking (uq_billing_adjustments_event_kind); an admin's lowering takes at least one agora off a total that never goes under 0; the business's route is 60/hour (MEH-3180)",
     "billing_state_changes": "system-written: one row per change of business_billing.state (MEH-3180)",
     "oauth_grants": "at most MAX_CONNECTIONS (10) rows per business: approve deletes the previous row of the same (owner, business, AI app) and then the least recently used past 10 (services/oauth_server.py _make_room), so the table cannot grow per business; a customer grant (producer_id NULL, MEH-2109) is capped the same way per user (_make_customer_room)",
     "share_links": "admin-only mint (POST /admin/producers/{id}/preview-link and /claim-link, 30/hour each); every row is deleted 90 days after it expires by the daily retention purge (MEH-3896)",
