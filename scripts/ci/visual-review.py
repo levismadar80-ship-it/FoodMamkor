@@ -37,6 +37,8 @@ import sys
 ANSWER_LABEL = "Visual review answer:"
 ORDER_LABEL = "Screen order:"
 
+# Item 18, tried 25/12/2026 on seven phone pictures under neutral names (one run,
+# Sonnet): it named both old versions of the downloads card and none of the other five.
 CHECKLIST = """\
 1. Look first at what this PR changed (its summary below). Find it in the shots.
    If the changed screen or state is not in any shot, that is a finding of kind
@@ -73,6 +75,7 @@ CHECKLIST = """\
 
 The design skills, run here on every screen PR instead of trusted from a
 Skills: line (MEH-3816 follow-up, 21/12: 158 of 210 UI PRs never ran them).
+Item 18 is the skill arrange.
 9. critique: visual hierarchy (the eye lands on the main thing first);
    information order (what a customer or owner needs first is on top); can
    a user tell what is tappable; an empty, error or loading state that says
@@ -114,6 +117,22 @@ Skills: line (MEH-3816 follow-up, 21/12: 158 of 210 UI PRs never ran them).
    An author's `Screen order:` line says which order was meant: check the shots
    against it. The line never settles or drops a finding (only an answer line
    can), and a missing line is not a finding. When unsure, it is not a finding.
+18. arrange: are the controls of each card or form arranged by what they do?
+   (Sapir 25/12/2026: a downloads card had month arrows, a pill choosing month
+   or year, and pills that download, and every check passed.) Go card by card,
+   and for each control say to yourself which it is: it MOVES (another month,
+   the next page), it CHOOSES (this month or this year), or it DOES (download,
+   save, send). It is a `bug` only when you can name the two parts:
+   a. two controls of different kinds are drawn alike side by side, so nothing
+      tells a choice from an action (pills that choose above pills that
+      download);
+   b. two controls answer one question (arrows that pick the month, and next to
+      them a choice of month), or one contradicts the other;
+   c. the same fact is written twice in one card (the month in the title and
+      again in a label under it).
+   A row of filters, tabs, a calendar with its own arrows, and a button beside
+   the field it acts on are the normal shapes of the site: not a finding. Start
+   the text with «(arrange)». When unsure, it is not a finding.
 """
 
 
@@ -565,6 +584,9 @@ def self_test():
         print(f"  [{'ok' if ok else 'XX'}] {name}")
     # 23/12: the author's screen order reaches the reader even past the body cut.
     text = brief(tempfile.mkdtemp(), "x" * 7000 + "\nScreen order: 1 score; 2 why; 3 act", "-")
+    asks = "18. arrange:" in text and "two controls answer one question" in text
+    status |= 0 if asks else 1
+    print(f"  [{'ok' if asks else 'XX'}] item 18 (arrangement) is in the brief")
     ok = "- 1 score; 2 why; 3 act" in text and "15. The whole screen" in text
     status |= 0 if ok else 1
     print(f"  [{'ok' if ok else 'XX'}] the Screen order line is in the brief")

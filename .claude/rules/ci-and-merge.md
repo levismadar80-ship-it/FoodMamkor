@@ -162,7 +162,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     reads every shot (`scripts/ci/visual-review.py`): is the changed screen
     there, and what looks wrong; since 21/12 it also runs the visual checks
     of `critique`, the design principles and `polish` (items 9 to 13,
-    defects only, never taste). Its open findings fail the status
+    defects only, never taste), and since 25/12 of `arrange` (item 18). Its open findings fail the status
     `Visual review`, except a problem it marks older than the PR and says why
     (listed, does not block, 22/12); a finding that is the design is answered with a
     `Visual review answer: <why>` body line, then the `merge-queue` label is
