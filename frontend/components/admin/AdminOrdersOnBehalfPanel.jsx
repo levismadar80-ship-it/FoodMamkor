@@ -21,7 +21,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ShoppingBag } from "@phosphor-icons/react";
+import { Basket } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
@@ -219,7 +219,7 @@ export default function AdminOrdersOnBehalfPanel({ producerId }) {
   return (
     <section data-testid="orders-on-behalf-panel" className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl">
       <Heading level={2} className="mb-2 text-primary flex items-center gap-2">
-        <ShoppingBag size={20} aria-hidden="true" /> {t("title")}
+        <Basket size={20} aria-hidden="true" /> {t("title")}
       </Heading>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>
       {loadFailed && <InlineMessage data-testid="orders-on-behalf-load-error">{t("load_error")}</InlineMessage>}
