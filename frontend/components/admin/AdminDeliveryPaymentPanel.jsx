@@ -37,6 +37,11 @@ const SECTION_TITLE_KEYS = {
 
 const noop = () => {};
 
+/** The section title above it here is an h2, so the zones are an h3 (h4 on the owner's page).
+ * `any`: DeliveryCard carries no JSDoc, so its `reportDirty = () => {}` default reads as a zero-argument type.
+ * @param {any} props */
+const AdminDelivery = (props) => <DeliveryCard {...props} zonesHeadingAs="h3" />;
+
 /**
  * MEH-3915: the edit page's record of which of these sections, and the
  * locations editor, hold unsaved edits. Pass `reportDirty` to the panel; `unsavedSections` (the headings)
@@ -89,9 +94,7 @@ export default function AdminDeliveryPaymentPanel({ producerId, producer, report
   const onSave = (patch) => setProfile((p) => ({ ...p, ...patch }));
   const saveUrl = `/admin/producers/${producerId}`;
   const sections = [
-    // DeliveryCard carries no JSDoc, so its `reportDirty = () => {}` default is
-    // read as a zero-argument type; it is called with (key, dirty).
-    { key: "delivery", title: t(SECTION_TITLE_KEYS.delivery), Editor: /** @type {any} */ (DeliveryCard) },
+    { key: "delivery", title: t(SECTION_TITLE_KEYS.delivery), Editor: AdminDelivery },
     { key: "order-window", title: t(SECTION_TITLE_KEYS.orderWindow), Editor: OrderWindowEditor },
     // MEH-4563: the admin fills «שעות נוספות» for a business with no owner yet.
     { key: "extra-hours", title: tExtra("heading"), Editor: ExtraHoursEditor },

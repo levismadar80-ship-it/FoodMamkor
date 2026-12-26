@@ -96,7 +96,7 @@ export default function GoogleProfileLink({ linked, onChange }) {
               search();
             }}
           >
-            <div className="flex-1 min-w-[12rem]">
+            <div className="flex-1 min-w-[min(12rem,100%)]">
               <Input
                 label={t("search_label")}
                 aria-describedby="google-profile-query-hint"
