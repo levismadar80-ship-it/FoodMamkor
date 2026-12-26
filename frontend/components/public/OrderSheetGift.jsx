@@ -22,6 +22,7 @@ import Textarea from "@/components/ui/Textarea";
 import { AutofillScope } from "@/components/ui/autofill-scope";
 import { giftPhoneOk } from "@/lib/order-gift";
 import SHARED from "@/lib/server-constants.json";
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { stripDirectionMarks } from "@/lib/validators";
 
 /**
@@ -46,7 +47,7 @@ export default function OrderSheetGift({ gift, onChange }) {
         <AutofillScope>
           <div role="group" aria-labelledby={heading} className="space-y-4" data-testid="order-sheet-gift-fields">
             <p id={heading} className="font-semibold text-text">{t("heading")}</p>
-            <Input label={t("name")} required value={gift.name} maxLength={SHARED.order_gift_name_max} onChange={(e) => set({ name: e.target.value })} data-testid="order-sheet-gift-name" />
+            <Input label={t("name")} required value={gift.name} {...serverTextLimit(SHARED.order_gift_name_max)} onChange={(e) => set({ name: e.target.value })} data-testid="order-sheet-gift-name" />
             <Input
               label={t("phone")}
               required
@@ -63,7 +64,7 @@ export default function OrderSheetGift({ gift, onChange }) {
             <Textarea
               label={t("message")}
               value={gift.message}
-              maxLength={SHARED.order_gift_message_max}
+              {...serverTextLimit(SHARED.order_gift_message_max)}
               rows={2}
               placeholder={t("message_example")}
               helperText={t("message_help")}

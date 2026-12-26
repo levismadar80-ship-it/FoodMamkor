@@ -17,6 +17,7 @@ History:  MEH-3218 (creation; stage 1 of MEH-3216); MEH-3263 (the system may
 """
 
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any, Final
 from uuid import UUID
 
@@ -98,6 +99,9 @@ _MARKED_NO_SHOW_FROM: Final = frozenset(
 # The name an order keeps once its buyer deleted her account
 # (product_order_privacy.release_buyer_orders).
 DELETED_BUYER_NAME: Final = "חשבון שנמחק"
+#: MEH-4876: whoever received a gift never signed up here, so nobody has to ask:
+#: retention_purge erases them this long after the order ended.
+GIFT_RECIPIENT_RETENTION: Final = timedelta(days=30)
 
 INVALID_TRANSITION_DETAIL: Final = "אי אפשר לבצע את הפעולה הזאת במצב הנוכחי של ההזמנה"
 # MEH-4034: a delivery goes from «אושרה» straight to «נמסרה ללקוח»; «ready» says

@@ -438,10 +438,17 @@ def test_a_gift_forgets_its_recipient_a_month_after_the_order_closed(db):
     }
     old = _guest_order(db, shop, closed_days_ago=31, **gift)
     recent = _guest_order(db, shop, closed_days_ago=29, **gift)
-    still_open = _guest_order(db, shop, **gift)
+    future = {"slot_start": NOW, "slot_end": NOW + timedelta(hours=2)}
+    still_open = _guest_order(db, shop, **gift, **future)
+    past = {
+        "slot_start": NOW - timedelta(days=32),
+        "slot_end": NOW - timedelta(days=31),
+    }
+    # The business never closed it.
+    forgotten = _guest_order(db, shop, status="confirmed", **past, **gift)
     plain = _guest_order(db, shop, closed_days_ago=31, user_id=user.id)
 
-    assert run_purge(db, today=ANCHOR, now=NOW).gift_recipients_erased == 1
+    assert run_purge(db, today=ANCHOR, now=NOW).gift_recipients_erased == 2
 
     db.expire_all()
     for column in (
@@ -450,7 +457,7 @@ def test_a_gift_forgets_its_recipient_a_month_after_the_order_closed(db):
         "gift_message",
         "delivery_address",
     ):
-        assert getattr(old, column) is None, column
+        assert getattr(old, column) is getattr(forgotten, column) is None, column
         assert getattr(recent, column) and getattr(still_open, column), column
     assert old.customer_phone == "972501234567"
     assert plain.delivery_address

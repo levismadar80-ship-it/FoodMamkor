@@ -47,6 +47,7 @@ from app.services.product_order_handover import (
 from app.services.product_order_menu import offered_slots
 from app.services.product_order_state import (
     Actor,
+    GIFT_RECIPIENT_RETENTION,
     SYSTEM,
     InvalidTransition,
     apply_transition,
@@ -73,6 +74,10 @@ TOO_EARLY_NO_SHOW_DETAIL = api_error_detail(
 # MEH-4293: a parcel is not collected, so nobody can fail to come for it.
 SHIPPING_NO_SHOW_DETAIL = api_error_detail(
     "order_no_show_shipping", "אי אפשר לסמן «הלקוח לא הגיע» בהזמנה שנשלחת בחבילה"
+)
+# MEH-4876: the nightly purge took the address, so it cannot be delivered again.
+DELIVERY_ERASED_DETAIL = api_error_detail(
+    "order_delivery_erased", "הפרטים למשלוח כבר נמחקו, ולכן אי אפשר להחזיר את ההזמנה"
 )
 PROPOSED_SLOT_DETAIL = "המועד המוצע לא נמצא בחלונות הזמן של בית העסק"
 SLOT_PASSED_DETAIL = "מועד ההזמנה כבר עבר, ולכן אי אפשר לאשר אותה"
@@ -491,6 +496,17 @@ def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
     return order
 
 
+def _delivery_erased(order: ProductOrder) -> bool:
+    """MEH-4876: a gift the nightly purge has already taken the address of."""
+    closed: Any = order.closed_at
+    return bool(
+        order.fulfilment == "delivery"
+        and not order.delivery_address
+        and closed is not None
+        and closed < utc_now() - GIFT_RECIPIENT_RETENTION
+    )
+
+
 def business_undo_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
     """MEH-4770: «הלקוח לא הגיע» was marked by mistake. The no-show count and
     the ninety-day block read the status, so both follow by themselves."""
@@ -499,6 +515,10 @@ def business_undo_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOr
     )
     lock_business(db, producer_id)
     order = lock_order(db, order_id)
+    if _delivery_erased(order):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=DELIVERY_ERASED_DETAIL
+        )
     # While the order was closed its code was free for another order to take.
     # Checked BEFORE the status moves: the open-code unique index would refuse
     # two live orders with one code. An order still open keeps its own code.
