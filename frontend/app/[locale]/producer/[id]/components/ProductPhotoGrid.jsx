@@ -18,6 +18,8 @@
 import { useTranslations } from "next-intl";
 
 import RowOrderControl from "@/components/public/RowOrderControl";
+import MostOrderedMark from "@/components/public/MostOrderedMark";
+import { isMostOrdered } from "@/lib/product-menu-filter";
 import ProductStampLine from "@/components/public/ProductStampLine";
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine";
 import ProductPrice from "@/components/ProductPrice";
@@ -63,9 +65,10 @@ export function cardAbovePhotos(producer, leading, priceLabel) {
  *   onOpen: (product: any) => void,
  *   producerId: string,
  *   inPreview: boolean,
+ *   mostOrdered: Set<string>,
  * }} props
  */
-function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly = false, orderCart, onOpen, producerId, inPreview }) {
+function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly = false, orderCart, onOpen, producerId, inPreview, mostOrdered }) {
   const t = useTranslations();
   const orderable = orderCart?.byId.get(String(product.id));
   const estimate = orderable ? rowEstimateAgorot(orderable) : null;
@@ -103,6 +106,8 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
             </p>
           )}
           <p className={lead ? "font-headline-md text-xl font-bold leading-snug text-text" : "font-medium leading-snug text-text"} lang={hebrewLang(product.name)}><bdi>{product.name}</bdi></p>
+          {/* The leading product has its own label above the name. */}
+          <MostOrderedMark show={!eyebrow && isMostOrdered(mostOrdered, product.id, orderable)} />
           {lead && product.description && (
             <p className="mt-0.5 text-sm text-fg-muted line-clamp-2" lang={hebrewLang(product.description)}><bdi>{product.description}</bdi></p>
           )}
@@ -169,6 +174,7 @@ function PhotoCard({ product, lead = false, eyebrow, fallbackPrice, desktopOnly 
  *   onOpen: (product: any) => void,
  *   producerId: string,
  *   inPreview: boolean,
+ *   mostOrdered: Set<string>,
  * }} props `collapsed`: only the preview shows, `phoneCount` of it on a phone.
  * `alone`: the business has this one product, so it is drawn full width.
  */

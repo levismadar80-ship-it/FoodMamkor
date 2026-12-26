@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
 // MEH-1138: imageless product cards render the canonical no-photo state
 // (cream surface + leaf glyph), never an empty gray box or a generic package
@@ -1161,6 +1161,27 @@ describe("MEH-3055 — owner order and group chips", () => {
     const products = [prod(0, { group_id: "g2" }), prod(1, { group_id: "g1" })];
     render(<ProducerSections {...baseProps} producer={{ ...producerWith(products), product_groups: groups }} />);
     expect(chips()).toHaveLength(3);
+  });
+});
+
+describe("MEH-4863 — «הכי מוזמן» on the products themselves", () => {
+  const prod = (i, extra = {}) => ({ id: 400 + i, name: `פריט ${i}`, image_url: null, ...extra });
+  const many = (n) => Array.from({ length: n }, (_, i) => prod(i));
+  const marked = () => screen.queryAllByTestId("product-row")
+    .filter((r) => within(r).queryByTestId("product-most-ordered"))
+    .map((r) => r.textContent.match(/פריט \d+/)[0]);
+  const show = (n, ids) => render(<ProducerSections {...baseProps} producer={{ ...producerWith(many(n)), popular_product_ids: ids }} />);
+
+  it.each([
+    ["no orders yet: none", 6, [], []],
+    ["one product: one mark", 6, ["402"], ["פריט 2"]],
+    ["four ranked: only the first three", 8, ["403", "401", "405", "400"], ["פריט 1", "פריט 3", "פריט 5"]],
+    ["a short menu: never more than half of it", 3, ["402", "401"], ["פריט 2"]],
+    ["a single product: a mark would tell nothing", 1, ["400"], []],
+    ["an id that left the page is skipped", 6, ["999", "401"], ["פריט 1"]],
+  ])("%s", (_name, n, ids, expected) => {
+    show(n, ids);
+    expect(marked()).toEqual(expected);
   });
 });
 

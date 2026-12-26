@@ -1528,6 +1528,7 @@
           "groups_other": "עוד מוצרים",
           "groups_aria": "סינון המוצרים לפי קבוצה",
           "groups_popular": "הכי מוזמנים",
+          "most_ordered": "הכי מוזמן",
           "search_label": "חיפוש בין המוצרים",
           "search_placeholder": "למשל: פוקאצ׳ה",
           "search_empty": "לא מצאנו מוצר שמתאים ל«{query}».",

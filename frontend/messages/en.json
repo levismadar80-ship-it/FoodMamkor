@@ -1528,6 +1528,7 @@
           "groups_other": "More products",
           "groups_aria": "Filter products by group",
           "groups_popular": "Most ordered",
+          "most_ordered": "Most ordered",
           "search_label": "Search products",
           "search_placeholder": "e.g. focaccia",
           "search_empty": "No product matches “{query}”.",
