@@ -7900,7 +7900,7 @@
         },
         "s7": "What customers see when they sign up",
         "s8": {
-          "i0": "**See it yourself:** in your list of events or workshops, choose «How customers see it». You see exactly what customers see, without being able to sign up.",
+          "i0": "**See it yourself:** in your list of events or workshops, choose «How customers see it». You see what customers see, without being able to sign up.",
           "i1": "**On the site's sign-up form:** customers fill in a name, phone and email and choose how many people. For a workshop with several dates they also choose a date. No account is needed.",
           "i2": "**After signing up for a date:** customers get an email with the date, the place and a link to cancel, and a reminder the day before.",
           "i3": "**Payment:** customers pay you directly, not on the site.",
@@ -7909,10 +7909,10 @@
         },
         "s9": "What reaches you when someone signs up",
         "s10": {
-          "i0": "**An email for every sign-up on the site's form:** with the name, phone and email address, and how many people if several signed up together. A cancellation is emailed too. Someone who joins the waitlist appears only in the list of sign-ups, with no email.",
+          "i0": "**An email for every sign-up on the site's form, and for every cancellation:** with the name, phone and email address, and how many people if several signed up together. Someone waiting for a place appears only in the list of sign-ups.",
           "i1": "**In the dashboard:** the overview shows under «Waiting for you» that there are new sign-ups. You don't need to approve them.",
           "i2": "**The list of sign-ups:** choose «Signed up on the site» under the event or workshop. «Export CSV» downloads the list as a file that opens in Excel. The details are deleted 30 days after the date.",
-          "i3": "**Sign-ups by WhatsApp or phone:** if you set a number of places, write how many there are under «Signed up outside the site», and the number of free places updates."
+          "i3": "**Did people also sign up with you by WhatsApp or phone, beside the site's form?** If you set a number of places, write how many under «Signed up outside the site», and the number of free places updates."
         }
       }
     },

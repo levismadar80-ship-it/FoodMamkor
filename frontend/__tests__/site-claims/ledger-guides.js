@@ -649,7 +649,7 @@ export const GUIDE_CLAIMS = {
   "guides.events_workshops.body.s7": { sha: "57c1d1e93a6b", noClaim: "a heading" },
   "guides.events_workshops.body.s9": { sha: "1dc432f0078e", noClaim: "a heading" },
   "guides.events_workshops.body.s8.i0": {
-    sha: "6feec579213b",
+    sha: "9bb3a7892550",
     claims: [
       { says: "a running event's row leads to its customer view", check: "vitest:__tests__/ManageEventsPage.test.jsx::each running event leads to its customer view; a cancelled or past one does not" },
       { says: "and a workshop's row", check: "vitest:__tests__/OwnerListsActiveFirst.test.jsx::a running workshop leads to its customer view; a cancelled or past one does not" },
@@ -693,7 +693,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "guides.events_workshops.body.s10.i0": {
-    sha: "683305bf6be5",
+    sha: "6d13163de3a4",
     claims: [
       { says: "each sign-up mails the owner", check: "pytest:tests/test_meh2763_registrations.py::TestEventSignup::test_signup_is_stored_and_both_emails_queued" },
       { says: "the mail says how many people", check: "pytest:tests/test_meh3315_party_size_attendance.py::test_the_owner_email_says_how_many_people" },
@@ -713,7 +713,7 @@ export const GUIDE_CLAIMS = {
     ],
   },
   "guides.events_workshops.body.s10.i3": {
-    sha: "f6a5fcf48697",
+    sha: "85d43c375f65",
     claims: [
       { says: "outside sign-ups take places on an event", check: "pytest:tests/test_meh4800_event_outside_signups.py::test_places_left_per_outside_count" },
       { says: "and on one date of a workshop", check: "pytest:tests/test_meh3441_session_signups.py::TestSignupPerDate::test_the_owner_tally_of_one_date_fills_only_that_date" },
