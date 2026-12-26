@@ -5,8 +5,9 @@
 Railway normally deploys a push by itself within seconds. On v1.5.6 and v1.5.51
 it opened no deployment at all, and `railway redeploy` rebuilt the OLD commit
 (docs/DEPLOYMENT.md, "GitHub Actions auto-deploy"). So: wait for Railway's own
-deployment of this commit, and only for a service that got none ask for exactly
-this commit. Safe to run twice: a service that already has it is left alone.
+deployment of this commit, ask for exactly this commit where none came, and end
+green only when every service is up on it. Safe to run twice: a service that
+already has it is left alone.
 
 Needs the Railway CLI, RAILWAY_TOKEN, and GH_REPO + GITHUB_REF_NAME to see that
 the branch did not move on (an older commit must never replace a newer one).
@@ -18,9 +19,10 @@ import subprocess
 import sys
 import time
 
-WAIT_SECONDS = 120
+OWN_DEPLOY_SECONDS = 120  # how long Railway gets to start on its own
+TOTAL_SECONDS = 480  # the job stops at 10 minutes
 POLL_SECONDS = 15
-NEVER_RAN = {"SKIPPED"}
+UP = {"SUCCESS", "SLEEPING"}
 BROKEN = {"FAILED", "CRASHED"}
 
 
@@ -34,7 +36,7 @@ def run(*cmd: str) -> str:
 
 
 def status_of(service: str, sha: str) -> str | None:
-    """The newest status of this commit on this service; None = no deployment."""
+    """Status of the service's newest deployment, or None when it is another commit's."""
     rows = json.loads(
         run(
             "railway",
@@ -43,7 +45,7 @@ def status_of(service: str, sha: str) -> str | None:
             "--service",
             service,
             "--limit",
-            "20",
+            "5",
             "--json",
         )
     )
@@ -51,13 +53,11 @@ def status_of(service: str, sha: str) -> str | None:
         rows = rows["deployments"]
     if rows and not any((row.get("meta") or {}).get("commitHash") for row in rows):
         raise RuntimeError(
-            f"{service}: no deployment names its commit; the CLI's answer changed shape"
+            "no deployment names its commit; the CLI's answer changed shape"
         )
-    for row in rows:
-        if (row.get("meta") or {}).get("commitHash") == sha and row[
-            "status"
-        ] not in NEVER_RAN:
-            return row["status"]
+    rows = [row for row in rows if row["status"] != "SKIPPED"]
+    if rows and (rows[0].get("meta") or {}).get("commitHash") == sha:
+        return rows[0]["status"]
     return None
 
 
@@ -67,42 +67,70 @@ def branch_head() -> str:
 
 
 def ensure(sha: str, services: list[str]) -> int:
-    found: dict[str, str] = {}
-    deadline = time.monotonic() + WAIT_SECONDS
-    while True:
-        for service in services:
-            if service not in found and (status := status_of(service, sha)):
-                found[service] = status
-        if len(found) == len(services) or time.monotonic() >= deadline:
+    waiting = {service: "no answer yet" for service in services}
+    asked: set[str] = set()
+    failed = False
+    start = time.monotonic()
+    while waiting:
+        for service in list(waiting):
+            # One service's trouble never stops the others; it is tried again.
+            try:
+                status = status_of(service, sha)
+                waiting[service] = status or "no deployment of this commit"
+                if status in UP:
+                    print(f"{service}: up on {sha[:9]}")
+                    del waiting[service]
+                elif status in BROKEN:
+                    print(
+                        f"::error title=Railway deployment failed::{service} on {sha[:9]}: {status}. "
+                        "Running this job again does not rebuild it: see its build logs, "
+                        "then Railway > the service > Deploy Latest Commit"
+                    )
+                    failed = True
+                    del waiting[service]
+                elif (
+                    status is None
+                    and service not in asked
+                    and time.monotonic() - start >= OWN_DEPLOY_SECONDS
+                ):
+                    if branch_head() != sha:
+                        print(
+                            f"::notice::the branch moved past {sha[:9]}; its newer push deploys {service}"
+                        )
+                        del waiting[service]
+                        continue
+                    run(
+                        "railway",
+                        "redeploy",
+                        "--service",
+                        service,
+                        "--commit",
+                        sha,
+                        "--yes",
+                    )
+                    asked.add(service)
+                    print(
+                        f"::warning title=Railway missed this push::{service}: asked for {sha[:9]}"
+                    )
+            except (
+                RuntimeError,
+                KeyError,
+                ValueError,
+                subprocess.TimeoutExpired,
+            ) as exc:
+                waiting[service] = str(exc)
+        if waiting and time.monotonic() - start >= TOTAL_SECONDS:
             break
-        time.sleep(POLL_SECONDS)
-
-    for service, status in found.items():
-        print(f"{service}: Railway has {sha[:9]} ({status})")
-    missed = [s for s in services if s not in found]
-    if missed and branch_head() != sha:
+        if waiting:
+            time.sleep(POLL_SECONDS)
+    for service, why in waiting.items():
         print(
-            f"::notice::the branch moved past {sha[:9]}; its newer push deploys {', '.join(missed)}"
+            f"::error title=Railway is not on this commit::{service} is not up on {sha[:9]}: {why}"
         )
-        missed = []
-    for service in missed:
-        run("railway", "redeploy", "--service", service, "--commit", sha, "--yes")
-        print(
-            f"::warning title=Railway missed this push::{service}: asked for {sha[:9]}"
-        )
-
-    broken = [s for s, status in found.items() if status in BROKEN]
-    for service in broken:
-        print(
-            f"::error title=Railway deployment failed::{service} did not come up on {sha[:9]}; see its build logs"
-        )
-    return 1 if broken else 0
+    return 1 if failed or waiting else 0
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 3 or len(sys.argv[1]) != 40:
         sys.exit(__doc__)
-    try:
-        sys.exit(ensure(sys.argv[1], sys.argv[2:]))
-    except (RuntimeError, KeyError, ValueError, subprocess.TimeoutExpired) as exc:
-        sys.exit(f"::error title=Railway deploy check::{exc}")
+    sys.exit(ensure(sys.argv[1], sys.argv[2:]))

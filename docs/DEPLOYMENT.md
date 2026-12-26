@@ -717,12 +717,10 @@ python scripts/check_api_contract.py --probe "$BACKEND"
    build log error.
 3. Check `.github/workflows/deploy.yml` runs for recent commits —
    does the "Trigger Railway redeploy" job show `skipped` (correct:
-   only runs on push to the protected branches) or `success` (the CLI
-   kick fired)?
-4. If the CLI "succeeded" but the container is stale: the `railway
-   redeploy` CLI can silently "succeed" while deploying the same
-   branch pointer as before. Check Railway's Deployments tab, not
-   the GitHub Actions log.
+   only runs on push to the protected branches) or `success` (since the
+   change of 26/12/2026: every service is up on that commit)?
+4. If it is red, its log names the service and the reason. Railway → the
+   service → Ctrl+K → «Deploy Latest Commit» deploys the branch by hand.
 5. See `docs/INCIDENTS/2026-04-staging-deploy-drift.md` for a full
    diagnostic walkthrough.
 
@@ -944,22 +942,16 @@ something else.
 
 #### 5. Verify it works
 
-After adding both secrets, trigger a test run for each environment:
+The two deploy jobs run only on a push, so the next merge is the test:
 
-1. Open <https://github.com/levismadar80-ship-it/foodmamkor/actions/workflows/deploy.yml>.
-2. Click **Run workflow** → choose the branch (`main` for production,
-   `staging` for staging) → **Run workflow**.
-3. The job for the matching environment should finish in ~30–60s (the
-   bulk of that is `npm install -g @railway/cli`). The summary should
-   end with:
+1. Open <https://github.com/levismadar80-ship-it/foodmamkor/actions/workflows/deploy.yml>
+   and the run of that push.
+2. The job of the matching environment ends after a few minutes, with one line
+   per service:
    ```
-   ✅ Triggered for commit <short-sha> (service: <SERVICE_NAME>)
+   FoodMamkor: up on <short-sha>
    ```
-4. Cross-check Railway: the matching service should show a new
-   "Deploying" build within 10 seconds of the CLI step completing, and
-   the commit SHA on the new deploy should match the one in the workflow
-   log.
-5. Repeat for the *other* branch — both tokens need an independent test.
+3. Repeat for the *other* branch — both tokens need an independent test.
    A working production token tells you nothing about whether the staging
    token works, because they're separately scoped.
 
@@ -990,9 +982,10 @@ on each job.
   unconfigured without affecting the other — useful if you want to wire up
   one environment first and the other later.
 - **Fail-loud when the CLI errors.** A CLI error (bad token, wrong service
-  name, Railway outage, network failure), an answer that names no commits, or
-  a build of this commit that failed ends the job red, with the reason. Fix it
-  and re-run the workflow; a service that already has the commit is left alone.
+  name, Railway outage, network failure) is tried again for up to eight
+  minutes. A service that is still not up on the commit by then, or whose build
+  failed, ends the job red with the reason. Re-running does not rebuild a
+  failed build: fix it and use «Deploy Latest Commit», or push the fix.
 - **Branch gating.** Each job has an `if: github.ref == 'refs/heads/<branch>'`
   guard. A push to `main` runs only the production job; a push to
   `staging` runs only the staging job. The other job is skipped — no
@@ -1020,11 +1013,9 @@ on each job.
   practical change vs. the pre-MEH-485 single workflow-level block:
   back-to-back same-branch deploys now queue serially instead of
   cancelling the in-flight one.
-- **Manual trigger.** The `workflow_dispatch` trigger means you can also
-  fire either redeploy from the Actions tab without pushing a commit —
-  useful if Railway crashed and you need to nudge it without writing
-  code. Pick the branch in the Run workflow dialog and only the matching
-  job runs.
+- **No manual trigger.** "Run workflow" skips both deploy jobs: they run only
+  on a push. To deploy by hand use «Deploy Latest Commit» in Railway, or
+  re-run the job of the push itself.
 - **`--yes` flag** is passed to `railway redeploy` to skip the
   interactive confirmation prompt. Without it the CLI hangs in CI
   forever (no TTY to confirm against).
@@ -1523,8 +1514,7 @@ the repo and it works.
 2. After the service is created, open **Settings**:
    - **Root Directory:** leave blank (use the repo root)
    - **Branch:** `main` (or your deploy branch)
-   - **Watch Paths:** `backend/**,Dockerfile,.dockerignore`
-     — keeps frontend-only pushes from re-triggering the backend build.
+   - **Watch Paths:** leave empty (`.railway/railway.ts` sets none).
 3. Under **Build**:
    - **Builder:** `Dockerfile` — set by `.railway/railway.ts` (`railway config
      apply`); no manual setting required.
