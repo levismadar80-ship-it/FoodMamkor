@@ -23,6 +23,7 @@
  */
 
 import { Link } from "@/i18n/navigation";
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { useTranslations } from "next-intl";
 import { ShoppingBagOpen, UsersThree } from "@phosphor-icons/react";
 
@@ -70,6 +71,7 @@ export const HUB_TABS = Object.freeze([
  */
 export default function ListingHubTabs({ active, onSelect = null, action = null, toolbar = null, serverSupply = null }) {
   const t = useTranslations("events.list");
+  const intent = useIntentPrefetch();
   // Each gate owns one endpoint, starts from the server's answer (MEH-4060)
   // and fails closed without one, so an unreachable backend hides the tab
   // rather than offering an empty shelf.
@@ -186,6 +188,9 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
               <Link
                 key={tab.value}
                 href={tab.href}
+                // The other group's pages load on intent, not on sight: each is
+                // static, so Next fetched it whole (/events +57 KB of script).
+                {...(tab.group === group ? {} : { prefetch: false, ...intent(tab.href) })}
                 role="tab"
                 data-tab-value={tab.value}
                 aria-selected={selected}

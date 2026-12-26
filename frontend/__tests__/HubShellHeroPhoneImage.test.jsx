@@ -9,6 +9,7 @@ import { render } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({ useTranslations: (ns) => (k) => (ns ? `${ns}.${k}` : k) }));
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ prefetch: () => {} }),
   Link: ({ children, href, ...rest }) => (
     <a href={typeof href === "string" ? href : "#"} {...rest}>
       {children}

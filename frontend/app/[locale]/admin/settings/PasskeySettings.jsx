@@ -88,7 +88,10 @@ const CARD_ID = "passkeys";
 /** The consent page that sent her here, or null. Never any other address. */
 function consentPage() {
   const back = safeInternalRedirect(new URLSearchParams(window.location.search).get("return"), "");
-  return /^(?:\/(?:he|en))?\/oauth\/authorize\?/.test(back) ? back : null;
+  const found = /^(?:\/(he|en))?\/oauth\/authorize\?(.*)$/.exec(back);
+  if (!found) return null;
+  // The path is written here; only the query comes from the address.
+  return found[1] === "en" ? `/en/oauth/authorize?${found[2]}` : `/oauth/authorize?${found[2]}`;
 }
 
 /** @param {{ codes: string[], onDone: () => void }} props */

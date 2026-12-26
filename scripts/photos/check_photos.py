@@ -47,7 +47,7 @@ DARK_MEAN = 80
 DARK_TARGET = 105
 LAPLACE = ImageFilter.Kernel((3, 3), (0, 1, 0, 1, -4, 1, 0, 1, 0), 1, 128)
 OURS = re.compile(
-    r"^https?://(?:res\.cloudinary\.com/dfzpscjks/image/upload/(?:[^/]*[,_][^/]*/)*"
+    r"^https?://(?:res\.cloudinary\.com/dfzpscjks/image/upload/(?:[^/,_]*[,_][^/]*/)*"
     r"|img\.mehamakor\.co\.il/[a-z0-9]+/w\d+/)((?:v\d+/)?mehamakor/.+)$"
 )
 

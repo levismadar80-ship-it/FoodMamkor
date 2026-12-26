@@ -18,9 +18,11 @@ vi.mock("next-intl", () => ({
 
 // Every tab is an anchor now, so a destination is asserted as an href rather
 // than as a router call — the mechanism is not the contract, the destination is.
+const prefetch = vi.fn();
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...rest }) => (
-    <a href={typeof href === "string" ? href : "#"} {...rest}>
+  useRouter: () => ({ prefetch }),
+  Link: ({ children, href, prefetch: onSight, ...rest }) => (
+    <a href={typeof href === "string" ? href : "#"} data-on-sight={String(onSight ?? "default")} {...rest}>
       {children}
     </a>
   ),
@@ -42,6 +44,7 @@ const hrefOf = (value) =>
 
 beforeEach(() => {
   cleanup();
+  prefetch.mockClear();
   for (const key of Object.keys(gates)) gates[key] = false;
 });
 
@@ -265,6 +268,18 @@ describe("ListingHubTabs — what a tab does", () => {
     fireEvent.keyDown(tabs[0], { key: "ArrowLeft" });
     expect(tabs[1]).toHaveFocus();
     expect(onSelect, "switching in place is cheap, so focus selects").toHaveBeenCalledWith("experiences");
+  });
+});
+
+describe("ListingHubTabs — what the row loads (page weight of /events)", () => {
+  it("the other group's pages load when a tab is about to be tapped, not on sight", () => {
+    for (const key of Object.keys(gates)) gates[key] = true;
+    render(<ListingHubTabs active="events" />);
+    const onSight = Object.fromEntries(screen.getAllByRole("tab").map((el) => [el.dataset.tabValue, el.dataset.onSight]));
+    expect(onSight).toEqual({ events: "default", experiences: "default", groupBuys: "false", rescue: "false" });
+    expect(prefetch).not.toHaveBeenCalled();
+    fireEvent.touchStart(screen.getAllByRole("tab")[2]);
+    expect(prefetch).toHaveBeenCalledWith("/group-buys");
   });
 });
 
