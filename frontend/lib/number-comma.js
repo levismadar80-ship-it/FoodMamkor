@@ -5,7 +5,9 @@
  *           drops it without a word, so «12,50» was saved as 1250.
  * Does:     types a point instead of the comma; when three digits follow it
  *           («1,250») it was a thousands separator and is taken out. A pasted
- *           number is read by the same two rules.
+ *           number is read by the same two rules. A field the browser cannot
+ *           read («12-5») holds the form back: its value is "" there, and an
+ *           empty price is saved as «no price».
  * Does NOT: check the value (min, max, step and the form's own rules do), or
  *           touch a field that is not type="number".
  * Why here: the field stays type="number", so the browser's checks, the
@@ -58,9 +60,21 @@ export function listenForCommas(field) {
     typeText(whole);
   };
 
+  // Most forms here are noValidate, so the browser itself does not stop them.
+  // On the form, before React hears the submit at the root.
+  const form = field.form;
+  const hold = (/** @type {SubmitEvent} */ e) => {
+    if (!field.validity.badInput) return;
+    e.preventDefault();
+    e.stopPropagation();
+    field.reportValidity();
+  };
+
+  form?.addEventListener("submit", hold);
   field.addEventListener("beforeinput", before);
   field.addEventListener("input", after);
   return () => {
+    form?.removeEventListener("submit", hold);
     field.removeEventListener("beforeinput", before);
     field.removeEventListener("input", after);
   };

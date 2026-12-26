@@ -5,8 +5,8 @@
  * e2e/flows/manual/dashboard-products.spec.ts.
  */
 import { createRef } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import Input from "@/components/ui/Input";
 import { readCommas } from "@/lib/number-comma";
@@ -75,4 +75,22 @@ describe("a pasted number", () => {
     "%s reads as %s",
     (pasted, value) => expect(readCommas(pasted)).toBe(value),
   );
+});
+
+describe("a number the browser cannot read", () => {
+  it.each([[true, 0], [false, 1]])("badInput %s: the form is sent %i times", (badInput, times) => {
+    const onSubmit = vi.fn((e) => e.preventDefault());
+    render(
+      <form onSubmit={onSubmit} noValidate>
+        <Input type="number" aria-label="price" />
+        <button>save</button>
+      </form>,
+    );
+    const field = screen.getByLabelText("price");
+    Object.defineProperty(field, "validity", { value: { badInput } });
+    field.reportValidity = vi.fn();
+    fireEvent.click(screen.getByRole("button"));
+    expect(onSubmit).toHaveBeenCalledTimes(times);
+    expect(field.reportValidity).toHaveBeenCalledTimes(1 - times);
+  });
 });
