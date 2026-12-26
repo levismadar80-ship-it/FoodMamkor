@@ -2,9 +2,12 @@
 Module:   owner_access
 Purpose:  When a business loses its owner, what she let in goes with her: her
           order staff, the invites not used yet, the addresses that get a copy
-          of every order, and the sheet or shop the products are read from.
-Touches:  producer_staff, producer_order_destinations, catalog_connections. No
-          commit: the caller's transaction carries it.
+          of every order, the sheet or shop the products are read from, and
+          where the money goes: ordering is switched off, and her payment link
+          and business number are taken out.
+Touches:  producer_staff, producer_order_destinations, catalog_connections,
+          producer_order_settings, producers.payment_info. No commit: the
+          caller's transaction carries it.
 Does NOT: tell anyone. A new owner invites her own staff and adds her own
           addresses; the partial unique indexes free every one of them.
 Related:  app/routers/producer_owner_detach.py (the caller; it also ends the
@@ -16,13 +19,29 @@ Related:  app/routers/producer_owner_detach.py (the caller; it also ends the
 History:  MEH-4467 (creation, 26/12/2026).
 """
 
+from typing import Any
+
+from fastapi import HTTPException
 from sqlalchemy import delete, update
 from sqlalchemy.orm import Session
 
+from app.models import Producer, User
 from app.models.catalog_sync import CatalogConnection
 from app.models.order_destinations import ProducerOrderDestination
 from app.models.producer_staff import ProducerStaff
+from app.models.product_orders import ProducerOrderSettings
 from app.utils.clock import utc_now
+
+
+def lock_as_owner(db: Session, user: User, not_found: Any) -> None:
+    """Hold the business row, then ask again whose it is: a request that was on
+    its way while the admin detached her would let someone in after the clean-up
+    below. The detach holds the same row until it commits."""
+    producer_id = user.producer_id
+    db.query(Producer.id).filter(Producer.id == producer_id).with_for_update().first()
+    now = db.query(User.producer_id).filter(User.id == user.id).scalar()
+    if now is None or now != producer_id:
+        raise HTTPException(status_code=404, detail=not_found)
 
 
 def forget_owner_access(db: Session, producer_id: object) -> None:
@@ -60,3 +79,24 @@ def forget_owner_access(db: Session, producer_id: object) -> None:
         )
         .values(status="revoked", is_primary=False)
     )
+    _forget_where_the_money_goes(db, producer_id)
+
+
+def _forget_where_the_money_goes(db: Session, producer_id: object) -> None:
+    """A buyer was sent to pay the old owner, under her business number. Taking
+    orders is each owner's own choice, so the next one switches it on herself.
+    Orders already placed go on."""
+    db.execute(
+        update(ProducerOrderSettings)
+        .where(ProducerOrderSettings.producer_id == producer_id)
+        .values(enabled=False, business_id_number=None)
+    )
+    producer = db.get(Producer, producer_id)
+    info = producer.payment_info if producer else None
+    if producer is not None and isinstance(info, dict):
+        # The note is free text beside the link («ביט ל-050…»). Which ways of
+        # paying the shop takes, and when, stay on the page.
+        kept = {k: v for k, v in info.items() if k in ("methods", "timing")}
+        kept["note"] = None
+        said = kept.get("methods") or kept.get("timing")
+        producer.payment_info = kept if said else None  # type: ignore[assignment]

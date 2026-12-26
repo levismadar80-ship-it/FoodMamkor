@@ -162,7 +162,8 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
     forget_links(db, producer.id)
     # MEH-4467: and for the staff she invited and the addresses that get a copy
     # of every order (both came back to life with the next owner), and for the
-    # sheet or shop her products were read from.
+    # sheet or shop her products were read from, and her payment link. Ordering
+    # goes off until the next owner switches it on.
     forget_owner_access(db, producer.id)
 
     email, name, business = owner.email, owner.name, producer.name

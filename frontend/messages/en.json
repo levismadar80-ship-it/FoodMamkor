@@ -3245,7 +3245,7 @@
         "error": "We could not send the invite. Try again.",
         "detach": {
           "button": "Detach owner",
-          "explain": "{name}'s account stays as a regular account, and all of its sessions are signed out. The business stays live with all its content, and you can then invite the new owner. We'll email {email} about it.",
+          "explain": "{name}'s account stays as a regular account, and all of its sessions are signed out. The business stays live with all its content, and you can then invite the new owner. Ordering goes off until they switch it on, and the payment link is removed. We'll email {email} about it.",
           "confirm_label": "To confirm, type the business name: {business}",
           "confirm": "Detach",
           "confirming": "Detaching…",

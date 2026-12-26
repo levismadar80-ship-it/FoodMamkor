@@ -5,6 +5,9 @@ and her hand-over links, but her staff member and the address that got a copy
 of every order were let back in the moment the next owner joined.
 """
 
+import pytest
+from fastapi import HTTPException
+
 from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     Shop,
     flag_on,
@@ -14,7 +17,9 @@ from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
 from app.models.catalog_sync import CatalogConnection
 from app.models.order_destinations import ProducerOrderDestination
 from app.models.producer_staff import ProducerStaff
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import ProducerOrderSettings, ProductOrder
+from app.models.models import User
+from app.services.owner_access import lock_as_owner
 from app.utils.clock import utc_now
 from test_meh4424_order_destinations import add_destination, deliveries
 from test_producer_staff import (  # noqa: F401 — fixtures
@@ -28,23 +33,31 @@ from test_producer_staff import (  # noqa: F401 — fixtures
 from tests.conftest import auth_header, make_user
 
 
+def _detach(client, db, shop):
+    admin = make_user(db, role="admin", email="admin@example.com")
+    return client.post(
+        f"/admin/producers/{shop.id}/detach-owner",
+        json={
+            "confirm_name": shop.producer.name,
+            "expected_owner_user_id": str(shop.owner.id),
+        },
+        headers=auth_header(admin),
+    )
+
+
 def _hand_over(client, db, shop, detach=True):
     """The admin detaches the owner; another account takes the business."""
     if detach:
-        admin = make_user(db, role="admin", email="admin@example.com")
-        done = client.post(
-            f"/admin/producers/{shop.id}/detach-owner",
-            json={
-                "confirm_name": shop.producer.name,
-                "expected_owner_user_id": str(shop.owner.id),
-            },
-            headers=auth_header(admin),
-        )
+        done = _detach(client, db, shop)
         assert done.status_code == 200, done.text
     db.expire_all()
     new_owner = make_user(db, role="producer", email="new-owner@example.com")
     new_owner.producer_id = shop.producer.id
     new_owner.is_producer = True
+    # Ordering went off with the old owner; the next one switches it on, under
+    # her own number.
+    row = db.get(ProducerOrderSettings, shop.producer.id)
+    row.enabled, row.business_id_number = True, "587654321"
     db.commit()
     return new_owner
 
@@ -115,3 +128,42 @@ def test_the_sheet_her_products_were_read_from_is_disconnected(client, db):
     assert again.status_code == 409, again.text
     db.refresh(kept)
     assert (kept.status, kept.is_primary) == ("active", True)
+
+
+def test_no_buyer_is_sent_to_pay_the_owner_who_left(client, db, flag_on):
+    shop, other = Shop(db), Shop(db)
+    said = {
+        "methods": ["bit"],
+        "timing": "advance",
+        "note": "ביט ל-050-1234567",
+        "link": "https://pay.example.com/her",
+    }
+    for business in (shop, other):
+        business.producer.payment_info = dict(said)
+    db.commit()
+    assert _detach(client, db, shop).status_code == 200
+    db.expire_all()
+    assert shop.producer.payment_info == {
+        "methods": ["bit"],
+        "timing": "advance",
+        "note": None,
+    }
+    row = db.get(ProducerOrderSettings, shop.producer.id)
+    assert (row.enabled, row.business_id_number) == (False, None)
+    # control: another business keeps taking orders under its own number
+    kept = db.get(ProducerOrderSettings, other.producer.id)
+    assert (kept.enabled, kept.business_id_number) == (True, "512345678")
+    assert other.producer.payment_info == said
+
+
+def test_a_request_on_its_way_while_she_is_detached_lets_no_one_in(client, db):
+    """`user` as the request read it before the detach; the row says otherwise."""
+    shop = Shop(db)
+    lock_as_owner(db, shop.owner, "gone")  # control: the owner passes
+    db.query(User).filter(User.id == shop.owner.id).update(
+        {"producer_id": None}, synchronize_session=False
+    )
+    assert shop.owner.producer_id is not None
+    with pytest.raises(HTTPException) as refused:
+        lock_as_owner(db, shop.owner, "gone")
+    assert refused.value.status_code == 404

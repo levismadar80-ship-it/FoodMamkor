@@ -56,6 +56,7 @@ from app.schemas.producer_staff import (
 from app.services.account_guards import is_super_admin
 from app.services.business_identity import mask_email
 from app.services.order_access import _business_has_owner, active_staff_row
+from app.services.owner_access import lock_as_owner
 from app.services.staff_emails import send_staff_invite_email
 
 logger = structlog.get_logger(__name__)
@@ -171,9 +172,8 @@ def invite_staff(  # noqa: PLR0913 — FastAPI-injected parameters
     if email == (user.email or "").strip().lower():
         raise HTTPException(status_code=409, detail=_OWN_ADDRESS)
     # The business row lock serialises two invites racing past the cap.
-    producer = (
-        db.query(Producer).filter(Producer.id == producer_id).with_for_update().one()
-    )
+    lock_as_owner(db, user, NO_BUSINESS_DETAIL)
+    producer = db.query(Producer).filter(Producer.id == producer_id).one()
     now = _staff_now()
     rows = _live_rows(db, producer_id)
     row = next((r for r in rows if r.invited_email.lower() == email), None)
