@@ -28,9 +28,9 @@ export default function OrderThanks({ order, busy, error = null, onThank }) {
   if (order.thanked) {
     return (
       // The button it replaces held the focus.
-      <p ref={sentNow ? focusIt : null} tabIndex={-1} role="status" className="text-text" data-testid="order-thanks-sent">
+      <InlineMessage tone="success" size="inherit" ref={sentNow ? focusIt : null} tabIndex={-1} data-testid="order-thanks-sent">
         {t("sent")}
-      </p>
+      </InlineMessage>
     );
   }
   if (!order.can_thank) return null;
