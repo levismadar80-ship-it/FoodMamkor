@@ -15990,8 +15990,19 @@
             "maxItems": 30,
             "title": "Keep",
             "type": "array"
+          },
+          "seen": {
+            "items": {
+              "$ref": "#/components/schemas/KeptLineIn"
+            },
+            "maxItems": 30,
+            "title": "Seen",
+            "type": "array"
           }
         },
+        "required": [
+          "seen"
+        ],
         "title": "OrderEditIn",
         "type": "object"
       },

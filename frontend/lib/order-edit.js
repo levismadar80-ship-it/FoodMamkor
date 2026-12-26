@@ -66,8 +66,8 @@ export function addableLines(products, order, added) {
         variantId: v?.id ?? null,
         name: v ? `${p.name} · ${v.name}` : p.name,
         priceAgorot: v?.price_agorot ?? p.price_max_agorot,
-        // A size with a price of its own is exact, whatever the product's range.
-        estimate: typeof v?.price_agorot === "number" ? false : p.price_is_estimate,
+        // The menu says it per size: exact with a price of its own, unless weighed.
+        estimate: v ? v.price_is_estimate : p.price_is_estimate,
         qty: 1,
       }));
     })
@@ -104,6 +104,8 @@ export function needsFinalPrice(order, draft) {
 /** @param {any} order @param {Draft} draft @param {number | null} finalAgorot */
 export function editBody(order, draft, finalAgorot) {
   return {
+    // The order this form was opened on: the server refuses the edit when it changed since.
+    seen: order.items.map((/** @type {any} */ l) => ({ line_id: l.id, qty: l.qty })),
     keep: order.items
       .filter((/** @type {any} */ l) => draft.qtys[l.id] > 0)
       .map((/** @type {any} */ l) => ({ line_id: l.id, qty: draft.qtys[l.id] })),

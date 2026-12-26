@@ -119,7 +119,9 @@ function AddProduct({ order, draft, setDraft }) {
 }
 
 /** @param {{ order: any, onClose: () => void, onDone: (order: any) => void }} props */
-export default function OrderEditDialog({ order, onClose, onDone }) {
+export default function OrderEditDialog({ order: live, onClose, onDone }) {
+  // The board refreshes behind the open form; the draft belongs to this one.
+  const [order] = useState(live);
   const t = useTranslations("dashboard.producer.orders.edit");
   const tActions = useTranslations("dashboard.producer.orders.actions");
   const [draft, setDraft] = useState(() => startDraft(order));

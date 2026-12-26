@@ -100,6 +100,8 @@ def _whole_body(order: ProductOrder, args: _EditArgs) -> OrderEditIn:
         if n > 0
     ]
     return OrderEditIn(
+        # Read now, under the token check: the preview was of these lines.
+        seen=[KeptLineIn(line_id=line.id, qty=line.qty) for line in order.items],
         keep=keep,
         items=_menu_lines(args),
         free_items=args.add_free_lines,
@@ -132,7 +134,7 @@ def tool_edit_order_items(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     if len(set(ids)) != len(ids):
         raise ToolInputError("change_lines names the same line twice")
     # One product and size twice is refused here, before anything is read.
-    _validated(OrderEditIn, {"items": _menu_lines(args)})
+    _validated(OrderEditIn, {"seen": [], "items": _menu_lines(args)})
     return _run(
         ctx,
         arguments,

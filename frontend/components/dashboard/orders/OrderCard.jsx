@@ -110,6 +110,9 @@ function OrderLines({ order, onChanged }) {
   );
 }
 
+/** The history is read once per open card, so an edit or a new status reads it again. @param {any} order */
+const historyKey = (order) => [order.status, order.final_total_agorot, ...order.items.map((/** @type {any} */ l) => `${l.id}:${l.qty}`)].join();
+
 /**
  * MEH-4518: the photo of the first line whose product has one (https only).
  * A free line or a product with no photo adds nothing: no empty box.
@@ -153,7 +156,7 @@ function ItemLines({ order, onEdit }) {
       </ul>
       {onEdit && (
         <Button variant="text" size="sm" className="-me-2 -mt-2 shrink-0 self-start !px-2" onClick={onEdit}
-          aria-label={tEdit("button_label", { name: order.customer_name })} leadingIcon={<PencilSimple size={16} aria-hidden="true" />} data-testid="order-edit-open">
+          aria-label={tEdit("button_label")} leadingIcon={<PencilSimple size={16} aria-hidden="true" />} data-testid="order-edit-open">
           {tEdit("button")}
         </Button>
       )}
@@ -433,7 +436,7 @@ function CardFooter({ order, onChanged }) {
         {/* MEH-4035 / MEH-4033: the panels, under the bar that opens them. */}
         <div className={`px-4 ${panel === "replies" || panel === "history" ? "pb-3" : ""}`}>
           <OrderQuickReplies order={order} open={panel === "replies"} panelId={ids.replies} />
-          <OrderHistory orderId={order.id} open={panel === "history"} panelId={ids.history} />
+          <OrderHistory key={historyKey(order)} orderId={order.id} open={panel === "history"} panelId={ids.history} />
         </div>
       </div>
     </>

@@ -783,7 +783,8 @@
       "order_edit_twin_line": "This item is already in the order. You can change its quantity",
       "order_edit_needs_final_total": "One item has an estimated price, so enter the new final price",
       "order_edit_too_many_edits": "This order was already changed {max} times and can't be changed again",
-      "order_edit_alcohol": "Alcohol can't be added without the customer's age declaration. A new order from the site is needed",
+      "order_edit_alcohol": "Alcohol can't be added without an age declaration. The customer needs to order it on the site",
+      "order_edit_day_limit": "The quantity is over the daily limit you set for one of the products. Lower it",
       "order_window_unknown_point": "This pickup point isn't one of the business's points",
       "order_window_unknown_zone": "This delivery zone isn't one of the business's zones",
       "orders_on_behalf_needs_business_id": "This business has no saved business ID number yet, so orders can't be turned on. The owner adds it on the dashboard, in the «Orders» tab.",
@@ -10325,23 +10326,24 @@
         },
         "edit": {
           "button": "Edit",
-          "button_label": "Edit, {name}'s order",
+          "button_label": "Edit the order",
           "title": "Edit the order's items",
           "add_label": "Add an item from the menu",
           "add_choose": "Choose an item",
           "add_option": "{name}, ₪{price}",
           "total_after": "To pay after the change: ₪{total}",
           "final_price": "New final price in shekels, without delivery",
-          "final_price_help": "The change includes an item with an estimated price, so enter what all the items cost now.",
+          "final_price_help": "One item has an estimated price. How much do all the items cost now?",
           "no_message": "The customer is not notified of the change. After saving you can send them a ready WhatsApp message.",
           "emptied": "Keep at least one item. To cancel the whole order, go back to the card and press “Cancel the order”.",
           "save": "Save the change",
-          "saved": "The order was updated. To pay now: ₪{after} instead of ₪{before}.",
+          "saved": "The order was updated. The total is now ₪{after} instead of ₪{before}.",
           "saved_same": "The order was updated. The total did not change.",
           "unpaid_again": "The order is no longer marked as paid, because the total went up.",
           "tell": "The customer was not notified. It is best to let them know:",
           "tell_no_phone": "The customer was not notified.",
-          "message": "Hello {name}, we updated your order for {day}:\n{items}\nTo pay: ₪{total}"
+          "message": "Hello {name}, we updated your order for {day}:\n{items}\nTo pay: ₪{total}",
+          "message_paid": "Hello {name}, we updated your order for {day}:\n{items}\nTotal: ₪{total}"
         }
       },
       "weekly_summary": {
