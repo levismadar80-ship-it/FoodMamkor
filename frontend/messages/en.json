@@ -9998,7 +9998,10 @@
             "orders": "Orders",
             "last": "Last order",
             "total": "Orders total (₪)"
-          }
+          },
+          "view": "Which customers to show",
+          "everyone": "All customers",
+          "lapsed": "Haven't ordered lately ({count})"
         },
         "feed": {
           "title": "Your orders in your calendar",

@@ -5,13 +5,18 @@
  * Module:   OrderCustomersCard
  * Purpose:  «הלקוחות שלכם» in the «לקוחות» tab of orders: who ordered through the site,
  *           how many times and when last, «לקוח חוזר» from two orders, and a
- *           CSV download so the business keeps its own list.
+ *           CSV download so the business keeps its own list (always the whole
+ *           list). «לא הזמינו מזמן» narrows what is shown.
  * Touches:  GET /producers/me/product-orders/customers (lib/order-customers.js).
- * Does NOT: show the phone on screen — each order card already does; the
+ * Does NOT: offer a message to someone who has not ordered lately: buyers gave
+ *           their details for the order only, and an advertisement needs their
+ *           consent (section 30A of the Communications Law). Does NOT:
+ *           show the phone on screen — each order card already does; the
  *           phone is in the CSV. Does NOT render while the read fails: a
  *           missing list is not shown as «no customers».
  * Related:  backend/app/services/product_order_customers.py (who counts)
- * History:  MEH-3561 (creation); MEH-4038 (a private note per customer)
+ * History:  MEH-3561 (creation); MEH-4038 (a private note per customer);
+ *           Refs MEH-3962 («לא הזמינו מזמן», 26/12/2026)
  */
 
 import { useEffect, useState } from "react";
@@ -21,10 +26,11 @@ import { DownloadSimple } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
+import PillChoice from "@/components/ui/PillChoice";
 import ShowMore from "@/components/ui/ShowMore";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
-import { REPEAT_FROM, customersCsv, downloadCsv, loadCustomers } from "@/lib/order-customers";
+import { REPEAT_FROM, customersCsv, downloadCsv, lapsedCustomers, loadCustomers } from "@/lib/order-customers";
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import { shekelsText } from "@/lib/product-orders";  // Refs MEH-3962
 import { saveCustomerNote } from "@/lib/owner-notes";  // MEH-4038
@@ -37,6 +43,7 @@ export default function OrderCustomersCard() {
   const locale = useLocale();
   const [customers, setCustomers] = useState(/** @type {import("@/lib/order-customers").Customer[] | null} */ (null));
   const [all, setAll] = useState(false);
+  const [view, setView] = useState("everyone");
 
   useEffect(() => {
     let live = true;
@@ -57,7 +64,14 @@ export default function OrderCustomersCard() {
     return saved.note;
   };
   const date = (/** @type {string} */ iso) => formatDate(iso, locale);
-  const shown = all ? customers : customers.slice(0, FIRST_ROWS);
+  const lapsed = lapsedCustomers(customers);
+  // With nobody to show there is no choice, and the whole list stays.
+  const listed = view === "lapsed" && lapsed.length > 0 ? lapsed : customers;
+  const shown = all ? listed : listed.slice(0, FIRST_ROWS);
+  const choose = (/** @type {string} */ next) => {
+    setView(next);
+    setAll(false);
+  };
   const download = () =>
     downloadCsv(
       customersCsv(customers, [t("csv.name"), t("csv.phone"), t("csv.orders"), t("csv.last"), t("csv.total")], date),
@@ -89,6 +103,10 @@ export default function OrderCustomersCard() {
         <p className="text-sm text-fg-muted" data-testid="orders-customers-empty">{t("empty")}</p>
       ) : (
         <>
+          {lapsed.length > 0 && (
+            <PillChoice hideLabel label={t("view")} value={view} onChange={choose} testId="orders-customers-view"
+              options={[{ value: "everyone", label: t("everyone") }, { value: "lapsed", label: t("lapsed", { count: lapsed.length }) }]} />
+          )}
           <ul id="orders-customers-list" className="divide-y divide-border">
             {shown.map((c) => (
               <li key={c.phone} className="py-2 text-sm text-text space-y-1" data-testid="orders-customers-row">
@@ -110,12 +128,12 @@ export default function OrderCustomersCard() {
               </li>
             ))}
           </ul>
-          {customers.length > FIRST_ROWS && (
+          {listed.length > FIRST_ROWS && (
             <ShowMore
               size="inline"
               expanded={all}
               onClick={() => setAll(!all)}
-              label={all ? t("show_less") : t("show_more", { count: customers.length - FIRST_ROWS })}
+              label={all ? t("show_less") : t("show_more", { count: listed.length - FIRST_ROWS })}
               aria-controls="orders-customers-list"
               data-testid="orders-customers-more"
             />
