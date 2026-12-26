@@ -190,6 +190,12 @@ describe("business page rows with variants (MEH-3617)", () => {
     expect(screen.getByTestId("order-chosen").textContent).toBe("chosen");
   });
 
+  it("MEH-4467: no price of its own, only the sizes': the row shows «מ-» and the lowest", () => {
+    const product = { ...pageProduct([pv(S, "קטנה", 2200), pv(L, "גדולה", 3800)]), price_min: null, price_max: null };
+    render(<Page page={product} menu={menuProduct([mv(S, "קטנה", 2200), mv(L, "גדולה", 3800)])} />);
+    expect(screen.getByTestId("product-price-from").parentElement.textContent).toMatch(/22\s₪/);
+  });
+
   it("one variant sold out: shown disabled, the other can still be added", () => {
     render(
       <Page

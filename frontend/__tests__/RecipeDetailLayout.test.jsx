@@ -195,6 +195,14 @@ describe("RecipeDetail related products (MEH-2654)", () => {
     expect(links[0].textContent).toContain("32\u00A0₪");
   });
 
+  it("MEH-4467: a product priced only in its sizes shows «מ-» and the lowest price", () => {
+    const variants = [{ id: "s", name: "קטן", price_agorot: 2200, in_stock: true }, { id: "l", name: "גדול", price_agorot: 3800, in_stock: true }];
+    withProducts([{ id: "p1", name: "גבינת צאן", price_min: null, price_range: null, variants }]);
+    expect(screen.getByTestId("recipe-product-link")).toHaveTextContent("product_variants.from22 ₪");
+    // Not an ltr box: after «מ-» it would put the ₪ before the number.
+    expect(screen.getByTestId("product-price-from").nextElementSibling.hasAttribute("dir")).toBe(false);
+  });
+
   it("many products: each row links to its own product; legacy price_range still shows", () => {
     withProducts([
       { id: "p-1", name: "לחם", price_min: 38, price_max: 45 },

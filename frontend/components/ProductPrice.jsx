@@ -27,7 +27,9 @@ export default function ProductPrice({ product }) {
   return (
     <>
       {variant?.from && <span data-testid="product-price-from">{t("from")}</span>}
-      <span dir="ltr">{price}</span>
+      {/* After «מ-» the price follows the page's direction: an ltr box there puts
+          the ₪ between «מ-» and the number (MEH-4467). */}
+      <span dir={variant?.from ? undefined : "ltr"}>{price}</span>
       {unit && <span data-testid="product-price-unit"> {unit}</span>}
     </>
   );
