@@ -143,10 +143,10 @@ turns the default CI run permanently red at fixture setup with
 
 - `flows/21-account-menu-auth.spec.ts` — `test.skip(isLocal || !fs.existsSync(...))`
 - `flows/25-role-reachability.spec.ts` `skipUnlessProvisioned()` — stricter and
-- `flows/97-every-form.spec.ts`: every form, nightly, never on staging. A new form or photo field gets a line in `form-list.ts` (`FormListCoverage.test.js`).
   preferred: skips only when the fixture is missing **and** that role's password
   is unset, so a *set* password with a missing fixture still fails loud (real
   provisioning breakage must not hide behind a skip).
+- `flows/97-every-form.spec.ts`: every form, nightly, never on staging. A new form or photo field gets a line in `form-list.ts` (`FormListCoverage.test.js`).
 
 ## Gotchas
 - **Google sign-in in a spec**: our own button opens Google's
