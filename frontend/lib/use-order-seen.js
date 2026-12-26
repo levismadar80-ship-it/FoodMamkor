@@ -3,12 +3,12 @@
 
 /**
  * Module:   use-order-seen
- * Purpose:  Tell the server that a pending order's card was on the business's
+ * Purpose:  Tell the server that a pending order's card or closed row was on the business's
  *           screen, so the buyer's page can say «בית העסק ראה את הבקשה».
  * Touches:  POST /producers/me/product-orders/seen (markSeen).
  * Does NOT: decide who counts as the business (the route answers 403 to an
  *           admin) or stamp twice (the server keeps the first time).
- * Related:  components/dashboard/orders/OrderCard.jsx,
+ * Related:  components/dashboard/orders/OrderCard.jsx, OrdersWaiting.jsx,
  *           backend/app/routers/product_order_business.py (mark_seen)
  * History:  MEH-4858 (creation)
  */

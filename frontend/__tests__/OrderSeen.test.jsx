@@ -3,7 +3,7 @@
 // the server once, in one request for the cards seen together; an accepted
 // order's card tells nothing.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -11,6 +11,7 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(async () => (
 
 import api from "@/lib/api";
 import OrderCard from "@/components/dashboard/orders/OrderCard";
+import OrdersWaiting from "@/components/dashboard/orders/OrdersWaiting";
 import { resetOrderSeenForTest } from "@/lib/use-order-seen";
 
 const BATCH_WAIT_MS = 1000; // past the hook's 800 ms batch
@@ -66,6 +67,17 @@ describe("a pending order on the business's screen", () => {
     expect(observers).toHaveLength(2);
     onScreen();
     expect(api.post).toHaveBeenCalledTimes(1);
+    expect(api.post).toHaveBeenCalledWith("/producers/me/product-orders/seen", { order_ids: ["a", "b"] });
+  });
+
+  it("counts the closed rows of «מחכות לטיפול» too, not only the open card", () => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <OrdersWaiting orders={[order("a", "pending"), order("b", "pending")]} onChanged={() => {}} payLink={null} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getAllByTestId("orders-waiting-row")).toHaveLength(1);
+    onScreen();
     expect(api.post).toHaveBeenCalledWith("/producers/me/product-orders/seen", { order_ids: ["a", "b"] });
   });
 
