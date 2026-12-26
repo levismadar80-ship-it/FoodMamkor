@@ -97,7 +97,9 @@ def test_every_route_is_404_while_the_flag_is_off(client, db):
         client.post("/product-orders/status/repeat/stop", json=ref),  # MEH-3933
         client.get("/users/me/product-orders", headers=shop.headers),
         client.get("/producers/me/product-orders", headers=shop.headers),
-        client.get("/producers/me/product-orders/board", headers=shop.headers),  # MEH-4518
+        client.get(
+            "/producers/me/product-orders/board", headers=shop.headers
+        ),  # MEH-4518
         client.post(  # MEH-4296
             "/producers/me/product-orders/bulk",
             json={"action": "confirm", "order_ids": [str(order.id)]},
@@ -110,7 +112,9 @@ def test_every_route_is_404_while_the_flag_is_off(client, db):
         ),
         # MEH-3561
         client.get("/producers/me/product-orders/customers", headers=shop.headers),
-        client.get("/producers/me/product-orders/customer-messages", headers=shop.headers),  # MEH-4034
+        client.get(
+            "/producers/me/product-orders/customer-messages", headers=shop.headers
+        ),  # MEH-4034
         client.post(f"{act}/confirm", json={}, headers=shop.headers),
         client.post(f"{act}/decline", json={}, headers=shop.headers),
         client.post(f"{act}/ready", json={}, headers=shop.headers),
@@ -927,6 +931,38 @@ def test_a_buyer_cancels_freely_before_confirmation_and_until_the_cutoff_after(
     assert (last.to_status, last.actor) == ("cancelled", "customer")
     again = client.post("/product-orders/status/cancel", json=ref)
     assert again.status_code == 409
+
+
+@pytest.mark.parametrize(
+    "at_order,today,can",
+    [
+        (2, 48, True),  # more notice asked for later does not shorten hers
+        (48, 2, True),  # less notice asked for later is hers too
+        (48, 48, False),
+        (None, 48, False),  # an order from before the column
+    ],
+)
+def test_the_cancel_window_of_an_order_does_not_shrink(
+    client, db, flag_on, sent, at_order, today, can
+):
+    """MEH-4467: the cutoff was read from the settings on every look."""
+    shop = Shop(db, cancel_cutoff_hours=at_order or 0)
+    ref = {"token": send(client, shop, sent).json()["status_token"]}
+    start = utc_now() + timedelta(hours=30)
+    db.query(ProductOrder).update(
+        {
+            "status": "confirmed",
+            "slot_start": start,
+            "slot_end": start + timedelta(hours=1),
+            **({} if at_order else {"cancel_cutoff_hours": None}),
+        }
+    )
+    db.query(ProducerOrderSettings).update({"cancel_cutoff_hours": today})
+    db.commit()
+    seen = client.post("/product-orders/status", json=ref).json()
+    assert (seen["can_cancel"], seen["cancel_until"] is not None) == (can, can)
+    res = client.post("/product-orders/status/cancel", json=ref)
+    assert res.status_code == (200 if can else 409)
 
 
 def test_a_pending_order_is_cancelled_even_an_hour_before_the_slot(

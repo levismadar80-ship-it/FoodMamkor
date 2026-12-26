@@ -191,6 +191,13 @@ def cancel_deadline(start: datetime, cutoff: int) -> datetime:
     return start - timedelta(hours=cutoff)
 
 
+def _cutoff_kept(order: ProductOrder, today: int) -> int:
+    """MEH-4467: the business's cutoff of today, or the one she ordered under
+    when that leaves her longer to cancel."""
+    kept = order.cancel_cutoff_hours
+    return today if kept is None else min(today, int(kept))
+
+
 def cancel_until(order: ProductOrder, cutoff: int, now: datetime) -> datetime | None:
     """The deadline to show the buyer after sending, or None when there is no
     true one: closed or packed, already passed, or the hour is still open (a
@@ -209,7 +216,7 @@ def cancel_until(order: ProductOrder, cutoff: int, now: datetime) -> datetime | 
         start = order.proposed_slot_start  # type: ignore[assignment]
     if start is None:
         return None
-    deadline = cancel_deadline(start, cutoff)
+    deadline = cancel_deadline(start, _cutoff_kept(order, cutoff))
     return deadline if now <= deadline else None
 
 
@@ -220,7 +227,8 @@ def buyer_can_cancel(order: ProductOrder, cutoff: int, now: datetime) -> bool:
         return True
     if order.status == "confirmed":
         # MEH-4012: a day order's cutoff runs from the agreed hour.
-        return bool(now <= cancel_deadline(agreed_start(order), cutoff))
+        kept = _cutoff_kept(order, cutoff)
+        return bool(now <= cancel_deadline(agreed_start(order), kept))
     return False
 
 
