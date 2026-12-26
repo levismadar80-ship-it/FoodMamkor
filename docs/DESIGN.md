@@ -932,6 +932,15 @@ of an unselected chip and on the map pin. One home:
 in one row share one height; `screenChecks` warns on the captured pages of a screen
 PR when they do not.
 
+**What stands on the row and what is in «סינון» (Sapir, 26/12/2026).** The row
+under the header answers one question, «which kind?»: the category of a business or
+an event, the status of a group buy, the kind of a surprise bag. It is the same
+`ChipScrollRow` on every list, at every width, with an icon on each kind, and it
+stays on screen while the list scrolls. Everything else (when, diet, kosher, sort)
+is in «סינון». A choice is never in both. A page with nothing left for «סינון» has
+no such button (group buys), and a row with one kind is not drawn. The city is a
+button that opens the city window, never a text field on the page.
+
 **Fields look the same everywhere (MEH-3092, 13/11/2026).** Every bordered
 `input` / `textarea` / `select` — the shared `ui/Input.jsx` included — is
 `rounded-sm` and carries `focus-ring` (or an explicit focus-visible ring), so no

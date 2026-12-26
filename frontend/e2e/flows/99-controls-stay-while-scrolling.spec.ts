@@ -29,14 +29,13 @@ import { scrollPage } from "./_scroll-page";
 
 const ROUTES = ["/", "/producers", "/events", "/experiences", "/group-buys"] as const;
 /** What each page must offer, whatever its data. Named here, so a control that
- *  never arrives is red and not skipped. From md up /events adds its categories
- *  and /group-buys its status; a phone keeps those inside the header's «סינון».
+ *  never arrives is red and not skipped. The row of kinds is on the page at
+ *  every width (Sapir 26/12: «מוצמדים כמו בדף הבית»).
  *  /experiences offers «סינון» only once there are workshops to tell apart: it is
  *  held when it is there. */
-const expected = (route: string, width: number): Job[] => {
+const expected = (route: string): Job[] => {
   if (route === "/experiences") return ["city"];
-  if (route === "/group-buys") return width < 768 ? ["city"] : ["city", "status"];
-  if (route === "/events") return width < 768 ? ["city", "filter"] : ["city", "filter", "categories"];
+  if (route === "/group-buys") return ["city", "status"];
   return ["city", "filter", "categories"];
 };
 const WIDTHS = [390, 768, 1024, 1280] as const;
@@ -73,6 +72,14 @@ const controlsEnd = (page: Page) => page.evaluate((ids) => Math.max(0, ...ids.fl
   [...document.querySelectorAll(`[data-testid="${id}"]`)].map((el) => el.getBoundingClientRect()).filter((box) => box.width && box.top < innerHeight).map((box) => box.bottom),
 )), Object.values(JOBS).flat());
 
+/** How far a control of the bar reaches past the hub tabs, in px; 0 on a page with no tabs. */
+const overhang = (page: Page) => page.evaluate(() => {
+  const tabs = [...document.querySelectorAll('[data-testid="listing-hub-tabs"] [role="tablist"]')].find((el) => el.checkVisibility())?.getBoundingClientRect();
+  const slots = [...document.querySelectorAll("[data-discovery-bar] [data-discovery-slot]:not([data-top-bar])")].map((el) => el.getBoundingClientRect()).filter((box) => box.width && box.height);
+  if (!tabs || !slots.length) return 0;
+  return Math.round(Math.max(...slots.map((box) => Math.max(box.right - tabs.right, tabs.left - box.left))));
+});
+
 // The width is the variable here, so one project with a mouse sets all four.
 test.skip(({ isMobile }) => isMobile, "each test sets its own width");
 
@@ -88,8 +95,13 @@ for (const route of ROUTES) {
       await expect.poll(async () => {
         const now = await reachable(page);
         before = now;
-        return expected(route, width).filter((job) => !now.includes(job));
+        return expected(route).filter((job) => !now.includes(job));
       }, { message: `${route} at ${width}: missing at the top of the page`, timeout: 20_000 }).toEqual([]);
+      // From a tablet up the row lines up with the tabs above it: once it drew
+      // no box of its own on a phone, its width was lost on a computer too, and
+      // the city button stood at the edge of the screen (26/12). On a phone the
+      // chips run to the edge on purpose.
+      if (width >= 768) expect(await overhang(page), `${route} at ${width}: the row of controls is wider than the tabs above it`).toBeLessThanOrEqual(1);
 
       const distance = Math.round(await controlsEnd(page)) + 250;
       await scrollPage(page, distance);
@@ -136,12 +148,13 @@ const bag = (n: number) => ({
   cancel_until: new Date(Date.now() + HOUR).toISOString(),
   producer: {
     id: "00000000-0000-4000-8000-0000000000a1", name: `מאפייה ${n}`, slug: "demo", city: "חיפה",
-    location_city: "חיפה", location_address: "הרצל 3", reviews_count: 0,
+    location_city: "חיפה", location_address: "הרצל 3", reviews_count: 0, category_slug: KINDS[n % KINDS.length],
   },
 });
 
-for (const width of [768, 1280] as const) {
-  test(`/rescue at ${width}: the city and «מיון» stay on screen`, async ({ page, request }) => {
+const KINDS = ["bread", "dairy", "veg", "prepared"];
+for (const width of WIDTHS) {
+  test(`/rescue at ${width}: the city, the kinds of bag and «מיון» stay on screen, and the city is a button`, async ({ page, request }) => {
     // eslint-disable-next-line playwright/no-skipped-test -- gated on the build's pilot flag, which this row cannot move
     test.skip(!(await buildHasFlagOn(request, "/rescue")), "surprise bags are off in this build");
     await page.setViewportSize({ width, height: 700 });
@@ -150,9 +163,14 @@ for (const width of [768, 1280] as const) {
     await page.goto("/rescue");
     await expect(page.getByTestId("rescue-bag-row")).toHaveCount(14);
     const bar = page.getByTestId("rescue-controls");
-    await hydrated(bar.getByRole("combobox").first(), "/rescue city field");
+    // On a phone city and «מיון» are the header's: its button, and its «סינון».
+    // eslint-disable-next-line playwright/no-conditional-in-test -- the width is this test's parameter
+    const [city, sort] = width < 768 ? ["header-discovery-location", "header-discovery-filters"] : ["rescue-bar-location", "rescue-list-sort"];
+    await hydrated(page.getByTestId(city).locator("visible=true").first(), "/rescue city button");
+    // A field to type a city in, under the header's search, read as two searches.
+    await expect(page.locator("main").locator("input:visible, [role=combobox]:not(select):visible")).toHaveCount(0);
     await scrollPage(page, 700);
-    await expect(bar.getByRole("combobox").first()).toBeInViewport({ ratio: 1 });
-    await expect(bar.getByTestId("rescue-list-sort")).toBeInViewport({ ratio: 1 });
+    for (const id of [city, sort]) await expect(page.getByTestId(id).locator("visible=true").first()).toBeInViewport({ ratio: 1 });
+    await expect(bar.getByTestId("rescue-types").getByRole("button").first()).toBeInViewport({ ratio: 1 });
   });
 }

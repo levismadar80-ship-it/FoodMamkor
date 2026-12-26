@@ -164,15 +164,8 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/events$/,
     side: "desktop",
-    key: /^button (הכו?ל|היום|מחר|סוף השבוע|שוק|אחר)$/,
-    reason: "On the phone the time and category choices sit in the top bar's «סינון» sheet (EventsClient.jsx events-sheet-refinements); on desktop the time choices are in «סינון» too (MEH-3080). 76-discovery-bar-parity checks both sheets.",
-    card: "MEH-3080",
-  },
-  {
-    page: /^\/group-buys$/,
-    side: "desktop",
-    key: /^button (פתוחות להצטרפות|הגיעו ליעד|הושלמו)$/,
-    reason: "On the phone the status choices sit in the top bar's «סינון» sheet, as /events does with its categories.",
+    key: /^button (היום|מחר|סוף השבוע)$/,
+    reason: "The time choices are inside «סינון» at every width (MEH-3080); the categories stand on the row at every width (Sapir 26/12). 76-discovery-bar-parity checks both.",
     card: "MEH-3080",
   },
   {

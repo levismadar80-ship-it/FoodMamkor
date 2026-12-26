@@ -96,13 +96,11 @@ describe("the location dialog remembers the city itself", () => {
 });
 
 describe("rescue offers the saved city", () => {
-  it("in its city field, never filled in", async () => {
+  it("on its city button, never picked for the visitor", async () => {
     renderHook(() => useUserCity()).result.current.setCity("חיפה");
     show(<RescueList />);
-    const input = document.getElementById("rescue-city");
-    expect(input).toHaveValue("");
-    fireEvent.focus(input);
-    expect(await screen.findByRole("option", { name: /חיפה/ })).toBeInTheDocument();
+    expect(await screen.findByTestId("rescue-bar-location")).toHaveAccessibleName(/חיפה/);
+    expect(screen.queryByTestId("rescue-active-city")).toBeNull();
   });
 });
 

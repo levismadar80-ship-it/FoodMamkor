@@ -38,7 +38,8 @@ only go down (`npm run lint:ratchet`; the list: `.claude/rules/code-execution.md
 | Business card photo + action layer (heart over the photo) | `ui/BusinessCardMedia.jsx` | `BusinessActionIcons` |
 | The business heart outline / filled glyph on cards | `ui/BusinessHeartGlyph.jsx` | `FavoritesBellLabel`, `TapTargets44` |
 | Photo slot of a list row for offers (cover or thumbnail size) | `ui/OfferListMedia.jsx` | — |
-| The look of a chip in a discovery bar (category, service, city, «סינון») | `ui/discovery-chip.js` | — |
+| Discovery bar chip, its pinned row | `ui/discovery-chip.js` | — |
+| Sticky side column | `ui/side-card.js` | — |
 | The box of a discovery card (business, group buy, offer): white on cream, 20px radius, no border; not the /map card | `ui/cardSurface.js` | — |
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` + ESLint `structural/dialog-contract` |
 | Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways; e2e spec 57-order-journey checks it in landscape) or when the row is over half the panel (enlarged text) | `ui/DialogFooter.jsx` | — |

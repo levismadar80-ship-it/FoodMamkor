@@ -26,12 +26,14 @@ beforeEach(() => {
   OriginalIO = globalThis.IntersectionObserver;
   delete window.__revealReady;
   html().removeAttribute("data-reveal");
+  html().removeAttribute("data-app-coming");
 });
 afterEach(() => {
   vi.useRealTimers();
   globalThis.IntersectionObserver = OriginalIO;
   delete window.__revealReady;
   html().removeAttribute("data-reveal");
+  html().removeAttribute("data-app-coming");
 });
 
 /** An IntersectionObserver that is created and observes, and never reports. */
@@ -67,6 +69,42 @@ describe("reveal gate script (MEH-4135)", () => {
     expect(window.__revealReady).toBe(true);
     vi.advanceTimersByTime(REVEAL_GATE_TIMEOUT_MS + 1);
     expect(html().hasAttribute("data-reveal")).toBe(true);
+  });
+});
+
+// 26/12: on /producers the plain search form came in after 4 s and left again
+// when the app started, so «סינון» moved 56px twice under the finger.
+describe("what stands in for the app waits for the load to end", () => {
+  const coming = () => html().hasAttribute("data-app-coming");
+
+  it("scripts still on their way: the flag stays, however long they take", () => {
+    runGate();
+    vi.advanceTimersByTime(REVEAL_GATE_TIMEOUT_MS * 5);
+    expect(coming()).toBe(true);
+  });
+
+  it("the page loaded and the app never ran: the flag goes, so the form shows", () => {
+    runGate();
+    window.dispatchEvent(new Event("load"));
+    vi.advanceTimersByTime(REVEAL_GATE_TIMEOUT_MS - 1);
+    expect(coming()).toBe(true);
+    vi.advanceTimersByTime(2);
+    expect(coming()).toBe(false);
+  });
+
+  it("the app runs: the flag stays, and the form never shows", () => {
+    runGate();
+    render(<RevealReady />);
+    window.dispatchEvent(new Event("load"));
+    vi.advanceTimersByTime(REVEAL_GATE_TIMEOUT_MS + 1);
+    expect(coming()).toBe(true);
+  });
+
+  it("no IntersectionObserver: the flag is set all the same", () => {
+    delete globalThis.IntersectionObserver;
+    delete window.IntersectionObserver;
+    runGate();
+    expect(coming()).toBe(true);
   });
 });
 

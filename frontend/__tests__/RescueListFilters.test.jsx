@@ -9,13 +9,14 @@
  * the list".
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { renderHe as render } from "./helpers/render-with-he";
 import he from "../messages/he.json";
 import Pressable from "@/components/ui/Pressable";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { israelToday } from "@/lib/israel-date";
+import { clearUserLocation, setUserLocation } from "@/lib/user-location";
 
 const fetchOffers = vi.fn();
 vi.mock("@/lib/rescue", async (importOriginal) => {
@@ -97,11 +98,15 @@ it("a suggestion commits its complete city, and clear removes the committed city
   render(<RescueList initialCity="תל אביב" />);
   await screen.findByTestId("rescue-list-empty");
   const before = fetchOffers.mock.calls.length;
+  // A button on the row, as on every list page; the typing is in its window.
+  expect(screen.queryByTestId("rescue-city-draft")).toBeNull();
+  fireEvent.click(screen.getByTestId("rescue-bar-location"));
   fireEvent.change(screen.getByTestId("rescue-city-draft"), { target: { value: "חי" } });
   expect(fetchOffers).toHaveBeenCalledTimes(before);
   fireEvent.click(screen.getByTestId("rescue-city-suggestion"));
   await waitFor(() => expect(fetchOffers.mock.lastCall[0]).toMatchObject({ city: "חיפה" }));
-  fireEvent.click(screen.getByTestId("rescue-city-clear"));
+  fireEvent.click(screen.getByTestId("rescue-bar-location"));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: he.modals.location.clear_location }));
   await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBeUndefined());
 });
 
@@ -139,9 +144,11 @@ describe("RescueList filters", () => {
     const panel = await screen.findByTestId("rescue-filters-sheet");
     expect(within(panel).getByText(he.filters.sheet.title)).toBeTruthy();
     expect(within(panel).queryByTestId("rescue-filters-kosher")).not.toBeNull();
-    expect(within(panel).queryByTestId("rescue-filters-bakery")).not.toBeNull();
     expect(within(panel).queryByTestId("rescue-filters-vegan")).toBeNull();
-    expect(within(panel).queryByTestId("rescue-filters-deli")).toBeNull();
+    // The kinds are on the row only, and only those a bag has.
+    expect(within(panel).queryByTestId("rescue-filters-bakery")).toBeNull();
+    expect(within(screen.getByTestId("rescue-types")).getAllByRole("button").map((chip) => chip.textContent))
+      .toEqual([f.all, f.meal, f.bakery, he.map_category_chips.produce]);
     // All three are today's, so a day choice would say nothing: no day group.
     expect(within(panel).queryByTestId("rescue-filters-day")).toBeNull();
   });
@@ -157,9 +164,50 @@ describe("RescueList filters", () => {
     expect(screen.getByTestId("rescue-filters-apply").textContent).toBe(
       "הצגת שני סלים",
     );
-    expect(screen.getByTestId("rescue-filters-count").textContent).toBe("1");
+    expect(screen.getByTestId("rescue-filters-count").textContent).toBe(" · 1");
     fireEvent.click(screen.getByTestId("rescue-filters-clear"));
     await screen.findByText("עסק 2");
+  });
+
+  it("a kind on the row filters the list, stays out of the «סינון» count, and «הכול» brings the rest back", async () => {
+    fetchOffers.mockResolvedValue(MANY);
+    render(<RescueList />);
+    const row = await screen.findByTestId("rescue-types");
+    fireEvent.click(within(row).getByRole("button", { name: f.bakery }));
+    await waitFor(() => expect(screen.queryByText("עסק 2")).toBeNull());
+    expect(screen.queryByTestId("rescue-filters-count")).toBeNull();
+    // «ניקוי» in the panel clears what the panel holds, not the row.
+    fireEvent.click(screen.getByTestId("rescue-filters"));
+    fireEvent.click(screen.getByTestId("rescue-filters-kosher"));
+    fireEvent.click(screen.getByTestId("rescue-filters-clear"));
+    expect(screen.queryByText("עסק 2")).toBeNull();
+    fireEvent.click(within(row).getByText(f.all));
+    await screen.findByText("עסק 2");
+  });
+
+  it("one kind of bag: no row", async () => {
+    fetchOffers.mockResolvedValue([MANY[0], offer("5", { category_slug: "bread" })]);
+    render(<RescueList />);
+    await screen.findByTestId("rescue-list-rows");
+    expect(screen.queryByTestId("rescue-types")).toBeNull();
+  });
+
+  it("one kind beside a bag of no kind: the row still narrows the list", async () => {
+    fetchOffers.mockResolvedValue([MANY[0], offer("5", { category_slug: "bread" }), offer("6", {})]);
+    render(<RescueList />);
+    fireEvent.click(within(await screen.findByTestId("rescue-types")).getByRole("button", { name: f.bakery }));
+    await waitFor(() => expect(screen.queryByText("עסק 6")).toBeNull());
+  });
+
+  it("a picked kind is still named when a new location brings one bag", async () => {
+    fetchOffers.mockResolvedValue(MANY);
+    render(<RescueList />);
+    fireEvent.click(within(await screen.findByTestId("rescue-types")).getByRole("button", { name: f.bakery }));
+    fetchOffers.mockResolvedValue([MANY[1]]);
+    act(() => setUserLocation(32.8, 35));
+    await waitFor(() => expect(within(screen.getByTestId("rescue-types")).getAllByRole("button")).toHaveLength(2));
+    expect(within(screen.getByTestId("rescue-types")).getByRole("button", { name: f.bakery })).toHaveAttribute("aria-pressed", "true");
+    clearUserLocation();
   });
 
   it("«הצגת N סלים» closes the panel", async () => {
@@ -227,7 +275,9 @@ describe("shared mobile Rescue toolbar", () => {
   it("opens the shared area picker without delivery choices and commits or clears the list city", async () => {
     fetchOffers.mockResolvedValue(MANY);
     render(<><RescueAreaProbe /><RescueList /></>);
-    const trigger = await screen.findByRole("button", { name: he.home.location.choose_locality });
+    // The header's button; the bar's own is hidden by CSS on a phone.
+    await waitFor(() => expect(screen.getAllByRole("button", { name: he.home.location.choose_locality }).length).toBeGreaterThan(0));
+    const [trigger] = screen.getAllByRole("button", { name: he.home.location.choose_locality });
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: he.modals.location.title });
     expect(within(dialog).queryByText("משלוח בלבד")).toBeNull();
@@ -283,7 +333,6 @@ describe("shared mobile Rescue toolbar", () => {
     const scope = within(panel);
     expect(scope.queryByTestId("rescue-city-draft")).toBeNull();
     expect(scope.getByTestId("rescue-filters-day")).toBeTruthy();
-    expect(scope.getByTestId("rescue-filters-bakery")).toBeTruthy();
     expect(scope.getByTestId("rescue-filters-kosher")).toBeTruthy();
     const order = () => within(scope.getByTestId("rescue-mobile-sort")).getByRole("radio", { checked: true }).dataset.value;
     fireEvent.click(within(scope.getByTestId("rescue-mobile-sort")).getByRole("radio", { name: he.rescue.list.sort_cheap }));

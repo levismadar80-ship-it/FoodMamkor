@@ -312,20 +312,15 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     const mobile = (page.viewportSize()?.width ?? 1280) < 768;
     /* eslint-disable playwright/no-conditional-in-test -- the branch is the Playwright project's viewport (phone or desktop), which the product cannot move */
     // MEH-3080 (Sapir 15/12): one city control. Phone: the top bar's city
-    // button; desktop: the page's city row. Both open the location dialog,
-    // and «סינון» holds no city field.
-    const trigger = page.getByTestId("header-discovery-filters");
+    // button; desktop: the page's city row. Both open the location dialog.
+    // The status is on the page's row at every width, so there is no «סינון».
     const cityControl = page.getByTestId(mobile ? "header-discovery-location" : "group-buys-bar-location").filter({ visible: true });
     await expect(page.getByTestId("group-buys-applied-scope")).toHaveCount(0);
-    if (mobile) await trigger.click();
-    const statusRow = mobile
-      ? page.getByRole("dialog").getByRole("toolbar")
-      : page.getByTestId("group-buys-desktop-status");
+    await expect(page.getByTestId("header-discovery-filters").filter({ visible: true })).toHaveCount(0);
+    const statusRow = page.getByTestId("group-buys-desktop-status");
     const chips = statusRow.locator("[aria-pressed]");
     const chipsAtLoad = await chips.count();
     expect(chipsAtLoad, "the status choices must stay in the filter controls").toBeGreaterThan(0);
-    // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
-    if (mobile) await expect(page.getByRole("dialog").getByRole("combobox"), "«סינון» has no city field").toHaveCount(0);
 
     // Then a bounded wait for a late one, caught at once (MEH-2972).
     const late = await page.waitForRequest(isCityRead, { timeout: WAIT_MS }).catch((e: Error) => e);
@@ -333,11 +328,6 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     expect(requests.filter(isCityRead).map((r) => r.url()), "no read for the saved city may have left during the load").toEqual([]);
     expect(await page.evaluate(() => localStorage.getItem("user_city")), "the saved city must be in storage").toBe(city);
     await expect(chips).toHaveCount(chipsAtLoad);
-    if (mobile) {
-      await page.keyboard.press("Escape");
-      // eslint-disable-next-line playwright/no-conditional-expect -- the branch is on this test's own route, width or project, never on what the page shows
-      await expect(trigger).toBeFocused();
-    }
     /* eslint-enable playwright/no-conditional-in-test */
 
     // The city button offers the saved city, and a tap on it is the first

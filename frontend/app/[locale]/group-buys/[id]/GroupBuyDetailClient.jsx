@@ -74,6 +74,7 @@ import OffNotice from "@/components/ui/OffNotice";
 import PageTitle from "@/components/ui/PageTitle";
 import { useCityLabel } from "@/lib/place-names-context";
 import { hebrewLang } from "@/lib/hebrew-lang";
+import { SIDE_CARD_STICKY } from "@/components/ui/side-card";
 const QTY_MAX = 100;
 
 function clampQuantity(value) {
@@ -710,7 +711,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             </div>
           </div>
 
-          <aside className="lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24 lg:self-start">
+          <aside className={`lg:col-start-2 lg:row-start-1 lg:row-span-2 ${SIDE_CARD_STICKY} lg:self-start`}>
             {joinCard}
           </aside>
 
