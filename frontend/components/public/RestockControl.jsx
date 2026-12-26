@@ -5,7 +5,8 @@
  * Purpose:  «לעדכן אותי» where «הוספה» would be, on a product the business
  *           marked «אזל כרגע» (MEH-4000 follow-up, Sapir 29/11, placement A):
  *           compact in the product row, wide in the product sheet. After the
- *           tap: «נשלח מייל כשיחזור» and «ביטול». Signed out: to login and back.
+ *           tap: «נשלח לכם מייל כשיחזור» and «ביטול». Signed out: to login and back,
+ *           and the ask is finished there (PendingAlerts).
  * Does NOT: show for a product sold out only for today (daily stock): that
  *           product has `in_stock` true, and OrderStepper says «אזל כרגע» (MEH-4503: no nightly reset, so no «today»).
  * Related:  lib/restock-requests.js, components/public/RowOrderControl.jsx,
@@ -20,26 +21,36 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { useRestockRequest } from "@/lib/restock-requests";
+import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
+import { isUnverifiedEmailError, refusalText } from "@/lib/errors";
+import { RESTOCK_INTENT, setPendingAction } from "@/lib/pending-action";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import { showToast } from "@/lib/toast";
+import { showVerifyEmailToast } from "@/lib/verify-email-toast";
 
 /**
  * @param {{ producerId?: string, productId: string, productName: string, wide?: boolean }} props
  */
 export default function RestockControl({ producerId, productId, productName, wide = false }) {
   const t = useTranslations("restock");
+  const tRoot = useTranslations();
   const auth = useOptionalAuth();
   const signedIn = Boolean(auth?.user);
   const { waits, ask, cancel } = useRestockRequest(producerId, productId, signedIn);
   const [busy, setBusy] = useState(false);
+  // MEH-4467: a 403 for an unverified address never succeeds on a retry.
+  const [unverified, setUnverified] = useState(false);
 
   /** @param {() => Promise<void>} action */
   const run = async (action) => {
     setBusy(true);
+    setUnverified(false);
     try {
       await action();
-    } catch {
-      showToast.error(t("error"));
+    } catch (err) {
+      if (!isUnverifiedEmailError(err)) showToast.error(refusalText(err) ?? t("error"));
+      else if (wide) setUnverified(true);
+      else showVerifyEmailToast(t("needs_verified"), tRoot); // a row has no room for the notice
     } finally {
       setBusy(false);
     }
@@ -49,6 +60,8 @@ export default function RestockControl({ producerId, productId, productName, wid
     if (!signedIn) {
       // A full load, not the app router: the row also renders outside one
       // (unit tests, the owner's preview), and login reads the token on load.
+      // The ask is kept, and PendingAlerts finishes it when she is back.
+      if (producerId) setPendingAction(RESTOCK_INTENT, producerId, { productId: String(productId) });
       window.location.assign(loginHrefBackHere());
       return;
     }
@@ -62,7 +75,7 @@ export default function RestockControl({ producerId, productId, productName, wid
       {waits ? (
         <span className={wide ? "flex items-center gap-2" : "flex flex-col items-center"}>
           <span className="text-xs text-primary" data-testid="restock-waiting">{t("waiting")}</span>
-          <Button variant="text" size="sm" disabled={busy} onClick={() => run(cancel)} data-testid="restock-cancel">
+          <Button variant="text" size="sm" busy={busy} onClick={() => run(cancel)} data-testid="restock-cancel">
             {t("cancel")}
             <span className="sr-only"> {productName}</span>
           </Button>
@@ -72,7 +85,7 @@ export default function RestockControl({ producerId, productId, productName, wid
           variant={wide ? "primary" : "outlined"}
           size={wide ? "md" : "sm"}
           className={wide ? "w-full" : undefined}
-          disabled={busy}
+          busy={busy}
           onClick={onAsk}
           data-testid="restock-ask"
         >
@@ -80,6 +93,7 @@ export default function RestockControl({ producerId, productId, productName, wid
           <span className="sr-only"> {productName}</span>
         </Button>
       )}
+      {unverified && <UnverifiedEmailNotice className="mt-1 text-start" text={t("needs_verified")} />}
     </span>
   );
 }

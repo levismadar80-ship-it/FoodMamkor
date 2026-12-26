@@ -47,7 +47,7 @@ function DeliveryWhere({ order }) {
         {t("address", { address: isolate(addressLine(order.delivery_address, order.delivery_city)) })}
       </p>
       {links && (
-        <div className="print:hidden -mx-4">
+        <div className="print:hidden -mx-4 pt-3">
           <AddressNavLinks links={links} testId="order-day-nav" />
         </div>
       )}

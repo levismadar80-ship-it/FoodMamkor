@@ -88,7 +88,7 @@ export default function Dialog({
       className={[
         mobileSheet
           ? "fixed inset-0 flex items-end md:items-center justify-center bg-black/40 enter-scrim md:p-4"
-          : "fixed inset-0 flex items-center justify-center bg-black/40 enter-scrim p-4",
+          : "fixed inset-0 flex items-center justify-center bg-black/40 enter-scrim p-[min(1rem,5vw)]",
         "z-modal",
       ].join(" ")}
       onClick={(e) => {
@@ -106,14 +106,14 @@ export default function Dialog({
         id={id}
         data-testid={testId}
         onSubmit={onSubmit}
-        className={`w-full ${SIZES[size] ?? SIZES.md} max-h-[90dvh] overflow-y-auto ${mobileSheet ? "vv-pin enter-sheet md:enter-dialog rounded-t-xl md:rounded-xl pb-[max(1.5rem,env(safe-area-inset-bottom))]" : "enter-dialog rounded-xl"} bg-surface p-6 text-start shadow-xl ${className}`.trim()}
+        className={`w-full ${SIZES[size] ?? SIZES.md} max-h-[90dvh] overflow-y-auto ${mobileSheet ? "vv-pin enter-sheet md:enter-dialog rounded-t-xl md:rounded-xl pb-[max(1.5rem,env(safe-area-inset-bottom))]" : "enter-dialog rounded-xl"} bg-surface py-6 px-[min(1.5rem,7.5vw)] text-start shadow-xl ${className}`.trim()}
       >
         {mobileSheet && dismissible && (
           // MEH-4467: the phone sheet follows the finger, as FilterSheet does.
           // The negative margin with the same padding gives the finger the top
           // strip; touch-none keeps the browser from scrolling instead.
           <div
-            className="flex justify-center -mx-6 -mt-6 pt-3 pb-4 cursor-grab touch-none md:hidden"
+            className="flex justify-center -mx-[min(1.5rem,7.5vw)] -mt-6 pt-3 pb-4 cursor-grab touch-none md:hidden"
             data-testid="dialog-sheet-handle"
             {...dragHandle}
             aria-hidden="true"

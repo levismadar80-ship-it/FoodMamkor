@@ -133,7 +133,7 @@ export default function RescueScheduleStrip({ tomorrow, today, pointName, onChan
             <div className="space-y-2" data-testid="rescue-schedule-ask">
               <p className="text-sm text-text">{t("skip_has_orders")}</p>
               <ActionRow>
-                <Button variant="danger" size="sm" disabled={busy} onClick={() => skip(point, true)} data-testid="rescue-schedule-skip-yes">
+                <Button variant="danger" size="sm" busy={busy} onClick={() => skip(point, true)} data-testid="rescue-schedule-skip-yes">
                   {t("skip_yes")}
                 </Button>
                 <Button variant="outlined" size="sm" disabled={busy} onClick={() => setAsking((ids) => ids.filter((id) => id !== point.id))} data-testid="rescue-schedule-skip-no">
@@ -142,7 +142,7 @@ export default function RescueScheduleStrip({ tomorrow, today, pointName, onChan
               </ActionRow>
             </div>
           ) : (
-            <Button variant="outlined" size="sm" disabled={busy} onClick={() => skip(point)} data-testid={point.skipped ? "rescue-schedule-unskip" : "rescue-schedule-skip"}>
+            <Button variant="outlined" size="sm" busy={busy} onClick={() => skip(point)} data-testid={point.skipped ? "rescue-schedule-unskip" : "rescue-schedule-skip"}>
               {t(point.skipped ? "unskip_tomorrow" : "skip_tomorrow")}
             </Button>
           ))}
@@ -161,7 +161,7 @@ export default function RescueScheduleStrip({ tomorrow, today, pointName, onChan
               {tomorrow.open > 0 ? summary : t(points.every((p) => p.skipped) ? "strip_skipped" : "strip_none")}
             </p>
             {skippable.length > 1 && (
-              <Button variant="outlined" size="sm" disabled={busy} onClick={skipAll} data-testid="rescue-schedule-skip-all">
+              <Button variant="outlined" size="sm" busy={busy} onClick={skipAll} data-testid="rescue-schedule-skip-all">
                 {t("skip_all_tomorrow")}
               </Button>
             )}

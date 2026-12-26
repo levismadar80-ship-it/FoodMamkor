@@ -171,9 +171,14 @@ def _touches_alcohol_night(local_start: datetime, local_end: datetime) -> bool:
 def _day_slots(
     day: date, window: WindowLike, rules: SlotRules, earliest: datetime
 ) -> list[Slot]:
-    step = timedelta(minutes=rules.slot_minutes)
     cursor = datetime.combine(day, window.start_time, tzinfo=ISRAEL_TZ)
     window_end = datetime.combine(day, window.end_time, tzinfo=ISRAEL_TZ)
+    if window_end <= cursor:
+        return []
+    # Hours shorter than one slot (10:00-11:00 with slots of two hours) are one
+    # slot of their own length. They used to give none: the card said «saved»
+    # and no customer could ever pick that day (MEH-4467).
+    step = min(timedelta(minutes=rules.slot_minutes), window_end - cursor)
     slots: list[Slot] = []
     # Wall-clock arithmetic: both ends carry the same tzinfo, so `cursor +
     # step` moves the hands of the clock, which is what a window means.

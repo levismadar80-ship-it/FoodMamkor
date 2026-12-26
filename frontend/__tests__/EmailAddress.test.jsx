@@ -23,7 +23,10 @@ describe("EmailAddress", () => {
     expect(box.getAttribute("dir")).toBe("ltr");
     const spans = [...box.querySelectorAll("span")];
     expect(spans.map((s) => s.textContent)).toEqual(["demo-owner", "@example.com"]);
-    for (const s of spans) expect(s.className).toContain("whitespace-nowrap");
+    // No nowrap (it left the screen at 200% text) and no inline-block (a link's
+    // underline does not reach into one). That it fits
+    // at 200%: e2e/flows/94-every-page-big-text.spec.ts opens /terms.
+    for (const s of spans) expect(s).not.toHaveAttribute("class");
     const wbrs = box.querySelectorAll("wbr");
     expect(wbrs).toHaveLength(1);
     expect(wbrs[0].nextSibling.textContent).toBe("@example.com");

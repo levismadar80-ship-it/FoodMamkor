@@ -265,6 +265,7 @@ const plugin = {
   meta: { name: "design-system" },
   rules: {
     "no-html-button": elementRule("A hand-written <button>", "ui/Button (IconButton for an icon-only control)", (n) => tagName(n) === "button"),
+    "no-html-details": elementRule("A hand-written <details>", "FaqRow for a question and its answer, ui/DisclosureRow for any other row that opens", (n) => tagName(n) === "details"),
     "no-html-select": elementRule("A hand-written <select>", "ui/Select", (n) => tagName(n) === "select"),
     "no-html-textarea": elementRule("A hand-written <textarea>", "ui/Textarea", (n) => tagName(n) === "textarea"),
     "no-html-checkbox": elementRule("A hand-written checkbox <input>", "ui/Checkbox (ui/Switch for an on/off setting)", inputOfType(new Set(["checkbox"]))),
@@ -273,6 +274,7 @@ const plugin = {
     "no-html-anchor": elementRule("A hand-written <a>", "ui/Link for a page of ours, ui/ExternalLink for another site, mailto: or tel: (codemod: scripts/codemods/external-link.mjs)", (n) => tagName(n) === "a"),
     "no-html-time": elementRule("A native time field (type=\"time\" or \"datetime-local\"), which shows AM/PM on an English phone", "ui/TimeOfDaySelect, or ui/DateTimeField for a date and a time", isClockField),
     "no-html-date": elementRule("A native date field (type=\"date\"), which shows the phone's own date format and picker", "ui/DateField (ui/DateTimeField for a date and a time)", isDateField),
+    "no-html-table": elementRule("A hand-written <table>", "ui/DataTable: pass the column names and a <tbody>", (n) => tagName(n) === "table"),
     "no-placeholder-as-label": noPlaceholderAsLabel,
     "no-readonly-or-disabled-inputs": noReadonlyOrDisabledInputs,
     "no-raw-color-style": noRawColorStyle,

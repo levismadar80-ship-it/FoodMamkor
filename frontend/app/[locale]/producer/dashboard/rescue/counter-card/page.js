@@ -1,53 +1,41 @@
 // @ts-check
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ShoppingBagOpen, ChatText, CheckCircle, HandCoins, ListChecks } from "@phosphor-icons/react/ssr";
 
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
 import BackLink from "@/components/ui/BackLink";
 import CounterCardBusinessName from "@/components/producer/CounterCardBusinessName";
 
-/** One row per step; the icon tells the step apart at a glance from the till. */
-const STEPS = [
-  { key: "ask", Icon: ChatText },
-  { key: "check", Icon: ListChecks },
-  { key: "hand", Icon: ShoppingBagOpen },
-  { key: "mark", Icon: CheckCircle },
-];
+const STEPS = ["ask", "check", "hand", "mark"];
 
 const CODE_DIGITS = [0, 1, 2, 3];
 
 /**
- * One step: the icon in a green circle with its number, the line, and the
- * step's extra (the four code boxes on «ask», the no-show line on «mark»).
- * @param {{ stepKey: string, Icon: import("react").ElementType, stepNumber: number, t: (key: string) => string }} props
+ * One step: a large number, the line, and the step's extra (the four code
+ * boxes on «ask», the no-show line on «mark»). A number, not an icon: it is
+ * read from across the counter, and the order is the message.
+ * @param {{ stepKey: string, stepNumber: number, t: (key: string) => string }} props
  */
-function CounterStepRow({ stepKey, Icon, stepNumber, t }) {
+function CounterStepRow({ stepKey, stepNumber, t }) {
   return (
-    <li
-      className="flex gap-[4mm] items-start rounded-xl bg-background p-[4mm] print:p-[5mm]"
-      data-testid={`counter-step-${stepKey}`}
-    >
+    <li className="flex gap-[5mm] items-start py-[5mm] first:pt-0 last:pb-0" data-testid={`counter-step-${stepKey}`}>
       <span
         aria-hidden="true"
-        data-testid={`counter-step-${stepKey}-icon`}
-        className="relative shrink-0 w-[14mm] h-[14mm] rounded-full bg-primary text-white flex items-center justify-center"
+        data-testid={`counter-step-${stepKey}-number`}
+        className="shrink-0 w-[10mm] text-center text-5xl font-bold leading-none text-primary tabular-nums"
       >
-        <Icon size="55%" weight="bold" />
-        <span className="absolute -top-[2mm] -start-[2mm] w-[6.5mm] h-[6.5mm] rounded-full bg-surface text-primary border-2 border-primary text-xs font-bold flex items-center justify-center">
-          {stepNumber}
-        </span>
+        {stepNumber}
       </span>
-      <div className="pt-[1.5mm] min-w-0">
-        <p className="font-body-md text-lg print:text-xl font-bold leading-snug">{t(`step.${stepKey}`)}</p>
+      <div className="min-w-0 pt-[1mm]">
+        <p className="text-xl print:text-2xl font-bold leading-snug text-balance">{t(`step.${stepKey}`)}</p>
         {stepKey === "mark" && (
-          <p className="font-body-md text-base leading-snug text-fg-muted mt-[1.5mm]">{t("step.mark_no_show")}</p>
+          <p className="text-base leading-snug text-fg-muted mt-[1.5mm]">{t("step.mark_no_show")}</p>
         )}
         {stepKey === "ask" && (
-          <div aria-hidden="true" data-testid="counter-code-boxes" className="flex gap-[2mm] mt-[2.5mm]">
+          <div aria-hidden="true" data-testid="counter-code-boxes" className="flex gap-[2mm] mt-[3mm]">
             {CODE_DIGITS.map((digit) => (
-              <span key={digit} className="w-[8mm] h-[10mm] rounded-md border-2 border-dashed border-primary bg-surface" />
+              <span key={digit} className="w-[10mm] h-[12mm] rounded-md border-2 border-primary" />
             ))}
           </div>
         )}
@@ -66,7 +54,9 @@ function CounterStepRow({ stepKey, Icon, stepNumber, t }) {
  * History:  MEH-2649 (creation) · MEH-4292 (redesign: brand row, an icon and
  *           a number per step, four digit boxes for the code, the no-show case
  *           as a secondary line, the payment line framed at the foot) · MEH-4314
- *           (the business's name on the brand row)
+ *           (the business's name on the brand row) · MEH-4467 (four large
+ *           numbered lines; the icon, number badge and tinted box per step
+ *           are gone)
  */
 /** @param {{ params: Promise<{ locale: string }> }} props */
 export default async function CounterCardPage({ params }) {
@@ -111,18 +101,13 @@ export default async function CounterCardPage({ params }) {
         </h1>
         <p className="font-body-sm text-base text-fg-muted mt-[2mm]">{t("subtitle")}</p>
 
-        <ol className="flex flex-col gap-[4mm] mt-[7mm]">
-          {STEPS.map(({ key, Icon }, i) => (
-            <CounterStepRow key={key} stepKey={key} Icon={Icon} stepNumber={i + 1} t={t} />
+        <ol className="flex flex-col divide-y divide-border mt-[9mm] print:mt-[4mm]">
+          {STEPS.map((key, i) => (
+            <CounterStepRow key={key} stepKey={key} stepNumber={i + 1} t={t} />
           ))}
         </ol>
 
-        <div className="mt-auto pt-[6mm]">
-          <div className="flex gap-[3mm] items-center rounded-xl border border-border p-[4mm]">
-            <HandCoins aria-hidden="true" size={24} weight="bold" className="shrink-0 text-primary" />
-            <p className="font-body-sm text-base leading-relaxed">{t("footer")}</p>
-          </div>
-        </div>
+        <p className="mt-auto pt-[5mm] border-t-2 border-primary text-base leading-relaxed">{t("footer")}</p>
       </article>
     </div>
   );

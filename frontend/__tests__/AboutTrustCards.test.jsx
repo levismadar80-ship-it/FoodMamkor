@@ -56,7 +56,7 @@ const classes = (el) => (el?.getAttribute("class") || "").split(/\s+/);
 const OLD_HE = {
   verification:
     // MEH-4779: first paragraph changed on purpose; a page we built that nobody claimed signed no declaration.
-    "תג \"מאומת\" מופיע רק אצל מי שבדקנו לו מסמך רישוי או אישור פטור. לחיצה על התג מראה מתי בדקנו. בית עסק בלי התג אושר אצלנו כמו כולם, אבל לא בדקנו מסמכים שלו.",
+    "תג «מאומת» מופיע רק אצל מי שבדקנו לו מסמך רישוי או אישור פטור. לחיצה על התג מראה מתי בדקנו. בית עסק בלי התג אושר אצלנו כמו כולם, אבל לא בדקנו מסמכים שלו.",
   editors_pick:
     // MEH-3323 (Sapir 15/11): words changed on purpose — founder voice is plural now. 16/12: last clause completed («להכיר אותו… להגיע אליו», cold read).
     "מדי פעם אנחנו מסמנות עסק שאהבנו במיוחד, בגלל איכות המוצרים, הטריות, או סיפור שראוי שתכירו. זו בחירה אישית שלנו, אחרי היכרות עם העסק. שני דברים חשוב שתדעו: אי אפשר לשלם על התגית הזו, לא בפרימיום ולא בשום דרך אחרת. והיא לא ציון. עסק בלי התגית הוא לא פחות טוב; פשוט עוד לא הספקנו להכיר אותו, או שעוד לא יצא לנו להגיע אליו.",
@@ -168,7 +168,7 @@ describe("/about/badges carries the full text /about used to show (MEH-3667)", (
     const items = e.querySelectorAll("ul > li");
     expect([...items].map((li) => li.textContent)).toEqual([C.editors_pick.item_1, C.editors_pick.item_2]);
     for (const li of items) {
-      expect(classes(li.querySelector('[aria-hidden="true"]'))).toEqual(expect.arrayContaining(["bg-accent", "rounded-full"]));
+      expect(classes(li.querySelector('[aria-hidden="true"]'))).toEqual(expect.arrayContaining(["bg-current", "text-accent", "rounded-full"]));
     }
   });
 

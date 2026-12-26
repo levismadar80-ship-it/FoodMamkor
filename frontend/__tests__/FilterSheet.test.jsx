@@ -358,7 +358,7 @@ describe("FilterSheet (MEH-1075)", () => {
         resultCount={3}
       />,
     );
-    expect(document.activeElement).toBe(glutenFree);
+    expect(glutenFree).toHaveFocus();
   });
 });
 
@@ -490,7 +490,7 @@ describe("FilterSheet desktop focus skips the phone-only ✕ (MEH-3271)", () => 
 
   it("on the phone the ✕ is part of the trap", () => {
     renderSheet();
-    expect(document.activeElement).toBe(screen.getByTestId("filter-sheet-close"));
+    expect(screen.getByTestId("filter-sheet-close")).toHaveFocus();
   });
 });
 

@@ -19,7 +19,8 @@ vi.mock("@/lib/auth-context", () => ({
 }));
 vi.mock("next-intl", () => {
   const t = (key) => key;
-  t.rich = (key) => key;
+  // Renders the parts a caller passes (the date span), as next-intl does.
+  t.rich = (key, parts = {}) => <>{key}{Object.entries(parts).map(([name, part]) => (typeof part === "function" ? <i key={name}>{part(name)}</i> : null))}</>;
   return { useLocale: () => "he", useTranslations: () => t };
 });
 vi.mock("@/i18n/navigation", () => ({

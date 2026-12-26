@@ -27,11 +27,11 @@ import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-45
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import { ContactCircle, OpenOrderButton } from "@/components/public/OrderBar"; // MEH-4821
 import RowOrderControl, { addedInSheet } from "@/components/public/RowOrderControl"; // MEH-4692
+import { hasNumericPrice } from "@/lib/product-price";
 import { pickedOf } from "@/lib/product-variants";
 import { hasOptions } from "@/lib/dish-choice";
 import { tabStops } from "@/lib/tab-stops";
 import {
-  formatPriceRange,
   getWhatsAppHref,
   normalizePhone,
   priceLabelText,
@@ -367,15 +367,12 @@ export default function ProductSheet({
 
   const dietKeys = productDietKeys(product);
   // MEH-1305 F, verbatim: a numeric price goes through the canonical
-  // formatPriceRange (MEH-1140) and is bidi-isolated with dir="ltr"; a
-  // free-text price_range is DATA (MEH-1140 — never reformatted, except a
-  // bare number or range, MEH-3076 priceLabelText) and renders
-  // in the natural direction, since forcing dir="ltr" corrupts a
-  // Hebrew-bearing label like "מ-30₪" / "30₪ לחבילה".
-  const numericPrice =
-    product.price_min != null
-      ? formatPriceRange(product.price_min, product.price_max)
-      : null;
+  // Any numeric price, also one written only in the sizes; ProductPrice draws it
+  // with no forced direction, so ₪ sits where it does in every price (24/12,
+  // PriceDirectionGuard.test.js). A free-text price_range is DATA (MEH-1140 —
+  // never reformatted, except a bare number or range, MEH-3076 priceLabelText)
+  // and renders in the natural direction.
+  const numericPrice = hasNumericPrice(product);
   // MEH-2924: no price at all = a seasonal price, said in words — never «₪».
   const freeTextPrice = numericPrice
     ? null
@@ -730,12 +727,12 @@ export default function ProductSheet({
             <ProductFacts key={product.id} product={product} />
 
             {numericPrice && (
-              <p className="font-medium text-accent" data-testid="product-sheet-price">
+              <p className="font-medium text-text" data-testid="product-sheet-price">
                 <ProductPrice product={product} />
               </p>
             )}
             {freeTextPrice && (
-              <p className="font-medium text-accent" data-testid="product-sheet-price">
+              <p className="font-medium text-text" data-testid="product-sheet-price">
                 {freeTextPrice}
               </p>
             )}

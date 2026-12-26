@@ -107,6 +107,7 @@ def spend_claim_code(db: Session, producer: Producer, code: str) -> bool:
             PhoneOtpToken.producer_id == producer.id,
             PhoneOtpToken.used.is_(False),
             PhoneOtpToken.expires_at > utc_now(),
+            # guard-ok: a code holds only for the text it was sent to
             PhoneOtpToken.phone == producer.phone,
         )
         .order_by(PhoneOtpToken.created_at.desc())

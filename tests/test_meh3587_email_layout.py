@@ -32,7 +32,7 @@ def _visible_text(html: str) -> str:
 
 def _buttons(html: str) -> list[tuple[str, str]]:
     return re.findall(
-        r'<a href="([^"]+)"[^>]*display:inline-block[^>]*>([^<]+)</a>', html
+        r'<a href="([^"]+)"[^>]*display:(?:inline-)?block[^>]*>([^<]+)</a>', html
     )
 
 
@@ -174,7 +174,7 @@ def test_an_opt_out_is_never_the_filled_button():
         "להפסקת הסיכום השבועי: https://x.example/stop\n\nלכל הנתונים: https://x.example/all",
     )
     stop, all_ = re.findall(
-        r'<a href="[^"]+" style="display:inline-block;([^;]+);', html
+        r'<a href="[^"]+" style="display:(?:inline-)?block;([^;]+);', html
     )
     assert stop == "background:#ffffff" and all_ == "background:#2e6853"
 

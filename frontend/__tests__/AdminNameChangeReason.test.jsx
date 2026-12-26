@@ -27,6 +27,8 @@ const open = async () => {
       <Page />
     </NextIntlClientProvider>
   );
+  fireEvent.click(await screen.findByTestId("name-change-reject"));
+  expect(apiMock.patch).not.toHaveBeenCalled(); // the window asks first
   return screen.findByLabelText(/בית העסק יקרא אותה במייל/);
 };
 
@@ -39,7 +41,7 @@ describe("admin name change: the reason for the business", () => {
 
   it("goes with a rejection", async () => {
     fireEvent.change(await open(), { target: { value: "  השם תפוס  " } });
-    fireEvent.click(screen.getByTestId("name-change-reject"));
+    fireEvent.click(screen.getByTestId("name-change-reject-confirm"));
     await waitFor(() =>
       expect(apiMock.patch).toHaveBeenCalledWith(URL, { status: "rejected", reason_for_business: "השם תפוס" })
     );
@@ -47,7 +49,7 @@ describe("admin name change: the reason for the business", () => {
 
   it("is left out of a rejection when empty", async () => {
     await open();
-    fireEvent.click(screen.getByTestId("name-change-reject"));
+    fireEvent.click(screen.getByTestId("name-change-reject-confirm"));
     await waitFor(() => expect(apiMock.patch).toHaveBeenCalledWith(URL, { status: "rejected" }));
   });
 

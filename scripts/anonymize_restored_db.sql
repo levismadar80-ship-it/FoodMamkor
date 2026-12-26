@@ -149,6 +149,12 @@ UPDATE billing_adjustments SET
     reason = 'redacted',
     answer = NULL;
 
+-- MEH-3180: the registered name on a business's receipts (often a person's own
+-- name) and the address they go to; a restored copy must never send one there.
+UPDATE billing_receipt_details SET
+    payer_name = 'redacted',
+    email = 'receipts-' || id::text || '@example.com';
+
 UPDATE rescue_reviews SET
     photo_url = NULL;
 

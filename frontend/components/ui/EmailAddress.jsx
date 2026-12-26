@@ -5,9 +5,13 @@
  *
  * Module:   EmailAddress
  * Purpose:  The one owner of how an email address wraps. The name and the
- *           «@domain» are each kept on one line (whitespace-nowrap), with a
- *           `<wbr>` between them, so a phone that cannot fit the whole address
- *           shows `name` on one line and `@domain` on the next.
+ *           «@domain» have a `<wbr>` between them, so a phone that cannot
+ *           fit the whole address shows `name` on one line and `@domain` on
+ *           the next. A part wider than the whole line (200% text on a phone)
+ *           breaks by the site's `overflow-wrap: break-word` rather than
+ *           leaving the screen, which nowrap did not (24/12). Plain inline
+ *           spans, not inline-block: a link's underline does not reach into
+ *           an inline-block. A name with a «-» may also break after it.
  * Does NOT: make a link. The caller wraps it in ExternalLink (`mailto:`) or in
  *           ui/Link (to /contact) and keeps its own classes.
  * Why:      `break-all` split the address anywhere, after its first letter at
@@ -48,7 +52,7 @@ export default function EmailAddress({ email, className = "" }) {
       {parts.map((part, i) => (
         <Fragment key={`${i}-${part}`}>
           {i > 0 && <wbr />}
-          <span className="whitespace-nowrap">{part}</span>
+          <span>{part}</span>
         </Fragment>
       ))}
     </bdi>

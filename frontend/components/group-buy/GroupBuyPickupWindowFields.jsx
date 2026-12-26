@@ -12,6 +12,7 @@ import DateTimeField from "@/components/ui/DateTimeField";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { israelWallClockToIso } from "@/lib/dates";
+import revealOnMount from "@/lib/reveal-on-mount";
 
 /**
  * The two ISO instants, or an error key. Both empty → nulls.
@@ -38,10 +39,13 @@ export default function GroupBuyPickupWindowFields({ start, endTime, onStart, on
       <div className="col-span-2 min-w-0">
         <DateTimeField label={t("pickup_window_start")} ariaLabel={t("pickup_window_start")} value={start} onChange={(v) => onStart({ target: { value: v } })} />
       </div>
-      <TimeOfDaySelect label={t("pickup_window_end")} ariaLabel={t("pickup_window_end")} optional value={endTime} onChange={(v) => onEnd({ target: { value: v } })} />
+      {/* Half the row, more once enlarged text needs it. */}
+      <div className="col-span-2 w-[calc(50%-0.375rem)] min-w-[min(7rem,100%)]">
+        <TimeOfDaySelect size="sm" label={t("pickup_window_end")} ariaLabel={t("pickup_window_end")} optional value={endTime} onChange={(v) => onEnd({ target: { value: v } })} />
+      </div>
       <p className="col-span-2 text-xs text-fg-muted">{t("pickup_window_helper")}</p>
       {error && (
-        <InlineMessage size="xs" className="col-span-2" data-testid="gb-pickup-window-error">
+        <InlineMessage ref={revealOnMount} size="xs" className="col-span-2" data-testid="gb-pickup-window-error">
           {t(error)}
         </InlineMessage>
       )}

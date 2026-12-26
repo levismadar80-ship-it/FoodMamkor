@@ -186,7 +186,7 @@ describe("assistant box in the desktop side column (Sapir 16/12)", () => {
     // A breakpoint change reveals the desktop copy; submit through that copy.
     fireEvent.submit(desktop);
     expect(openBusinessChat).toHaveBeenCalledOnce();
-    expect(openBusinessChat).toHaveBeenCalledWith(expect.objectContaining({ id: PRODUCER.id, ask: question }));
+    expect(openBusinessChat).toHaveBeenCalledWith(expect.objectContaining({ id: PRODUCER.id, ask: question }), "page");
     expect(mobileInput).toHaveValue("");
     expect(desktopInput).toHaveValue("");
 

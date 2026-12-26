@@ -3,10 +3,11 @@ import { notFoundMetadata } from "@/lib/not-found-metadata";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { ArrowRight, CheckCircle } from "@phosphor-icons/react/ssr";
+import { ArrowRight } from "@phosphor-icons/react/ssr";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import { BusinessStrip } from "@/components/join/RecentBusinesses";
+import SampleScreen, { SHOP_SCREENS } from "@/components/join/SampleScreen";
 import JoinTypeLinks from "@/components/join/JoinTypeLinks";
 import Heading from "@/components/ui/Heading";
 import PageTitle from "@/components/ui/PageTitle";
@@ -26,8 +27,9 @@ export const instant = false;
  * Purpose:  One /join page per food type (cakes, bakery, farm, dairy and
  *           eggs, pantry, cooked to order), for owners who search «אתר
  *           הזמנות לעוגות» and never heard of Mehamakor (Sapir 21/12/2026).
- *           Hero → three things the page gives this type → real businesses
- *           of this type already listed → two type questions → closing band.
+ *           Title beside a sample of such a shop → three things the page gives
+ *           → two type questions → the logos of listed businesses → the
+ *           other types → closing band.
  * Touches:  GET /categories and GET /producers?category=… (public, cached an
  *           hour); the logo row fails soft and hides under 3 businesses.
  * Does NOT: claim a tool the site lacks (every point maps to an entry in
@@ -35,7 +37,8 @@ export const instant = false;
  *           (open question to Sapir), or repeat the full /join (it links back).
  * Related:  lib/join-types.js · components/join/RecentBusinesses.jsx
  *           (BusinessStrip) · app/[locale]/join/page.js (links here).
- * History:  MEH-4619 (creation, 21/12/2026).
+ * History:  MEH-4619 (creation, 21/12/2026); MEH-4467 (a sample shop beside the
+ *           title instead of three boxes, 24/12/2026).
  */
 
 export function generateStaticParams() {
@@ -60,54 +63,79 @@ async function typeBusinesses(entry) {
 }
 
 const LINK_CLASS = "inline-flex min-h-touch items-center gap-1 font-semibold text-primary underline underline-offset-4 focus-ring rounded-md";
+const WRAP = "mx-auto w-full max-w-5xl px-4 sm:px-6";
 
-function TypeHero({ t, tJoin, placement }) {
+/** What stands beside the title: the screen that shows this type's shop. */
+function HeroPicture({ entry, t, tJoin }) {
+  const label = tJoin("features.sample_label");
+  const shop = entry.hero === "shop";
   return (
-    <header className="text-center mb-12 sm:mb-16" data-testid="join-type-hero">
-      <p className="text-sm font-medium text-accent mb-3">{tJoin("eyebrow")}</p>
-      <PageTitle kind="hero" tone="primary" className="mb-5">
-        {t("h1")}
-      </PageTitle>
-      <p className="text-text/85 leading-relaxed max-w-xl mx-auto mb-8">{t("intro")}</p>
-      <BusinessCtaLink href="/register/producer" trackPlacement={placement} data-testid="join-type-cta" className={JOIN_CTA}>
-        {tJoin("cta")}
-        <ArrowRight size={20} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
-      </BusinessCtaLink>
-      <p className="text-sm text-fg-muted mt-3">{tJoin("trust_hint")}</p>
-    </header>
+    <SampleScreen
+      screen={shop ? SHOP_SCREENS.bakery : entry.screen}
+      alt={shop ? tJoin("features.media_alt.bakery") : t("screen_alt")}
+      note={entry.ownerScreen ? t("screen_note") : undefined}
+      label={label}
+      priority
+      testId="join-type-picture"
+    />
   );
 }
 
-function TypePoints({ t, tShared }) {
+function TypeHero({ entry, t, tJoin, placement }) {
   return (
-    <section className="mb-14 sm:mb-20" data-testid="join-type-points">
-      <SectionHeading className="text-center mb-8">{tShared("points_heading")}</SectionHeading>
-      <ul className="grid gap-6 sm:grid-cols-3">
-        {JOIN_TYPE_POINTS.map((key) => (
-          <li key={key} className="rounded-md border border-border bg-surface p-5" data-testid="join-type-point">
-            <CheckCircle size={24} weight="fill" aria-hidden="true" className="text-primary mb-2" />
-            <Heading level={3} size={4} className="mb-1">{t(`${key}_title`)}</Heading>
-            <p className="text-sm text-text/85 leading-relaxed">{t(`${key}_body`)}</p>
-          </li>
-        ))}
-      </ul>
+    <div className={`${WRAP} grid items-center gap-x-16 gap-y-12 pb-14 pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:pb-24 md:pt-16`}>
+      <header data-testid="join-type-hero">
+        <PageTitle kind="hero" className="text-balance">{t("h1")}</PageTitle>
+        <p className="mt-5 max-w-[31em] leading-relaxed text-text/85 md:text-lg">{t("intro")}</p>
+        <p className="mt-7">
+          <BusinessCtaLink href="/register/producer" trackPlacement={placement} data-testid="join-type-cta" className={`${JOIN_CTA} w-full md:w-auto`}>
+            {tJoin("cta")}
+            <ArrowRight size={20} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
+          </BusinessCtaLink>
+        </p>
+        <p className="mt-3 text-sm text-fg-muted">{tJoin("trust_hint")}</p>
+      </header>
+      <HeroPicture entry={entry} t={t} tJoin={tJoin} />
+    </div>
+  );
+}
+
+/** The three points: rows beside the type's screen, or three columns when the title already has it. */
+function TypePoints({ entry, t, tShared, sampleLabel }) {
+  const beside = Boolean(entry.hero);
+  return (
+    <section className="bg-background-alt" data-testid="join-type-points">
+      <div className={`${WRAP} py-14 md:py-24 ${beside ? "grid items-center gap-x-16 gap-y-10 md:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]" : ""}`}>
+        <div>
+          <SectionHeading>{tShared("points_heading")}</SectionHeading>
+          <ul className={`mt-6 md:mt-8 ${beside ? "divide-y divide-text/15 border-t border-text/15" : "grid gap-x-10 md:grid-cols-3"}`}>
+            {JOIN_TYPE_POINTS.map((key) => (
+              <li key={key} className={`py-5 ${beside ? "md:py-6" : "border-t border-text/15"}`} data-testid="join-type-point">
+                <Heading level={3}>{t(`${key}_title`)}</Heading>
+                <p className="mt-1 max-w-[31em] leading-relaxed text-text/85">{t(`${key}_body`)}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {beside ? <SampleScreen screen={entry.screen} alt={t("screen_alt")} label={sampleLabel} /> : null}
+      </div>
     </section>
   );
 }
 
 function TypeFaq({ t, tShared }) {
   return (
-    <section className="pb-14 sm:pb-20" data-testid="join-type-faq">
-      <SectionHeading className="text-center mb-8">{tShared("faq_heading")}</SectionHeading>
-      <dl className="space-y-6 max-w-2xl mx-auto">
+    <section className="py-14 md:py-24" data-testid="join-type-faq">
+      <SectionHeading>{tShared("faq_heading")}</SectionHeading>
+      <dl className="mt-6 grid gap-x-14 gap-y-8 md:mt-8 md:grid-cols-2">
         {JOIN_TYPE_FAQ.map((key) => (
           <div key={key} data-testid="join-type-faq-item">
-            <dt className="font-bold text-text mb-1">{t(`${key}_q`)}</dt>
-            <dd className="text-text/85 leading-relaxed">{t(`${key}_a`)}</dd>
+            <dt className="text-lg font-semibold leading-snug">{t(`${key}_q`)}</dt>
+            <dd className="mt-2 max-w-[31em] leading-relaxed text-text/85">{t(`${key}_a`)}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-8 text-center">
+      <p className="mt-8">
         <Link href="/join" className={LINK_CLASS} data-testid="join-type-back">
           {tShared("more_link")}
           <ArrowRight size={16} aria-hidden="true" className="rtl:rotate-180" />
@@ -131,12 +159,12 @@ export default async function JoinTypePage({ params }) {
   const placement = `join-type-${entry.slug}`;
   return (
     <div className="min-h-svh bg-background text-text" data-testid={`join-type-${entry.slug}`}>
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16">
-        <TypeHero t={t} tJoin={tJoin} placement={placement} />
-        <TypePoints t={t} tShared={tShared} />
-        <BusinessStrip businesses={businesses} heading={t("list_heading")} testId="join-type-businesses" />
+      <TypeHero entry={entry} t={t} tJoin={tJoin} placement={placement} />
+      <TypePoints entry={entry} t={t} tShared={tShared} sampleLabel={tJoin("features.sample_label")} />
+      <div className={WRAP}>
         <TypeFaq t={t} tShared={tShared} />
-        <JoinTypeLinks current={entry.slug} />
+        <BusinessStrip businesses={businesses} heading={t("list_heading")} testId="join-type-businesses" />
+        <JoinTypeLinks current={entry.slug} align="start" />
       </div>
       <ClosingCtaBand
         data-testid="join-type-closing"

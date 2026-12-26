@@ -114,6 +114,15 @@ describe("DateTimeField", () => {
     expect(onValue).toHaveBeenLastCalledWith("2099-01-01T12:30");
   });
 
+  // MEH-4467: from md up the time boxes were 32px beside a 38px date.
+  it("the date and the time boxes share one size", () => {
+    render(withIntl(<Form onValue={() => {}} />));
+    const box = screen.getByTestId("dt");
+    const padding = (el) => el.className.split(/\s+/).filter((c) => /^py-/.test(c));
+    expect(padding(dateButton(box))).toEqual(["py-2"]);
+    for (const select of box.querySelectorAll("select")) expect(padding(select)).toEqual(["py-2"]);
+  });
+
   it("an edit form's saved value fills both halves", () => {
     render(withIntl(<DateTimeField label="עד מתי" ariaLabel="עד מתי" value="2099-02-03T07:15" onChange={() => {}} testId="dt" />));
     const box = screen.getByTestId("dt");

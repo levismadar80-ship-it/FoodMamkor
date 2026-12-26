@@ -57,7 +57,7 @@ vi.mock("@phosphor-icons/react", () => {
     [
       "ArrowCounterClockwise", "ArrowRight", "Basket", "ShoppingBagOpen", "CalendarBlank",
       "CalendarX", "Faders", "CookingPot", "ChalkboardTeacher", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
-      "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck",
+      "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck", "UsersThree",
     ].map((name) => [name, Stub]),
   );
 });
@@ -134,7 +134,7 @@ describe("EventsClient — events/experiences tablist keyboard (MEH-2199)", () =
     events.focus();
     fireEvent.keyDown(events, { key: "ArrowLeft" });
 
-    expect(document.activeElement).toBe(experiences);
+    expect(experiences).toHaveFocus();
     await waitFor(() => expect(experiences).toHaveAttribute("aria-selected", "true"));
     expect(events).toHaveAttribute("aria-selected", "false");
     // The tab stop follows the selection — it never lands on both or neither.
@@ -148,7 +148,7 @@ describe("EventsClient — events/experiences tablist keyboard (MEH-2199)", () =
     events.focus();
     fireEvent.keyDown(events, { key: "ArrowRight" });
 
-    expect(document.activeElement).toBe(experiences);
+    expect(experiences).toHaveFocus();
     await waitFor(() => expect(experiences).toHaveAttribute("aria-selected", "true"));
   });
 
@@ -159,11 +159,11 @@ describe("EventsClient — events/experiences tablist keyboard (MEH-2199)", () =
 
     events.focus();
     fireEvent.keyDown(events, { key: "End" });
-    expect(document.activeElement).toBe(experiences);
+    expect(experiences).toHaveFocus();
     await waitFor(() => expect(experiences).toHaveAttribute("aria-selected", "true"));
 
     fireEvent.keyDown(experiences, { key: "Home" });
-    expect(document.activeElement).toBe(events);
+    expect(events).toHaveFocus();
     await waitFor(() => expect(events).toHaveAttribute("aria-selected", "true"));
   });
 
@@ -217,7 +217,7 @@ describe("EventsClient — list/calendar view tablist keyboard (MEH-2199)", () =
     listTab.focus();
     fireEvent.keyDown(listTab, { key: "ArrowLeft" });
 
-    expect(document.activeElement).toBe(calendarTab);
+    expect(calendarTab).toHaveFocus();
     await waitFor(() => expect(calendarTab).toHaveAttribute("aria-selected", "true"));
     expect(tabIndexes(list)).toEqual(["-1", "0"]);
   });
@@ -231,7 +231,7 @@ describe("EventsClient — list/calendar view tablist keyboard (MEH-2199)", () =
     await waitFor(() => expect(calendarTab).toHaveAttribute("aria-selected", "true"));
 
     fireEvent.keyDown(calendarTab, { key: "Home" });
-    expect(document.activeElement).toBe(listTab);
+    expect(listTab).toHaveFocus();
     await waitFor(() => expect(listTab).toHaveAttribute("aria-selected", "true"));
   });
 });

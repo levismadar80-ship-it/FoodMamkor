@@ -18,17 +18,9 @@ import he from "../messages/he.json";
 const BAG_WORD = /(?<![א-ת])[ובהלמשכ]{0,3}סל(?:ים|י)?(?![א-ת])/u;
 const ABOUT_BAGS = /rescue|bag/i;
 
-// The text of a consent people already gave, and the privacy policy: both are
-// legal wording with a recorded version, so they change only with the owner.
-const LEGAL_TEXT = new Set([
-  "producer.detail.order_sheet.cart_reminder_hint",
-  "settings.profile.cart_reminder.body",
-  "privacy.sections.cookies.storage_outro",
-]);
-
 // Real baskets, a study's basket of vegetables, and surprise bags in the
-// privacy policy: not the site's cart.
-const REAL_BASKET = new Set(["privacy.sections.retention.body", "about.img.story_alt", "about_why_local.money_body"]);
+// privacy policy and on the price page («סל ששמור ללקוח»): not the site's cart.
+const REAL_BASKET = new Set(["privacy.sections.retention.body", "about.img.story_alt", "about_why_local.money_body", "pricing.page.counted_unmarked", "dashboard.producer.images.ideas.fresh.second"]);
 
 /** @returns {string[]} */
 function cartSaidAsBag(/** @type {any} */ messages) {
@@ -40,7 +32,7 @@ function cartSaidAsBag(/** @type {any} */ messages) {
       if (value && typeof value === "object") walk(value, at);
       else if (
         typeof value === "string" && BAG_WORD.test(value) &&
-        !value.includes("הפתעה") && !ABOUT_BAGS.test(at) && !LEGAL_TEXT.has(at) && !REAL_BASKET.has(at)
+        !value.includes("הפתעה") && !ABOUT_BAGS.test(at) && !REAL_BASKET.has(at)
       ) out.push(at);
     }
   };
@@ -57,12 +49,5 @@ describe("the cart is «עגלה», «סל» is only the surprise bag", () => {
 
   it("no sentence on the site calls the cart «סל»", () => {
     expect(cartSaidAsBag(he)).toEqual([]);
-  });
-
-  it("the legal texts left out still exist and still say «סל»", () => {
-    for (const path of LEGAL_TEXT) {
-      const value = path.split(".").reduce((/** @type {any} */ n, k) => n[k], he);
-      expect(value, path).toMatch(BAG_WORD);
-    }
   });
 });

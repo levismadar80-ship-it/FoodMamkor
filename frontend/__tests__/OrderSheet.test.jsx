@@ -6,7 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "@/messages/he.json";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
 
 import { takeOrderSent } from "@/lib/order-sent-mark";
@@ -138,7 +138,7 @@ describe("OrderSheet", () => {
     expect(screen.getByTestId("order-sheet-seller").textContent).toContain(NOT_A_PARTY);
     // Baymard 20/12: the return policy before sending, inside the disclosures.
     const refund = screen.getByTestId("order-sheet-refund");
-    expect(refund.textContent).toBe("אחרי שקיבלתם את ההזמנה אי אפשר להחזיר מזון טרי. אם משהו הגיע פגום או שונה ממה שהזמנתם, פנו לבית העסק.");
+    expect(refund.textContent).toBe(he.producer.detail.order_sheet.refund_line);
     expect(screen.getByTestId("order-sheet-disclosures").contains(refund)).toBe(true);
     expect(screen.queryByTestId("order-sheet-age")).toBeNull();
   });
@@ -392,7 +392,7 @@ describe("OrderSheet", () => {
     vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
     renderSheet();
     fireEvent.click(screen.getByTestId("order-sheet-add-note"));
-    expect(document.activeElement).toBe(screen.getByTestId("order-sheet-note"));
+    expect(screen.getByTestId("order-sheet-note")).toHaveFocus();
   });
 
   it("gives the slot group one tab stop, and arrow keys pick the next slot", () => {
@@ -405,7 +405,7 @@ describe("OrderSheet", () => {
     expect(radios().map((b) => b.tabIndex)).toEqual([0, -1]);
     fireEvent.keyDown(radios()[0], { key: "ArrowDown" });
     expect(radios().map((b) => b.getAttribute("aria-checked"))).toEqual(["false", "true"]);
-    expect(document.activeElement).toBe(radios()[1]);
+    expect(radios()[1]).toHaveFocus();
     expect(radios().map((b) => b.tabIndex)).toEqual([-1, 0]);
     fireEvent.keyDown(radios()[1], { key: "ArrowDown" });
     expect(radios()[0].getAttribute("aria-checked")).toBe("true");

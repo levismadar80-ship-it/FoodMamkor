@@ -4,8 +4,9 @@
  * actually paid (MEH-3465).
  *
  * Module:   StruckPrice
- * Purpose:  The one way a crossed-out price is drawn: an <s>, left-to-right so
- *           ₪ and the digits keep their order inside RTL, muted, struck.
+ * Purpose:  The one way a crossed-out price is drawn: an <s>, muted, struck and
+ *           bidi-isolated. No forced direction, so ₪ sits on the same side as
+ *           in every other price of the line (24/12, skills sweep finding 17).
  *           `className` carries only the size and the font of the line
  *           (`text-xs numeric`, `text-2xl leading-none`).
  * Does NOT: format the number (the caller passes the formatted string); decide
@@ -38,9 +39,8 @@
 export default function StruckPrice({ children, className = "", decorative = true, testId }) {
   return (
     <s
-      dir="ltr"
       aria-hidden={decorative ? "true" : undefined}
-      className={`text-fg-muted line-through ${className}`.trim()}
+      className={`text-fg-muted line-through [unicode-bidi:isolate] ${className}`.trim()}
       data-testid={testId}
     >
       {children}

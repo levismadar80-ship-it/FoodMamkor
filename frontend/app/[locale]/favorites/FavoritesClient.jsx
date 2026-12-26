@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { Bell, HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
@@ -155,7 +155,7 @@ function SavedRecipeCard({ recipe }) {
     <div className="relative h-full" data-testid="saved-recipe">
       <RecipeCard slug={recipe.producer_slug} recipe={recipe} />
       <div className="absolute top-1 start-1 z-10">
-        <SaveButton itemType="recipe" itemId={recipe.id} variant="row" />
+        <SaveButton itemType="recipe" itemId={recipe.id} itemName={recipe.title} variant="row" />
       </div>
     </div>
   );
@@ -387,7 +387,7 @@ export default function FavoritesClient() {
               REUSES: frontend/app/[locale]/admin/help/page.jsx:86 (t.rich).
               Block (not flex) so the sentence wraps around the icon at 375px —
               flex would make the two text runs unbreakable siblings. */}
-          <p className="text-xs text-fg-muted mb-4" dir="rtl">
+          <p className="text-xs text-fg-muted mb-4">
             {t.rich("list_alerts_hint", {
               icon: () => (
                 <Bell size={14} aria-hidden="true" className="inline align-text-bottom" />
@@ -504,7 +504,7 @@ export default function FavoritesClient() {
   // the server could not confirm is not «signed out»: her saves are in the
   // account, so she gets a retry and not an empty guest list.
   if (!authLoading && !user) {
-    return authUnreachable ? <AuthUnreachableState className="max-w-3xl mx-auto px-4 py-8" /> : <GuestFavorites />;
+    return authUnreachable ? <AuthUnreachableState /> : <GuestFavorites />;
   }
 
   return (

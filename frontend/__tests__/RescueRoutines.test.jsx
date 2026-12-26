@@ -17,6 +17,13 @@ import he from "../messages/he.json";
 
 const get = vi.fn();
 const put = vi.fn();
+/** «שמירת הלוח» stays pressable: it sends nothing and says why. */
+const refuses = () => {
+  put.mockClear();
+  fireEvent.click(screen.getByTestId("rescue-schedule-save"));
+  expect(put).not.toHaveBeenCalled();
+  expect(screen.getByTestId("rescue-schedule-problem").textContent).not.toBe("");
+};
 const del = vi.fn();
 vi.mock("@/lib/api", () => ({
   default: { get: (...a) => get(...a), put: (...a) => put(...a), post: vi.fn(), delete: (...a) => del(...a) },
@@ -195,7 +202,7 @@ describe("one form for several points", () => {
     expect(put.mock.calls[0][1]).toMatchObject({ weekdays: SUN_TUE, qty: 6, price_agorot: 1500, paused: false });
     expect(put.mock.calls[0][1]).not.toHaveProperty("skip_dates");
     expect(note()).toBe(s.saved);
-    // The form closes in one step and an effect moves the focus after it: wait for the second.
+    // The focus moves in an effect after the form closes, so it can land a moment later.
     await waitFor(() => expect(screen.getByTestId("rescue-schedule-note")).toHaveFocus());
     expect(names(groups()[0])).toEqual(["כרמל", "השוק"]);
     expect(groups()[0].textContent).toContain("6 סלים");
@@ -216,18 +223,18 @@ describe("one form for several points", () => {
     expect(names(screen.getByTestId("rescue-schedule-empty"))).toEqual(["השוק", "עכו"]);
   });
 
-  it("no point ticked: says so, and the save is off; «לבחור את כולן» ticks them", async () => {
+  it("no point ticked: says so, and the save says it too; «לבחור את כולן» ticks them", async () => {
     const form = await openFirst();
     fireEvent.click(pick("כרמל"));
     expect(within(form).getByRole("heading").textContent).toBe("הלוח של השוק");
     fireEvent.click(pick("השוק"));
     expect(within(form).getByRole("heading").textContent).toBe(s.title_plain);
     expect(screen.getByTestId("rescue-schedule-points-none").textContent).toBe(s.points_none);
-    expect(screen.getByTestId("rescue-schedule-save").disabled).toBe(true);
+    refuses();
     fireEvent.click(screen.getByTestId("rescue-schedule-points-all"));
     expect(within(form).getByRole("heading").textContent).toBe("הלוח של ארבע נקודות");
     expect(screen.queryByTestId("rescue-schedule-points-all")).toBeNull();
-    expect(screen.getByTestId("rescue-schedule-save").disabled).toBe(false);
+    expect(screen.queryByTestId("rescue-schedule-problem")).toBeNull();
   });
 
   it("«להוסיף לוח» starts empty with the points that have none", async () => {
@@ -235,7 +242,7 @@ describe("one form for several points", () => {
     fireEvent.click(screen.getByTestId("rescue-schedule-add"));
     expect(pick("עכו").checked).toBe(true);
     expect(pick("כרמל").checked).toBe(false);
-    expect(screen.getByTestId("rescue-schedule-save").disabled).toBe(true);
+    refuses();
     expect(screen.queryByTestId("rescue-schedule-remove")).toBeNull();
     fireEvent.click(screen.getByTestId("rescue-schedule-day-5"));
     save();
@@ -429,7 +436,7 @@ describe("a save that is off says why", () => {
     expect(screen.queryByTestId("rescue-schedule-problem")).toBeNull();
     type(field, value);
     expect(why()).toBe(said);
-    expect(screen.getByTestId("rescue-schedule-save").disabled).toBe(true);
+    refuses();
   });
 
   it("hours that end before they start; on one day only, the day is named and its row is open", async () => {

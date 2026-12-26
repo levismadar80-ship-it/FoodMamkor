@@ -213,3 +213,8 @@ or `POST /auth/reset-password` queues one email to the account's address after
 the commit (`services/auth_emails.py::send_password_changed_notice`): no
 password, no token, links to `/forgot-password` and `/contact`. Same shape as
 the MEH-3104 email-change notice.
+
+**Reset link check.** `/reset-password` calls `POST /auth/reset-password/check`
+on arrival: 404 (unknown or used) and 410 (expired) show «ask for a new link»
+instead of the password form. It reads only; the token is consumed by
+`POST /auth/reset-password`.

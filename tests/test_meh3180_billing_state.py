@@ -28,6 +28,13 @@ from test_rescue import _offer_payload, rescue_on, shop  # noqa: F401 — fixtur
 
 CLOSED = sorted(capabilities.CLOSED_STATES)
 OPEN = sorted(set(BILLING_STATES) - capabilities.CLOSED_STATES)
+# What the owner reads: approve the terms first, or settle the charge first.
+CLOSED_DETAIL = {
+    state: capabilities.APPROVE_FIRST_DETAIL
+    if state in capabilities.STOPPED_STATES
+    else capabilities.PAID_TOOL_CLOSED_DETAIL
+    for state in CLOSED
+}
 
 
 @pytest.fixture
@@ -62,6 +69,12 @@ def test_the_switch_stays_off_while_a_known_hole_is_open():
     """A listed blocker is a way to pay less than was earned once billing
     runs; the phase cannot move while one is listed."""
     assert not pricing.SWITCH_ON_BLOCKERS or pricing.BILLING_PHASE == "launch"
+
+
+def test_no_notice_goes_out_while_something_it_must_say_is_missing():
+    """The notice leaves 60 days before the phase moves, so SWITCH_ON_BLOCKERS
+    alone would let it out; it has its own list."""
+    assert not pricing.NOTICE_BLOCKERS or pricing.BILLING_NOTICES_OPEN is False
 
 
 def test_every_state_has_an_answer_and_closed_states_are_real_states():
@@ -420,7 +433,7 @@ def test_a_closed_state_cannot_open_a_new_paid_booking(
 ):
     r = call(client, db, state)
     assert r.status_code == 403, r.text
-    assert r.json()["detail"] == capabilities.PAID_TOOL_CLOSED_DETAIL
+    assert r.json()["detail"] == CLOSED_DETAIL[state]
 
 
 @pytest.mark.parametrize("call", ROUTE_CALLS)
@@ -463,7 +476,7 @@ class TestRescueBags:
         _set_state(db, shop["producer"], state)
         r = self._publish(client, shop)
         assert r.status_code == 403, r.text
-        assert r.json()["detail"] == capabilities.PAID_TOOL_CLOSED_DETAIL
+        assert r.json()["detail"] == CLOSED_DETAIL[state]
 
     @pytest.mark.parametrize("state", CLOSED)
     def test_while_billing_is_off_the_bag_is_published(

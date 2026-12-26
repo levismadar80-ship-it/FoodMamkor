@@ -7,6 +7,7 @@ business keeps all its data and stays live, and the row becomes invitable
 again so the new owner can be invited (on a new or an existing account).
 """
 
+import pytest
 from datetime import timedelta
 from unittest import mock
 
@@ -251,6 +252,32 @@ def test_an_owner_hosting_a_live_experience_is_not_detached(client, db):
     db.expire_all()
     assert db.get(User, owner.id).producer_id == producer.id
     assert sent == []
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [{"by_arrangement": True}, {"status": "changes_requested"}, {"course": True}],
+    ids=["by-arrangement", "sent-back", "course-in-the-middle"],
+)
+def test_every_live_kind_of_experience_blocks(client, db, extra):
+    """MEH-4467: only a dated or recurring one did."""
+    from datetime import timedelta
+
+    from app.utils.clock import israel_today
+    from test_experiences import _make_experience
+
+    producer, owner, admin = _setup(db)
+    kwargs = {"status": "approved", "event_date": israel_today() - timedelta(days=7)}
+    if extra == {"status": "changes_requested"}:
+        kwargs["event_date"] = israel_today() + timedelta(days=7)
+    if extra.pop("course", None):
+        kwargs["course_meetings"] = [
+            {"date": (israel_today() + timedelta(days=d)).isoformat(), "time": "18:00"}
+            for d in (-7, 7)
+        ]
+    _make_experience(db, owner, **(kwargs | extra))
+    r, _ = _detach(client, producer, owner, admin)
+    assert r.status_code == 409, r.text
 
 
 def test_a_past_or_cancelled_experience_does_not_block(client, db):

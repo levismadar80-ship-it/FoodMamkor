@@ -104,10 +104,26 @@ export function addBasemap(L, map, locale) {
   const own = ownBasemap(locale);
   const layer = L.tileLayer(own.url, own.options);
   layer.on(
-    basemapWatch(() => {
+    // After Leaflet's own `load` step ends: it reads the layer's map right
+    // after the event, and a layer removed inside it has none (MEH-4467).
+    basemapWatch(() => queueMicrotask(() => {
       map.removeLayer(layer);
       L.tileLayer(OSM_BASEMAP.url, OSM_BASEMAP.options).addTo(map);
-    }),
+    })),
   );
   layer.addTo(map);
+}
+
+/**
+ * Leaflet makes the map itself a Tab stop (the arrow keys move it) and gives it
+ * no role and no name, so a screen reader reads nothing on it. Every map gets
+ * both here (MEH-4467).
+ * @param {{ getContainer?: () => HTMLElement } | null | undefined} map
+ * @param {string} name
+ */
+export function nameMap(map, name) {
+  const el = map?.getContainer?.();
+  if (!el) return;
+  el.setAttribute("role", "region");
+  el.setAttribute("aria-label", name);
 }

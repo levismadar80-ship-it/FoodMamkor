@@ -85,7 +85,7 @@ class TestEventCityRequired:
         )
 
         assert resp.status_code == 201, resp.text
-        assert db.query(Event).one().city == "תל אביב"
+        assert db.query(Event).one().city == "תל אביב-יפו"
 
 
 class TestEventCategoryRequired:

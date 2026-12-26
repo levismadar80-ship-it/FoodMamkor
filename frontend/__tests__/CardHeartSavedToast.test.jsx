@@ -97,6 +97,11 @@ const savedToastCalls = () =>
   toastSpy.mock.calls.filter(([type, msg]) => type === "success" && msg === SAVED_TOAST);
 
 describe("MEH-2526 · card heart saved toast", () => {
+  it("says which business it saves (MEH-4467: every heart in a list read the same)", () => {
+    render(<ProducerCard producer={producer} />);
+    expect(screen.getByTestId("card-heart")).toHaveAccessibleName(`${HE.producer.card.favorites.aria}: חוות השקמה`);
+  });
+
   it("the message is exactly the approved copy, with an English twin", () => {
     expect(HE.producer.card.favorites.saved_toast).toBe(SAVED_TOAST);
     expect(typeof EN.producer.card.favorites.saved_toast).toBe("string");

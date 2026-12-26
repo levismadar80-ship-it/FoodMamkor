@@ -59,7 +59,7 @@ export default function AdminReviewPhotos({ photos }) {
             type="button"
             variant="outlined"
             size="sm"
-            disabled={busy === p.id}
+            busy={busy === p.id}
             onClick={() => toggle(p)}
             data-testid={p.is_hidden ? "admin-review-photo-unhide" : "admin-review-photo-hide"}
           >

@@ -14,13 +14,15 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from app.limits import enforce_cap
 from app.auth import require_producer
+from app.data.cities import town_key
 from app.database import get_db
 from app.services import pickup_schedule  # MEH-3512
 from app.services import approved_edit_moderation  # MEH-4242
-from app.services.city_centroid import city_centroid  # MEH-2480
+from app.services.city_centroid import city_centroid, follow_town  # MEH-2480
 from app.services.edit_conflict import LOCATION_LINKED, merge_row_edit  # MEH-3625
 from app.rate_limit import limiter
-from app.models import Producer, ProducerLocation, User
+from app.utils.clock import utc_now
+from app.models import Producer, ProducerLocation, RescueOffer, RescueOrder, User
 import logging
 from app.schemas.schemas import (
     ProducerLocationCreate,
@@ -115,6 +117,52 @@ def _reject_last_market_stand(
         raise HTTPException(status_code=409, detail=LAST_MARKET_STAND_DETAIL)
 
 
+# MEH-4467: rescue_offers and their orders go with the point (ON DELETE
+# CASCADE), so a customer on the way to collect would lose the reservation and
+# its code with no email. The copy lives in
+# settings.locations.errors.location_has_reserved_bags; `message` is the fallback.
+RESERVED_BAGS_DETAIL = {
+    "code": "location_has_reserved_bags",
+    "message": "המיקום לא נמחק, כי לקוחות שריינו סלים לאיסוף ממנו. חכו לסוף האיסוף, או בטלו את הסלים האלה ב«סלי הפתעה», ואז מחקו שוב",
+    "params": {},
+}
+
+
+def _reject_point_with_reserved_bags(db: Session, loc: ProducerLocation) -> None:
+    """409 while a customer still holds a reservation to collect at `loc`.
+
+    Only a pickup window that has not ended counts: a past bag nobody marked
+    must not hold the point forever. The point is locked, then its offers (the
+    order rescue_routine_writes takes them in): reserving locks the offer too, so
+    a reservation made in the same instant is seen here or finds the bag gone.
+    """
+    db.query(ProducerLocation.id).filter(
+        ProducerLocation.id == loc.id
+    ).with_for_update().first()
+    offers = (
+        db.query(RescueOffer.id)
+        .filter(
+            RescueOffer.producer_location_id == loc.id,
+            RescueOffer.pickup_end > utc_now(),
+        )
+        .order_by(RescueOffer.id)
+        .with_for_update()
+        .all()
+    )
+    if not offers:
+        return
+    reserved = (
+        db.query(RescueOrder.id)
+        .filter(
+            RescueOrder.offer_id.in_([row.id for row in offers]),
+            RescueOrder.status == "reserved",
+        )
+        .first()
+    )
+    if reserved is not None:
+        raise HTTPException(status_code=409, detail=RESERVED_BAGS_DETAIL)
+
+
 SAME_CITY_NEEDS_LABEL_CODE = "location_same_city_needs_label"
 
 # Transition-safety string ONLY. Any client that still reads a bare-string
@@ -192,7 +240,7 @@ def _reject_same_city_without_label(
         return
     if label and label.strip():
         return
-    target = city.strip().lower()
+    target = town_key(city)
     rows = (
         db.query(
             ProducerLocation.id,
@@ -213,7 +261,7 @@ def _reject_same_city_without_label(
         for row in rows
         if (exclude_id is None or row.id != exclude_id)
         and row.city
-        and row.city.strip().lower() == target
+        and town_key(row.city) == target
     ]
     if not clashes:
         return
@@ -273,7 +321,8 @@ def _sync_producer_city_from_primary(db: Session, producer_id: UUID) -> None:
 
     `admin.py` writes `Producer.city` directly (the create path's explicit
     `city=data.city`, and the PUT's `setattr` loop over `ProducerUpdate`).
-    That write is NOT wrapped, NOT mirrored and NOT reverted by this function.
+    That write moves the primary row too (move_primary_branch_town) and is NOT
+    reverted by this function.
     The two paths coexist because they are triggered by different events: an
     admin edit sets the column and no owner location changed, so this function
     never runs; an owner moves her primary location and this function sets the
@@ -320,7 +369,9 @@ def _sync_producer_city_from_primary(db: Session, producer_id: UUID) -> None:
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if producer is None:
         return
+    town_before, point_before = producer.city, (producer.lat, producer.lng)
     producer.city = primary.city.strip()
+    follow_town(db, producer, town_before, point_before)  # type: ignore[arg-type]
 
 
 def _has_primary_location(db: Session, producer_id: UUID) -> bool:
@@ -392,6 +443,7 @@ def _maybe_fire_location_signal(
     if producer is None:
         return
     changed: list[str] = []
+    # guard-ok: did the saved text change, not which town it is
     if before.get("city") != producer.city:
         changed.append("city")
     if before.get("has_primary") and not _has_primary_location(db, producer_id):
@@ -538,8 +590,10 @@ def update_owner_location(
         _reject_last_market_stand(db, user.producer_id, loc)  # type: ignore[arg-type]
 
     want_primary = patch.pop("is_primary", None)
+    town_before, point_before = loc.city, (loc.lat, loc.lng)
     for field, value in patch.items():
         setattr(loc, field, value)
+    follow_town(db, loc, town_before, point_before)  # type: ignore[arg-type]
     pickup_schedule.settle(loc)  # MEH-3512
     _fill_centroid_when_unpinned(db, loc)
 
@@ -640,6 +694,7 @@ def delete_my_location(
     signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
     loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
     _reject_last_market_stand(db, user.producer_id, loc)  # type: ignore[arg-type]  # MEH-4423
+    _reject_point_with_reserved_bags(db, loc)  # MEH-4467
 
     # MEH-1938 follow-up (Sapir, 02/09): the system does not guess which
     # location becomes primary — the OWNER chooses. This used to promote the

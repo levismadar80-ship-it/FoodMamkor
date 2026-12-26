@@ -28,5 +28,5 @@ const SAME_AS = /** @type {Record<string, keyof typeof LOOK>} */ ({ changes_requ
 export default function ModerationStatusChip({ status }) {
   const t = useTranslations("admin.recipes.status_labels");
   const known = SAME_AS[status ?? ""] ?? (Object.hasOwn(LOOK, status ?? "") ? /** @type {keyof typeof LOOK} */ (status) : "pending");
-  return <span className={`text-xs px-2 py-1 rounded-full ${LOOK[known]}`}>{t(known)}</span>;
+  return <span className={`text-compact px-2 py-1 rounded-full ${LOOK[known]}`}>{t(known)}</span>;
 }

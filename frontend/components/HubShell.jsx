@@ -4,7 +4,7 @@
 /**
  * Module:   HubShell
  * Purpose:  MEH-3013 — the ONE head every «מה קורה» tab renders: the photo
- *           hero (eyebrow · H1 · subtitle) and, directly under it, the shared
+ *           hero (H1 · subtitle) and, directly under it, the shared
  *           tab row. Four routes are four tabs of one hub, so switching tabs
  *           must change the words and the list, never the frame: same hero
  *           height, same type, same tab-row position, same content width.
@@ -54,7 +54,7 @@ const HUB_HERO_IMAGE_PHONE = optimizeCloudinary(HUB_HERO_SRC, { aspectRatio: "16
 // ≥ 4.5:1 over ANY crop.
 // MEH-3113: the band is now low and its text fills most of it (and at 200%
 // text the band grows with the text), so the scrim no longer fades to 0 at
-// the top. Worst case is the eyebrow at 200% text, ~92% up: alpha ≈ 0.68,
+// the top. Worst case is the title at 200% text, ~92% up: alpha ≈ 0.68,
 // white over a pure-white crop ≈ 4.9:1. Min alpha 0.6 at the very top edge.
 const HERO_SCRIM =
   "linear-gradient(to top," +
@@ -66,7 +66,6 @@ const HERO_SCRIM =
 /**
  * @param {object} props
  * @param {string} props.active        HUB_TABS[].value of the tab showing
- * @param {string} props.eyebrow
  * @param {string} props.title         the page's only H1
  * @param {string} props.subtitle
  * @param {React.ReactNode} [props.subtitleAction] optional inline action at the end of the subtitle
@@ -76,7 +75,7 @@ const HERO_SCRIM =
  * @param {React.ReactNode} [props.action] passed through to ListingHubTabs
  * @param {{ groupBuys?: number | null, rescue?: number | null }} [props.serverSupply] passed through to ListingHubTabs (MEH-3076)
  */
-export default function HubShell({ active, eyebrow, title, subtitle, subtitleAction = null, image, onSelect = null, action = null, toolbar = null, serverSupply = null }) {
+export default function HubShell({ active, title, subtitle, subtitleAction = null, image, onSelect = null, action = null, toolbar = null, serverSupply = null }) {
   const phoneImage = image || HUB_HERO_IMAGE_PHONE;
   const wideImage = image || HUB_HERO_IMAGE;
   return (
@@ -110,16 +109,15 @@ export default function HubShell({ active, eyebrow, title, subtitle, subtitleAct
             the band grows instead of clipping the title. */}
         <div className="relative px-4 pt-8 pb-3.5 md:px-14 md:pt-10 md:pb-6 text-background">
           <div className="max-w-5xl mx-auto">
-            <p className="text-xs font-semibold text-green-100">{eyebrow}</p>
-            <PageTitle kind="page" tone="onDark" className="mt-1 md:mt-2">
+            <PageTitle kind="page" tone="onDark">
               {title}
             </PageTitle>
             {subtitleAction ? (
-              <div className="mt-1 text-sm leading-snug text-background/85 md:mt-1.5 md:text-lg">
+              <div className="mt-1 text-sm leading-snug text-background md:mt-1.5 md:text-lg">
                 <span data-testid="hub-hero-subtitle">{subtitle}</span>{" "}{subtitleAction}
               </div>
             ) : (
-              <p className="mt-1 text-sm leading-snug text-background/85 md:mt-1.5 md:text-lg">{subtitle}</p>
+              <p className="mt-1 text-sm leading-snug text-background md:mt-1.5 md:text-lg">{subtitle}</p>
             )}
           </div>
         </div>

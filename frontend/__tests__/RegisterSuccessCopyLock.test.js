@@ -63,7 +63,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
     // delivers can leave the form with no location and no delivery area, and
     // the dashboard asks for that first. So it is named, with «if not yet».
     expect(S_HE.next).toBe(
-      "ההשלמות בלוח הבקרה פותחות את השליחה לבדיקה: מיקום או אזורי משלוח (אם עוד לא מילאתם), תמונה של העסק, מוצר ראשון בקטלוג, אימות מספר הוואטסאפ ואימות המייל.",
+      "ההשלמות בלוח הבקרה פותחות את השליחה לבדיקה: מיקום או אזורי משלוח (אם עוד לא מילאתם), תמונה של העסק, מוצר ראשון או סדנה, אימות מספר הוואטסאפ ואימות המייל.",
     );
     expect(S_HE.cta).toBe("ללוח הבקרה");
   });
@@ -76,7 +76,7 @@ describe("MEH-1814 — locked post-submit success copy", () => {
       "Next step: complete your shop in the dashboard and send it for review.",
     );
     expect(S_EN.next).toBe(
-      "Completing these in your dashboard unlocks sending for review: a location or delivery areas (if you haven't added them yet), a photo of your business, a first product in the catalogue, verifying your WhatsApp number and verifying your email.",
+      "Completing these in your dashboard unlocks sending for review: a location or delivery areas (if you haven't added them yet), a photo of your business, a first product or workshop, verifying your WhatsApp number and verifying your email.",
     );
     expect(S_EN.cta).toBe("To my dashboard");
   });
@@ -123,15 +123,14 @@ describe("MEH-1814 — locked post-submit success copy", () => {
 
 // MEH-2920 (Sapir delegated the wording, 13/11): the old line said the email
 // link comes first. Login never required it, so the screen described a barrier
-// that does not exist.
+// that does not exist. MEH-4467 (24/12): four paragraphs became two lines, and
+// «if there is no account yet» went, since it contradicted «you can go on now».
+// A known address gets a mail too (auth_register_producer.py), so the line is
+// true of every address and says nothing about an account (MEH-328).
 describe("MEH-2920 — the inbox screen says login works now", () => {
   it("Hebrew and English match the approved strings", () => {
-    expect(S_HE.inbox_next).toBe(
-      "אפשר להיכנס כבר עכשיו עם המייל והסיסמה ולהמשיך להשלים את החנות שלכם. הקישור במייל מאמת את כתובת המייל.",
-    );
-    expect(S_EN.inbox_next).toBe(
-      "You can log in right now with your email and password and continue completing your shop. The link in the email verifies your email address.",
-    );
+    expect(S_HE.inbox_body).toBe("שלחנו מייל עם הצעד הבא. אפשר להמשיך ללוח הבקרה גם לפני שפותחים אותו.");
+    expect(S_HE.inbox_hint).toBe("לא הגיע? בדקו בספאם. אחרי הכניסה לחשבון אפשר לשלוח שוב או לתקן את הכתובת.");
+    expect(S_EN.inbox_body).toBe("We sent an email with the next step. You can go on to the dashboard before you open it.");
   });
 });
-

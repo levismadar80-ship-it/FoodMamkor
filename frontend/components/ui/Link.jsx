@@ -32,7 +32,7 @@ const VARIANT_CLASSES = {
 
 // Gold-underline active indicator — mirrors Header.jsx NavLink:405-407.
 const NAV_ACTIVE =
-  "relative text-text after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-accent";
+  "relative text-text after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-current after:text-accent";
 
 export default function Link({
   href,

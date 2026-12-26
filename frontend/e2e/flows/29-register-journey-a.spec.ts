@@ -131,7 +131,7 @@ const mark = (type: "covered-by-stub" | "superseded" | "not-applicable", descrip
   test.info().annotations.push({ type, description });
 
 // messages/he.json → auth.register.consumer.*  (locked copy — see header)
-const HEADING = "הצטרפו לקהילה";
+const HEADING = "הרשמה למהמקור";
 const EMAIL_INVALID = "המייל לא תקין";
 const INBOX_TITLE = "בדקו את תיבת המייל שלכם";
 

@@ -2,13 +2,12 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 // MEH-731: locale-stripping usePathname so isActive() matches the
 // non-prefixed NAV_HREFS ("/admin", …) under next-intl [locale] routing.
 // next/navigation's usePathname keeps the "/he" / "/en" prefix, so no
-// sidebar tab ever highlighted. useRouter stays on next/navigation —
-// only the path-comparison was buggy (router.push redirect unchanged).
-import { usePathname } from "@/i18n/navigation";
+// sidebar tab ever highlighted. MEH-4467: useRouter too, so the push to
+// /login below keeps an English reader in English.
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { Link } from "@/i18n/navigation";
 import {
   CaretDown,
@@ -130,6 +129,7 @@ export default function AdminLayout({ children }) {
 function AdminShell({ children }) {
   const t = useTranslations("admin");
   const tDenied = useTranslations("errors.access_denied.admin");
+  const tHome = useTranslations("errors.not_found");
   const tAccount = useTranslations("account.menu");
   const { user, loading, logout, authUnreachable } = useAuth();
   const router = useRouter();
@@ -175,8 +175,8 @@ function AdminShell({ children }) {
   // through /login to "/" (LoginClient.jsx:89-91 replace()s an authenticated
   // visitor straight past the form). Only a genuinely unauthenticated visitor
   // is redirected, and now with ?redirect= so she returns to her target.
-  // `router` is next/navigation by MEH-731's explicit choice; `pathname` is
-  // the locale-stripped one, which is exactly what ?redirect= wants.
+  // `pathname` is the locale-stripped one, which is what ?redirect= wants;
+  // the locale-aware router adds «/en» to /login itself.
   // MEH-3172: a stored token whose /auth/me never answered is not "signed
   // out" — that state renders a retry below instead of the /login push.
   const isUnreachable = !loading && !user && authUnreachable;
@@ -247,14 +247,14 @@ function AdminShell({ children }) {
           icon={Lock}
           title={tDenied("heading")}
           description={tDenied("message")}
-          ctaLabel={tDenied("home")}
+          ctaLabel={tHome("home")}
           ctaHref={publicHome()}
         />
       </div>
     );
   }
 
-  if (isUnreachable) return <AuthUnreachableState className="max-w-7xl mx-auto px-4" />;
+  if (isUnreachable) return <AuthUnreachableState />;
 
   if (loading || !user) {
     // MEH-2599: brand mark instead of the bare «בטעינה…» line; same copy, sr-only.
@@ -483,7 +483,7 @@ function AdminShell({ children }) {
           not <main> — the root layout's <main id="main-content"> already wraps
           every page, and a second main landmark nested in it is an a11y defect
           (one main per document). */}
-      <div data-testid="admin-content" className="flex-1 md:ms-60 min-w-0 p-5 md:p-8">
+      <div data-testid="admin-content" className="flex-1 md:ms-60 min-w-0 p-5 max-md:px-[min(1.25rem,6.5vw)] md:p-8">
         {children}
         {/* MEH-2533: below md /admin had no way out. The header avatar menu
             is md+ only (Header.jsx UserMenu `hidden md:block`) and BottomNav,

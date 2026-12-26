@@ -33,8 +33,10 @@ from app.services.producer_listing import is_business_row
 from app.services.producer_images import first_image
 from app.services.image_mirror import r2_image_url  # MEH-4190
 from app.services.mcp_business_out import (
+    AGOROT_PER_SHEKEL,
     delivery_extra,
     detail_extra,
+    price_span,
     product_extra,
     summary_extra,
 )
@@ -254,11 +256,22 @@ def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 
 def _product_summary(p: Any) -> dict[str, Any]:
     price = None
-    if p.price_min is not None:
-        low, high = float(p.price_min), float(p.price_max or p.price_min)
+    low = None if p.price_min is None else float(p.price_min)
+    span = price_span(
+        low,
+        float(p.price_max) if p.price_max else low,
+        (
+            (
+                None if v.price_agorot is None else v.price_agorot / AGOROT_PER_SHEKEL,
+                v.in_stock,
+            )
+            for v in p.variants
+        ),
+    )
+    if span is not None:
         price = {
-            "min": low,
-            "max": high,
+            "min": span[0],
+            "max": span[1],
             "currency": MARKET.currency,
             "unit": p.price_unit,
         }

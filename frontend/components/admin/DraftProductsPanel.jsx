@@ -5,14 +5,16 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
 import { DraftProductSchema } from "@/lib/api-responses";
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";  // MEH-3456
 import { AdminProductSummary, AdminProductLiveControls } from "@/components/admin/AdminProductRowParts"; // MEH-3926
 import AdminProductRenameButton from "@/components/admin/AdminProductRenameButton"; // MEH-4286
-import { priceErrors, pricePayload } from "@/lib/admin-product-price"; // MEH-3943
+import { focusFirstError, priceErrors, pricePayload } from "@/lib/admin-product-price"; // MEH-3943
 import AdminProductSizesButton from "@/components/admin/AdminProductSizesButton"; // MEH-4554
 import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Pressable from "@/components/ui/Pressable";
@@ -78,7 +80,10 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
     if (saving) return;
     const errors = validate(form, tErr);
     setFieldErrors(errors);
-    if (Object.keys(errors).length) return;
+    if (Object.keys(errors).length) {
+      focusFirstError(errors, [["name", "draft-product-name"], ["price_min", "draft-product-price-min"], ["price_max", "draft-product-price-max"]]);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -95,6 +100,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
       }
       setProducts((list) => [...list, { ...r.data, ...parsed.data }]);
       setForm(EMPTY_FORM);
+      showToast.success(tProducts("toast_added"));
     } catch (error_) {
       setError(detailToMessage(error_?.response?.data?.detail) || tErr("save_failed"));
     } finally {
@@ -110,6 +116,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
       await api.delete(`/admin/producers/${producerId}/products/${productId}`);
       setProducts((list) => list.filter((p) => p.id !== productId));
       setConfirmId(null);
+      showToast.success(tProducts("toast_deleted"));
     } catch (error_) {
       setError(detailToMessage(error_?.response?.data?.detail) || tErr("delete_failed"));
     } finally {
@@ -161,26 +168,28 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                 onPatch={(patch) => patchRow(p.id, patch)}
               />
               {confirmId === p.id ? (
-                <span className="flex items-center gap-2" data-testid="draft-product-confirm">
+                <div className="flex flex-wrap items-center gap-2" data-testid="draft-product-confirm">
                   <span className="text-sm">{tConfirm("title", { name: p.name })}</span>
-                  <Pressable
-                    type="button"
-                    data-testid="draft-product-confirm-delete"
-                    onClick={() => remove(p.id)}
-                    disabled={deletingId === p.id}
-                    className="min-h-touch px-4 rounded-md bg-error hover:opacity-90 text-white text-sm disabled:opacity-50"
-                  >
-                    {tConfirm("confirm")}
-                  </Pressable>
-                  <Pressable
-                    type="button"
-                    onClick={() => setConfirmId(null)}
-                    disabled={deletingId === p.id}
-                    className="min-h-touch px-4 rounded-md border border-border text-sm"
-                  >
-                    {tConfirm("cancel")}
-                  </Pressable>
-                </span>
+                  <ActionRow>
+                    <Button
+                      type="button"
+                      data-testid="draft-product-confirm-delete"
+                      onClick={() => remove(p.id)}
+                      busy={deletingId === p.id}
+                      variant="danger" size="sm"
+                    >
+                      {tConfirm("confirm")}
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => setConfirmId(null)}
+                      disabled={deletingId === p.id}
+                      variant="outlined" size="sm"
+                    >
+                      {tConfirm("cancel")}
+                    </Button>
+                  </ActionRow>
+                </div>
               ) : (
                 <Pressable
                   type="button"

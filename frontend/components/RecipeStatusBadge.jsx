@@ -31,7 +31,7 @@ export default function RecipeStatusBadge({ status }) {
   const label = cls ? t(status) : status || "—";
   return (
     <span
-      className={`inline-flex items-center text-xs border px-2 py-0.5 rounded-full whitespace-nowrap ${cls || "bg-background-alt text-fg-muted border-border"}`}
+      className={`inline-flex items-center text-compact border px-2 py-0.5 rounded-full whitespace-nowrap ${cls || "bg-background-alt text-fg-muted border-border"}`}
     >
       {label}
     </span>

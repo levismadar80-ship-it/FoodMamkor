@@ -133,7 +133,10 @@ REVIEW_REQUEST_BODY = (
 # §14ג): who sold it and her number. The WhatsApp template's approved text
 # cannot carry it, so the email does, and the order page its link opens.
 CONFIRMED_SUBJECT = "ההזמנה אושרה: {business_name}"
-CONFIRMED_BODY = "בית העסק אישר את ההזמנה.\n{facts}לפרטי ההזמנה: {link}\n\n{seller}"
+CONFIRMED_BODY = (
+    "בית העסק אישר את ההזמנה.\n{facts}{cancel}לפרטי ההזמנה: {link}\n\n{seller}"
+)
+CANCEL_UNTIL_LINE = "אפשר לבטל עד {cutoff}.\n"
 SELLER_LINE = "המוכר: {name} · מס׳ עוסק / ת״ז {number}. מהמקור לא המוכרת ולא צד לעסקה."
 SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ולא צד לעסקה."
 
@@ -241,8 +244,32 @@ READY_BODY = {
         "{facts}לפרטי ההזמנה: {link}\n\n{seller}"
     ),
 }
+# True only of an order the business never took on. Once confirmed the site
+# cannot know (she may have paid the business directly), so it is cut.
+NOT_CHARGED = " לא חויבתם."
 CLOSED_NOTE_LINE = "בית העסק כתב: {note}"
 CLOSED_LINK_LINE = "לפרטי ההזמנה: {link}"
+# MEH-3180: the business marked «לא הגיע». {times} and {days} are the phone
+# block's own numbers (product_order_create.NO_SHOW_LIMIT / NO_SHOW_WINDOW).
+NO_SHOW_SUBJECT = "בית העסק {business_name} סימן שלא הגעתם לקבל את ההזמנה"
+NO_SHOW_BODY = (
+    "בית העסק {business_name} סימן שלא הגעתם לקבל את ההזמנה ל{day}.\n"
+    "אם זו טעות, אפשר לעדכן אותנו בעמוד ההזמנה.\n"
+    "אחרי {times} שלא מגיעים בתוך {days} יום, אי אפשר להזמין באתר מאותו מספר טלפון. "
+    "אם תעדכנו שהגעתם, ההזמנה הזאת לא תיספר.\n"
+    "לפרטי ההזמנה: {link}"
+)
+
+
+def no_show_text(
+    name: str, day: str, link: str, limit: int, days: int
+) -> tuple[str, str]:
+    """Subject and body of the «לא הגיע» email (MEH-3180)."""
+    times = {2: "פעמיים"}.get(limit, f"{limit} פעמים")  # Hebrew has a word for «twice»
+    body = NO_SHOW_BODY.format(
+        business_name=name, day=day, link=link, times=times, days=days
+    )
+    return NO_SHOW_SUBJECT.format(business_name=name), body
 
 
 def item_line_text(qty: int, name: str, price_unit: str | None) -> str:

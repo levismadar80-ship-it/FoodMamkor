@@ -26,6 +26,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 /** @typedef {{ id: string, body: string, image_url?: string | null, created_at: string }} Post */
 
@@ -40,7 +41,7 @@ function PostItem({ post, locale, testId }) {
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <p className="text-text/85 leading-relaxed whitespace-pre-line break-words">{post.body}</p>
+        <p className="text-text/85 leading-relaxed whitespace-pre-line break-words" lang={hebrewLang(post.body)}>{post.body}</p>
         <p className="text-xs text-fg-muted mt-1">
           {/* The API sends naive UTC; dateTime gets the real instant (with Z). */}
           <time dateTime={created?.toISOString()}>{formatDate(created, locale, "dayMonth")}</time>

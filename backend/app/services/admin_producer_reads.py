@@ -27,6 +27,7 @@ from app.models import Producer, Product, User
 from app.services.producer_queries import business_not_found
 from app.schemas.schemas import LicenseExpiryReminderOut, LicenseExpiryReminderRow
 from app.services.admin_draft_missing import attach_draft_missing  # MEH-3409
+from app.services.listing_delivery_filters import city_contains
 from app.services.page_freshness import stale_clause
 from app.services.producer_duplicates import attach_duplicate_signals  # MEH-3408
 from app.services.draft_twins import attach_draft_twins  # MEH-3865
@@ -200,7 +201,7 @@ def admin_producer_list(
         like = f"%{escape_like(search)}%"
         q = q.filter(
             Producer.name.ilike(like, escape=LIKE_ESCAPE)
-            | Producer.city.ilike(like, escape=LIKE_ESCAPE)
+            | city_contains(Producer.city, search)
         )
     if recommended_review_due:
         q = q.filter(recommended_review_due_clause())

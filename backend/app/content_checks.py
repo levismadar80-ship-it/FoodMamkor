@@ -162,6 +162,9 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             f"{PERSON_NAME}; {CITY_ETC}",
         ),
     ),
+    "POST /producers/me/billing/receipt-details": (  # MEH-3180
+        d("not_content", "consent_version", "the id of the wording that was ticked"),
+    ),
     "POST /producers/me/name-change-requests": (
         d(
             "admin_review",

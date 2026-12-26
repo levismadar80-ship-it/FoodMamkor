@@ -407,7 +407,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   };
 
   return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- bare-surface tap only; the image and name <Link>s are the keyboard path to the page
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- bare-surface tap only; the name <Link> is the keyboard path to the page
     <article
       onClickCapture={flight.onClickCapture}
       onClick={handleRootClick}
@@ -427,13 +427,16 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
       ].join(" ")}
     >
       <BusinessCardActionSurface className="relative" hasPhoto={Boolean(imgSrc && !imgError)}>
-        {/* MEH-991 (CARD-23): inset ring — the card's overflow-hidden clips the
-            outward .focus-ring box-shadow on this edge-flush link (ImageGallery.jsx:100 idiom). */}
+        {/* A second way in for a tap or a click only. A screen reader read the
+            business twice on every card and Tab stopped twice (measured 25/12,
+            240 cards), so the name's link below is the one they get. */}
         <Link
           prefetch={false}
           {...intent}
           href={producerHref}
-          className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+          aria-hidden="true"
+          tabIndex={-1}
+          className="block outline-none"
         >
           {/* min-h in rem: the badge pills on the photo grow with the text,
               the photo of a narrow card did not. At 200% text the pills
@@ -496,8 +499,6 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 // name clears it — pt-20 (80px) / sm:pt-20.
                 data-card-name-container=""
                 className={`absolute inset-0 flex flex-col justify-end bg-background-alt p-4 sm:p-5 ${earnedBadges > 0 ? "pb-12 sm:pb-14" : ""} ${logoSrc && !startCornerControl ? "pt-20 sm:pt-20" : "pt-12 sm:pt-16"}`}
-                role="img"
-                aria-label={t("producer.card.aria.image_missing", { name: producer.name })}
               >
                 {/* MEH-2833 (seed layer, board 7): one seed in the business's own
                     colour (seedColorFor(producer.id) — fixed per business),
@@ -659,7 +660,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   the labels so the list stays the primary content; the
                   role="list"/"listitem" tree below is untouched, and the
                   heading sits outside it so it is not announced as an item. */}
-              <span className="mb-1.5 block text-2xs font-medium text-fg-muted">
+              <span className="mb-1.5 block text-xs font-medium text-fg-muted">
                 {t("producer.card.badges.overflow_heading")}
               </span>
               {/* The overflow used to read `b.label` straight off BADGE_CONFIG,
@@ -797,7 +798,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               </span>
             )}
             {producer.city ? (
-              <span data-testid="card-place" className={`shrink-0 max-w-full ${locale === "en" ? "" : "truncate sm:max-w-[70%]"}`}>
+              <span data-testid="card-place" className={`shrink-0 max-w-full ${locale === "en" ? "" : "sm:truncate sm:max-w-[70%]"}`}>
                 <bdi>{cityLabel(producer.city)}</bdi>
                 {distanceLabel && <> · <span data-testid="distance-pill">{distanceLabel}</span></>}
               </span>
@@ -855,7 +856,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
         {fridgeOpen && (
           <p
-            className="self-start rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary"
+            className="self-start rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary-dark"
             data-testid="card-extra-open"
           >
             {statusText}

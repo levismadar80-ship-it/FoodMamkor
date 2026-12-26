@@ -9,6 +9,7 @@
  * Related:  lib/clipboard.js copyText — the site's one copy helper.
  */
 import { useState } from "react";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { copyText } from "@/lib/clipboard";
@@ -59,7 +60,7 @@ export default function PricingSummary({ result, vat, onReset, t }) {
         {rows.map((k) => (
           <div key={k} className="flex justify-between gap-3">
             <dt className="text-text/90">{t(k === "packaging" && result.perUnit !== null ? "parts.packaging_pack" : `parts.${k}`)}</dt>
-            <dd dir="ltr" className="font-medium text-text">{formatPrice(result.parts[k])}</dd>
+            <dd className="font-medium text-text">{formatPrice(result.parts[k])}</dd>
           </div>
         ))}
       </dl>
@@ -67,12 +68,12 @@ export default function PricingSummary({ result, vat, onReset, t }) {
         {t("profit_share", { pct: result.profitSharePct })}
         {rounded > result.price && ` ${t("round_hint", { price: formatPrice(rounded) })}`}
       </p>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <ActionRow className="mt-3">
         <Button type="button" size="sm" onClick={onCopy} data-testid="pricing-copy" aria-live="polite">
           {copied === true ? t("copied") : t("copy")}
         </Button>
         <Button type="button" size="sm" variant="secondary" onClick={onReset}>{t("reset")}</Button>
-      </div>
+      </ActionRow>
       {copied === false && <InlineMessage className="mt-2">{t("copy_failed")}</InlineMessage>}
     </div>
   );

@@ -58,6 +58,19 @@ const show = async (over) => {
   render(<GroupBuyDetailClient id="gb-1" />);
   await screen.findByText("קבוצת רכישה לדוגמה", { selector: "h1" });
 };
+
+describe("MEH-4802: people who joined off the site", () => {
+  it("counts them with everyone, and says how many they are", async () => {
+    await show({ status: "funded", commits_count: 1, outside_participants: 3, max_participants: 6 });
+    expect(screen.getByText("progress_joined 4")).toBeInTheDocument();
+    expect(screen.getByTestId("group-buy-outside-note").textContent).toBe("outside_note 3");
+    expect(screen.getByTestId("group-buy-spots-left").textContent).toBe("spots_left 2");
+  });
+  it("says nothing when there are none", async () => {
+    await show({ outside_participants: 0 });
+    expect(screen.queryByTestId("group-buy-outside-note")).toBeNull();
+  });
+});
 const text = (id) => screen.queryByTestId(id)?.textContent ?? null;
 
 describe("join form: units left and line total", () => {

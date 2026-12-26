@@ -376,7 +376,7 @@ export default function ContactCard({ producer, isVacation }) {
         // the accessible name is the name alone, not "name + icon".
         aria-label={t(`producer.detail.contact_card.aria.${labelKey}`)}
         onClick={(e) => onChannelClick(e, channel)}
-        className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary"
+        className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs max-[359px]:text-2xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary"
       >
         <span className="flex aspect-square w-11 max-w-full items-center justify-center rounded-full bg-background text-primary-dark transition group-hover:bg-green-50 group-hover:text-primary">
           <Icon size={18} aria-hidden="true" />
@@ -388,7 +388,8 @@ export default function ContactCard({ producer, isVacation }) {
 
   return (
     <div className="bg-surface rounded-lg p-6 border border-border [container-type:inline-size]" data-testid="contact-card">
-      <div className={isVacation ? "opacity-50 pointer-events-auto" : ""}>
+      {/* MEH-4467: a business with a return date that takes site orders works, so it must not look dead. */}
+      <div className={isVacation && !(takesSiteOrdersFirst(producer) && producer.vacation_until) ? "opacity-50 pointer-events-auto" : ""}>
         {/* MEH-1334: the "פתוח להזמנות" status line moved to the header meta
             line (3 states, one status home per page — revision-2 #2). */}
 
@@ -399,12 +400,12 @@ export default function ContactCard({ producer, isVacation }) {
             leads with «להזמנה» (scrolls to «מוצרים»); its contact button
             becomes the round icon beside it, as on the order bar. */}
         {takesSiteOrdersFirst(producer) ? (
-          <div className="flex items-center gap-3 mb-2.5" data-testid="site-order-row">
+          <div className="flex flex-wrap items-center gap-3 mb-2.5" data-testid="site-order-row">
             <ContactCircle producer={producer} testId="site-order-contact" />
             <Button
               variant="primary"
               size="lg"
-              className="flex-1"
+              className="flex-1 min-w-[min(10rem,100%)]"
               onClick={scrollToProducts}
               data-testid="site-order-cta"
             >
@@ -460,7 +461,7 @@ export default function ContactCard({ producer, isVacation }) {
                 aria-controls={extraChannelsId}
                 aria-label={t(showAllChannels ? "producer.detail.contact_card.less_aria" : "producer.detail.contact_card.more_aria")}
                 data-testid="contact-channels-more"
-                className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary"
+                className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs max-[359px]:text-2xs leading-tight text-text rounded-lg [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <span className="flex aspect-square w-11 max-w-full items-center justify-center rounded-full bg-background text-primary-dark transition group-hover:bg-green-50 group-hover:text-primary">
                   {showAllChannels ? <CaretUp size={18} aria-hidden="true" /> : <DotsThree size={18} weight="bold" aria-hidden="true" />}

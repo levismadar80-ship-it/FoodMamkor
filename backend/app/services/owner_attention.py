@@ -14,7 +14,8 @@ Related:  backend/app/routers/producer_me.py `dashboard` (the only caller) ·
 History:  MEH-3108 (creation); MEH-3430 (product count for the menu row);
           MEH-3445 (products with no allergen declaration); MEH-3767 (live
           rescue bags — the home's rescue card became this row); MEH-3180 (the
-          billing notice under way).
+          billing notice under way); MEH-4467 (the page contradicts itself,
+          and a kashrut certificate about to end).
 """
 
 import logging
@@ -37,7 +38,11 @@ from app.models import (
 )
 from app.models.models import GroupBuy
 from app.services import billing_track
-from app.utils.clock import utc_now
+from app.services.document_expiry_email import DAYS_BEFORE, kashrut_day
+from app.services.kashrut_status import kashrut_current
+from app.services.page_contradictions import Contradiction, page_contradictions
+from app.services.page_payoffs import product_photo_counts
+from app.utils.clock import israel_today, utc_now
 from app.services.review_conflicts import conflict_free  # MEH-3258
 
 logger = logging.getLogger(__name__)
@@ -53,18 +58,29 @@ class SignupItem(TypedDict):
 
 
 class BillingNoticeItem(TypedDict):
-    choose_until: date
-    # False = nothing is asked of her: a launch joiner, or she already chose.
+    # The last day to approve the payment terms; None once it passed.
+    choose_until: date | None
+    # False = already approved.
     waiting: bool
+    # The day passed with no approval: customers cannot order for pay.
+    stopped: bool
 
 
-class OwnerAttention(TypedDict):
+class _PageRows(TypedDict):
+    # MEH-4467: where the page contradicts itself, at most one row of a kind
+    page_checks: list[Contradiction]
+    # the last day of a checked kashrut certificate, when it is near
+    kashrut_ends_on: date | None
+
+
+class OwnerAttention(_PageRows):
     unreplied_reviews: int
     new_signups: list[SignupItem]
     funded_group_buys: int
     pending_orders: int
-    products: int  # MEH-3430: 0 → the «העלו תפריט» row
+    products: int  # MEH-3430: 0 → the «העלאת תפריט» row
     products_no_allergens: int  # MEH-3445: > 0 → the «לסימון» row
+    products_no_photo: int  # MEH-4823: > 0 → the «להוספה» row
     live_rescue_offers: int  # MEH-3767: > 0 → the rescue-bags row
     billing_notice: BillingNoticeItem | None  # MEH-3180: a notice runs
 
@@ -158,6 +174,12 @@ def _products(db: Session, producer_id: UUID) -> int:
     return int(n or 0)
 
 
+def _products_no_photo(db: Session, producer_id: UUID) -> int:
+    # MEH-4823: the same count as the insights card and the weekly email.
+    total, with_photo = product_photo_counts(db, producer_id)
+    return total - with_photo
+
+
 def _products_no_allergens(db: Session, producer_id: UUID) -> int:
     # MEH-3445: a published product where neither «מכיל» nor «עלול להכיל» is
     # ticked, nor «אין במוצר אלרגנים מהרשימה» — the sheet then says
@@ -195,17 +217,45 @@ def _live_rescue_offers(db: Session, producer_id: UUID) -> int:
 
 
 def _billing_notice(db: Session, producer_id: UUID) -> BillingNoticeItem | None:
-    # MEH-3180: the written notice of terms §11 is under way. The row links to
-    # the screen where the track is chosen.
+    # MEH-3180: the written notice of business terms §4 is under way, or it ended with
+    # no approval and paid orders stopped. The row links to the screen where
+    # the payment terms are approved.
     notice: Any = billing_track.open_notice(db, producer_id)
-    if notice is None:
-        return None
+    if notice is not None:
+        waiting = billing_track.chosen_for(db, notice) is None
+        if notice.kind == "joiner_end" and not waiting:
+            return None  # it is charged already and has chosen: nothing begins
+        return {"choose_until": notice.ends_on, "waiting": waiting, "stopped": False}
     producer: Any = db.get(Producer, producer_id)
-    waiting = (
-        billing_track.must_choose(notice.kind, producer)
-        and billing_track.chosen_for(db, notice) is None
-    )
-    return {"choose_until": notice.ends_on, "waiting": waiting}
+    if billing_track.stopped_since(db, producer) is None:
+        return None
+    return {"choose_until": None, "waiting": True, "stopped": True}
+
+
+def _page_rows(db: Session, producer_id: UUID) -> _PageRows:
+    """The rows about the page itself. A guard of its own: they read free
+    text, and a sentence that breaks a rule must not hide a waiting order."""
+    try:
+        producer: Any = db.get(Producer, producer_id)
+        return {
+            "page_checks": page_contradictions(producer),
+            "kashrut_ends_on": _kashrut_ends_on(producer),
+        }
+    except Exception:  # noqa: BLE001 — logged; the rest of the card stays
+        logger.exception("page checks failed for producer %s", producer_id)
+        db.rollback()
+        return {"page_checks": [], "kashrut_ends_on": None}
+
+
+def _kashrut_ends_on(producer: Any) -> date | None:
+    """From the day of the first reminder email (document_expiry_email.py),
+    until the badge drops by itself."""
+    if not kashrut_current(producer.kashrut_verified_at, producer.kashrut_expires_at):
+        return None
+    last = kashrut_day(producer.kashrut_expires_at)
+    if last is None or (last - israel_today()).days > max(DAYS_BEFORE):
+        return None
+    return last
 
 
 def owner_attention(
@@ -230,8 +280,11 @@ def owner_attention(
             # Unknown, not zero: a failed count must not tell her she has none.
             "products": -1,
             "products_no_allergens": 0,
+            "products_no_photo": 0,
             "live_rescue_offers": 0,
             "billing_notice": None,
+            "page_checks": [],
+            "kashrut_ends_on": None,
         }
 
 
@@ -243,6 +296,8 @@ def _counts(db: Session, producer_id: UUID, host_user_id: Any) -> OwnerAttention
         "pending_orders": _pending_orders(db, producer_id),
         "products": _products(db, producer_id),
         "products_no_allergens": _products_no_allergens(db, producer_id),
+        "products_no_photo": _products_no_photo(db, producer_id),
         "live_rescue_offers": _live_rescue_offers(db, producer_id),
         "billing_notice": _billing_notice(db, producer_id),
+        **_page_rows(db, producer_id),
     }

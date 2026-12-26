@@ -114,9 +114,9 @@ describe("dashboard tab bar at phone width (MEH-2429 §10)", () => {
     const tabs = ["overview", "edit", "insights", "tools"].map((k) => screen.getByTestId(`dashboard-tab-${k}`));
     // MEH-4467: shares follow label length; equal shares ran two words together at 320.
     for (const tab of tabs) expect(tab.className).toMatch(/\bflex-auto\b/);
-    // A short label («כלים») gets a full 44px target from 380px up; six such
-    // targets do not fit in 360 or 320 (measured 17 and 48px too wide).
-    for (const tab of tabs) expect(tab.className).toContain("min-[380px]:min-w-touch");
+    // A short label («כלים») gets a full 44px target from 360px up; at 320 six
+    // such targets do not fit. Measured: the row fits at 320, 360 and 390.
+    for (const tab of tabs) expect(tab.className).toContain("min-[360px]:min-w-11");
     // The row itself no longer scrolls horizontally on phones.
     expect(tabs[0].parentElement.className).not.toMatch(/overflow-x-auto/);
     const view = screen.getByTestId("dashboard-view-page");
@@ -182,5 +182,21 @@ describe("holiday hint CTA (MEH-2429 §5)", () => {
     expect(await screen.findByText(he.holidays.chanuka.dashboard_hint)).toBeTruthy();
     const cta = await screen.findByText(he.dashboard.producer.holiday_catalog_cta);
     expect(cta.closest("a")).toHaveAttribute("href", "/producer/dashboard/edit#products");
+  });
+
+  it("MEH-4467: a host with only workshops goes to the new-workshop form", async () => {
+    holidayRef.current = { key: "chanuka", icon: "Flame" };
+    const answer = api.get.getMockImplementation();
+    const workshops = { products: [], owner_experiences_count: 1 };
+    api.get.mockImplementation(async (url) => {
+      const { data } = await answer(url);
+      if (url === "/producers/me") return { data: { ...data, ...workshops } };
+      if (url === "/producers/me/dashboard") return { data: { ...data, producer: { ...data.producer, ...workshops } } };
+      return { data };
+    });
+    renderIntl(<OverviewPage />);
+    const cta = await screen.findByText(he.dashboard.producer.holiday_workshop_cta);
+    expect(cta.closest("a")).toHaveAttribute("href", "/producer/dashboard/experiences/new");
+    expect(screen.queryByText(he.dashboard.producer.holiday_catalog_cta)).toBeNull();
   });
 });

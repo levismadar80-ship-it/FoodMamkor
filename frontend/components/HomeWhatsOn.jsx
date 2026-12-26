@@ -598,7 +598,7 @@ function WhatsOnCard({ entry, labels }) {
                 {entry.priceWas && entry.priceWas > entry.price ? (
                   <StruckPrice decorative={false} className="text-xs numeric">{formatPrice(entry.priceWas)}</StruckPrice>
                 ) : null}
-                <span dir={entry.price ? "ltr" : undefined} className={`${PRICE_BASE} text-text`}>
+                <span className={`${PRICE_BASE} text-text`}>
                   {price}
                 </span>
               </span>
@@ -654,6 +654,7 @@ function WhatsOnGroup({ group, first, labels }) {
  */
 export default function HomeWhatsOn({ initialSeed = null }) {
   const tPrice = useTranslations("product_price"); // MEH-4423
+  const tUnit = useTranslations("price_unit");
   const t = useTranslations("home.whats_on");
   // Feature-specific labels continue to come from their own feature.
   const tEvents = useTranslations("events");
@@ -795,7 +796,8 @@ export default function HomeWhatsOn({ initialSeed = null }) {
     price: (entry) => {
       // MEH-4423: «מחיר בפנייה» (the product wording), never «כניסה חופשית».
       if (entry.priceOnRequest) return tPrice("varies");
-      if (entry.price) return formatPrice(entry.price);
+      // A workshop is priced per person; say so beside the number.
+      if (entry.price) return entry.type === "experience" ? `${formatPrice(entry.price)} ${tUnit("person")}` : formatPrice(entry.price);
       return entry.type === "event" || entry.type === "experience" ? tEvents("list.free") : null;
     },
   };

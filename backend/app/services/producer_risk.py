@@ -297,8 +297,8 @@ def score_producer(producer_id: UUID | str) -> None:
         score, reasoning = _call_anthropic(profile)
 
         if score is None and reasoning is None:
-            # Fail-open: leave both columns NULL. Admin UI shows the
-            # grey "אין מידע" badge. PR3 spec explicitly forbids retry.
+            # Fail-open: leave both columns NULL. Admin UI shows no
+            # badge. PR3 spec explicitly forbids retry.
             return
 
         producer.risk_score = score  # type: ignore[assignment]

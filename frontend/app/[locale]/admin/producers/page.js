@@ -14,9 +14,9 @@ import { useAdminProducers } from "./use-admin-producers";
 import { useReviewChecklist } from "./use-review-checklist";
 import { approveConfirmMessage } from "@/lib/admin-review-checklist";
 import { SkeletonTable } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import PageTitle from "@/components/ui/PageTitle";
-import Pressable from "@/components/ui/Pressable";
 
 function SuspenseFallback() {
   const t = useTranslations("admin");
@@ -58,20 +58,20 @@ function ApproveConfirmDialog({ approveConfirm, onConfirm, onCancel }) {
         <p id="approve-confirm-title" className="font-medium text-base">
           {approveConfirmMessage(t, approveConfirm.count)}
         </p>
-        <div className="flex gap-3 justify-start">
+        <ActionRow>
           <Button
             onClick={onConfirm}
             variant="primary" size="sm"
           >
             {t("confirm")}
           </Button>
-          <Pressable data-autofocus
+          <Button data-autofocus
             onClick={onCancel}
-            className="min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition"
+            variant="outlined" size="sm"
           >
             {t("cancel")}
-          </Pressable>
-        </div>
+          </Button>
+        </ActionRow>
     </Dialog>
   );
 }
@@ -147,6 +147,7 @@ function ProducersAdminPage() {
         producer={h.decisionProducer}
         presets={h.presets}
         presetsError={h.presetsError}
+        onRetryPresets={h.retryPresets}
         value={h.value}
         setValue={h.setValue}
         freeText={h.freeText}

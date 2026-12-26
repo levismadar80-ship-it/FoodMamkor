@@ -37,7 +37,7 @@ from app.services.hour_ranges import TAG, html_ranges_ltr, text_ranges_ltr
 BRAND = "#2e6853"
 PAGE_BG = "#F5F0E8"
 TEXT = "#1c1a17"
-MUTED = "#5C584F"
+MUTED = "#4B4840"
 CARD_BORDER = "#e5dfd3"
 
 # A subject reads «מהמקור: X», «מהמקור — X» or «מהמקור - X» in the inbox; inside the email
@@ -59,7 +59,11 @@ _SENTENCE_BREAK = re.compile(r"[.!?]\s")
 _TRAILING_PUNCT = ".,;:!?…)]»\"'׳״"
 # An opt-out is never the main action of an email, so it is never the filled
 # button (the weekly summary's «להפסקת הסיכום השבועי»).
-_OPT_OUT = re.compile(r"^(ל?הפסק|ל?הסר|ל?ביטול|לא רוצה)")
+_OPT_OUT = re.compile(r"^(ל?הפסק|ל?הסר|ל?ביטול|לא רוצה|לא לשלוח)")
+
+_STOP_LINE = re.compile(
+    rf"(?P<label>(?:{_OPT_OUT.pattern})[^:\n]*):\s*(?P<url>https?://\S+)$"
+)
 
 # Copy for an address that had no words of its own in the text body.
 BARE_URL_LABEL = "לפתיחה"
@@ -245,22 +249,48 @@ def _card_html(
     )
 
 
+def _button_cell(url: str, label: str, primary: bool, display: str) -> str:
+    e = html_escape
+    fill, ink = (BRAND, "#ffffff") if primary else ("#ffffff", BRAND)
+    return (
+        f'<td align="center" bgcolor="{fill}" style="background:{fill};'
+        f"border:2px solid {BRAND};border-radius:10px;"
+        'mso-padding-alt:11px 28px;">'
+        f'<a href="{e(url)}" style="display:{display};background:{fill};'
+        f"color:{ink};text-decoration:none;font-size:15px;line-height:22px;font-weight:bold;"
+        f'padding:11px 28px;border-radius:8px;">{e(label)}</a></td>'
+    )
+
+
+_BUTTON_TABLE = (
+    '<table role="presentation" align="center" cellpadding="0" cellspacing="0"'
+    ' style="margin:0 auto;border-collapse:separate;">'
+)
+
+
 def button_table(url: str, label: str, primary: bool = True) -> str:
     """The button itself, for every email of ours. Classic Outlook (Word's
     engine) ignores padding on a link, so there the colour, the border and the
     space come from the table cell (`mso-padding-alt`), and elsewhere from the
-    link, which keeps the whole button tappable (real-screens check 23/12)."""
-    e = html_escape
-    fill, ink = (BRAND, "#ffffff") if primary else ("#ffffff", BRAND)
+    link, which keeps the whole button tappable (real-screens check 23/12).
+    The line height is fixed: inherited, one button was 44px high under the
+    text and 52px inside it (24/12)."""
+    cell = _button_cell(url, label, primary, "inline-block")
+    return f"{_BUTTON_TABLE}<tr>{cell}</tr></table>"
+
+
+def _button_group(buttons: Sequence[tuple[str, str, bool]]) -> str:
+    """Buttons that stand together share one table, so the longest label sets
+    the width of all of them (24/12: two buttons, two widths). The gap is a
+    row of its own because Outlook ignores border-spacing."""
+    gap = (
+        '<tr><td height="14" style="height:14px;font-size:0;line-height:14px;">'
+        "&nbsp;</td></tr>"
+    )
+    rows = gap.join(f"<tr>{_button_cell(*b, 'block')}</tr>" for b in buttons)
     return (
-        '<table role="presentation" align="center" cellpadding="0" cellspacing="0"'
-        ' style="margin:0 auto;border-collapse:separate;"><tr>'
-        f'<td align="center" bgcolor="{fill}" style="background:{fill};'
-        f"border:2px solid {BRAND};border-radius:10px;"
-        'mso-padding-alt:11px 28px;">'
-        f'<a href="{e(url)}" style="display:inline-block;background:{fill};'
-        f"color:{ink};text-decoration:none;font-size:15px;font-weight:bold;"
-        f'padding:11px 28px;border-radius:8px;">{e(label)}</a></td></tr></table>'
+        '<tr><td style="padding:8px 22px 8px;text-align:center;">'
+        f"{_BUTTON_TABLE}{rows}</table></td></tr>"
     )
 
 
@@ -442,13 +472,41 @@ def _drop_signoff(paras: list[list[str]]) -> list[list[str]]:
     return paras[:-1] + ([last] if last else [])
 
 
+def _split_stop_links(
+    paras: list[list[str]],
+) -> tuple[list[list[str]], list[tuple[str, str]]]:
+    """The «stop these emails» lines that close a reminder, after its sign-off:
+    (the paragraphs before them, [(label, url)]). They go to the small print
+    under the card, as in the weekly summary, never a button in the letter."""
+    stops: list[tuple[str, str]] = []
+    end = len(paras)
+    while end:
+        # Read the line itself: a label too long for a button is still a link.
+        links = [_STOP_LINE.match(line) for line in paras[end - 1]]
+        if not all(links):
+            break
+        stops = [(m["label"].strip(), m["url"]) for m in links if m] + stops
+        end -= 1
+    # Without a sign-off above them they belong to the letter itself.
+    if not stops or not end or paras[end - 1][-1] != _SIGNOFF:
+        return paras, []
+    return paras[:end], stops
+
+
+def _stop_link_html(label: str, url: str) -> str:
+    return (
+        f'<a href="{html_escape(url)}" style="color:{MUTED};'
+        f'text-decoration:underline;">{html_escape(label)}</a>'
+    )
+
+
 class _BodyRows:
     """Collects the HTML rows of a plain-text body, one action at a time."""
 
     def __init__(self, item_images: Sequence[str | None]) -> None:
         self.rows: list[str] = []
         self.text: list[str] = []
-        self.buttons: list[str] = []
+        self.buttons: list[tuple[str, str, bool]] = []
         self.card: list[tuple[str, str | None, str]] = []
         self.first_text: list[str] = []
         self.primary_used = False
@@ -464,9 +522,13 @@ class _BodyRows:
             )
             self.text.clear()
         if self.buttons:
+            only = self.buttons[0]
+            rows = (
+                button(*only) if len(self.buttons) == 1 else _button_group(self.buttons)
+            )
             self.rows.append(
                 '<table width="100%" cellpadding="0" cellspacing="0" role="presentation" '
-                f'style="margin:0 0 14px;">{"".join(self.buttons)}</table>'
+                f'style="margin:0 0 14px;">{rows}</table>'
             )
             self.buttons.clear()
 
@@ -490,7 +552,7 @@ class _BodyRows:
         self.primary_used = self.primary_used or primary
         if self.text and not self.buttons:
             self.flush()
-        self.buttons.append(button(value, label, primary=primary))
+        self.buttons.append((value, label, primary))
 
 
 def text_to_html(
@@ -503,12 +565,16 @@ def text_to_html(
     follow the order of item rows, with None for each item without a photo.
     """
     out = _BodyRows(item_images)
-    for para in _drop_signoff(_paragraphs(body)):
+    letter, stops = _split_stop_links(_paragraphs(body))
+    for para in _drop_signoff(letter):
+        if para == ["---"]:
+            continue  # a divider of the plain text; the spacing divides here
         for kind, label, value in _actions(para):
             out.add(kind, label, value)
         out.flush()
     return frame(
         html_escape(heading_from_subject(subject)),
         "".join(out.rows),
+        footer_html="<br>\n".join(_stop_link_html(*stop) for stop in stops),
         preheader=_URL.sub("", out.first_text[0]) if out.first_text else "",
     )

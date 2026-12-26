@@ -45,6 +45,7 @@
  *   step?: number,
  *   testId?: string,
  *   className?: string,
+ *   size?: "md" | "sm" | "xs",  // beside a DateField: the same size, so both are as tall
  * }} props
  */
 import { useId } from "react";
@@ -74,7 +75,7 @@ function choices(value, step) {
 
 /** @param {any} props */
 export default function TimeOfDaySelect(props) {
-  const { value, onChange, step = DEFAULT_STEP, testId, className = "", label, error, optional = false, disabled = false, id, required = false, describedBy } = props;
+  const { value, onChange, step = DEFAULT_STEP, testId, className = "", label, error, optional = false, disabled = false, id, required = false, describedBy, size = "xs" } = props;
   // The field's name: ariaLabel, else a plain-text label.
   const ariaLabel = props.ariaLabel || (typeof label === "string" ? label : "");
   const t = useTranslations("time_of_day");
@@ -88,7 +89,7 @@ export default function TimeOfDaySelect(props) {
   const invalid = !!error || !!props.invalid;
   const describedById = `${hourId}-desc`;
   const described = [error ? describedById : null, describedBy].filter(Boolean).join(" ") || undefined;
-  const selectProps = { inline: true, size: "xs", disabled, "aria-invalid": invalid || undefined, "aria-describedby": described };
+  const selectProps = { inline: true, size, disabled, "aria-invalid": invalid || undefined, "aria-describedby": described };
 
   const row = (
     <div

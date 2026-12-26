@@ -16,14 +16,17 @@ History:  MEH-4207 (creation).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
-from app.data.cities import canonical_city, city_key
+from app.data.cities import town_key
 from app.models.models import DeliveryArea
 from app.schemas.schemas import DELIVERY_DAYS
+from app.services.next_handover import Cutoff, row_cutoff
+from app.services.order_cutoffs import cutoff_passed
 from app.services.product_order_slots import Slot
 from app.utils.clock import ISRAEL_TZ
 from app.models.utc_datetime import as_utc
@@ -43,22 +46,17 @@ class CityDays:
 
     zone: str | None
     days: frozenset[int]  # Sunday 0 … Saturday 6; empty = every day
-
-
-def _city_match_key(city: str | None) -> str:
-    """The comparison form of a city: its alias folded, then quotes, dashes,
-    «קריית» and case evened out (the form's cityMatchKey does the same)."""
-    return city_key(canonical_city(city))
+    cutoff: Cutoff | None = None  # «מקבלים הזמנות עד» of its zone
 
 
 def city_days(db: Session, producer_id: Any, city: str | None) -> CityDays:
     """The zone and delivery weekdays of `city` (canonical or not) at one
     business. A city with no delivery_areas row has neither."""
-    wanted = _city_match_key(city)
+    wanted = town_key(city)
     if not wanted:
         return CityDays(zone=None, days=frozenset())
     rows = db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer_id).all()
-    row = next((a for a in rows if _city_match_key(str(a.city)) == wanted), None)
+    row = next((a for a in rows if town_key(str(a.city)) == wanted), None)
     if row is None:
         return CityDays(zone=None, days=frozenset())
     # A row saved before delivery_days has only delivery_day (DeliveryAreaOut
@@ -66,7 +64,8 @@ def city_days(db: Session, producer_id: Any, city: str | None) -> CityDays:
     stored: Any = row.delivery_days or ([row.delivery_day] if row.delivery_day else [])
     zone: Any = row.zone_name
     days = frozenset(DELIVERY_DAYS.index(d) for d in stored if d in DELIVERY_DAYS)
-    return CityDays(zone=str(zone) if zone else None, days=days)
+    cutoff = row_cutoff(row.order_cutoff_day, row.order_cutoff_time)  # type: ignore[arg-type]
+    return CityDays(zone=str(zone) if zone else None, days=days, cutoff=cutoff)
 
 
 def _weekday(slot: Slot) -> int:
@@ -86,7 +85,13 @@ def fits(slot: Slot, city: CityDays, zones_with_hours: set[str]) -> bool:
     return not city.days or _weekday(slot) in city.days
 
 
-def for_city(slots: list[Slot], city: CityDays) -> list[Slot]:
-    """The slots a buyer in `city` may pick."""
+def for_city(slots: list[Slot], city: CityDays, now_utc: datetime) -> list[Slot]:
+    """The slots a buyer in `city` may pick at `now_utc`: at shared hours the
+    city's own order cutoff still counts."""
     zones = {s.zone_name for s in slots if s.fulfilment == "delivery" and s.zone_name}
-    return [s for s in slots if fits(s, city, zones)]
+    return [
+        s
+        for s in slots
+        if fits(s, city, zones)
+        and not (s.fulfilment == "delivery" and cutoff_passed(s, city.cutoff, now_utc))
+    ]

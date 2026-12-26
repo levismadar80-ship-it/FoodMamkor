@@ -27,3 +27,4 @@ page	/mcp	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/cov
 page	/privacy	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/stories/[slug]	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
 page	/terms	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/terms/business	look	2	unchecked					

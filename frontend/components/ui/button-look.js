@@ -9,7 +9,7 @@ const VARIANT_CLASSES = {
   primary:
     "bg-action-primary hover:bg-action-primary-hover active:bg-action-primary-hover text-white border border-transparent",
   secondary:
-    "bg-primary/10 hover:bg-primary/20 active:bg-primary/25 text-primary border border-transparent",
+    "bg-primary/10 hover:bg-primary/20 active:bg-primary/25 text-primary-dark border border-transparent",
   outlined:
     "bg-transparent hover:bg-primary/5 active:bg-primary/10 text-action-primary border border-action-primary",
   ghost:

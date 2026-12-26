@@ -1,19 +1,21 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3180 PR)
 """
 Module:   billing_notice
-Purpose:  The written notice terms §11 requires before a business is charged:
-          sends it once, on an admin's click, and records the day it left.
-          Two reminders before it ends, and a confirmation of the track.
-Touches:  billing_notices; business_billing and billing_tracks through
+Purpose:  The written notices business terms §4 requires before a business is charged,
+          and before a launch joiner's reduced rate ends: sends each one once
+          and records the day it left. Two reminders before a notice ends, a
+          confirmation of what the owner approved, and an email when it ended
+          with no approval.
+Touches:  billing_notices; reads billing_statements (the reduced months that
+          were charged); business_billing and billing_tracks through
           services/billing_track.py; sends the notice through Resend and
           queues the other emails in email_outbox.
-Does NOT: send a notice by itself, or at all while
-          pricing.BILLING_NOTICES_OPEN is False. Does NOT charge. Does NOT send
-          the end-of-launch-rates notice (`joiner_end`): it counts charged
-          months, which start with the monthly statement (stage 4).
+Does NOT: send the first notice (`start`) without an admin's click, or any
+          notice while pricing.BILLING_NOTICES_OPEN is False. Does NOT charge.
 Related:  app/services/billing_track.py (what may be chosen, and the end) ·
-          app/routers/billing.py · docs/PRICING.md · terms §11.
-History:  MEH-3180 (stage 3, 2026-12-23).
+          app/routers/billing.py · docs/PRICING.md · business terms §4.
+History:  MEH-3180 (stage 3, 2026-12-23; the end of the reduced months, stage
+          4, 2026-12-24).
 
 The row is the proof of the 60 days, so `sent_at` is written only after the
 mail service took the email (send_email_result, not the outbox: an outbox row
@@ -27,18 +29,21 @@ An account notice: the owner cannot opt out of it (owner_email_prefs).
 from __future__ import annotations
 
 import logging
+from calendar import monthrange
 from datetime import date, datetime, timedelta
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import UUID
 
+from sqlalchemy import and_, func, or_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app import pricing
 from app.config import settings
+from app.constants import TERMS_VERSION
 from app.market import MARKET
 from app.models.billing import BusinessBilling
-from app.models.billing_accounts import TRACKS, BillingNotice
+from app.models.billing_accounts import BillingNotice, BillingStatement
 from app.models.models import Producer, User
 from app.models.utc_datetime import as_utc
 from app.pricing import PriceList
@@ -72,8 +77,12 @@ logger = logging.getLogger(__name__)
 KIND_NOTICE = "billing_notice"
 KIND_REMINDER = "billing_notice_reminder"
 KIND_TRACK = "billing_track"
+KIND_STOPPED = "billing_stopped"
 REMIND_DAYS_BEFORE = (14, 3)
 CLAIM_MINUTES = 5
+# While `joiner_end` runs the business stays in its state and keeps being
+# charged: only `start` moves it to «notice».
+CHARGED_STATES = ("active", "unpaid")
 
 
 class NoticesClosed(Exception):
@@ -100,7 +109,7 @@ class NotDelivered(Exception):
 
 
 def _notice_day(day: date) -> str:
-    return day.strftime("%d/%m/%Y")
+    return f"{day:%d.%m.%Y}"
 
 
 def _price_text(agorot: int) -> str:
@@ -114,6 +123,10 @@ def _percent(value: float) -> str:
 
 def _choose_link() -> str:
     return f"{settings.frontend_url}/he/producer/dashboard/billing"
+
+
+def _terms_link() -> str:
+    return f"{settings.frontend_url}/he/terms/business#pricing"
 
 
 def _bags_on() -> bool:
@@ -131,50 +144,94 @@ def _commission_words(pl: PriceList, *, reduced: bool) -> str:
     return f"{_percent(percent)} על הזמנה בתשלום{bag}"
 
 
+def _joiner_commission_words(pl: PriceList) -> str:
+    """The reduced commission, next to the one it replaces."""
+    return _commission_words(pl, reduced=True).replace(
+        "על הזמנה בתשלום",
+        f"על הזמנה בתשלום במקום {_percent(pl.paid_booking_percent)}",
+    )
+
+
 def track_words(track: str, pl: PriceList, *, joiner: bool) -> str:
     """One track in one line, with its prices."""
     reduced = _commission_words(pl, reduced=True)
     if track == "monthly":
         return (
-            f"מנוי חודשי: {_price_text(pl.subscription_monthly_agorot)} לחודש, "
+            f"מנוי חודשי: {_price_text(pl.subscription_monthly_agorot)} לחודש, גם בחודש בלי הזמנות, "
             f"ועמלה של {reduced}"
         )
     if track == "yearly":
         return (
-            f"מנוי שנתי: {_price_text(pl.subscription_yearly_agorot)} לשנה, "
+            f"מנוי שנתי: {_price_text(pl.subscription_yearly_agorot)} לשנה, גם אם אין הזמנות, "
             f"ועמלה של {reduced}"
-        )
-    if track == "page_only":
-        # Product orders stay open on this track and keep their commission
-        # (docs/PRICING.md, Sapir 15/12), so «free» is said of the page alone.
-        return (
-            "רק החנות: החנות עצמה בחינם, ואפשר להמשיך לקבל הזמנות מוצרים. "
-            "אי אפשר לפתוח הרשמות בתשלום או קבוצות רכישה חדשות"
-            f"{', או לפרסם סל הפתעה חדש' if _bags_on() else ''}. "
-            "על הרשמות וקבוצות שכבר פתוחות ועל הזמנות מוצרים יש עמלה: "
-            f"{_commission_words(pl, reduced=joiner)}"
         )
     if joiner:
         return (
-            f"עמלה מופחתת: {reduced}, בלי דמי מנוי, "
+            f"עמלה מופחתת בלי דמי מנוי: {_joiner_commission_words(pl)}, "
             f"ב-{pl.launch_joiner_months} החודשים הראשונים שבהם תשלמו עמלה. "
-            "לפני שהעמלה המופחתת נגמרת נודיע לכם במייל, ותבחרו איך להמשיך"
+            "חודש בלי עמלה לא נספר. "
+            "לפני שההנחה נגמרת נודיע לכם במייל, ותבחרו איך להמשיך"
         )
-    return f"עמלה על הזמנה: {_commission_words(pl, reduced=False)}, בלי דמי מנוי"
+    return f"בלי מנוי: עמלה של {_commission_words(pl, reduced=False)}, ובלי דמי מנוי"
 
 
-def _threshold_words(pl: PriceList) -> str:
-    amount = _price_text(pl.threshold_paid_bookings_agorot)
+def _counted_words() -> str:
+    """What the commission is on. An owner read «free» next to a commission
+    and could not tell what an «order» is (Sapir, 24/12/2026)."""
+    bags = ", סלי הפתעה" if _bags_on() else ""
     return (
-        f"בחודש שבו ההזמנות בתשלום דרך האתר לא הגיעו ל-{amount}, אין עמלה. "
-        f"מ-{amount} ומעלה, העמלה היא על כל הסכום."
+        "החנות שלכם נשארת בחינם. העמלה היא רק על מה שלקוחות מזמינים מכם "
+        f"בתשלום דרך מהמקור: מוצרים, קבוצות רכישה{bags} "
+        "והרשמות בתשלום לאירוע, לסדנה או לחוויה."
     )
 
 
-def _no_choice_words(ends_on: date, pl: PriceList) -> str:
+def _pays_reduced(track: str | None, *, joiner: bool) -> bool:
+    return joiner or track in ("monthly", "yearly")
+
+
+def _threshold_words(pl: PriceList, *, reduced: bool) -> str:
+    """What the commission is on, with an example at the rate she pays. The
+    example amount is the price page's (lib/pricing.js monthAbove)."""
+    threshold = pl.threshold_paid_bookings_agorot
+    percent = pl.subscriber_booking_percent if reduced else pl.paid_booking_percent
+    above = threshold * 3
+    booking = [("event_registration", 1, above, pricing.percent_of(above, percent))]
+    (fee,) = pricing.fees_above_threshold(booking, threshold)
     return (
-        f"אם לא תבחרו עד {_notice_day(ends_on)}, תעברו למסלול «רק החנות», "
-        f"עם עמלה של {_percent(pl.paid_booking_percent)} על הזמנות בתשלום."
+        f"על {_price_text(threshold)} הראשונים בכל חודש אין עמלה, עם מנוי או בלי. "
+        "העמלה היא רק על מה שמעבר לזה. "
+        f"לדוגמה, כשהעמלה {_percent(percent)}: על הזמנות ב-{_price_text(above)} "
+        f"משלמים {_price_text(fee)}."
+    )
+
+
+def _no_approval_words(ends_on: date) -> str:
+    """No answer is not a yes: no charge, and no new paid orders either."""
+    day = _notice_day(ends_on)
+    return (
+        "לא נחייב אתכם בלי אישור. "
+        f"אם לא תאשרו את תנאי התשלום עד {day}, החנות תישאר בחינם, "
+        "והזמנות חדשות בתשלום דרך מהמקור ייעצרו עד שתאשרו. "
+        f"הזמנות שתקבלו עד {day} ימשיכו כרגיל, בלי עמלה."
+    )
+
+
+def _reduced_ends_words(ends_on: date) -> str:
+    """The same rule for a business that is charged already, at the launch
+    joiner's rate: it holds for every booking counted until the last day."""
+    day, after = _notice_day(ends_on), _notice_day(ends_on + timedelta(days=1))
+    return (
+        f"אם עד {day} לא תבחרו מסלול ולא תאשרו את תנאי התשלום, הזמנות חדשות "
+        f"בתשלום דרך מהמקור ייעצרו ב-{after} עד שתאשרו. החנות תישאר בחינם, "
+        f"ועל הזמנות מ-{after} ואילך לא תחויבו. "
+        f"על הזמנות שנספרו עד {day} עוד חלה העמלה המופחתת."
+    )
+
+
+def _joiner_approves_words(ends_on: date) -> str:
+    return (
+        f"אין צורך לבחור מסלול. צריך רק לאשר את תנאי התשלום עד {_notice_day(ends_on)}."
     )
 
 
@@ -186,58 +243,119 @@ def build_notice_email(
     subject = f"מהמקור: מ-{starts} מתחילה עמלה על הזמנות בתשלום"
     opening = (
         f"שלום {business},\n\n"
-        f"מ-{starts} נתחיל לגבות מבתי העסק עמלה על הזמנות בתשלום שנרשמות "
-        f"דרך האתר. עד {_notice_day(ends_on)}, כולל, הכול בחינם.\n\n"
+        f"מ-{starts} נתחיל לגבות מבתי העסק עמלה על הזמנות בתשלום שמגיעות "
+        f"דרך מהמקור. עד {_notice_day(ends_on)}, כולל, הכול בחינם.\n\n"
+        f"{_counted_words()}\n\n"
+        "תנאי השימוש התעדכנו. כל מה שקשור לתשלום נמצא בסעיף 4 של התנאים לבתי עסק: "
+        f"{_terms_link()}\n\n"
     )
     limits = (
-        f"{_threshold_words(pl)} "
+        f"{_threshold_words(pl, reduced=joiner)} "
         "פניות בוואטסאפ, בטלפון ובמייל והרשמות בחינם אינן נספרות. "
-        f"{'' if joiner else 'דמי מנוי משלמים גם בחודש בלי הזמנות. '}"
         f"כל המחירים: {settings.frontend_url}/he/join/pricing\n\n"
     )
-    kept = "הזמנות שכבר נרשמו מתקיימות כרגיל.\n\n"
     if joiner:
         body = (
             f"{opening}"
-            "הצטרפתם בתקופת ההשקה, ולכן זה מה שתשלמו:\n"
+            "הצטרפתם בתקופת ההשקה, ולכן קיבלתם:\n"
             f"{track_words('commission', pl, joiner=True)}.\n\n"
             f"{limits}"
-            f"אין צורך לבחור או לעשות דבר. {kept}"
-            "אפשר גם להישאר רק עם החנות, בלי לפתוח הרשמות בתשלום וקבוצות "
-            f"רכישה. מי שרוצה בכך בוחר עד {_notice_day(ends_on)}: {_choose_link()}"
+            f"{_joiner_approves_words(ends_on)} {_no_approval_words(ends_on)}\n\n"
+            f"לאישור: {_choose_link()}"
         )
     else:
-        tracks = "\n".join(f"- {track_words(t, pl, joiner=False)}" for t in TRACKS)
+        tracks = "\n".join(
+            f"- {track_words(t, pl, joiner=False)}"
+            for t in billing_track.OFFERED_TRACKS
+        )
         body = (
             f"{opening}"
-            f"עד {_notice_day(ends_on)} צריך לבחור איך להמשיך:\n{tracks}\n\n"
+            "כדי להמשיך לקבל הזמנות בתשלום בוחרים מסלול, ומאשרים את תנאי "
+            f"התשלום, עד {_notice_day(ends_on)}, כולל. אלה המסלולים:\n{tracks}\n\n"
             f"{limits}"
-            f"{_no_choice_words(ends_on, pl)} {kept}"
-            f"לבחירה: {_choose_link()}"
+            f"{_no_approval_words(ends_on)}\n\n"
+            f"לבחירה ולאישור: {_choose_link()}"
         )
     return subject, f"{body}\n\nצוות מהמקור"
 
 
-def build_reminder_email(
-    business: str, ends_on: date, chosen: str | None, pl: PriceList, *, joiner: bool
+def build_joiner_end_email(
+    business: str, ends_on: date, pl: PriceList, months: int, had: PriceList
 ) -> tuple[str, str]:
-    subject = f"מהמקור: אפשר לבחור איך להמשיך עד {_notice_day(ends_on)}"
-    change = f"אפשר לבחור או לשנות עד {_notice_day(ends_on)}, כולל.\nלבחירה: {_choose_link()}"
-    if chosen is not None:
-        now = f"הבחירה שלכם כרגע: {track_words(chosen, pl, joiner=joiner)}."
-    elif joiner:
-        subject = f"מהמקור: מ-{_notice_day(ends_on + timedelta(days=1))} מתחילה עמלה"
-        now = (
-            f"זה מה שתשלמו: {track_words('commission', pl, joiner=True)}.\n"
-            "אין צורך לבחור או לעשות דבר."
-        )
-    else:
-        now = f"עוד לא בחרתם. {_no_choice_words(ends_on, pl)}"
+    """(subject, body): the reduced months are over, choose how to go on. `had`
+    is the list it pays by today, `pl` the one of the first day after."""
+    ends, starts = _notice_day(ends_on), _notice_day(ends_on + timedelta(days=1))
+    tracks = "\n".join(
+        f"- {track_words(t, pl, joiner=False)}" for t in billing_track.OFFERED_TRACKS
+    )
     body = (
         f"שלום {business},\n\n"
+        "הצטרפתם בתקופת ההשקה, ולכן קיבלתם במתנה עמלה מופחתת של "
+        f"{_percent(had.subscriber_booking_percent)} ל-{months} חודשים שבהם שילמתם "
+        f"עמלה. {months} החודשים הסתיימו. כדי שיהיה לכם זמן לבחור, העמלה המופחתת "
+        f"נמשכת עד {ends}, כולל.\n\n"
+        f"עד אז צריך לבחור איך להמשיך מ-{starts} ולאשר את תנאי התשלום:\n{tracks}\n\n"
+        "כל מה שקשור לתשלום נמצא בסעיף 4 של התנאים לבתי עסק: "
+        f"{_terms_link()}\n\n"
+        f"{_threshold_words(pl, reduced=False)} "
+        f"כל המחירים: {settings.frontend_url}/he/join/pricing\n\n"
+        f"{_reduced_ends_words(ends_on)}\n\n"
+        f"לבחירה ולאישור: {_choose_link()}\n\n"
+        "צוות מהמקור"
+    )
+    return f"מהמקור: העמלה המופחתת שלכם נגמרת ב-{ends}", body
+
+
+def build_reminder_email(  # noqa: PLR0913 — the facts one reminder states
+    business: str,
+    ends_on: date,
+    chosen: str | None,
+    pl: PriceList,
+    *,
+    joiner: bool,
+    reduced_ends: bool = False,
+) -> tuple[str, str]:
+    """`reduced_ends`: the notice is `joiner_end`, so a commission is paid
+    already and what changes is its rate."""
+    subject = f"מהמקור: עד {_notice_day(ends_on)} בוחרים מסלול ומאשרים את תנאי התשלום"
+    change = f"אפשר לבחור או לשנות עד {_notice_day(ends_on)}, כולל.\nלבחירה: {_choose_link()}"
+    if chosen is not None and joiner:
+        subject = f"מהמקור: מ-{_notice_day(ends_on + timedelta(days=1))} מתחילה עמלה"
+        now = f"זה המסלול שאישרתם:\n{track_words(chosen, pl, joiner=True)}."
+        change = f"לפרטים: {_choose_link()}"
+    elif chosen is not None:
+        subject = f"מהמקור: אפשר לשנות את הבחירה עד {_notice_day(ends_on)}"
+        now = f"זו הבחירה שלכם כרגע:\n{track_words(chosen, pl, joiner=False)}."
+    elif joiner:
+        subject = f"מהמקור: צריך לאשר את תנאי התשלום עד {_notice_day(ends_on)}"
+        now = (
+            f"הצטרפתם בתקופת ההשקה, ולכן קיבלתם:\n{track_words('commission', pl, joiner=True)}.\n\n"
+            f"{_joiner_approves_words(ends_on)} {_no_approval_words(ends_on)}"
+        )
+        change = f"לאישור: {_choose_link()}"
+    else:
+        tracks = "\n".join(
+            f"- {track_words(t, pl, joiner=False)}"
+            for t in billing_track.OFFERED_TRACKS
+        )
+        now = (
+            f"עוד לא בחרתם איך להמשיך. אלה האפשרויות:\n{tracks}\n\n"
+            f"{_reduced_ends_words(ends_on) if reduced_ends else _no_approval_words(ends_on)}"
+        )
+        change = (
+            f"בוחרים ומאשרים עד {_notice_day(ends_on)}, כולל. "
+            "אפשר לשנות את הבחירה עד אותו יום.\n"
+            f"לבחירה ולאישור: {_choose_link()}"
+        )
+    opening = (
         f"מ-{_notice_day(ends_on + timedelta(days=1))} מתחילה עמלה על הזמנות בתשלום "
-        f"דרך האתר.\n{now}\n\n"
-        f"{_threshold_words(pl)}\n\n"
+        f"דרך מהמקור. {_counted_words()}"
+    )
+    if reduced_ends:
+        opening = f"העמלה המופחתת שלכם נגמרת ב-{_notice_day(ends_on)}, כולל."
+    body = (
+        f"שלום {business},\n\n{opening}\n\n{now}\n\n"
+        f"{_threshold_words(pl, reduced=_pays_reduced(chosen, joiner=joiner))}\n\n"
         f"{change}\n\n"
         "צוות מהמקור"
     )
@@ -251,24 +369,55 @@ def build_track_email(  # noqa: PLR0913 — the facts one confirmation states
     pl: PriceList,
     *,
     joiner: bool,
-    by_default: bool,
+    approved_on: date,
+    change_until: date | None,
 ) -> tuple[str, str]:
-    """The confirmation: what was chosen, or what happened without a choice."""
-    subject = f"מהמקור: איך ממשיכים מ-{_notice_day(starts)}"
-    lead = "רשמנו את הבחירה שלכם."
-    if by_default:
-        lead = "כמו שכתבנו לכם," if joiner else "לא בחרתם, ולכן"
-    end = (
-        ""
-        if by_default
-        else f"אפשר לשנות עד {_notice_day(starts - timedelta(days=1))}, כולל.\n"
+    """The confirmation of what the owner approved, and since when."""
+    subject = "מהמקור: האישור שלכם נשמר"
+    change = (
+        f"אפשר לשנות עד {_notice_day(change_until)}, כולל.\n" if change_until else ""
     )
     body = (
         f"שלום {business},\n\n"
-        f"{lead} מ-{_notice_day(starts)}:\n{track_words(track, pl, joiner=joiner)}.\n\n"
-        f"{_threshold_words(pl)}\n\n"
-        f"{end}"
+        f"רשמנו את האישור שלכם מ-{_notice_day(approved_on)}. "
+        f"המסלול שלכם מ-{_notice_day(starts)}:\n"
+        f"{track_words(track, pl, joiner=joiner)}.\n\n"
+        f"{_threshold_words(pl, reduced=_pays_reduced(track, joiner=joiner))}\n\n"
+        f"{change}"
         f"לפרטים: {_choose_link()}\n\n"
+        "צוות מהמקור"
+    )
+    return subject, body
+
+
+def build_stopped_email(
+    business: str, since: date, *, reduced_ended: bool
+) -> tuple[str, str]:
+    """The notice ended with no approval. `reduced_ended`: it was the end of a
+    launch joiner's reduced months, so there was a charge before."""
+    subject = "מהמקור: ההזמנות בתשלום נעצרו עד שתאשרו"
+    day = _notice_day(since)
+    why = "לא קיבלנו מכם אישור לתנאי התשלום"
+    shop = "לא חייבנו אתכם, והחנות שלכם נשארת פעילה ובחינם"
+    orders = "ממשיכות כרגיל, בלי עמלה."
+    if reduced_ended:
+        last = _notice_day(since - timedelta(days=1))
+        why = "עוד לא בחרתם איך להמשיך אחרי סוף ההנחה"
+        shop = "החנות שלכם נשארת פעילה ובחינם"
+        orders = (
+            f"ממשיכות כרגיל. על הזמנות שנספרו עד {last} עוד חלה העמלה "
+            f"המופחתת. על הזמנות מ-{day} ואילך לא תחויבו."
+        )
+    body = (
+        f"שלום {business},\n\n"
+        f"{why}, ולכן מ-{day} לקוחות לא יכולים "
+        f"להזמין מכם בתשלום דרך מהמקור. {shop}. "
+        "לקוחות עדיין יכולים לפנות אליכם ישירות.\n\n"
+        f"הזמנות שכבר קיבלתם {orders}\n\n"
+        "רוצים לחזור לקבל הזמנות בתשלום? אפשר לאשר את תנאי התשלום בכל זמן, "
+        "וההזמנות ייפתחו מיד. המסלול יתחיל באותו יום, ועמלה תהיה רק על "
+        "הזמנות שיגיעו מאותו יום.\n\n"
+        f"לאישור: {_choose_link()}\n\n"
         "צוות מהמקור"
     )
     return subject, body
@@ -277,16 +426,28 @@ def build_track_email(  # noqa: PLR0913 — the facts one confirmation states
 # ---------- sending the notice ----------
 
 
-def _claim_notice(db: Session, producer_id: UUID, version: int, now: datetime) -> Any:
+class _Letter(NamedTuple):
+    kind: str
+    subject: str
+    body: str
+    ends_on: date
+    version: int
+    now: datetime
+    # What tells two notices of one kind apart (BillingNotice.about).
+    about: str = ""
+
+
+def _claim_notice(db: Session, producer_id: UUID, letter: _Letter) -> Any:
     """Take the one row of this notice, or refuse. Committed before the send,
     so two clicks cannot both send."""
+    kind, about, version, now = letter.kind, letter.about, letter.version, letter.now
     db.execute(
         insert(BillingNotice)
         .values(
             producer_id=producer_id,
             producer_ref=producer_id,
-            kind="start",
-            about="",
+            kind=kind,
+            about=about,
             price_list_version=version,
             created_at=now,
             updated_at=now - timedelta(minutes=CLAIM_MINUTES),
@@ -297,8 +458,8 @@ def _claim_notice(db: Session, producer_id: UUID, version: int, now: datetime) -
         db.query(BillingNotice)
         .filter(
             BillingNotice.producer_id == producer_id,
-            BillingNotice.kind == "start",
-            BillingNotice.about == "",
+            BillingNotice.kind == kind,
+            BillingNotice.about == about,
         )
         .with_for_update()
         .populate_existing()
@@ -312,6 +473,27 @@ def _claim_notice(db: Session, producer_id: UUID, version: int, now: datetime) -
     row.updated_at = now
     db.commit()
     return row
+
+
+def _send_letter(
+    db: Session, producer: Any, owner: Any, letter: _Letter
+) -> BillingNotice:
+    """Claim the notice, send it, and record the day. The caller commits."""
+    address = str(owner.email)
+    # Always False here (the callers checked); the send layer asks every caller.
+    test = bool(owner.is_test or producer.is_test)
+    notice = _claim_notice(db, producer.id, letter)
+    outcome = send_email_result(
+        address, letter.subject, letter.body, kind=KIND_NOTICE, test_cause=test
+    )
+    if outcome != "sent":
+        logger.error("[BILLING-NOTICE] not sent: %s", outcome)
+        db.delete(notice)
+        db.commit()
+        raise NotDelivered
+    notice.sent_at = letter.now
+    notice.ends_on = letter.ends_on
+    return notice  # type: ignore[no-any-return]
 
 
 def send_start_notice(db: Session, producer: Producer) -> BillingNotice:
@@ -332,62 +514,171 @@ def send_start_notice(db: Session, producer: Producer) -> BillingNotice:
     pl = pricing.price_list_on(ends_on + timedelta(days=1))
     joiner = billing_track.is_launch_joiner(producer)
     subject, body = build_notice_email(str(producer.name), ends_on, pl, joiner=joiner)
-    address = str(owner.email)
-    notice = _claim_notice(db, producer_id, pl.version, now)
-    outcome = send_email_result(address, subject, body, kind=KIND_NOTICE)
-    if outcome != "sent":
-        logger.error("[BILLING-NOTICE] not sent: %s", outcome)
-        db.delete(notice)
-        db.commit()
-        raise NotDelivered
-    notice.sent_at = now
-    notice.ends_on = ends_on
+    notice = _send_letter(
+        db, producer, owner, _Letter("start", subject, body, ends_on, pl.version, now)
+    )
     billing_track.move_state(db, producer_id, "notice", "notice_sent", pl.version)
     db.commit()
-    return notice  # type: ignore[no-any-return]
+    return notice
+
+
+# ---------- the end of a launch joiner's reduced months ----------
+
+
+def _months_are_over(db: Session, producer: Any) -> bool:
+    """Were all the reduced months charged? Only a closed month counts: until
+    then a report can still take its commission off, and the month with it."""
+    used = (
+        db.query(func.count(BillingStatement.id))
+        .filter(
+            BillingStatement.producer_id == producer.id,
+            BillingStatement.uses_joiner_month.is_(True),
+            BillingStatement.status.in_(("due", "paid", "unpaid")),
+        )
+        .scalar()
+        or 0
+    )
+    return int(used) >= _joiner_months(producer)
+
+
+def _joiner_months(producer: Any) -> int:
+    joined = as_utc(producer.created_at).astimezone(ISRAEL_TZ).date()
+    return pricing.price_list_on(joined).launch_joiner_months
+
+
+def _month_end(day: date) -> date:
+    return day.replace(day=monthrange(day.year, day.month)[1])
+
+
+def _send_joiner_end(db: Session, producer: Any) -> bool:
+    owner = _owner(db, producer.id)
+    if owner is None or owner.is_test:
+        logger.error("[BILLING-NOTICE] no owner email for the end of the reduced rate")
+        return False
+    now = utc_now()
+    today = as_utc(now).astimezone(ISRAEL_TZ).date()
+    # At least the days §4 promises, and then to the end of that month: a
+    # commission is one rate for a whole month.
+    ends_on = _month_end(
+        today + timedelta(days=pricing.price_list_on(today).notice_days)
+    )
+    # Only a list it was told about: a newer one is told by its own email
+    # (billing_price_change.py), which this notice must not stand in for.
+    told = billing_track.lists_told(db, producer.id)
+    pl = pricing.price_list_told(told, ends_on + timedelta(days=1))
+    had = pricing.price_list_told(told, today)
+    subject, body = build_joiner_end_email(
+        str(producer.name), ends_on, pl, _joiner_months(producer), had
+    )
+    _send_letter(
+        db,
+        producer,
+        owner,
+        _Letter("joiner_end", subject, body, ends_on, pl.version, now),
+    )
+    db.commit()
+    return True
+
+
+def send_joiner_end_notices(db: Session) -> int:
+    """Tell every launch joiner whose reduced months were all charged, once.
+    The rate stays reduced until this notice ends (billing_month.py), so a
+    notice that could not be sent costs the business nothing."""
+    if not pricing.BILLING_NOTICES_OPEN:
+        return 0
+    told = (
+        db.query(BillingNotice.id)
+        .filter(
+            BillingNotice.producer_id == Producer.id,
+            BillingNotice.kind == "joiner_end",
+            BillingNotice.sent_at.isnot(None),
+        )
+        .exists()
+    )
+    rows = (
+        db.query(Producer)
+        .join(BusinessBilling, BusinessBilling.producer_id == Producer.id)
+        .filter(
+            BusinessBilling.state.in_(CHARGED_STATES),
+            Producer.is_test.is_(False),
+            ~told,
+        )
+        .all()
+    )
+    sent = 0
+    for producer in rows:
+        try:
+            if billing_track.is_launch_joiner(producer) and _months_are_over(
+                db, producer
+            ):
+                sent += _send_joiner_end(db, producer)
+        except (AlreadySent, NotDelivered):
+            logger.error("[BILLING-NOTICE] the end of the reduced rate was not sent")
+        except Exception as exc:  # noqa: BLE001 — isolate one business
+            db.rollback()
+            capture_background_exception(exc, task="billing_notice.joiner_end")
+    return sent
 
 
 # ---------- the choice, and the daily run ----------
 
 
-def _queue_track_email(
-    db: Session, producer: Producer, notice: Any, track: str, *, by_default: bool
-) -> None:
+def _queue_letter(
+    db: Session, producer: Producer, kind: str, words: tuple[str, str]
+) -> bool:
+    """Queue one of these emails to the business's owner, if it has one."""
     owner: User | None = _owner(db, producer.id)  # type: ignore[arg-type]
     if owner is None:
-        return
-    subject, body = build_track_email(
-        str(producer.name),
-        track,
-        billing_track.first_day(notice),
-        pricing.PRICE_LISTS[notice.price_list_version],
-        joiner=not billing_track.must_choose(notice.kind, producer),
-        by_default=by_default,
-    )
+        return False
+    subject, body = words
     test = bool(owner.is_test or producer.is_test)
-    enqueue_email(db, KIND_TRACK, str(owner.email), subject, body, test_cause=test)
+    enqueue_email(db, kind, str(owner.email), subject, body, test_cause=test)
+    return True
 
 
 def record_choice(
     db: Session, producer: Producer, track: str, version: int, user_id: UUID
 ) -> None:
-    """The owner's choice and its confirmation email, in one transaction."""
+    """The owner's approval of the payment terms with a track, the version of
+    the terms it approved, and the confirmation email, in one transaction."""
+    notice: Any = billing_track.open_notice(db, producer.id)
     row, changed = billing_track.choose_track(db, producer, track, version, user_id)
+    user: Any = db.get(User, user_id)
+    user.terms_accepted_at = utc_now()
+    user.terms_version = TERMS_VERSION
     if changed:
-        notice = billing_track.open_notice(db, producer.id)
-        _queue_track_email(db, producer, notice, str(row.track), by_default=False)
+        starts: Any = row.starts_on
+        joiner = billing_track.at_reduced_rate(db, producer, notice)
+        words = build_track_email(
+            str(producer.name),
+            str(row.track),
+            starts,
+            pricing.PRICE_LISTS[int(row.price_list_version)],
+            joiner=joiner,
+            approved_on=israel_today(),
+            change_until=notice.ends_on if notice and not joiner else None,
+        )
+        _queue_letter(db, producer, KIND_TRACK, words)
     db.commit()
 
 
 def _in_notice(db: Session, *, ended: bool) -> list[tuple[Any, Any]]:
-    """(notice, business) for every business in the `notice` state, by its
-    newest notice only: an old one that already ended is never applied again."""
+    """(notice, business) for every business that a notice still waits on, by
+    its newest notice only: an old one that already ended is never applied
+    again. `joiner_end` runs while the business is charged as usual, so what
+    says it was applied is the track that starts after it."""
     rows = (
         db.query(BillingNotice, Producer)
         .join(Producer, Producer.id == BillingNotice.producer_id)
         .join(BusinessBilling, BusinessBilling.producer_id == Producer.id)
         .filter(
-            BusinessBilling.state == "notice",
+            or_(
+                BusinessBilling.state == "notice",
+                and_(
+                    BusinessBilling.state.in_(CHARGED_STATES),
+                    BillingNotice.kind == "joiner_end",
+                ),
+            ),
             BillingNotice.kind.in_(billing_track.TRACK_NOTICES),
             BillingNotice.ends_on.isnot(None),
         )
@@ -396,7 +687,23 @@ def _in_notice(db: Session, *, ended: bool) -> list[tuple[Any, Any]]:
     )
     newest: dict[Any, tuple[Any, Any]] = {p.id: (notice, p) for notice, p in rows}
     today = israel_today()
-    return [pair for pair in newest.values() if (pair[0].ends_on < today) == ended]
+    return [
+        (notice, producer)
+        for notice, producer in newest.values()
+        if (notice.ends_on < today) == ended
+        and not (ended and _was_applied(db, notice, producer))
+    ]
+
+
+def _was_applied(db: Session, notice: Any, producer: Any) -> bool:
+    if billing_state(db, producer.id) == "notice":
+        return False
+    row: Any = billing_track.running_track(db, producer.id)
+    if row is None:
+        # Ended with no approval: `active` moved on, and a business that owes
+        # stays `unpaid` with its track closed.
+        return billing_state(db, producer.id) == "unpaid"
+    return row.starts_on >= billing_track.first_day(notice)  # type: ignore[no-any-return]
 
 
 def end_due_notices(db: Session) -> int:
@@ -406,11 +713,13 @@ def end_due_notices(db: Session) -> int:
     for notice, producer in _in_notice(db, ended=True):
         try:
             with db.begin_nested():
-                by_default = billing_track.end_notice(db, notice, producer)
-                if by_default is not None:
-                    _queue_track_email(
-                        db, producer, notice, by_default, by_default=True
+                if not billing_track.end_notice(db, notice, producer):
+                    words = build_stopped_email(
+                        str(producer.name),
+                        billing_track.first_day(notice),
+                        reduced_ended=notice.kind == "joiner_end",
                     )
+                    _queue_letter(db, producer, KIND_STOPPED, words)
             done += 1
         except Exception as exc:  # noqa: BLE001 — isolate one business
             capture_background_exception(exc, task="billing_notice.end")
@@ -424,20 +733,15 @@ def _reminder_is_due(ends_on: date, today: date, since: date) -> bool:
 
 
 def _queue_reminder(db: Session, notice: Any, producer: Any) -> bool:
-    owner = _owner(db, producer.id)
-    if owner is None:
-        return False
-    chosen = billing_track.chosen_for(db, notice)
-    subject, body = build_reminder_email(
+    words = build_reminder_email(
         str(producer.name),
         notice.ends_on,
-        chosen,
+        billing_track.chosen_for(db, notice),
         pricing.PRICE_LISTS[notice.price_list_version],
-        joiner=not billing_track.must_choose(notice.kind, producer),
+        joiner=billing_track.joiner_notice(notice.kind, producer),
+        reduced_ends=notice.kind == "joiner_end",
     )
-    test = bool(owner.is_test or producer.is_test)
-    enqueue_email(db, KIND_REMINDER, str(owner.email), subject, body, test_cause=test)
-    return True
+    return _queue_letter(db, producer, KIND_REMINDER, words)
 
 
 def send_notice_reminders(db: Session) -> int:
@@ -466,9 +770,12 @@ def send_notice_reminders(db: Session) -> int:
     cron_monitor_config(BILLING_NOTICE_CRON, timezone=BILLING_NOTICE_TZ),
 )
 def run_billing_notice_job() -> None:
-    """End the notices whose last day passed and remind the others. Nothing on
+    """End the notices whose last day passed, remind the others, and tell the
+    launch joiners whose reduced months are over, and everyone about a price
+    change (services/billing_price_change.py). Nothing on
     Shabbat or a festival; the next day covers it."""
     from app.database import SessionLocal
+    from app.services.billing_price_change import send_price_change_notices
 
     if is_rest_day(israel_today()):
         return
@@ -476,7 +783,15 @@ def run_billing_notice_job() -> None:
     try:
         ended = end_due_notices(db)
         reminded = send_notice_reminders(db)
-        logger.info("[BILLING-NOTICE] ended=%s reminded=%s", ended, reminded)
+        told = send_joiner_end_notices(db)
+        changed = send_price_change_notices(db)
+        logger.info(
+            "[BILLING-NOTICE] ended=%s reminded=%s joiner_end=%s price_change=%s",
+            ended,
+            reminded,
+            told,
+            changed,
+        )
     except Exception as exc:
         db.rollback()
         capture_background_exception(exc, task="billing_notice")

@@ -44,6 +44,8 @@ export const BUSINESS_FAQ_CATEGORIES = [
       { key: "visibility" },
       // MEH-3869: where customers come from while the site is new.
       { key: "new_site" },
+      // Sapir 25/12: why «בתי עסק דומים» stands at the end of every shop.
+      { key: "similar" },
       // Sapir 13/12: moved here from /join.
       { key: "home" },
       { key: "branches" },

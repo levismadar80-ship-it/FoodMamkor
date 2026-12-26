@@ -16,6 +16,7 @@
 
 import { israelDay } from "@/lib/product-orders";
 import { lineKey, splitKey } from "@/lib/product-variants";
+import { productSlots } from "@/lib/product-weekdays";
 
 // The buyer sees «נשארו N» at or below this (services/product_daily_stock.py
 // LOW_STOCK_AT).
@@ -36,20 +37,26 @@ export function leftOn(menu, { day, productId, variantId = null }) {
 
 /**
  * The most of a line she can pick on any offered day: the product's and the
- * variant's limits both apply. null = no limit on any day.
+ * variant's limits both apply. null = no limit on any day. Only days the
+ * product itself can be ordered for count; when there are none, every offered
+ * day does, and the order sheet names the product that has no day.
  * @param {any} menu
  * @param {string} productId
  * @param {string | null} [variantId]
+ * @param {Date} [now]
  */
-export function mostLeft(menu, productId, variantId = null) {
-  const days = [...new Set((menu.slots ?? []).map((/** @type {any} */ s) => israelDay(s.start)))];
+export function mostLeft(menu, productId, variantId = null, now = new Date()) {
+  const product = (menu.products ?? []).find((/** @type {any} */ p) => p.id === productId);
+  const own = product ? productSlots(menu, product, now) : [];
+  const offered = own.length > 0 ? own : (menu.slots ?? []);
+  const days = [...new Set(offered.map((/** @type {any} */ s) => israelDay(s.start)))];
   /** @type {number | null} */
   let best = null;
   let limited = false;
   for (const day of days) {
-    const own = leftOn(menu, { day, productId });
+    const whole = leftOn(menu, { day, productId });
     const variant = variantId ? leftOn(menu, { day, productId, variantId }) : null;
-    const room = minOf(own, variant);
+    const room = minOf(whole, variant);
     if (room === null) return null; // a day with no limit: no cap at all
     limited = true;
     best = best === null ? room : Math.max(best, room);
@@ -62,6 +69,21 @@ function minOf(a, b) {
   if (a === null) return b;
   if (b === null) return a;
   return Math.min(a, b);
+}
+
+/**
+ * What of a product is left to order on one day: the product itself (false
+ * when it is sold out), and which of its sizes still are.
+ * @param {any} menu
+ * @param {any} product a menu product
+ * @param {string} day
+ * @returns {{ open: boolean, variants: any[] }}
+ */
+export function soldOn(menu, product, day) {
+  const inStock = (product.variants ?? []).filter((/** @type {any} */ v) => v.in_stock);
+  const variants = inStock.filter((/** @type {any} */ v) => leftOn(menu, { day, productId: product.id, variantId: v.id }) !== 0);
+  const open = leftOn(menu, { day, productId: product.id }) !== 0 && (inStock.length === 0 || variants.length > 0);
+  return { open, variants: open ? variants : [] };
 }
 
 /**

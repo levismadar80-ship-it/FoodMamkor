@@ -16,11 +16,9 @@
  */
 
 import { serverTextLimit } from "@/lib/server-text-limit";
-import { useState } from "react";
 import { useTranslations } from "next-intl";
-import api from "@/lib/api";
 import useMyProducts from "@/hooks/useMyProducts";
-import { detailToMessage } from "@/lib/errors";
+import useImageUpload from "@/lib/image-upload";
 import { showToast } from "@/lib/toast";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
@@ -70,26 +68,11 @@ export default function RescueItemFields({ value, onChange }) {
   // already live under these keys.
   const tShared = useTranslations();
   const products = useMyProducts(); // drafts already left out by the route
-  const [uploading, setUploading] = useState(false);
+  const { uploading, pick } = useImageUpload({ words: { failed: t("image_failed") }, onError: (m) => m && showToast.error(m) });
   const set = (/** @type {Partial<RescueItem>} */ patch) => onChange({ ...value, ...patch });
 
 
-  const upload = async (/** @type {import("react").ChangeEvent<HTMLInputElement>} */ e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await api.post("/upload/image", body);
-      set({ imageUrl: res.data.url });
-    } catch (err) {
-      showToast.error(detailToMessage(/** @type {any} */ (err).response?.data?.detail) || t("image_failed"));
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
-  };
+  const upload = (/** @type {import("react").ChangeEvent<HTMLInputElement>} */ e) => pick(e, (imageUrl) => set({ imageUrl }));
 
   const isItem = value.kind === "item";
   const fromList = isItem && value.productId !== OTHER;

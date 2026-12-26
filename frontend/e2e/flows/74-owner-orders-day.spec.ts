@@ -122,7 +122,12 @@ async function calendarLink(page: Page, owner: BrowserContext, who: { first: str
   // A link left by an earlier run on the same database is replaced.
   const remake = feed.getByTestId("orders-feed-remake");
   await expect(feed.getByTestId("orders-feed-make").or(remake)).toBeVisible();
-  await ((await remake.isVisible()) ? remake : feed.getByTestId("orders-feed-make")).click();
+  if (await remake.isVisible()) {
+    await remake.click();
+    await page.getByTestId("ask-first-confirm").click();
+  } else {
+    await feed.getByTestId("orders-feed-make").click();
+  }
   await expect(feed.getByTestId("orders-feed-url")).toBeVisible({ timeout: 15_000 });
   const shown = (await feed.getByTestId("orders-feed-url").textContent()) ?? "";
   const path = new URL(shown).pathname;

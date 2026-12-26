@@ -2,7 +2,7 @@
 // pays, and how to leave: the «לא יודעת למה נרשמתי, לא יודעת איך לבטל» report
 // (Sapir 23/11). Renders the panel the detail page uses.
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -79,6 +79,14 @@ describe("member card: what happens next (MEH-3734)", () => {
     panel({ status: "cancelled" }, false);
     expect(text("group-buy-member-off")).toBe("member_off");
     expect(document.body.textContent).not.toContain("committed_confirm");
+  });
+
+  it("a member who may have paid ahead is told whom to ask, others are not", () => {
+    panel({ status: "cancelled", refund_note: true }, false);
+    expect(text("group-buy-refund-note")).toContain("refund_note");
+    cleanup();
+    panel({ status: "cancelled", refund_note: false }, false);
+    expect(screen.queryByTestId("group-buy-refund-note")).toBeNull();
   });
 
   it("a funded group past its deadline (not joinable, pickup still ahead) keeps the pay line", () => {

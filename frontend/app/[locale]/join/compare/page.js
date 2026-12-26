@@ -102,7 +102,7 @@ function Gains({ t, tag, children }) {
       <p className="max-w-xl text-lg leading-relaxed text-pretty text-text/85">{t(`gains.${key}.text`)}</p>
     </div>
   );
-  const pair = "grid items-center gap-6 lg:grid-cols-2 lg:gap-14";
+  const pair = "grid grid-cols-1 items-center gap-6 lg:grid-cols-2 lg:gap-14";
   return (
     <div className="space-y-12 pt-10 sm:space-y-20 sm:pt-16" data-testid="join-compare-page-gains">
       <section className="space-y-6">
@@ -185,7 +185,7 @@ function Comparison({ comparison, column, t, sampleLabel }) {
  */
 function Cost({ title, now, later, linkLabel, children }) {
   return (
-    <section className={`${WRAP} grid gap-6 pb-2 pt-10 sm:py-16 lg:grid-cols-[1fr_1.15fr] lg:grid-rows-[auto_1fr] lg:gap-x-14`} data-testid="join-compare-page-cost">
+    <section className={`${WRAP} grid grid-cols-1 gap-6 pb-2 pt-10 sm:py-16 lg:grid-cols-[1fr_1.15fr] lg:grid-rows-[auto_1fr] lg:gap-x-14`} data-testid="join-compare-page-cost">
       <div>
         <SectionHeading className="mb-3">{title}</SectionHeading>
         <p className="text-lg font-semibold leading-relaxed text-pretty">{now}</p>
@@ -216,7 +216,7 @@ export default async function JoinComparePage({ params }) {
   const tAbout = await getTranslations({ locale, namespace: "about_business" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
   // What will be charged, so the last price list and not the one in force today:
-  // nobody pays during the launch (list 2, from 1/1/2027, has another percent).
+  // nobody pays during the launch (list 2 has another percent).
   const pricingValues = pricingCopyValues(latestPriceList());
   const later = ["when", "fee", "early", "money"].map((key) => t(`compare_page.cost.${key}`, pricingValues));
   return (
@@ -231,14 +231,14 @@ export default async function JoinComparePage({ params }) {
               </PageTitle>
               <p className="max-w-xl text-lg leading-relaxed text-pretty text-text/85">{t("compare_page.lead")}</p>
               <div className="mt-5 sm:mt-7">
-                <OpenShop placement="join-compare-page-hero" label={tPricing("page.cta")} hint={t("compare_page.hero.hint")} />
+                <OpenShop placement="join-compare-page-hero" label={t("cta")} hint={t("compare_page.hero.hint")} />
               </div>
             </header>
             <SearchScene name={tAbout("showcase.example_name")} t={tPage} tag={t("features.sample_label")} />
           </div>
         </div>
         <Gains t={tPage} tag={t("features.sample_label")}>
-          <OpenShop placement="join-compare-page-gains" label={tPricing("page.cta")} hint={t("trust_hint")} />
+          <OpenShop placement="join-compare-page-gains" label={t("cta")} hint={t("trust_hint")} />
         </Gains>
         <section className="pt-12 sm:pt-20">
           <SectionHeading className="mb-3 text-balance">{t("compare_page.keep_title")}</SectionHeading>
@@ -262,7 +262,7 @@ export default async function JoinComparePage({ params }) {
       </div>
 
       <Cost title={t("faq.q_cost")} now={t("compare_page.cost.now")} later={later} linkLabel={t("compare_page.cost.link")}>
-        <OpenShop placement="join-compare-page" label={tPricing("page.cta")} hint={t("trust_hint")} />
+        <OpenShop placement="join-compare-page" label={t("cta")} hint={t("trust_hint")} />
       </Cost>
     </div>
   );

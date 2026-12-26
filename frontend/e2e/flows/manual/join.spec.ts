@@ -48,7 +48,7 @@ import { pricingCopyValues } from "../../../lib/pricing";
  *           (the pre-flight screen item 6 lands on), docs/qa/conversion-page-map.md.
  * History:  MEH-1249 chunk 2 (creation, 04/09). MEH-2799 (v2): FAQ case
  *           follows the new section; item 8 moved to vitest (the slot is gone);
- *           four v2 cases added — one «מצטרפים» on screen at 390 + 1280, no
+ *           four v2 cases added — one «פותחים חנות» on screen at 390 + 1280, no
  *           horizontal overflow at 390/768/1024/1280, no video bytes on load,
  *           toggletip overlays without reflow. Locators: `join-sticky-bar`,
  *           `join-sticky-cta`, `join-closing-cta`, `join-features`,
@@ -105,7 +105,7 @@ async function isOnTop(el: Locator): Promise<boolean> {
   });
 }
 
-/** «מצטרפים» controls whose box is on screen and painted (the sticky bar fades, so opacity counts). */
+/** «פותחים חנות» controls whose box is on screen and painted (the sticky bar fades, so opacity counts). */
 async function visibleJoinCtas(page: Page): Promise<number> {
   return page.evaluate(() => {
     const ids = ["join-cta", "join-sticky-cta", "join-closing-cta"];
@@ -145,7 +145,7 @@ async function gotoTools(page: Page): Promise<void> {
 }
 
 test.describe("manual › /join (MEH-995)", () => {
-  // MT:MEH-995:1 — /join is live: hero h1, gold eyebrow, ONE "מצטרפים" CTA with the free-to-join hint; no premium/fees copy in the hero.
+  // MT:MEH-995:1 — /join is live: hero h1, gold eyebrow, ONE "פותחים חנות" CTA with the free-to-join hint; no premium/fees copy in the hero.
   test("hero: h1 + eyebrow, a single CTA with the trust hint, no fees vocabulary", async ({ page }) => {
     await gotoJoin(page);
     const hero = scope(page).getByTestId("join-hero");
@@ -214,7 +214,6 @@ test.describe("manual › /join (MEH-995)", () => {
     await gotoJoin(page);
     const faq = scope(page).getByTestId("join-faq");
     await faq.scrollIntoViewIfNeeded();
-    await expect(faq).toContainText(COPY.faq.eyebrow);
     await expect(faq.getByRole("heading", { level: 2 })).toHaveText(COPY.faq.heading);
     const questions = faq.getByRole("heading", { level: 3 });
     // Sapir 23/12: the comparison and the draft offer are closed rows above the questions.
@@ -239,7 +238,7 @@ test.describe("manual › /join (MEH-995)", () => {
     await expect(allLink).toHaveAttribute("href", /\/about\/for-businesses(?:[/?#]|$)/);
   });
 
-  // MT:MEH-995:4 — "כך נראית חנות מלאה במהמקור" (MEH-1074 W3.5) on /about/for-businesses: heading + example tag, sample card, component list, nudge; RTL at 375px.
+  // MT:MEH-995:4 — "כך נראית חנות מלאה במהמקור" (MEH-1074 W3.5) on /about/for-businesses: heading, sample screen, component list, nudge; RTL at 375px.
   test("showcase section on /about/for-businesses: example card, components, nudge, RTL at 375px", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/about/for-businesses");
@@ -249,27 +248,23 @@ test.describe("manual › /join (MEH-995)", () => {
     await expect(showcase).toBeVisible();
 
     await expect(showcase.getByRole("heading", { level: 2 })).toHaveText(SHOWCASE_HE.heading);
-    // Two "example" markers: the prominent tag beside the heading and the
-    // small tag on the sample card — a sample business must never read as real.
-    await expect(showcase.getByText(SHOWCASE_HE.label, { exact: true })).toHaveCount(2);
     await expect(showcase).toContainText(SHOWCASE_HE.intro);
 
+    // MEH-4467: the demo shop's own product list, with the mark that it is a sample.
     const card = showcase.locator("figure");
     await expect(card).toHaveCount(1);
-    await expect(card).toContainText(SHOWCASE_HE.example_name);
-    await expect(card).toContainText(SHOWCASE_HE.example_tagline);
+    await expect(card.locator("figcaption")).toHaveText(COPY.features.sample_label);
+    await expect(card.locator("img")).toHaveAttribute("alt", SHOWCASE_HE.products_alt);
 
     // FIVE, not six: `verified` is absent from the list under MEH-1285 (legal-gated).
     // When that entry is restored this count — and the checklist row — move to 6.
-    const items = card.locator("li");
+    const items = showcase.locator("li");
     await expect(items).toHaveCount(5);
     for (let i = 0; i < 5; i += 1) {
       const title = (await items.nth(i).locator("p").first().textContent())?.trim() ?? "";
       expect(SHOWCASE_ITEM_TITLES_HE, `item ${i} title "${title}" must be a showcase item`).toContain(title);
     }
-    // Each component carries a Phosphor icon (decorative svg).
-    await expect(card.locator("li svg")).toHaveCount(5);
-    await expect(card).toContainText(SHOWCASE_HE.nudge);
+    await expect(showcase).toContainText(SHOWCASE_HE.nudge);
 
     // RTL at 375px rides this spec: document direction, the section's own
     // computed direction, and no horizontal spill out of the section box.
@@ -287,12 +282,11 @@ test.describe("manual › /join (MEH-995)", () => {
     await expect(showcase).toBeAttached(FIRST_PAINT);
     await showcase.scrollIntoViewIfNeeded();
     await expect(showcase.getByRole("heading", { level: 2 })).toHaveText(SHOWCASE_EN.heading);
-    await expect(showcase.getByText(SHOWCASE_EN.label, { exact: true })).toHaveCount(2);
-    await expect(showcase.locator("figure")).toContainText(SHOWCASE_EN.example_name);
+    await expect(showcase.locator("figure img")).toHaveAttribute("alt", SHOWCASE_EN.products_alt);
     expect(await computedDirection(showcase)).toBe("ltr");
   });
 
-  // MT:MEH-995:6 — clicking "מצטרפים" lands on /register/producer (MEH-3656: straight on frame 01).
+  // MT:MEH-995:6 — clicking "פותחים חנות" lands on /register/producer (MEH-3656: straight on frame 01).
   test("CTA → wizard: the join CTA lands on /register/producer's first frame", async ({ page }) => {
     await gotoJoin(page);
     await scope(page).getByTestId("join-cta").click();
@@ -311,10 +305,10 @@ test.describe("manual › /join (MEH-995)", () => {
 
   // ── MEH-2799 · /join v2 ─────────────────────────────────────────────────
 
-  // Never two «מצטרפים» on screen: hero CTA, sticky bar, closing band — one at
+  // Never two «פותחים חנות» on screen: hero CTA, sticky bar, closing band — one at
   // a time, at every scroll position, on phone and desktop.
   for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
-    test(`one «מצטרפים» on screen at a time, top to bottom — ${size.width}px`, async ({ page }) => {
+    test(`one «פותחים חנות» on screen at a time, top to bottom — ${size.width}px`, async ({ page }) => {
       await page.setViewportSize(size);
       // A consent choice already made: the cookie banner (z-1100) would
       // otherwise cover the bar on purpose, and the on-top check below is about
@@ -436,9 +430,10 @@ test.describe("manual › /join (MEH-995)", () => {
       // y≈455 on a 390-wide phone, so at 390×844 it is in view on load and
       // playing it is correct. That read only passed when it beat hydration
       // (measured on staging, 01/12: 5/5 loads at 844 high requested the clip
-      // within ~1.1–3 s; 3/3 at 400 high requested nothing). A 400-high
-      // viewport keeps the clip below the fold, and the control below checks it.
-      await page.setViewportSize({ width: 390, height: 400 });
+      // within ~1.1–3 s; 3/3 at 400 high requested nothing). Since 24/12/2026
+      // the tools open the page and the clip sits at y≈366, so a 340-high
+      // viewport keeps it below the fold, and the control below checks it.
+      await page.setViewportSize({ width: 390, height: 340 });
       await gotoTools(page);
       // Gate on a real readiness signal: the features section is hydrated (its
       // selected card exists) before the "nothing yet" read is trusted.
@@ -728,7 +723,7 @@ test.describe("manual › /join (MEH-995)", () => {
   // The toggletip overlays: opening it moves nothing below it.
   test("toggletip opens over the list without moving it, and closes on Esc", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    // A consent choice already made, as in the «מצטרפים» case above. 13/12
+    // A consent choice already made, as in the «פותחים חנות» case above. 13/12
     // (staging run 49052013199, iPhone/WebKit, 2 of 2 tries; 2 of 2 locally):
     // the panel landed with the first tip at y≈677–763 of 844, and the point at
     // its centre was the cookie banner (z-1100, a fixed bar above everything on

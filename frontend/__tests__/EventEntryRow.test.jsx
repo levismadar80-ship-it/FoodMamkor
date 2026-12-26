@@ -195,8 +195,11 @@ describe("EventEntryRow", () => {
     for (const [part, classes] of Object.entries(FILL)) {
       for (const cls of classes) expect(parts[part].classList.contains(cls), `${part} lacks ${cls}`).toBe(false);
     }
-    expect(parts.wrapper.className).toBe("relative");
-    expect(parts.title.className).toBe("font-headline-md text-lg md:text-2xl font-bold text-text leading-snug");
+    expect(parts.wrapper.className).toBe("relative [container:event-row/inline-size]");
+    // The container-query classes make the title go around the heart at enlarged text.
+    const classes = parts.title.className.split(" ");
+    expect(classes.filter((c) => c.startsWith("[@container_event-row_(max-width:14rem)]:before:"))).toHaveLength(3);
+    expect(classes.slice(3).join(" ")).toBe("font-headline-md text-lg md:text-2xl font-bold text-text leading-snug");
     expect(container.querySelector("[data-testid='event-row-footer']")).toBeNull();
     expect(container.querySelector("[data-testid='event-row-compact']")).toBeNull();
   });
@@ -212,13 +215,41 @@ describe("EventEntryRow", () => {
     free.unmount();
     const paid = render(<EventEntryRow entry={toEventEntry({ ...EVENT, price: 60 }, "events", t)} freeLabel="כניסה חופשית" />);
     const paidEl = paid.container.querySelector('[data-testid="event-row-price"]');
-    expect(paidEl.getAttribute("dir")).toBe("ltr");
+    // No forced direction: ₪ sits where it does in every price (24/12).
+    expect(paidEl.hasAttribute("dir")).toBe(false);
     expect(paidEl.className.split(/\s+/).sort()).toEqual(freeCls);
-    for (const want of ["font-headline-display", "font-bold", "text-base", "md:text-lg", "ms-auto", "text-primary"]) {
+    for (const want of ["font-headline-display", "font-bold", "text-base", "md:text-lg", "ms-auto", "text-text"]) {
       expect(freeCls, want).toContain(want);
     }
     for (const banned of ["italic", "font-english", "text-sm"]) expect(freeCls, banned).not.toContain(banned);
     paid.unmount();
+  });
+
+  it("a priced workshop says the price is per person; an event and a free workshop do not", () => {
+    const price = (row, kind) => {
+      const { container, unmount } = render(<EventEntryRow entry={toEventEntry(row, kind, t)} freeLabel="חינם" />);
+      const text = container.querySelector('[data-testid="event-row-price"]').textContent;
+      unmount();
+      return text;
+    };
+    expect(price(EXPERIENCE, "experiences")).toBe("80\u00A0₪ person");
+    expect(price({ ...EXPERIENCE, price_per_person: 0 }, "experiences")).toBe("חינם");
+    expect(price({ ...EVENT, price: 60 }, "events")).toBe("60\u00A0₪");
+  });
+
+  // MEH-4467: on the desktop list the price follows its chip; in the narrow
+  // home cards it stays at the row's end.
+  it("the price stands beside the chip on a wide row, at the end in a home card", () => {
+    const price = (compact) => {
+      const { container, unmount } = render(
+        <EventEntryRow entry={toEventEntry(EVENT, "events", t)} freeLabel="כניסה חופשית" compact={compact} />,
+      );
+      const cls = container.querySelector('[data-testid="event-row-price"]').className.split(/\s+/);
+      unmount();
+      return cls;
+    };
+    expect(price(false)).toContain("md:ms-1");
+    expect(price(true)).not.toContain("md:ms-1");
   });
 
   // MEH-4487 (Sapir 08/12): the time on the date rail is upright Frank Ruhl
