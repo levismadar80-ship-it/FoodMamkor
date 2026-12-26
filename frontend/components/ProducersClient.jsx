@@ -1098,7 +1098,11 @@ export default function ProducersClient({
       />
       {/* Keep the page landmark without repeating an already visible
           category on phones. A committed text query still gets its heading. */}
-      {searchQ ? <SearchResultsTitle related={searchMeta.related} className="mb-4" /> : (
+      {/* Sapir 26/12 («למה צריך לכתוב בכלל תוצאות חיפוש»): on a phone the
+          query is already in the header box and in its removable tag, so the
+          plain heading is screen-reader only, as the category heading is.
+          «לא מצאנו…» (related) stays visible: it says the list is a guess. */}
+      {searchQ ? <SearchResultsTitle related={searchMeta.related} className={searchMeta.related ? "mb-4" : "max-md:sr-only md:mb-4"} /> : (
         <PageTitle kind="page" className="max-md:sr-only md:mb-6">
           {activeCategoryLabels.length ? activeCategoryLabels.join(" · ") : t("title.all")}
         </PageTitle>
