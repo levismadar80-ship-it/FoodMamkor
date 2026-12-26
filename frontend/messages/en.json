@@ -13258,7 +13258,8 @@
     "link_inactive": "The link to this order no longer works. If you sent it from your account on the site, it is under <orders>My orders</orders>. For any question about it, contact the business directly.",
     "progress": {
       "label": "Order progress",
-      "sent": "Sent"
+      "sent": "Sent",
+      "seen": "The business has seen it"
     },
     "pickup_day": {
       "lead": "Let {business_name} know with a ready WhatsApp message:",

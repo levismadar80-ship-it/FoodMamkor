@@ -389,7 +389,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
       </div>
       <OrderClosedNote order={order} />
       {/* MEH-4119: where the order is, in four steps. */}
-      <OrderProgress status={order.status} fulfilment={order.fulfilment} dotRef={dotRef} />
+      <OrderProgress status={order.status} fulfilment={order.fulfilment} seen={order.seen_by_business === true} dotRef={dotRef} />
       {/* MEH-3180: «הגעתי», «קיבלתי» or not; drawn only when the server asks. */}
       <OrderAnswer order={order} busy={Boolean(state.busy)} onAnswer={(answer) => run((ref) => reportOrder(ref, answer))} />
       {/* MEH-3976: the reason the business wrote when it declined or cancelled. */}

@@ -74,6 +74,20 @@ describe("OrderProgress", () => {
     expect(screen.getByTestId("order-progress").querySelectorAll("li")).toHaveLength(4);
   });
 
+  // MEH-4858: the business's board showed it while it waits.
+  it.each([
+    ["pending", true, "בית העסק ראה את הבקשה"],
+    ["pending", false, null],
+    ["confirmed", true, null],
+  ])("%s, seen %s → %j under «נשלחה»", (status, seen, expected) => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <OrderProgress status={status} seen={seen} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByTestId("order-progress-seen")?.textContent ?? null).toBe(expected);
+  });
+
   it.each(["declined", "cancelled", "expired", "no_show", "something_new", "constructor", "toString"])("%s → no bar", (status) => {
     show(status);
     expect(screen.queryByTestId("order-progress")).toBeNull();
