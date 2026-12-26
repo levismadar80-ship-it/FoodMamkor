@@ -9,13 +9,15 @@ import { useRef } from "react";
 import { X } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import Input from "@/components/ui/Input";
+import Heading from "@/components/ui/Heading";
 import RegisterNameCheck from "@/components/RegisterNameCheck";
 import RegisterIdentityCheck, { useIdentityMatch } from "@/components/RegisterIdentityCheck";
 import { validateIsraeliPhone } from "@/lib/validators";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import PlaceWhenField from "@/components/PlaceWhenField";
-import { CROSS_STEP_REQUIRED, STEP, fulfilmentHasAxis, fulfilmentHasPlace, marketStandsProblem, toggleFulfilmentPlace, toggleFulfilmentAxis } from "../registerProducerShared";
+import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-4467
+import { CROSS_STEP_REQUIRED, STEP, fulfilmentHasAxis, fulfilmentHasPlace, marketStandsProblem, partnerStoresProblem, toggleFulfilmentPlace, toggleFulfilmentAxis } from "../registerProducerShared";
 import MarketStandsField from "./MarketStandsField"; // MEH-4423
 import MissingCount from "./MissingCount";
 import Pressable from "@/components/ui/Pressable";
@@ -41,6 +43,10 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
   const marketProblem = !isOrganizer && fulfilmentHasAxis(form.fulfilment, "market") ? marketStandsProblem(form.market_stands) : null;
   const fulfilmentMissing = !isOrganizer && !form.fulfilment;
   const fulfilmentKeys = fulfilmentMissing ? ["auth.register.producer.fields.fulfilment.required"] : marketProblem?.messageKeys ?? [];
+  // MEH-4467: a ticked «נמכר דרך חנויות אחרות» needs its names; the message is at that field.
+  const storesTicked = !isOrganizer && fulfilmentHasAxis(form.fulfilment, "stores");
+  const storesKey = storesTicked ? partnerStoresProblem(form.partner_stores) : null;
+  const storesMarked = detailsAttempted && !!storesKey;
   const fulfilmentMarked = detailsAttempted && fulfilmentKeys.length > 0;
   // Under the question when nothing is ticked, under the rows when a row is short.
   const fulfilmentMessage = fulfilmentMarked && (
@@ -50,10 +56,10 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
   );
   // As many as the fields in red: a short market row counts each of its fields.
   const marked = [fieldErrors.producer_name, phoneErrorMessage, fieldErrors.city].filter(Boolean).length
-    + (fulfilmentMarked ? marketProblem?.bad.length ?? 1 : 0);
+    + (fulfilmentMarked ? marketProblem?.bad.length ?? 1 : 0) + (storesMarked ? 1 : 0);
   return (
     <div className="space-y-4" data-testid="register-frame-details">
-            <h2 className="font-headline-md text-lg font-bold">{numberedTitle(t(words.title), STEP.DETAILS)}</h2>
+            <Heading level={2} size={3}>{numberedTitle(t(words.title), STEP.DETAILS)}</Heading>
             <p className="text-sm text-fg-muted">
               {t("auth.register.producer.steps.business.subtitle")}
             </p>
@@ -266,6 +272,22 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
                 />
               )}
               {marketProblem && fulfilmentMessage}
+              {/* MEH-4467: sold only (or also) by other stores. The same field
+                  as in the dashboard and the admin form. */}
+              <PartnerStoresField
+                testId="register-partner-stores"
+                rowClassName="flex items-center gap-3"
+                open={storesTicked}
+                value={form.partner_stores || []}
+                error={storesMarked && storesKey ? t(storesKey) : undefined}
+                onOpenChange={(on) => {
+                  setStepError("");
+                  setAndSave((prev) => (fulfilmentHasAxis(prev.fulfilment, "stores") === on
+                    ? prev
+                    : { ...prev, fulfilment: toggleFulfilmentAxis(prev.fulfilment, "stores") }));
+                }}
+                onChange={(names) => setAndSave((prev) => ({ ...prev, partner_stores: names }))}
+              />
             </fieldset>
             )}
 
@@ -294,6 +316,10 @@ export default function DetailsStep({ accountRequester, bounceShown, detailsAtte
                   if (fulfilmentKeys.length > 0) {
                     const first = marketProblem?.bad[0];
                     requestFocus(first ? `register-market-stand-${first.field}-${first.row}` : "register-fulfilment");
+                    return;
+                  }
+                  if (storesKey) {
+                    requestFocus("register-partner-stores-names");
                     return;
                   }
                   // MEH-2460: an organizer has no delivery axis and no

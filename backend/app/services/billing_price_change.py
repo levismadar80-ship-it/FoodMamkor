@@ -32,6 +32,7 @@ from app.models.models import Producer
 from app.models.utc_datetime import as_utc
 from app.pricing import PriceList
 from app.sentry import capture_background_exception
+from app.services.business_owner import verified_owner
 from app.services import billing_track
 from app.services.billing_notice import (
     CHARGED_STATES,
@@ -46,9 +47,6 @@ from app.services.billing_notice import (
     _send_letter,  # noqa: PLC2701
 )
 from app.services.billing_statement import Subscription
-from app.services.weekly_owner_summary import (
-    _owner,  # noqa: PLC2701 — the verified, unblocked owner, one definition
-)
 from app.utils.clock import ISRAEL_TZ, utc_now
 
 logger = logging.getLogger(__name__)
@@ -229,7 +227,7 @@ def _tell(db: Session, producer: Any) -> bool:
         # approved list is looked at now, not when it already applies.
     else:
         return False
-    owner = _owner(db, producer.id)
+    owner = verified_owner(db, producer.id)
     if owner is None or owner.is_test:
         logger.error("[BILLING-NOTICE] no owner email for a price change")
         return False

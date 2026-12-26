@@ -93,6 +93,7 @@ import {
 import { formatDate } from "@/lib/format-date";
 import { useMountMoment } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
+import Heading from "@/components/ui/Heading";
 import { extraHoursOf, extraOpenAt } from "@/lib/extra-hours";
 import { useNow } from "@/lib/use-israel-today";
 import { hebrewLang } from "@/lib/hebrew-lang";
@@ -113,6 +114,12 @@ function formatSpecialDate(isoDate, locale) {
 // dayIndex → label-key mapping); the labels themselves are a separate, compact
 // set ("ראשון") because "יום ראשון–יום חמישי" reads badly as a merged range.
 const DAY_LABEL_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
+// MEH-4467: one row of hours. The day never breaks before the times do, and
+// with enlarged text the times move under it instead of off the screen.
+const HOURS_ROW = "flex flex-wrap justify-between gap-x-4 py-1.5 text-sm";
+const HOURS_DAY = "min-w-0 max-w-full";
+const HOURS_TIMES = "min-w-0 flex-1 basis-24 text-end";
 
 /**
  * "09:00–14:00, 16:00–19:00" — an en-dash inside a range, a comma between
@@ -253,13 +260,10 @@ export function OrderWindowScheduleBlock({
           {rows.map((row) => (
             <div
               key={row.fromDay}
-              className="flex justify-between gap-4 text-sm py-1.5 text-fg-muted"
+              className={`${HOURS_ROW} text-fg-muted`}
               data-testid={tid("schedule-row")}
             >
-              {/* shrink-0: the day label is the shorter side, so without it flex
-                  steals width from it first and a merged "ראשון–חמישי" is the
-                  thing that breaks. The times side is the one allowed to wrap. */}
-              <span className="shrink-0">
+              <span className={HOURS_DAY}>
                 {row.fromDay === row.toDay
                   ? tDays(DAY_LABEL_KEYS[row.fromDay])
                   : `${tDays(DAY_LABEL_KEYS[row.fromDay])}–${tDays(DAY_LABEL_KEYS[row.toDay])}`}
@@ -268,8 +272,10 @@ export function OrderWindowScheduleBlock({
                   page — same treatment OpeningHours gives every time range.
                   text-end keeps the wrapped second line aligned with the first
                   instead of drifting to the middle of the row. */}
-              <span dir="ltr" className="text-end">
-                <RangeList ranges={row.ranges} />
+              <span className={HOURS_TIMES}>
+                <span dir="ltr" className="inline-block text-end">
+                  <RangeList ranges={row.ranges} />
+                </span>
               </span>
             </div>
           ))}
@@ -314,14 +320,14 @@ export function OrderWindowScheduleBlock({
                   return (
                     <div
                       key={day.dayIndex}
-                      className={`flex justify-between gap-4 py-1.5 text-sm ${
+                      className={`${HOURS_ROW} ${
                         isToday ? "font-medium text-text" : "text-fg-muted"
                       }`}
                       data-testid={tid("week-row")}
                       data-day={day.dayIndex}
                       data-today={isToday ? "true" : undefined}
                     >
-                      <span className="flex shrink-0 items-center gap-1.5">
+                      <span className={`flex flex-wrap items-center gap-x-1.5 ${HOURS_DAY}`}>
                         {tDays(DAY_LABEL_KEYS[day.dayIndex])}
                         {isToday && (
                           <span
@@ -335,12 +341,14 @@ export function OrderWindowScheduleBlock({
                       {/* Split ranges stack rather than running on one line: a
                           day with a break is two separate windows, and comma-
                           joining them reads as one long one. */}
-                      <span dir="ltr" className="flex flex-col items-end text-end">
-                        {day.ranges.map((r) => (
-                          <span key={`${r.open}-${r.close}`} className="whitespace-nowrap">
-                            {humanTime(r.open)}–{humanTime(r.close)}
-                          </span>
-                        ))}
+                      <span className={HOURS_TIMES}>
+                        <span dir="ltr" className="inline-flex flex-col items-end text-end">
+                          {day.ranges.map((r) => (
+                            <span key={`${r.open}-${r.close}`} className="whitespace-nowrap">
+                              {humanTime(r.open)}–{humanTime(r.close)}
+                            </span>
+                          ))}
+                        </span>
                       </span>
                     </div>
                   );
@@ -364,24 +372,26 @@ export function OrderWindowScheduleBlock({
             {upcoming.map((d) => (
               <div
                 key={d.date}
-                className="flex justify-between gap-4 py-1.5 text-sm text-fg-muted"
+                className={`${HOURS_ROW} text-fg-muted`}
                 data-testid={tid("special-row")}
                 data-date={d.date}
                 data-closed={d.closed ? "true" : undefined}
               >
-                <span className="flex shrink-0 flex-col">
+                <span className={`flex flex-col ${HOURS_DAY}`}>
                   <span>{formatSpecialDate(d.date, locale)}</span>
                   {d.note && <span className="text-xs" lang={hebrewLang(d.note)}>{d.note}</span>}
                   {d.asUsual && <span className="text-xs">{t("special_as_usual")}</span>}
                 </span>
                 {d.closed ? (
-                  <span className="text-end">{t("special_closed")}</span>
+                  <span className={HOURS_TIMES}>{t("special_closed")}</span>
                 ) : (
                   // dir="ltr" keeps the numerals in reading order on the RTL
                   // page; text-end then aligns them to the row's END edge —
                   // the same pair the weekly rows above use. rtl-ok
-                  <span dir="ltr" className="text-end">
-                    <RangeList ranges={d.ranges} />
+                  <span className={HOURS_TIMES}>
+                    <span dir="ltr" className="inline-block text-end">
+                      <RangeList ranges={d.ranges} />
+                    </span>
                   </span>
                 )}
               </div>
@@ -397,13 +407,13 @@ export function OrderWindowScheduleBlock({
 function SetHeader({ label, setKey }) {
   const Icon = setKey === "visit" ? Storefront : setKey === "extra" ? Clock : CalendarCheck;
   return (
-    <h3
+    <Heading level={3} size={5}
       data-testid="hours-set-label"
-      className="flex items-center gap-2 border-b border-border py-2.5 text-sm font-semibold text-text"
+      className="flex items-center gap-2 border-b border-border py-2.5"
     >
       <Icon size={16} className="shrink-0 text-primary-dark" aria-hidden="true" />
       {label}
-    </h3>
+    </Heading>
   );
 }
 

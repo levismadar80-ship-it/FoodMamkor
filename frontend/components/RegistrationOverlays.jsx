@@ -5,7 +5,7 @@
  * Module:   RegistrationOverlays
  * Purpose:  The two phone surfaces of the event / workshop sign-up (MEH-3043,
  *           Sapir 13/11 option ב): a sticky bar that keeps the sign-up action
- *           in reach while the inline one is off screen, and a full-screen
+ *           in reach while the inline one is out of reach, and a full-screen
  *           sheet with × that holds the form (Eventbrite's mobile checkout:
  *           "the button makes use of the full screen in mobile sizes").
  * Does NOT: decide which action is offered or render the form itself —
@@ -23,10 +23,12 @@
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { tabStops } from "@/lib/tab-stops";
+import { watchInReach } from "@/lib/watch-in-reach";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
 import IconButton from "@/components/ui/IconButton";
+import Heading from "@/components/ui/Heading";
 import useBackCloses from "@/lib/use-back-closes";
 
 // Tailwind `lg` — the width where the details card becomes the desktop side
@@ -49,24 +51,21 @@ export function isDesktop() {
 // area). An inline button that sits under the pill is not "in view" — measured
 // on the event page at 375: the button was half under the pill and the bar
 // never came up.
-const COVERED_BOTTOM = "0px 0px -96px 0px";
+const COVERED_BOTTOM_PX = 96;
 
-/** Whether `ref` is on screen (above the pill band): undefined until measured
- * (and forever where there is no IntersectionObserver), then true / false. */
-export function useInView(ref, active = true) {
+/** Whether the button of `ref` can be pressed (below the header, above the
+ * pill band): undefined until measured (and forever where there is no
+ * IntersectionObserver), then true / false. */
+export function useInView(ref, active = /** @type {boolean | string} */ (true)) {
   const [inView, setInView] = useState(undefined);
   // `active`: the caller renders the observed node only when it has something
-  // to show, so the observer (re)attaches when that turns true.
+  // to show, so the observer (re)attaches when that turns true. A caller whose
+  // button is replaced (form opened, sent) passes a string that changes with it.
   useEffect(() => {
     if (!active) return undefined;
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return undefined;
-    const io = new IntersectionObserver((entries) => setInView(Boolean(entries.at(-1)?.isIntersecting)), {
-      threshold: 0,
-      rootMargin: COVERED_BOTTOM,
-    });
-    io.observe(el);
-    return () => io.disconnect();
+    return watchInReach(el, setInView, { bottom: COVERED_BOTTOM_PX });
   }, [ref, active]);
   return inView;
 }
@@ -191,9 +190,9 @@ export function RegistrationSheet({ title, closeLabel, onClose, children }) {
     >
       <div className="relative border-b border-border px-4 py-2 shrink-0" style={{ paddingTop: "max(env(safe-area-inset-top, 0px), 8px)" }}>
         {/* × at the inline END + the heading reserves its width (rtl.md, MEH-2038). */}
-        <h2 id="registration-sheet-title" className="font-semibold text-text pe-12 min-h-touch flex items-center">
+        <Heading level={2} size={4} id="registration-sheet-title" className="pe-12 min-h-touch flex items-center">
           {title}
-        </h2>
+        </Heading>
         <IconButton
           type="button"
           onClick={onClose}

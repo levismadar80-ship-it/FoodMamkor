@@ -54,7 +54,8 @@ const LAYOUT = {
   // same weight, same picked colour), not like the rounder chips elsewhere.
   grid: { row: GRID, button: TIME },
   // MEH-3080: equal tiles, the glyph above the words (home «איך מקבלים?»).
-  tiles: { row: "grid grid-cols-3 gap-1.5", button: EQUAL_TILE, off: EQUAL_TILE_OFF },
+  // Three beside each other; one under the other when enlarged text no longer fits a third.
+  tiles: { row: "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(5rem,33%_-_0.25rem)),1fr))] gap-1.5", button: EQUAL_TILE, off: EQUAL_TILE_OFF },
 };
 
 
@@ -150,7 +151,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                     data-value={option.value}
                     onClick={() => onChange(option.value)}
                     onKeyDown={(event) => onKey(event, at)}
-                    className={`${look.button} ${on ? ON : option.muted ? MUTED : (look.off ?? OFF)} ${tiles && option.wide ? "col-span-3" : ""}`}
+                    className={`${look.button} ${on ? ON : option.muted ? MUTED : (look.off ?? OFF)} ${tiles && option.wide ? "col-span-full" : ""}`}
                   >
                     {strip ? (
                       <>

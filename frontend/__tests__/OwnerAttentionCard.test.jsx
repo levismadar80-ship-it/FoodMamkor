@@ -87,6 +87,12 @@ describe("OwnerAttentionCard (MEH-3108)", () => {
     expect(screen.getByTestId("owner-attention-orders")).toHaveTextContent("הזמנה אחת מחכה לאישור");
   });
 
+  it("MEH-4467: something on sale and no seller number: the way to the field", () => {
+    renderCard({ ...none, seller_number_missing: true });
+    const row = screen.getByTestId("owner-attention-seller_number");
+    expect(within(row).getByRole("link")).toHaveAttribute("href", "/producer/dashboard/orders#order-settings");
+  });
+
   // MEH-3180: the written billing notice, while it runs.
   it("a billing notice: an approval that waits comes before the rows that can wait", () => {
     renderCard({ ...none, unreplied_reviews: 1, billing_notice: { choose_until: "2027-05-01", waiting: true } });

@@ -55,7 +55,7 @@ class Event(UpdatedAt, Base):
     lat = Column(Float)
     lng = Column(Float)
     image_url = Column(Text)
-    # MEH-1657: one of routers/events.py VALID_CATEGORIES —
+    # MEH-1657: one of app/constants.py EVENT_CATEGORY_KEYS —
     # "שוק" | "קטיף" | "טעימות" | "אחר".
     category = Column(String(30), nullable=False)
     price = Column(Integer, default=0)  # 0 = free, unless price_on_request
@@ -160,7 +160,7 @@ class Experience(Base):
     # Host — an email-verified producer-role user (not necessarily an
     # approved business): submit_experience requires require_verified_producer
     # (MEH-2246: role + email_verified), and the public feed INNER-JOINs
-    # Producer + is_business() (experiences._publicly_visible_query), so a
+    # Producer + is_business() (visible_experiences_query), so a
     # consumer-hosted row could never be public. MEH-2870: this used to say
     # "any logged-in user (consumer / producer / admin)".
     host_user_id = Column(

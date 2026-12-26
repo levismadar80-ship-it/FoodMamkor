@@ -46,6 +46,7 @@ const CALLERS = {
   },
   "services/approved_edit_moderation.py": { why: "the business's own public text" },
   "services/producer_risk.py": { why: "the registration notice covers it and links to the privacy page" },
+  "routers/health.py": { why: "a fixed one-word question that asks whether paid calls work, nothing a person wrote" },
   "services/ai_visibility_runner.py": { why: "questions built from public facts of a business, by an admin" },
 };
 

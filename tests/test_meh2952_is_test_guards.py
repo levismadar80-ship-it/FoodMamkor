@@ -185,8 +185,13 @@ class TestIncludeTestAllowlist:
 INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
     "backend/app/services/producer_listing.py": (3, "the rule itself"),
     "backend/app/routers/events.py": (
-        2,
-        "feed + upcoming; both add not_test_producer()",
+        1,
+        "the feed; adds not_test_producer()",
+    ),
+    "backend/app/services/offer_supply.py": (
+        1,
+        "the events customers see (moved from routers/events.py); adds "
+        "not_test_producer()",
     ),
     "backend/app/routers/organizers.py": (1, "adds not_test_producer()"),
     "backend/app/routers/producer_claim.py": (

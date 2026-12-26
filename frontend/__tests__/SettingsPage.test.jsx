@@ -49,6 +49,7 @@ vi.mock("@/lib/api", () => ({
       }),
     ),
     patch: vi.fn(() => Promise.resolve({})),
+    post: vi.fn(() => Promise.resolve({})),
     delete: vi.fn(() => Promise.resolve({})),
   },
 }));
@@ -334,6 +335,20 @@ describe("SettingsPage", () => {
     await waitFor(() => {
       expect(mockUpdateProfile).toHaveBeenCalledWith({ name: "דנה שלום" });
     });
+  });
+
+  // MEH-4467: the answer to the photo stands by the photo, not at the end of
+  // the form, where a phone does not show it.
+  it("profile: a photo that failed says so next to the photo, outside the form", async () => {
+    api.post.mockRejectedValueOnce({ response: { status: 500 } });
+    const { container } = render(<SettingsPage />);
+    fireEvent.change(container.querySelector("#avatar-upload"), {
+      target: { files: [new File(["x"], "me.png", { type: "image/png" })] },
+    });
+    const said = await screen.findByRole("alert");
+    expect(said.textContent).not.toBe("");
+    expect(said.closest("form")).toBeNull();
+    expect(said.parentElement).toHaveTextContent(`${NS_PROFILE}.avatar_hint`);
   });
 
   // ----- Security tab -----

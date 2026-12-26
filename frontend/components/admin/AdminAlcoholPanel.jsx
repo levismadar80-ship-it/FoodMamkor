@@ -8,6 +8,8 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import ListLoadError from "@/components/ui/ListLoadError";
 import Switch from "@/components/ui/Switch";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { INERT_PRESENT } from "@/lib/inert-attr";
 import { GetOrderSettingsAsAdminAdminProducersProducerIdOrderSettingsGetResponse as SettingsSchema } from "@/lib/generated/api.zod";
@@ -80,10 +82,10 @@ export default function AdminAlcoholPanel({ producerId }) {
   };
 
   return (
-    <section data-testid="alcohol-panel" className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl">
-      <h2 className="font-semibold text-lg mb-2 text-primary flex items-center gap-2">
+    <Card as="section" padding="wide" data-testid="alcohol-panel" className="mb-6 max-w-4xl">
+      <Heading level={2} size={3} className="mb-2 text-primary flex items-center gap-2">
         <Wine size={20} aria-hidden="true" /> {t("title")}
-      </h2>
+      </Heading>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>
       {/* MEH-3872: until the settings answer, the switch row's place is held
           unseen, so its arrival does not push the panels below it down. */}
@@ -108,6 +110,6 @@ export default function AdminAlcoholPanel({ producerId }) {
       {saved && <InlineMessage tone="success" className="mt-3" data-testid="alcohol-saved">{t("saved")}</InlineMessage>}
       {loadFailed && <ListLoadError inline message={t("load_error")} onRetry={retry} testId="alcohol-load-error" />}
       {error && <InlineMessage className="mt-3" data-testid="alcohol-error">{error}</InlineMessage>}
-    </section>
+    </Card>
   );
 }

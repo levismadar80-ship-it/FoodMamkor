@@ -2,8 +2,7 @@
 /**
  * Module:   AuthHeroPane
  * Purpose:  The photo pane of the account pages' split layout (/login,
- *           /register, AuthSplitLayout for /forgot-password and
- *           /reset-password): photo, green scrim, «טרי · מקומי · מהמקור».
+ *           /register): photo, green scrim, «טרי · מקומי · מהמקור».
  *           Hidden below lg, the second grid column from lg up.
  *
  *           ALWAYS render it AFTER the form pane in the DOM (MEH-4417). The

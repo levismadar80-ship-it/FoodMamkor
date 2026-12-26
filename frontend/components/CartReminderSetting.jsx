@@ -20,6 +20,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Heading from "@/components/ui/Heading";
+import Card from "@/components/ui/Card";
 import Switch from "@/components/ui/Switch";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ListLoadError from "@/components/ui/ListLoadError";
@@ -61,7 +62,7 @@ export default function CartReminderSetting() {
   };
 
   return (
-    <section className="bg-surface border border-border rounded-lg p-6" data-testid="settings-cart-reminder">
+    <Card as="section" padding="xl" data-testid="settings-cart-reminder">
       <div className="flex items-start justify-between gap-4">
         <div>
           <Heading level={2} size={3} variant="sans" className="mb-1" id="cart-reminder-heading">
@@ -90,6 +91,6 @@ export default function CartReminderSetting() {
         />
       )}
       {failed && <InlineMessage tone="error" className="mt-3">{failed}</InlineMessage>}
-    </section>
+    </Card>
   );
 }

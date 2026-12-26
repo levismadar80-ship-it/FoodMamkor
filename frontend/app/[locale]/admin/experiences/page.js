@@ -12,7 +12,6 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import InfoTooltip from "@/components/InfoTooltip";
 import { SkeletonTable } from "@/components/Skeleton";
-import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
@@ -20,8 +19,10 @@ import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
 import Pressable from "@/components/ui/Pressable";
 import ModerationStatusChip from "@/components/admin/ModerationStatusChip";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import DataTable from "@/components/ui/DataTable";
+import StatePill from "@/components/ui/StatePill";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
 const TAB_VALUES = ["pending", "changes_requested", "approved", "rejected", "all"];
@@ -266,9 +267,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
             {ex.title}
           </Pressable>
           {ex.is_active === false && (
-            <span className={`ms-2 text-compact px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
-              {tHost("badge_inactive")}
-            </span>
+            <StatePill tone="neutral" className="ms-2">{tHost("badge_inactive")}</StatePill>
           )}
         </td>
         <td className="p-3 text-fg-muted" data-label={t("experiences.columns.host")}>{ex.host?.name || "—"}</td>
@@ -281,12 +280,12 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
           <ModerationStatusChip status={ex.status} />
         </td>
         <td className="p-3" data-label={t("experiences.columns.claude")}>
-          <span className={`text-compact px-2 py-1 rounded-full ${modBadge}`}>
+          <span className={`whitespace-nowrap text-compact px-2 py-1 rounded-full ${modBadge}`}>
             {moderationLabel(ex.moderation_status, t)}
           </span>
         </td>
         <td className="p-3" data-cell="actions">
-          <div className="flex gap-2 flex-wrap">
+          <ActionRow>
             {ex.status !== "approved" && (
               <Button variant="primary" size="sm"
                 onClick={() => onApprove(ex)}
@@ -304,21 +303,21 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
               </Button>
             )}
             {ex.status !== "rejected" && (
-              <Button variant="outlined" size="sm"
+              <Button variant="dangerOutlined" size="sm"
                 onClick={() => onReject(ex)}
                 busy={busy}
               >
                 {t("experiences.actions.reject")}
               </Button>
             )}
-            <Link
-              href={`/experiences/${ex.id}?preview=1`}
-              target="_blank"
-              className="text-primary text-xs px-2 py-1 underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current min-h-touch md:min-h-8"
-            >
-              {t("experiences.actions.view")}
-            </Link>
-          </div>
+          </ActionRow>
+          <Link
+            href={`/experiences/${ex.id}?preview=1`}
+            target="_blank"
+            className="inline-flex items-center text-primary text-xs px-2 py-1 underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current min-h-touch md:min-h-8"
+          >
+            {t("experiences.actions.view")}
+          </Link>
         </td>
       </tr>
       {expanded && (

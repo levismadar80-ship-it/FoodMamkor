@@ -15,13 +15,14 @@ import { formErrorMessage } from "@/lib/errors";
 export default function GoogleAuthButton({ onSuccess, onError, termsAccepted = false }) {
   const t = useTranslations("auth.oauth");
   const tError = useTranslations("error");
-  const { loginWithGoogle } = useAuth();
+  const { loginWithGoogle, signInAgain } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const clientId = env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
   // MEH-2080: read at callback time through a ref, so a box ticked after the
   // button rendered still counts without relying on the hook's closure.
   const termsRef = useLatestRef(termsAccepted);
+  const againRef = useLatestRef(signInAgain);
 
   /** @param {unknown} err */
   const fail = (err) => {
@@ -40,9 +41,10 @@ export default function GoogleAuthButton({ onSuccess, onError, termsAccepted = f
       onSuccess?.(credential, me);
     } catch (err) {
       // MEH-3305: the recovery-code form lives on /login (the ticket stays in
-      // the auth context across the client-side move); on /login it shows in place.
+      // the auth context across the client-side move); on /login it shows in place,
+      // and so it does in «sign in again», whose page must not go.
       if (err instanceof PasskeyStepRequired) {
-        if (pathname !== "/login") router.push("/login");
+        if (pathname !== "/login" && !againRef.current) router.push("/login");
         return;
       }
       fail(err);

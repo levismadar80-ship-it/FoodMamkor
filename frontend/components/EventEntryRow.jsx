@@ -98,7 +98,11 @@ function ByArrangementRail({ className }) {
 // the edge (MEH-4467); the time and
 // the price are upright Frank Ruhl too (MEH-4487, ADR-039): Cormorant's
 // thin italic old-style figures read as a rendering fault on a phone.
-export default function EventEntryRow({ entry, freeLabel, compact = false }) {
+//
+// `lead` (24/12/2026): the first row of the events list opens with its photo
+// large, above the row on a phone and beside it from md. Only with a photo; a
+// row that has none keeps the ordinary shape.
+export default function EventEntryRow({ entry, freeLabel, compact = false, lead = false }) {
   const locale = useLocale();
   const tEvents = useTranslations("events");
   const tUnit = useTranslations("price_unit");
@@ -136,6 +140,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
     ? entry.ownerImage
     : null;
   const picture = ownPicture || ownerPicture;
+  const big = lead && Boolean(picture);
   const cols = compact
     ? "grid-cols-[64px_1fr_auto] md:grid-cols-[104px_1fr_auto] lg:grid-cols-[104px_1fr]"
     : "grid-cols-[64px_1fr_auto] md:grid-cols-[104px_1fr_auto]";
@@ -159,7 +164,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
       }
     : { wrapper: "", link: "", body: "", title: "", footer: "" };
   const thumbBg = picture
-    ? { backgroundImage: cssUrl(optimizeCloudinary(picture, { aspectRatio: "1:1", width: 224 })) }
+    ? { backgroundImage: cssUrl(optimizeCloudinary(picture, big ? { aspectRatio: "16:10", width: 900 } : { aspectRatio: "1:1", width: 224 })) }
     : undefined;
   const tileTone = isExp ? "bg-surface-card text-accent" : "bg-green-50 text-primary";
   // MEH-3009: the owner's initial now marks EVERY picture row — the event's
@@ -209,6 +214,14 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
           >
             {pictureFace}
           </div>
+        )}
+        {big && picture && (
+          <div
+            aria-hidden="true"
+            data-testid="event-row-lead-photo"
+            className="col-span-full aspect-[16/9] bg-cover bg-center bg-border md:hidden"
+            style={{ backgroundImage: cssUrl(optimizeCloudinary(picture, { aspectRatio: "16:9", width: 900 })) }}
+          />
         )}
         {/* date rail */}
         {/* MEH-4020: a by-arrangement workshop's date is a placeholder —
@@ -280,13 +293,14 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
           data-testid="event-row-image"
           data-kind={!picture ? "category" : ownPicture ? "event" : "owner"}
           // Decorative, so it gives its room to the words when the text is enlarged.
-          className={`[@container_event-row_(max-width:14rem)]:hidden relative overflow-hidden my-4 md:my-5 me-4 w-20 h-20 md:w-28 md:h-28 rounded-md bg-cover bg-center grid place-items-center ${picture ? "bg-border" : tileTone}${compact ? " lg:hidden" : ""}`}
+          className={`[@container_event-row_(max-width:14rem)]:hidden relative overflow-hidden my-4 md:my-5 me-4 ${big ? "hidden md:grid md:w-[400px] md:h-[250px]" : "grid w-20 h-20 md:w-28 md:h-28"} rounded-md bg-cover bg-center place-items-center ${picture ? "bg-border" : tileTone}${compact ? " lg:hidden" : ""}`}
           style={thumbBg}
         >
           {pictureFace}
         </div>
       </RowShell>
-      <div className="absolute top-2 end-2 z-10">
+      {/* On the large photo the heart sits inside it, not on its corner. */}
+      <div className={`absolute top-2 end-2 z-10${big ? " md:top-7 md:end-6" : ""}`}>
         <SaveButton itemType={isExp ? "experience" : "event"} itemId={entry.id} itemName={entry.title} variant="row" />
       </div>
     </div>

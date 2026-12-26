@@ -17,7 +17,7 @@ Mergify runs a batch on a **draft** PR from a `mergify/merge-queue/*` branch. Wi
 - Branch name gate regex: `|^mergify/merge-queue/.*` added.
 Comment lines are untouched. A normal draft PR behaves exactly as before.
 
-`frontend/vercel.json` (in the PR, not here) builds a preview for `mergify/*`, since the batch's merge commits carry no `[preview]`.
+`frontend/vercel.json` (in the PR, not here) builds a preview for `mergify/*`, since the batch's merge commits carry no `[preview]`. (Removed 25/12, MEH-4825: no check read it.)
 
 ## Check after applying
 `sha256sum` of each file must match:

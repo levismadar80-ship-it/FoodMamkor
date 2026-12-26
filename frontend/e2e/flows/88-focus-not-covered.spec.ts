@@ -1,23 +1,82 @@
 /**
  * Module:   88-focus-not-covered
- * Purpose:  Walking back up a page with Shift+Tab, the focused control is never
- *           hidden behind the sticky header (WCAG 2.4.7 and 2.4.11, MEH-4467).
+ * Purpose:  Walking a page with the keyboard, the focused control is never
+ *           hidden behind a bar that stays on the screen, nor outside the
+ *           screen (WCAG 2.4.7 and 2.4.11, MEH-4467). Five pages with Shift+Tab
+ *           on every run; every page of ../axe-routes.ts, down and back up, as
+ *           a guest and signed in per role, nightly (a seventh a night).
  * Why here: The browser scrolls a focused element only up to the edge of the
  *           window and does not know a header is painted over that edge. axe
  *           reads a page at rest and cannot see it; only pressing the keys can.
  *           Also: a link to a place on a page (`#faq`) lands below the header.
- * Does NOT: check that a focus ring is drawn, or the order of the controls.
- * History:  MEH-4467 (creation).
+ * Does NOT: check that a focus ring is drawn, or the order of the controls;
+ *           open windows (91-keyboard-in-windows), or walk past WALK stops.
+ * Control:  the self-tests: a control under a bar is found, a free one is not;
+ *           every page must have been walked in its own content.
+ * History:  MEH-4467 (creation; 25/12/2026 every page).
  */
+import type { Page } from "@playwright/test";
 import { test, expect } from "./_cloudinary-stub";
+import { SCANNED } from "../axe-routes";
+import { GUEST_PAGES, NOT_TONIGHT, SIGNED_IN_ROLES, expectLoaded, keepRefreshedSession, notProvisioned, openReads, pageTurns, resolvePath, sessionOf } from "./_every-page";
 import { hydrated } from "./_hydrated";
 
 const PRESSES = 40;
 const ROUTES = ["/", "/producers", "/about", "/terms", "/recommend"];
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.addInitScript(() => {
+    // An embedded player that did not load has no storage; the script runs in it too.
+    try { localStorage.setItem("cookieConsent", "essential"); } catch { /* not our page */ }
+  });
 });
+
+type Stop = { name: string; hidden: boolean; inMain: boolean };
+
+/** Press a key once and read where the focus landed: null outside the page's own content. */
+async function step(page: Page, key: "Tab" | "Shift+Tab"): Promise<Stop | null> {
+  await page.keyboard.press(key);
+  return page.evaluate(async () => {
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const pinned = (el: Element | null) => {
+      for (let node = el; node; node = node.parentElement) {
+        if (/fixed|sticky/.test(getComputedStyle(node).position)) return true;
+      }
+      return false;
+    };
+    const el = document.activeElement;
+    // The header's own controls are not under anything.
+    if (!el || el === document.body || pinned(el)) return null;
+    const box = el.getBoundingClientRect();
+    const name = (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().slice(0, 40);
+    const inMain = Boolean(el.closest("main"));
+    // Is the control what a visitor sees this far down it (0 its top, 1 its foot)?
+    const seenAt = (part: number) => {
+      const y = box.top + 1 + (box.height - 2) * part;
+      if (y < 0 || y >= innerHeight) return false;
+      const over = document.elementFromPoint(box.left + box.width / 2, y);
+      return !over || el.contains(over) || over.contains(el) || !pinned(over);
+    };
+    // A control cut by the top edge counts as hidden. One over half the window
+    // tall (a linked photo, a video, the map itself) cannot always fit between
+    // the bars: it is hidden only when no part of it is seen. So is a player:
+    // the focus is on a button of its own inside it, which a page cannot read.
+    const tall = box.height > innerHeight / 2 || el.matches("video, iframe");
+    const hidden = tall ? ![0, 0.25, 0.5, 0.75, 1].some(seenAt) : box.top < 0 || !seenAt(0.5);
+    return { name: `${name} (y ${Math.round(box.top)})`, hidden, inMain };
+  });
+}
+
+async function walk(page: Page, key: "Tab" | "Shift+Tab", presses: number): Promise<Stop[]> {
+  const stops: Stop[] = [];
+  for (let i = 0; i < presses; i += 1) {
+    const stop = await step(page, key);
+    if (stop) stops.push(stop);
+  }
+  return stops;
+}
+
+const hiddenNames = (stops: Stop[]) => [...new Set(stops.filter((stop) => stop.hidden).map((stop) => stop.name))];
 
 for (const route of ROUTES) {
   test(`${route}: Shift+Tab never lands under the header`, async ({ page }) => {
@@ -25,32 +84,76 @@ for (const route of ROUTES) {
     const last = page.getByRole("contentinfo").getByRole("link").filter({ visible: true }).last();
     await hydrated(last, "last footer link");
     await last.focus();
-    const stops: ({ name: string; hidden: boolean } | null)[] = [];
-    for (let i = 0; i < PRESSES; i += 1) {
-      await page.keyboard.press("Shift+Tab");
-      stops.push(await page.evaluate(async () => {
-        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-        const pinned = (el: Element | null) => {
-          for (let node = el; node; node = node.parentElement) {
-            if (/fixed|sticky/.test(getComputedStyle(node).position)) return true;
-          }
-          return false;
-        };
-        const el = document.activeElement;
-        // The header's own controls are not under anything.
-        if (!el || el === document.body || pinned(el)) return null;
-        const box = el.getBoundingClientRect();
-        const over = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-        const name = (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().slice(0, 40);
-        const hidden = box.top < 0 || (!!over && !el.contains(over) && !over.contains(el) && pinned(over));
-        return { name: `${name} (y ${Math.round(box.top)})`, hidden };
-      }));
-    }
-    const inPage = stops.filter((stop) => stop !== null);
-    const covered = inPage.filter((stop) => stop.hidden).map((stop) => stop.name);
+    const inPage = await walk(page, "Shift+Tab", PRESSES);
     // Without this a walk that never left the header would pass.
     expect(inPage.length, "controls visited in the page").toBeGreaterThan(10);
-    expect(covered, "focused controls hidden behind a sticky bar").toEqual([]);
+    expect(hiddenNames(inPage), "focused controls hidden behind a sticky bar").toEqual([]);
+  });
+}
+
+const WALK = 60;
+const pageTurn = pageTurns();
+
+/** Down the page and back up; the count of stops is kept with the test. */
+async function walkBothWays(page: Page, path: string): Promise<{ stops: number; hidden: string[] }> {
+  const reads = openReads(page);
+  await page.goto(path);
+  await expectLoaded(page, reads, path);
+  const stops = [...(await walk(page, "Tab", WALK)), ...(await walk(page, "Shift+Tab", WALK))];
+  test.info().annotations.push({ type: "walked", description: `${stops.length} stops` });
+  // Footer links alone would pass on a page whose own content never came.
+  return { stops: stops.filter((stop) => stop.inMain).length, hidden: hiddenNames(stops) };
+}
+
+for (const { bar, hidden } of [
+  { bar: "top:0", hidden: 1 },
+  { bar: "bottom:0", hidden: 1 },
+  { bar: "top:0;display:none", hidden: 0 },
+]) {
+  test(`self-test: a bar at ${bar} hides ${hidden ? "a control and it is found" : "nothing"}`, async ({ page }) => {
+    const ends = bar.startsWith("top") ? "margin-top:0" : "margin-top:calc(100vh - 40px)";
+    await page.route("https://walk.test/", (r) => r.fulfill({ contentType: "text/html", body: `<body style="margin:0"><div style="position:fixed;${bar};inset-inline:0;height:60px;background:#fff"></div><main style="${ends};height:40px"><button style="height:20px">pay</button></main></body>` }));
+    await page.goto("https://walk.test/");
+    const stop = await step(page, "Tab");
+    expect(stop?.name, "control: the button was reached").toContain("pay");
+    expect(stop?.hidden).toBe(hidden === 1);
+  });
+}
+
+test.describe("every page: the focused control is on the screen, as a guest", () => {
+  test.describe.configure({ timeout: 120_000 });
+  for (const entry of GUEST_PAGES) {
+    const myTurn = pageTurn();
+
+    test(entry.route, async ({ page }) => {
+      // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
+      test.skip(!myTurn(), NOT_TONIGHT);
+      const { stops, hidden } = await walkBothWays(page, await resolvePath(page, entry));
+      expect(stops, "control: the walk reached the page's own content").toBeGreaterThan(0);
+      expect(hidden, "focused controls that cannot be seen").toEqual([]);
+    });
+  }
+});
+
+for (const role of SIGNED_IN_ROLES) {
+  test.describe(`every page: the focused control is on the screen, signed in as ${role}`, () => {
+    test.describe.configure({ timeout: 120_000 });
+    const missing = notProvisioned(role);
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on a fixture file and an env var, which the product cannot move
+    test.skip(missing !== null, missing ?? "");
+    test.use({ storageState: async ({}, use) => use(missing ? undefined : sessionOf(role)) });
+    for (const entry of SCANNED[role]) {
+      const myTurn = pageTurn();
+
+      test(entry.route, async ({ page }) => {
+        // eslint-disable-next-line playwright/no-skipped-test -- gated on the CI event and the date, which the product cannot move
+        test.skip(!myTurn(), NOT_TONIGHT);
+        const { stops, hidden } = await walkBothWays(page, await resolvePath(page, entry));
+        expect(stops, "control: the walk reached the page's own content").toBeGreaterThan(0);
+        expect(hidden, "focused controls that cannot be seen").toEqual([]);
+        await keepRefreshedSession(page, role);
+      });
+    }
   });
 }
 

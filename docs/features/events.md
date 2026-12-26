@@ -11,6 +11,7 @@
 * `frontend/app/[locale]/events/[id]/`
 * `frontend/app/[locale]/producer/dashboard/events/` ‏(+ `new`, `[id]/edit`)
 * `frontend/app/[locale]/registration/[token]/` — ביטול הרשמה דרך הקישור במייל.
+* `GET /events/{id}/seller` — «פרטי המוכר» (MEH-4467): שם, מספר עוסק ועיר, רק אחרי פתיחה ורק כל עוד אפשר לקנות; אותה שורה גם במייל האישור. `frontend/components/public/SellerDetails.jsx`, `frontend/lib/seller-details.js`, `backend/app/services/seller_details.py`; `tests/test_meh4467_seller_details.py`, `frontend/__tests__/SellerDetails.test.jsx`. אירוע חינמי לא מציג אותו.
 
 **קבצים מרכזיים**
 * `backend/app/routers/events.py` · `backend/app/routers/registrations.py` · `backend/app/services/registration_waitlist.py` (רשימת המתנה לאירוע מלא, MEH-3314)

@@ -15,6 +15,7 @@ import api from "@/lib/api";
 import { GetMyPrepListProducersMeOrdersPrepGetResponse } from "@/lib/generated/api.zod";
 import { dayLabel } from "@/lib/product-orders";
 import { israelToday } from "@/lib/israel-date";
+import { addDays } from "@/lib/order-date";
 
 /** @returns {Promise<any[]>} the days that have an order, soonest first */
 export async function loadPrepList() {
@@ -34,9 +35,7 @@ export function prepDayName(day, locale, t, now = new Date()) {
   const today = israelToday(now);
   if (day === today) return t("tabs.today");
   // The next calendar date, not +24 hours (the night the clock goes back is 25).
-  const next = new Date(`${today}T12:00:00Z`);
-  next.setUTCDate(next.getUTCDate() + 1);
-  if (day === israelToday(next)) return t("prep.tomorrow");
+  if (day === addDays(today, 1)) return t("prep.tomorrow");
   // Noon UTC is the same date on the Israel clock, winter and summer.
   return dayLabel(`${day}T12:00:00Z`, locale);
 }

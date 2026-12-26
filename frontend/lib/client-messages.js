@@ -280,7 +280,7 @@ export const ROUTE_NAMESPACES = {
   ],
   "events/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "product_price", "registration", "report", "price_unit"],
   "experiences/[id]": ["badges", "common", "directory", "events", "experiences", "favorites", "forms", "map", "price_unit", "product_price", "registration", "report"],
-  "favorites": ["badges", "common", "events", "experiences", "favorites", "group_buys", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail", "price_unit"],
+  "favorites": ["badges", "common", "empty_pages", "events", "experiences", "favorites", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust", "sweep_tail", "price_unit"],
   "freshness/confirm": ["page_freshness", "claim"],
   "holiday-hours/confirm": ["page_freshness", "producer"], // MEH-4568: reuses its «שומרים…»
   "group-buys": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
@@ -298,7 +298,7 @@ export const ROUTE_NAMESPACES = {
   "order-destinations/verify": ["order_destination_verify", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
   "order/handover": ["common", "map", "order_handover", "order_status"], // MEH-4232
-  "order/[id]": ["common", "events", "favorites", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "rescue", "producer", "sweep_tail"],
+  "order/[id]": ["common", "directory", "events", "favorites", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "phone_verify", "prepay", "process", "product_weekdays", "rescue", "producer", "sweep_tail"],
   "organizers/[slug]": ["badges", "events", "experiences", "favorites", "gallery", "group_buys", "handover_choice", "opening_hours", "product_price", "producer", "price_unit"],
   "owner-invite": ["auth", "forms", "owner_invite"],
   "producer/[id]": [
@@ -344,8 +344,8 @@ export const ROUTE_NAMESPACES = {
   "producers/season": ["holidays", "recipes"],
   "recommend": ["contact", "contact_fields", "home", "join", "recommend", "reviews", "whats_this", "producer", "sweep_tail"],
   "register": ["auth", "forms"],
-  "register/organizer": ["badges", "map", "market_stands", "screenshot_import", "social_consent"],
-  "register/producer": ["badges", "map", "market_stands", "screenshot_import", "social_consent"],
+  "register/organizer": ["badges", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
+  "register/producer": ["badges", "map", "market_stands", "partner_stores", "screenshot_import", "social_consent"],
   "registration/[token]": ["common", "experiences", "registration"],
   "rescue": ["badges", "common", "empty_pages", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
   "rescue/[offerId]": ["badges", "directory", "map", "prepay", "settings", "producer"],
@@ -430,7 +430,7 @@ export const ROUTE_NAMESPACES = {
  * @type {Record<string, string[]>}
  */
 export const CORE_SUBTREES = {
-  auth: ["login", "oauth", "register.consumer.oauth_divider", "register.consumer.terms", "toasts", "verify"],
+  auth: ["again", "login", "oauth", "passkey", "register.consumer.oauth_divider", "register.consumer.terms", "toasts", "verify"],
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   // breadcrumb: /categories draws the trail with no layout of its own.
   // skeleton: the search field's waiting rows (HeroSearch) come from Skeleton.jsx.

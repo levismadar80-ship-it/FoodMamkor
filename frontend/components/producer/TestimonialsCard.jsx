@@ -22,6 +22,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { MyTestimonialSchema, MyTestimonialsSchema } from "@/lib/api-responses";
 import Button, { buttonLook } from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useAskFirst } from "@/lib/use-ask-first";
@@ -116,7 +117,7 @@ export default function TestimonialsCard() {
 
   const count = items?.length ?? 0;
   return (
-    <section data-testid="testimonials-card" className="bg-surface border border-border rounded-lg p-5 mt-6">
+    <Card as="section" padding="lg" data-testid="testimonials-card" className="mt-6">
       <Quotes size={24} className="text-primary mb-2" aria-hidden="true" />
       <div className="flex items-baseline justify-between gap-2 mb-1">
         <Heading level={2} size={4}>{t("title")}</Heading>
@@ -141,6 +142,6 @@ export default function TestimonialsCard() {
       {nudge && <p className="text-sm text-text mt-3" data-testid="testimonials-nudge">{t("nudge")}</p>}
       {error && <InlineMessage tone="error" className="mt-2">{error}</InlineMessage>}
       {question}
-    </section>
+    </Card>
   );
 }

@@ -68,7 +68,7 @@ describe("order card: what the buyer answered to the reminder", () => {
   it("asks the business to call back after «לא מסתדר לי»", () => {
     show({ arrival_asked_at: NOW, arrival_cant_at: NOW });
     expect(visibleLines()).toEqual(["order-arrival-cant"]);
-    expect(screen.getByTestId("order-arrival-cant").textContent).toBe("לחצו בוואטסאפ «לא מסתדר לי». כדאי לחזור אליהם לתיאום.");
+    expect(screen.getByTestId("order-arrival-cant").textContent).toBe("התקבלה תשובה בוואטסאפ: «לא מסתדר לי». כדאי לחזור ללקוח לתיאום.");
   });
 
   it("shows «לא מסתדר לי» over a confirm, if both came through", () => {

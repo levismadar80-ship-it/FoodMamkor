@@ -29,6 +29,7 @@ import SaveButton from "@/components/SaveButton";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
 import DateTile from "@/components/DateTile";
 import EntityCover from "@/components/EntityCover";
+import OffNotice from "@/components/ui/OffNotice";
 import EventEntryRow, { CATEGORY_ICON, PRICE_BASE } from "@/components/EventEntryRow";
 import { toEventEntry } from "@/lib/event-entry";
 import { eventWhen, addressNavLinks } from "@/lib/event-when";
@@ -77,7 +78,6 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   const t = useTranslations("events.detail");
   const tEvents = useTranslations("events");
   const cityLabel = useCityLabel();
-  const tPrice = useTranslations("product_price"); // MEH-4423
   const tWorkshop = useTranslations("experiences.detail"); // the same «places left» line
   const locale = useLocale();
   const { id } = useParams();
@@ -153,17 +153,6 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
     );
   }
 
-  // MEH-2461: who owns this event — a business or an organizer (ADR-036).
-  const isOrganizerEvent = event.owner_kind === "organizer";
-  const ownerHref = isOrganizerEvent
-    ? event.owner_slug
-      ? `/organizers/${event.owner_slug}`
-      : null
-    : `/producer/${event.producer_id}`;
-  const ownerLabel = isOrganizerEvent
-    ? t("organizer_line", { name: event.producer_name })
-    : `${t("organized_by")} ${event.producer_name}`;
-
   // The canonical page address for share + the calendar entry. MEH-3199: this
   // also renders on the server now, where it is "" — ShareButton and the
   // calendar link read it only in click handlers, after hydration.
@@ -224,8 +213,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
 
   return (
     <div className="pb-12" data-testid="event-detail">
-      {/* MEH-2548: cover — the event's photo, else a green band carrying the
-          category icon (never an empty frame). MEH-2989: the date tile
+      {/* MEH-2548: cover — the event's photo; with none the page starts at
+          its title. MEH-2989: the date tile
           lives in the details card's date row, not on the cover. */}
       {/* MEH-2992: one shared masthead (was a byte-identical copy per page).
           MEH-2989: no date tile on the cover — the date row carries it. */}
@@ -235,8 +224,6 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
       <EntityCover
         imageUrl={event.image_url || event.owner_image_url}
         alt={event.title}
-        tone="primary"
-        Icon={CatIcon}
         actions={<SaveButton itemType="event" itemId={event.id} itemName={event.title} />}
         testIdPrefix="event"
       />
@@ -254,58 +241,17 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               (?category= deep link, EventsClient.jsx); a legacy value outside
               EVENT_CATEGORIES would filter to nothing, so it stays plain. */}
           {/* MEH-2989: «אחר» tells the visitor nothing — no chip for it. */}
-          {event.category && event.category !== OTHER_CATEGORY && (EVENT_CATEGORIES.some((c) => c.key === event.category) ? (
-            <Link
-              href={`/events?category=${encodeURIComponent(event.category)}`}
-              data-testid="event-category"
-              className="tap-area inline-flex items-center gap-1 md:mt-2 bg-green-50 text-primary text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <CatIcon size={12} weight="bold" aria-hidden="true" />
-              {eventCategoryLabel(tEvents, event.category, "event", locale)}
-            </Link>
-          ) : (
-            <span data-testid="event-category" className="inline-flex items-center gap-1 bg-green-50 text-primary text-xs px-3 py-1 rounded-full mb-3">
-              <CatIcon size={12} weight="bold" aria-hidden="true" />
-              {eventCategoryLabel(tEvents, event.category, "event", locale)}
-            </span>
-          ))}
+          <CategoryChip category={event.category} Icon={CatIcon} />
           <PageTitle kind="page" className="mb-3" lang={hebrewLang(event.title)}>
             {event.title}
           </PageTitle>
           {/* MEH-2548: who runs it, right under the title (Eventbrite / Luma
               byline) — since MEH-2989 the only owner link on the page. */}
-          {event.producer_name && (
-            ownerHref ? (
-              <Link
-                href={ownerHref}
-                data-testid="event-byline"
-                className="inline-flex items-center gap-2 min-h-touch text-base text-text hover:text-primary rounded transition focus-ring"
-              >
-                {/* MEH-3461: the shared Avatar (was a hand-drawn circle). */}
-                <Avatar name={event.producer_name} fallback="" size={28} tone="soft" aria-hidden="true" letterClassName="text-sm font-bold" />
-                <span>{ownerLabel}</span>
-                <CaretLeft size={14} className="text-primary ltr:rotate-180" aria-hidden="true" />
-              </Link>
-            ) : (
-              <p data-testid="event-byline" className="text-base text-text">{ownerLabel}</p>
-            )
-          )}
+          <Byline event={event} />
 
           {/* MEH-2548: an old link (a share, a search result) to a finished
               event points at the owner's next one instead of a dead end. */}
-          {isOver && (
-            <div className={`mt-5 rounded-md bg-surface-card overflow-hidden px-4 pt-3 ${nextEvent ? "" : "pb-3"}`} data-testid={isCancelled ? "event-cancelled-notice" : "event-past-notice"}>
-              <p className="text-sm text-text">
-                {t(isCancelled ? "cancelled_notice" : "past_notice")}
-                {nextEvent && event.producer_name && <> {t("past_next", { name: event.producer_name })}</>}
-              </p>
-              {nextEvent && (
-                <div className="mt-3 -mx-4 border-t border-border" data-testid="event-past-next">
-                  <EventEntryRow entry={toEventEntry({ ...nextEvent, producer_name: null }, "events", t)} freeLabel={t("free")} />
-                </div>
-              )}
-            </div>
-          )}
+          {isOver && <OverNotice cancelled={isCancelled} event={event} nextEvent={nextEvent} />}
         </div>
 
         {/* Details card: below the title on mobile, a sticky side card on
@@ -356,11 +302,7 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                   ms-auto, since here it sits beside its icon, not at the row end. */}
               <p className={PRICE_BASE} data-testid="event-detail-price">
                 {/* MEH-4423: «מחיר בפנייה» (the product wording), never «כניסה חופשית». */}
-                {event.price_on_request
-                  ? tPrice("varies")
-                  : event.price > 0
-                    ? <span>{formatPrice(event.price)}</span>
-                    : t("free")}
+                <EventPrice event={event} />
               </p>
             </div>
             {event.max_participants && (
@@ -405,8 +347,8 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         <div className="lg:col-start-1 mt-8 lg:mt-8 space-y-8">
           {/* MEH-2989: «about» before the map, as on Luma / Eventbrite / Meetup. */}
           {event.description && (
-            <div data-testid="event-description" className="w-fit bg-surface border border-border rounded-lg p-6 leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(event.description)}>
-              <div className="max-w-read">{event.description}</div>
+            <div data-testid="event-description" className="max-w-read text-lg leading-relaxed whitespace-pre-line text-text/90" lang={hebrewLang(event.description)}>
+              {event.description}
             </div>
           )}
 
@@ -440,4 +382,93 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
       </div>
     </div>
   );
+}
+
+/** The event's category, as a way to more of its kind.
+ * @param {{ category?: string | null, Icon: any }} props */
+function CategoryChip({ category, Icon }) {
+  const tEvents = useTranslations("events");
+  const locale = useLocale();
+  if (!category || category === OTHER_CATEGORY) return null;
+  if (!EVENT_CATEGORIES.some((c) => c.key === category)) {
+    return (
+      <span data-testid="event-category" className="inline-flex items-center gap-1 bg-green-50 text-primary text-xs px-3 py-1 rounded-full mb-3">
+        <Icon size={12} weight="bold" aria-hidden="true" />
+        {eventCategoryLabel(tEvents, category, "event", locale)}
+      </span>
+    );
+  }
+  return (
+    <Link
+      href={`/events?category=${encodeURIComponent(category)}`}
+      data-testid="event-category"
+      className="tap-area inline-flex items-center gap-1 md:mt-2 bg-green-50 text-primary text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+    >
+      <Icon size={12} weight="bold" aria-hidden="true" />
+      {eventCategoryLabel(tEvents, category, "event", locale)}
+    </Link>
+  );
+}
+
+/** The page of whoever holds the event; null for an organizer with no page. @param {any} event */
+function ownerPage(event) {
+  if (event.owner_kind !== "organizer") return `/producer/${event.producer_id}`;
+  return event.owner_slug ? `/organizers/${event.owner_slug}` : null;
+}
+
+/** MEH-2461: who owns this event, a business or an organizer (ADR-036).
+ * @param {{ event: any }} props */
+function Byline({ event }) {
+  const t = useTranslations("events.detail");
+  if (!event.producer_name) return null;
+  const isOrganizerEvent = event.owner_kind === "organizer";
+  const ownerLabel = isOrganizerEvent
+    ? t("organizer_line", { name: event.producer_name })
+    : `${t("organized_by")} ${event.producer_name}`;
+  if (isOrganizerEvent && !event.owner_slug) {
+    return <p data-testid="event-byline" className="text-base text-text">{ownerLabel}</p>;
+  }
+  const ownerHref = ownerPage(event);
+  return (
+    <Link
+      href={ownerHref}
+      data-testid="event-byline"
+      className="inline-flex items-center gap-2 min-h-touch text-base text-text hover:text-primary rounded transition focus-ring"
+    >
+      {/* MEH-3461: the shared Avatar (was a hand-drawn circle). */}
+      <Avatar name={event.producer_name} fallback="" size={28} tone="soft" aria-hidden="true" letterClassName="text-sm font-bold" />
+      <span>{ownerLabel}</span>
+      <CaretLeft size={14} className="text-primary ltr:rotate-180" aria-hidden="true" />
+    </Link>
+  );
+}
+
+/** The event is over or was cancelled: say so, and point at the owner's next one.
+ * @param {{ cancelled: boolean, event: any, nextEvent: any }} props */
+function OverNotice({ cancelled, event, nextEvent }) {
+  const t = useTranslations("events.detail");
+  const ownerName = event.producer_name;
+  return (
+    <OffNotice
+      data-testid={cancelled ? "event-cancelled-notice" : "event-past-notice"}
+      href={ownerPage(event)}
+      linkLabel={ownerName ? t("owner_page", { name: ownerName }) : ""}
+      next={nextEvent && (
+        <div data-testid="event-past-next">
+          <EventEntryRow entry={toEventEntry({ ...nextEvent, producer_name: null }, "events", t)} freeLabel={t("free")} />
+        </div>
+      )}
+    >
+      {t(cancelled ? "cancelled_notice" : "past_notice")}
+      {nextEvent && ownerName && <> {t("past_next", { name: ownerName })}</>}
+    </OffNotice>
+  );
+}
+
+/** @param {{ event: any }} props */
+function EventPrice({ event }) {
+  const t = useTranslations("events.detail");
+  const tPrice = useTranslations("product_price");
+  if (event.price_on_request) return tPrice("varies");
+  return event.price > 0 ? <span>{formatPrice(event.price)}</span> : t("free");
 }

@@ -6,12 +6,13 @@
  *           the closing blocks after the page has painted.
  * Touches:  GET /events/upcoming, /experiences, /group-buys and (pilot on)
  *           /rescue/offers through lib/server-first-json.js (one attempt,
- *           2.5 s, kept a minute with the page).
+ *           2.5 s, kept as long as the page: HOME_CACHE, MEH-4825).
  * Does NOT: parse rows (components/HomeWhatsOn.jsx does, with the same
  *           schemas it uses for its own read). A list that fails is null,
  *           which the strip reads as "ask from the browser".
  * History:  MEH-4110 (creation).
  */
+import { HOME_CACHE } from "@/lib/producer-cache";
 import { serverFirstJson } from "@/lib/server-first-json";
 import { WHATS_ON_FEEDS, WHATS_ON_MAX_CARDS } from "@/lib/whats-on-feeds";
 
@@ -43,7 +44,7 @@ export async function fetchWhatsOnSeed() {
     feeds.map(async ([, feed]) => {
       const params = Object.entries(feed.params ?? {}).map(([key, value]) => [key, String(value)]);
       const query = params.length ? `?${new URLSearchParams(params)}` : "";
-      const rows = await serverFirstJson(`${feed.endpoint}${query}`, Array.isArray);
+      const rows = await serverFirstJson(`${feed.endpoint}${query}`, Array.isArray, HOME_CACHE);
       return rows ? soonest(rows, feed.sortKey) : null;
     }),
   );

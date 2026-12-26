@@ -97,14 +97,19 @@ def _line(p: StalePage) -> str:
 
 
 def build_email(pages: list[StalePage]) -> tuple[str, str]:
-    if len(pages) == 1:
+    one = len(pages) == 1
+    if one:
         subject = "מהמקור - עמוד אחד לא נבדק יותר מ-60 יום"
     else:
         subject = f"מהמקור - {len(pages)} עמודים לא נבדקו יותר מ-60 יום"
     body = (
-        "בעלי העמודים האלה לא אישרו יותר מ-60 יום שהפרטים נכונים:\n"
+        (
+            "בעל העמוד הזה לא אישר יותר מ-60 יום שהפרטים נכונים:\n"
+            if one
+            else "בעלי העמודים האלה לא אישרו יותר מ-60 יום שהפרטים נכונים:\n"
+        )
         + "\n".join(_line(p) for p in pages)
-        + "\n\nכדאי להתקשר אליהם ולוודא שהעמוד עדיין מעודכן.\n"
+        + f"\n\nכדאי להתקשר {'אליו' if one else 'אליהם'} ולוודא שהעמוד עדיין מעודכן.\n"
         + f"לרשימה באדמין: {settings.frontend_url.rstrip('/')}/admin/producers"
     )
     return subject, body

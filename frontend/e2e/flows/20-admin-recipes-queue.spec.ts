@@ -78,7 +78,7 @@ test.describe("Admin recipes moderation queue (MEH-997)", () => {
     // manual/admin-recipes-kebab (MT:MEH-997:3 and the 0-pending case).
     await dashboard;
     const navRecipes = page
-      .locator('aside nav a[href*="/admin/recipes"], div.md\\:hidden > nav a[href*="/admin/recipes"]')
+      .locator('aside nav a[href*="/admin/recipes"]')
       .locator("visible=true");
     await expect(navRecipes).toHaveCount(1);
     await expect(navRecipes).toHaveAttribute("aria-current", "page");

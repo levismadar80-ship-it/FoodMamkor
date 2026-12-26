@@ -1,5 +1,5 @@
 /**
- * Skills-sweep F1: on the empty cart the heading «אפשר להזמין כאן באתר» was
+ * Skills-sweep F1: on the empty cart the heading «בתי עסק שמקבלים הזמנות באתר» was
  * drawn over card frames while loading, then the row was removed (fewer than
  * three businesses). The server now reads the list and the page passes it on.
  */

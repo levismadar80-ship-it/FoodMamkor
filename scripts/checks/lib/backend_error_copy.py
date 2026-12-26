@@ -620,7 +620,8 @@ def self_test() -> int:
     expect("real he.json: product_price_max_needs_min parses as ICU",
            isinstance(icu_args(real_he["product_price_max_needs_min"]), set))
     auth_raw, _ = scan((ROOT / "backend/app/routers/auth.py").read_text())
-    expect("real file: routers/auth.py still has >= 20 raw Hebrew details", len(auth_raw) >= 20)
+    # 15, was 20: three of them now read one constant (SIGN_IN_OVER_DETAIL, MEH-4467).
+    expect("real file: routers/auth.py still has >= 15 raw Hebrew details", len(auth_raw) >= 15)
     return 1 if bad else 0
 
 

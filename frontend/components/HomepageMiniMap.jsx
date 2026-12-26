@@ -27,7 +27,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
-import { renderToStaticMarkup } from "react-dom/server";
 import { MapContainer, Marker, Tooltip, useMap } from "react-leaflet";
 import RemountWhenShown from "@/components/RemountWhenShown";
 import BasemapTiles from "@/components/BasemapTiles";
@@ -42,7 +41,8 @@ import "leaflet/dist/leaflet.css";
 import { fetchCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import { stashHomeReturnPosition } from "@/lib/home-return-position";
 import { styleForProducer } from "@/lib/category-registry";
-import { PIN_SHADOW } from "@/lib/basemap";
+import { discHtml, pinIcon } from "@/lib/map-pin";
+import { categoryGlyphSvg } from "@/lib/marker-glyph";
 import { primaryPoint } from "@/lib/producer-points";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -73,7 +73,9 @@ const FIT_MAX_ZOOM = 11;
 // the LCP measurement window AND outside of any long task.
 const POST_FCP_DEFER_MS = 200;
 
-// Build a minimal divIcon for the homepage preview. REUSES the category
+const PREVIEW_PIN_PX = 24;
+
+// Build a minimal pin for the homepage preview. REUSES the category
 // COLOR from styleForProducer (single source of truth) but skips the
 // verified-badge / premium-ring / hover-state decorations that
 // MapComponent.jsx::createCategoryMarker adds for the full /map page.
@@ -81,22 +83,10 @@ const POST_FCP_DEFER_MS = 200;
 // to suggest, not interact.
 function createPreviewMarker(producer) {
   const { color, icon: IconComponent } = styleForProducer(producer);
-  const iconSvg = renderToStaticMarkup(
-    <IconComponent size={12} weight="fill" color="#ffffff" />,
-  );
-  const html = `
-    <div style="
-      width:24px;height:24px;border-radius:50%;
-      background:${color};
-      border:2px solid #fff;
-      display:flex;align-items:center;justify-content:center;
-      box-shadow:${PIN_SHADOW};
-    ">${iconSvg}</div>`;
-  return L.divIcon({
-    html,
+  const glyph = categoryGlyphSvg(IconComponent, { size: 12 });
+  return pinIcon(discHtml({ size: PREVIEW_PIN_PX, color, glyph }), {
+    size: PREVIEW_PIN_PX,
     className: "mehamakor-homepage-preview-marker",
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
   });
 }
 

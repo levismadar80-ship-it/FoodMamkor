@@ -203,8 +203,12 @@ def test_a_city_inside_a_word_or_two_cities_is_no_asked_city():
 
 def test_english_hours_follow_the_page_grammar():
     assert ctx.open_now("Sun 8:00-16:00", _at(0, 9)) is None  # one digit: page skips it
-    assert ctx.open_now("Thu-Sun 09:00-12:00", _at(0, 10)) is False  # start day only
-    assert ctx.open_now("Thu-Sun 09:00-12:00", _at(4, 10)) is True
+    # MEH-4467: a group that was not read is «we do not know», never «closed».
+    assert ctx.open_now("Thu-Sun 09:00-12:00", _at(0, 10)) is None
+    partly = "Sun-Thu 09:00-17:00, Fri 8:00-13:00"
+    assert ctx.open_now(partly, _at(5, 10)) is None
+    assert ctx.next_opening(partly, _at(4, 18)) is None  # not «Sunday»
+    assert ctx.open_now("Sun-Thu 09:00-17:00", _at(5, 10)) is False  # all read
 
 
 def test_a_draft_product_is_not_a_fact(db):

@@ -21,11 +21,12 @@ import { detailToMessage } from "@/lib/errors";
 // MEH-999: the empty list was a bare <p> — now the shared EmptyState, same as
 // the recipes manage list (recipes/page.js:25).
 import EmptyState from "@/components/ui/EmptyState";
+import Heading from "@/components/ui/Heading";
 import ListLoadError from "@/components/ui/ListLoadError";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import DashboardPage from "@/components/ui/DashboardPage";
+import StatePill from "@/components/ui/StatePill";
 // MEH-1640: shared status colours across the four tools spokes.
-import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import useIsraelToday from "@/lib/use-israel-today";
 import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
@@ -148,22 +149,18 @@ export default function ManageEventsPage() {
       data-owner-row={ev.id}
       tabIndex={-1}
       data-testid="manage-event-row"
-      className={ended ? ENDED_ROW : `bg-surface border rounded-md p-4 focus-ring scroll-mt-40 ${ev.is_active || past ? "border-border" : "border-warning-300 bg-warning-50/40"}`}
+      className={ended ? ENDED_ROW : "bg-surface border border-border rounded-md p-4 focus-ring scroll-mt-40"}
     >
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="font-semibold text-text truncate">{ev.title}</h2>
+            <Heading level={2} size={4} className="truncate">{ev.title}</Heading>
             {past ? (
-              <span className={`text-compact px-2 py-0.5 rounded-full ${STATUS_CLASSES.neutral}`}>
-                {t("badge_past")}
-              </span>
+              <StatePill tone="neutral">{t("badge_past")}</StatePill>
             ) : (
-              <span
-                className={`text-compact px-2 py-0.5 rounded-full ${ev.is_active ? STATUS_CLASSES.success : STATUS_CLASSES.warning}`}
-              >
+              <StatePill tone={ev.is_active ? "success" : "neutral"}>
                 {ev.is_active ? t("badge_active") : t("badge_inactive")}
-              </span>
+              </StatePill>
             )}
           </div>
           <p className="text-xs text-fg-muted mt-1">

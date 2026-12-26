@@ -30,9 +30,9 @@ export default function WhatsNewRow() {
   return (
     <div
       data-testid="whats-new-row"
-      className="py-3 flex items-center gap-3"
+      className="py-3 flex flex-wrap items-center gap-3"
     >
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-[min(9rem,100%)]">
         <p id="whats-new-row-title" className="font-semibold text-text text-sm flex items-center gap-2">
           {/* MEH-3676: the logo leads the one row that speaks for מהמקור (Sapir 22/11, option ג׳). */}
           <SeedMark size={ROW_MARK_PX} className="shrink-0" />

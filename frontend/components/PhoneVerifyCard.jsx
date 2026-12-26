@@ -9,7 +9,7 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Input from "@/components/ui/Input";
+import OneTimeCodeInput, { CODE_DIGITS } from "@/components/ui/OneTimeCodeInput";
 import Link from "@/components/ui/Link";
 import { localMobile } from "@/lib/phone";
 
@@ -29,7 +29,7 @@ import { localMobile } from "@/lib/phone";
  */
 // MEH-4370: shared with app/[locale]/claim/ClaimPhoneCode.jsx.
 export const RESEND_COOLDOWN_SECONDS = 60;
-export const OTP_LENGTH = 6;
+export const OTP_LENGTH = CODE_DIGITS;
 // MEH-2481: mirrors the server's token TTL (producer_me.py send_phone_otp,
 // `timedelta(minutes=10)`). After that the stored code is dead anyway.
 const OTP_TTL_MS = 10 * 60 * 1000;
@@ -148,12 +148,8 @@ function CodeBox({ code, onChange, onConfirm, confirming }) {
         {t("code_label")}
       </label>
       <div className="flex flex-col gap-3 sm:max-w-xs">
-        <Input
+        <OneTimeCodeInput
           id="otp-code"
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          dir="ltr"
           value={code}
           onChange={onChange}
           placeholder={t("code_placeholder")}
@@ -172,6 +168,64 @@ function CodeBox({ code, onChange, onConfirm, confirming }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+const CARD_TEST_ID = { reverify: "phone-reverify-card", user: "user-phone-verify-card" };
+
+/** The card's title and the line under it.
+ *  @param {{ variant: string, title?: string, description?: string, bare: boolean, codeSent: boolean }} props */
+function CardHeading({ variant, title, description, bare, codeSent }) {
+  const t = useTranslations("phone_verify");
+  if (variant === "inline") return null;
+  const reverify = variant === "reverify";
+  const userFlow = variant === "user";
+  const ownTitle = reverify ? t("reverify_title") : t("title");
+  return (
+    <>
+      {!bare && (
+        <p className={`font-semibold text-text flex items-center gap-1.5 ${reverify ? "mb-3" : "mb-1"}`}>
+          <ChatCircleText size={18} className="text-primary" aria-hidden="true" />
+          {userFlow ? title : ownTitle}
+        </p>
+      )}
+      {/* MEH-2926: «נשלח קוד» only once a code has actually gone out. Before
+          the tap the line says what the tap will do. */}
+      {!reverify && !(codeSent && !userFlow) && (
+        <p className={`${bare ? "text-sm" : "text-xs"} text-fg-muted mb-3`}>{userFlow ? description : t("description")}</p>
+      )}
+    </>
+  );
+}
+
+/** One solid button at a time: «שלחו קוד אימות» before a code went out,
+ *  «אמתו» after it, with the resend as a quiet text button under the box.
+ *  While she waits, the same place holds a line to read, not a dimmed button.
+ *  Focus is in the code box by then, and the line is not a live region.
+ *  @param {{ cooldown: number, sending: boolean, codeSent: boolean, onSend: () => void }} props */
+function SendSlot({ cooldown, sending, codeSent, onSend }) {
+  const t = useTranslations("phone_verify");
+  if (codeSent && cooldown > 0) {
+    return (
+      <p
+        data-testid="phone-verify-send"
+        className="mt-2 flex min-h-touch w-full items-center justify-center border border-transparent text-sm font-medium text-fg-muted sm:max-w-xs"
+      >
+        {sendCodeLabel(t, { cooldown, sending, codeSent })}
+      </p>
+    );
+  }
+  return (
+    <Button
+      data-testid="phone-verify-send"
+      onClick={onSend}
+      disabled={sending}
+      variant={codeSent ? "text" : "primary"}
+      size={codeSent ? "sm" : "md"}
+      className={codeSent ? "mt-2 !px-0 w-full sm:max-w-xs" : "w-full sm:w-auto"}
+    >
+      {sendCodeLabel(t, { cooldown, sending, codeSent })}
+    </Button>
   );
 }
 
@@ -292,10 +346,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
   };
 
   // MEH-3126: typing or pasting the 6th digit verifies on its own (no tap).
-  // Digits are filtered BEFORE the length cap, so a pasted «123 456» or
-  // «123-456» keeps all six (a maxLength attribute would cut it at the space).
-  const handleCodeChange = (e) => {
-    const next = e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH);
+  const handleCodeChange = (next) => {
     setCode(next);
     setError("");
     if (next.length === OTP_LENGTH && next !== lastAutoRef.current && !confirming) {
@@ -304,47 +355,12 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
     }
   };
 
-  // One solid button at a time: «שלחו קוד אימות» before a code went out,
-  // «אמתו» after it, with the resend as a quiet text button under the box.
-  // While she waits, the same place holds a line to read, not a dimmed button.
-  // Focus is in the code box by then, and the line is not a live region.
-  const waiting = codeSent && cooldown > 0;
-  const sendButton = waiting ? (
-    <p
-      data-testid="phone-verify-send"
-      className="mt-2 flex min-h-touch w-full items-center justify-center border border-transparent text-sm font-medium text-fg-muted sm:max-w-xs"
-    >
-      {sendCodeLabel(t, { cooldown, sending, codeSent })}
-    </p>
-  ) : (
-    <Button
-      data-testid="phone-verify-send"
-      onClick={handleSend}
-      disabled={sending}
-      variant={codeSent ? "text" : "primary"}
-      size={codeSent ? "sm" : "md"}
-      className={codeSent ? "mt-2 !px-0 w-full sm:max-w-xs" : "w-full sm:w-auto"}
-    >
-      {sendCodeLabel(t, { cooldown, sending, codeSent })}
-    </Button>
-  );
-
   return (
     <div
-      data-testid={reverify ? "phone-reverify-card" : userFlow ? "user-phone-verify-card" : undefined}
+      data-testid={CARD_TEST_ID[variant]}
       className={inline || bare ? "" : "mt-3 bg-surface border border-primary/20 rounded-md p-4"}
     >
-      {!inline && !bare && (
-        <p className={`font-semibold text-text flex items-center gap-1.5 ${reverify ? "mb-3" : "mb-1"}`}>
-          <ChatCircleText size={18} className="text-primary" aria-hidden="true" />
-          {userFlow ? title : reverify ? t("reverify_title") : t("title")}
-        </p>
-      )}
-      {/* MEH-2926: «נשלח קוד» only once a code has actually gone out. Before
-          the tap the line says what the tap will do. */}
-      {!reverify && !inline && !(codeSent && !userFlow) && (
-        <p className={`${bare ? "text-sm" : "text-xs"} text-fg-muted mb-3`}>{userFlow ? description : t("description")}</p>
-      )}
+      <CardHeading variant={variant} title={title} description={description} bare={bare} codeSent={codeSent} />
       {codeSent && !userFlow && !phone && (
         <p role="status" data-testid="phone-verify-code-sent" className="text-xs text-text mb-3">
           {t("code_sent")}
@@ -364,7 +380,7 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
       )}
 
       {/* One slot: the send button, or the wait before a new code. */}
-      {sendButton}
+      <SendSlot cooldown={cooldown} sending={sending} codeSent={codeSent} onSend={handleSend} />
     </div>
   );
 }

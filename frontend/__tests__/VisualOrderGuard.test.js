@@ -32,7 +32,7 @@ const ALLOWED = {
   // are a live region announced on insert, not read in sequence.
   "components/Toaster.jsx": { count: 1, why: "toast stack direction, live region" },
   // MEH-4417 removed four "decorative" allowances (the event-row photo band
-  // and the login / register / AuthSplitLayout photo panes). Decorative was
+  // and the login / register photo panes). Decorative was
   // not enough: an element that CSS moves BEFORE a sibling which comes earlier
   // in the HTML is drawn in the wrong place while the page is still being
   // parsed, then jumps when the rest arrives — CLS 0.400 on /forgot-password.

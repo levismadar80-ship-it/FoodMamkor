@@ -10,6 +10,8 @@ POST /auth/login	sign-in: runs before there is a session; 5/minute per IP + a se
 POST /auth/logout	clears the refresh cookie; harmless without one	bots no: only clears the caller's own cookie
 POST /auth/owner-invite/accept	the invite token from the e-mail is the credential	bots no: the caller must already hold a token, a cookie or a signature
 POST /auth/owner-invite/email-code	the invite token from the e-mail is the only credential (the code mails to an address the token holder chooses, not a second factor); 5/hour per IP	bots no: the caller must already hold a token, a cookie or a signature
+POST /auth/owner-passkey/login/options	passkey sign-in of a business owner, before there is a session; a random challenge, the same answer for everyone	bots no: stores nothing, reads nothing about any account
+POST /auth/owner-passkey/login/verify	passkey sign-in of a business owner, before there is a session; WebAuthn signature verified, admins refused	bots no: the caller must already hold a token, a cookie or a signature
 POST /auth/passkey/login/recovery	admin recovery-code sign-in, before there is a session	bots no: the caller must already hold a token, a cookie or a signature
 POST /auth/passkey/login/verify	passkey sign-in, before there is a session; WebAuthn signature verified	bots no: the caller must already hold a token, a cookie or a signature
 POST /auth/refresh	the refresh cookie is the credential	bots no: the caller must already hold a token, a cookie or a signature

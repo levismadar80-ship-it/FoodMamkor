@@ -10,7 +10,7 @@
  * Does NOT: decide who may see a preview; the server does (409 otherwise).
  * History:  MEH-4467 (the link opened a 404 on a business not yet approved).
  */
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
@@ -35,10 +35,13 @@ export default function AdminViewLink({ producer }) {
 
   // One link per row and visit: each mint counts against the hourly limit.
   const minted = useRef("");
+  // A second press would open a second tab and mint a second link.
+  const [busy, setBusy] = useState(false);
 
   const openPreview = async () => {
     // Opened during the tap: a tab opened after the request is blocked.
     const tab = globalThis.open("", "_blank");
+    setBusy(true);
     try {
       if (minted.current) {
         show(tab, minted.current);
@@ -52,6 +55,8 @@ export default function AdminViewLink({ producer }) {
     } catch (error) {
       tab?.close();
       showToast.error(detailToMessage(/** @type {any} */ (error)?.response?.data?.detail) || tDraft("error"));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -64,7 +69,7 @@ export default function AdminViewLink({ producer }) {
   }
   if (producer.status === "draft" && producer.has_owner === false) {
     return (
-      <Pressable onClick={openPreview} className={LOOK}>
+      <Pressable busy={busy} onClick={openPreview} className={LOOK}>
         {tCommon("view")}
       </Pressable>
     );

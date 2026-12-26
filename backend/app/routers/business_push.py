@@ -25,7 +25,7 @@ from app.limits import enforce_cap
 from app.models.business_push import BusinessPushSubscription
 from app.models.models import Producer
 from app.rate_limit import limiter
-from app.routers.product_orders import require_product_orders_enabled
+from app.services.product_order_guards import require_product_orders_enabled
 from app.schemas.business_push import (
     ENDPOINT_MAX,
     PushEndpoint,

@@ -291,8 +291,8 @@ def test_the_unmarked_paragraph_names_the_hours_the_code_waits():
 # the last version WITHOUT the paragraph. A version bumped while the switch is
 # closed moves the row too; once the switch opens, the row stays where it is.
 LAST_VERSION_WITHOUT = {
-    "BILLING_NOTICES_OPEN": "2026-12v11",
-    "UNMARKED_ORDERS_COUNT": "2026-12v11",
+    "BILLING_NOTICES_OPEN": "2026-12v12",
+    "UNMARKED_ORDERS_COUNT": "2026-12v12",
 }
 
 
@@ -312,7 +312,7 @@ def test_a_new_terms_paragraph_goes_live_with_a_new_version():
 def test_the_version_check_sees_each_switch_on_its_own():
     one_open = {"BILLING_NOTICES_OPEN": True, "UNMARKED_ORDERS_COUNT": False}
     check = _versions_that_hide_a_paragraph
-    assert check(one_open, "2026-12v11") == ["BILLING_NOTICES_OPEN"]
+    assert check(one_open, "2026-12v12") == ["BILLING_NOTICES_OPEN"]
     # An unrelated bump while the other switch is closed must move its row.
     assert check(one_open, "2027-01-v1") == ["UNMARKED_ORDERS_COUNT"]
 

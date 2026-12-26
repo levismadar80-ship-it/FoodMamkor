@@ -21,6 +21,7 @@ import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards/Deliv
 import OrderWindowEditor from "@/app/[locale]/producer/dashboard/edit/OrderWindowEditor";
 import PaymentInfoEditor from "@/app/[locale]/producer/dashboard/edit/PaymentInfoEditor";
 import ExtraHoursEditor from "@/app/[locale]/producer/dashboard/edit/ExtraHoursEditor";
+import Heading from "@/components/ui/Heading";
 
 /**
  * MEH-3915: the key each editor reports through `reportDirty`, and its
@@ -35,6 +36,11 @@ const SECTION_TITLE_KEYS = {
 };
 
 const noop = () => {};
+
+/** The section title above it here is an h2, so the zones are an h3 (h4 on the owner's page).
+ * `any`: DeliveryCard carries no JSDoc, so its `reportDirty = () => {}` default reads as a zero-argument type.
+ * @param {any} props */
+const AdminDelivery = (props) => <DeliveryCard {...props} zonesHeadingAs="h3" />;
 
 /**
  * MEH-3915: the edit page's record of which of these sections, and the
@@ -88,9 +94,7 @@ export default function AdminDeliveryPaymentPanel({ producerId, producer, report
   const onSave = (patch) => setProfile((p) => ({ ...p, ...patch }));
   const saveUrl = `/admin/producers/${producerId}`;
   const sections = [
-    // DeliveryCard carries no JSDoc, so its `reportDirty = () => {}` default is
-    // read as a zero-argument type; it is called with (key, dirty).
-    { key: "delivery", title: t(SECTION_TITLE_KEYS.delivery), Editor: /** @type {any} */ (DeliveryCard) },
+    { key: "delivery", title: t(SECTION_TITLE_KEYS.delivery), Editor: AdminDelivery },
     { key: "order-window", title: t(SECTION_TITLE_KEYS.orderWindow), Editor: OrderWindowEditor },
     // MEH-4563: the admin fills «שעות נוספות» for a business with no owner yet.
     { key: "extra-hours", title: tExtra("heading"), Editor: ExtraHoursEditor },
@@ -104,7 +108,7 @@ export default function AdminDeliveryPaymentPanel({ producerId, producer, report
           className="rounded-sm border border-border bg-surface py-4 px-[min(1rem,5vw)]"
           data-testid={`admin-section-${key}`}
         >
-          <h2 className="text-base font-semibold mb-3">{title}</h2>
+          <Heading level={2} size={4} className="mb-3">{title}</Heading>
           <Editor profile={profile} onSave={onSave} saveUrl={saveUrl} reportDirty={reportDirty} />
         </section>
       ))}

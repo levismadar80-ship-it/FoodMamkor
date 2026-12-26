@@ -68,6 +68,7 @@ GENERATION = {
     "app.services.reply_writer",
 }
 NOT_GENERATION = {
+    "app.routers.health": "the key check: one output token, its answer never shown",
     # Fast-model moderation verdict on a save. Bounded by the write route's
     # own rate limit and the per-business row caps (MEH-3022); the global
     # daily ceiling is MEH-3498.
@@ -274,6 +275,7 @@ _FUNCS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
 # keeps running above it (the card); the chat's intent call spends its own
 # unit in routers/chat.py `_live_data_context`, before it calls classify().
 BUDGET_EXEMPT = {
+    "app.routers.health": "the key check: one output token, cached for a minute",
     "app.services.approved_edit_moderation": "moderation on save",
     "app.services.moderation_common": "moderation on save",
     "app.services.producer_risk": "moderation on save",
@@ -395,6 +397,7 @@ SIGN_IN = {
 
 # Open routes allowed to reach the model without ai_budget, and why.
 OPEN_AI_EXEMPT: dict[str, str] = {
+    "/health/ai": "one output token, cached for a minute whoever asks (MEH-4467)",
     # The business's own sign-up: the model runs the risk check on the row
     # being saved (producer_risk), which is save moderation (MEH-3498 keeps it
     # out of the ceiling so a full ceiling never waves a business through).

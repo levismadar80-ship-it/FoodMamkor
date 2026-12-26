@@ -107,16 +107,10 @@ for (const [route, button] of [["/", "home-entry-location"], ["/producers", "hea
   });
 }
 
-test.describe("map near me", () => {
-  // The tap asks for the «קרוב אליי» row, and with the scripts held back it comes
-  // after Chrome's 500 ms input window, so the guard would count it as a jump.
-  test.use({ loadGuard: "errors" });
-
-  test("an early finger tap moves the map to the visitor", async ({ page, context }) => {
-    await context.grantPermissions(["geolocation"]);
-    await context.setGeolocation({ latitude: 32.794, longitude: 34.9896 });
-    const release = await tapBeforeScripts(page, "/map", '[data-testid="map-near-me-pill"]');
-    release();
-    await expect(page.locator(".mehamakor-my-location")).toBeVisible({ timeout: 15_000 });
-  });
+test("map near me: an early finger tap moves the map to the visitor", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 32.794, longitude: 34.9896 });
+  const release = await tapBeforeScripts(page, "/map", '[data-testid="map-near-me-pill"]');
+  release();
+  await expect(page.locator(".mehamakor-my-location")).toBeVisible({ timeout: 15_000 });
 });

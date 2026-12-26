@@ -20,10 +20,10 @@
 "use client";
 
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
+import { OrganicHint, PriceVatHint } from "@/components/dashboard/ListingHints";
 import { useEffect, useMemo, useRef, useState } from "react";
 // MEH-2491: focus trap + return for the two confirm dialogs below.
-import useDialogFocus from "@/hooks/useDialogFocus";
-import useBackCloses from "@/lib/use-back-closes";
+import Dialog from "@/components/ui/Dialog";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Package, Pencil, Plus, Star, Trash, X } from "@phosphor-icons/react";
@@ -42,6 +42,7 @@ import { costErrors, costFormFields, costPayload } from "@/components/dashboard/
 import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
+import Heading from "@/components/ui/Heading";
 import { Link } from "@/i18n/navigation";
 import InlineMessage from "@/components/ui/InlineMessage";
 import revealOnMount from "@/lib/reveal-on-mount";
@@ -58,6 +59,7 @@ import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; 
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
+import { SkeletonList } from "@/components/Skeleton";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { useSeen, withSeen } from "@/lib/use-seen";
 import { scrollBehavior } from "@/lib/reduced-motion";
@@ -65,6 +67,7 @@ import { scrollBehavior } from "@/lib/reduced-motion";
 
 // MEH-1809: unified submit-validation — every required/range check runs
 // together (not one-at-a-time via a setError chain) and lands on its field.
+const SKELETON_MAX = 6;
 const PRODUCT_FIELD_ORDER = ["name", "price_min", "price_max", "cost_materials", "cost_labour"];
 const PRODUCT_FIELD_ID_SUFFIX = { name: "name", price_min: "price-min", price_max: "price-max", cost_materials: "cost-materials", cost_labour: "cost-labour" };
 
@@ -143,6 +146,7 @@ function clearFieldError(setErrors, field) {
 /**
  * @param {{
  *   embedded?: boolean,
+ *   expectedCount?: number,
  *   onCountChange?: (count: number) => void,
  *   topProductName?: string | null,
  *   topProductId?: string | number | null,
@@ -156,6 +160,8 @@ function clearFieldError(setErrors, field) {
  */
 export default function ProductsSection({
   embedded = false,
+  // How many products the page already knows of: the rows held while they load.
+  expectedCount = 0,
   onCountChange,
   topProductName = null,
   // MEH-2137 chunk 3: the vote by IDENTITY. Nullable on purpose — the chunk-1
@@ -175,6 +181,7 @@ export default function ProductsSection({
   const t = useTranslations("settings.products");
   const tForm = useTranslations("settings.products.form");
   const tErr = useTranslations("settings.products.errors");
+  const tCommon = useTranslations("a11y");
   const tPrice = useTranslations("product_price"); // MEH-2924
   // MEH-4467: every row the server has; a deleted one is only hidden until its
   // DELETE is sent, so a list that loads meanwhile cannot bring it back.
@@ -555,48 +562,15 @@ export default function ProductsSection({
     });
   };
 
-  // MEH-2491: both dialogs declare aria-modal; this keeps Tab inside them and
-  // returns focus to the button that opened them (the row's delete, or the
-  // add form's submit).
-  const deleteDialogRef = useRef(null);
-  const duplicateDialogRef = useRef(null);
   // A confirmed delete removes the row, and its button, before close: focus
   // falls back to the products section rather than the top of the page (the
   // section, not its heading: embedded mode renders no heading).
   const sectionRef = useRef(null);
-  useDialogFocus(deleteDialogRef, !!confirmDelete, () => sectionRef.current);
-  useDialogFocus(duplicateDialogRef, confirmDuplicate, () => sectionRef.current);
-  // MEH-4467: the phone's Back declines, as Escape does. Without it Back left
-  // the page, and a product she was filling in went with it.
-  useBackCloses(!!confirmDelete, () => setConfirmDelete(null));
-  useBackCloses(confirmDuplicate && !saving, () => setConfirmDuplicate(false));
 
-  // MEH-1447: Escape closes the delete-confirm dialog. Mirrors
-  // admin/producers DeleteConfirmDialog (MEH-1023/1027).
-  useEffect(() => {
-    if (!confirmDelete) return undefined;
-    const onKey = (e) => {
-      if (e.key === "Escape") setConfirmDelete(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [confirmDelete]);
-
-  // MEH-2137 chunk 3: same Escape contract for the duplicate-name dialog.
-  // Escape means "let me rename it", so it declines — the form stays filled
-  // and nothing is sent, exactly as declining the old native confirm did.
-  useEffect(() => {
-    if (!confirmDuplicate) return undefined;
-    const onKey = (e) => {
-      if (e.key === "Escape" && !saving) setConfirmDuplicate(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [confirmDuplicate, saving]);
-
-  // MEH-4590: only the first read draws nothing. A reload keeps the list, and
-  // the import with its result, on screen until the new rows arrive.
-  if (loading && !products) return null;
+  // MEH-4590: a reload keeps the list, and the import with its result, on
+  // screen until the new rows arrive. MEH-4467: the first read holds the
+  // list's place; an open card with nothing in it pushed the page down.
+  if (loading && !products) return <SkeletonList count={Math.min(Math.max(expectedCount, 1), SKELETON_MAX)} label={tCommon("loading")} testId="products-loading" />;
 
   return (
     <div
@@ -606,7 +580,7 @@ export default function ProductsSection({
     >
       <div className={embedded ? "flex items-center justify-end mb-4" : "flex items-center justify-between mb-4"}>
         {!embedded && (
-          <h3 className="font-headline-md text-lg font-bold text-text">{t("section_heading")}</h3>
+          <Heading level={3} size={3}>{t("section_heading")}</Heading>
         )}
         {/* MEH-1097 F14: the top add button is redundant with the EmptyState CTA
             while empty — show it only once products exist (or restores after the
@@ -783,6 +757,7 @@ export default function ProductsSection({
                     onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
                   />
                   <ProductDescriptionSuggest idPrefix={`edit-product-${product.id}`} input={editForm} onUse={(d) => setEditForm((f) => ({ ...f, description: d }))} />
+                  <OrganicHint texts={[editForm.name, editForm.description]} className="mt-1" />
                 </div>
               </div>
 
@@ -812,6 +787,7 @@ export default function ProductsSection({
                   error={editFormErrors.price_max}
                 />
               </div>
+              <PriceVatHint />
               {/* MEH-4007: unit, sizes, diet, allergens, storage, days — behind «פרטים נוספים». */}
               <ProductMoreFields idPrefix={`edit-product-${product.id}`} form={editForm} setForm={setFormOf(product.id)} tForm={tForm} tErr={tErr} variants={product.variants}>
                 {/* MEH-3617: sizes or flavours, saved on their own button. */}
@@ -1005,6 +981,7 @@ export default function ProductsSection({
                 placeholder={tForm("description_placeholder")}
               />
               <ProductDescriptionSuggest idPrefix="new-product" input={form} onUse={(d) => setForm((f) => ({ ...f, description: d }))} />
+              <OrganicHint texts={[form.name, form.description]} className="mt-1" />
             </div>
           </div>
 
@@ -1039,6 +1016,7 @@ export default function ProductsSection({
             <p className="text-xs text-fg-muted">{tForm("price_hint")}</p>
             {/* MEH-2924: what an empty price does on the page. */}
             <p className="text-xs text-fg-muted">{tForm("price_optional_hint")}</p>
+            <PriceVatHint />
           </div>
 
           {/* MEH-4007: unit, diet, allergens, storage, days — behind «פרטים נוספים». */}
@@ -1055,86 +1033,67 @@ export default function ProductsSection({
         </form>
       )}
 
-      {/* MEH-1447: confirm before DELETE (replaces one-click delete). Contract
-          copied from admin/producers DeleteConfirmDialog (MEH-1023/1027):
-          aria-modal, Escape closes, buttons disabled while busy, failure keeps
-          the dialog open with the error shown. */}
+      {/* MEH-1447: confirm before DELETE (replaces one-click delete). A failure
+          is told in a toast. */}
       {confirmDelete && (
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 enter-scrim px-4">
-          <div
-            ref={deleteDialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="product-delete-title"
-            className="enter-dialog bg-surface rounded-lg shadow-xl p-6 max-w-sm w-full max-h-[90dvh] overflow-y-auto text-start space-y-3"
-          >
-            <p id="product-delete-title" className="font-medium text-base text-text">
-              {t("delete_confirm.title", { name: confirmDelete.name })}
-            </p>
-            <p className="text-sm text-fg-muted">{t("delete_confirm.body")}</p>
-            <ActionRow>
-              <Button
-                type="button"
-                onClick={() => handleDelete(confirmDelete.id)}
-                variant="danger" size="sm"
-              >
-                {t("delete_confirm.confirm")}
-              </Button>
-              <Button
-                type="button"
-                data-autofocus
-                onClick={() => setConfirmDelete(null)}
-                variant="outlined" size="sm"
-              >
-                {t("delete_confirm.cancel")}
-              </Button>
-            </ActionRow>
-          </div>
-        </div>
+        <Dialog onClose={() => setConfirmDelete(null)} labelledBy="product-delete-title" size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current}>
+          <p id="product-delete-title" className="font-medium text-base text-text">
+            {t("delete_confirm.title", { name: confirmDelete.name })}
+          </p>
+          <p className="text-sm text-fg-muted">{t("delete_confirm.body")}</p>
+          <ActionRow>
+            <Button
+              type="button"
+              onClick={() => handleDelete(confirmDelete.id)}
+              variant="danger" size="sm"
+            >
+              {t("delete_confirm.confirm")}
+            </Button>
+            <Button
+              type="button"
+              data-autofocus
+              onClick={() => setConfirmDelete(null)}
+              variant="outlined" size="sm"
+            >
+              {t("delete_confirm.cancel")}
+            </Button>
+          </ActionRow>
+        </Dialog>
       )}
 
-      {/* MEH-2137 chunk 3: SOFT duplicate-name confirm — same dialog contract as
-          the delete one above (aria-modal, Escape closes, buttons disabled while
-          busy). Confirming adds the product as-is; declining sends nothing and
-          leaves the form filled so the name can be changed. */}
+      {/* MEH-2137 chunk 3: SOFT duplicate-name confirm. Confirming adds the
+          product as-is; declining (Escape and the phone's Back too) sends
+          nothing and leaves the form filled so the name can be changed. */}
       {confirmDuplicate && (
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/40 enter-scrim px-4">
-          <div
-            ref={duplicateDialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="product-duplicate-title"
-            className="enter-dialog bg-surface rounded-lg shadow-xl p-6 max-w-sm w-full max-h-[90dvh] overflow-y-auto text-start space-y-3"
-          >
-            <p id="product-duplicate-title" className="font-medium text-base text-text">
-              {t("duplicate_name_confirm.title")}
-            </p>
-            <ActionRow>
-              <Button
-                type="button"
-                data-testid="duplicate-confirm"
-                busy={saving}
-                onClick={() => {
-                  setConfirmDuplicate(false);
-                  submitAdd();
-                }}
-                variant="primary" size="sm"
-              >
-                {t("duplicate_name_confirm.confirm")}
-              </Button>
-              <Button
-                type="button"
-                data-testid="duplicate-cancel"
-                data-autofocus
-                disabled={saving}
-                onClick={() => setConfirmDuplicate(false)}
-                variant="outlined" size="sm"
-              >
-                {t("duplicate_name_confirm.cancel")}
-              </Button>
-            </ActionRow>
-          </div>
-        </div>
+        <Dialog onClose={() => setConfirmDuplicate(false)} labelledBy="product-duplicate-title" size="sm" className="space-y-3" fallbackFocus={() => sectionRef.current} dismissible={!saving}>
+          <p id="product-duplicate-title" className="font-medium text-base text-text">
+            {t("duplicate_name_confirm.title")}
+          </p>
+          <ActionRow>
+            <Button
+              type="button"
+              data-testid="duplicate-confirm"
+              busy={saving}
+              onClick={() => {
+                setConfirmDuplicate(false);
+                submitAdd();
+              }}
+              variant="primary" size="sm"
+            >
+              {t("duplicate_name_confirm.confirm")}
+            </Button>
+            <Button
+              type="button"
+              data-testid="duplicate-cancel"
+              data-autofocus
+              disabled={saving}
+              onClick={() => setConfirmDuplicate(false)}
+              variant="outlined" size="sm"
+            >
+              {t("duplicate_name_confirm.cancel")}
+            </Button>
+          </ActionRow>
+        </Dialog>
       )}
     </div>
   );
@@ -1203,6 +1162,7 @@ function UploadZone({ imageUrl, uploading, onUpload, onRemove, tForm }) {
           <input
             type="file"
             accept="image/*"
+            data-testid="product-image-input"
             className="sr-only"
             onChange={onUpload}
             disabled={uploading}
@@ -1223,6 +1183,7 @@ function UploadZone({ imageUrl, uploading, onUpload, onRemove, tForm }) {
       <input
         type="file"
         accept="image/*"
+        data-testid="product-image-input"
         className="sr-only"
         onChange={onUpload}
         disabled={uploading}

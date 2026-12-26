@@ -9,6 +9,8 @@ import { businessChatPrompts } from "@/lib/business-chat-prompts";
 import { businessChatHandoff } from "@/lib/business-chat-handoff";
 import { usePreviewMode } from "@/lib/preview-mode";
 import IconButton from "@/components/ui/IconButton";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import Pressable from "@/components/ui/Pressable";
 
 const BusinessChatDraftContext = createContext(
@@ -68,10 +70,11 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
   if (!producer?.id || preview || producer.status !== "approved") return null;
   const name = producer.name || "";
   return (
-    <section
+    <Card
+      as="section"
       data-testid="business-chat-prompt"
       aria-labelledby={titleId}
-      className={`${className} rounded-lg border border-border bg-surface p-4 print:hidden`}
+      className={`${className} print:hidden`}
     >
       {/* Sapir 20/11 «האם יבינו שזה עוזרת»: the sparkle is the AI mark people
           learned from Google (Gemini), Amazon (Rufus) and most design systems,
@@ -83,9 +86,9 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
         <span className="grid size-9 flex-shrink-0 place-items-center rounded-full bg-green-50 text-primary" aria-hidden="true">
           <Sparkle size={18} weight="fill" />
         </span>
-        <h3 id={titleId} className="min-w-0 self-center text-base font-semibold text-text">
+        <Heading level={3} size={4} id={titleId} className="min-w-0 self-center">
           {t("page_title", { name })}
-        </h3>
+        </Heading>
       </div>
       {/* MEH-3505: the business's own questions on the page, like Google Maps'
           «Ask about this place» and Amazon's Rufus chips — a tap opens the
@@ -149,7 +152,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
           <PaperPlaneTilt size={18} weight="fill" className="rtl:-scale-x-100" aria-hidden="true" />
         </IconButton>
       </form>
-    </section>
+    </Card>
   );
 }
 

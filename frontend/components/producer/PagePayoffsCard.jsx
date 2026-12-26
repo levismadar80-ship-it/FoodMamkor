@@ -22,6 +22,7 @@ import { useTranslations } from "next-intl";
 import { ImageSquare } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import Heading from "@/components/ui/Heading";
+import Card from "@/components/ui/Card";
 import { buttonLook } from "@/components/ui/Button";
 
 const EDIT = "/producer/dashboard/edit";
@@ -70,7 +71,7 @@ export default function PagePayoffsCard({ payoffs }) {
   const anyNumber = items.some((i) => i.with_per_100 != null && i.without_per_100 != null);
 
   return (
-    <section className="bg-surface border border-border rounded-lg p-5" data-testid="insights-page-payoffs">
+    <Card as="section" padding="lg" data-testid="insights-page-payoffs">
       <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-1">
         <ImageSquare size={18} aria-hidden="true" className="text-primary shrink-0" />
         {t("title")}
@@ -93,6 +94,6 @@ export default function PagePayoffsCard({ payoffs }) {
         ))}
       </ul>
       {anyNumber && <p className="text-xs text-fg-muted mt-4">{t("footnote")}</p>}
-    </section>
+    </Card>
   );
 }

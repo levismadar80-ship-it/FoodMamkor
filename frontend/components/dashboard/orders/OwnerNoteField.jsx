@@ -55,9 +55,9 @@ function ClosedNote({ kind, note, onOpen }) {
     );
   }
   return (
-    <div className="flex items-center gap-2 min-w-0 text-sm" data-testid="owner-note-shown">
+    <div className="flex flex-wrap items-center gap-2 min-w-0 text-sm" data-testid="owner-note-shown">
       <span className="shrink-0 font-medium text-text">{t(`${kind}_title`)}</span>
-      <span className="min-w-0 truncate text-fg-muted" data-testid="owner-note-text">{isolate(note)}</span>
+      <span className="min-w-0 max-w-max grow basis-16 truncate text-fg-muted" data-testid="owner-note-text">{isolate(note)}</span>
       <Button variant="text" size="sm" onClick={onOpen} data-testid="owner-note-edit">
         {tCommon("edit")}
       </Button>

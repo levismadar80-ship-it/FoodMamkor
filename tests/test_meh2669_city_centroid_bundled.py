@@ -17,6 +17,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from app.data.cities import ISRAEL_CITIES
 from app.models import Producer, ProducerLocation
 from app.models.models import City
 import app.services.city_centroid as cc
@@ -62,11 +63,26 @@ class TestBundledFallback:
     def test_unknown_town_is_still_none(self, db):
         assert city_centroid(db, "כפר שאינו בשום רשימה") is None
 
-    def test_failed_geocodes_are_absent_not_misplaced(self, db):
+    def test_failed_geocodes_stand_where_the_second_list_says(self, db):
         # Dropped at import: «עטרת» geocoded to Los Angeles, «אדורה» was one of
-        # 85 settlements stacked on a single Negev point. No pin beats a wrong one.
-        assert city_centroid(db, "עטרת") is None
-        assert city_centroid(db, "אדורה") is None
+        # 85 settlements stacked on a single Negev point. Filled 25/12/2026.
+        _near(city_centroid(db, "עטרת"), 32.000, 35.176)
+        _near(city_centroid(db, "אדורה"), 31.551, 35.016)
+
+    def test_names_shared_with_a_street_or_a_village_were_misplaced(self, db):
+        # Up to 146 km off until 25/12/2026; found against the second list.
+        _near(city_centroid(db, "טמרה"), 32.847, 35.205)
+        _near(city_centroid(db, "טמרה (יזרעאל)"), 32.635, 35.403)
+        _near(city_centroid(db, "כרמל"), 31.427, 35.184)
+        _near(city_centroid(db, "ארגמן"), 32.172, 35.523)
+        _near(city_centroid(db, "יקיר"), 32.149, 35.114)
+
+    def test_every_town_the_site_offers_has_a_point(self, db):
+        quarters = {"פלורנטין", "נווה צדק", "יפו", "הצפון הישן", "רמת אביב", "רחביה"}
+        quarters |= {"בקעה", "קטמון", "מושבת הגרמנים", "מרכז העיר", "נווה שאנן"}
+        quarters |= {"הדר הכרמל", "רמת הנשיא"}
+        lost = [c for c in ISRAEL_CITIES if not city_centroid(db, c)]
+        assert set(lost) <= quarters, "a business that names only its town gets no pin"
 
 
 class TestUnreadableFile:
@@ -89,7 +105,7 @@ class TestUnreadableFile:
 class TestBundledFileShape:
     def test_every_entry_is_inside_israel(self):
         cities = json.loads(DATA.read_text(encoding="utf-8"))["cities"]
-        assert len(cities) == 1163, (
+        assert len(cities) == 1251, (
             "the import's count — a truncated file must fail here"
         )
         assert "זכרון יעקב" in cities and "ירושלים" in cities

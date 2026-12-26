@@ -60,6 +60,86 @@ function RoundAdd({ onPhoto, label, onClick }) {
   );
 }
 
+/** @param {number | null} left @param {number} qty */
+const isLow = (left, qty) => left !== null && (left <= LOW_STOCK_AT || qty >= left);
+/** @param {number | null} left @param {number} qty */
+const hasStockNote = (left, qty) => isLow(left, qty) || qty >= MAX_QTY_PER_ITEM;
+
+/**
+ * «נשארו N» near the end, and whenever «+» has stopped, so a dead button
+ * always says why. The same at the per-item cap (server-constants): «+» is
+ * off and «עד 99 מכל מוצר» says why, instead of a tap that does nothing and
+ * a vague pop-up (Sapir 21/12; Shopify greys + at the max and names it).
+ * @param {{ left: number | null, qty: number, words: string }} props
+ */
+function StockNote({ left, qty, words }) {
+  const t = useTranslations("producer.detail.order_cart");
+  if (!hasStockNote(left, qty)) return null;
+  if (!isLow(left, qty)) {
+    return (
+      <span className={`text-xs text-fg-muted ${words}`} data-testid="order-max-each">
+        {t("max_each", { count: MAX_QTY_PER_ITEM })}
+      </span>
+    );
+  }
+  return (
+    <span className={`text-xs text-fg-muted ${words}`} data-testid="order-left">
+      {left === 0 ? t("sold_out_days") : t("left", { count: /** @type {number} */ (left) })}
+    </span>
+  );
+}
+
+/**
+ * − n +, once something is picked.
+ * @param {{ product: { name: string }, qty: number, set: (next: number) => void, full: boolean, outlined: boolean, onPhoto: boolean }} props
+ */
+function QtyGroup({ product, qty, set, full, outlined, onPhoto }) {
+  const t = useTranslations("producer.detail.order_cart");
+  const round = onPhoto ? ROUND_ON_PHOTO : ROUND;
+  return (
+    <div
+      role="group"
+      aria-label={product.name}
+      className={`flex items-center rounded-full ${outlined ? OUTLINED : FILLED}`}
+      data-testid="order-stepper"
+    >
+      {/* «−» first: in RTL it lands on the right and «+» on the left, as in
+        placement A (Sapir 14/11). */}
+      {/* At 1 the «−» takes the line out, so it shows a bin and says so:
+        removing the last one is a choice, not a slip (the pattern of large
+        grocery apps; Sapir 21/12 industry check). */}
+      <IconButton
+        className={round}
+        label={qty === 1 ? t("remove_last", { name: product.name }) : t("remove_one", { name: product.name })}
+        onClick={() => set(qty - 1)}
+        data-testid="order-minus"
+      >
+        {qty === 1 ? (
+          <Trash size={16} weight="bold" aria-hidden="true" />
+        ) : (
+          <Minus size={16} weight="bold" aria-hidden="true" />
+        )}
+      </IconButton>
+      <span
+        className={`${onPhoto ? "min-w-[24px]" : "min-w-[1.5rem]"} text-center font-medium`}
+        aria-live="polite"
+        data-testid="order-qty"
+      >
+        {qty}
+      </span>
+      <IconButton
+        className={round}
+        label={t("add_one", { name: product.name })}
+        onClick={() => set(qty + 1)}
+        disabled={full}
+        data-testid="order-plus"
+      >
+        <Plus size={16} weight="bold" aria-hidden="true" />
+      </IconButton>
+    </div>
+  );
+}
+
 /**
  * @param {{
  *   product: { id: string, name: string, in_stock: boolean, left?: number | null },
@@ -68,12 +148,14 @@ function RoundAdd({ onPhoto, label, onClick }) {
  *   outlined?: boolean,
  *   compact?: boolean,
  *   onPhoto?: boolean,
+ *   main?: boolean,
  * }} props
  *   `compact`: at zero a round «+» in place of the word, same accessible name.
  *   `onPhoto`: the control lies on the product's photo, so «הוספה» is a round
  *   «+» and the words get a light ground of their own.
+ *   `main`: «הוספה» is the window's main button, filled and full width.
  */
-export default function OrderStepper({ product, qty, onChange, outlined = false, compact = false, onPhoto = false }) {
+export default function OrderStepper({ product, qty, onChange, outlined = false, compact = false, onPhoto = false, main = false }) {
   const t = useTranslations("producer.detail.order_cart");
   const root = useRef(/** @type {HTMLSpanElement | null} */ (null));
   // The qty a press asked for, when that press hides the pressed button.
@@ -129,29 +211,19 @@ export default function OrderStepper({ product, qty, onChange, outlined = false,
       </span>
     );
   }
-  // «נשארו N» near the end, and whenever «+» has stopped, so a dead button
-  // always says why. The same at the per-item cap (server-constants): «+» is
-  // off and «עד 99 מכל מוצר» says why, instead of a tap that does nothing and
-  // a vague pop-up (Sapir 21/12; Shopify greys + at the max and names it).
-  const atCap = qty >= MAX_QTY_PER_ITEM;
-  const low = left !== null && (left <= LOW_STOCK_AT || qty >= left) ? (
-    <span className={`text-xs text-fg-muted ${words}`} data-testid="order-left">
-      {left === 0 ? t("sold_out_days") : t("left", { count: left })}
-    </span>
-  ) : atCap ? (
-    <span className={`text-xs text-fg-muted ${words}`} data-testid="order-max-each">
-      {t("max_each", { count: MAX_QTY_PER_ITEM })}
-    </span>
-  ) : null;
+  const low = <StockNote left={left} qty={qty} words={words} />;
+  const noted = hasStockNote(left, qty);
+  const boxed = noted ? "flex flex-col items-center gap-0.5" : "contents";
   if (qty === 0) {
     return (
-      <span ref={root} className={low ? "flex flex-col items-center gap-0.5" : "contents"}>
+      <span ref={root} className={noted ? `flex flex-col items-center gap-0.5 ${main ? "w-full" : ""}` : "contents"}>
         {compact || onPhoto ? (
           <RoundAdd onPhoto={onPhoto} label={`${t("add")} ${product.name}`} onClick={() => set(1)} />
         ) : (
           <Button
-            variant="outlined"
-            size="sm"
+            variant={main ? "primary" : "outlined"}
+            size={main ? "md" : "sm"}
+            className={main ? "w-full" : ""}
             data-testid="order-add"
             onClick={() => set(1)}
           >
@@ -164,47 +236,8 @@ export default function OrderStepper({ product, qty, onChange, outlined = false,
     );
   }
   return (
-    <span ref={root} className={low ? "flex flex-col items-center gap-0.5" : "contents"}>
-      <div
-        role="group"
-        aria-label={product.name}
-        className={`flex items-center rounded-full ${outlined ? OUTLINED : FILLED}`}
-        data-testid="order-stepper"
-      >
-        {/* «−» first: in RTL it lands on the right and «+» on the left, as in
-          placement A (Sapir 14/11). */}
-        {/* At 1 the «−» takes the line out, so it shows a bin and says so:
-          removing the last one is a choice, not a slip (the pattern of large
-          grocery apps; Sapir 21/12 industry check). */}
-        <IconButton
-          className={onPhoto ? ROUND_ON_PHOTO : ROUND}
-          label={qty === 1 ? t("remove_last", { name: product.name }) : t("remove_one", { name: product.name })}
-          onClick={() => set(qty - 1)}
-          data-testid="order-minus"
-        >
-          {qty === 1 ? (
-            <Trash size={16} weight="bold" aria-hidden="true" />
-          ) : (
-            <Minus size={16} weight="bold" aria-hidden="true" />
-          )}
-        </IconButton>
-        <span
-          className={`${onPhoto ? "min-w-[24px]" : "min-w-[1.5rem]"} text-center font-medium`}
-          aria-live="polite"
-          data-testid="order-qty"
-        >
-          {qty}
-        </span>
-        <IconButton
-          className={onPhoto ? ROUND_ON_PHOTO : ROUND}
-          label={t("add_one", { name: product.name })}
-          onClick={() => set(qty + 1)}
-          disabled={plusOff(qty)}
-          data-testid="order-plus"
-        >
-          <Plus size={16} weight="bold" aria-hidden="true" />
-        </IconButton>
-      </div>
+    <span ref={root} className={boxed}>
+      <QtyGroup product={product} qty={qty} set={set} full={plusOff(qty)} outlined={outlined} onPhoto={onPhoto} />
       {low}
     </span>
   );

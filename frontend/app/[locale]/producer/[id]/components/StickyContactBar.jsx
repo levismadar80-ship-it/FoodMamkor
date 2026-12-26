@@ -152,7 +152,7 @@ export default function StickyContactBar({
           // the attribution beacon never fires for her own look at her own
           // page. Sapir's ruling, 11/11.
           href={isPreview ? undefined : href}
-          {...(isPreview ? { "aria-disabled": "true", tabIndex: -1 } : {})}
+          {...(isPreview ? { role: "link", "aria-disabled": "true", tabIndex: -1 } : {})}
           data-testid="sticky-primary-cta"
           {...(!isPreview && isPrimaryExternal(producer)
             ? { target: "_blank", rel: isWebsite ? "noopener" : "noopener noreferrer" }

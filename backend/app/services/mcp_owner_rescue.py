@@ -29,7 +29,6 @@ from sqlalchemy.orm import Session
 from app.models.models import RESCUE_MAX_QTY_PER_OFFER, ProducerLocation, RescueOffer
 from app.models.models import RescueOrder
 from app.routers.rescue import _offer_for_update, cancel_offer_for, create_offer_for
-from app.routers import rescue as rescue_router
 from app.schemas.rescue import RescueOfferCreate
 from app.schemas.rescue_schedule import MAX_AGOROT
 from app.services.capabilities import bags_open
@@ -43,7 +42,7 @@ from app.services.mcp_owner_page_writes import _known_page_args, _page_preview
 from app.services.mcp_owner_page_writes import _page_token_ok, _page_validated
 from app.services.mcp_owner_page_writes import _require_write, _stale
 from app.services.producer_me_writes import _lock_producer_updates
-from app.services.rescue_reads import business_offers_today
+from app.services.rescue_reads import business_offers_today, rescue_bags_enabled
 from app.utils.clock import israel_today
 
 _RESCUE_URL = "producer/dashboard/rescue"
@@ -71,9 +70,7 @@ _INPUT = (
 
 def _flag_gate() -> None:
     """The pilot flag every rescue route carries (require_rescue_enabled)."""
-    # Through the module, so the flag reads as the route's does (and a test
-    # that turns the pilot on reaches both).
-    if not rescue_router.rescue_bags_enabled():
+    if not rescue_bags_enabled():
         raise ToolInputError("Rescue bags are not open on Mehamakor yet.")
 
 

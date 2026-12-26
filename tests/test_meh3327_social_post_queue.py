@@ -71,7 +71,7 @@ def test_caption_is_copy_three_word_for_word():
     assert queue.build_caption(p) == (
         "בית עסק חדש במהמקור: משק הגליל, כרמיאל\n"
         "ביצים מהחצר\n"
-        "העמוד המלא, עם המוצרים ודרכי ההזמנה:\n"
+        "העמוד המלא, עם כל הפרטים ודרכי הקשר:\n"
         "mehamakor.co.il/meshek-hagalil\n"
         "#מהמקור"
     )

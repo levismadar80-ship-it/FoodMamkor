@@ -20,25 +20,23 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { MARKET } from "@/lib/site-region"; // MEH-4444: the currency sign is the market's
 import { useLocale, useTranslations } from "next-intl";
-import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 
 import Button from "@/components/ui/Button";
-import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PillChoice from "@/components/ui/PillChoice";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { formatDate } from "@/lib/format-date";
-import { loadOrdersBetween, shekelsText, withAnswers } from "@/lib/product-orders";
+import { loadOrdersBetween, orderSumText, withAnswers } from "@/lib/product-orders";
 import { VIEWS, dayGroups, rangeOf, shift, summary } from "@/lib/order-calendar";
 import useIsraelToday from "@/lib/use-israel-today";
 import OrdersCalendarDay from "./OrdersCalendarDay";
+import PeriodStepper from "./PeriodStepper";
 
 /** @param {{ label: string, value: string, tone?: string, testId: string }} props */
 function Stat({ label, value, tone = "bg-surface-card", testId }) {
   return (
-    <div className={`rounded-lg border border-border p-3 grid grid-rows-subgrid row-span-2 gap-y-0 ${tone}`} data-testid={testId}>
+    <div className={`mb-2 rounded-lg border border-border p-3 grid grid-rows-subgrid row-span-2 gap-y-0 ${tone}`} data-testid={testId}>
       <div className="text-xs text-fg-muted">{label}</div>
       <div className="text-lg font-bold tabular-nums text-text">{value}</div>
     </div>
@@ -51,10 +49,14 @@ function Stats({ orders }) {
   const tOrders = useTranslations("dashboard.producer.orders");
   const s = summary(orders);
   return (
-    <div className="grid grid-cols-3 gap-x-2">
-      <Stat label={tOrders("title")} value={String(s.count)} testId="calendar-stat-count" />
-      <Stat label={t("stat_total")} value={`${shekelsText(s.totalAgorot)}\u00A0${MARKET.currencySymbol}`} testId="calendar-stat-total" />
-      <Stat label={t("stat_to_collect")} value={`${shekelsText(s.toCollectAgorot)}\u00A0${MARKET.currencySymbol}`} tone="bg-primary/5" testId="calendar-stat-to-collect" />
+    // Its own box: the list around it sets the margins of what it holds, and
+    // would drop the -mb-2 that takes back the last row's mb-2.
+    <div>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5rem),1fr))] gap-x-2 -mb-2">
+        <Stat label={tOrders("title")} value={String(s.count)} testId="calendar-stat-count" />
+        <Stat label={t("stat_total")} value={orderSumText(s.totalAgorot)} testId="calendar-stat-total" />
+        <Stat label={t("stat_to_collect")} value={orderSumText(s.toCollectAgorot)} tone="bg-primary/5" testId="calendar-stat-to-collect" />
+      </div>
     </div>
   );
 }
@@ -73,16 +75,16 @@ function RangeNav({ view, anchor, onMove, today }) {
   const tOrders = useTranslations("dashboard.producer.orders");
   const { from, to } = rangeOf(view, anchor);
   return (
-    <div className="flex items-center gap-2">
-      <IconButton label={t("previous")} onClick={() => onMove(shift(view, anchor, -1))} className="text-text">
-        <CaretRight size={20} aria-hidden="true" className="ltr:rotate-180" />
-      </IconButton>
-      <span className="flex-1 text-center font-semibold text-text" aria-live="polite" data-testid="calendar-range">
+    <div className="flex flex-wrap items-center gap-2">
+      <PeriodStepper
+        previousLabel={t("previous")}
+        nextLabel={t("next")}
+        onPrevious={() => onMove(shift(view, anchor, -1))}
+        onNext={() => onMove(shift(view, anchor, 1))}
+        testId="calendar-range"
+      >
         <RangeTitle view={view} from={from} to={to} />
-      </span>
-      <IconButton label={t("next")} onClick={() => onMove(shift(view, anchor, 1))} className="text-text">
-        <CaretLeft size={20} aria-hidden="true" className="ltr:rotate-180" />
-      </IconButton>
+      </PeriodStepper>
       <Button variant="outlined" size="sm" onClick={() => onMove(today)} disabled={today >= from && today <= to}>
         {tOrders("tabs.today")}
       </Button>

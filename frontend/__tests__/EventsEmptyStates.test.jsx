@@ -206,10 +206,8 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
       await mount();
 
       expect(screen.getByTestId("events-empty-dataset")).toBeInTheDocument();
-      // MEH-3466: the same disc as ui/EmptyState circle size="md" (group-buys tab).
-      const disc = screen.getByTestId("events-empty-dataset").firstElementChild;
-      expect(disc.className).toContain("bg-green-50");
-      expect(disc.className).toContain("w-20");
+      // 24/12: two lines of text, no icon disc above them
+      expect(screen.getByTestId("events-empty-dataset").querySelector("svg")).toBeNull();
       expect(filterControlCount()).toBe(0);
       const places = screen.getByTestId("places-to-visit");
       expect([places.dataset.kind, places.dataset.more, places.dataset.button]).toEqual(["visit", "false", "primary"]);
@@ -225,8 +223,8 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
 
       expect(screen.getByTestId("events-empty-dataset")).toBeInTheDocument();
       expect(filterControlCount()).toBe(0);
-      // one filled button: the owner's; the way to the list is outlined
-      expect(screen.getByTestId("places-to-visit").dataset.button).toBe("outlined");
+      // one filled button: the way to the list; the owner's is a text link (24/12)
+      expect(screen.getByTestId("places-to-visit").dataset.button).toBe("primary");
       // the experiences tab keeps its own forward action — it is not a filter
       expect(screen.getByText("events.list.empty_experiences_cta")).toBeInTheDocument();
       expect(screen.queryByTestId("events-clear-filters")).toBeNull();
@@ -292,7 +290,8 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
       await mount();
 
       expect(screen.getByTestId("events-no-results")).toBeInTheDocument();
-      expect(screen.getByText("events.list.no_results_title")).toBeInTheDocument();
+      // Only a town is picked, so the line names it.
+      expect(screen.getByText("events.list.no_events_in_city")).toBeInTheDocument();
       // the trap this ticket exists to prevent: filters must NOT be hidden here
       expect(filterControlCount()).toBeGreaterThan(0);
       expect(screen.getByTestId("city-input")).toHaveValue(CITY);

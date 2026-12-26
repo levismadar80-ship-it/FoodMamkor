@@ -20,6 +20,48 @@ import Pressable from "@/components/ui/Pressable";
 import useBackCloses from "@/lib/use-back-closes";
 import { useCityLabel } from "@/lib/place-names-context";
 
+const SHELL_BUSINESS = { panel: "max-h-dvh rounded-b-xl pb-3 shadow-xl", row: "", field: "relative", role: undefined };
+const SHELL_SITE = { panel: "h-dvh", row: "relative md:static", field: "md:relative", role: "search" };
+
+/** Has the visitor narrowed the home page? @param {any} homeScope */
+const narrowsHome = (homeScope) =>
+  Boolean(homeScope && (homeScope.city || homeScope.delivery || homeScope.categoryIds.length || Object.keys(homeScope.chips).length));
+
+/**
+ * Where a search goes from this page, keeping what was already chosen on it.
+ * @param {{ search: URLSearchParams, fromProducers: boolean, mapScope: any, homeScope: any }} from
+ * @returns {((query: string) => string) | undefined} undefined = the plain results page
+ */
+function resultsHrefFor({ search, fromProducers, mapScope, homeScope }) {
+  if (fromProducers) {
+    return (query) => {
+      const params = new URLSearchParams(search);
+      params.delete("focus");
+      params.delete("page");
+      if (query) params.set("q", query);
+      else params.delete("q");
+      return params.size ? `/producers?${params}` : "/producers";
+    };
+  }
+  if (mapScope) return (query) => discoveryListHref({ ...mapScope, text: query }, chipsFromQuery(search, Object.keys(FILTER_AXES)));
+  if (narrowsHome(homeScope)) return (query) => scopedHomeSearchHref(query, homeScope);
+  return undefined;
+}
+
+/**
+ * The line that names the town and days the search is limited to, or null.
+ * @param {{ mapScope: any, homeScope: any }} scopes @param {any} t @param {(city: string) => string} cityLabel
+ */
+function scopeLabelFor({ mapScope, homeScope }, t, cityLabel) {
+  const scope = homeScope ?? mapScope;
+  if (scope?.city) {
+    const town = cityLabel(scope.city);
+    const place = scope.intent === "nearby" ? town : t("home.search.delivery_scope", { city: town });
+    return place + (scope.days.length ? ` · ${scope.days.join(" · ")}` : "");
+  }
+  return homeScope?.delivery ? t("home.producers.delivery_any_destination") : null;
+}
+
 /**
  * HeaderSearchSheet — the site's one search, opened from the header (MEH-3080).
  *
@@ -59,23 +101,10 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
   const search = new URLSearchParams(window.location.search);
   const mapScope = fromMap ? readDiscoveryScope(search, { nearby: true }) : null;
   const homeScope = fromHome ? readHomeSearchScope(search) : null;
-  const scope = homeScope ?? mapScope;
   const urlQuery = (fromMap || fromProducers) ? readDiscoveryScope(search).text : undefined;
-  const resultsHref = fromProducers ? (query) => {
-    const params = new URLSearchParams(search);
-    params.delete("focus");
-    params.delete("page");
-    if (query) params.set("q", query);
-    else params.delete("q");
-    return params.size ? `/producers?${params}` : "/producers";
-  } : mapScope
-    ? (query) => discoveryListHref({ ...mapScope, text: query }, chipsFromQuery(search, Object.keys(FILTER_AXES)))
-    : homeScope && (homeScope.city || homeScope.delivery || homeScope.categoryIds.length || Object.keys(homeScope.chips).length)
-      ? (query) => scopedHomeSearchHref(query, homeScope)
-      : undefined;
-  const scopeLabel = scope?.city
-    ? (scope.intent === "nearby" ? cityLabel(scope.city) : t("home.search.delivery_scope", { city: cityLabel(scope.city) })) + (scope.days.length ? ` · ${scope.days.join(" · ")}` : "")
-    : homeScope?.delivery ? t("home.producers.delivery_any_destination") : null;
+  const resultsHref = resultsHrefFor({ search, fromProducers, mapScope, homeScope });
+  const scopeLabel = scopeLabelFor({ mapScope, homeScope }, t, cityLabel);
+  const shell = businessMode ? SHELL_BUSINESS : SHELL_SITE;
 
   return createPortal(
     <div
@@ -91,13 +120,13 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
         aria-modal="true"
         aria-label={businessMode ? scopeSearchLabel ?? t("chat.business.find_label") : t("home.hero.search_area_label")}
         data-testid="header-search-sheet"
-        className={`overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:overflow-visible md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl ${businessMode ? "max-h-dvh rounded-b-xl pb-3 shadow-xl" : "h-dvh"}`}
+        className={`overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:overflow-visible md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl ${shell.panel}`}
       >
         {/* MEH-1812: /en visitors learn before typing that listings are Hebrew.
             Above the field: the suggestions open with it and cover what is below. */}
         {(!businessMode || scopeSearchLabel) && <EnSearchNotice className="mb-2 px-2 text-fg-muted" />}
-        <div className={`flex items-start gap-2 ${businessMode ? "" : "relative md:static"}`}>
-          <div className={`${businessMode ? "relative" : "md:relative"} flex-1 min-w-0`} role={businessMode ? undefined : "search"}>
+        <div className={`flex items-start gap-2 ${shell.row}`}>
+          <div className={`${shell.field} flex-1 min-w-0`} role={shell.role}>
             {businessMode ? scopedSearch?.({ close: onClose, searchSite: setSiteQuery }) : (
               <HeroSearch
                 placeholder={t("home.search.placeholder")}

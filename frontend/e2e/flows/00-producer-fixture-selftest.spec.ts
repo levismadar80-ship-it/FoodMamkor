@@ -1,5 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
-import { assertDetailRendered, watchPageErrors } from "./_producer-fixture";
+import { assertDetailRendered, REQUIREMENTS, watchPageErrors } from "./_producer-fixture";
 
 /**
  * Self-test for `assertDetailRendered` — the classifier flows 03/04/06 rely on
@@ -133,5 +133,11 @@ test.describe("_producer-fixture self-test", () => {
       "a closed page is not a routing failure — the classifier must not claim it is",
     ).not.toContain("The detail route did not render");
     expect(message.toLowerCase()).toContain("closed");
+  });
+
+  test("whatsappPrimary never picks a business whose main button is «להזמנה»", () => {
+    const shop = { id: "p4", phone: "0500000000", primary_contact_method: "whatsapp" };
+    expect(REQUIREMENTS.whatsappPrimary.matches(shop)).toBe(true);
+    expect(REQUIREMENTS.whatsappPrimary.matches({ ...shop, takes_site_orders: true })).toBe(false);
   });
 });

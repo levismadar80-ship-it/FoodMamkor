@@ -250,6 +250,18 @@ class BillingStatementOut(BaseModel):
     open_reports: int
 
 
+class BillingReceiptOut(BaseModel):
+    """A document on a payment to Mehamakor, or on money returned."""
+
+    id: UUID
+    kind: Literal["receipt", "refund"]
+    number: str
+    issued_on: date
+    amount_agorot: int
+    month: str | None  # "YYYY-MM"; None = not about one month
+    document_url: str
+
+
 # A NUL byte would pass here and fail at the database write.
 _NO_NUL = r"^[^\x00]*$"
 

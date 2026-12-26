@@ -3,7 +3,7 @@
 // the real messages: each section shows, the two pages link each other, the
 // numbers run without a gap, and no clause was lost or left behind in the move.
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { createTranslator } from "next-intl";
 import he from "@/messages/he.json";
 import en from "@/messages/en.json";
@@ -33,9 +33,8 @@ const numbers = (sections) =>
 describe("terms split (MEH-4815)", () => {
   it.each(["he", "en"])("%s: /terms points to the business terms", async (locale) => {
     render(await TermsPage({ params: Promise.resolve({ locale }) }));
-    const section = document.getElementById("business");
-    expect(section).toBeTruthy();
-    expect(within(section).getByRole("link").getAttribute("href")).toBe(BUSINESS_TERMS_PATH);
+    expect(screen.getByRole("heading", { name: MESSAGES[locale].terms.sections.business.title })).toBeTruthy();
+    expect(screen.getAllByRole("link").some((a) => a.getAttribute("href") === BUSINESS_TERMS_PATH)).toBe(true);
   });
 
   it.each(["he", "en"])("%s: /terms/business shows every section and links back to /terms", async (locale) => {
@@ -44,9 +43,7 @@ describe("terms split (MEH-4815)", () => {
     expect(screen.getByText(t.heading)).toBeTruthy();
     expect(screen.getAllByRole("link").some((a) => a.getAttribute("href") === "/terms")).toBe(true);
     for (const id of ["licensing", "indemnity", "customers", "pricing", "contact"]) {
-      const el = document.getElementById(id);
-      expect(el, id).toBeTruthy();
-      expect(within(el).getByText(t.sections[id].title)).toBeTruthy();
+      expect(screen.getByRole("heading", { name: t.sections[id].title }), id).toBeTruthy();
     }
     expect(screen.getByText(t.sections.indemnity.no_supervision)).toBeTruthy();
     expect(screen.getByText(t.sections.customers.body)).toBeTruthy();
@@ -68,7 +65,7 @@ describe("terms split (MEH-4815)", () => {
     // The duty over customer details is said once, in the business terms.
     const duty = business.customers.body;
     expect(duty.length).toBeGreaterThan(40);
-    expect(general.responsibility.body).not.toContain(duty.slice(0, 30));
+    expect(Object.values(general.responsibility).join(" ")).not.toContain(duty.slice(0, 30));
   });
 
   it.each(["he", "en"])("%s: a cross-reference names a section that exists", (locale) => {

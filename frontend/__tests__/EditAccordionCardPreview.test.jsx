@@ -1,8 +1,7 @@
 /**
  * MEH-1158 — header content-preview variants.
  *
- * Covers the three preview primitives (PreviewThumbs / PreviewChips /
- * PreviewEmpty) + the EditAccordionCard `preview` prop contract: additive,
+ * Covers the two preview primitives (PreviewThumbs / PreviewChips) + the EditAccordionCard `preview` prop contract: additive,
  * default-off (no prop → header identical to before), rendered inside the
  * single header <button> without touching the aria wiring.
  */
@@ -13,7 +12,6 @@ import he from "../messages/he.json";
 import EditAccordionCard, {
   PreviewThumbs,
   PreviewChips,
-  PreviewEmpty,
 } from "@/components/EditAccordionCard";
 
 vi.mock("@phosphor-icons/react", () => ({
@@ -48,7 +46,6 @@ describe("EditAccordionCard preview (MEH-1158)", () => {
   it("default-off: no preview prop → no preview nodes in the header", () => {
     renderCard();
     expect(screen.queryByTestId("preview-thumbs")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("preview-empty")).not.toBeInTheDocument();
   });
 
   it("populated: preview renders INSIDE the single header button, aria intact", () => {
@@ -64,13 +61,6 @@ describe("EditAccordionCard preview (MEH-1158)", () => {
   it("open: no peek over the fields it is a peek of (MEH-4467)", () => {
     renderCard({ preview: <PreviewThumbs urls={[`${CLOUD}a.jpg`]} />, open: true });
     expect(screen.queryByTestId("preview-thumbs")).toBeNull();
-  });
-
-  it("empty state: PreviewEmpty renders the dashed placeholder, no text", () => {
-    renderCard({ preview: <PreviewEmpty /> });
-    const empty = screen.getByTestId("preview-empty");
-    expect(empty).toHaveAttribute("aria-hidden", "true");
-    expect(empty.textContent).toBe("");
   });
 });
 

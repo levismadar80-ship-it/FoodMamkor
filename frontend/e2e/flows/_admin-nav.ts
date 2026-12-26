@@ -9,15 +9,13 @@
  * guard-ok: a helper, not a spec; the specs that call it import test from
  *           _cloudinary-stub.
  * History:  MEH-4467 (the phone's tab strip became one menu button, #7555).
- *           The strip is still matched, so the specs pass on both sides of that
- *           merge; drop `div.md\:hidden > nav` once #7555 is on staging.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 
 const adminMenuToggle = (page: Page) => page.locator('[data-testid="admin-menu-toggle"]:visible');
 
 export async function openAdminNav(page: Page): Promise<Locator> {
-  const bar = page.locator("aside nav:visible, div.md\\:hidden > nav:visible");
+  const bar = page.locator("aside nav:visible");
   const menu = page.getByTestId("admin-menu");
   await expect(bar.or(adminMenuToggle(page)).first(), "the admin navigation never rendered").toBeVisible({ timeout: 15_000 });
   if (await bar.count()) return bar;

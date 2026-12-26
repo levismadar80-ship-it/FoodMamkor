@@ -29,6 +29,7 @@ import { showToast } from "@/lib/toast";
 import ListLoadError from "@/components/ui/ListLoadError";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import { SkeletonRows } from "@/components/Skeleton";
@@ -61,7 +62,7 @@ export default function AdminBusinessPostsPanel({ producerId }) {
   };
 
   return (
-    <section className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-business-posts">
+    <Card as="section" padding="wide" className="my-6" data-testid="admin-business-posts">
       {/* Design sweep 21/12: the front-page heading size (32px) sat beside
           the 18px headings of every other panel on this admin screen. */}
       <Heading level={2} size={3} variant="sans" className="mb-2 text-primary">{tPublic("heading")}</Heading>
@@ -127,6 +128,6 @@ export default function AdminBusinessPostsPanel({ producerId }) {
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

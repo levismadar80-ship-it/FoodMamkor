@@ -94,10 +94,10 @@ function DeliveryText({ t, label, fee, freeAbove, nationwide }) {
   );
 }
 
-/** @param {{ producer: any, t: (key: string, values?: object) => string, tMap: (key: string) => string, fee: { fee: number | null, from?: boolean }, freeAbove: any, showExternalOrderChannel?: boolean }} props */
-export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbove, showExternalOrderChannel = false }) {
+/** @param {{ producer: any, t: (key: string, values?: object) => string, tMap: (key: string) => string, fee: { fee: number | null, from?: boolean }, freeAbove: any }} props */
+export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbove }) {
   let externalOrderLabel = null;
-  if (showExternalOrderChannel && !p.takes_site_orders) {
+  if (!p.takes_site_orders) {
     if (p.primary_contact_method === "whatsapp" && contactHref("whatsapp", p)) {
       externalOrderLabel = "producers.card_order_channel.whatsapp";
     } else if (p.primary_contact_method === "external_order" && contactHref("external_order", p) && orderFormOnWebsite(p)) {
@@ -146,12 +146,12 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
       )}
       {p.takes_site_orders && (
         <p
-          // The words, not the icon, set the baseline, so they sit level with
-          // the facts beside them.
-          className="flex items-baseline gap-1 text-xs font-semibold text-primary"
+          // The icon stands in the line of words: they stay level with the facts
+          // beside them, and enlarged text goes under it, not past the card.
+          className="min-w-0 text-xs font-semibold text-primary [overflow-wrap:anywhere]"
           data-testid="card-site-orders"
         >
-          <BrandSeedGlyph size={14} aria-hidden="true" className="shrink-0 self-center" />
+          <BrandSeedGlyph size={14} aria-hidden="true" className="me-1 inline-block align-text-bottom" />
           {t("filter_axes.site_orders.label")}
         </p>
       )}

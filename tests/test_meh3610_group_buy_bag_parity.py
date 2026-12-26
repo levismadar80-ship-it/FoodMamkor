@@ -214,8 +214,8 @@ def test_each_participant_is_reminded_once_with_time_and_place(db):
         "r2@example.com",
     ]
     body = send.call_args_list[0].args[2]
-    assert "מקום איסוף: הסניף בכרמל, הרצל 5, חיפה" in body
-    assert "מועד איסוף: יום שישי 4.12, 09:00–12:00" in body
+    assert "איפה: הסניף בכרמל, הרצל 5, חיפה" in body
+    assert "מועד איסוף: יום שישי, 04.12.2026, 09:00–12:00" in body
     assert "איסוף: בכניסה לחנות" in body
     # PRIVACY CONTRACT (group_buy_notifications): no participant address.
     assert "r1@example.com" not in body and "r2@example.com" not in body
@@ -284,7 +284,7 @@ def test_a_business_no_longer_public_sends_no_reminder(db):
 
 
 def test_a_delivery_only_group_shows_and_mails_no_branch(client, db):
-    from app.routers.group_buys import _pickup_text
+    from app.services.group_buy_pickup_place import pickup_text
 
     producer, _ = _producer_user(db, email="p3610r@example.com")
     loc = _branch(db, producer)
@@ -295,12 +295,12 @@ def test_a_delivery_only_group_shows_and_mails_no_branch(client, db):
     db.expire_all()
     assert client.get(f"/group-buys/{gb.id}").json()["pickup_location"] is None
     gb = db.get(GroupBuy, gb.id)
-    assert "מקום איסוף" not in _pickup_text(gb)
+    assert "איפה:" not in pickup_text(gb)
     # The control: the same group with a pickup note names the branch.
     gb.pickup_note = "איסוף מהסניף"
     db.commit()
     db.expire_all()
-    assert "מקום איסוף: הסניף בכרמל" in _pickup_text(db.get(GroupBuy, gb.id))
+    assert "איפה: הסניף בכרמל" in pickup_text(db.get(GroupBuy, gb.id))
 
 
 def test_a_branch_label_with_newlines_stays_one_line(db):

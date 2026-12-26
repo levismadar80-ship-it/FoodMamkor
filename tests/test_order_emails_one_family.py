@@ -131,7 +131,7 @@ def test_the_buyer_reads_who_sells_and_where_it_will_be_brought(db, monkeypatch,
 
 
 def test_the_basket_reminder_keeps_a_quantity_with_its_product():
-    lines = [("a", "חלה מחמצת", 2), ("b", "עוגיות", 1)]
+    lines = [("a", "2 × חלה מחמצת", 2), ("b", "1 × עוגיות", 1)]
     plain, html = render_reminder(
         "מאפייה", lines, "https://x.example", "https://x.example/s"
     )

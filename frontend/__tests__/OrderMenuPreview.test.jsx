@@ -152,3 +152,13 @@ describe("useOrderCart inside the owner's preview", () => {
     expect(result.current.menu).toBeNull();
   });
 });
+
+// MEH-4467: a failed read in her preview says so, as on the public page.
+describe("useOrderCart in the preview, when the menu read breaks", () => {
+  it("reports the failure", async () => {
+    vi.mocked(api.get).mockReset();
+    vi.mocked(api.get).mockRejectedValue({ response: { status: 500 } });
+    const { result } = renderHook(() => useOrderCart({ id: PRODUCER, takes_site_orders: false }), { wrapper: OwnerPreview });
+    await waitFor(() => expect(result.current.failed).toBe(true));
+  });
+});

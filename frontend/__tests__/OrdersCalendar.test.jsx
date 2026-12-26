@@ -126,6 +126,12 @@ describe("orders by date", () => {
     expect(within(coming).getByTestId("calendar-day-sheet-link").getAttribute("href")).toContain("/producer/dashboard/orders/day?d=2026-12-10");
   });
 
+  it("a parcel's row shows no hour: its slot is the whole working day (MEH-4293)", async () => {
+    answer([order({ fulfilment: "shipping" })]);
+    await openCalendar();
+    expect((await screen.findByTestId("calendar-order-row")).textContent).not.toMatch(/\d\d:\d\d/);
+  });
+
   it("a row opens its full card and closes again", async () => {
     answer([order()]);
     await openCalendar();

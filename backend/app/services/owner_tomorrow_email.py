@@ -38,19 +38,16 @@ from app.config import settings
 from app.market import MARKET  # MEH-4444: the currency sign is the market's
 from app.models.models import Producer
 from app.models.product_orders import ProductOrder
+from app.services.business_owner import verified_owner
 from app.services.email_outbox import enqueue_email
 from app.services.hebrew_calendar import is_evening_hour
-from app.services.product_order_copy import item_line_text
+from app.services.product_order_copy import _no_links, order_item_text  # noqa: PLC2701
 from app.services.product_order_outbox import (
     _day,  # noqa: PLC2701 — «יום שישי 11.12», as the buyer's email writes it
     _hours_text,  # noqa: PLC2701 — the same hours the buyer's email shows
-    _no_links,  # noqa: PLC2701
     _to_pay,  # noqa: PLC2701
 )
 from app.services.product_order_paid import is_owed
-from app.services.weekly_owner_summary import (
-    _owner,  # noqa: PLC2701 — the verified, unblocked owner, one definition
-)
 from app.services.rescue_reminders import (
     _already_ran,  # noqa: PLC2701 — one run per kind per Israel day, one owner
 )
@@ -96,13 +93,7 @@ def _buyer_first_name(order: ProductOrder) -> str:
 
 
 def _order_items_text(order: ProductOrder) -> str:
-    # «2 × חלה», as the order card writes it (a number before a singular
-    # noun reads wrong in Hebrew); a weighed line as its weight (MEH-3962).
-    parts = [
-        item_line_text(int(i.qty), _no_links(str(i.name)), i.price_unit)
-        for i in order.items
-    ]
-    return ", ".join(parts) if parts else "בקשה אישית"
+    return ", ".join(order_item_text(i) for i in order.items) or "בקשה אישית"
 
 
 def build_tomorrow_email(
@@ -188,7 +179,7 @@ def send_tomorrow_emails(db: Session, now: datetime | None = None) -> int:
         by_business[order.producer_id].append(order)
     queued = 0
     for producer_id, rows in by_business.items():
-        owner = _owner(db, producer_id)  # type: ignore[arg-type]
+        owner = verified_owner(db, producer_id)
         if owner is None:
             continue
         listed = [o for o in rows if o.status in LISTED]

@@ -1,16 +1,18 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { OwnerInviteCreatedSchema } from "@/lib/api-responses";
 import ActionRow from "@/components/ui/ActionRow";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import Button, { buttonLook } from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { copyOrThrow } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import { getWhatsAppHref } from "@/lib/utils";
 import Input from "@/components/ui/Input";
 import OwnerDetachControl from "@/components/admin/OwnerDetachControl";
@@ -66,9 +68,6 @@ import CopyLabel from "@/components/ui/CopyLabel";
  * showing a stale «העתקת קישור» button after a reload would copy nothing, and
  * showing it after a cancel would copy a dead link.
  */
-/** How long a «הועתק» confirmation stays up. */
-const COPIED_MS = 2000;
-
 /**
  * The two statuses an owner may be invited to, mirroring the backend's
  * `_INVITABLE_STATUSES` (producer_owner_invite.py). Exported because the edit
@@ -96,19 +95,8 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [copyFailed, setCopyFailed] = useState(false);
-  const [messageCopied, setMessageCopied] = useState(false);
-  const copiedTimer = useRef(null);
-  const messageTimer = useRef(null);
-
-  useEffect(
-    () => () => {
-      clearTimeout(copiedTimer.current);
-      clearTimeout(messageTimer.current);
-    },
-    [],
-  );
+  // Two buttons, one clipboard: only the last one tapped says «הועתק».
+  const { copy, copiedKey, failed: copyFailed, reset: resetCopy } = useCopied();
 
   const owner = producer?.owner || null;
   const acceptedAt = producer?.owner_invite_accepted_at || null;
@@ -145,9 +133,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
     setBusy(true);
     setError(null);
     setMinted(null);
-    setCopied(false);
-    setCopyFailed(false);
-    setMessageCopied(false);
+    resetCopy();
     try {
       const result = await call();
       if (result !== undefined) setMinted(result);
@@ -218,18 +204,6 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
       { reload: true, onFail: showToast.error },
     );
 
-  const copy = () => {
-    if (!minted) return;
-    copyOrThrow(minted.invite_url)
-      .then(() => {
-        setCopyFailed(false);
-        setCopied(true);
-        clearTimeout(copiedTimer.current);
-        copiedTimer.current = setTimeout(() => setCopied(false), COPIED_MS);
-      })
-      .catch(() => setCopyFailed(true));
-  };
-
   // Built in JS, not in messages: it interpolates a URL and a name into one
   // line, and `wa.me` needs the whole thing percent-encoded.
   //
@@ -260,17 +234,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
   // reached on Instagram, which has no share URL to hand a prefilled message
   // to — so the only thing that works there is paste. ONE source for the
   // sentence (`messageText`), so the two buttons cannot drift apart.
-  const copyMessage = () => {
-    if (!minted) return;
-    copyOrThrow(messageText)
-      .then(() => {
-        setCopyFailed(false);
-        setMessageCopied(true);
-        clearTimeout(messageTimer.current);
-        messageTimer.current = setTimeout(() => setMessageCopied(false), COPIED_MS);
-      })
-      .catch(() => setCopyFailed(true));
-  };
+  const copyMessage = () => copy(messageText, "message");
 
   // v3: the address is NOT required. The name, the consent record and the
   // checkbox still are — they are the audit trail, and decision 4 of the card
@@ -278,11 +242,11 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
   const canSubmit = form.name.trim() && form.note.trim() && form.consent && !busy;
 
   return (
-    <section
+    <Card as="section" padding="wide"
       data-testid="owner-invite-panel"
-      className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl"
+      className="mb-6 max-w-4xl"
     >
-      <h2 className="font-semibold text-lg mb-2 text-primary">{account("label")}</h2>
+      <Heading level={2} size={3} className="mb-2 text-primary">{account("label")}</Heading>
 
       {owner && (
         <p className="text-sm text-text" data-testid="owner-invite-connected">
@@ -302,19 +266,22 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
         />
       )}
 
-      {!owner && pending && (
-        <p className="text-sm text-text mb-4" data-testid="owner-invite-pending">
-          {/* Two strings, because an invite with no address was not SENT
-              anywhere — «נשלח אל» with an empty value would be a lie about
-              what happened. */}
-          {invite.email
-            ? t("pending_with_email", {
-                email: invite.email,
-                date: fmtDate(invite.expires_at),
-              })
-            : t("pending", { date: fmtDate(invite.expires_at) })}
-        </p>
-      )}
+      {/* Always there, so «קישור נוצר» is read out when it appears (MEH-4467). */}
+      <div role="status">
+        {!owner && pending && (
+          <p className="text-sm text-text mb-4" data-testid="owner-invite-pending">
+            {/* Two strings, because an invite with no address was not SENT
+                anywhere — «נשלח אל» with an empty value would be a lie about
+                what happened. */}
+            {invite.email
+              ? t("pending_with_email", {
+                  email: invite.email,
+                  date: fmtDate(invite.expires_at),
+                })
+              : t("pending", { date: fmtDate(invite.expires_at) })}
+          </p>
+        )}
+      </div>
 
       {!owner && !pending && !open && (
         <p className="text-sm text-muted mb-4" data-testid="owner-invite-empty">
@@ -338,8 +305,8 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
               onFocus={(e) => e.target.select()}
               className="flex-1 min-w-0"
             />
-            <Button type="button" data-testid="owner-invite-copy" onClick={copy} variant="primary" size="sm">
-              <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />
+            <Button type="button" data-testid="owner-invite-copy" onClick={() => copy(minted.invite_url, "link")} variant="primary" size="sm">
+              <CopyLabel copied={copiedKey === "link"} label={t("copy")} copiedLabel={t("copied")} />
             </Button>
             <Button
               type="button"
@@ -348,7 +315,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
               variant="secondary"
               size="sm"
             >
-              {messageCopied ? t("message_copied") : t("copy_message")}
+              {copiedKey === "message" ? t("message_copied") : t("copy_message")}
             </Button>
             <ExternalLink
               href={whatsappHref}
@@ -475,7 +442,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
         </ActionRow>
       )}
       {question}
-    </section>
+    </Card>
   );
 }
 

@@ -18,6 +18,20 @@ screen is right. Both halves run on every screenshot.
 This is the light, per-screenshot step. A full design review of a PR is still
 the `design-review` agent and `critique` / `polish` (workflow rule 43).
 
+## 0. Is there already a picture?
+
+Before you capture a page of the site as it is on staging, run
+`node scripts/qa/screens.mjs check --routes /a,/b`. A `CURRENT` line names a
+picture that nothing has changed since: open that file, do not shoot the page
+again. Capture only the `CAPTURE` lines (`discovery-sweep.mjs --stale` does the
+public pages and saves them for the next thread; for staging itself add
+`--base https://staging.mehamakor.co.il --commit <the commit it runs>`, or it
+shoots `localhost:3000`). A page whose images come from another site is not
+saved by the sweep: capture it yourself, then `screens.mjs save <folder>`. Not for a PR's own screens,
+a state no address opens, or a screen behind login: those are captured as below.
+
+After a capture, open only the pictures it printed as new or different.
+
 ## 1. Measure the screen you captured
 
 In the same Playwright page, right after `page.screenshot(...)`, and only once
@@ -54,6 +68,7 @@ What it measures, and how to read it:
 | `Nothing to do in the first screen` | no control at all in the first screen | A finding on a page a visitor browses; read the screen. |
 | `Numbers side by side not on one line` | two big numbers in one strip sit at different heights, mostly because one label is longer (the home strip of 23/12) | A finding: put the number before its label, or give the cells shared rows (`grid-rows-subgrid`). Labels that start at different heights over aligned numbers are not measured: look for them. |
 | `Small button alone on a row, card after card` | on a phone, a small button takes a row of its own in two cards or more (the «הוספה» button of the search results, 24/12) | Look at the row above it. If there is room beside a price, a title or another button, it is a finding: move the button there. A row of its own is right for a reply link under a review, or where a mistaken tap would do harm. A card shown once, cards whose classes differ by state, a button beside a photo as tall as the card, a dialog and a desktop width are not measured: look for them. |
+| `Buttons one under the other, not one size` / `Two filled buttons in one card` | in one card, a button right under another differs from it in width or height, or two buttons with different words are both filled (the finished order page, 25/12: the two came from two components, which the code guard can't see) | A finding: one width and one height, and one filled button at most (docs/DESIGN.md, buttons in a row). Say so when the pair is two separate things on purpose. |
 | `axe <rule>` | critical or serious accessibility problem | A finding. `color-contrast` on BottomNav inactive labels, the dairy map card and the image-missing placeholder is known and deferred (MEH-919, MEH-815): name it, don't re-report it. |
 
 ## 2. Walk the checklist on the PNG

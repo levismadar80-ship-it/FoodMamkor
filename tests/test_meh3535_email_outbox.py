@@ -546,9 +546,8 @@ def test_the_web_scheduler_dispatches_until_the_worker_takes_over(monkeypatch):
 
 
 def test_the_overdue_check_watches_the_worker_once_it_owns_the_queue(monkeypatch):
-    import app.routers.product_orders as po
 
-    monkeypatch.setattr(po, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
     monkeypatch.setattr(settings, "outbox_external_worker", False)
     assert startup._outbox_jobs_run_elsewhere() == []
     monkeypatch.setattr(settings, "outbox_external_worker", True)
@@ -564,16 +563,15 @@ def test_the_worker_sends_the_queue_every_tick_and_orders_every_fourth(monkeypat
     monkeypatch.setattr(
         startup, "_run_product_order_jobs", lambda: calls.append("orders")
     )
-    import app.routers.product_orders as po
 
-    monkeypatch.setattr(po, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
     for tick in range(5):
         worker.run_once(tick)
     assert calls.count("email") == 5
     assert calls.count("orders") == 2  # ticks 0 and 4: every two minutes
 
     calls.clear()
-    monkeypatch.setattr(po, "product_orders_enabled", lambda: False)
+    monkeypatch.setattr(settings, "product_orders_enabled", False, raising=False)
     worker.run_once(0)
     assert calls == ["email"]
 

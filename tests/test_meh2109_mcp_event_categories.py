@@ -3,7 +3,7 @@
 search_events offers a category filter (an enum in its inputSchema), refuses
 any other word, and tells the app what each category is (outputSchema docs).
 All three used to be a hand copy of the four words in
-app/routers/events.py EVENT_CATEGORIES. A category renamed on the site would
+app/constants.py EVENT_CATEGORIES. A category renamed on the site would
 have left the agent offering the old word and refusing the new one, with no
 test going red.
 
@@ -22,9 +22,9 @@ BACKEND = Path(__file__).resolve().parents[1] / "backend"
 
 SCRIPT = r"""
 import json
-import app.routers.events as events
+import app.constants as constants
 
-events.EVENT_CATEGORIES = (("שוק", "market"), ("קטיף עצמי", "harvest"),
+constants.EVENT_CATEGORIES = (("שוק", "market"), ("קטיף עצמי", "harvest"),
                            ("טעימות", "tasting"), ("אחר", "other"))
 
 from app.services import mcp_activities, mcp_output_docs

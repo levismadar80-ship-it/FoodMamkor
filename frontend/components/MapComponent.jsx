@@ -19,6 +19,7 @@ import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { CoordSchema } from "@/lib/schemas";
 import { styleForProducer } from "@/lib/category-registry";
+import { discHtml, pinIcon, placePin } from "@/lib/map-pin";
 import { categoryGlyphSvg } from "@/lib/marker-glyph";
 import { mapPinPoints, producerPoints } from "@/lib/producer-points";
 import { readMapViewState, writeMapViewState } from "@/lib/map-view-state";
@@ -27,6 +28,7 @@ import { bindPinLabel, installPinLabels, isPrimaryLocation } from "@/lib/map-pin
 import { COLOR } from "@/lib/color-tokens";
 import { chipIconComponent } from "@/lib/chip-icons";
 import { offerMarkFor } from "@/lib/map-offer-marks";
+import { liftFocusedPin } from "@/lib/map-focus-pan";
 import { MARKET } from "@/lib/site-region";
 import { PIN_SHADOW, addBasemap, nameMap } from "@/lib/basemap";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
@@ -268,12 +270,7 @@ function createCategoryMarker(
       ${offerMark}
     </div>`;
 
-  return L.divIcon({
-    html,
-    className: markerWrapClass(active),
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-  });
+  return pinIcon(html, { size, className: markerWrapClass(active) });
 }
 
 // MEH-1412 (MEH-1388 chunk 3): pickup / market_stand points render as a
@@ -322,24 +319,13 @@ function createSecondaryMarker(
     // 4px of the diameter.
     size: 13,
   });
+  const disc = discHtml({ size, color: categoryColor, glyph, hollow: true, lineWidth: borderWidth, lineStyle: borderStyle, shadow: boxShadow });
   const html = `
     <div style="position:relative;width:${size}px;height:${size}px;">
-      <div style="
-        width:${size}px;height:${size}px;border-radius:50%;
-        background:#fff;
-        border:${borderWidth}px ${borderStyle} ${categoryColor};
-        box-shadow:${boxShadow};
-        display:flex;align-items:center;justify-content:center;
-        transition:all 0.18s ease-out;
-      ">${glyph}</div>
+      ${disc}
       ${offerMarkHtml(offerKey, { size: 16, glyph: 9, offset: 6 })}
     </div>`;
-  return L.divIcon({
-    html,
-    className: `${markerWrapClass(active)} mehamakor-marker-secondary`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-  });
+  return pinIcon(html, { size, className: `${markerWrapClass(active)} mehamakor-marker-secondary` });
 }
 
 // MEH-1568: a cluster whose leaves ALL belong to one business is not a "1" —
@@ -375,14 +361,13 @@ function createSingleBusinessClusterIcon(producer, markerCount) {
         line-height:1;color:#fff;pointer-events:none;
       ">${markerCount}</div>
     </div>`;
-  return L.divIcon({
-    html,
+  return pinIcon(html, {
+    size,
     // Keeps `mehamakor-cluster` so globals.css:276 (transparent background) and
     // the marker-presence specs (15-map-markers.spec.ts:28) still match; the
     // modifier lets 24-producer-locations.spec.ts scope the unique-business
     // badge invariant to MULTI-business clusters only.
     className: "mehamakor-cluster mehamakor-cluster-single",
-    iconSize: [size, size],
   });
 }
 
@@ -616,7 +601,7 @@ export default function MapComponent({
     )
       return null;
 
-    const marker = L.marker([lat, lng], {
+    const marker = placePin([lat, lng], {
       icon: createLocationIcon(p, loc, {
         // MEH-1611: was hardcoded `false`. A refetch that rebuilds every
         // marker ("חפשי באזור זה", a layer toggle, a filter change) happens
@@ -882,18 +867,14 @@ export default function MapComponent({
             childMarkers.length,
           );
         }
-        return L.divIcon({
-          html: `
+        return pinIcon(`
             <div style="
               background:${COLOR.primary};color:#fff;border-radius:50%;
               width:40px;height:40px;display:flex;align-items:center;
               justify-content:center;font-family:'DM Sans',sans-serif;
               font-size:15px;font-weight:600;border:3px solid #fff;
               box-shadow:${PIN_SHADOW};
-            ">${count}</div>`,
-          className: "mehamakor-cluster",
-          iconSize: [40, 40],
-        });
+            ">${count}</div>`, { size: 40, className: "mehamakor-cluster" });
       },
     });
     mapInstanceRef.current.addLayer(clusterGroupRef.current);
@@ -955,6 +936,15 @@ export default function MapComponent({
       onMapCanvasClickRef.current?.();
     });
 
+    // MEH-4467: a pin reached with the keyboard is never left under the sheet.
+    const box = mapInstanceRef.current.getContainer();
+    /** @param {FocusEvent} e */
+    const onFocusIn = (e) => {
+      if (!mapInstanceRef.current) return;
+      liftFocusedPin(mapInstanceRef.current, e.target, () => { programmaticMoveRef.current = true; });
+    };
+    box.addEventListener("focusin", onFocusIn);
+
     // MEH-30 follow-up: Leaflet reads the container height once on
     // `L.map()` init. If the parent was 0px at that exact moment (e.g.
     // sticky layout above hadn't stabilized, iOS Safari URL bar was
@@ -994,6 +984,7 @@ export default function MapComponent({
     }
 
     return () => {
+      box.removeEventListener("focusin", onFocusIn);
       if (resizeObserver) resizeObserver.disconnect();
       clusterGroupForLabels.off("animationend spiderfied unspiderfied", refreshPinLabels);
       pinLabelsRef.current?.remove();

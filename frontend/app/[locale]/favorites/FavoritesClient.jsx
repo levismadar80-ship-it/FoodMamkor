@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "@/i18n/navigation";
 import { Bell, HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
@@ -27,8 +26,9 @@ import SaveButton from "@/components/SaveButton";
 import AuthUnreachableState from "@/components/AuthUnreachableState";
 import GuestFavorites from "./GuestFavorites";
 import FavoritesShare from "./FavoritesShare";
+import EmptyPageBusinesses from "@/components/EmptyPageBusinesses";
+import EmptyState from "@/components/ui/EmptyState";
 import { EMPTY_SAVED, loadSavedItems, splitByTime } from "./savedItems";
-import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import useIsraelToday from "@/lib/use-israel-today";
 import { useBackClosesBelow } from "@/lib/use-back-closes";
@@ -112,7 +112,7 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
         // heart: card − start inset − heart − end inset − 8px gap = 100% − 58px
         // on a phone (8+34+8+8), 100% − 76px from sm (12+44+12+8). Below that
         // width the label truncates; the accessible name keeps the full text.
-        className="absolute top-2 start-2 sm:top-3 sm:start-3 max-w-[calc(100%-58px)] sm:max-w-[calc(100%-76px)] h-[34px] sm:h-11 px-2.5 sm:px-3 gap-1 flex items-center justify-center rounded-full bg-background/90 hover:bg-background text-primary transition z-10"
+        className="tap-area absolute top-2 start-2 sm:top-3 sm:start-3 max-w-[calc(100%-58px)] sm:max-w-[calc(100%-76px)] h-[34px] sm:h-11 px-2.5 sm:px-3 gap-1 flex items-center justify-center rounded-full bg-background/90 hover:bg-background text-primary transition z-10"
       >
         <Bell size={18} weight={open ? "fill" : "regular"} aria-hidden="true" className="shrink-0" />
         <span className="text-xs font-medium min-w-0 truncate">{t("bell_label")}</span>
@@ -182,7 +182,6 @@ export default function FavoritesClient() {
   // MEH-996: shared generic error copy for the failed-fetch state.
   const tError = useTranslations("error");
   const { user, loading: authLoading, authUnreachable } = useAuth();
-  const router = useRouter();
   const [favorites, setFavorites] = useState([]);
   // MEH-1359: one panel open at a time (EditAccordionCard precedent) — keeps two
   // floating bottom-sheets from overlapping on mobile.
@@ -417,30 +416,9 @@ export default function FavoritesClient() {
   // «בתי עסק» with no businesses: the pre-MEH-2560 empty state, unchanged.
   function renderBusinessesEmpty() {
     return (
-      <div className="text-center py-20">
-        <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-green-50 mb-6">
-          {/* MEH-1628: HeartStraight, not the generic Leaf — the glyph must
-              echo the control empty_subtitle tells the user to press
-              (MEH-685 precedent: the favorites toast picked the same icon). */}
-          <HeartStraight size={40} weight="regular" className="text-primary" aria-hidden="true" />
-        </div>
-        <SectionHeading size="tool" className="mb-2">
-          {t("empty_title")}
-        </SectionHeading>
-        {/* MEH-1628: exactly ONE helper paragraph. The isFirstVisit tip block
-            that used to sit below said the same thing as empty_subtitle —
-            two helper paragraphs on one screen. Deleted, key removed. */}
-        <p className="text-fg-muted mb-6 max-w-md mx-auto">
-          {t("empty_subtitle")}
-        </p>
-        <div>
-          <Button
-            onClick={() => router.push("/")}
-            variant="primary" size="lg"
-          >
-            {t("empty_cta")}
-          </Button>
-        </div>
+      <div data-testid="favorites-empty-businesses">
+        <EmptyState quiet headingLevel={2} title={t("empty_title")} description={t("empty_subtitle")} />
+        <EmptyPageBusinesses kind="season" />
       </div>
     );
   }
@@ -538,22 +516,10 @@ export default function FavoritesClient() {
       ) : counts.all === 0 && !savedError ? (
         // MEH-2560: nothing saved of any type. Same block as the businesses
         // empty state below, with the approved «הכל» copy.
-        <div className="text-center py-20" data-testid="favorites-empty-all">
-          <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-green-50 mb-6">
-            <HeartStraight size={40} weight="regular" className="text-primary" aria-hidden="true" />
-          </div>
-          <SectionHeading size="tool" className="mb-2">
-            {t("empty_all_title")}
-          </SectionHeading>
-          <p className="text-fg-muted mb-6 max-w-md mx-auto">{t("empty_all_subtitle")}</p>
-          <div>
-            <Button
-              onClick={() => router.push("/")}
-              variant="primary" size="lg"
-            >
-              {t("empty_cta")}
-            </Button>
-          </div>
+        // 24/12/2026: two lines, then businesses whose heart can be tapped here.
+        <div data-testid="favorites-empty-all">
+          <EmptyState quiet headingLevel={2} title={t("empty_all_title")} description={t("empty_all_subtitle")} />
+          <EmptyPageBusinesses kind="season" />
         </div>
       ) : (
         <>

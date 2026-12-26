@@ -51,7 +51,7 @@ export default function CustomRequestPhoto({ signedIn, value, onChange, onSignIn
     <div className="space-y-2" data-testid="custom-request-photo">
       <p className="text-sm font-medium text-text">{t("photo")}</p>
       {value ? (
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <ImageWithFallback src={value} alt={t("photo")} width={THUMB_PX} height={THUMB_PX} optimizeWidth={THUMB_PX} className="w-24 h-24 rounded-lg object-cover" />
           <Button type="button" variant="outlined" size="sm" onClick={() => onChange("")} data-testid="custom-request-photo-remove">{t("photo_remove")}</Button>
         </div>

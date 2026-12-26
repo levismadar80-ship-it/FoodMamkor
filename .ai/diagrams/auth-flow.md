@@ -105,6 +105,13 @@ sequenceDiagram
     end
 ```
 
+### 2c. Business owner signs in with a passkey alone (MEH-4467, off until its screens ship)
+
+`POST /auth/owner-passkey/login/options` gives a random challenge and a ticket
+that names no account. The passkey's id finds the row, its `userHandle` must be
+that row's user, and only an unblocked `producer` gets a session from
+`POST /auth/owner-passkey/login/verify`. An admin's passkey is refused here.
+
 ## 3. JWT verification + role gates on every authenticated request
 
 ```mermaid

@@ -33,7 +33,7 @@ from app.models import (
     Producer,
     User,
 )
-from app.rate_limit import limiter
+from app.rate_limit import limiter, public_read_key
 
 # MEH-460 Pkg 5 (FINAL): ContactClickIn relocated to app.schemas.schemas per ADR-006 R1.
 from app.schemas.schemas import (
@@ -66,6 +66,7 @@ from app.services.human_check import require_human  # MEH-4467
 from app.services.search_terms import record_shown  # MEH-4613
 from app.services.item_interest import record_item_click  # MEH-4623
 from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
+from app.kashrut_supervisors import SUPERVISOR_CODES, SupervisorCode  # MEH-4467
 from app.routers.public_openapi import PUBLIC_API_BASE  # MEH-2109
 from app.services import list_cursor, listing_cache  # MEH-2109, MEH-3625
 from app.services.order_date_filter import validate_order_date  # MEH-4074
@@ -185,7 +186,7 @@ def _facet_header(response: Response, counts: dict[str, int] | None) -> None:
 
 
 @router.get("/producers", response_model=list[ProducerListOut])
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def list_producers(
     request: Request,
     lat: float | None = None,
@@ -252,6 +253,10 @@ def list_producers(
     # MEH-4368: «סגנון מטבח» — repeatable ?cuisine=mizrahi&cuisine=asian, OR
     # within the axis; an unknown code is a 422 (app/cuisine_styles.py).
     cuisine: list[CuisineStyle] | None = Query(None, max_length=len(CUISINE_STYLES)),
+    # MEH-4467: «מי משגיח» — repeatable, OR within; says nothing about ?kosher.
+    supervisor: list[SupervisorCode] | None = Query(
+        None, max_length=len(SUPERVISOR_CODES)
+    ),
     # MEH-4475: «פתוח בשבת» — hours or order window on Saturday
     # (services/open_saturday.py). Only `true` filters; false/absent = all.
     open_saturday: bool | None = None,
@@ -402,6 +407,7 @@ def list_producers(
         kosher_level=kosher_level,
         kashrut_dairy=kashrut_dairy,
         cuisine=cuisine,  # MEH-4368
+        supervisor=supervisor,  # MEH-4467
         open_saturday=open_saturday,  # MEH-4475
         no_kashrut_certificate=no_kashrut_certificate,  # MEH-4476
         open_for_orders_now=open_for_orders_now,  # MEH-1881
@@ -512,7 +518,7 @@ def random_producer(
 
 
 @router.get("/producers/by-slug/{slug}", response_model=ProducerDetailOut)
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def get_producer_by_slug(
     slug: str, request: Request, db: Session = Depends(get_db)
 ) -> ProducerDetailOut:
@@ -523,7 +529,7 @@ def get_producer_by_slug(
 
 
 @router.get("/producers/{producer_id}", response_model=ProducerDetailOut)
-@limiter.limit("120/minute")
+@limiter.limit("120/minute", key_func=public_read_key)
 def get_producer(
     producer_id: UUID,
     request: Request,
@@ -861,7 +867,7 @@ def unsubscribe_delivery_waitlist(
 
 
 @router.get("/categories", response_model=list[CategoryOut])
-@limiter.limit("60/minute")
+@limiter.limit("60/minute", key_func=public_read_key)
 def list_categories(
     request: Request, response: Response, db: Session = Depends(get_db)
 ) -> list[CategoryOut] | list[Category]:

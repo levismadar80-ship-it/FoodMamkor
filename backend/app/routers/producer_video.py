@@ -20,6 +20,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from app.services.business_owner import owner_email
 from app.services.producer_queries import business_not_found
 from app.api_errors import api_error_detail
 from app.auth import require_admin, require_producer
@@ -121,11 +122,6 @@ def _require_reviewed_pending(p: Producer, body: VideoReviewIn) -> None:
                 "בית העסק החליף את הקישור בינתיים. צריך לרענן ולבדוק את הסרטון החדש.",
             ),
         )
-
-
-def _owner_email(db: Session, p: Producer) -> str | None:
-    owner = db.query(User).filter(User.producer_id == p.id).first()
-    return str(owner.email) if owner and owner.email else None
 
 
 def _page_path(p: Producer) -> str:
@@ -257,7 +253,7 @@ def approve_video(  # noqa: PLR0913 — FastAPI-injected args
     p.video_rejection_reason = None  # type: ignore[assignment]
     db.commit()
     log.info("[VIDEO] approved %s for %s by %s", parsed.url, p.id, user.id)
-    email = _owner_email(db, p)
+    email = owner_email(db, p.id)
     if email:
         background_tasks.add_task(
             notify_video_approved,
@@ -287,7 +283,7 @@ def reject_video(  # noqa: PLR0913 — FastAPI-injected args
     p.video_rejection_reason = body.reason.strip()  # type: ignore[assignment]
     db.commit()
     log.info("[VIDEO] rejected for %s by %s", p.id, user.id)
-    email = _owner_email(db, p)
+    email = owner_email(db, p.id)
     if email:
         background_tasks.add_task(
             notify_video_rejected,

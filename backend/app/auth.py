@@ -19,6 +19,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.constants import SIGN_IN_OVER_DETAIL
 from app.database import get_db
 from app.models import User
 from app.models.oauth import EndedSession
@@ -51,7 +52,7 @@ def _invalid_token() -> HTTPException:
     """The one 401 for a token that is broken, expired, replaced or ended."""
     return HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="אסימון לא תקין",
+        detail=SIGN_IN_OVER_DETAIL,
         headers=_INVALID_TOKEN_HEADERS,
     )
 

@@ -188,10 +188,10 @@ describe("«העתקת הודעה עם קישור»", () => {
     expect(writeText).not.toHaveBeenCalled();
   });
 
-  it("the composed message is the card's copy verbatim (both lines, 14 days)", () => {
+  it("the composed message is the card's copy verbatim (both lines, no link-expiry line)", () => {
     expect(MESSAGE).toBe(
       `הכנתי לך את החנות. זה הקישור: ${URL_}\n` +
-        "נכנסים עם גוגל (הכי מהיר) או עם מייל, בודקים ומאשרים, והחנות עולה לאוויר אחרי בדיקה קצרה. הקישור בתוקף 14 יום.",
+        "נכנסים עם גוגל (הכי מהיר) או עם מייל, בודקים ומאשרים, והחנות עולה לאוויר אחרי בדיקה קצרה.",
     );
   });
 

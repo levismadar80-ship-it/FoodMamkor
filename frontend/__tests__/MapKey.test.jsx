@@ -29,6 +29,11 @@ function markerCallSites(source) {
     const name = `L.${m[1][0].toLowerCase()}${m[1].slice(1)}`;
     out[name] = (out[name] ?? 0) + 1;
   }
+  // MEH-4467: the pins and their icons are made by lib/map-pin.js.
+  for (const [name, call] of [["L.divIcon", /\bpinIcon\(/g], ["L.marker", /\bplacePin\(/g]]) {
+    const calls = code.match(call)?.length ?? 0;
+    if (calls) out[name] = (out[name] ?? 0) + calls;
+  }
   return out;
 }
 
@@ -89,7 +94,8 @@ describe("map key (MEH-2424)", () => {
   });
 
   // MEH-3119: the key went stale once the map grew marks it did not explain.
-  // Every mark the map draws is built at a Leaflet factory call in
+  // Every mark the map draws is built at a Leaflet factory call, or a
+  // lib/map-pin.js one, in
   // MapComponent.jsx. Each call site is listed here WITH the key rows that
   // explain it; a new call site (or a removed one) turns the count red, and
   // the entry it then needs must name rows the panel really renders. It is a
@@ -122,6 +128,7 @@ describe("map key (MEH-2424)", () => {
   it("markerCallSites: counts code, ignores comments, sees constructor forms", () => {
     expect(markerCallSites("const a = L.divIcon({});\n// L.divIcon( in a comment\n/* L.circle( */")).toEqual({ "L.divIcon": 1 });
     expect(markerCallSites("new L.Marker(x); L.imageOverlay(u, b); L.popup()")).toEqual({ "L.marker": 1, "L.imageOverlay": 1, "L.popup": 1 });
+    expect(markerCallSites("pinIcon(html, {}); placePin(at, {}); // pinIcon(x)")).toEqual({ "L.divIcon": 1, "L.marker": 1 });
     const real = readFileSync(resolve(__dirname, "../components/MapComponent.jsx"), "utf8");
     expect(markerCallSites(real + "\nL.divIcon({ html: '' });")["L.divIcon"]).toBe(markerCallSites(real)["L.divIcon"] + 1);
   });

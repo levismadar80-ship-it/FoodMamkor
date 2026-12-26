@@ -19,12 +19,11 @@
  *           and cancel links too, which were two more lists on the screen.
  */
 
-import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import api from "@/lib/api";
-import { shekels } from "@/lib/rescue";
+import { formatAgorot } from "@/lib/money";
 import { tomorrowOf } from "@/lib/rescue-day";
 import { detailToMessage } from "@/lib/errors";
 import RescueDisclosure from "@/components/dashboard/RescueDisclosure";
@@ -185,7 +184,7 @@ function PointLine({ point }) {
     // The window is isolated left-to-right (LRI before {from}, PDI after {to},
     // the dash between them inside), or the Hebrew line shows it backwards.
     const { plan } = point;
-    const values = { qty: plan.qty, price: `${shekels(point.routine.schedule.price_agorot)}\u00A0${MARKET.currencySymbol}`, from: `\u2066${plan.pickup_start}`, to: `${plan.pickup_end}\u2069` };
+    const values = { qty: plan.qty, price: formatAgorot(point.routine.schedule.price_agorot), from: `\u2066${plan.pickup_start}`, to: `${plan.pickup_end}\u2069` };
     return <p className="text-sm text-text" data-testid="rescue-schedule-line">{t("strip_on", values)}</p>;
   }
   if (point.skipped && point.bags === 0) {

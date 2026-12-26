@@ -37,7 +37,7 @@ const BLOCKS_STRUCTURE = [
   { type: "h3", key: "s3" },
   { type: "message", key: "s4" },
   { type: "h3", key: "s5" },
-  { type: "ul", key: "s6", count: 7 },
+  { type: "ul", key: "s6", count: 8 },
   { type: "details", key: "s7", list: { type: "p", key: "s8" } },
   { type: "p", key: "s9" },
   { type: "link", key: "s10", href: WA_HELP_QUICK_REPLIES },

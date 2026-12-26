@@ -103,12 +103,17 @@ function KnownStoreChips({ known, chosen, onPick, testId }) {
 /**
  * `onOpenChange` tells the form the box is ticked, so a ticked box with no name
  * can be stopped; `error` is what it then says at the names field, whose id is `${testId}-names`.
- * @param {{ value: string[], onChange: (stores: string[]) => void, testId?: string, onOpenChange?: (open: boolean) => void, error?: string }} props
+ * A form that keeps the tick itself (sign-up, whose saved draft can come back
+ * while the field is on screen, MEH-4467) passes `open`.
+ * @param {{ value: string[], onChange: (stores: string[]) => void, testId?: string, open?: boolean, onOpenChange?: (open: boolean) => void, error?: string, rowClassName?: string }} props
  */
-export default function PartnerStoresField({ value, onChange, testId = "partner-stores", onOpenChange, error }) {
+export default function PartnerStoresField({ value, onChange, testId = "partner-stores", open: openByForm, onOpenChange, error, rowClassName = "flex items-center gap-2 text-sm" }) {
   const t = useTranslations("partner_stores");
-  const [open, setOpen] = useState(value.length > 0);
-  const [text, setText] = useState(value.join(", "));
+  const [openHere, setOpen] = useState(value.length > 0);
+  const open = openByForm ?? openHere;
+  const [typed, setText] = useState(value.join(", "));
+  // What was typed, until the list changes from outside (a restored draft).
+  const text = openByForm === undefined || parsePartnerStores(typed).join() === value.join() ? typed : value.join(", ");
   const known = useKnownStores(open);
   /** @param {string} next */
   const write = (next) => {
@@ -118,7 +123,7 @@ export default function PartnerStoresField({ value, onChange, testId = "partner-
   return (
     <div className="space-y-2">
       <Checkbox
-        className="flex items-center gap-2 text-sm"
+        className={rowClassName}
         data-testid={`${testId}-toggle`}
         checked={open}
         onChange={(e) => {
@@ -130,7 +135,7 @@ export default function PartnerStoresField({ value, onChange, testId = "partner-
           }
         }}
       >
-        {t("field_label")}
+        <span className="text-sm">{t("field_label")}</span>
       </Checkbox>
       {open && (
         <div className="ms-6 border-s-2 border-border ps-4 pt-1">

@@ -303,7 +303,9 @@ export default function ChatWidget({ launcher = true } = {}) {
   const DESKTOP_BOTTOM = "calc(24px + var(--cookie-banner-h, 0px))";
   /** @type {import("react").CSSProperties} */
   const launcherStyle = {
-    position: "fixed", zIndex: "var(--z-chat)",
+    // On desktop too under every window: at z-chat it was drawn over the open
+    // order window (MEH-4467). The panel keeps z-chat.
+    position: "fixed", zIndex: "var(--z-chat-launcher)",
     insetInlineEnd: 24,
     bottom: DESKTOP_BOTTOM,
   };
@@ -448,7 +450,7 @@ export default function ChatWidget({ launcher = true } = {}) {
               ref={inputRef} id="chat-input" type="text"
               value={input} onChange={(e) => setInput(e.target.value)}
               placeholder={t("input_placeholder")} maxLength={CHAT_INPUT_MAX} disabled={sending}
-              className="flex-1 min-w-0 min-h-touch md:min-h-0 px-2 md:px-0 bg-transparent caret-primary outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-fg-muted disabled:opacity-50"
+              className="flex-1 min-w-0 min-h-touch md:min-h-8 px-2 bg-transparent caret-primary outline-none focus-visible:ring-2 focus-visible:ring-primary rounded text-sm text-text placeholder:text-fg-muted disabled:opacity-50"
               autoComplete="off"
             />
             <IconButton
@@ -459,15 +461,15 @@ export default function ChatWidget({ launcher = true } = {}) {
               <PaperPlaneTilt size={16} weight="fill" style={{ transform: "scaleX(-1)" }} />
             </IconButton>
           </form>
-          <CollectionNotice
-            message={tNotice("chat")}
-            linkLabel={tPrivacyLink("privacy_link")}
-            testId="chat-collection-notice"
-            // The only surface that overrides the default: the composer sits on a
-            // white panel over the page, so the notice paints the same white and
-            // shares the composer's horizontal padding instead of the form default.
-            className="bg-surface px-3 pb-2"
-          />
+          {/* The composer's white runs on behind the notice; flow-root keeps the
+              notice's own top margin inside it (it showed as a strip of the page). */}
+          <div className="flow-root bg-surface px-3 pb-2">
+            <CollectionNotice
+              message={tNotice("chat")}
+              linkLabel={tPrivacyLink("privacy_link")}
+              testId="chat-collection-notice"
+            />
+          </div>
         </div>
       )}
     </>

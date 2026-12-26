@@ -1,0 +1,2 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+site	סידור המסכים: כפתור שעושה מול כפתור שבוחר, אותו פרט פעמיים (arrange)	look	2	found	2026-12-25	584809d4db	project-files:audits/skills-sweep/arrangement/report.md		טלפון ומחשב: לוח הבקרה, הניהול, העגלה, ההזמנה, דף חנות, טפסים ודפי קריאה. אחד עשר דברים נמצאו ותוקנו. לא נבדקו: חיוב וקבלות (הקוד לא היה ב-staging)

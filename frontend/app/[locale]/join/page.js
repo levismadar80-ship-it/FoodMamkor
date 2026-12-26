@@ -15,11 +15,13 @@ import JoinCompare, { SHORT_ROWS } from "@/components/join/JoinCompare";
 import MoreDetails from "@/components/join/MoreDetails";
 import RecentBusinesses from "@/components/join/RecentBusinesses";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Heading from "@/components/ui/Heading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH } from "@/lib/pricing";
 import { pricingCopyValuesToday } from "@/lib/pricing-today";
 import PageTitle from "@/components/ui/PageTitle";
 import { JOIN_CTA } from "@/components/join/join-cta";
+import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -61,12 +63,12 @@ export const instant = false;
  *           screens only: the old one promised «בלי עמלות על הזמנות», and no
  *           test reads the words inside a video).
  *
- * Media: same-origin files under /images/join/ (CSP default-src 'self',
+ * Media: lib/product-shots.json (taken by scripts/product-shots, never by
+ * hand), same-origin files under /images/join/ (CSP default-src 'self',
  * next.config.js:82 — no header change). Both videos are click-to-play with
  * the browser's own controls and preload="none", so the page loads posters only.
  */
 
-const MEDIA_DIR = "/images/join";
 const VIDEO_WIDTH = 1080;
 const VIDEO_HEIGHT = 1350;
 
@@ -91,7 +93,7 @@ function StepNumeral({ children }) {
 
 /** A click-to-play portrait video (4:5). «עסק לדוגמה» stands above it, not on
  * the picture, where it covered the filmed phone's logo at 390 (MEH-4467). */
-function JoinVideo({ name, ariaLabel, sampleLabel, testId }) {
+function JoinVideo({ ariaLabel, sampleLabel, testId }) {
   return (
     <figure className="mx-auto w-full max-w-[360px]" data-testid={testId}>
       <figcaption data-testid="join-sample-label" className="mb-2 text-sm text-fg-muted">
@@ -100,8 +102,8 @@ function JoinVideo({ name, ariaLabel, sampleLabel, testId }) {
       <div className="aspect-[4/5] overflow-hidden rounded-md border border-border bg-border">
         <video
           className="h-full w-full object-cover"
-          src={`${MEDIA_DIR}/${name}.mp4`}
-          poster={`${MEDIA_DIR}/${name}-poster.jpg`}
+          src={PRODUCT_SHOTS["clip-video-shop"].src}
+          poster={PRODUCT_SHOTS["clip-video-shop"].poster}
           width={VIDEO_WIDTH}
           height={VIDEO_HEIGHT}
           aria-label={ariaLabel}
@@ -219,7 +221,7 @@ export default async function JoinPage({ params }) {
           <SectionHeading className="mb-6">
             {t("video.heading")}
           </SectionHeading>
-          <JoinVideo name="video-shop" ariaLabel={t("video.aria")} sampleLabel={sample} testId="join-page-video" />
+          <JoinVideo ariaLabel={t("video.aria")} sampleLabel={sample} testId="join-page-video" />
           {/* MEH-4619: the video is a sample business; the list holds the real
               ones. The list and not one business: a fixed link goes stale. */}
           <p className="mt-6">
@@ -239,7 +241,7 @@ export default async function JoinPage({ params }) {
               <div key={step.numeral}>
                 <div className="flex items-center gap-3 mb-1">
                   <StepNumeral>{step.numeral}</StepNumeral>
-                  <h3 className="font-headline-md text-xl font-bold">{step.title}</h3>
+                  <Heading level={3} size={3}>{step.title}</Heading>
                 </div>
                 <p className="ps-12 text-text/85 leading-relaxed">{step.text}</p>
                 {/* Sapir 22/12: «what to prepare» is part of signing up, so it
@@ -309,7 +311,7 @@ export default async function JoinPage({ params }) {
             </Link>
           </p>
         </section>
-        {/* MEH-4619: the six /join/for/<type> pages */}
+        {/* MEH-4619: the seven /join/for/<type> pages */}
         <JoinTypeLinks />
       </div>
 

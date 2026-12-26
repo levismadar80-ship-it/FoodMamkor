@@ -16,7 +16,8 @@ import Pressable from "@/components/ui/Pressable";
  * Purpose:  The ONE way the site asks a reader to share: a «שתפו» button that
  *           opens the phone's own share sheet (WhatsApp, Instagram, Facebook…
  *           are all inside it), with copy-link as the fallback where there is
- *           no sheet. `full` adds copy-link + email cards under it.
+ *           no sheet. `full` adds copy-link + email cards under it;
+ *           `line` is one text link, for a page whose own action is another.
  * Touches:  navigator.share · lib/clipboard (copyText) · mailto.
  * Does NOT: offer a WhatsApp-only share (Sapir 08/11 — sharing is the generic
  *           sheet; contact-the-business WhatsApp buttons are a different thing
@@ -53,7 +54,7 @@ const CARD_CLASSES =
 
 /**
  * @param {object} props
- * @param {"full"|"compact"} [props.layout] full = «שתפו» + copy/email cards; compact = «שתפו» only.
+ * @param {"full"|"compact"|"line"} [props.layout] full = «שתפו» + copy/email cards; compact = «שתפו» only; line = a text link.
  * @param {"light"|"dark"} [props.tone] dark = on a bg-primary-dark surface (the footer).
  * @param {string} [props.url] what is shared; the site root by default.
  * @param {string} [props.title] share-sheet title; the brand by default.
@@ -117,6 +118,22 @@ export default function ShareSiteActions({
       showToast.error(copied ? t("email_fallback_toast") : t("email_copy_failed_toast"));
     }, MAIL_FALLBACK_MS);
   };
+
+  if (layout === "line") {
+    return (
+      <div className={className} data-testid="share-site-actions">
+        <Pressable
+          type="button"
+          onClick={share}
+          data-testid="share-native"
+          className="inline-flex min-h-touch items-center gap-2 rounded text-base font-semibold text-primary underline decoration-primary/35 decoration-[1.5px] underline-offset-[5px] hover:decoration-current focus-ring"
+        >
+          <ShareNetwork size={18} aria-hidden="true" />
+          {t("h1")}
+        </Pressable>
+      </div>
+    );
+  }
 
   const shareButton = (
     <Pressable

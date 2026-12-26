@@ -1,7 +1,7 @@
 ---
 paths:
   - "frontend/hooks/useUnsavedGuard.js"
-  - "frontend/app/admin/**"
+  - "frontend/app/*/admin/**"
   - "docs/MCP.md"
   - ".claude/hooks/agent_guardrails.py"
 ---

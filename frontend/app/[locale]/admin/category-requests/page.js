@@ -9,11 +9,13 @@ import { showToast } from "@/lib/toast";
 import { SkeletonTable } from "@/components/Skeleton";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
+import Heading from "@/components/ui/Heading";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import DataTable from "@/components/ui/DataTable";
 import FoldCard from "@/components/ui/FoldCard";
+import StatePill from "@/components/ui/StatePill";
 
 export default function AdminCategoryRequestsPage() {
   const t = useTranslations("admin");
@@ -29,11 +31,11 @@ export default function AdminCategoryRequestsPage() {
     merged: t("category_requests.status.merged"),
   };
 
-  const STATUS_COLORS = {
-    pending: "bg-warning-100 text-warning-800",
-    approved: "bg-green-100 text-green-700",
-    rejected: "bg-danger-100 text-danger-800",
-    merged: "bg-gold-on-dark/40 text-gold-deep",
+  const STATUS_TONE = {
+    pending: "warning",
+    approved: "success",
+    rejected: "error",
+    merged: "info",
   };
 
   // A failed read is an error with a retry, never the empty line: «nothing
@@ -148,13 +150,7 @@ export default function AdminCategoryRequestsPage() {
                         className={`px-5 py-3 ${req.status === "pending" ? "" : "max-md:!min-h-touch max-md:!pt-3 max-md:before:!top-3"}`}
                         data-label={t("category_requests.columns.status")}
                       >
-                        <span
-                          className={`text-compact font-medium px-2 py-0.5 rounded-full ${
-                            STATUS_COLORS[req.status] || "bg-background-alt text-fg-muted"
-                          }`}
-                        >
-                          {STATUS_LABELS[req.status] || req.status}
-                        </span>
+                        <StatePill tone={STATUS_TONE[req.status]}>{STATUS_LABELS[req.status] || req.status}</StatePill>
                       </td>
                       <td
                         className={`px-5 py-3 ${req.status === "pending" ? "" : "max-md:!absolute max-md:!w-auto max-md:end-4 max-md:bottom-3 max-md:!p-0"}`}
@@ -230,7 +226,7 @@ export default function AdminCategoryRequestsPage() {
       {decided.length > 0 && (
         <FoldCard
           data-testid="category-requests-decided"
-          summary={<h2 className="font-semibold text-text">{t("category_requests.decided", { count: decided.reduce((sum, g) => sum + g.requests.length, 0) })}</h2>}
+          summary={<Heading level={2} size={4}>{t("category_requests.decided", { count: decided.reduce((sum, g) => sum + g.requests.length, 0) })}</Heading>}
         >
           <AdminPagedList rows={decided} className="space-y-4">
             {(shown) => shown.map((g) => renderGroup(g, false))}

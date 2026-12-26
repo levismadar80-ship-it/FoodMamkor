@@ -14,12 +14,14 @@ let scrolled;
 beforeEach(() => {
   document.documentElement.style.setProperty("--chrome-top", `${HEADER}px`);
   vi.stubGlobal("requestAnimationFrame", (run) => { run(); return 0; });
+  document.elementFromPoint = vi.fn(() => null); // jsdom has no layout
   scrolled = vi.fn();
   Element.prototype.scrollIntoView = scrolled;
 });
 afterEach(() => {
   document.documentElement.style.removeProperty("--chrome-top");
   delete Element.prototype.scrollIntoView;
+  delete document.elementFromPoint;
   vi.unstubAllGlobals();
 });
 
@@ -38,6 +40,13 @@ function focusAt(top, markup) {
 describe("FocusedFieldInView", () => {
   it("moves a text field that stopped under the header", () => {
     focusAt(-12, <input data-testid="target" aria-label="a" />);
+    expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
+  });
+
+  it("moves a tall text box whose first lines are under a second bar", () => {
+    render(<nav data-testid="tabs" data-top-bar="always">x</nav>);
+    document.elementFromPoint.mockReturnValue(screen.getByTestId("tabs"));
+    focusAt(HEADER + 10, <textarea data-testid="target" aria-label="a" />);
     expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest", behavior: "instant" });
   });
 

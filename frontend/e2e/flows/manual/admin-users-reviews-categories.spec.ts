@@ -238,7 +238,7 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<Stub> {
   });
   // MEH-3375: «חסום» first reads what the block would take down. None of these
   // users owns a business, so the confirm shows the plain sentence.
-  await page.route(/\/api\/admin\/users\/([^/]+)\/block-impact$/, (r) => json(r, { business_name: null, open_bookings: 0 }));
+  await page.route(/\/api\/admin\/users\/([^/]+)\/block-impact$/, (r) => json(r, { business_name: null, open_bookings: 0, own_orders: 0, own_repeats: 0 }));
   await page.route(/\/api\/admin\/users\/([^/]+)\/block$/, (r) => {
     rec(r, writes);
     const id = new URL(r.request().url()).pathname.match(/users\/([^/]+)\/block$/)![1];
@@ -439,7 +439,7 @@ test.describe("/admin/users — pagination", () => {
     await page.getByRole("button", { name: "הבא" }).click();
     await expect(page.getByText("עמוד 2 מתוך 3")).toBeVisible();
     const row = userRow(page, "משתמשת 30");
-    await row.getByRole("button", { name: "חסימה", exact: true }).click();
+    await row.getByRole("button", { name: /^חסימה: / }).click();
     // MEH-3375: blocking asks first; nothing is written until the confirm.
     const confirmBlock = page.getByTestId("block-confirm-submit");
     await expect(confirmBlock).toBeEnabled();
@@ -471,7 +471,7 @@ test.describe("/admin/users — the role kebab", () => {
     await stubAdmin(page);
     await openUsers(page);
     const row = userRow(page, "משתמשת 4");
-    await expect(row.getByRole("button", { name: "חסימה", exact: true })).toBeVisible();
+    await expect(row.getByRole("button", { name: /^חסימה: / })).toBeVisible();
     await expect(kebab(row)).toBeVisible();
     await expect(kebab(row)).toHaveAttribute("aria-haspopup", "menu");
     await expect(page.getByRole("button", { name: "העלי לאדמין" }), "promote is not an inline button on any row").toHaveCount(0);
@@ -859,15 +859,19 @@ test.describe("/admin/reviews — the delete dialog", () => {
 
 // ── MT:MEH-530:22-28 — /admin/content categories: delete dialog + producer_count ──
 
-// React reflects a controlled input's value into the attribute, so the row is found by it.
-const categoryInput = (page: Page, name: string) => page.locator(`input[value="${name}"]`);
+const categoryName = (page: Page, name: string) => page.getByTestId(/^category-name-/).filter({ hasText: name });
 /** The categories <ul> — the admin nav is a list too, so `listitem` must be scoped. */
-const categoryList = (page: Page) => page.getByRole("list").filter({ has: page.locator("input[value]") });
-const categoryRow = (page: Page, name: string) => categoryList(page).getByRole("listitem").filter({ has: categoryInput(page, name) });
+const categoryList = (page: Page) => page.getByRole("list").filter({ has: page.getByTestId(/^category-name-/) });
+const categoryRow = (page: Page, name: string) => categoryList(page).getByRole("listitem").filter({ has: categoryName(page, name) });
 async function openCategories(page: Page): Promise<void> {
   await page.goto("/he/admin/content");
   await expect(page.getByRole("heading", { name: "תוכן" }), "control: the content page never rendered").toBeVisible({ timeout: 15_000 });
-  await expect(categoryInput(page, "לחמים ואפייה")).toBeVisible();
+  await expect(categoryName(page, "לחמים ואפייה")).toBeVisible();
+}
+/** The delete lives in the row's edit mode, where the name is a field. */
+async function askToDelete(page: Page, name: string): Promise<void> {
+  await categoryRow(page, name).getByTestId(/^category-edit-/).click();
+  await page.getByTestId(/^category-delete-/).click();
 }
 const categoryDialog = (page: Page) => page.getByRole("dialog", { name: /^מחיקת/ });
 
@@ -875,22 +879,21 @@ test.describe("/admin/content — categories", () => {
   test("control: every read the page makes is stubbed", async ({ page }) => {
     const stub = await stubAdmin(page);
     await openCategories(page);
-    await expect(page.getByRole("button", { name: "קטגוריות" })).toHaveClass(/bg-primary/);
     await expect(categoryList(page).getByRole("listitem")).toHaveCount(3);
     expect(stub.unstubbed, "an /api/* read reached the 404 catch-all — a stub is missing").toEqual([]);
   });
 
   // MT:MEH-530:22 · MT:MEH-530:28 — a modal dialog (no native confirm) whose copy carries the producer count.
-  test("«מחקו» opens a modal dialog carrying the producer count — no native confirm()", async ({ page }) => {
+  test("«מחיקה» opens a modal dialog carrying the producer count — no native confirm()", async ({ page }) => {
     const fired = trapNativeDialogs(page);
     await stubAdmin(page);
     await openCategories(page);
-    await categoryRow(page, "לחמים ואפייה").getByRole("button", { name: "מחקו" }).click();
+    await askToDelete(page, "לחמים ואפייה");
     const d = categoryDialog(page);
     await expect(d).toBeVisible();
     await expect(d).toHaveAttribute("aria-modal", "true");
     await expect(d).toContainText(": 3 בתי עסק משויכים");
-    await expect(d.getByRole("button")).toHaveText(["מחקו", "ביטול"]);
+    await expect(d.getByRole("button")).toHaveText(["מחיקה", "ביטול"]);
     expect(fired, "no browser dialog fired").toEqual([]);
   });
 
@@ -903,7 +906,7 @@ test.describe("/admin/content — categories", () => {
   test("the dialog names the category: «מחיקת 'לחמים ואפייה': 3 בתי עסק משויכים»", async ({ page }) => {
     await stubAdmin(page);
     await openCategories(page);
-    await categoryRow(page, "לחמים ואפייה").getByRole("button", { name: "מחקו" }).click();
+    await askToDelete(page, "לחמים ואפייה");
     await expect(categoryDialog(page)).toHaveText(/^מחיקת 'לחמים ואפייה': 3 בתי עסק משויכים/);
   });
 
@@ -912,24 +915,24 @@ test.describe("/admin/content — categories", () => {
     const writes: Rec[] = [];
     await stubAdmin(page, { writes });
     await openCategories(page);
-    await categoryRow(page, "לחמים ואפייה").getByRole("button", { name: "מחקו" }).click();
+    await askToDelete(page, "לחמים ואפייה");
     await categoryDialog(page).getByRole("button", { name: "ביטול" }).click();
     await expect(categoryDialog(page)).toHaveCount(0);
-    await expect(categoryRow(page, "לחמים ואפייה")).toBeVisible();
+    await expect(page.getByTestId(/^category-name-/).and(page.locator("input"))).toHaveValue("לחמים ואפייה");
     await expect(categoryList(page).getByRole("listitem")).toHaveCount(3);
     await expectNoWrite(writes, "DELETE", "a cancelled dialog sends nothing");
   });
 
   // MT:MEH-530:25 · MT:MEH-530:26 — confirm: DELETE /admin/categories/{id}, «מוחקים…» disabled in flight, list re-read without it.
-  test("«מחקו» in the dialog DELETEs, reads «מוחקים…» while it flies, and the list re-reads without the category", async ({ page }) => {
+  test("«מחיקה» in the dialog DELETEs, reads «מוחקים…» while it flies, and the list re-reads without the category", async ({ page }) => {
     const writes: Rec[] = [];
     const listCalls: Record<string, string>[] = [];
     await stubAdmin(page, { writes, listCalls, delayMs: 1_500 });
     await openCategories(page);
     const before = listCalls.length;
-    await categoryRow(page, "דבש ומרקחות").getByRole("button", { name: "מחקו" }).click();
+    await askToDelete(page, "דבש ומרקחות");
     const d = categoryDialog(page);
-    await d.getByRole("button", { name: "מחקו" }).click();
+    await d.getByRole("button", { name: "מחיקה" }).click();
     await expect(d.getByRole("button", { name: "מוחקים…" })).toBeDisabled();
     await expect(d.getByRole("button", { name: "ביטול" })).toBeDisabled();
     await expect(d).toHaveCount(0, { timeout: 10_000 });
@@ -955,9 +958,9 @@ test.describe("/admin/content — categories", () => {
   test("a failed category DELETE toasts «מחיקת הקטגוריה נכשלה. נסו שוב.» and leaves the dialog open", async ({ page }) => {
     await stubAdmin(page, { deleteStatus: 500 });
     await openCategories(page);
-    await categoryRow(page, "לחמים ואפייה").getByRole("button", { name: "מחקו" }).click();
+    await askToDelete(page, "לחמים ואפייה");
     const d = categoryDialog(page);
-    await d.getByRole("button", { name: "מחקו" }).click();
+    await d.getByRole("button", { name: "מחיקה" }).click();
     await expect(page.getByRole("status").getByText("מחיקת הקטגוריה נכשלה. נסו שוב.")).toBeVisible();
     await expect(d).toBeVisible();
     await expect(categoryList(page).getByRole("listitem")).toHaveCount(3);

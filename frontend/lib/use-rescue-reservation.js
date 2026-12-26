@@ -51,6 +51,8 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
   const [reviewed, setReviewed] = useState(false);
   // MEH-2737: shown once the cancel went through, until the next reserve.
   const [cancelled, setCancelled] = useState(false);
+  // The business marked that she did not come: the code is closed.
+  const [missed, setMissed] = useState(false);
   // MEH-2738: the business cancelled today's bag, and hers with it.
   const [businessCancelled, setBusinessCancelled] = useState(false);
   // MEH-3702: «היום» or «מחר» in that notice — the cancelled bag's own day.
@@ -82,9 +84,14 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
         const here = mine.filter(
           (row) => row.producer_id === producerId && (!offerId || row.offer_id === offerId),
         );
-        const live = here.filter((row) => row.status !== "cancelled");
+        const live = here.filter((row) => row.status === "reserved" || row.status === "handed");
         const hit = live.find((row) => row.status === "reserved") || live[live.length - 1];
         const byBusiness = here.find((row) => row.cancelled_by_business);
+        if (!hit && here.some((row) => row.status === "no_show")) {
+          setOrder(null);
+          setMissed(true);
+          return;
+        }
         if (!hit && byBusiness) {
           setOrder(null);
           // eslint-disable-next-line no-restricted-syntax -- MEH-3861: in the reservations fetch's callback, after the load
@@ -94,6 +101,7 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
           return;
         }
         if (hit) {
+          setMissed(false);
           setBusinessCancelled(false);
           setMayHavePaid(!!hit.may_have_paid);
           setOrder(hit);
@@ -175,6 +183,11 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
       setBusinessCancelled(true);
       return true;
     }
+    if (row.status === "no_show") {
+      setOrder(null);
+      setMissed(true);
+      return true;
+    }
     if (row.status === "handed") {
       setOrder(row);
       setReviewed((was) => was || row.reviewed);
@@ -213,6 +226,7 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
     reviewed,
     setReviewed,
     cancelled,
+    missed,
     businessCancelled,
     businessCancelledDay,
     mayHavePaid,
