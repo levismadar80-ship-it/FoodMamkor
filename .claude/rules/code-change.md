@@ -167,3 +167,17 @@ skips per [docs/EMERGENCY_OVERRIDE.md](../../docs/EMERGENCY_OVERRIDE.md).
     `scripts/checks/fix-proof-guard.sh` (Repo guards) warns until 29/12/2026
     and blocks from 30/12. It reads the lines; whether the cause is the real one
     and the search wide enough, the rule-5a reviewer reads.
+
+---
+
+51. **A change to orders, prices or stock is tested with what it touches,
+    and every review finding ends in a fix, a card or a reason.**
+    - A diff that changes ordering, a price or stock gets a test that runs it
+      with every other place that reads the same value (cart, order sheet,
+      owner dashboard, emails, MCP quote, repeat orders, rescue bags, group
+      buys). The rule-5a reviewer names the test for each place it reaches.
+    - Each finding of a review or audit (rule 5a, cold read,
+      `/security-review`, a bug sweep) is fixed in the PR, becomes a Linear
+      card, or is closed in the PR body with its reason. Linear full: a
+      GitHub issue labelled `needs-card`, moved when there is room. Not to
+      be fixed: a row in `docs/TECH_DEBT.md`. No check.
