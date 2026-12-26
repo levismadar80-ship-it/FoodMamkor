@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from html import escape as html_escape
 from typing import Any
 from uuid import UUID
@@ -35,8 +35,10 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import RescueNoShowTombstone, RescueOffer, RescueOrder, User
 from app.services.email import send_email
-from app.services.registration_emails import _shell
-from app.utils.clock import utc_now
+from app.services.registration_emails import GREETING, customer_shell
+from app.models.utc_datetime import as_utc
+from app.services.email_dates import day_he
+from app.utils.clock import ISRAEL_TZ, utc_now
 
 # The pilot's no-show rule: the SECOND no-show inside this window blocks new
 # reservations. Moved here from routers/rescue.py (which re-exports both) so
@@ -126,14 +128,9 @@ def _tombstone_counts(
     return out
 
 
-def record_tombstones(db: Session, user: User) -> int:
-    """MEH-3225: before ``user`` is deleted, keep each no-show still counting
-    against her as (email hash, pickup_end). Nothing else is kept. The caller
-    commits (with the deletion). Returns how many rows were added."""
-    if not user.email:
-        return 0
-    cutoff = utc_now() - timedelta(days=NO_SHOW_WINDOW_DAYS)
-    ends = (
+def _order_ends(db: Session, user: User, cutoff: datetime) -> list[datetime]:
+    """The pickup end of each no-show order still counting against ``user``."""
+    rows = (
         db.query(RescueOffer.pickup_end)
         .join(RescueOrder, RescueOrder.offer_id == RescueOffer.id)
         .join(User, RescueOrder.user_id == User.id)
@@ -142,31 +139,71 @@ def record_tombstones(db: Session, user: User) -> int:
             RescueOrder.status == "no_show",
             *_counting_filter(cutoff),
         )
-        .all()
     )
+    return [end for (end,) in rows]
+
+
+def record_tombstones(db: Session, user: User) -> int:
+    """MEH-3225: before ``user`` is deleted, keep each no-show still counting
+    against her as (email hash, pickup_end). Nothing else is kept. The caller
+    commits (with the deletion). Returns how many rows were added."""
+    if not user.email:
+        return 0
+    cutoff = utc_now() - timedelta(days=NO_SHOW_WINDOW_DAYS)
+    ends = _order_ends(db, user, cutoff)
     # Tombstones she inherited from an earlier deleted account stay as they
     # are: same hash, so they still count for the next account.
     digest = email_hash(str(user.email))
-    for (pickup_end,) in ends:
+    for pickup_end in ends:
         db.add(RescueNoShowTombstone(email_hash=digest, pickup_end=pickup_end))
     return len(ends)
 
 
-def send_no_show_email(
+def block_ends_on(db: Session, user: User) -> date | None:
+    """MEH-4467: the first whole Israel day on which ``user`` may reserve
+    again, or None when nothing blocks her. The block holds while
+    NO_SHOW_BLOCK_AT no-shows are inside the window, so it ends when the
+    NO_SHOW_BLOCK_AT-th newest leaves it."""
+    cutoff = utc_now() - timedelta(days=NO_SHOW_WINDOW_DAYS)
+    ends = _order_ends(db, user, cutoff) + _tombstone_ends(db, user, cutoff)
+    if len(ends) < NO_SHOW_BLOCK_AT:
+        return None
+    leaves = sorted(ends, reverse=True)[NO_SHOW_BLOCK_AT - 1] + timedelta(
+        days=NO_SHOW_WINDOW_DAYS
+    )
+    # The hour is mid-day, so the first whole free day is the next one.
+    day: date = as_utc(leaves).astimezone(ISRAEL_TZ).date()
+    return day + timedelta(days=1)
+
+
+def _tombstone_ends(db: Session, user: User, cutoff: datetime) -> list[datetime]:
+    if not user.email:
+        return []
+    cleared = user.rescue_block_cleared_at
+    rows = db.query(RescueNoShowTombstone.pickup_end).filter(
+        RescueNoShowTombstone.email_hash == email_hash(str(user.email)),
+        RescueNoShowTombstone.pickup_end >= cutoff,
+    )
+    return [end for (end,) in rows if cleared is None or end > cleared]
+
+
+def send_no_show_email(  # noqa: PLR0913 — plain data for a BackgroundTasks mail
     to: str,
     producer_name: str,
     date_text: str,
     *,
     active: int,
+    open_again: str = "",
     test_cause: bool = False,
 ) -> None:
     """One mail per no-show; ``active`` = no-shows counting after this one.
     Below the block: the warning. Exactly at it: the block is on. Past it (a
     buyer who held several bags before the block): the rule sentence only —
-    «השנייה» would be wrong, and no new copy (stronger-model ruling 14/11)."""
+    «השנייה» would be wrong (stronger-model ruling 14/11). ``open_again`` = the
+    day the block ends (MEH-4467)."""
     name = " ".join((producer_name or "").split())
     contact = f"{settings.frontend_url}/contact"
-    lines = [f"בית העסק {name} סימן שהסל ששריינתם ל-{date_text} לא נאסף בזמן האיסוף."]
+    lines = [f"בית העסק {name} סימן שהסל ששריינתם ל{date_text} לא נאסף בזמן האיסוף."]
     if active == NO_SHOW_BLOCK_AT:
         lines.append(
             "זו אי-ההגעה השנייה ב-30 הימים האחרונים, ולכן כרגע אי אפשר לשריין סלים חדשים."
@@ -179,6 +216,8 @@ def send_no_show_email(
             "שתי אי-הגעות בתוך 30 יום חוסמות שריון של סלים חדשים. "
             "ביטול עד השעה שכתובה במייל השריון לא נחשב אי-הגעה."
         )
+    if active >= NO_SHOW_BLOCK_AT and open_again:
+        lines.append(f"אפשר יהיה לשריין שוב מ{open_again}.")
     lines.append(f"אם זו טעות, כתבו לנו ונבדוק: {contact}")
     # MEH-0000: the shared card, like every other HTML mail. This was the one
     # that emitted a bare `div dir="rtl"`: no document element, no viewport
@@ -188,7 +227,7 @@ def send_no_show_email(
     #
     # The tags above are named WITHOUT their angle brackets on purpose.
     # test_email_logo.py scans backend/app for an HTML document and requires a
-    # logo call in the same file; this file calls _shell, which makes that call
+    # logo call in the same file; this file calls customer_shell, which makes that call
     # in registration_emails.py. Writing the opening tag in prose here made the
     # scan count a document with no logo — the exact blind spot
     # tests/test_meh0000_email_frame.py documents and blanks comments to avoid.
@@ -198,11 +237,11 @@ def send_no_show_email(
         f'<p style="margin:0 0 12px;">אם זו טעות, '
         f'<a href="{html_escape(contact)}" style="color:#2e6853;">כתבו לנו</a> ונבדוק.</p>'
     )
-    html = _shell(f"הסל ב{html_escape(name)} לא נאסף", body_html)
+    html = customer_shell(f"הסל ב{html_escape(name)} לא נאסף", body_html)
     send_email(
         to,
         f"הסל ב{name} לא נאסף",
-        "\n\n".join(lines),
+        "\n\n".join([GREETING, *lines]),
         html=html,
         test_cause=test_cause,
         kind="rescue_no_show",
@@ -214,6 +253,7 @@ def queue_no_show_email(
     order: RescueOrder,
     *,
     active: int,
+    open_again: date | None = None,
 ) -> None:
     """Read the plain values now, send after the response. Fail-open."""
     buyer = order.user
@@ -225,7 +265,8 @@ def queue_no_show_email(
         send_no_show_email,
         str(buyer.email),
         str(business.name or "") if business else "",
-        offer.date.strftime("%d.%m.%Y") if offer.date else "",
+        day_he(offer.date),
         active=active,
+        open_again=day_he(open_again),
         test_cause=bool((business and business.is_test) or buyer.is_test),
     )

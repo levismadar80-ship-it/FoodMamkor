@@ -24,6 +24,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
 import Dialog from "@/components/ui/Dialog";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ModalSendRow from "@/components/ModalSendRow";
 import Input from "@/components/ui/Input";
@@ -90,10 +91,10 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
 
   const titleId = `review-report-title-${reviewId}`;
   return (
-    <Dialog labelledBy={titleId} size="sm" onClose={onClose}>
-      <h2 id={titleId} className="font-headline-md text-lg font-bold text-text mb-2">
+    <Dialog labelledBy={titleId} size="sm" mobileSheet onClose={onClose}>
+      <Heading level={2} size={3} id={titleId} className="mb-2">
         {t("dialog_title")}
-      </h2>
+      </Heading>
       <p className="text-sm text-fg-muted mb-4">{t("dialog_intro")}</p>
       <form noValidate onSubmit={handleSubmit} className="space-y-4">
         <fieldset className="space-y-1">

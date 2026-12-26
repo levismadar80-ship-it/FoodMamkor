@@ -161,6 +161,20 @@ describe("DaySheetClient", () => {
     expect(screen.getAllByTestId("order-day-chip")).toHaveLength(2);
   });
 
+  it("a parcel shows its day and no hours, as on the order card (MEH-4293)", async () => {
+    // Its stored slot is the whole working day, 08:00–20:00 Israel time.
+    accepted.mockResolvedValue([
+      { ...delivery("חיפה", "הנביאים 3"), fulfilment: "shipping", slot_start: "2026-12-04T06:00:00Z", slot_end: "2026-12-04T18:00:00Z" },
+      order(),
+    ]);
+    show();
+    await screen.findByTestId("order-day-sheet");
+    const parcel = within(screen.getByTestId("order-day-deliveries")).getByTestId("order-day-row");
+    expect(parcel).toHaveTextContent("משלוח לכל הארץ: החבילה יוצאת ב");
+    expect(parcel).not.toHaveTextContent("08:00");
+    expect(within(screen.getByTestId("order-day-pickups")).getByTestId("order-day-row")).toHaveTextContent(/\d\d:\d\d–\d\d:\d\d/);
+  });
+
   it("a business with one place sees one plain list, no place headings", async () => {
     accepted.mockResolvedValue([order(), order()]);
     show();

@@ -93,6 +93,7 @@ from app.services.auth_notifications import (
 )
 from app.services.claim_phone_code import (  # MEH-4370
     CODES_PER_DAY,
+    PHONE_CODE_DAILY_CAP,
     codes_sent_today,
     issue_claim_code,
     phone_hint,
@@ -346,10 +347,6 @@ _PHONE_CODE_WRONG = api_error_detail(
 _PHONE_CODE_NEEDED = api_error_detail(
     "claim_phone_code_needed", "הזינו את הקוד שקיבלתם בוואטסאפ."
 )
-_PHONE_CODE_DAILY_CAP = api_error_detail(
-    "claim_phone_code_daily_cap",
-    "שלחנו כבר כמה קודים לעסק הזה היום. אפשר לנסות שוב מחר, או לכתוב לנו.",
-)
 _NO_PHONE = api_error_detail(
     "claim_no_phone",
     "לעסק הזה עוד אין מספר טלפון, אז אי אפשר לשלוח קוד. כתבו לנו ונחבר אתכם.",
@@ -388,7 +385,7 @@ def send_claim_phone_code(
     if not producer.phone:
         raise HTTPException(status_code=422, detail=_NO_PHONE)
     if codes_sent_today(db, producer) >= CODES_PER_DAY:
-        raise HTTPException(status_code=409, detail=_PHONE_CODE_DAILY_CAP)
+        raise HTTPException(status_code=409, detail=PHONE_CODE_DAILY_CAP)
     if issue_claim_code(
         db, producer, test_cause=bool(producer.is_test or user.is_test)
     ):

@@ -16,13 +16,7 @@
  */
 
 import {
-  PaperPlaneTilt,
-  ChatsCircle,
-  Storefront,
   SealCheck,
-  User,
-  BookOpen,
-  ChatCircleText,
   Certificate,
   Leaf,
   Note,
@@ -34,10 +28,12 @@ import ClosingCtaBand from "@/components/ClosingCtaBand";
 import Seed from "@/components/brand/Seed";
 import { SEEDS_LIGHT } from "@/lib/brand-seeds";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Heading from "@/components/ui/Heading";
 import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-2833: the four steps' seeds — logo order without sand.
-const STEP_SEEDS = SEEDS_LIGHT.filter((seed) => seed.name !== "sand");
+const STEP_COUNT = 3;
+const STEP_SEEDS = SEEDS_LIGHT.filter((seed) => seed.name !== "sand").slice(0, STEP_COUNT);
 
 // Illustrative tooltip date — this page has NO producer object, so the badge
 // is editorial chrome (refchip in the S11 design). Reuses the live tier-1
@@ -45,12 +41,7 @@ const STEP_SEEDS = SEEDS_LIGHT.filter((seed) => seed.name !== "sand");
 // date instead of a runtime {date}.
 const EXAMPLE_DATE = "5.6.2026";
 
-const STEPS = [
-  { Icon: PaperPlaneTilt },
-  { Icon: ChatsCircle },
-  { Icon: Storefront },
-];
-const EVERYONE = [{ Icon: User }, { Icon: BookOpen }, { Icon: ChatCircleText }];
+const EVERYONE = [1, 2, 3];
 const CATS_A = [
   // MEH-927: "meat_fish" split into "meat" + "fish" (both license-required).
   "meat",
@@ -127,19 +118,16 @@ export default function AboutProcessClient() {
       </section>
 
       {/* ======== 02 — The 4-step personal process ======== */}
-      <section className="bg-background py-12 md:py-20 scroll-mt-24">
-        <div className="max-w-5xl mx-auto px-4 md:px-12">
+      <section className="bg-background pb-12 md:pb-20 scroll-mt-24">
+        <div className="max-w-3xl mx-auto px-4 md:px-12">
           <p data-testid="process-steps-lead" className="font-english italic text-xl text-fg-muted mb-8 max-w-read">
             {t("steps.lead")}
           </p>
-          <ol data-testid="process-steps" className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {STEPS.map(({ Icon }, i) => (
-              // content-start (MEH-2833): the 4-up row stretches every <li> to the
-              // tallest step; without it the stretch pads the seed row, and the
-              // step titles land at different heights.
+          <ol data-testid="process-steps" className="grid gap-8 md:gap-10">
+            {STEP_SEEDS.map((seed, i) => (
               <li
                 key={i}
-                className="grid grid-cols-[44px_1fr] md:grid-cols-1 gap-4 items-start content-start"
+                className="grid grid-cols-[44px_1fr] gap-4 md:gap-6 items-start"
               >
                 {/* MEH-2833 (seed layer, board 3): each step is a seed in logo
                     order — green, terracotta, gold, sage (sand would vanish on
@@ -150,28 +138,24 @@ export default function AboutProcessClient() {
                     number sits where the highlight would be, and on it cream
                     drops below 3:1. 20px bold = WCAG large text, so cream passes
                     at 3.3–3.5:1 on terracotta/sage. The seed is aria-hidden; the
-                    number is real text. Phone: centred in its 44px column; md+:
-                    start-aligned with the step's text, as the circle was. */}
+                    number is real text. */}
                 <span
                   data-testid="process-step-seed"
-                  data-seed={STEP_SEEDS[i].name}
+                  data-seed={seed.name}
                   dir="ltr"
-                  className="relative grid place-items-center w-10 h-[60px] justify-self-center md:justify-self-start"
+                  className="relative grid place-items-center w-10 h-[60px] justify-self-center"
                 >
-                  <Seed color={STEP_SEEDS[i].fill} size={40} className="absolute inset-0" />
+                  <Seed color={seed.fill} size={40} className="absolute inset-0" />
                   <span
-                    className={`relative numeric font-english font-bold text-xl pt-1 ${STEP_SEEDS[i].name === "gold" ? "text-text" : "text-background"}`}
+                    className={`relative numeric font-english font-bold text-xl pt-1 ${seed.name === "gold" ? "text-text" : "text-background"}`}
                   >
                     {i + 1}
                   </span>
                 </span>
                 <div>
-                  <div className="flex items-center gap-2.5 mb-2">
-                    <Icon size={20} className="text-primary shrink-0" aria-hidden />
-                    <SectionHeading size="content" className="leading-tight">
-                      {t(`steps.s${i + 1}_title`)}
-                    </SectionHeading>
-                  </div>
+                  <SectionHeading size="content" className="mb-2 leading-tight">
+                    {t(`steps.s${i + 1}_title`)}
+                  </SectionHeading>
                   <p className="font-body-md text-base leading-relaxed text-fg-muted max-w-read">
                     {t(`steps.s${i + 1}_body`)}
                   </p>
@@ -196,22 +180,21 @@ export default function AboutProcessClient() {
 
       {/* ======== 03 — What's checked for everyone ======== */}
       <section data-testid="process-everyone" className="bg-background-alt py-12 md:py-20 scroll-mt-24">
-        <div className="max-w-5xl mx-auto px-4 md:px-12">
+        <div className="max-w-3xl mx-auto px-4 md:px-12">
           <SectionHeading className="leading-tight">
             {t("everyone.h2")}
           </SectionHeading>
           <p className="mt-3.5 font-body-md text-lg leading-relaxed text-text/90 max-w-read">
             {t("everyone.intro")}
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 mt-8">
-            {EVERYONE.map(({ Icon }, i) => (
-              <div key={i}>
-                <h3 className="font-headline-md font-bold text-xl leading-tight text-text mb-2 flex items-center gap-2">
-                  <Icon size={18} className="text-primary shrink-0" aria-hidden />
-                  {t(`everyone.c${i + 1}_title`)}
-                </h3>
+          <div className="mt-8 divide-y divide-text/15 border-y border-text/15">
+            {EVERYONE.map((n) => (
+              <div key={n} className="grid gap-x-8 gap-y-1 py-5 md:grid-cols-[10rem_1fr] md:items-baseline">
+                <Heading level={3} size={3}>
+                  {t(`everyone.c${n}_title`)}
+                </Heading>
                 <p className="font-body-md text-base leading-relaxed text-fg-muted">
-                  {t(`everyone.c${i + 1}_body`)}
+                  {t(`everyone.c${n}_body`)}
                 </p>
               </div>
             ))}
@@ -254,9 +237,9 @@ export default function AboutProcessClient() {
             </div>
             {/* affirmative absence — never a negative flag */}
             <div>
-              <h3 className="font-headline-md font-bold text-text text-xl leading-tight mb-2.5">
+              <Heading level={3} size={3} className="mb-2.5">
                 {t("badge.absence_h3")}
-              </h3>
+              </Heading>
               <p className="font-body-md text-base leading-relaxed text-text max-w-read mb-3">
                 {t("badge.absence_body")}
               </p>

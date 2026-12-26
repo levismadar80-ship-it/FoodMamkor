@@ -192,7 +192,7 @@ class TestCopy:
         lines = fmn.block("גבינות", self.OCT, n).splitlines()
         assert lines[1:4] == [
             "הזמנות והרשמות דרך האתר: 12",
-            "שווי ההזמנות: 1200.50 ₪",
+            "שווי ההזמנות: 1,200.50 ₪",
             "צפיות בחנות שלכם: 3",
         ]
         assert (

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.config import settings
 from app import startup
 from app.services import job_heartbeat
 from app.services import (
@@ -307,6 +308,12 @@ JOBS = [
         "crontab",
         image_mirror.SWEEP_CRON,
     ),
+    (
+        "run_new_image_copies",
+        "image-mirror-hourly",
+        "crontab",
+        image_mirror.NEW_IMAGES_CRON,
+    ),
 ]
 
 
@@ -416,9 +423,8 @@ def _registered(monkeypatch, *, flags_on: bool):
     from app.services import weekly_owner_summary
 
     monkeypatch.setattr(weekly_owner_summary, "summary_enabled", lambda: flags_on)
-    from app.routers import product_orders
 
-    monkeypatch.setattr(product_orders, "product_orders_enabled", lambda: flags_on)
+    monkeypatch.setattr(settings, "product_orders_enabled", flags_on, raising=False)
     # MEH-4189: the Cloudinary usage check is gated on production, not a flag.
     from app.services import outbound_guard
 
@@ -468,6 +474,7 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
     assert "run_cart_reminders" not in triggers  # Refs MEH-4069
     assert "run_cloudinary_usage_check" not in triggers  # MEH-4189
     assert "run_image_mirror_sweep" not in triggers  # MEH-4190
+    assert "run_new_image_copies" not in triggers
     assert "run_request_photo_purge" not in triggers  # MEH-4399
     assert "run_social_publish_job" not in triggers  # MEH-3327
     assert "_run_semantic_refresh_job" not in triggers  # MEH-4369
@@ -483,6 +490,7 @@ def test_flagged_jobs_absent_when_flags_off(monkeypatch):
         "run_cart_reminders",
         "run_cloudinary_usage_check",
         "run_image_mirror_sweep",
+        "run_new_image_copies",
         "run_request_photo_purge",
         "run_social_publish_job",
         "_run_semantic_refresh_job",

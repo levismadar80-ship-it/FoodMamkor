@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
 import { Question } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import Heading from "@/components/ui/Heading";
+import Card from "@/components/ui/Card";
 import { buttonLook } from "@/components/ui/Button";
 
 const KEYS = ["hours", "delivery", "products", "prices", "kashrut", "story"];
@@ -44,7 +45,7 @@ export default function AiGapsCard({ gaps, opened = 0 }) {
   if (keys.length === 0) return null;
 
   return (
-    <section className="bg-surface border border-border rounded-lg p-5" data-testid="insights-ai-gaps">
+    <Card as="section" padding="lg" data-testid="insights-ai-gaps">
       <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-1">
         <Question size={18} aria-hidden="true" className="text-primary shrink-0" />
         {t("title")}
@@ -63,6 +64,6 @@ export default function AiGapsCard({ gaps, opened = 0 }) {
       <LocaleLink href="/producer/dashboard/edit" className={buttonLook("outlined", "sm")}>
         {t("action")}
       </LocaleLink>
-    </section>
+    </Card>
   );
 }

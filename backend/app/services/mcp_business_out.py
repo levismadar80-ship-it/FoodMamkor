@@ -29,6 +29,12 @@ from app.utils.weekdays import DAYS_IN_WEEK, days_of
 
 AGOROT_PER_SHEKEL = 100
 
+# MEH-4467: goes wherever a supervising body is named without a checked «כשר».
+NO_RABBINATE_NOTE = (
+    "A private supervising body. The business has no kashrut certificate from "
+    "the Chief Rabbinate."
+)
+
 # ---------------------------------------------------------------- business
 
 
@@ -62,7 +68,7 @@ def _shekel_text(part: str) -> str:
     # The site's canon (frontend/lib/utils.js formatPrice): the grouped number,
     # at most two decimals (rounded half up, as Intl does), then the sign.
     amount = Decimal(part).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    digits = f"{amount:,.2f}".rstrip("0").rstrip(".")
+    digits = f"{amount:,.2f}".removesuffix(".00")
     return f"{digits}{MARKET.currency_symbol}"
 
 
@@ -84,6 +90,18 @@ def price_range_text(label: str | None) -> str | None:
     return low if low == high else f"{low}–{high}"
 
 
+def supervision(card: Any) -> dict[str, Any] | None:
+    """MEH-4467 «מי משגיח»: the bodies, and the sentence that goes with them."""
+    held = card.kashrut_supervision
+    if held is None:
+        return None
+    return {
+        "bodies": [body.name for body in held.bodies],
+        "kosher": held.kosher_shown,
+        "note": None if held.kosher_shown else NO_RABBINATE_NOTE,
+    }
+
+
 def summary_extra(card: Any) -> dict[str, Any]:
     """The marks the search list carries, beside mcp_directory._summary."""
     on_break = card.availability_state == "on_vacation"
@@ -92,6 +110,7 @@ def summary_extra(card: Any) -> dict[str, Any]:
         "whole_range": whole_range(card),
         "kashrut_type": card.kashrut_dairy,
         "certificates": list(card.cert_badges),
+        "supervision": supervision(card),
         "cuisine": list(card.cuisine_styles),
         "offers": offers_now(card),
         "on_break_until": card.vacation_until.isoformat()
@@ -273,6 +292,7 @@ BUSINESS_FIELDS_SHOWN: frozenset[str] = frozenset(
         "vegetarian_scope",
         "kashrut_dairy",
         "cert_badges",
+        "kashrut_supervision",
         "cuisine_styles",
         "rescue_today",
         "has_open_group_buy",

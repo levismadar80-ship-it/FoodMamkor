@@ -24,10 +24,17 @@ from app.rate_limit import limiter
 from app.services.whatsapp import is_configured as whatsapp_is_configured
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import OtpCodeV1
+from app.kashrut_supervisors import MAX_PENDING_OTHER
 from app.models import Producer, User
 import logging
 from app.models.models import KashrutBadgeRequest
-from app.services.claim_phone_code import issue_claim_code, spend_claim_code
+from app.services.claim_phone_code import (
+    CODES_PER_DAY,
+    PHONE_CODE_DAILY_CAP,
+    codes_sent_today,
+    issue_claim_code,
+    spend_claim_code,
+)
 from app.schemas.schemas import (
     KashrutNoneIn,
     KashrutNoneOut,
@@ -46,7 +53,7 @@ from app.services.business_identity import (  # MEH-3884
     queue_identity_alerts,
 )
 from app.services.submission_gate import submission_missing_items
-from app.services.trust_tier import CERT_BADGE_CODES, REQUESTABLE_BADGE_CODES
+from app.services.trust_tier import REQUESTABLE_BADGE_CODES, STANDALONE_CODES
 from app.services.kashrut_status import (  # MEH-4476
     kashrut_current,
     kashrut_status,
@@ -70,7 +77,8 @@ def _send_whatsapp_otp(phone: str, code: str, test_cause: bool = False) -> bool:
 
     MEH-2122 B: a failed send where WhatsApp IS configured raises 503 — it
     used to answer «קוד נשלח» and the owner waited for nothing. Unconfigured
-    (dev / CI) and test rows still return False quietly. The token stays live.
+    (dev / CI) and test rows still return False quietly. The caller
+    (issue_claim_code) removes the code that was not sent.
 
     MEH-754: switched from `send_text` (free-form) to the Meta
     AUTHENTICATION template `producer_otp_v1`. Free-form text is only
@@ -165,6 +173,14 @@ def send_phone_otp(
         raise HTTPException(status_code=400, detail="לא נמצא מספר טלפון בפרופיל")
     if producer.phone_verified:
         return {"detail": "הטלפון כבר מאומת"}
+    # MEH-4467: the claim page's daily cap, per business. 3 per 10 minutes
+    # alone let one account send 432 WhatsApp messages a day. 429, as the shopper's own code
+    # answers: the card shows a 429's sentence. A test number sends nothing.
+    if (
+        _otp_test_code_for(str(producer.phone)) is None
+        and codes_sent_today(db, producer) >= CODES_PER_DAY
+    ):
+        raise HTTPException(status_code=429, detail=PHONE_CODE_DAILY_CAP)
 
     # MEH-2231: a TEST number gets the fixed code and NO WhatsApp send; every
     # other number takes exactly the path it took before this line existed.
@@ -309,7 +325,8 @@ def request_kashrut_badge(
         )
     # MEH-4159: a badge says a document was checked, so there is no request
     # without one. MEH-4467: a kashrut badge too, it could never be approved.
-    is_cert = body.badge_code in CERT_BADGE_CODES
+    # A body of «מי משגיח» (MEH-4467) too: neither says «תעודת כשרות».
+    is_cert = body.badge_code in STANDALONE_CODES
     if not body.cert_url:
         raise HTTPException(
             status_code=400,
@@ -321,16 +338,17 @@ def request_kashrut_badge(
     if not producer:
         raise business_not_found()
 
-    existing = (
-        db.query(KashrutBadgeRequest)
-        .filter(
+    waiting = [
+        name
+        for (name,) in db.query(KashrutBadgeRequest.supervisor_name).filter(
             KashrutBadgeRequest.producer_id == producer.id,
             KashrutBadgeRequest.badge_code == body.badge_code,
             KashrutBadgeRequest.status == "pending",
         )
-        .first()
-    )
-    if existing:
+    ]
+    # Two bodies that are not on the list are two requests (MEH-4467), up to
+    # MAX_PENDING_OTHER: typed names have no list to bound them.
+    if body.supervisor_name in waiting or len(waiting) >= MAX_PENDING_OTHER:
         # MEH-1943: was «בקשה לbadge זה…» — an English word at a business owner.
         raise HTTPException(
             status_code=409,
@@ -352,6 +370,7 @@ def request_kashrut_badge(
     req = KashrutBadgeRequest(
         producer_id=producer.id,
         badge_code=body.badge_code,
+        supervisor_name=body.supervisor_name,
         cert_url=body.cert_url,
     )
     db.add(req)

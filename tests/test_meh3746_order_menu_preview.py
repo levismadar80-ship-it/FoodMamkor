@@ -11,10 +11,11 @@ from datetime import datetime, time
 
 import pytest
 
+from app.config import settings
 from app.models.models import Product
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
 from app.routers import product_order_offer as offer_module
-from app.routers import product_orders as orders_module
+from app.services import product_order_guards as orders_module
 from tests.conftest import add_main_address, auth_header, make_producer, make_user
 
 MON = 1  # 0 = Sunday, as in producers.order_window
@@ -25,7 +26,7 @@ NOW = datetime(2026, 11, 15, 8, 0)
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
     monkeypatch.setattr(offer_module, "utc_now", lambda: NOW)
 
 
@@ -87,7 +88,7 @@ def test_settings_never_saved_get_the_defaults_and_nothing_is_written(client, db
     owner, producer = _owner(db)
     res = client.get(PREVIEW, headers=auth_header(owner))
     assert res.status_code == 200
-    defaults = orders_module._defaults(db, producer.id)
+    defaults = orders_module.default_order_settings(db, producer.id)
     assert res.json()["cancel_cutoff_hours"] == defaults["cancel_cutoff_hours"]
     assert res.json()["lead_time_hours"] == defaults["lead_time_hours"]
     assert db.query(ProducerOrderSettings).count() == 0
@@ -137,5 +138,5 @@ def test_another_owner_sees_only_her_own_business(client, db, flag_on):
 
 def test_the_route_is_closed_while_the_feature_flag_is_off(client, db, monkeypatch):
     owner, _ = _owner(db)
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: False)
+    monkeypatch.setattr(settings, "product_orders_enabled", False, raising=False)
     assert client.get(PREVIEW, headers=auth_header(owner)).status_code == 404

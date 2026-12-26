@@ -21,7 +21,7 @@ import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/gener
 import { mostLeft } from "@/lib/daily-stock";
 import { splitKey, variantFor, variantsOf } from "@/lib/product-variants";
 import { choiceValid, countsOf, groupsOf, optionsAgorot, pickedOptions } from "@/lib/dish-choice"; // MEH-4572
-import { isWeighedUnit } from "@/lib/product-orders";
+import { isWeighedUnit } from "@/lib/order-basics";
 
 // The caps and the pure pick sums live in lib/order-cart-picks.js, which the
 // header's cart link reads on every page without this file's menu schema.
@@ -48,10 +48,11 @@ export async function loadOrderMenu(producerId, onFail) {
 /**
  * MEH-3746: the owner's own menu as a buyer would get it, read with her token
  * even while ordering is off (the public menu 404s until it is on).
+ * @param {() => void} [onFail] the read failed
  * @returns {Promise<OrderMenu | null>}
  */
-export async function loadOwnerMenuPreview() {
-  return readMenu(() => api.get("/producers/me/order-menu/preview"));
+export async function loadOwnerMenuPreview(onFail) {
+  return readMenu(() => api.get("/producers/me/order-menu/preview"), onFail);
 }
 
 /**

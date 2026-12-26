@@ -127,8 +127,8 @@ function OfferBand({ bandStart, bandEnd }) {
   // then drops under the start side instead of overflowing.
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg bg-background-alt px-2.5 py-2">
-      {bandStart && <span className="flex items-center gap-2 min-w-0">{bandStart}</span>}
-      {bandEnd && <span className="flex items-center gap-1 text-xs text-fg-muted shrink-0">{bandEnd}</span>}
+      {bandStart && <span className="flex flex-wrap items-center gap-2 min-w-0">{bandStart}</span>}
+      {bandEnd && <span className="flex items-center gap-1 text-xs text-fg-muted max-w-full shrink-0">{bandEnd}</span>}
     </div>
   );
 }

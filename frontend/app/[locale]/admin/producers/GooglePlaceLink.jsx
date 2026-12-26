@@ -29,6 +29,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { showToast } from "@/lib/toast";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Pressable from "@/components/ui/Pressable";
@@ -41,6 +42,7 @@ const PLACE_ID_RE = /^ChI[A-Za-z0-9_-]{10,}$/;
 
 export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
   const t = useTranslations("admin.producers.review.google_place");
+  const tCommon = useTranslations("admin.common");
   const [linkedId, setLinkedId] = useState(placeId || null);
   const [replacing, setReplacing] = useState(false);
   const [candidates, setCandidates] = useState(null);
@@ -79,6 +81,7 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
       onLinked?.(id);
       setReplacing(false);
       setCandidates(null);
+      showToast.success(tCommon("saved_check"));
     } catch {
       setSaveError(true);
     } finally {

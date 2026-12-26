@@ -39,7 +39,9 @@ export default function PopularCityChips({ onPick, className = "mb-5", grid = fa
   const list = cities ?? POPULAR_CITIES;
   if (!list.length) return null;
   // MEH-910: 2×2 grid on mobile balances the 4 chips; sm:flex is one row.
-  const layout = wrap ? "flex flex-wrap" : grid ? "grid grid-cols-2" : "grid grid-cols-2 sm:flex sm:flex-wrap";
+  // Two beside each other, one when enlarged text would cut a town's name.
+  const twoUp = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(6.5rem,49%_-_0.25rem)),1fr))]";
+  const layout = wrap ? "flex flex-wrap" : grid ? twoUp : `${twoUp} sm:flex sm:flex-wrap`;
   return (
     <div className={`${layout} gap-2 ${className}`} data-testid={testId}>
       {list.map(({ key, canonical }) => (

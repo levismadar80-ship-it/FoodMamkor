@@ -28,6 +28,7 @@ from app.models.order_destinations import (
     ProductOrderDestinationDelivery,
 )
 from app.schemas.order_destinations import OrderDestinationCreate
+from app.services.signup_race import canonical_email
 from app.utils.phone import canonical_il_msisdn
 
 # MEH-1943 shape; the same words are error.api.<code> in he.json. Listed for
@@ -105,7 +106,7 @@ def canonical_address(channel: str, raw: str) -> str:
         if msisdn is None:
             raise HTTPException(status_code=422, detail=BAD_PHONE_DETAIL)
         return msisdn
-    email = raw.strip().lower()
+    email = canonical_email(raw)
     if not _EMAIL.match(email):
         raise HTTPException(status_code=422, detail=BAD_EMAIL_DETAIL)
     return email
@@ -121,7 +122,7 @@ def _owner_addresses(db: Session, producer: Producer) -> set[str]:
         found.add(msisdn)
     for owner in db.query(User).filter(User.producer_id == producer.id).all():
         if owner.email:
-            found.add(str(owner.email).strip().lower())
+            found.add(canonical_email(str(owner.email)))
         mobile = canonical_il_msisdn(str(owner.phone or ""))
         if mobile:
             found.add(mobile)

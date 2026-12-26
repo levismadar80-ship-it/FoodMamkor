@@ -11,9 +11,9 @@ import uuid
 
 import pytest
 
+from app.config import settings
 from app.models.models import DeliveryArea
 from app.models.product_orders import ProducerOrderSettings
-from app.routers import product_orders as orders_module
 from tests.conftest import auth_header, make_producer, make_user
 
 SHARON = "השרון"
@@ -22,7 +22,7 @@ GALIL = "הגליל"
 
 @pytest.fixture(autouse=True)
 def flag_on(monkeypatch):
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
 
 
 @pytest.fixture

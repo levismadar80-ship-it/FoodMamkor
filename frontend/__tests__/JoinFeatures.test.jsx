@@ -6,6 +6,7 @@ import he from "../messages/he.json";
 import JoinFeatures from "@/components/join/JoinFeatures";
 import { BUSINESS_FEATURE_GROUPS, countVisibleBusinessFeatures, visibleBusinessFeatures } from "@/lib/business-features";
 import { heFmt } from "./helpers/he-format";
+import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
 /**
  * MEH-2799 — the /join features section. Real he.json, so a copy edit moves
@@ -513,7 +514,7 @@ describe("stable media", () => {
     const slot = video.closest('[data-testid="join-media"]');
     const img = slot.querySelector("img");
     expect(img, "the poster disappeared when the clip mounted").not.toBeNull();
-    expect(img.getAttribute("src")).toBe("/images/join/clip-page-poster.webp");
+    expect(img.getAttribute("src")).toBe(PRODUCT_SHOTS["clip-page"].poster);
     expect(video.getAttribute("poster")).toBe(img.getAttribute("src"));
   });
 
@@ -521,7 +522,8 @@ describe("stable media", () => {
     renderFeatures();
     const posters = screen.getAllByTestId("join-media").map((s) => s.querySelector("img").getAttribute("src"));
     expect(posters.length).toBeGreaterThanOrEqual(BUSINESS_FEATURE_GROUPS.length);
-    for (const src of posters) expect(src).toMatch(/^\/images\/join\/clip-[a-z]+-poster\.webp$/);
+    const made = Object.values(PRODUCT_SHOTS).map((shot) => shot.poster);
+    for (const src of posters) expect(made).toContain(src);
   });
 
   it("the clip is invisible until it is actually playing, then fades in", () => {

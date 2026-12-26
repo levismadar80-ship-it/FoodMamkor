@@ -53,6 +53,14 @@ beforeEach(() => {
 });
 
 describe("AdminDeliveryPaymentPanel (MEH-3475)", () => {
+  it("no heading level is skipped: the delivery zones are an h3 under the section's h2", () => {
+    mount([area("חיפה")]);
+    const section = within(screen.getByTestId("admin-section-delivery"));
+    expect(section.getByRole("heading", { level: 2 })).toHaveTextContent(D.heading);
+    expect(section.getByRole("heading", { level: 3, name: D.zones_label })).toBeInTheDocument();
+    expect(section.queryByRole("heading", { level: 4 })).toBeNull();
+  });
+
   it("renders the three owner editors under their owner headings", () => {
     mount([area("חיפה")]);
     expect(screen.getByTestId("admin-section-delivery")).toHaveTextContent(D.heading);

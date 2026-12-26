@@ -45,7 +45,7 @@ def _payload(**overrides) -> dict:
     payload = {
         "title": "יום פתוח במאפייה",
         "event_date": date(2099, 1, 1).isoformat(),
-        "category": "שוק",  # events.VALID_CATEGORIES
+        "category": "שוק",  # constants.EVENT_CATEGORY_KEYS
         "city": "תל אביב",
     }
     payload.update(overrides)
@@ -116,7 +116,7 @@ class TestEventCategoryRequired:
 
     def test_ahar_is_still_a_valid_choice(self, client, db):
         """Removing the DEFAULT must not remove the OPTION. "אחר" stays in
-        events.VALID_CATEGORIES (routers/events.py:43) — this PR changes who
+        constants.EVENT_CATEGORY_KEYS — this PR changes who
         picks it, not whether it can be picked."""
         user = _approved_producer_user(db, email="meh2013-ahar@example.com")
 
@@ -247,7 +247,7 @@ class TestEventListMultiCategory:
         assert _titles(mixed) == {"קטיף"}
 
     def test_a_value_outside_the_category_set_is_not_matched(self, client, db):
-        """Each value is checked against VALID_CATEGORIES (MEH-2847). A row
+        """Each value is checked against EVENT_CATEGORY_KEYS (MEH-2847). A row
         still holding a category the set no longer has («סדנה», removed from
         events in MEH-1657) is not reachable through the filter. Without the
         check this returned the legacy row."""

@@ -7,8 +7,8 @@ today, the earliest first, and nothing while the pilot is off.
 # ruff: noqa: F811 — fixtures reused from test_rescue_pilot.py are injected by name.
 from datetime import timedelta
 
+from app.config import settings
 from app.models.models import ProducerLocation
-from app.routers import rescue as rescue_module
 from app.utils.clock import israel_today, utc_now
 from test_rescue_pilot import _seed_offer, rescue_on, shop  # noqa: F401
 
@@ -133,7 +133,7 @@ class TestRescueTodayOnTheList:
         self, client, db, shop, rescue_on, monkeypatch
     ):
         _seed_offer(db, shop["location"])
-        monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חדרה",))
+        monkeypatch.setattr(settings, "rescue_bags_cities", "חדרה", raising=False)
         assert _listed(client, shop["producer"])["rescue_today"] is None
 
     def test_an_unapproved_business_is_not_shown(self, client, db, shop, rescue_on):
@@ -150,6 +150,6 @@ class TestRescueTodayOnTheList:
 
     def test_dark_while_the_pilot_is_off(self, client, db, shop, monkeypatch):
         # The town list names Haifa, so only the switch keeps it dark.
-        monkeypatch.setattr(rescue_module, "rescue_cities", lambda: ("חיפה",))
+        monkeypatch.setattr(settings, "rescue_bags_cities", "חיפה", raising=False)
         _seed_offer(db, shop["location"])
         assert _listed(client, shop["producer"])["rescue_today"] is None

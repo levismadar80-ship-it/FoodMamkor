@@ -10,6 +10,7 @@
  * hides both once the unit cap fell below the minimum, MEH-4439).
  */
 import { useTranslations } from "next-intl";
+import { isolate } from "@/lib/bidi";
 import { formatPrice } from "@/lib/utils";
 
 /** @param {{ gb: any, joinable: boolean }} props */
@@ -23,7 +24,7 @@ export default function GroupBuyBulkOffer({ gb, joinable }) {
   if (!joinable || !(units >= 2) || !(price > 0) || !(price < now)) return null;
   return (
     <p className="mt-2 break-words text-sm font-semibold text-gold-deep" data-testid="group-buy-bulk-offer">
-      {t("bulk_offer", { units, unit: gb.unit || t("unit_fallback"), price: formatPrice(price) })}
+      {t("bulk_offer", { units, unit: isolate(gb.unit || t("unit_fallback")), price: formatPrice(price) })}
     </p>
   );
 }

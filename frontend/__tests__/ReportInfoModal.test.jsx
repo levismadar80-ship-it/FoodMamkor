@@ -53,6 +53,8 @@ describe("ReportInfoModal (MEH-1443)", () => {
     render(<ReportInfoModal open={true} onClose={() => {}} producerSlug={SLUG} />);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("עדכון פרטים")).toBeInTheDocument();
+    // A phone sheet, like the other forms a visitor opens (MEH-4467).
+    expect(screen.getByTestId("dialog-sheet-handle")).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/מה לא מדויק/)).toBeInTheDocument();
   });
 

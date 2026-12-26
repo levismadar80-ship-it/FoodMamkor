@@ -1434,6 +1434,7 @@ from app.models.engagement import (  # noqa: E402
     DeliveryWaitlistEntry as DeliveryWaitlistEntry,
     Favorite as Favorite,
     FavoriteAlert as FavoriteAlert,
+    NewsletterPastConsent as NewsletterPastConsent,
     NewsletterSubscriber as NewsletterSubscriber,
     ProducerReview as ProducerReview,
     ReviewPhoto as ReviewPhoto,

@@ -72,6 +72,9 @@ export const CITY_ALIASES = {
   "נצרת עילית": "נוף הגליל",
   "פתח תקוה": "פתח תקווה",
   "קרית שמונה": "קריית שמונה",
+  "סח'נין": "סחנין",
+  "באקה אל-גרביה": "בקה אל-גרבייה",
+  "בני עיש": "בני עי״ש",
 };
 
 /** The one spelling a city is matched on: a known alias folds to its official

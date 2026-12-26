@@ -141,7 +141,7 @@ export default async function OrdersGuidePage({ params }) {
       <div className="read-lines mx-auto max-w-2xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
         <header className="mb-8 sm:text-center">
           <SeedMark size={48} className="mb-4 hidden sm:mx-auto sm:block" />
-          <PageTitle kind="hero" className="mb-4 text-balance">
+          <PageTitle kind="hero" tone="primary" className="mb-4 text-balance">
             {t("h1")}
           </PageTitle>
           <p className="sm:mx-auto max-w-read leading-relaxed text-text/85">{t("lead")}</p>

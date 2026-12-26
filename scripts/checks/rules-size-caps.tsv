@@ -1,0 +1,40 @@
+# Size cap in bytes for every file of working rules an agent loads.
+# Read by always-loaded-rules-cap-guard.sh, which also fails a PR that raises the total.
+# After a trim: bash scripts/checks/always-loaded-rules-cap-guard.sh --lower
+# Extra room on 24/12: rules in PRs already open (code-change.md #7593, skills.md #7630), and the
+# lists that get a row with new code (scripts.md, components/CLAUDE.md, e2e/CLAUDE.md).
+# security.md and core.md keep about 1,500 and 1,100 bytes free for a new safety rule. --lower takes it away: put it back.
+3456	.claude/rules/backend.md
+8461	.claude/rules/browser.md
+19319	.claude/rules/ci-and-merge.md
+9870	.claude/rules/code-change.md
+10337	.claude/rules/code-execution.md
+3443	.claude/rules/db.md
+3434	.claude/rules/decisions.md
+3849	.claude/rules/deployment.md
+3887	.claude/rules/feature-docs.md
+2291	.claude/rules/file-preservation.md
+22356	.claude/rules/frontend.md
+9709	.claude/rules/labels.md
+4674	.claude/rules/linear.md
+2208	.claude/rules/meta-patterns.md
+3423	.claude/rules/model-routing.md
+4968	.claude/rules/notifications.md
+2285	.claude/rules/observability.md
+345	.claude/rules/prompting.md
+13646	.claude/rules/rtl.md
+9848	.claude/rules/scripts.md
+7600	.claude/rules/security.md
+19895	.claude/rules/skills.md
+1901	.claude/rules/system-map.md
+27227	.claude/rules/testing-specs.md
+8113	.claude/rules/testing.md
+29718	.claude/rules/workflow.md
+7474	CLAUDE.md
+5525	backend/app/routers/CLAUDE.md
+24098	docs/STANDING_RULES.md
+28810	frontend/components/CLAUDE.md
+20930	frontend/e2e/CLAUDE.md
+3024	tests/CLAUDE.md
+2900	.claude/rules/core.md
+4327	.claude/rules/security-code.md

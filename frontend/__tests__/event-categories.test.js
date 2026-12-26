@@ -33,7 +33,7 @@ describe("event-categories", () => {
   });
 
   it("mirrors the backend event enum exactly", () => {
-    // backend/app/routers/events.py VALID_CATEGORIES — a wire-format contract.
+    // backend/app/constants.py EVENT_CATEGORY_KEYS — a wire-format contract.
     // Drift here means the form offers a category the API rejects with 400.
     expect(new Set(EVENT_CATEGORIES.map((c) => c.key))).toEqual(
       new Set(["שוק", "קטיף", "טעימות", "אחר"]),

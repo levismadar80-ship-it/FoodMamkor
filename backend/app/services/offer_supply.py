@@ -5,14 +5,16 @@ Purpose:  Which businesses have something on today besides their products: a
           experience (MEH-3824). Feeds the map's four «סינון» switches (the
           ?rescue_today / ?group_buy / ?event / ?experience filters) and the
           per-business flags the switches are gated on.
-Does NOT: define what is public. Each kind reads the ONE query its own public
-          list already uses, so a business is on the map's switch exactly when
-          that list would show it something:
-            - group buys: group_buys._status_tab_query(db, "open", None)
-            - experiences: experiences._public_listing_query(db)
-            - events: events.public_event_feed_query(db) (the feed with no
-              filter — list_events builds the same rows for a stranger)
-            - bags: rescue_today_query (shared with attach_rescue_today)
+          Also the ONE query of what the public may see of each kind, which the
+          public lists, the detail pages, the search, the chat and the AI
+          connector all start from:
+            - group buys: public_group_buys_query, group_buy_tab_query,
+              is_group_buy_public
+            - experiences: visible_experiences_query (a page by link),
+              listed_experiences_query (the list)
+            - events: public_event_feed_query
+            - bags: rescue_today_query (shared with attach_rescue_today); the
+              bag list itself is rescue_reads.public_offers_query
           tests/test_meh3824_offer_filters.py pins each flag against the
           public list it mirrors.
           `attach_bulk_offers` (MEH-4698, Topaz 16/12): a business's quantity price from
@@ -21,17 +23,29 @@ Does NOT: define what is public. Each kind reads the ONE query its own public
 Related:  services/producer_listing.py (applies the filter, OR across kinds);
           services/producer_queries.py attach_rescue_today;
           frontend/lib/filter-taxonomy.js (the four map axes, gate "count").
+History:  MEH-4467 (the public queries, from routers/events.py, experiences.py
+          and group_buys.py; five services and four routers read them there)
 """
 
 from __future__ import annotations
 
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import ColumnElement, false, or_
-from sqlalchemy.orm import Query, Session
+from sqlalchemy.orm import Query, Session, joinedload
 
-from app.models import Event, Producer, ProducerLocation, RescueOffer, User
-from app.utils.clock import utc_now
+from app.models import (
+    Event,
+    Experience,
+    Producer,
+    ProducerLocation,
+    RescueOffer,
+    User,
+)
+from app.models.events import GroupBuy
+from app.services.listing_delivery_filters import _city_matches
+from app.utils.clock import israel_today, utc_now
 
 # The axis keys, in the order the filter sheet shows them.
 OFFER_KEYS = ("rescue_today", "group_buy", "event", "experience")
@@ -43,14 +57,13 @@ def rescue_today_query(db: Session) -> Query[Any] | None:
     to today in Israel time."""
     # Call-time imports: rescue_reads imports producer_listing, which imports
     # producer_queries, which imports this module's caller.
-    from app.routers.rescue import rescue_cities
     from app.services.producer_queries import _rescue_pilot_on
     from app.services.rescue_reads import (
         RESERVE_CLOSES_BEFORE_END,
         pilot_town_clause,
         public_business_clauses,
+        rescue_cities,
     )
-    from app.utils.clock import israel_today
 
     if not _rescue_pilot_on():
         return None
@@ -72,24 +85,166 @@ def rescue_today_query(db: Session) -> Query[Any] | None:
     )
 
 
+def public_event_feed_query(db: Session) -> Query[Event]:
+    """The rows GET /events lists for a stranger with no filter: active, an
+    approved non-test business, today (Israel) onward (MEH-3824).
+
+    `/events/upcoming` and the map's «אירועים» switch (`offer_condition`
+    below) build on this one. `list_events` keeps its
+    own, because an admin or an owner viewing their own page bypasses the
+    business gate there; tests/test_meh3824_offer_filters.py pins that the
+    two agree.
+    """
+    # Call-time: producer_listing imports this module.
+    from app.services.producer_listing import not_test_producer
+
+    return (
+        db.query(Event)
+        .join(Producer, Event.producer_id == Producer.id)
+        .filter(
+            Event.is_active.is_(True),
+            Producer.status == "approved",
+            not_test_producer(),
+            Event.event_date >= israel_today(),
+        )
+    )
+
+
+def visible_experiences_query(db: Session) -> Query[Experience]:
+    """The ONE definition of "this experience is public". Both public read
+    paths build on it — the listing below and the detail route's stranger
+    branch.
+
+    Two conditions, and the second is what MEH-1749 added:
+
+    1. ``Experience.status == "approved"`` — admin moderation passed.
+    2. **The host's business is approved.** LOCK (בעלי עסק מורשים בלבד):
+       content reaches the public only from an approved business. Experiences
+       were the only surface without this — events (``events.py:167``),
+       recipes (``producer_recipes.py:335-345``) were already gated; group
+       buys gained the same gate later (``public_group_buys_query``,
+       MEH-2484 — before it, only creation required an approved business).
+
+    The walk is two hops because an Experience is keyed on a **User**, not a
+    Producer: ``Experience.host_user_id`` (``models.py:1051``) →
+    ``User.producer`` (``models.py:451``) → ``Producer.status``. Both joins are
+    INNER, so a host with no business at all (``producer_id IS NULL``) is
+    excluded by the join itself rather than by a second condition.
+
+    DO NOT re-express this predicate inline in a route — MEH-1740 is the
+    precedent: the click route grew its own copy of the BOLA gate, the copy
+    drifted, and the surface leaked. One definition, two callers.
+
+    Deliberately NOT included here, because both are route-specific and
+    predate this gate:
+      * ``event_date >= today`` — the listing hides past experiences (a
+        recurring one stays listed, MEH-3250); the detail route still serves
+        them by direct link.
+      * ``is_active`` — MEH-1419 drops host-cancelled ones from the feed only.
+    """
+    # Call-time: producer_listing imports this module.
+    from app.services.producer_listing import is_business
+
+    return (
+        db.query(Experience)
+        .options(joinedload(Experience.host).joinedload(User.producer))
+        .join(User, Experience.host_user_id == User.id)
+        .join(Producer, User.producer_id == Producer.id)
+        .filter(
+            Experience.status == "approved",
+            is_business(),  # MEH-2459
+        )
+    )
+
+
+def listed_experiences_query(db: Session) -> Query[Experience]:
+    """``visible_experiences_query`` plus the two filters that define the public
+    FEED specifically, as opposed to a directly-linked detail page.
+
+    MEH-1918 extracted this. The two filters below used to sit inline in
+    ``list_experiences``, which was fine while the listing was their only
+    caller; the nav-visibility count is a second caller, and a count that
+    disagrees with the list it advertises is worse than no count at all — the
+    nav would promise a page that renders empty.
+
+    Same reasoning, one level down, as the ``DO NOT re-express this predicate
+    inline`` note on ``visible_experiences_query`` above (MEH-1740): one
+    definition, two callers.
+    """
+    return visible_experiences_query(db).filter(
+        # MEH-1883: Israel calendar day — same reasoning as events.py. A UTC
+        # "today" drops an experience from the public feed at 21:00 the
+        # evening before it happens.
+        # MEH-3219 B12: a recurring experience's event_date is its FIRST
+        # occasion, so it stays listed after it — the same rule the host cap
+        # below (create) already applies.
+        (Experience.event_date >= israel_today()) | Experience.is_recurring.is_(True),
+        # MEH-1419: a host-cancelled experience drops from the public feed
+        # (mirrors events.py:73). It stays visible on GET /experiences/mine.
+        Experience.is_active.is_(True),
+    )
+
+
+def public_group_buys_query(db: Session) -> Query[GroupBuy]:
+    """The ONE definition of "this group buy is public" (MEH-2484).
+
+    LOCK (בתי עסק מאושרים בלבד): a group buy reaches the public only while its
+    business is a live business — ``producer_listing.is_business()``, i.e.
+    approved and ``kind='producer'``. Creation already required a verified
+    business, but a business rejected or suspended AFTER opening a group buy
+    left it in the public list, on its page, and (since MEH-2478) in the
+    sitemap with a ``seller.url`` that 404s.
+
+    Three callers: the public list, the detail route's stranger branch and the
+    join. DO NOT re-express the predicate inline in a route — same reasoning as
+    ``visible_experiences_query`` (MEH-1749 / MEH-1740): a second
+    copy drifts and the surface leaks.
+    """
+    # Call-time: producer_listing imports this module.
+    from app.services.producer_listing import is_business
+
+    return (
+        db.query(GroupBuy)
+        .join(Producer, GroupBuy.producer_id == Producer.id)
+        .filter(is_business())
+    )
+
+
+def is_group_buy_public(db: Session, group_buy_id: UUID) -> bool:
+    return (
+        public_group_buys_query(db).filter(GroupBuy.id == group_buy_id).first()
+        is not None
+    )
+
+
+def group_buy_tab_query(db: Session, status: str, city: str | None) -> Query[GroupBuy]:
+    """The rows one public status tab lists — shared by the list and the
+    counts, so a tab's count and its list can never disagree (MEH-3128)."""
+    q = public_group_buys_query(db).filter(GroupBuy.status == status)  # MEH-2484
+    if status == "open":
+        # MEH-2540: an open group buy past its deadline stays open until the
+        # daily expiry job closes it (MEH-3287, services/group_buy_expiry.py),
+        # so between the deadline and that run the «פתוחות» tab would list it
+        # next to a join button the commit route refuses. The list only — its
+        # page still resolves for a shared link and says the deadline passed.
+        q = q.filter(GroupBuy.deadline >= utc_now())
+    if city:
+        q = q.filter(_city_matches(GroupBuy.city, city))
+    return q
+
+
 def _producer_ids(db: Session, key: str) -> Query[Any] | None:
     """A one-column query of business ids that have `key` on, or None when
     the kind is off entirely (bags outside the pilot)."""
-    from app.routers.events import public_event_feed_query
-    from app.routers.experiences import _public_listing_query
-    from app.routers.group_buys import _status_tab_query
-
-    from app.models.events import GroupBuy
-
     if key == "rescue_today":
         q = rescue_today_query(db)
         return None if q is None else q.with_entities(ProducerLocation.producer_id)
     if key == "group_buy":
-        return _status_tab_query(db, "open", None).with_entities(GroupBuy.producer_id)
+        return group_buy_tab_query(db, "open", None).with_entities(GroupBuy.producer_id)
     if key == "event":
         return public_event_feed_query(db).with_entities(Event.producer_id)
     if key == "experience":
-        return _public_listing_query(db).with_entities(User.producer_id)
+        return listed_experiences_query(db).with_entities(User.producer_id)
     raise ValueError(f"unknown offer key {key!r}")
 
 
@@ -150,8 +305,6 @@ def attach_bulk_offers(producers: list[Any], db: Session) -> list[Any]:
     the one whose deadline comes first. Two queries for the page."""
     from sqlalchemy.orm import selectinload
 
-    from app.models.events import GroupBuy
-    from app.routers.group_buys import _public_group_buys
     from app.services import group_buy_capacity as capacity
     from app.services import group_buy_pricing as pricing
 
@@ -160,7 +313,7 @@ def attach_bulk_offers(producers: list[Any], db: Session) -> list[Any]:
     if not producers:
         return producers
     rows = (
-        _public_group_buys(db)
+        public_group_buys_query(db)
         .filter(
             GroupBuy.producer_id.in_([p.id for p in producers]),
             GroupBuy.status.in_(("open", "funded")),

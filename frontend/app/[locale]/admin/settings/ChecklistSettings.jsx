@@ -35,7 +35,10 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { withSeen } from "@/lib/use-seen";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Input from "@/components/ui/Input";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
+import Textarea from "@/components/ui/Textarea";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
@@ -68,6 +71,10 @@ const LOADING_ROWS = 7;
 const LABEL_MIN_LETTERS = 3;
 const LABEL_LETTER_RE = /[א-תa-zA-Z]/g;
 
+/** The fields wrap so a long item is read whole; an item is still one line.
+ * @param {string} v */
+const withoutLineBreaks = (v) => v.replace(/\s+/g, (gap) => (gap.includes("\n") ? " " : gap));
+
 const labelLetterCount = (label) =>
   ((label || "").trim().match(LABEL_LETTER_RE) || []).length;
 
@@ -97,6 +104,7 @@ const toItems = (rows) =>
  */
 export default function ChecklistSettings({ preload } = {}) {
   const t = useTranslations("admin.settings.checklist");
+  const tProducts = useTranslations("settings.products.organize");
   const [items, setItems] = useState(null);
   const [opened, setOpened] = useState(/** @type {any[] | null} */ (null)); // MEH-3625: as the server sent it
   const [loadError, setLoadError] = useState(false);
@@ -163,8 +171,8 @@ export default function ChecklistSettings({ preload } = {}) {
   // Rows read as text until she asks to edit one. A new row, or one whose
   // label would not save, is always open.
   const [editing, setEditing] = useState(() => new Set());
-  const fields = useRef(/** @type {Record<string, HTMLInputElement | null>} */ ({}));
-  const newField = useRef(/** @type {HTMLInputElement | null} */ (null));
+  const fields = useRef(/** @type {Record<string, HTMLTextAreaElement | null>} */ ({}));
+  const newField = useRef(/** @type {HTMLTextAreaElement | null} */ (null));
 
   const addItem = () => {
     dirty();
@@ -205,8 +213,8 @@ export default function ChecklistSettings({ preload } = {}) {
 
   if (loadError) {
     return (
-      <div className="bg-surface border border-border rounded-lg p-4">
-        <h2 className="font-semibold mb-2">{t("title")}</h2>
+      <Card>
+        <Heading level={2} size={4} className="mb-2">{t("title")}</Heading>
         <InlineMessage className="mb-3">{t("load_error")}</InlineMessage>
         <Pressable
           type="button"
@@ -218,14 +226,14 @@ export default function ChecklistSettings({ preload } = {}) {
         >
           {t("retry")}
         </Pressable>
-      </div>
+      </Card>
     );
   }
 
   if (!items) {
     return (
-      <div className="bg-surface border border-border rounded-lg p-4" aria-busy="true">
-        <h2 className="font-semibold">{t("title")}</h2>
+      <Card aria-busy="true">
+        <Heading level={2} size={4}>{t("title")}</Heading>
         <p className="text-xs text-muted mt-1 mb-4">{t("intro")}</p>
         <p className="sr-only">{t("loading")}</p>
         {/* The key keeps React from turning this box into the button row below
@@ -237,58 +245,65 @@ export default function ChecklistSettings({ preload } = {}) {
           ))}
           <SkeletonBlock className="!mt-4 block h-11 rounded-md" />
         </div>
-      </div>
+      </Card>
     );
   }
 
   const canSave = items.every((item) => labelIsValid(item.label));
 
   return (
-    <div className="bg-surface border border-border rounded-lg p-4">
-      <h2 className="font-semibold">{t("title")}</h2>
+    <Card>
+      <Heading level={2} size={4}>{t("title")}</Heading>
       <p className="text-xs text-muted mt-1 mb-4">{t("intro")}</p>
 
-      <ul className="space-y-3">
+      <ul className="divide-y divide-border">
         {items.map((item, index) => (
           <li
             key={item.id ?? `new-${index}`}
-            className={`border border-border rounded-lg p-3 ${
-              item.active ? "" : "opacity-60"
-            }`}
+            className="py-3"
           >
-            <div className="flex items-start gap-2">
-              {/* MEH-3832: raw buttons, not IconButton: two .tap-area zones 20px apart
-                  would overlap. MEH-4472: each arrow has its own 44px cell on a phone
-                  (32px from md), stacked with no gap, so the hit areas meet but never
-                  overlap. */}
-              <div className="flex flex-col">
-                <Pressable
-                  type="button"
-                  onClick={() => move(index, -1)}
-                  disabled={index === 0}
-                  aria-label={t("move_up", { label: item.label || t("new_item") })}
-                  className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 flex items-center justify-center text-muted hover:text-primary disabled:opacity-50"
-                >
-                  <ArrowUp size={ICON} weight="bold" aria-hidden="true" />
-                </Pressable>
-                <Pressable
-                  type="button"
-                  onClick={() => move(index, 1)}
-                  disabled={index === items.length - 1}
-                  aria-label={t("move_down", { label: item.label || t("new_item") })}
-                  className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 flex items-center justify-center text-muted hover:text-primary disabled:opacity-50"
-                >
-                  <ArrowDown size={ICON} weight="bold" aria-hidden="true" />
-                </Pressable>
+            {item.id && !editing.has(item.id) && labelIsValid(item.label) ? (
+              <div className="break-words">
+                {/* Grey, not faded: 60% of the grey under it fell below a readable contrast. */}
+                <p className={`text-sm font-medium ${item.active ? "" : "text-muted"}`}>{item.label}</p>
+                {item.hint && <p className="text-xs text-muted mt-1">{item.hint}</p>}
               </div>
+            ) : (
+              <div className="space-y-2">
+                <Textarea
+                  rows={2}
+                  ref={(el) => {
+                    if (item.id) fields.current[item.id] = el;
+                    else if (el && index === items.length - 1) newField.current = el;
+                  }}
+                  label={t("item_label")}
+                  value={item.label}
+                  onChange={(e) => update(index, { label: withoutLineBreaks(e.target.value) })}
+                  {...serverTextLimit(SHARED.field_max.AdminChecklistItemIn.label)}
+                  // Inline, on the row that is wrong, rather than one message
+                  // under the button: the admin edits a list of up to a dozen
+                  // items and «לכל סעיף חייב להיות טקסט» told her nothing about
+                  // WHICH one. Textarea wires `error` through aria-invalid +
+                  // aria-describedby, so this is announced, not merely red.
+                  error={labelIsValid(item.label) ? undefined : t("label_too_short")}
+                />
+                <Textarea
+                  rows={2}
+                  label={t("hint_label")}
+                  value={item.hint}
+                  onChange={(e) => update(index, { hint: withoutLineBreaks(e.target.value) })}
+                  {...serverTextLimit(SHARED.field_max.AdminChecklistItemIn.hint)}
+                />
+              </div>
+            )}
 
+            {/* One line of controls under every row, so a row with no
+                explanation leaves no gap. MEH-3832: raw buttons, not
+                IconButton, whose .tap-area zones would overlap side by side. */}
+            <div className="mt-1 flex flex-wrap items-center justify-end gap-1">
               {item.id && !editing.has(item.id) && labelIsValid(item.label) ? (
-                <div className="flex-1 min-w-0 flex items-start justify-between gap-2">
-                  <div className="min-w-0 break-words">
-                    <p className="text-sm font-medium">{item.label}</p>
-                    {item.hint && <p className="text-xs text-muted mt-1">{item.hint}</p>}
-                    {!item.active && <p className="text-xs text-muted mt-1">{t("inactive")}</p>}
-                  </div>
+                <>
+                  <span className="me-auto text-xs text-muted">{t(item.active ? "active" : "inactive")}</span>
                   <Pressable
                     type="button"
                     onClick={() => {
@@ -297,73 +312,75 @@ export default function ChecklistSettings({ preload } = {}) {
                       fields.current[item.id]?.focus();
                     }}
                     aria-label={t("edit_item", { label: item.label })}
-                    className="tap-area shrink-0 text-sm text-primary underline"
+                    className="min-h-touch min-w-touch md:min-h-8 text-sm text-primary underline"
                   >
                     {t("edit")}
                   </Pressable>
-                </div>
+                </>
               ) : (
-              <div className="flex-1 space-y-2">
-                <Input
-                  ref={(el) => {
-                    if (item.id) fields.current[item.id] = el;
-                    else if (el && index === items.length - 1) newField.current = el;
-                  }}
-                  label={t("item_label")}
-                  value={item.label}
-                  onChange={(e) => update(index, { label: e.target.value })}
-                  {...serverTextLimit(SHARED.field_max.AdminChecklistItemIn.label)}
-                  // Inline, on the row that is wrong, rather than one message
-                  // under the button: the admin edits a list of up to a dozen
-                  // items and «לכל סעיף חייב להיות טקסט» told her nothing about
-                  // WHICH one. Input wires `error` through aria-invalid +
-                  // aria-describedby, so this is announced, not merely red.
-                  error={labelIsValid(item.label) ? undefined : t("label_too_short")}
-                />
-                <Input
-                  label={t("hint_label")}
-                  value={item.hint}
-                  onChange={(e) => update(index, { hint: e.target.value })}
-                  {...serverTextLimit(SHARED.field_max.AdminChecklistItemIn.hint)}
-                />
                 <Checkbox
-                  className="flex items-center gap-2 text-xs"
+                  className="me-auto flex items-center gap-2 text-xs"
                   checked={item.active}
                   onChange={(e) => update(index, { active: e.target.checked })}
                 >
-                  <span>{item.active ? t("active") : t("inactive")}</span>
+                  <span>{t(item.active ? "active" : "inactive")}</span>
                 </Checkbox>
-              </div>
               )}
+              {/* A saved row that is open closes here; «שמירת הרשימה» still saves. */}
+              {item.id && editing.has(item.id) && (
+                <Pressable
+                  type="button"
+                  disabled={!labelIsValid(item.label)}
+                  onClick={() =>
+                    setEditing((prev) => {
+                      const next = new Set(prev);
+                      next.delete(item.id);
+                      return next;
+                    })
+                  }
+                  className="min-h-touch min-w-touch md:min-h-8 text-sm text-primary underline disabled:opacity-50"
+                >
+                  {tProducts("done_cta")}
+                </Pressable>
+              )}
+              <Pressable
+                type="button"
+                onClick={() => move(index, -1)}
+                disabled={index === 0}
+                aria-label={t("move_up", { label: item.label || t("new_item") })}
+                className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 flex items-center justify-center text-muted hover:text-primary disabled:opacity-50"
+              >
+                <ArrowUp size={ICON} weight="bold" aria-hidden="true" />
+              </Pressable>
+              <Pressable
+                type="button"
+                onClick={() => move(index, 1)}
+                disabled={index === items.length - 1}
+                aria-label={t("move_down", { label: item.label || t("new_item") })}
+                className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 flex items-center justify-center text-muted hover:text-primary disabled:opacity-50"
+              >
+                <ArrowDown size={ICON} weight="bold" aria-hidden="true" />
+              </Pressable>
             </div>
           </li>
         ))}
       </ul>
 
-      <div className="flex items-center gap-3 mt-4">
-        <Pressable
-          type="button"
-          onClick={addItem}
-          className="tap-area inline-flex items-center gap-1 text-sm text-primary hover:underline"
-        >
-          <Plus size={ICON} weight="bold" aria-hidden="true" />
-          {t("add")}
-        </Pressable>
+      {/* Above the button: under it the answer fell below the screen of a phone. */}
+      {saveError && <InlineMessage size="xs" className="mt-4">{saveError}</InlineMessage>}
+      {saved && !saveError && (
+        <InlineMessage tone="success" size="xs" className="mt-4">{t("saved")}</InlineMessage>
+      )}
 
-        <Button
-          type="button"
-          onClick={save}
-          disabled={saving || !canSave}
-          variant="primary" size="sm" className="ms-auto"
-        >
+      <ActionRow className="mt-4">
+        <Button type="button" onClick={save} disabled={saving || !canSave} variant="primary" size="sm">
           {saving ? t("saving") : t("save")}
         </Button>
-      </div>
-
-      {saveError && <InlineMessage size="xs" className="mt-2">{saveError}</InlineMessage>}
-      {saved && !saveError && (
-        <InlineMessage tone="success" size="xs" className="mt-2">{t("saved")}</InlineMessage>
-      )}
-    </div>
+        <Button type="button" onClick={addItem} variant="outlined" size="sm">
+          <Plus size={ICON} weight="bold" aria-hidden="true" />
+          {t("add")}
+        </Button>
+      </ActionRow>
+    </Card>
   );
 }

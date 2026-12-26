@@ -3,7 +3,7 @@
 Staging sweep 29/10: POST /experiences stored «workshop» verbatim and the
 experience page printed the raw word. The forms send Hebrew wire values
 (frontend/lib/event-categories.js); events already reject anything else
-(events.py VALID_CATEGORIES). Experiences now do too, at the schema.
+(constants.EVENT_CATEGORY_KEYS). Experiences now do too, at the schema.
 
 DISCRIMINATION: on the pre-2602 schema the three "rejected" cases are red (the
 model accepts any string); the "accepted" control passes on both.

@@ -12,6 +12,7 @@ import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import FaqRow, { FaqList } from "@/components/FaqRow";
 import BackLink from "@/components/ui/BackLink";
+import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, UNMARKED_ORDERS_COUNT, pricingCopyKey } from "@/lib/pricing";
@@ -135,7 +136,7 @@ export default async function PricingPage({ params }) {
           </h2>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
             <li className="rounded-lg bg-primary p-5 text-background" data-testid="pricing-launch">
-              <h3 className="font-headline-md text-xl font-bold">{t("launch_title", v)}</h3>
+              <Heading level={3} size={3} className="text-background">{t("launch_title", v)}</Heading>
               <p className="mt-1 leading-relaxed text-background">{t("launch_body", v)}</p>
               <p className="mt-3">
                 <Link
@@ -149,7 +150,7 @@ export default async function PricingPage({ params }) {
             </li>
             {["step2", "step3"].map((key) => (
               <li key={key} className={CARD}>
-                <h3 className="font-headline-md text-xl font-bold text-primary-dark">{t(`${key}_title`, v)}</h3>
+                <Heading level={3} size={3} className="text-primary-dark">{t(`${key}_title`, v)}</Heading>
                 <p className="mt-1 leading-relaxed text-text/85">{t(`${key}_body`, v)}</p>
               </li>
             ))}
@@ -200,7 +201,7 @@ export default async function PricingPage({ params }) {
           {/* Business terms §4 «change»: a new list is on this page before it applies. */}
           {coming && (
             <div className={`${CARD} mt-4`} data-testid="pricing-next">
-              <h3 className="mb-1 font-headline-md text-lg font-bold text-primary-dark">{t("coming_title", { from: coming.from })}</h3>
+              <Heading level={3} size={3} className="mb-1 text-primary-dark">{t("coming_title", { from: coming.from })}</Heading>
               <p className="mb-3 leading-relaxed text-text/85">{t("coming_lead")}</p>
               <ul className="list-disc space-y-2 ps-5 leading-relaxed text-text">
                 {coming.lines.map(({ key, to, was }) => (

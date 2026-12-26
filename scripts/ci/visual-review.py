@@ -37,6 +37,8 @@ import sys
 ANSWER_LABEL = "Visual review answer:"
 ORDER_LABEL = "Screen order:"
 
+# Item 18, tried 25/12/2026 on seven phone pictures under neutral names (one run,
+# Sonnet): it named both old versions of the downloads card and none of the other five.
 CHECKLIST = """\
 1. Look first at what this PR changed (its summary below). Find it in the shots.
    If the changed screen or state is not in any shot, that is a finding of kind
@@ -73,6 +75,7 @@ CHECKLIST = """\
 
 The design skills, run here on every screen PR instead of trusted from a
 Skills: line (MEH-3816 follow-up, 21/12: 158 of 210 UI PRs never ran them).
+Item 18 is the skill arrange.
 9. critique: visual hierarchy (the eye lands on the main thing first);
    information order (what a customer or owner needs first is on top); can
    a user tell what is tappable; an empty, error or loading state that says
@@ -114,6 +117,22 @@ Skills: line (MEH-3816 follow-up, 21/12: 158 of 210 UI PRs never ran them).
    An author's `Screen order:` line says which order was meant: check the shots
    against it. The line never settles or drops a finding (only an answer line
    can), and a missing line is not a finding. When unsure, it is not a finding.
+18. arrange: are the controls of each card or form arranged by what they do?
+   (Sapir 25/12/2026: a downloads card had month arrows, a pill choosing month
+   or year, and pills that download, and every check passed.) Go card by card,
+   and for each control say to yourself which it is: it MOVES (another month,
+   the next page), it CHOOSES (this month or this year), or it DOES (download,
+   save, send). It is a `bug` only when you can name the two parts:
+   a. two controls of different kinds are drawn alike side by side, so nothing
+      tells a choice from an action (pills that choose above pills that
+      download);
+   b. two controls answer one question (arrows that pick the month, and next to
+      them a choice of month), or one contradicts the other;
+   c. the same fact is written twice in one card (the month in the title and
+      again in a label under it).
+   A row of filters, tabs, a calendar with its own arrows, and a button beside
+   the field it acts on are the normal shapes of the site: not a finding. Start
+   the text with «(arrange)». When unsure, it is not a finding.
 """
 
 
@@ -149,7 +168,7 @@ PAGE_READ = """\
 ONE_SCREEN = """\
 17. For each shot of a changed screen, a state after a press included (sent,
    saved, empty, error), fill one `one_screen` entry. This is NOT a finding
-   and never goes in `findings`: it adds a note, and items 1 to 15 apply as they
+   and never goes in `findings`: it adds a note, and items 1 to 15 and 18 apply as they
    are. Judge the screen alone, as
    if you never saw an older version of it.
    a. together: do the title, text, details and buttons share one alignment and
@@ -288,14 +307,31 @@ def brief(folder, body, out_path):
             lines.append("  - the server's answer on this shot was written in the PR body, for a screen behind a switch "
                          "that is off on staging: judge how the screen looks, and take no fact about the server from it")
         if s.get("built"):
-            lines.append("  - this shot was opened as if the site was built with that setting; the live site may not "
+            lines.append("  - synthetic: this shot was opened as if the site was built with that setting, and no such build was checked; the live site may not "
                          "have it: judge how the screen looks, and take no fact about the live site from it")
         if s.get("crash"):  # a flag, not the text: a typed value can hold the same words
-            lines.append("  - the capture made the site's frame fail on purpose, to show the last error page "
+            lines.append("  - synthetic: the capture made the site's frame fail on purpose, to show the last error page "
                          "(app/global-error.js): the crash itself is not a finding, the look of the page is")
         if s.get("failed"):
             lines.append("  - the capture left a request of this page without an answer on purpose: that something did "
                          "not load or was not sent is not a finding, what the screen says about it is")
+        if s.get("business_state"):
+            area = s["business_state"].get("area") or {}
+            lines.append("  - part of the page: only the rows this PR changed, with some room around them, so a row cut "
+                         "at the top or bottom edge is not a finding. The status of the business was set by the "
+                         "capture on a demo account: judge how the screen looks, and take no fact from it")
+            if area:
+                share = [round(100 * area[k] / area["height"]) for k in ("top", "bottom")]
+                lines.append(f"  - the change is {area['top']} to {area['bottom']} px from the top of this picture, "
+                             f"which is {area['height']} px tall ({share[0]}% to {share[1]}% of its height). "
+                             "A problem outside it is older than the PR: "
+                             'caused_by_pr "no", and say so')
+                if area.get("removed"):
+                    lines.append(f"  - the page is {area['removed']} px shorter than before the PR: something was taken out "
+                                 "there. Look at the gap it left and at what now touches")
+            if not s["business_state"].get("compared"):
+                lines.append("  - before the PR this state did not open, so all of it is new")
+            continue
         if s.get("error"):
             lines.append(f"  - capture error: {s['error']} (the state may not be on this shot)")
         probs = s.get("problems")
@@ -405,8 +441,23 @@ def reviewer_error(path=None):
         return ""
 
 
+def states_only(folder):
+    """What is known when no picture reached the reader: only a finished comparison may say that nothing changed."""
+    try:
+        with open(os.path.join(folder, "states.json"), encoding="utf-8") as f:
+            results = [s.get("result") for s in json.load(f)]
+    except (OSError, ValueError, AttributeError, TypeError):
+        return "the screen states were not checked, the comment says why"
+    same = results.count("same")
+    if results and same == len(results):
+        return f"none of the {same} pictures of the screen states changed, nothing to read"
+    return f"{len(results) - same} of {len(results)} pictures of the screen states were not checked, see the comment"
+
+
 def verdict(folder, answer_path):
-    if not os.path.exists(os.path.join(folder, "pages.txt")):
+    if not os.path.exists(os.path.join(folder, "pages.txt")) and not load_manifest(folder):
+        if os.path.exists(os.path.join(folder, "states.md")):
+            return "success", states_only(folder), ""
         return "success", "no UI file in the diff, no visual review needed", ""
     try:
         with open(answer_path, encoding="utf-8") as f:
@@ -563,8 +614,36 @@ def self_test():
                      ("item 16 is not asked on an admin page", quiet)):
         status |= 0 if ok else 1
         print(f"  [{'ok' if ok else 'XX'}] {name}")
+    # 24/12: a changed state of a screen whose text lives outside frontend/app has
+    # no pages.txt, and its findings count all the same.
+    state = dict(shot[0], state="business state: rejected", file="s.jpg", problems=None,
+                 business_state={"area": {"height": 1400, "top": 240, "bottom": 600, "removed": 90}, "compared": True})
+    case("a changed state alone, with a finding, fails", "failure", [state], {"findings": [dict(bug, shot="s.jpg")], "read": ["s.jpg"]}, pages=False)
+    case("a state that opened only before the PR fails", "failure", [dict(state, file=None, error="timeout")], {"findings": [], "read": []}, pages=False)
+    d = tempfile.mkdtemp()
+    json.dump([state], open(os.path.join(d, "manifest.json"), "w"))
+    ok = "the change is 240 to 600 px from the top of this picture, which is 1400 px tall (17% to 43%" in brief(d, "x", "-") and "the page is 90 px shorter" in brief(d, "x", "-")
+    status |= 0 if ok else 1
+    print(f"  [{'ok' if ok else 'XX'}] the brief says where on the picture the change is")
+    # 24/12: «nothing changed» is said only by a comparison that finished.
+    for name, states, expect in (
+            ("every state compared", '[{"result": "same"}, {"result": "same"}]', "none of the 2 pictures"),
+            ("one state not opened", '[{"result": "same"}, {"result": "stale"}]', "1 of 2 pictures of the screen states were not checked"),
+            ("no version before the PR", '[{"result": "uncompared"}]', "1 of 1 pictures of the screen states were not checked"),
+            ("the capture stopped half way", None, "were not checked, the comment says why")):
+        d = tempfile.mkdtemp()
+        open(os.path.join(d, "states.md"), "w").write("x")
+        if states:
+            open(os.path.join(d, "states.json"), "w").write(states)
+        got = verdict(d, os.path.join(d, "none.json"))
+        ok = got[0] == "success" and expect in got[1]
+        status |= 0 if ok else 1
+        print(f"  [{'ok' if ok else 'XX'}] {name} → {got[1]}")
     # 23/12: the author's screen order reaches the reader even past the body cut.
     text = brief(tempfile.mkdtemp(), "x" * 7000 + "\nScreen order: 1 score; 2 why; 3 act", "-")
+    asks = "18. arrange:" in text and "two controls answer one question" in text
+    status |= 0 if asks else 1
+    print(f"  [{'ok' if asks else 'XX'}] item 18 (arrangement) is in the brief")
     ok = "- 1 score; 2 why; 3 act" in text and "15. The whole screen" in text
     status |= 0 if ok else 1
     print(f"  [{'ok' if ok else 'XX'}] the Screen order line is in the brief")

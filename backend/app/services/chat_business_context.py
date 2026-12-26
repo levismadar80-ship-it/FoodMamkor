@@ -202,26 +202,22 @@ def _en_entry(entry: str) -> tuple[int, int, str] | None:
     first, last = m.group(1).lower(), (m.group(2) or m.group(1)).lower()
     if first not in _DAYS_EN or last not in _DAYS_EN:
         return None
-    start, end = _DAYS_EN.index(first), _DAYS_EN.index(last)
-    # hours.js: a reversed English span («Thu-Sun») counts its start day only.
-    return start, max(start, end), m.group(3)
+    return _DAYS_EN.index(first), _DAYS_EN.index(last), m.group(3)
 
 
 def _parse_hours(raw: str | None) -> Hours | None:
-    """Same contract as the page: Hebrew is strict (one unreadable group → we
-    do not know), English skips an unreadable group."""
+    """One unreadable group («Fri 8:00-13:00», «Thu-Sun …») → we do not know. The
+    page says «closed today» only when it read the whole week (hours.js
+    readsWholeWeek), so a day left out here may not count as closed either."""
     if not raw:
         return None
-    hebrew = bool(_HEBREW.search(raw))
-    read = _he_entry if hebrew else _en_entry
+    read = _he_entry if _HEBREW.search(raw) else _en_entry
     hours: Hours = {}
     for entry in (e.strip() for e in raw.split(",") if e.strip()):
         parsed = read(entry)
         ranges = _ranges(parsed[2]) if parsed else None
         if parsed is None or ranges is None or parsed[1] < parsed[0]:
-            if hebrew:
-                return None
-            continue
+            return None
         for day in range(parsed[0], parsed[1] + 1):
             hours[day] = ranges
     return hours or None

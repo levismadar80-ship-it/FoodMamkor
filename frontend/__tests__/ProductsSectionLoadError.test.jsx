@@ -16,7 +16,7 @@
  * NextIntlClientProvider + he.json, api mocked).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -46,6 +46,12 @@ beforeEach(() => {
 });
 
 describe("ProductsSection load error (MEH-1261 F1)", () => {
+  it.each([[0, 1], [3, 3], [40, 6]])("while the first read runs, %s known products hold %s rows (MEH-4467)", (known, rows) => {
+    api.get.mockReturnValue(new Promise(() => {}));
+    render(<NextIntlClientProvider locale="he" messages={he} onError={() => {}}><ProductsSection expectedCount={known} /></NextIntlClientProvider>);
+    expect(within(screen.getByTestId("products-loading")).getAllByText("", { selector: "[aria-hidden]" })).toHaveLength(rows);
+  });
+
   it("renders the error card (not the EmptyState) when the catalog fetch fails", async () => {
     api.get.mockRejectedValue(new Error("network"));
     renderSection();

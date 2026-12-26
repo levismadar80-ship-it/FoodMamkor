@@ -16,14 +16,14 @@
  *           helps, with Google's own explanation as the source).
  */
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { SITE_URL } from "@/lib/env";
 import { shareOrCopy } from "@/lib/share-link";
-import { copyOrThrow } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import { showToast } from "@/lib/toast";
 import { Question } from "@phosphor-icons/react";
 import Popover from "@/components/ui/Popover";
+import Card from "@/components/ui/Card";
 import Link from "@/components/ui/Link";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
@@ -38,18 +38,15 @@ const GOOGLE_HOW_SEARCH_WORKS =
 export default function VanityLinkCard({ slug }) {
   const t = useTranslations("dashboard.producer.vanity_link");
   const url = `${SITE_URL}/p/${slug}`;
-  const [copied, setCopied] = useState(false);
+  const { copy: copyIt, copied } = useCopied();
 
   // MEH-3064: a failed copy says so — this one used to do nothing at all
   // (no catch: an unhandled rejection and a dead button).
   const tFollowers = useTranslations("sweep_tail.followers");
   const copy = () => {
-    copyOrThrow(url)
-      .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      })
-      .catch(() => showToast.error(tFollowers("share_error")));
+    copyIt(url).then((ok) => {
+      if (!ok) showToast.error(tFollowers("share_error"));
+    });
   };
 
   // MEH-2827 PR 8: «שתפו» opens the phone's own share sheet — Instagram
@@ -62,7 +59,7 @@ export default function VanityLinkCard({ slug }) {
     shareOrCopy({ url, text: t("wa_text_template", { url: "" }).trim(), copy });
 
   return (
-    <div className="bg-surface border border-border rounded-lg p-5">
+    <Card padding="lg">
       <div className="flex items-center gap-1.5 mb-1">
         <p className="text-sm font-medium text-text">{t("label")}</p>
         <WhyShare />
@@ -90,7 +87,7 @@ export default function VanityLinkCard({ slug }) {
           {tShare("trigger")}
         </Pressable>
       </div>
-    </div>
+    </Card>
   );
 }
 

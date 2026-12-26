@@ -54,6 +54,16 @@ def test_return_day_itself_still_hidden(client, db):
     assert "חוזרת היום" not in names
 
 
+def test_a_date_the_owner_closed_keeps_the_business_listed(client, db):
+    """/join/for/cakes says so: closed days close orders, not the listing."""
+    producer = make_producer(db, name="סגורה היום")
+    producer.special_hours = {
+        israel_today().isoformat(): {"ranges": [], "note": "סגור"}
+    }
+    db.commit()
+    assert "סגורה היום" in {p["name"] for p in client.get("/producers").json()}
+
+
 def test_stats_count_business_whose_vacation_ended(client, db):
     """The home page's «כמה בתי עסק באתר» number (marketing.py /stats)."""
     _setup(db)

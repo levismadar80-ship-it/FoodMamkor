@@ -4,6 +4,8 @@ import { useTranslations } from "next-intl";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import { IMAGE_RATIOS } from "@/lib/cloudinary";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import Avatar, { avatarInitial } from "@/components/ui/Avatar";
 import CityName from "@/components/i18n/CityName";
 import { hebrewLang } from "@/lib/hebrew-lang";
@@ -60,7 +62,7 @@ export default function OwnerCard({ producer, heading, nested = false, bioHidden
   if (nested) {
     return (
       <div className="mt-6" data-testid="owner-card" data-nested="true">
-        <h3 className="text-base font-bold text-gold-deep mb-3">{heading || t("heading")}</h3>
+        <Heading level={3} size={4} className="text-gold-deep mb-3">{heading || t("heading")}</Heading>
         {(photo || name || producer.city) && (
           <div className="flex items-center gap-3">
             {photo ? (
@@ -100,7 +102,7 @@ export default function OwnerCard({ producer, heading, nested = false, bioHidden
   return (
     <section className="mt-12" data-testid="owner-card">
       <SectionHeading size="content" className="mb-4">{heading || t("heading")}</SectionHeading>
-      <div className="bg-surface border border-border rounded-lg p-5 flex flex-col gap-3">
+      <Card padding="lg" className="flex flex-col gap-3">
         {/* Avatar at the inline-start on ALL viewports (mockup lock). */}
         {/* MEH-2471: the avatar/name row only when it has something in it —
             a bio-only card with no city would otherwise open with a blank gap. */}
@@ -130,13 +132,13 @@ export default function OwnerCard({ producer, heading, nested = false, bioHidden
             />
           ) : null}
           <div className="min-w-0">
-            {name && <h3 className="font-headline-md text-lg font-bold text-text">{name}</h3>}
+            {name && <Heading level={3} size={3}>{name}</Heading>}
             {producer.city && <p className="text-xs text-muted mt-0.5"><CityName city={producer.city} /></p>}
           </div>
         </div>
         )}
         {bio && <p className="text-sm leading-relaxed text-text" lang={hebrewLang(bio)}>{bio}</p>}
-      </div>
+      </Card>
     </section>
   );
 }

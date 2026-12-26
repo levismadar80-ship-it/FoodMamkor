@@ -73,7 +73,7 @@ import SHARED from "@/lib/server-constants.json";
  *                false the FilterSheet falls back to a BADGE_CONFIG tooltip
  *                (kosher · verified). All Hebrew copy is Sapir-LOCKED by its
  *                originating ticket — moved VERBATIM to he.json by MEH-2748.
- *   group      — FilterSheet section: offers | happenings | diet | cuisine | quality | service.
+ *   group      — FilterSheet section: offers | happenings | diet | cuisine | supervisor | quality | service.
  *   surfaces   — subset of ["home", "producers", "map"]. This is the ONLY
  *                membership declaration in the repo.
  *   homeParam  — home's own URL param name when it differs from `key`. Present
@@ -131,6 +131,35 @@ const CUISINE_AXES = Object.fromEntries(
       gateMin: 1,
       apiParam: ["cuisine", code],
       labelKey: `cuisine.styles.${code}`,
+    },
+  ]),
+);
+
+/**
+ * MEH-4467 — «מי משגיח»: the bodies of backend/app/kashrut_supervisors.py, in
+ * its order. Labels: messages `kashrut.supervisors.<code>`. A business is in
+ * the answer with or without a rabbinate certificate, so this group never
+ * stands under a kosher heading, and FilterSheet and DiscoveryAppliedFilters
+ * say so beside it (Kashrut (Prohibition of Deceit) Law 1983, section 3).
+ */
+export const SUPERVISOR_CODES = /** @type {string[]} */ (SHARED.kashrut_supervisors);
+/** The filter axis key of one supervising body. */
+export const supervisorAxisKey = (/** @type {string} */ code) =>
+  `supervisor_${code.replace(/^sup-/, "").replaceAll("-", "_")}`;
+
+const SUPERVISOR_AXES = Object.fromEntries(
+  SUPERVISOR_CODES.map((code) => [
+    supervisorAxisKey(code),
+    {
+      scope: "business",
+      evidence: "admin-verified",
+      hasSubtext: false,
+      group: "supervisor",
+      surfaces: ["home", "producers", "map"],
+      gate: "count",
+      gateMin: 1,
+      apiParam: ["supervisor", code],
+      labelKey: `kashrut.supervisors.${code}`,
     },
   ]),
 );
@@ -523,6 +552,7 @@ export const FILTER_AXES = {
   },
   // MEH-4368: «סגנון מטבח», one axis per style (CUISINE_AXES above).
   ...CUISINE_AXES,
+  ...SUPERVISOR_AXES, // MEH-4467: «מי משגיח»
   // MEH-1259 (organic) and MEH-2047 (דל פחמימות) were REMOVED from the public
   // taxonomy — a self-declared certificate claim and an undefined term
   // respectively. Their columns and stored values are kept; they are absent
@@ -568,6 +598,7 @@ export const MAP_CHIP_ORDER = [
   "lactose_free",
   "no_added_sugar",
   ...CUISINE_STYLE_CODES.map(cuisineAxisKey), // MEH-4368
+  ...SUPERVISOR_CODES.map(supervisorAxisKey), // MEH-4467
   // MEH-2131: last in the /map array. FilterSheet's own GROUP_CHIP_ORDER
   // decides where it sits inside the service section (it is unenumerated
   // there, so it sorts after verified/has_delivery/pickup_points) — this
@@ -597,6 +628,7 @@ export const LISTING_CHIP_ORDER = [
   "lactose_free",
   "no_added_sugar",
   ...CUISINE_STYLE_CODES.map(cuisineAxisKey), // MEH-4368: after diet, like the sheet
+  ...SUPERVISOR_CODES.map(supervisorAxisKey), // MEH-4467
   "has_delivery",
   "pickup_points",
   "free_delivery", // MEH-4074

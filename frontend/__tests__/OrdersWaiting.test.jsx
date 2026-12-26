@@ -86,7 +86,7 @@ describe("how many wait × what is open", () => {
     ]);
     expect(rows()[0]).toHaveTextContent("לתשלום: 40 ₪");
     expect(rows()[0]).toHaveTextContent("2 × \u2068חלה\u2069");
-    expect(rows()[0]).toHaveTextContent("לענות עד יום רביעי 3.3 12:00");
+    expect(rows()[0]).toHaveTextContent("לענות עד יום רביעי 3.3, 12:00");
     expect(rows()[2]).not.toHaveTextContent("לענות עד");
   });
 

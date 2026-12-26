@@ -31,6 +31,7 @@ import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import { OffersCard } from "../edit/cards/OffersCard";
 import { PostsCard } from "./PostsCard";
@@ -91,28 +92,28 @@ export default function ProducerDashboardOfferPage() {
   return (
     <DashboardPage template="settings" data-testid="offer-page" back={{ href: "/producer/dashboard/tools", label: tEvents("back_to_tools") }} title={tPosts("page_title")}>
       {error && (
-        <div role="alert" data-testid="offer-page-error" className="bg-surface border border-border rounded-lg p-5 text-center">
+        <Card padding="lg" role="alert" data-testid="offer-page-error" className="text-center">
           <p className="text-fg-muted mb-3">{t("section_errors.profile")}</p>
           <Button variant="primary" size="sm" onClick={retry}>
             {t("section_errors.retry_cta")}
           </Button>
-        </div>
+        </Card>
       )}
       {!error && !profile && <SkeletonRows count={2} lines={4} rowClassName="bg-surface border border-border rounded-lg p-5" className="space-y-4" label={t("loading_data")} />}
       {profile && profile.kind !== "organizer" && (
-        <div className="bg-surface border border-border rounded-lg p-5 mb-4">
+        <Card padding="lg" className="mb-4">
           <PostsCard approved={profile.status === "approved"} reportDirty={reportDirty} />
-        </div>
+        </Card>
       )}
       {profile && profile.kind !== "organizer" && (
-        <div className="bg-surface border border-border rounded-lg p-5">
+        <Card padding="lg">
           <Heading level={2} size={3} className="mb-3">{tOffer("card_title")}</Heading>
           <OffersCard
             profile={profile}
             onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
             reportDirty={/** @type {any} */ (reportDirty)}
           />
-        </div>
+        </Card>
       )}
     </DashboardPage>
   );

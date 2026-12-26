@@ -25,6 +25,7 @@ import { sendImage } from "@/lib/image-upload";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import revealOnMount from "@/lib/reveal-on-mount";
 import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
@@ -140,7 +141,7 @@ function SaveStatus({ saved = false, error }) {
   // cards stay for the MEH-1086 follow-up sweep.
   if (error) {
     return (
-      <InlineMessage size="xs" className="mt-3 flex items-center gap-1.5">
+      <InlineMessage ref={revealOnMount} size="xs" className="mt-3 flex items-center gap-1.5">
         <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
         {error}
       </InlineMessage>

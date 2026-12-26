@@ -23,6 +23,7 @@ import { detailToMessage } from "@/lib/errors";
 import { parseHours, DAY_KEYS } from "@/lib/hours";
 import { buildRows, buildWrites, canSave, startsChecked } from "@/lib/page-fill";
 import ActionRow from "@/components/ui/ActionRow";
+import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { showToast } from "@/lib/toast";
@@ -124,7 +125,7 @@ export default function PageFillReview({ draft, profile, saveUrl, owner = true, 
 
   return (
     <div className="space-y-3" data-testid="page-fill-preview">
-      <h3 className="font-bold text-text text-sm">{t("preview_title")}</h3>
+      <Heading level={3} size={5}>{t("preview_title")}</Heading>
       {rows.length === 0 ? (
         <p className="text-sm text-fg-muted" data-testid="page-fill-empty">{t("empty")}</p>
       ) : (

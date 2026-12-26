@@ -23,20 +23,19 @@ from app.database import get_db
 from app.models.models import GroupBuy, GroupBuyCommit, RescueOrder, User
 from app.models.product_orders import ProductOrder
 from app.rate_limit import limiter
-from app.routers import product_orders as product_orders_module
-from app.routers import rescue as rescue_module
-from app.routers.group_buys import _public_group_buys
+from app.services.offer_supply import public_group_buys_query
 from app.schemas.my_orders_any import MyOrdersAnyOut
 from app.services.product_order_buyer_scope import listed_clause
+from app.services.product_order_guards import product_orders_enabled
 from app.services.product_order_views import BUYER_VIEW_AFTER_CLOSE
+from app.services.rescue_reads import rescue_bags_enabled
 from app.utils.clock import utc_now
 
 router = APIRouter(tags=["users"])
 
 
 def _has_product_order(db: Session, user: User) -> bool:
-    # Read through the module so a test's patch of the flag applies here too.
-    if not product_orders_module.product_orders_enabled():
+    if not product_orders_enabled():
         return False
     # The same set list_own_orders shows (listed_clause).
     shown_since = utc_now() - BUYER_VIEW_AFTER_CLOSE
@@ -47,10 +46,10 @@ def _has_product_order(db: Session, user: User) -> bool:
 
 
 def _has_group_buy(db: Session, user: User) -> bool:
-    # Through _public_group_buys, as group_buy_mine lists them: a group whose
+    # Through public_group_buys_query, as group_buy_mine lists them: a group whose
     # business is no longer public is not in the list, so it does not count.
     query = (
-        _public_group_buys(db)
+        public_group_buys_query(db)
         .join(GroupBuyCommit, GroupBuyCommit.group_buy_id == GroupBuy.id)
         .filter(GroupBuyCommit.user_id == user.id)
     )
@@ -58,7 +57,7 @@ def _has_group_buy(db: Session, user: User) -> bool:
 
 
 def _has_bag(db: Session, user: User) -> bool:
-    if not rescue_module.rescue_bags_enabled():
+    if not rescue_bags_enabled():
         return False
     query = db.query(RescueOrder.id).filter(RescueOrder.user_id == user.id)
     return bool(db.query(query.exists()).scalar())

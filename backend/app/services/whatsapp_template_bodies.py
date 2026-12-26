@@ -55,6 +55,37 @@ _HE: dict[str, str] = {
         "אין צורך לאשר אותה. כל פרטי ההזמנה בלוח הבקרה באתר: {{8}}\n"
         "תודה, צוות מהמקור"
     ),
+    # A nationwide parcel leaves on a day, with no hours. Sapir approved the
+    # wording 26/12/2026 (decision card, Refs MEH-4467). A parcel is never marked
+    # «ready» (product_order_state), so it has no «ready» text.
+    "product_order_new_parcel_v1": (
+        "שלום, התקבלה הזמנה חדשה דרך האתר מהמקור.\n"
+        "שם הלקוח: {{1}}\n"
+        "מספר פריטים: {{2}}\n"
+        "סכום לתשלום: {{3}} ₪\n"  # guard-ok: the body as submitted to Meta
+        "אופן קבלה: משלוח לכל הארץ\n"
+        "החבילה יוצאת ב{{4}}\n"
+        "כדי לאשר או לדחות את ההזמנה, היכנסו ללוח הבקרה באתר: {{5}}\n"
+        "תודה, צוות מהמקור"
+    ),
+    "product_order_auto_parcel_v1": (
+        "שלום, התקבלה הזמנה חדשה דרך האתר מהמקור, והיא אושרה אוטומטית.\n"
+        "שם הלקוח: {{1}}\n"
+        "מספר פריטים: {{2}}\n"
+        "סכום לתשלום: {{3}} ₪\n"  # guard-ok: the body as submitted to Meta
+        "אופן קבלה: משלוח לכל הארץ\n"
+        "החבילה יוצאת ב{{4}}\n"
+        "אין צורך לאשר אותה. כל פרטי ההזמנה בלוח הבקרה באתר: {{5}}\n"
+        "תודה, צוות מהמקור"
+    ),
+    "product_order_confirmed_parcel_v1": (
+        "שלום, ההזמנה שלכם מבית העסק {{1}} אושרה.\n"
+        "אופן קבלה: משלוח לכל הארץ\n"
+        "החבילה יוצאת ב{{2}}\n"
+        "סכום לתשלום: {{3}} ₪. התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\n"  # guard-ok: the body as submitted to Meta
+        "לכל פרטי ההזמנה: {{4}}\n"
+        "תודה, צוות מהמקור"
+    ),
     # 8/12/2026 (Refs MEH-4423): a custom request waits for the business's
     # price; until now it reached the business by email only.
     "product_order_custom_v1": (

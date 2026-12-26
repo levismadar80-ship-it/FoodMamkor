@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import { AutofillScope } from "@/components/ui/autofill-scope";
@@ -169,7 +170,7 @@ export default function StaffCard() {
     // with the card (organizer, ordering off) and never stands alone.
     <section id={STAFF_ANCHOR} data-testid="tools-group-staff" className="mt-8 scroll-mt-40">
       <Heading level={2} className="text-lg mb-4">{tGroups("staff_heading")}</Heading>
-      <div data-testid="staff-card" className="bg-surface border border-border rounded-lg p-5 space-y-4">
+      <Card padding="lg" data-testid="staff-card" className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <Heading level={3} className="text-lg">{t("heading")}</Heading>
           {!state.failed && <span data-testid="staff-count" className="text-sm text-fg-muted">{t("count", { count: counted, max: state.max })}</span>}
@@ -201,7 +202,7 @@ export default function StaffCard() {
         )}
         {message && <InlineMessage tone={message.tone} data-testid="staff-message">{message.text}</InlineMessage>}
         {question}
-      </div>
+      </Card>
     </section>
   );
 }

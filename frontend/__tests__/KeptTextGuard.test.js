@@ -36,6 +36,7 @@ const NO_DRAFT = {
   "app/[locale]/admin/emails/page.jsx": "the field is the page's search",
   "app/[locale]/admin/reviews/page.jsx": "the field is the page's search",
   "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx": "the field is on the page, not in the window",
+  "components/ProductsSection.jsx": "the fields are on the page; its two windows only ask to delete or duplicate",
 };
 
 /** Long forms on a page of their own. */

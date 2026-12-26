@@ -38,13 +38,16 @@ import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check";
+import { tooLongRefusal } from "@/lib/errors";
 import { formatPrice, getWhatsAppHref, normalizePhone } from "@/lib/utils";
 import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builder
 import { trackChannelClick } from "@/lib/contact-tracking";
 import { trackEvent } from "@/lib/analytics";
 import Input from "@/components/ui/Input";
+import Heading from "@/components/ui/Heading";
 import Select from "@/components/ui/Select";
 import CollectionNotice from "@/components/CollectionNotice";
+import revealOnMount from "@/lib/reveal-on-mount";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { RegistrationSheet, StickyRegistrationBar, isDesktop, useInView } from "@/components/RegistrationOverlays";
 import EmailTypoHint from "@/components/EmailTypoHint";
@@ -55,6 +58,7 @@ import DoneMessage from "@/components/ui/DoneMessage";
 import IconButton from "@/components/ui/IconButton";
 import ExternalLink from "@/components/ui/ExternalLink";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
+import { loadSignupSeller } from "@/lib/seller-details"; // MEH-4467
 
 const BTN =
   "flex items-center justify-center min-h-[48px] w-full bg-primary text-white px-6 rounded-full font-semibold hover:bg-primary-dark transition focus-ring disabled:opacity-50";
@@ -80,7 +84,7 @@ function fieldsFrom(detail) {
   return [...new Set(fields.filter((f) => ["name", "phone", "email"].includes(f)))];
 }
 
-function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, interest = false, maxParty = null, pricePerPerson = null, paid = false, onDone }) {
+function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = [], sellerName = null, sellerKnown = false, interest = false, maxParty = null, pricePerPerson = null, paid = false, onDone }) {
   const t = useTranslations("registration.signup");
   const tCta = useTranslations("registration.cta");
   // Same namespace EventForm.jsx:165 reads it from — one owner for the label.
@@ -153,13 +157,14 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       onDone(res?.data?.status ?? "registered");
     } catch (err) {
       const detail = err.response?.data?.detail;
-      const fields = err.response?.status === 422 ? fieldsFrom(detail) : [];
+      const tooLong = tooLongRefusal(err);
+      const fields = err.response?.status === 422 && !tooLong ? fieldsFrom(detail) : [];
       const own = { name: "name_short", phone: "phone_invalid", email: "email_invalid" };
       if (fields.length) setErrors(Object.fromEntries(fields.map((f) => [f, t(own[f])])));
       // A full waiting list takes nobody: the form has nothing left to do.
       // With dates, only the chosen date's list is full: keep the form.
       else if (detail?.code === "waitlist_full" && !hasSessions) setListFull(detail.message);
-      else setBanner(robotRefusal(err) || (detail && typeof detail === "object" && !Array.isArray(detail) && detail.message) || t("generic"));
+      else setBanner(tooLong || robotRefusal(err) || (detail && typeof detail === "object" && !Array.isArray(detail) && detail.message) || t("generic"));
       if (detail?.code === "registration_not_enough") setCanWait(true);
       // MEH-3447: a date that passed or was removed since the page loaded.
       if (detail?.code === "registration_session_required") {
@@ -173,9 +178,12 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
 
   if (listFull) {
     return (
-      <InlineMessage variant="box" className="rounded-md p-3">
-        {listFull}
-      </InlineMessage>
+      <div ref={revealOnMount} data-testid="registration-list-full">
+        {/* A fact, not her mistake: the quiet box, no red. */}
+        <InlineMessage tone="info" variant="box" className="rounded-md p-3">
+          {listFull}
+        </InlineMessage>
+      </div>
     );
   }
 
@@ -270,7 +278,13 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
       <Pressable type="submit" disabled={sending} className={BTN} data-testid="registration-submit">
         {sending ? t("submitting") : waitlist ? t("waitlist_submit") : interest ? t("interest_submit") : t("submit")}
       </Pressable>
-      <NotAPartyLine name={sellerName} testId="registration-not-a-party" />
+      {/* MEH-4467: who sells, by law, where a price is paid. A host with no
+          business page has no details to show. */}
+      <NotAPartyLine
+        name={sellerName}
+        loadSeller={paid && sellerKnown && !waitlist && !interest ? () => loadSignupSeller(kind, itemId) : null}
+        testId="registration-not-a-party"
+      />
     </form>
   );
 }
@@ -322,6 +336,7 @@ function ActionLink({ action, label, testId, onClick }) {
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className={BTN}
       data-testid={testId}
+      data-inline-cta=""
     >
       {label}
     </ExternalLink>
@@ -367,7 +382,7 @@ export default function RegistrationCta(props) {
   const openBtnRef = useRef(null);
   const inlineRef = useRef(null);
   const action = resolveAction({ ...props, t });
-  const inlineVisible = useInView(inlineRef, Boolean(action));
+  const inlineVisible = useInView(inlineRef, action && `${action.kind} ${open === "inline"} ${done}`);
   const onWaitlist = Boolean(action?.waitlist);
   const interest = Boolean(props.interest);
   const signupLabel = onWaitlist
@@ -447,7 +462,9 @@ export default function RegistrationCta(props) {
         : undefined;
   const showBar = action.kind !== "full" && action.kind !== "none" && !done && !open && inlineVisible === false;
 
-  const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} interest={interest} maxParty={props.maxParty} pricePerPerson={props.pricePerPerson} paid={props.paid} onDone={onDone} />;
+  // Open, the heading names the list, not the button that opened it.
+  const formHeading = onWaitlist ? t("waitlist_heading") : signupLabel;
+  const form = <SignupForm kind={kind} itemId={itemId} waitlist={onWaitlist} sessions={props.sessions ?? []} sellerName={props.producerName ?? null} sellerKnown={Boolean(props.producerId)} interest={interest} maxParty={props.maxParty} pricePerPerson={props.pricePerPerson} paid={props.paid} onDone={onDone} />;
   const question = formAction && action.questionHref && (
     <ExternalLink
       href={action.questionHref}
@@ -474,6 +491,7 @@ export default function RegistrationCta(props) {
           form={form}
           question={question}
           signupLabel={signupLabel}
+          formHeading={formHeading}
           closeLabel={tCommon("close")}
           onOpen={openForm}
           onClose={closeForm}
@@ -498,7 +516,7 @@ export default function RegistrationCta(props) {
         </StickyRegistrationBar>
       )}
       {open === "sheet" && (
-        <RegistrationSheet title={`${signupLabel} · ${title}`} closeLabel={tCommon("close")} onClose={closeForm}>
+        <RegistrationSheet title={`${formHeading} · ${title}`} closeLabel={tCommon("close")} onClose={closeForm}>
           <div id="registration-form-panel">{form}</div>
           {question}
         </RegistrationSheet>
@@ -507,7 +525,7 @@ export default function RegistrationCta(props) {
   );
 }
 
-function InlineBlock({ action, label, done, open, form, question, signupLabel, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, noneText, success, whenText = "", interestNote = null }) {
+function InlineBlock({ action, label, done, open, form, question, signupLabel, formHeading, closeLabel, onOpen, onClose, openBtnRef, onActionClick, fullText, noneText, success, whenText = "", interestNote = null }) {
   if (action.kind === "none") {
     return (
       <p className="text-center font-semibold text-text" data-testid="registration-none">
@@ -524,7 +542,17 @@ function InlineBlock({ action, label, done, open, form, question, signupLabel, c
   }
   if (action.kind !== "form") {
     const testId = { waitlist: "registration-waitlist", external: "registration-external", whatsapp: "registration-whatsapp", phone: "registration-phone" }[action.kind];
-    return <ActionLink action={action} label={label} testId={testId} onClick={onActionClick} />;
+    const link = <ActionLink action={action} label={label} testId={testId} onClick={onActionClick} />;
+    if (action.kind !== "waitlist") return link;
+    // Full is said once, above the button, as on the site's own form below.
+    return (
+      <div className="space-y-3">
+        <p className="text-center font-semibold text-text" data-testid="registration-full">
+          {fullText}
+        </p>
+        {link}
+      </div>
+    );
   }
   // MEH-4020: what happens after «אני רוצה להשתתף», under the button.
   const note = interestNote && (
@@ -556,7 +584,7 @@ function InlineBlock({ action, label, done, open, form, question, signupLabel, c
               × mirrors to the inline END and the heading reserves its width
               (rtl.md, MEH-2038). */}
           <div className="relative mb-1">
-            <h3 className="font-semibold text-text pe-12 min-h-touch flex items-center">{signupLabel}</h3>
+            <Heading level={3} size={4} className="pe-12 min-h-touch flex items-center">{formHeading}</Heading>
             <IconButton
               type="button"
               onClick={onClose}
@@ -576,6 +604,7 @@ function InlineBlock({ action, label, done, open, form, question, signupLabel, c
           className={BTN}
           onClick={onOpen}
           data-testid="registration-open"
+          data-inline-cta=""
         >
           {signupLabel}
         </Pressable>

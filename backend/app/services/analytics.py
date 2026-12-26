@@ -41,6 +41,7 @@ from uuid import UUID
 from sqlalchemy import and_, case, ColumnElement, distinct, func, tuple_
 from sqlalchemy.orm import Session
 
+from app.data.cities import canonical_city, town_key
 from app.market import MARKET  # MEH-4444
 from app.models.utc_datetime import market_wall_clock
 from app.config import settings
@@ -61,6 +62,21 @@ logger = logging.getLogger(__name__)
 # ============================================================
 # Read grain — MEH-160
 # ============================================================
+
+
+def count_by_town(rows: list[Any], limit: int) -> list[dict[str, Any]]:
+    """The (city, count) rows as the busiest towns: every spelling of one town
+    is one line, under its official name. The one place that turns typed city
+    names into a list of towns, for the owner's screen and the admin's."""
+    counts: dict[str, int] = {}
+    names: dict[str, str] = {}
+    for city, count in rows:
+        key = town_key(city)
+        if key:
+            counts[key] = counts.get(key, 0) + int(count)
+            names.setdefault(key, canonical_city(city) or city)
+    busiest = sorted(counts, key=lambda k: (-counts[k], k))[:limit]
+    return [{"city": names[k], "count": counts[k]} for k in busiest]
 
 
 def israel_day_of(time_col: Any) -> Function[Any]:

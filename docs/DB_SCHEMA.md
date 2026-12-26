@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-110 tables, 1409 columns.
+112 tables, 1430 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -32,6 +32,7 @@
 | `billing_adjustments` | 13 | billable_events, billing_statements, producers |
 | `billing_notices` | 10 | producers |
 | `billing_receipt_details` | 11 | producers, users |
+| `billing_receipts` | 13 | billing_statements, producers |
 | `billing_state_changes` | 8 | producers |
 | `billing_statements` | 18 | producers |
 | `billing_tracks` | 12 | producers, users |
@@ -65,7 +66,8 @@
 | `home_product_whatsapp_clicks` | 9 | home_products, users |
 | `home_products` | 31 | users |
 | `inbound_messages` | 11 | — |
-| `kashrut_badge_requests` | 10 | producers, users |
+| `kashrut_badge_requests` | 11 | producers, users |
+| `newsletter_past_consents` | 7 | — |
 | `newsletter_subscribers` | 8 | — |
 | `oauth_grants` | 22 | producers, users |
 | `order_handover_links` | 9 | producers |
@@ -400,6 +402,40 @@
 - `ix_billing_receipt_details_producer_id` (producer_id)
 - `ix_billing_receipt_details_producer_ref` (producer_ref)
 - `uq_billing_receipt_details_one_open` UNIQUE (producer_id) WHERE `replaced_at IS NULL`
+
+### `billing_receipts`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
+| `producer_ref` | `UUID` | NOT NULL | app: `<lambda>()` |  | business |
+| `statement_id` | `UUID` | yes |  | FK → `billing_statements.id` ON DELETE RESTRICT | business |
+| `kind` | `VARCHAR(10)` | NOT NULL |  |  | business |
+| `number` | `VARCHAR(40)` | NOT NULL |  |  | business |
+| `issued_on` | `DATE` | NOT NULL |  |  | business |
+| `amount_agorot` | `BIGINT` | NOT NULL |  |  | business |
+| `provider` | `VARCHAR(30)` | NOT NULL |  |  | business |
+| `provider_document_id` | `VARCHAR(100)` | NOT NULL |  |  | business |
+| `document_url` | `VARCHAR(1000)` | NOT NULL |  |  | identity |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**CHECK**
+
+- `ck_billing_receipts_amount`: `amount_agorot > 0`
+- `ck_billing_receipts_kind`: `kind IN ('receipt','refund')`
+- `ck_billing_receipts_url`: `document_url LIKE 'https://%'`
+
+**UNIQUE**
+
+- `uq_billing_receipts_document`: (provider, provider_document_id)
+
+**Indexes**
+
+- `ix_billing_receipts_producer_id` (producer_id)
+- `ix_billing_receipts_ref_issued` (producer_ref, issued_on)
+- `ix_billing_receipts_statement_id` (statement_id)
 
 ### `billing_state_changes`
 
@@ -1258,12 +1294,30 @@
 | `notes` | `TEXT` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 | `expires_on` | `DATE` | yes |  |  | business |
+| `supervisor_name` | `VARCHAR(80)` | yes |  |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **Indexes**
 
 - `ix_kashrut_badge_requests_producer_id` (producer_id)
 - `ix_kashrut_badge_requests_reviewed_by` (reviewed_by)
+
+### `newsletter_past_consents`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | identity |
+| `email` | `VARCHAR(200)` | NOT NULL |  |  | identity |
+| `consent_version` | `VARCHAR(40)` | NOT NULL |  |  | identity |
+| `given_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | identity |
+| `ended_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | identity |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | identity |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | identity |
+
+**Indexes**
+
+- `ix_newsletter_past_consents_email` (email)
+- `ix_newsletter_past_consents_ended_at` (ended_at)
 
 ### `newsletter_subscribers`
 

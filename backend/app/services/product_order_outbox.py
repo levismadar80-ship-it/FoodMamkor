@@ -33,7 +33,6 @@ stuck in.
 """
 
 import logging
-import re
 from collections.abc import Callable
 from typing import Any, cast
 from dataclasses import dataclass
@@ -54,6 +53,7 @@ from app.models.product_orders import (
     ProductOrderEvent,
     ProductOrderNotification,
 )
+from app.services.business_owner import owner_account
 from app.services import business_push  # MEH-4650
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import product_order_arrival  # pickup confirm (15/12)
@@ -61,6 +61,7 @@ from app.services import email as email_service
 from app.services import email_layout
 from app.services import whatsapp
 from app.services import whatsapp_templates as wt
+from app.services.email_quota_wait import hold_order_email
 from app.services.address_line import address_line
 from app.services.review_invite import review_invite_url
 from app.services.product_order_clock import active_deadline, rest_end_if_inside
@@ -74,7 +75,9 @@ from app.services.prepay_copy import (
     buyer_refund_line,
 )
 from app.services.product_order_paid import (
+    CUSTOMER_BLOCKED_NOTE,
     cancelled_after_paying,
+    cancelled_by_us,
     with_logged_payment,
 )
 from app.services.product_order_copy import (  # MEH-4467
@@ -104,10 +107,7 @@ from app.services.product_order_copy import (  # MEH-4467
     HOURS_COORDINATED,
     HOURS_LINE,
     ITEMS_HEADING,
-    ITEM_OPTIONS,
-    ITEM_OPTION_QTY,
     ITEM_PRICE,
-    ITEM_VARIANT,
     NEW_ORDER_AUTO_OPENING,
     NEW_ORDER_AUTO_SUBJECT,
     NEW_ORDER_OPENING,
@@ -122,13 +122,13 @@ from app.services.product_order_copy import (  # MEH-4467
     RECEIVED_SUBJECT,
     REVIEW_REQUEST_BODY,
     REVIEW_REQUEST_SUBJECT,
-    SELLER_LINE,
-    SELLER_LINE_NO_NUMBER,
     TOTAL_LINE,
     WAITING_SUBJECT,
-    item_line_text,
+    _no_links as _no_links,  # noqa: PLC2701, PLC0414 — other files take it from here
+    order_item_text,
 )
-from app.services.product_order_menu import is_test_run, seller_id_number
+from app.services.product_order_menu import is_test_run
+from app.services.seller_details import seller_line  # MEH-4467
 from app.services.product_order_customers import orders_so_far  # MEH-3962
 from app.services.outbound_guard import scheduled_send_blocked
 from app.utils.clock import ISRAEL_TZ, utc_now
@@ -194,12 +194,6 @@ PICKUP_CANT_LIVE = True
 PICKUP_TODAY_LIVE = True
 # The buyer WhatsApps that name the pickup address.
 PLACE_KINDS = ("confirmed", "ready", "day_before", "day_of")
-
-
-def _option_label(option: dict) -> str:  # type: ignore[type-arg]
-    name = _no_links(str(option.get("name", "")))
-    qty = int(option.get("qty", 1) or 1)
-    return ITEM_OPTION_QTY.format(qty=qty, name=name) if qty > 1 else name
 
 
 # The kinds that are an email to the buyer, whatever their row says.
@@ -323,11 +317,14 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
     elif (
         to_status == "cancelled"
         and actor_kind == "system"
-        and note == ACCOUNT_DELETED_NOTE
+        and note in (ACCOUNT_DELETED_NOTE, CUSTOMER_BLOCKED_NOTE)
     ):
         # Only the system writes this note; a business typing the same words
         # still owes the buyer the «בוטלה» message below.
         _owe(db, order, "buyer_cancelled", ("email",), now)
+        if note == CUSTOMER_BLOCKED_NOTE:
+            # The buyer gets one email about all of it (blocked_customer_orders).
+            _destinations().owe_news(db, order, "buyer_cancelled", now)
     elif to_status in ("cancelled", "declined", "expired"):
         _owe_closed(db, order, now)
 
@@ -769,10 +766,11 @@ def _business_text(
         raise ValueError(f"no business text for {kind}")
     else:
         subject = BUYER_CANCELLED_SUBJECT
+        by = "על ידי צוות מהמקור" if cancelled_by_us(order) else "לבקשת הלקוח"
         body = (
             f"ההזמנה של {_no_links(customer)} ל"
             f"{_day(order.slot_start)} {_hours_text(order)} "
-            f"בוטלה לבקשת הלקוח.\nלפרטי ההזמנה: {link}"
+            f"בוטלה {by}.\nלפרטי ההזמנה: {link}"
         )
     return wt.ProductOrderClosedV1(business_name="", link=link), subject, body
 
@@ -930,32 +928,13 @@ def _buyer_address(buyer: User | None) -> str | None:
     return str(buyer.email)
 
 
-# REUSES: backend/app/services/email_layout.py:43 — the pattern the email frame
-# turns into a button.
-_LINK = re.compile(r"https?://[^\s<>\"']+")
-
-
-def _no_links(text: str) -> str:
-    """Text a business wrote (a note, an item name), on one line and with any
-    link removed. DO NOT drop this — the email frame turns a link into a
-    branded button, so a note «https://…» would become a Mehamakor button to
-    another site (MEH-4066 review)."""
-    return " ".join(_LINK.sub("", text).split())
-
-
 def items_block(order: ProductOrder, heading: str = ITEMS_HEADING) -> str:
     """MEH-4066: «מה הזמנתם:» and one line per item, as the order page shows
     them («2 × חלה · קופסה של 12»), then the delivery fee; empty when the order
     has neither."""
     lines = []
     for item in order.items:
-        line = item_line_text(int(item.qty), _no_links(str(item.name)), item.price_unit)
-        if item.variant_name:
-            line += ITEM_VARIANT.format(variant=_no_links(str(item.variant_name)))
-        if item.options:  # MEH-4572
-            names = ", ".join(_option_label(o) for o in item.options)
-            line += ITEM_OPTIONS.format(options=names)
-        line += ITEM_PRICE.format(
+        line = order_item_text(item) + ITEM_PRICE.format(
             approx="כ-" if item.price_is_estimate else "",
             price=shekels_text(int(item.unit_price_agorot) * int(item.qty)),
         )
@@ -990,15 +969,6 @@ def order_facts(order: ProductOrder, place: str | None = None) -> str:
         + items_block(order)
         + total
     )
-
-
-def seller_line(db: Session, producer: Producer) -> str:
-    """MEH-4008: who sells, and her number when she gave one."""
-    name = wa_param(str(producer.name))
-    number = seller_id_number(db, producer.id)
-    if number:
-        return SELLER_LINE.format(name=name, number=number)
-    return SELLER_LINE_NO_NUMBER.format(name=name)
 
 
 def received_body(order: ProductOrder, name: str, link: str, seller: str) -> str:
@@ -1220,12 +1190,7 @@ def order_people(
     """The business's first linked account, the buyer's account, and whether
     the send is a test (MEH-3965: the earliest account, so the recipient is
     not arbitrary). Shared by both order lanes (MEH-4424)."""
-    owner = (
-        db.query(User)
-        .filter(User.producer_id == producer.id)
-        .order_by(User.created_at, User.id)
-        .first()
-    )
+    owner = owner_account(db, producer.id)
     buyer = (
         db.query(User).filter(User.id == order.user_id).first()
         if order.user_id
@@ -1299,7 +1264,8 @@ def _business_message(
     # The business's phone is stored as typed (0501234567); WhatsApp
     # needs the international form, and a landline has none.
     msisdn = canonical_il_msisdn(str(producer.phone or "")) or _owner_mobile(owner)
-    return _Message(_wa(f"+{msisdn}", template, test)) if msisdn else "no_address"
+    first, rest = _destinations().by_fulfilment(order, template)
+    return _Message(_wa(f"+{msisdn}", first, test, rest)) if msisdn else "no_address"
 
 
 def _compose(
@@ -1333,11 +1299,11 @@ def _compose(
         return "no_address"
     place = pickup_place(db, order) if row.kind in PLACE_KINDS else None
     name = wa_param(str(producer.name))
-    template = _buyer_template(str(row.kind), order, name, link, place)
+    usual = _buyer_template(str(row.kind), order, name, link, place)
+    template, fallbacks = _destinations().by_fulfilment(order, usual)
     # REUSES: _buyer_template's v3/v2 branches. A template Meta refuses falls
     # back to the one before it, ending at v2, the reminder Meta approved.
     v2 = _tomorrow_v2(order, name, link, place)
-    fallbacks: tuple[wt.WhatsAppTemplate, ...] = ()
     if isinstance(template, wt.ProductOrderTomorrowV4):
         fallbacks = (_tomorrow_v3(order, name, link, place), v2)
     elif isinstance(template, wt.ProductOrderTomorrowV3):
@@ -1393,6 +1359,8 @@ def _handle(db: Session, row: ProductOrderNotification, now: datetime) -> None:
     _push_new_order_once(db, row, order, producer)
     message = _compose(db, row, order, producer, now)
     outcome = message if isinstance(message, str) else message.send()
+    if hold_order_email(row, outcome, now, row.channel):
+        return
     _finish(row, outcome, now)
     _fall_back_to_email(db, row, order, outcome, now)
 
@@ -1407,6 +1375,8 @@ def _push_new_order_once(
     Not a channel of its own: the old dispatcher of a deploy overlap would
     read an unknown business channel as WhatsApp (_compose) and send twice."""
     if row.kind != "new_order" or row.channel != "email" or int(row.attempts) > 0:
+        return
+    if row.last_error == "quota":  # held by email_quota_wait: already pushed
         return
     try:
         business_push.push_new_order(db, order, producer)

@@ -8,6 +8,7 @@ import api from "@/lib/api";
 import { REGIONS } from "@/data/regions";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useCitiesPaste } from "@/components/cities-paste";
+import { useCombobox } from "@/lib/use-combobox";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -237,17 +238,23 @@ export default function CitiesAutocomplete({
     }
   };
 
+  const { listOpen, handleArrow, inputProps, optionProps } = useCombobox({
+    listId: listboxId,
+    optionId: (i) => `${listboxId}-option-${i}`,
+    open,
+    count: suggestions.length,
+    active: activeIdx,
+    setActive: setActiveIdx,
+    canRest: true,
+    onOpen: () => setOpen(true),
+  });
+
   const handleKeyDown = (e) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setActiveIdx((i) => Math.min(i + 1, suggestions.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActiveIdx((i) => Math.max(i - 1, -1));
-    } else if (e.key === "Enter") {
+    if (handleArrow(e)) return;
+    if (e.key === "Enter") {
       e.preventDefault();
       const exact = exactMatch(query.trim());
-      if (activeIdx >= 0 && suggestions[activeIdx]) {
+      if (listOpen && suggestions[activeIdx]) {
         addCity(suggestions[activeIdx]);
       } else if (exact) {
         addCity(exact);
@@ -288,14 +295,6 @@ export default function CitiesAutocomplete({
     }
     setTimeout(() => setOpen(false), 150);
   };
-
-  // Scroll active item into view
-  useEffect(() => {
-    if (activeIdx >= 0 && listRef.current) {
-      const item = listRef.current.children[activeIdx];
-      item?.scrollIntoView({ block: "nearest" });
-    }
-  }, [activeIdx]);
 
   return (
     <div className="relative">
@@ -369,12 +368,7 @@ export default function CitiesAutocomplete({
           // The placeholder empties once a city is picked; the name must not.
           aria-label={t("placeholder")}
           className="flex-1 min-w-[120px] min-h-touch md:min-h-8 outline-none text-sm bg-transparent"
-          autoComplete="off"
-          role="combobox"
-          aria-expanded={open}
-          aria-autocomplete="list"
-          aria-controls={listboxId}
-          aria-activedescendant={activeIdx >= 0 ? `city-opt-${activeIdx}` : undefined}
+          {...inputProps}
         />
       </div>
 
@@ -409,7 +403,7 @@ export default function CitiesAutocomplete({
       )}
 
       {/* Dropdown */}
-      {open && (
+      {listOpen && (
         <ul
           ref={listRef}
           id={listboxId}
@@ -434,11 +428,10 @@ export default function CitiesAutocomplete({
           {suggestions.map((city, i) => (
             <li
               key={city}
-              id={`city-opt-${i}`}
               role="option"
               aria-selected={i === activeIdx}
+              {...optionProps(i)}
               onMouseDown={(e) => { e.preventDefault(); addCity(city); }}
-              onMouseEnter={() => setActiveIdx(i)}
               className={`px-4 py-2.5 cursor-pointer transition ${
                 i === activeIdx ? "bg-green-50 text-primary" : "hover:bg-background"
               }`}

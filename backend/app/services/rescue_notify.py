@@ -26,7 +26,7 @@ from typing import Any
 import logging
 
 from fastapi import BackgroundTasks
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.models.models import Producer, RescueOffer, RescueOrder, User
 from app.services.hour_ranges import plain_range  # MEH-4467
@@ -43,10 +43,12 @@ from app.services.rescue_emails import (
     day_word,
     israel_date,
     israel_hhmm,
+    business_page,
     send_business_cancel_email,
     send_cancel_email,
     send_reservation_email,
 )
+from app.services.seller_details import seller_line  # MEH-4467
 
 logger = logging.getLogger(__name__)
 
@@ -140,6 +142,7 @@ def queue_business_cancel_emails(
             test_cause=bool(producer.is_test),  # MEH-2952
             tomorrow=day_word(offer.date, today) == "מחר",  # type: ignore[arg-type]  # MEH-3702
             may_have_paid=email in paid_ahead,
+            page_url=business_page(producer.id),
         )
     # MEH-3897: a business that takes the money ahead is told what to return.
     queue_mails(background_tasks, bag_business_cancel_mails(db, offer, buyer_ids))
@@ -154,6 +157,17 @@ def pickup_note(offer: RescueOffer) -> str | None:
         logger.warning("rescue: pickup note read failed for offer %s", offer.id)
         return None
     return note
+
+
+def seller_text(producer: Producer) -> str:
+    """MEH-4467: who sells, for the written record. Like the pickup note, a
+    failed read never costs the buyer the code email."""
+    try:
+        db = object_session(producer)
+        return seller_line(db, producer) if db is not None else ""
+    except Exception:  # noqa: BLE001 — the code email matters more
+        logger.warning("rescue: seller line failed for producer %s", producer.id)
+        return ""
 
 
 def queue_reservation_email(
@@ -195,6 +209,7 @@ def queue_reservation_email(
                 else None
             ),
             pickup_note=pickup_note(offer),
+            seller=seller_text(producer),
             # MEH-3702: tomorrow's bag says «מחר», and so does its cutoff.
             pickup_day=day_word(offer.date, today) or "היום",  # type: ignore[arg-type]
             cancel_day=(
@@ -230,4 +245,5 @@ def queue_cancel_email(
         producer.name or "",
         test_cause=bool(producer.is_test or user.is_test),  # MEH-2952
         may_have_paid=bag_may_have_paid(order, producer),
+        page_url=business_page(producer.id),
     )

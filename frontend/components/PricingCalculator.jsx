@@ -3,7 +3,7 @@
 /**
  * Module:   PricingCalculator
  * Purpose:  The calculator inside the «איך לתמחר מוצר» guide (MEH-4124): costs
- *           in five numbered steps, a suggested price per unit out, updated as
+ *           in five parts, a suggested price per unit out, updated as
  *           the owner types. A second mode prices a large order (an event): a
  *           quantity and one delivery charge give the order total. Starts on
  *           the guide's jam-jar example (35₪).
@@ -187,7 +187,7 @@ export default function PricingCalculator({ copy }) {
       {/* A focused field scrolls clear of the bar below it and the BottomNav. */}
       <div className="mt-4 space-y-2.5 [&_input]:scroll-mb-48">
         {STEPS.map((s, i) => (
-          <PricingStep key={s.key} n={i + 1} open={i === 0 || s.fields.some((name) => isBad(values[name]) || asked.includes(name))} testId={`pricing-step-${s.key}`} title={t(`steps.${s.key}`)} summary={stepSummary(s.key, values, { event, vat, byWeight }, t)}>
+          <PricingStep key={s.key} open={i === 0 || s.fields.some((name) => isBad(values[name]) || asked.includes(name))} testId={`pricing-step-${s.key}`} title={t(`steps.${s.key}`)} summary={stepSummary(s.key, values, { event, vat, byWeight }, t)}>
             {s.key === "materials" && (
               <div className="sm:col-span-2">
                 <PillChoice

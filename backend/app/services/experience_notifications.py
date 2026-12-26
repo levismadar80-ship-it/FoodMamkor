@@ -56,20 +56,28 @@ def notify_admin_new_submission(
     from app.services.auth_notifications import _sanitize_wa_param
 
     # The title is typed by the host: flattened so it cannot add a line.
-    admin_digest.defer(admin_digest.APPROVE, f"חוויה חדשה: {_sanitize_wa_param(title)}")
+    admin_digest.defer(
+        admin_digest.APPROVE, f"סדנה או חוויה חדשה: {_sanitize_wa_param(title)}"
+    )
 
 
 def notify_host_approved(
-    host_email: str, title: str, experience_id: str, test_cause: bool = False
+    host_email: str,
+    title: str,
+    experience_id: str,
+    test_cause: bool = False,
+    on_site: bool = True,
 ) -> None:
-    subject = f'מהמקור: החוויה "{title}" אושרה'
-    body = (
-        f"שלום,\n\n"
-        f'שמחים לבשר שהחוויה "{title}" אושרה ופורסמה במהמקור.\n'
-        f"החוויה זמינה עכשיו לציבור הרחב.\n\n"
+    """`on_site`: False while the business itself waits for approval. The page
+    is a 404 until then, so the email says when it opens and links nowhere."""
+    where = (
+        "הדף באתר פתוח עכשיו לכולם.\n\n"
         f"לצפייה: {settings.frontend_url}/experiences/{experience_id}\n\n"
-        f"בברכה,\nצוות מהמקור"
+        if on_site
+        else "הדף ייפתח לכולם כשבית העסק שלכם יאושר.\n\n"
     )
+    subject = f'מהמקור: אישרנו את "{title}"'
+    body = f'שלום,\n\nשמחים לבשר שאישרנו את "{title}".\n{where}בברכה,\nצוות מהמקור'
     _send_email(
         host_email, subject, body, test_cause=test_cause, kind="experience_approved"
     )
@@ -83,13 +91,13 @@ def notify_host_changes_requested(
     test_cause: bool = False,
 ) -> None:
     feedback = feedback.replace("\r", "").replace("\n", " ")
-    subject = f'מהמקור: נדרשים שינויים בחוויה "{title}"'
+    subject = f'מהמקור: נדרשים שינויים ב"{title}"'
     body = (
         f"שלום,\n\n"
-        f'צוות מהמקור עבר על החוויה "{title}" ומבקש כמה התאמות '
-        f"לפני שנוכל לפרסם אותה.\n\n"
+        f'צוות מהמקור עבר על "{title}" ומבקש כמה התאמות '
+        f"לפני הפרסום.\n\n"
         f"הערות מהצוות:\n{feedback}\n\n"
-        f"אחרי עדכון הפרטים, החוויה תחזור אוטומטית לתור האישור.\n"
+        f"אחרי שתעדכנו את הפרטים, נבדוק שוב. אין צורך לשלוח מחדש.\n"
         # The item is not public yet, so the public page is a 404 for her.
         f"לעריכה: {settings.frontend_url}/producer/dashboard/experiences/{experience_id}/edit\n\n"
         f"בברכה,\nצוות מהמקור"
@@ -103,18 +111,18 @@ def notify_host_rejected(
     host_email: str, title: str, reason: str, test_cause: bool = False
 ) -> None:
     reason = reason.replace("\r", "").replace("\n", " ") if reason else reason
-    subject = f'מהמקור: עדכון לגבי החוויה "{title}"'
+    subject = f'מהמקור: עדכון לגבי "{title}"'
     reason_line = f"\nסיבה: {reason}\n" if reason else ""
     body = (
         f"שלום,\n\n"
-        f'לצערנו החוויה "{title}" לא אושרה לפרסום במהמקור.{reason_line}\n'
+        f'לצערנו לא אישרנו את "{title}" לפרסום במהמקור.{reason_line}\n'
         # MEH-1965: was the bare relative path "ב-/about". An email has no base
         # URL, so that rendered as literal unclickable text — in the one email
         # where the recipient most needs the contact route. Every other link in
         # every other email body in this repo interpolates settings.frontend_url;
         # this was the only exception (measured by grep across all send sites).
-        f"ניתן לפנות אלינו לפרטים נוספים דרך טופס יצירת הקשר: "
-        f"{settings.frontend_url}/about\n\n"
+        f"לפרטים נוספים אפשר לכתוב לנו: "
+        f"{settings.frontend_url}/contact\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(

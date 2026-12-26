@@ -77,7 +77,7 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
-import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
+import DiscoveryAppliedFilters, { AppliedFiltersNote } from "@/components/DiscoveryAppliedFilters";
 import { useSavedCityOffer } from "@/components/SavedCityOffer";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
@@ -1201,6 +1201,7 @@ export default function ProducersClient({
                   {t("filters.clear_all")}
                 </Pressable>
               )}
+              <AppliedFiltersNote applied={activeChipDefs} />
             </div>
           )}
 

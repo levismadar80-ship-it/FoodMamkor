@@ -40,6 +40,7 @@ import ChangesRequestedBanner from "./ChangesRequestedBanner";
 import RejectedBanner from "./RejectedBanner";
 import OwnerStatusCard from "@/components/producer/OwnerStatusCard";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
 import { producerCompleteness } from "@/lib/producer-completeness";
 import { MISSING_EMAIL_VERIFIED, hasWorkshops, sellsOnlyWorkshops, submissionMissingItems } from "@/lib/submission-gate"; // MEH-4503: one predicate with the submit gate
@@ -53,6 +54,7 @@ import AvailabilityStatusCard from "@/components/dashboard/AvailabilityStatusCar
 import OpeningDateField from "@/components/dashboard/OpeningDateField"; // MEH-4571
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import OwnerAssistantNudge from "@/components/owner-assistant/OwnerAssistantNudge";
+import OwnerPasskeyOffer, { usePasskeyOffer } from "@/components/producer/OwnerPasskeyOffer"; // MEH-4467
 import ExternalLink from "@/components/ui/ExternalLink";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
@@ -85,10 +87,10 @@ import { SkeletonDashboardPage, SkeletonRows } from "@/components/Skeleton";
 // hiccup, not a page-level failure.
 function SectionFetchError({ message, retryLabel, onRetry, testid }) {
   return (
-    <div
+    <Card
       role="alert"
       data-testid={testid}
-      className="bg-surface border border-border rounded-lg p-4 mb-6 flex items-center justify-between gap-3"
+      className="mb-6 flex items-center justify-between gap-3"
     >
       <p className="text-sm text-fg-muted">{message}</p>
       <Pressable
@@ -98,7 +100,7 @@ function SectionFetchError({ message, retryLabel, onRetry, testid }) {
       >
         {retryLabel}
       </Pressable>
-    </div>
+    </Card>
   );
 }
 
@@ -128,6 +130,9 @@ export default function ProducerDashboardPage() {
   const tSignup = useTranslations("auth.register.producer.success");
   const tHoliday = useTranslations("holidays");
   const { user, loading: authLoading } = useAuth();
+  const passkeyOffer = usePasskeyOffer();
+  // One card per visit: closing the welcome does not bring the passkey offer up in its place.
+  const [welcomeSeen, setWelcomeSeen] = useState(false);
   const [data, setData] = useState(null);
   // MEH-956: track a failed dashboard fetch separately from the not-yet-loaded
   // `null` so a 404 (or any non-2xx) renders a graceful state instead of the
@@ -397,7 +402,7 @@ export default function ProducerDashboardPage() {
   // The welcome decision (localStorage, read in an effect once the profile's
   // created_at is in) opens the top slot, so it gates the paint as well:
   // without it the welcome card landed 50 ms after the paint, above every card.
-  const firstPaintReady = profileAnswered && analyticsAnswered && ordersSettings !== undefined && welcome.ready;
+  const firstPaintReady = profileAnswered && analyticsAnswered && ordersSettings !== undefined && welcome.ready && passkeyOffer.ready;
   if (data && firstPaintReady && !paintedOnce) {
     setPaintedOnce(true);
     setOpenedOnBreak(data.producer.availability_state === "on_vacation");
@@ -409,9 +414,9 @@ export default function ProducerDashboardPage() {
   if (loadError) {
     return (
       <div className="max-w-5xl mx-auto px-4 py-16">
-        <div
+        <Card padding="xl"
           data-testid="dashboard-load-error"
-          className="bg-surface border border-border rounded-lg p-6 text-center"
+          className="text-center"
           role="alert"
         >
           <p className="font-headline-md text-xl font-bold text-text mb-2">
@@ -442,7 +447,7 @@ export default function ProducerDashboardPage() {
               {t("load_error.cta")}
             </LocaleLink>
           </div>
-        </div>
+        </Card>
       </div>
     );
   }
@@ -531,6 +536,7 @@ export default function ProducerDashboardPage() {
   const liveOnBreak = isApproved && savedAvailability === "on_vacation";
   const stopped = Boolean(profile?.requested_changes) || ["rejected", "inactive"].includes(producer.status);
   const welcomeShown = slotOpen && welcome.show && !stopped && !liveOnBreak;
+  if (welcomeShown && !welcomeSeen) setWelcomeSeen(true);
   const welcomeHostsChecklist = welcomeShown && completenessFirst && Boolean(profile);
   const welcomeStage = { draft: "draft", pending: "pending", approved: "live" }[producer.status] ?? null;
   // A stopped page keeps its checklist while a detail or a submit-gate item (a
@@ -651,9 +657,8 @@ export default function ProducerDashboardPage() {
         // title-less copy — two identical anonymous cards on a fresh
         // dashboard. Each now carries its own visible title + purpose-
         // specific copy.
-        <div
+        <Card padding="xl"
           data-testid="overview-zero-state"
-          className="bg-surface border border-border rounded-lg p-6"
         >
           <p className="font-semibold text-text mb-1">{t("states.zero_activity_title")}</p>
           <div className="flex items-center gap-3">
@@ -664,7 +669,7 @@ export default function ProducerDashboardPage() {
               with the profile incomplete that card shows «share locked», and a
               «שתפו» here would contradict it (MEH-2884 review, MEH-3767). */}
           {slug && isComplete && isApproved && !isOrganizer && <ZeroStateShareButton slug={slug} />}
-        </div>
+        </Card>
       )}
     </>
   );
@@ -899,6 +904,8 @@ export default function ProducerDashboardPage() {
         </div>
       )}
 
+      {isApproved && !welcomeShown && !welcomeSeen && passkeyOffer.show && <OwnerPasskeyOffer onClose={passkeyOffer.close} />}
+
       {/* Keyed: when a refetch flips the order the two move, they are not
           drawn again (a typed search would be lost). */}
       {(numbersFirst ? ["numbers", "search"] : ["search", "numbers"])
@@ -910,8 +917,8 @@ export default function ProducerDashboardPage() {
 
       {/* MEH-55: holiday hint — shown 28 days before (MEH-4283) and during a holiday.
           MEH-4467: one brand-gold look for every holiday (was a colour per holiday, Chanuka in off-brand blue).
-          MEH-2460: its CTA is the catalog — not for an organizer. */}
-      {!isOrganizer && (() => {
+          MEH-2460: its CTA is the catalog — not for an organizer. Only once the shop is live: before that nobody sees the catalog. */}
+      {isApproved && !isOrganizer && (() => {
         // eslint-disable-next-line no-restricted-syntax -- MEH-3861: the server renders null here (it returns null until auth is read in the browser)
         const h = getUpcomingHoliday();
         if (!h) return null;
@@ -938,7 +945,7 @@ export default function ProducerDashboardPage() {
       })()}
 
       {/* MEH-4568: «{חג}: אתם פתוחים כרגיל?», right after the holiday hint. */}
-      {!isOrganizer && <HolidayHoursRow />}
+      {isApproved && !isOrganizer && <HolidayHoursRow />}
 
       {/* MEH-2882 PR 1 (placement audit 2026-11): the QR card and «ערכת
           שיתוף» are one-time / occasional jobs, so they live in «כלים» →
@@ -1071,7 +1078,7 @@ function WeekWhatsappNudge({ count }) {
   const t = useTranslations("dashboard.producer.pulse");
   if (count <= 0) return null;
   return (
-    <div data-testid="week-whatsapp-nudge" className="bg-surface border border-border rounded-lg p-4 space-y-3">
+    <Card data-testid="week-whatsapp-nudge" className="space-y-3">
       <p className="font-semibold text-text">{t("hero", { count })}</p>
       <ExternalLink
         href={getWhatsAppChatHref()}
@@ -1082,7 +1089,7 @@ function WeekWhatsappNudge({ count }) {
         <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
         {t("cta")}
       </ExternalLink>
-    </div>
+    </Card>
   );
 }
 

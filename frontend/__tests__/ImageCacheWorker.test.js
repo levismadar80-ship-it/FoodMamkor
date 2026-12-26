@@ -77,6 +77,27 @@ describe("image-cache Worker (MEH-4190)", () => {
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 
+  // MEH-4190 (26/12): a 1200-wide site photo asked for at w1920 went to
+  // Cloudinary on every view and used up the plan's traffic.
+  it.each(["16x9", "o"])("answers a missing %s w1920 with our w1200, for an hour only", async (crop) => {
+    const res = await call(`/${crop}/w1920/${PATH}`, bucket([`${crop}/w1200/${PATH}`]));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=3600");
+  });
+
+  it("serves the real w1920 when it is there", async () => {
+    const env = bucket([`16x9/w1920/${PATH}`, `16x9/w1200/${PATH}`]);
+    const res = await call(`/16x9/w1920/${PATH}`, env);
+    expect(res.headers.get("Cache-Control")).toContain("immutable");
+    expect(env.seen).toEqual([`16x9/w1920/${PATH}`]);
+  });
+
+  it("a photo with no copy at all still goes to Cloudinary at w1920", async () => {
+    const res = await call(`/16x9/w1920/${PATH}`, bucket([]));
+    expect(res.status).toBe(302);
+    expect(res.headers.get("Location")).toContain("ar_16:9,w_1920/");
+  });
+
   it("falls back to Cloudinary when R2 throws", async () => {
     const res = await call(`/o/w640/${PATH}`, bucket([], { fail: true }));
     expect(res.status).toBe(302);

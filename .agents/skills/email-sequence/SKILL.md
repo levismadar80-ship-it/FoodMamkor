@@ -1,6 +1,6 @@
 ---
 name: email-sequence
-description: "Plan or improve automated emails: welcome, onboarding, nurture, re-engagement, lifecycle. Use for \"drip campaign\", \"welcome series\", \"what emails should I send\". For cold outreach, see cold-email; for onboarding inside the product, see onboarding-cro."
+description: "Plan or improve automated emails: welcome, onboarding, nurture, re-engagement, lifecycle. Use for \"drip campaign\", \"welcome series\", \"what emails should I send\". For contacting businesses for Mehamakor, see mehamakor-daily-outreach; for onboarding inside the product, see onboarding-cro."
 metadata:
   version: 1.1.0
 ---

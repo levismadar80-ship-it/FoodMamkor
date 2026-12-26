@@ -19,7 +19,7 @@ import SHARED from "@/lib/server-constants.json";
 
 const PAYABLE = new Set(SHARED.order_payable_statuses);
 
-/** The business took the order on, so «סמנו כשולם» makes sense. */
+/** The business took the order on, so «לסמן כשולם» makes sense. */
 export const canMarkPaid = (/** @type {any} */ order) => PAYABLE.has(order?.status);
 
 /** Still owed for. The server decides (`owed`, product_order_paid.is_owed):

@@ -41,6 +41,7 @@ import { showToast } from "@/lib/toast";
 import { Leaf } from "@phosphor-icons/react";
 import AiNotice from "@/components/AiNotice";
 import Input from "@/components/ui/Input";
+import Heading from "@/components/ui/Heading";
 import Textarea from "@/components/ui/Textarea";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -194,7 +195,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
       className="space-y-4"
     >
       {/* The edit page's title already says «עריכת מתכון». */}
-      {mode !== "edit" && <h2 className="font-headline-md text-lg font-bold text-text">{t("heading_create")}</h2>}
+      {mode !== "edit" && <Heading level={2} size={3}>{t("heading_create")}</Heading>}
       {/* The up-front notice is create-only: the edit PATCH is not gated.
           It comes before the fill box too (MEH-3138: above the first field). */}
       {(unverifiedHits > 0 || (emailUnverified && mode === "create")) && (

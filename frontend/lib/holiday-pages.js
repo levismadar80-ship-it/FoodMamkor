@@ -16,6 +16,7 @@
  * History:  MEH-4285 (creation, 04/12/2026).
  */
 import { HOLIDAYS, holidaysOn, holidayEveDays } from "@/lib/holidays";
+import { addDays } from "@/lib/order-date";
 
 /**
  * Below this many businesses in the holiday's category the page still renders
@@ -75,14 +76,6 @@ export function getHolidayPage(slug) {
   return holidayPages().find((p) => p.slug === slug) ?? null;
 }
 
-const DAY_MS = 86400000;
-
-/** @param {string} isoDay @param {number} n */
-export function plusDays(isoDay, n) {
-  // guard-ok: a stored calendar day plus n, not a clock read.
-  return new Date(Date.parse(`${isoDay}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
-}
-
 /**
  * The first FESTIVAL day of the holiday's next occurrence (the day after the
  * eve for Rosh Hashana, Sukkot and Shavuot), counted as "this year's" while
@@ -99,9 +92,9 @@ export function nextHolidayDay(key, today) {
   if (!start) {
     const shavuotEnd = table.shavuot?.end;
     if (!shavuotEnd) return null;
-    start = holidaysOn(plusDays(shavuotEnd, 1))[key]?.start ?? null;
+    start = holidaysOn(addDays(shavuotEnd, 1))[key]?.start ?? null;
   }
-  return start ? plusDays(start, holidayEveDays(key)) : null;
+  return start ? addDays(start, holidayEveDays(key)) : null;
 }
 
 /**

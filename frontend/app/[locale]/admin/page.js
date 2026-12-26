@@ -11,6 +11,8 @@ import { SkeletonTiles } from "@/components/Skeleton";
 import AdminLicenceExpiry from "@/components/admin/AdminLicenceExpiry";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 
 /**
  * /admin — «מה מחכה לטיפול» (MEH-2359).
@@ -89,12 +91,12 @@ export default function AdminHome() {
           count is in the heading so the empty state is explicit, not blank. */}
       <section
         data-testid="admin-home-pending"
-        className={`bg-surface border rounded-md p-5 ${
+        className={`bg-surface border rounded-lg p-5 ${
           pendingCount > 0 ? "border-warning-300" : "border-border"
         }`}
       >
         <div className="flex flex-wrap items-center justify-between mb-3 gap-x-3 gap-y-1">
-          <h2 className="font-semibold flex items-center gap-2">
+          <Heading level={2} size={4} className="flex items-center gap-2">
             <HourglassSimple
               size={20}
               aria-hidden="true"
@@ -106,7 +108,7 @@ export default function AdminHome() {
                 {pendingCount}
               </span>
             )}
-          </h2>
+          </Heading>
           <Link href="/admin/producers?status=pending" className="tap-area text-primary text-sm hover:underline whitespace-nowrap">
             {t("dashboard.pending_panel.view_all")}
           </Link>
@@ -143,8 +145,8 @@ export default function AdminHome() {
       </section>
 
       {/* 2. Every other queue — one row per non-empty queue; none → one line. */}
-      <section data-testid="admin-home-queues" className="bg-surface border border-border rounded-md p-5">
-        <h2 className="font-semibold mb-3">{t("dashboard.queues.heading")}</h2>
+      <Card as="section" padding="lg" data-testid="admin-home-queues">
+        <Heading level={2} size={4} className="mb-3">{t("dashboard.queues.heading")}</Heading>
         {busyQueues.length === 0 && !countsUnknown ? (
           <p className="text-sm text-muted flex items-center gap-2">
             <CheckCircle size={18} weight="fill" aria-hidden="true" className="text-primary" />
@@ -175,7 +177,7 @@ export default function AdminHome() {
             {t("common.error_loading")}
           </p>
         )}
-      </section>
+      </Card>
 
       {/* 3. MEH-3524: licences about to lapse. Nothing when there are none. */}
       <AdminLicenceExpiry />

@@ -44,6 +44,7 @@ import CitySearch from "@/components/CitySearch";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { humanCheck, robotRefusal } from "@/lib/human-check"; // MEH-4467
+import { tooLongRefusal } from "@/lib/errors";
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
 import DoneMessage from "@/components/ui/DoneMessage";
@@ -129,8 +130,7 @@ export default function RecommendClient() {
   // site-wide even though the sentence is per-surface.
   const tNotice = useTranslations("privacy.collection_notice");
   // MEH-2827 PR 5: the owner line under the subtitle (recommend a store /
-  // sign up your store, side by side). Both strings already approved.
-  const tHome = useTranslations("home.cta");
+  // sign up your store, side by side).
   const tJoin = useTranslations("join");
   // MEH-2642: same context BusinessCtaLink reads in this tree (it is always
   // under AuthProvider). null = signed out.
@@ -222,7 +222,7 @@ export default function RecommendClient() {
       setForm(EMPTY);
       refillFromAccount();
     } catch (err) {
-      setRefusal(robotRefusal(err));
+      setRefusal(robotRefusal(err) || tooLongRefusal(err));
       setStatus(err.response?.status === 429 ? "rate_limited" : "error");
     }
   };
@@ -257,7 +257,7 @@ export default function RecommendClient() {
               form stays the primary action. BusinessCtaLink: a producer sees
               «לוח הבקרה שלי», an admin sees no link. */}
           <p className="mt-3 mb-8 flex flex-wrap items-baseline gap-x-2 text-base text-start" data-testid="recommend-owner-line">
-            <span className="text-fg-muted">{tHome("heading")}</span>
+            <span className="text-fg-muted">{t("owner_line")}</span>{" "}
             <BusinessCtaLink
               href="/join"
               data-testid="recommend-owner-link"
@@ -440,8 +440,8 @@ export default function RecommendClient() {
             <PrivacyNotice />
           </form>
           </AutofillScope>
-          <ShareClient />
         </div>
+        <ShareClient line />
       </div>
     </section>
   );

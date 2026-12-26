@@ -22,19 +22,19 @@ admin_checklist_items.label	not-personal	text of the admin review checklist; no 
 admin_checklist_items.position	not-personal	text of the admin review checklist; no person
 admin_checklist_items.updated_at	not-personal	text of the admin review checklist; no person
 admin_checklist_items.created_at	not-personal	text of the admin review checklist; no person
-admin_passkeys.aaguid	technical	an admin's sign-in passkey
-admin_passkeys.backup_eligible	technical	an admin's sign-in passkey
-admin_passkeys.backup_state	technical	an admin's sign-in passkey
-admin_passkeys.created_at	technical	an admin's sign-in passkey
-admin_passkeys.credential_id	technical	an admin's sign-in passkey
-admin_passkeys.id	technical	an admin's sign-in passkey
-admin_passkeys.last_used_at	technical	an admin's sign-in passkey
-admin_passkeys.name	technical	an admin's sign-in passkey
-admin_passkeys.public_key	technical	an admin's sign-in passkey
-admin_passkeys.sign_count	technical	an admin's sign-in passkey
-admin_passkeys.transports	technical	an admin's sign-in passkey
-admin_passkeys.user_id	technical	an admin's sign-in passkey
-admin_passkeys.updated_at	technical	an admin's sign-in passkey
+admin_passkeys.aaguid	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.backup_eligible	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.backup_state	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.created_at	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.credential_id	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.id	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.last_used_at	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.name	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.public_key	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.sign_count	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.transports	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.user_id	technical	a sign-in passkey of an admin or a business owner
+admin_passkeys.updated_at	technical	a sign-in passkey of an admin or a business owner
 admin_recovery_codes.code_hash	technical	an admin's hashed recovery codes
 admin_recovery_codes.created_at	technical	an admin's hashed recovery codes
 admin_recovery_codes.id	technical	an admin's hashed recovery codes
@@ -118,6 +118,19 @@ billing_receipt_details.producer_id	business	a business's receipt details, and i
 billing_receipt_details.producer_ref	business	a business's receipt details, and its consent to receipts by email
 billing_receipt_details.replaced_at	business	a business's receipt details, and its consent to receipts by email
 billing_receipt_details.updated_at	business	a business's receipt details, and its consent to receipts by email
+billing_receipts.amount_agorot	business	a receipt or refund document issued to a business
+billing_receipts.created_at	business	a receipt or refund document issued to a business
+billing_receipts.document_url	identity	a link that opens a business's receipt, with its registered name
+billing_receipts.id	business	a receipt or refund document issued to a business
+billing_receipts.issued_on	business	a receipt or refund document issued to a business
+billing_receipts.kind	business	a receipt or refund document issued to a business
+billing_receipts.number	business	a receipt or refund document issued to a business
+billing_receipts.producer_id	business	a receipt or refund document issued to a business
+billing_receipts.producer_ref	business	a receipt or refund document issued to a business
+billing_receipts.provider	business	a receipt or refund document issued to a business
+billing_receipts.provider_document_id	business	a receipt or refund document issued to a business
+billing_receipts.statement_id	business	a receipt or refund document issued to a business
+billing_receipts.updated_at	business	a receipt or refund document issued to a business
 billing_state_changes.created_at	business	the history of a business's billing state
 billing_state_changes.from_state	business	the history of a business's billing state
 billing_state_changes.id	business	the history of a business's billing state
@@ -469,6 +482,7 @@ kashrut_badge_requests.notes	business	a business's kashrut badge request
 kashrut_badge_requests.producer_id	business	a business's kashrut badge request
 kashrut_badge_requests.reviewed_by	business	a business's kashrut badge request
 kashrut_badge_requests.status	business	a business's kashrut badge request
+kashrut_badge_requests.supervisor_name	business	the supervision body a business wrote on its kashrut badge request
 kashrut_badge_requests.updated_at	business	a business's kashrut badge request
 newsletter_subscribers.consent_version	identity	a newsletter subscriber's email
 newsletter_subscribers.consented_at	identity	a newsletter subscriber's email
@@ -1415,3 +1429,10 @@ ended_sessions.id	technical	the random id of a sign-in session that was signed o
 ended_sessions.expires_at	technical	when the last token of a signed-out session expires (MEH-4467)
 ended_sessions.created_at	technical	when the session was signed out (MEH-4467)
 ended_sessions.updated_at	technical	when the session was signed out (MEH-4467)
+newsletter_past_consents.id	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+newsletter_past_consents.email	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+newsletter_past_consents.consent_version	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+newsletter_past_consents.given_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+newsletter_past_consents.ended_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+newsletter_past_consents.created_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)
+newsletter_past_consents.updated_at	identity	proof of what someone who left the mailing list had agreed to (s. 30A, MEH-4467)

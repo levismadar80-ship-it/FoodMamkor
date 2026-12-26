@@ -28,8 +28,10 @@ import { readTextScale, scaleText, type TextScaleReading } from "./_text-scale";
  * new event, seven admin pages.
  *
  * Limits: each page as it opens, so a dialog, a closed row or a second tab is
- * not measured. Text that is cut inside its own box is not seen
- * (78-cut-labels-phone.spec.ts reads that, at the normal size). CSS reflow
+ * not measured here (96 presses what opens them, and `_state-checks.ts`
+ * measures every window any flow opens). Words cut by an edge with no «…» are
+ * found; a label shortened with «…» is not (78-cut-labels-phone.spec.ts reads
+ * that, at the normal size). At 320px with 200% nothing is held. CSS reflow
  * only: the size is set after load, as in spec 44.
  */
 
@@ -83,6 +85,7 @@ async function expectFits(page: Page, entry: ScanEntry): Promise<void> {
     expect(last.offscreen, `controls past the edge of a ${WIDTH}px screen`).toEqual([]);
     expect(last.unreachable, "controls of a fixed bar or window that no scroll reaches").toEqual([]);
     expect(last.squeezed, "text squeezed to a few letters a line").toEqual([]);
+    expect(last.cut, "words cut by the edge of a card or a row").toEqual([]);
     expect(last.overlapping, "two controls drawn over each other").toEqual([]);
     expect(last.overflowX, `the page scrolls sideways; past the edge: ${JSON.stringify(last.wide, null, 1)}`).toBeLessThanOrEqual(0);
     expect(first, "the layout stands still").toEqual(last);
@@ -124,6 +127,28 @@ test.describe("control: the reader sees what does not fit", () => {
       await scaleText(page, "200%");
       expect(await readTextScale(page), style).toMatchObject({ controls: 4, overflowX: 0, offscreen: [], wide: [] });
     }
+    // The press area of a chip hangs under its row, which is not a window that scrolls down.
+    const chips = buttons("overflow-x:auto;position:relative;height:40px").replace("</div>", '<i style="position:absolute;top:0;width:1px;height:45px"></i></div>');
+    await page.setContent(html(`<div role="dialog" style="position:fixed;inset:0;overflow:hidden">${chips}</div>`));
+    await scaleText(page, "200%");
+    expect((await readTextScale(page)).offscreen, "a row of chips in a window").toEqual([]);
+  });
+
+  test("words cut by the edge of a card are found; «…», a scroller and words that wrap are not", async ({ page }) => {
+    const card = (box: string, words: string) =>
+      `<div style="width:150px;overflow:hidden;font-size:1rem"><p data-testid="price" style="margin:0;${box}">${words}</p></div>`;
+    await page.setContent(html(card("white-space:nowrap", "הזמנה במהמקור עכשיו")));
+    await scaleText(page, "200%");
+    expect((await readTextScale(page)).cut.join()).toContain("@price");
+    for (const style of ["white-space:nowrap;overflow:hidden;text-overflow:ellipsis", "white-space:nowrap;overflow-x:auto", ""]) {
+      await page.setContent(html(card(style, "הזמנה במהמקור עכשיו")));
+      await scaleText(page, "200%");
+      expect((await readTextScale(page)).cut, style || "wraps").toEqual([]);
+    }
+    // A window drawn inside a clipping panel, as the calendar in the filters of /map, is not clipped by it.
+    await page.setContent(html(card("position:fixed;inset:0", "הזמנה במהמקור עכשיו").replace("150px;", "150px;height:50px;")));
+    await scaleText(page, "200%");
+    expect((await readTextScale(page)).cut, "a window inside a panel").toEqual([]);
   });
 
   test("text squeezed to a letter a line is found; a long word in a narrow card is not", async ({ page }) => {
@@ -216,10 +241,19 @@ test.describe("200% text on the edit form of every business that delivers", () =
       .slice(0, MOST_BUSINESSES);
     expect(delivering.length, "a seeded business delivers").toBeGreaterThan(0);
     for (const { id } of delivering) {
-      const path = `/admin/producers/${id}/edit`;
+      const path = `/admin/producers/${id}/edit?tab=delivery`;
       await expectFits(page, { route: path });
       await expect(page.getByTestId("delivery-default-block"), `${path} shows the delivery fields`).toBeVisible();
     }
+  });
+
+  test("every section of the form, one business", async ({ page }) => {
+    const res = await page.request.get("/api/producers?limit=100");
+    const [row] = stableCatalog((await res.json()) as Array<{ id: string }>);
+    await open(page, { route: `/admin/producers/${row.id}/edit` });
+    const tabs = await page.getByTestId("admin-content").getByRole("tab").evaluateAll((all) => all.map((el) => (el as HTMLElement).dataset.tabValue));
+    expect(tabs.length, "the form has its sections").toBeGreaterThan(1);
+    for (const tab of tabs) await expectFits(page, { route: `/admin/producers/${row.id}/edit?tab=${tab}` });
   });
 });
 

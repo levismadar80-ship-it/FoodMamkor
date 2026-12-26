@@ -84,11 +84,15 @@ test.describe("Producer detail", () => {
     // necessarily a crash.
     await assertDetailRendered(page, producer, href, pageErrors);
     await expect(page.locator("h1").first()).toBeVisible();
-    // Either the unified PrimaryContactButton or a standalone WhatsApp button.
+    // The unified PrimaryContactButton, a standalone WhatsApp button, or
+    // «להזמנה» on a business that takes orders on the site (MEH-4001).
     // :visible filters out the md:hidden mobile CTA that appears first in DOM.
     await expect(
       page
-        .locator('[data-testid="primary-contact-button"]:visible, [data-testid="whatsapp-cta"]:visible')
+        .locator(
+          '[data-testid="primary-contact-button"]:visible, [data-testid="whatsapp-cta"]:visible, ' +
+            '[data-testid="site-order-cta"]:visible',
+        )
         .first(),
     ).toBeVisible();
   });

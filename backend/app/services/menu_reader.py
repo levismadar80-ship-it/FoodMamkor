@@ -34,7 +34,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from app.config import AI_MENU_MODEL, settings
+from app.config import AI_HTTP_TIMEOUT_S, AI_MENU_MODEL
 from pydantic import ValidationError
 
 from app.limits import MAX_VARIANTS_PER_PRODUCT
@@ -42,6 +42,7 @@ from app.models.catalog import VARIANT_NAME_MAX
 from app.schemas.menu_import import MenuRow, MenuSize
 from app.schemas.schemas import strip_emoji_from_name
 from app.services import ai_budget
+from app.services.ai_client import FAST_MAX_RETRIES, FAST_TIMEOUT_S, build_client
 from app.services.product_import import _name_key
 
 logger = logging.getLogger(__name__)
@@ -165,36 +166,17 @@ _client: Any = None
 
 def _get_client() -> Any:
     global _client
-    if _client is not None:
-        return _client
-    if not settings.anthropic_api_key:
-        logger.debug("[menu] ANTHROPIC_API_KEY not set — menu reading disabled")
-        return None
-    try:
-        import anthropic
-
-        # CLAUDE.md lock: always the SDK's DefaultHttpxClient (httpx2). A menu with several
-        # pages takes ~5–15 s; 60 s and no retry stay under the browser's
-        # 120 s upload timeout (lib/api.js), so a slow read ends as a 503 the
-        # screen can show, not as a request the browser gave up on.
-        _client = anthropic.Anthropic(
-            api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(timeout=60.0),
-            max_retries=0,
-        )
-    except Exception as exc:  # pragma: no cover - import failure only
-        logger.warning("[menu] client init failed: %s", exc)
-        return None
+    if _client is None:
+        # A menu with several pages takes ~5–15 s; 60 s and no retry stay under
+        # the browser's 120 s upload timeout (lib/api.js), so a slow read ends
+        # as a 503 the screen can show, not as a request the browser gave up on.
+        _client = build_client("[menu]", timeout_s=AI_HTTP_TIMEOUT_S, max_retries=0)
     return _client
 
 
 # MEH-4717: shorten the fast tier's per-phase transport timeouts and allow
 # one retry on transient failures. Retries, backoff and other hops still
 # affect total elapsed time. Opus reads keep their existing client options.
-FAST_TIMEOUT_S = 20.0
-FAST_MAX_RETRIES = 1
-
-
 def as_fast(client: Any) -> Any:
     """`client` with the fast tier's 20 s and one retry, for this call site.
 

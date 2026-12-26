@@ -7,8 +7,8 @@ import he from "@/messages/he.json";
 
 const get = vi.fn();
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => get(...a) } }));
-const copyOrThrow = vi.fn();
-vi.mock("@/lib/clipboard", () => ({ copyOrThrow: (...a) => copyOrThrow(...a) }));
+const copyText = vi.fn();
+vi.mock("@/lib/clipboard", () => ({ copyText: (...a) => copyText(...a) }));
 
 import { weekMenuText, weekDays } from "@/lib/weekly-menu-share";
 import OrderWeekShareCard from "@/components/dashboard/orders/OrderWeekShareCard";
@@ -199,7 +199,7 @@ function renderCard() {
 describe("OrderWeekShareCard", () => {
   beforeEach(() => {
     get.mockReset();
-    copyOrThrow.mockReset();
+    copyText.mockReset();
   });
 
   it("shows the message and a WhatsApp link that carries it", async () => {
@@ -220,17 +220,17 @@ describe("OrderWeekShareCard", () => {
 
   it("copies the same text and says so", async () => {
     get.mockResolvedValue({ data: menu() });
-    copyOrThrow.mockResolvedValue(undefined);
+    copyText.mockResolvedValue(true);
     renderCard();
     const preview = await screen.findByTestId("week-share-text");
     fireEvent.click(screen.getByTestId("week-share-copy"));
-    await waitFor(() => expect(copyOrThrow).toHaveBeenCalledWith(preview.textContent));
+    await waitFor(() => expect(copyText).toHaveBeenCalledWith(preview.textContent));
     expect(await screen.findByText(he.dashboard.producer.share_message.copied)).toBeTruthy();
   });
 
   it("a failed copy says so", async () => {
     get.mockResolvedValue({ data: menu() });
-    copyOrThrow.mockRejectedValue(new Error("no"));
+    copyText.mockResolvedValue(false);
     renderCard();
     await screen.findByTestId("week-share-text");
     fireEvent.click(screen.getByTestId("week-share-copy"));

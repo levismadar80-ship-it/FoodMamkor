@@ -25,6 +25,7 @@ import { OAuthConnectionsSchema } from "@/lib/api-responses";
 import { formatDate } from "@/lib/format-date";
 import { SkeletonBlock } from "@/components/Skeleton";
 import ActionRow from "@/components/ui/ActionRow";
+import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -135,7 +136,7 @@ export default function ConnectedAiAppsCard() {
   };
 
   return (
-    <section className="bg-surface border border-border rounded-lg p-6" data-testid="connected-apps-card">
+    <Card as="section" padding="xl" data-testid="connected-apps-card">
       <Heading level={2} size={3} variant="sans" className="mb-1">
         {t("heading")}
       </Heading>
@@ -177,6 +178,6 @@ export default function ConnectedAiAppsCard() {
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

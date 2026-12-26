@@ -17,6 +17,7 @@ import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
 import RatingCompact from "@/components/ui/RatingCompact";
+import Heading from "@/components/ui/Heading";
 import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import {
   fulfillmentTags,
@@ -187,9 +188,9 @@ export default function MapProducerCard({ producer, active, onClick }) {
 
       {/* Text content — center column. Three fixed-height rows → uniform cards. */}
       <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
-        <h3 className="font-headline-md font-bold text-text line-clamp-1" style={{ fontSize: "17px" }} lang={hebrewLang(p.name)}>
+        <Heading level={3} size={4} className="line-clamp-1" style={{ fontSize: "17px" }} lang={hebrewLang(p.name)}>
           {p.name}
-        </h3>
+        </Heading>
 
         {/* Meta line — short description or category first, distance
             LAST (flex-shrink-0, never truncates). MEH-1296: sits directly under
@@ -253,7 +254,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
             <span
               key={tag.key}
               data-testid={`map-fulfillment-${tag.key}`}
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-4 whitespace-nowrap ${
+              className={`inline-flex max-w-full items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-4 ${
                 tag.neutral ? FULFILLMENT_WASH_NEUTRAL : FULFILLMENT_WASH_GREEN
               }`}
             >
@@ -275,7 +276,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
           {p.takes_site_orders && (
             <span
               data-testid="map-site-orders"
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-4 whitespace-nowrap font-semibold ${FULFILLMENT_WASH_GREEN}`}
+              className={`inline-flex max-w-full items-center gap-1 rounded px-1.5 py-0.5 text-xs leading-4 font-semibold ${FULFILLMENT_WASH_GREEN}`}
             >
               <BrandSeedGlyph size={FULFILLMENT_ICON_PX} aria-hidden="true" className="shrink-0" />
               {tRoot("filter_axes.site_orders.label")}

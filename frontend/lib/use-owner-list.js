@@ -3,7 +3,7 @@
 
 /**
  * Module:   use-owner-list
- * Purpose:  a business's own list («האירועים שלי», «החוויות שלי»): sends anyone
+ * Purpose:  a business's own list («האירועים שלי», «הסדנאות והחוויות שלי»): sends anyone
  *           who is not a business to the login page, loads the list once, and
  *           keeps «the request failed» apart from «the list is empty».
  * Does NOT: change rows (the page edits them through `setItems`) or retry on

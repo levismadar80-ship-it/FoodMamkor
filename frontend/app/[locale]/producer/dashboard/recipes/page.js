@@ -14,26 +14,28 @@
  * RTL: logical properties only — see .claude/rules/rtl.md.
  */
 
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
-import { Bread } from "@phosphor-icons/react";
+import { Bread, Plus } from "@phosphor-icons/react";
 import EmptyState from "@/components/ui/EmptyState";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import ListFirstLoad from "@/components/ui/ListFirstLoad";
 import RecipeForm from "@/components/RecipeForm";
 import RecipeStatusBadge from "@/components/RecipeStatusBadge";
+import ManageRowActions from "@/components/dashboard/ManageRowActions";
+import TeamNote from "@/components/dashboard/TeamNote";
 // MEH-999: shared back link — one owner for target + arrow direction.
-// MEH-1640: shared status colours across the four tools spokes.
-import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import Button from "@/components/ui/Button";
 import DashboardPage from "@/components/ui/DashboardPage";
 import { useAdminList } from "@/lib/use-admin-list";
 import { useUndoRows } from "@/lib/use-undo-rows";
-import Pressable from "@/components/ui/Pressable";
 
 export default function ProducerRecipesPage() {
   const t = useTranslations("recipes.dashboard");
+  const tRow = useTranslations("dashboard.producer.manage_experiences"); // «עריכה» / «מחיקה», one key for the row actions
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [showForm, setShowForm] = useState(false);
@@ -77,7 +79,7 @@ export default function ProducerRecipesPage() {
            once recipes exist, or while the create form is open (rendering
            as "close"). MEH-1655: also hidden while loading. */
         items !== null && !(items.length === 0 && !showForm) ? (
-          <Button onClick={() => setShowForm((v) => !v)} variant={showForm ? "secondary" : "primary"} size="sm">
+          <Button onClick={() => setShowForm((v) => !v)} variant={showForm ? "secondary" : "primary"} size="sm" leadingIcon={showForm ? undefined : <Plus size={18} weight="bold" aria-hidden="true" />}>
             {showForm ? t("btn_close_form") : t("btn_open_form")}
           </Button>
         ) : null
@@ -115,7 +117,7 @@ export default function ProducerRecipesPage() {
             ctaLabel={t("empty_cta")}
             ctaOnClick={() => setShowForm(true)}
             example={
-              <div className="w-full max-w-xs text-start opacity-70">
+              <div className="w-full max-w-xs text-start">
                 <p className="text-xs text-fg-muted mb-1">{t("sample_label")}</p>
                 <div className="border border-border rounded-md p-3 bg-surface-card flex items-center gap-3">
                   <div className="w-14 h-14 rounded-sm bg-green-50 flex items-center justify-center shrink-0">
@@ -133,17 +135,17 @@ export default function ProducerRecipesPage() {
       ) : (
         <div className="space-y-4">
           {items.map((r) => (
-            <div
+            <Card padding="lg"
               key={r.id}
               data-owner-row={r.id}
               tabIndex={-1}
-              className="bg-surface rounded-lg border border-border p-5 focus-ring scroll-mt-40"
+              className="focus-ring scroll-mt-40"
             >
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-3">
                 <div className="flex-1 min-w-24">
-                  <h2 className="font-semibold text-text break-words">
+                  <Heading level={2} size={4} className="break-words">
                     {r.title}
-                  </h2>
+                  </Heading>
                   {r.description && (
                     <p className="text-xs text-fg-muted mt-0.5 line-clamp-2">
                       {r.description}
@@ -161,42 +163,21 @@ export default function ProducerRecipesPage() {
                 </p>
               )}
               {r.moderation_status === "needs_revision" && r.moderation_notes && (
-                <div className={`rounded-sm p-3 text-sm mb-3 border ${STATUS_CLASSES.warning}`}>
-                  <strong>{t("notes_needs_revision")}</strong> {r.moderation_notes}
-                </div>
+                <TeamNote kind="changes" text={r.moderation_notes} className="mt-3" />
               )}
               {r.moderation_status === "rejected" && r.moderation_notes && (
-                <div className={`rounded-sm p-3 text-sm mb-3 border ${STATUS_CLASSES.error}`}>
-                  <strong>{t("notes_rejected")}</strong> {r.moderation_notes}
-                </div>
+                <TeamNote kind="rejected" text={r.moderation_notes} className="mt-3" />
               )}
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
-                {/* MEH-4467: only an approved recipe can be on the site; beside
-                    «נדחה» or «ממתין לאישור» the badge has said it all. */}
-                {r.moderation_status === "approved" && (
-                  <>
-                    <span>{r.published ? t("published") : t("not_published")}</span>
-                    <span>·</span>
-                  </>
-                )}
-                <Link
-                  href={`/producer/dashboard/recipes/${r.id}/edit`}
-                  className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
-                >
-                  {t("edit")}
-                </Link>
-                <span>·</span>
-                {/* A real 44px box on a phone, no .tap-area: its ::before overlapped
-                    «עריכה» next door, and delete won the overlap (MEH-4482 review). */}
-                <Pressable
-                  onClick={() => handleDelete(r.id)}
-                  className="inline-flex items-center justify-center min-h-touch min-w-touch md:min-h-8 md:min-w-8 text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
-                >
-                  {t("delete")}
-                </Pressable>
+              <div className="mt-3">
+                <ManageRowActions
+                  t={tRow}
+                  title={r.title}
+                  editHref={`/producer/dashboard/recipes/${r.id}/edit`}
+                  onDelete={() => handleDelete(r.id)}
+                />
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}

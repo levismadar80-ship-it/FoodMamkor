@@ -29,6 +29,8 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import AiNotice from "@/components/AiNotice";
 import ActionRow from "@/components/ui/ActionRow";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -90,11 +92,11 @@ export default function PageFillPanel({ profile, readUrl, saveUrl, owner = true,
   };
 
   return (
-    <section data-testid="page-fill" className="rounded-lg border border-border bg-surface p-4 space-y-3">
+    <Card as="section" data-testid="page-fill" className="space-y-3">
       <div className="flex items-start gap-3">
         <NotePencil size={24} aria-hidden="true" className="shrink-0 text-primary mt-0.5" />
         <div className="min-w-0 flex-1">
-          <h2 className="font-bold text-text">{t("title")}</h2>
+          <Heading level={2} size={4}>{t("title")}</Heading>
           <p className="text-sm text-fg-muted">{t("intro")}</p>
         </div>
       </div>
@@ -134,12 +136,12 @@ export default function PageFillPanel({ profile, readUrl, saveUrl, owner = true,
       )}
       {open && owner && (
         <div className="border-t border-border pt-3 space-y-1" data-testid="page-fill-menu">
-          <h3 className="font-bold text-text text-sm">{t("menu_title")}</h3>
+          <Heading level={3} size={5}>{t("menu_title")}</Heading>
           <p className="text-xs text-fg-muted">{t("menu_hint")}</p>
           <MenuImport productCount={profile?.products?.length ?? 0} onPublished={() => onSaved("menu")}
             onDelivery={onDelivery} onOpenDelivery={onOpenDelivery} />
         </div>
       )}
-    </section>
+    </Card>
   );
 }

@@ -89,10 +89,12 @@ describe("Footer utility row — login link is guest-only (MEH-2554)", () => {
     // notice a changed utility row, and a subset check would stop doing it.
     expect(hrefs).toEqual([
       "/terms",
+      "/help/cancel",
       "/privacy",
       "/accessibility",
       "/help",
       "/contact",
+      "/third-party-licenses.txt",
     ]);
   });
 });

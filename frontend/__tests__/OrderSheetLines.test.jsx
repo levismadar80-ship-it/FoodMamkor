@@ -145,13 +145,13 @@ describe("OrderSheet lines (MEH-4002)", () => {
   });
 });
 
-// MEH-4073 — «+ הערה למנה» under each line. Cells: (1 line / many) × (closed / open).
+// MEH-4073 — «+ הערה למוצר» under each line. Cells: (1 line / many) × (closed / open).
 describe("a note for one dish (MEH-4073)", () => {
   beforeEach(() => forgetOrderDrafts());
 
   it("1 line, closed: the link, no field", () => {
     renderSheet({ [BREAD]: 1 });
-    expect(within(lines()[0]).getByTestId("order-sheet-add-line-note")).toHaveTextContent("+ הערה למנה");
+    expect(within(lines()[0]).getByTestId("order-sheet-add-line-note")).toHaveTextContent("+ הערה למוצר");
     expect(screen.queryByTestId("order-sheet-line-note")).toBeNull();
   });
 
@@ -160,7 +160,7 @@ describe("a note for one dish (MEH-4073)", () => {
     fireEvent.click(screen.getByTestId("order-sheet-add-line-note"));
     const field = screen.getByTestId("order-sheet-line-note");
     expect(field).toHaveAttribute("placeholder", "למשל: בלי כוסברה");
-    expect(field).toHaveAttribute("aria-label", "הערה למנה: חלה");
+    expect(field).toHaveAttribute("aria-label", "הערה למוצר: חלה");
     fireEvent.change(field, { target: { value: "בלי שומשום" } });
     expect(screen.getByTestId("order-sheet-line-note")).toHaveValue("בלי שומשום");
   });

@@ -183,3 +183,21 @@ test.describe("installStateChecks (the shipped hook, end to end)", () => {
     expect(reported[0]).toContain("pinned-overlap");
   });
 });
+
+test.describe("windowAtBigText", () => {
+  // Three buttons that cannot wrap: 270px in a phone's window, 540px with the text at 200%.
+  const row = (wrap: string) => `<div style="display:flex;flex-wrap:${wrap}">${["one", "two", "three"].map((w) => `<button style="flex-shrink:0;width:5.6rem;font-size:1rem">${w}</button>`).join("")}</div>`;
+  for (const [wrap, found] of [["nowrap", 1], ["wrap", 0]] as const) {
+    test(`a row that is «${wrap}» in a window a flow opened gives ${found ? "a problem" : "none"}, and the text is as it was`, async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.addInitScript({ content: stateChecksInitScript() });
+      await page.route("http://state-checks.test/", (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: `<meta name="viewport" content="width=device-width"><main id="m">x</main>` }));
+      await page.goto("http://state-checks.test/");
+      await page.evaluate((html) => (document.getElementById("m")!.innerHTML = html), dialog(row(wrap), 'data-testid="w"'));
+      const problems = () => page.evaluate(() => (window as unknown as { __stateProblems: string[] }).__stateProblems.filter((p) => p.startsWith("window-big-text")));
+      await page.evaluate(() => (window as unknown as { __stateChecksRunNow: () => Promise<unknown> }).__stateChecksRunNow());
+      expect((await problems()).length > 0).toBe(found > 0);
+      expect(await page.evaluate(() => document.documentElement.style.fontSize)).toBe("");
+    });
+  }
+});

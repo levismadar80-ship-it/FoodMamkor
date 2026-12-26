@@ -25,6 +25,7 @@ from app.schemas.partner_stores import (
     LOCATION_MODE_MESSAGE,
     NATIONWIDE_REQUIRES_DELIVERY_MESSAGE,
     MAX_PARTNER_STORES,
+    has_location_way,
     normalize_partner_stores,
 )
 from app.schemas.market_stands import (  # MEH-4423
@@ -482,12 +483,7 @@ class ProducerAdminCreate(PageDetailsMixin):
             self.sells_at_markets, self.market_stands
         )
         # MEH-3977: partner stores alone are a valid way to reach customers.
-        if (
-            not self.has_physical_location
-            and not self.offers_delivery
-            and not self.partner_stores
-            and not self.sells_at_markets  # MEH-4423
-        ):
+        if not has_location_way(self):  # MEH-4467
             raise ValueError(LOCATION_MODE_MESSAGE)
         if self.by_arrangement and not self.has_physical_location:
             raise ValueError("«בתיאום מראש» מסמנים רק כשיש מקום שהלקוחות מגיעים אליו")

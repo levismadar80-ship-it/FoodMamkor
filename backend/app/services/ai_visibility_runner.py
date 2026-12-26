@@ -32,6 +32,7 @@ from app.config import ai_fast_request_kwargs, settings
 from app.database import SessionLocal
 from app.models import AiVisibilityRun, Producer
 from app.services import ai_budget
+from app.services.ai_client import build_client
 from app.services.ai_visibility import (
     analyze_answer,
     build_questions,
@@ -183,17 +184,13 @@ _claude_client: Any = None
 def _claude() -> Any:
     global _claude_client
     if _claude_client is None:
-        import anthropic
-
-        # REUSES: app/routers/chat.py — the SDK's DefaultHttpxClient
-        # (.claude/rules/backend.md).
-        _claude_client = anthropic.Anthropic(
-            api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(timeout=_TIMEOUT_SECONDS),
-            # No silent SDK retries: each retry is a billed call the hard
-            # limit would not count.
-            max_retries=0,
+        # No silent SDK retries: each retry is a billed call the hard limit
+        # would not count.
+        _claude_client = build_client(
+            "[ai-visibility]", timeout_s=_TIMEOUT_SECONDS, max_retries=0
         )
+        if _claude_client is None:
+            raise RuntimeError("no Anthropic client")
     return _claude_client
 
 

@@ -15,22 +15,18 @@ paths:
 
 # Label Scope Contract (MEH-1507)
 
-Every **consumer-facing label** on mehamakor.online must state two things:
+Every **consumer-facing label** on mehamakor.co.il must state two things:
 
 - **scope** — WHAT the label applies to.
 - **evidence** — WHO established it.
 
 A label that hides its scope over-claims: a product-level filter reads as a
-whole-business property, or a self-declaration reads as a certificate. That class
-was fixed point-wise **four times** before this contract existed (§Precedents).
-The contract encodes it once, and a CI guard blocks any new label that omits
-either field.
+whole-business property, or a self-declaration reads as a certificate. A CI
+guard blocks any new label that omits either field.
 
 **What counts as a label: a term the owner can attach to her business or product
 as a claim about it.** Editorial prose that names a diet category and attaches
-to nobody is not a label (MEH-2047: the chip «דל פחמימות» was withdrawn, the
-phrase «תפריט דל פחמימות» in a landing page's intro rightly stays).
-
+to nobody is not a label (MEH-2047).
 
 ---
 
@@ -53,9 +49,6 @@ phrase «תפריט דל פחמימות» in a landing page's intro rightly stay
 | `editorial` | A named editor's opinion. Nobody asserted it and nothing was checked — and it **cannot be bought** (ADR-030). | `recommended` (בחירת העורכות, MEH-1492; plural since MEH-3397). |
 | `system` | Derived by the system: not asserted by anyone, not verified against anything. | `new` (BADGE_CONFIG — computed from `days_since_created <= 30`). Also the intended home for a computed distance / availability. |
 
-
-The `license` badge (MEH-2191 ruling) left `BADGE_CONFIG` on 29/08 (#3156); its
-history is in [docs/rules-history/2026-11-21/labels.md](../../docs/rules-history/2026-11-21/labels.md).
 `has_producer_license` alone is self-declared: `admin-verified` describes the
 admin gate, never the field.
 
@@ -70,20 +63,11 @@ There are **two** declaration sites, and they cover different surfaces:
 | `frontend/lib/filter-taxonomy.js` (`FILTER_AXES`) | **filter chips** — one declaration per axis, projected into `ATTRIBUTE_LABELS` / `CHIPS_CONFIG` / `TOGGLE_CHIPS` (MEH-2130) | home · /producers · /map filter rows, FilterSheet |
 | `frontend/lib/badges.js` (`BADGE_CONFIG`) | **badges** — the pills on a card and a detail page (MEH-1753). Logic + metadata only; each badge's words are `badges.<key>.label` / `.tooltip` in `messages/{he,en}.json`, read via `useBadgeCopy()` (MEH-2740) | ProducerCard, BadgeRow, the `+N` overflow popover |
 
-**Eleven claims exist on both** — ten sharing a key (`verified`, `grass_fed`,
-`gluten_free`, `vegetarian`, `vegan`, `lactose_free`, `no_added_sugar`,
-`kosher`, and — MEH-1508 chunk 3ב-2 — `vegan_all` / `vegetarian_all`, the
-whole-business «טבעוני/צמחוני» layer (was «100% …» until MEH-2677) at `business` × `self-declared`) plus `delivery` ↔
-`has_delivery`, which are the same claim under different keys. They are **not** hand-copies: `LabelScopeContract.test.js`
-asserts each pair agrees on scope and evidence, so changing one side alone goes
-red.
-
-Their **labels** are deliberately not tied together — the `verified` badge reads
-«מאומת» while its axis reads «רישוי מאומת», and their **predicates** may differ
-too (the `delivery` badge also counts `delivery_count > 0` and is suppressed for
-a delivery-only business, MEH-1841). The contract governs what a label *claims*
-and *who established it*, never how the boolean is computed or how the copy is
-worded.
+Claims that exist on both are paired in `SHARED_CLAIMS`
+(`LabelScopeContract.test.js`), which goes red when a pair disagrees on scope or
+evidence. Their labels and predicates may differ: the contract governs what a
+label *claims* and *who established it*, never how the boolean is computed or
+how the copy is worded.
 
 `frontend/lib/attribute-labels.js` — `ATTRIBUTE_LABELS` is the projection the
 filter surfaces consume. Each entry is an object:

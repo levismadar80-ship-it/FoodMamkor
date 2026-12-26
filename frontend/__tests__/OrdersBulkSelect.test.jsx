@@ -62,6 +62,15 @@ describe("«בחירת כמה הזמנות»", () => {
     expect(screen.getByTestId("orders-bulk-rest").textContent).toMatch(/^שתי הזמנות/);
   });
 
+  it("a parcel's row says its day and no hour (MEH-4293)", () => {
+    wrap(<OrdersWaiting orders={[{ ...order("pending", "דנה"), fulfilment: "shipping" }, order("pending", "רון")]} onChanged={() => {}} />);
+    openMode();
+    const [parcel, pickup] = screen.getAllByTestId("orders-bulk-row");
+    expect(parcel.textContent).toContain("10.3");
+    expect(parcel.textContent).not.toMatch(/\d\d:\d\d/);
+    expect(pickup.textContent).toMatch(/09:00/);
+  });
+
   it("0 movable orders (a price by weight, a custom request): no switch", () => {
     wrap(<OrdersWaiting orders={[{ ...order("pending", "דנה"), has_estimate: true }, { ...order("pending", "רון"), is_custom: true }]} onChanged={() => {}} />);
     expect(screen.getByTestId("orders-waiting")).toBeInTheDocument();

@@ -43,7 +43,7 @@ from app.services.moderation_common import (
     run_fast_verdict,
     safe_decimal,
 )
-from app.services.moderation_prompt import wrap_submission
+from app.services.moderation_prompt import SITE_ROLE, wrap_submission
 from app.services.moderation_fail_open import report_fail_open
 
 
@@ -106,8 +106,8 @@ def _build_prompt(payload: dict[str, Any]) -> tuple[str, str]:
             fields[label] = payload[key]
 
     data_rule, user_content = wrap_submission("experience", fields)
-    system = f"""אתה מודרטור תוכן לאתר מהמקור — פלטפורמה ישראלית לאוכל בריא,
-חקלאות מקומית וחוויות אוכל אצל בתי עסק מקומיים מורשים. בדוק את החוויה המוגשת ותחזיר תשובה
+    system = f"""אתה מודרטור תוכן לאתר מהמקור — {SITE_ROLE}. בתי העסק מפרסמים בו גם
+סדנאות וחוויות אוכל. בדוק את החוויה המוגשת ותחזיר תשובה
 ב-JSON בלבד.
 
 {data_rule}

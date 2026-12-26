@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "@/i18n/navigation";
-import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
+import AuthFormLayout from "@/components/auth/AuthFormLayout";
 import SentMailScreen from "@/components/auth/SentMailScreen";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -97,10 +97,10 @@ export default function ForgotPasswordClient() {
     );
   }
 
-  // MEH-2568: the /login template (AuthSplitLayout) instead of a white card
+  // MEH-2568: the shared account form page (AuthFormLayout) instead of a white card
   // with a leaf badge. Copy and testids unchanged.
   return (
-    <AuthSplitLayout
+    <AuthFormLayout
       testId="forgot-password-page"
       title={t("auth.passwordRecovery.forgot.title")}
       subtitle={submitted ? undefined : t("auth.passwordRecovery.forgot.subtitle")}
@@ -147,6 +147,6 @@ export default function ForgotPasswordClient() {
           <BackLink href="/login" data-testid="forgot-back-to-login" label={t("auth.passwordRecovery.forgot.back_to_login")} />
         </p>
       </form>
-    </AuthSplitLayout>
+    </AuthFormLayout>
   );
 }
