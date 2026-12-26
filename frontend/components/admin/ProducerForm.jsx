@@ -1309,7 +1309,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           onChange={(images) => setForm((f) => ({ ...f, images }))}
           onRemove={removeImage}
         />
-        <AdminVideoRemove producerId={producerId} video={initial?.video} />
+        <AdminVideoRemove key={initial?.video?.url} producerId={producerId} video={initial?.video} />
       </Section>
 
       <Section title={t("producers.form.sections.hours")}>

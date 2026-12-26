@@ -17,10 +17,11 @@
  *           could be taken down only by its owner).
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import { useFocusWhenLost } from "@/lib/use-focus-when-lost";
 import VideoLine from "@/components/VideoLine";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
@@ -35,6 +36,14 @@ export default function AdminVideoRemove({ producerId, video = null }) {
   const [step, setStep] = useState(/** @type {"idle" | "confirm" | "removed"} */ ("idle"));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const box = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const focusNext = useFocusWhenLost(box);
+
+  /** @param {"idle" | "confirm" | "removed"} next @param {string} focus */
+  const go = (next, focus) => {
+    focusNext(focus);
+    setStep(next);
+  };
 
   if (!video || !producerId) return null;
 
@@ -43,20 +52,20 @@ export default function AdminVideoRemove({ producerId, video = null }) {
     setError("");
     try {
       await api.delete(`/admin/producers/${producerId}/video`);
-      setStep("removed");
+      go("removed", "done");
     } catch (error_) {
       setError(detailToMessage(error_?.response?.data?.detail) || t("error"));
-      setStep("idle");
+      go("idle", "open");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="mt-4 pt-4 border-t border-border space-y-2" data-testid="admin-video-remove">
+    <div ref={box} className="mt-4 pt-4 border-t border-border space-y-2" data-testid="admin-video-remove">
       {step !== "removed" && <VideoLine video={video} label={t("label")} />}
       {step === "idle" && (
-        <Button type="button" variant="outlined" size="sm" onClick={() => setStep("confirm")} data-testid="admin-video-remove-open">
+        <Button type="button" variant="outlined" size="sm" onClick={() => { setError(""); go("confirm", "cancel"); }} data-focus="open" data-testid="admin-video-remove-open">
           {tCard("remove")}
         </Button>
       )}
@@ -67,7 +76,7 @@ export default function AdminVideoRemove({ producerId, video = null }) {
             <Button type="button" variant="danger" size="sm" onClick={remove} busy={busy} data-testid="admin-video-remove-yes">
               {tCard("remove_yes")}
             </Button>
-            <Button type="button" variant="outlined" size="sm" onClick={() => setStep("idle")} disabled={busy}>
+            <Button type="button" variant="outlined" size="sm" onClick={() => go("idle", "open")} disabled={busy} data-focus="cancel">
               {tCard("remove_cancel")}
             </Button>
           </ActionRow>
@@ -75,7 +84,7 @@ export default function AdminVideoRemove({ producerId, video = null }) {
       )}
       {error && <InlineMessage data-testid="admin-video-remove-error">{error}</InlineMessage>}
       {step === "removed" && (
-        <InlineMessage tone="success" data-testid="admin-video-removed">{t("removed")}</InlineMessage>
+        <InlineMessage tone="success" tabIndex={-1} data-focus="done" data-testid="admin-video-removed">{t("removed")}</InlineMessage>
       )}
     </div>
   );

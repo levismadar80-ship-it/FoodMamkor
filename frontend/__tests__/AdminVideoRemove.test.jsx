@@ -42,10 +42,14 @@ describe("AdminVideoRemove", () => {
     expect(screen.queryByTestId("admin-video-remove-open")).toBeNull();
   });
 
-  it("cancel closes the question and sends nothing", () => {
+  it("cancel closes the question and sends nothing, and the focus follows", () => {
     mount();
-    fireEvent.click(screen.getByTestId("admin-video-remove-open"));
-    fireEvent.click(screen.getByRole("button", { name: he.dashboard.producer.video.remove_cancel }));
+    const press = (button) => { button.focus(); fireEvent.click(button); };
+    press(screen.getByTestId("admin-video-remove-open"));
+    const cancel = screen.getByRole("button", { name: he.dashboard.producer.video.remove_cancel });
+    expect(cancel).toHaveFocus();
+    press(cancel);
+    expect(screen.getByTestId("admin-video-remove-open")).toHaveFocus();
     expect(screen.queryByText(copy.confirm)).toBeNull();
     expect(screen.getByTestId("admin-video-remove-open")).toBeInTheDocument();
     expect(api.delete).not.toHaveBeenCalled();
@@ -58,6 +62,7 @@ describe("AdminVideoRemove", () => {
     fireEvent.click(screen.getByTestId("admin-video-remove-yes"));
     expect(await screen.findByTestId("admin-video-remove-error")).toHaveTextContent(copy.error);
     expect(screen.getByRole("link")).toHaveAttribute("href", VIDEO.url);
-    expect(screen.getByTestId("admin-video-remove-open")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("admin-video-remove-open"));
+    expect(screen.queryByTestId("admin-video-remove-error")).toBeNull();
   });
 });
