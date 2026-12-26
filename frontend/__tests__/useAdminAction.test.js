@@ -105,12 +105,22 @@ describe("useAdminAction", () => {
 
 // MEH-4467: the outreach queue ran its buttons through run() and never read
 // isBusy, so a slow request looked like a dead button.
+/** What `const { … } = name` takes, for each call of name that is destructured. */
+function destructuredBefore(text, call) {
+  return text.split(call).slice(0, -1).flatMap((part) => {
+    const before = part.trimEnd();
+    if (!before.endsWith("=")) return [];
+    const target = before.slice(0, -1).trimEnd();
+    return target.endsWith("}") ? [target.slice(target.lastIndexOf("{") + 1, -1)] : [];
+  });
+}
+
 describe("every screen that runs an action shows that it runs", () => {
   it("takes isBusy together with run", () => {
     const uses = ["app", "components"]
       .flatMap((dir) => readdirSync(join(ROOT, dir), { recursive: true }).map((file) => join(ROOT, dir, String(file))))
       .filter((file) => /\.jsx?$/.test(file))
-      .flatMap((file) => [...readFileSync(file, "utf8").matchAll(/\{([^}]*)\}\s*=\s*useAdminAction\(/g)].map((m) => ({ file: relative(ROOT, file), takes: m[1] })));
+      .flatMap((file) => destructuredBefore(readFileSync(file, "utf8"), "useAdminAction(").map((takes) => ({ file: relative(ROOT, file), takes })));
     expect(uses.length, "the walk found the screens").toBeGreaterThan(5);
     expect(uses.filter((use) => !use.takes.includes("isBusy")).map((use) => use.file)).toEqual([]);
   });

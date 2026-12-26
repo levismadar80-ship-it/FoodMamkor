@@ -53,7 +53,7 @@ const CORNER = /(?:^|\s)rounded(?:-(?:sm|md|lg|xl))?(?:\s|$)/;
 export function quietOffShape(cls) {
   const tokens = cls.split(/\s+/);
   const has = (re) => tokens.some((tok) => re.test(tok));
-  const drawn = has(/^border(?:-(?:border|primary|danger|warning|accent)(?:[-/].*)?)?$/) || has(/^bg-(?!transparent)/);
+  const drawn = has(/^border$/) || has(/^border-(?:border|primary|danger|warning|accent)(?:[-/]|$)/) || has(/^bg-(?!transparent)/);
   return drawn && has(/^px-/) && CORNER.test(cls) && !TILE.test(cls) && !cls.includes("rounded-full");
 }
 

@@ -3,7 +3,7 @@
 // group, the business's stop switch, and the funded banner for a visitor who
 // can no longer join. Harness from GroupBuyAfterGoal.test.jsx.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { pickDate, dateValue } from "./helpers/pick-date";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings";
@@ -55,8 +55,9 @@ beforeEach(() => vi.clearAllMocks());
 
 const show = async (over) => {
   state.gb = { ...BASE, ...over };
-  render(<GroupBuyDetailClient id="gb-1" />);
+  const { unmount } = render(<GroupBuyDetailClient id="gb-1" />);
   await screen.findByText("קבוצת רכישה לדוגמה", { selector: "h1" });
+  return unmount;
 };
 
 describe("MEH-4802: people who joined off the site", () => {
@@ -98,9 +99,9 @@ describe("join form: units left and line total", () => {
   });
 
   it("units run out under a people cap with room: no «places left» beside «full»", async () => {
-    await show({ max_units: 6, units_left: 1, max_participants: 20 });
+    const close = await show({ max_units: 6, units_left: 1, max_participants: 20 });
     expect(screen.getByTestId("group-buy-spots-left")).toBeTruthy(); // control: it is shown while there is room
-    cleanup();
+    close();
     await show({ max_units: 6, units_left: 0, max_participants: 20 });
     expect(text("group-buy-full")).toBe("full");
     expect(screen.queryByTestId("group-buy-spots-left")).toBeNull();

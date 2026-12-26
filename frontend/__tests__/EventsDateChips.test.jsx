@@ -8,7 +8,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent, waitFor, within } from "@testing-library/react";
-import { renderWithTopBar } from "./helpers/top-bar";
+import { withTopBar } from "./helpers/top-bar";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
@@ -79,13 +79,13 @@ import EventsClient from "@/app/[locale]/events/EventsClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 import Pressable from "@/components/ui/Pressable";
 
-const render = renderWithTopBar("/", FreshSwr);
+const show = withTopBar("/", FreshSwr);
 
 const chip = (k) => document.querySelector(`[data-key="${k}"]`);
 const keysIn = (testId) => [...screen.getByTestId(testId).querySelectorAll("[data-key]")].map((b) => b.dataset.key);
 const shown = () => ROWS.map((r) => r.id).filter((id) => screen.queryByText(`event ${id}`));
 const mount = async () => {
-  render(<EventsClient />);
+  show(<EventsClient />);
   await screen.findByText("event today");
 };
 
@@ -209,7 +209,7 @@ describe("the chips on the list", () => {
     api.get.mockResolvedValue({
       data: [row("today", "2026-11-18", "אחר"), row("next-fri", "2026-11-27", "טעימות")],
     });
-    render(<EventsClient />);
+    show(<EventsClient />);
     await screen.findByText("event today");
     expect(await when("when:today")).not.toBeNull();
     expect(chip("when:tomorrow")).toBeNull();
@@ -226,7 +226,7 @@ describe("the chips on the list", () => {
           : [row("today", "2026-11-18", "אחר"), row("next-fri", "2026-11-27", "טעימות")],
       }),
     );
-    render(<EventsClient />);
+    show(<EventsClient />);
     await screen.findByText("event today");
     fireEvent.click(await when("when:today"));
     fireEvent.click(chip("טעימות"));
@@ -248,7 +248,7 @@ it("uses the connected mobile sheet for date filters and keeps applied choices r
     const filters = useHeaderDiscoveryToolbar("/");
     return <Pressable onClick={filters?.onOpen}>Open event filters</Pressable>;
   }
-  render(<><HeaderTrigger /><EventsClient /></>);
+  show(<><HeaderTrigger /><EventsClient /></>);
   await screen.findByText("event today");
   // The phone takes city and «סינון» from the top bar; the categories stay on
   // the page, under the header, at every width (Sapir 26/12).

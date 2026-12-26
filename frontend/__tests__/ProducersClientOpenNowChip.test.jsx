@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, fireEvent } from "@testing-library/react";
-import { renderWithTopBar } from "./helpers/top-bar";
+import { withTopBar } from "./helpers/top-bar";
 import ProducersClient from "@/components/ProducersClient";
 import {
   buildChipParams,
@@ -33,7 +33,7 @@ let params = {};
 // MEH-2767: the chip gate counts the unfiltered snapshot hook; see the helper.
 import { setCatalogSnapshot } from "./helpers/catalog-snapshot";
 
-const render = renderWithTopBar("/producers");
+const show = withTopBar("/producers");
 vi.mock("@/lib/use-catalog-snapshot", async () =>
   (await import("./helpers/catalog-snapshot")).catalogSnapshotMock);
 vi.mock("@/lib/use-chip-copy", async () => (await import("./helpers/he-chip-copy")).chipCopyMock);
@@ -263,14 +263,14 @@ describe("MEH-1881 — open-now chip data gate", () => {
   });
 
   it("renders the chip once coverage reaches the threshold", () => {
-    render(<ProducersClient {...props(items(OPEN_NOW_CHIP_MIN))} />);
+    show(<ProducersClient {...props(items(OPEN_NOW_CHIP_MIN))} />);
     expect(CHIP()).toBeTruthy();
     // MEH-2131: the Sapir-LOCKED plural copy (was MEH-1881's singular).
     expect(CHIP().textContent).toContain("פתוחים להזמנות עכשיו");
   });
 
   it("keeps the chip OUT of the DOM one below the threshold — the discriminating case", () => {
-    render(<ProducersClient {...props(items(OPEN_NOW_CHIP_MIN - 1, 20))} />);
+    show(<ProducersClient {...props(items(OPEN_NOW_CHIP_MIN - 1, 20))} />);
     expect(CHIP()).toBeNull();
     // The rest of the row is untouched: this is a gate on one chip, not a
     // collapse of the filter row.
@@ -280,7 +280,7 @@ describe("MEH-1881 — open-now chip data gate", () => {
   it("counts only producers that actually declared a window", () => {
     // Plenty of businesses loaded, almost none with a window — the count must
     // follow the field, not the list length.
-    render(<ProducersClient {...props(items(1, 50))} />);
+    show(<ProducersClient {...props(items(1, 50))} />);
     expect(CHIP()).toBeNull();
   });
 
@@ -288,7 +288,7 @@ describe("MEH-1881 — open-now chip data gate", () => {
     // Otherwise a deep-linked ?open_for_orders_now=1 strands the visitor with a
     // filter whose effect she can see and whose control she cannot reach.
     params = { open_for_orders_now: "1" };
-    render(<ProducersClient {...props(items(1))} />);
+    show(<ProducersClient {...props(items(1))} />);
     expect(CHIP()).toBeTruthy();
   });
 
@@ -301,7 +301,7 @@ describe("MEH-1881 — open-now chip data gate", () => {
     // Well past the coverage threshold, every one of them declaring a window —
     // so MEH-1881's gate would show the chip here, and only the zero-result
     // condition can hide it.
-    render(
+    show(
       <ProducersClient
         {...props(items(OPEN_NOW_CHIP_MIN + 5, 0, NEVER_OPEN_WINDOW))}
       />,
@@ -318,7 +318,7 @@ describe("MEH-1881 — open-now chip data gate", () => {
     // beforeEach), so a deep link is expressed by seeding it — the same way
     // ProducersClient.initChipsFromParams reads it: `get(key) === "1"`.
     params.open_for_orders_now = "1";
-    render(
+    show(
       <ProducersClient
         {...props(items(OPEN_NOW_CHIP_MIN + 5, 0, NEVER_OPEN_WINDOW))}
       />,
@@ -327,7 +327,7 @@ describe("MEH-1881 — open-now chip data gate", () => {
   });
 
   it("writes the param to the URL when toggled on", () => {
-    render(<ProducersClient {...props(items(OPEN_NOW_CHIP_MIN))} />);
+    show(<ProducersClient {...props(items(OPEN_NOW_CHIP_MIN))} />);
     fireEvent.click(CHIP());
     expect(
       new URLSearchParams(window.location.search).get("open_for_orders_now"),

@@ -22,14 +22,17 @@ const sources = ["app", "components"].flatMap((dir) =>
     .map((f) => path.join(dir, f)));
 
 /** An element cut to one line whose whole text is one name or note. */
-const CUT = /<(\w+)\b([^<>]*?\btruncate\b[^<>]*?)>\s*\{(?:isolate\()?([\w.]*(?:\.name|\.title|_name|[nN]ote|Name))\)?(?:\s*\|\|[^}]*)?\}/g;
+// The value is any identifier; NAME_END keeps the names (two simple patterns,
+// not one that backtracks).
+const CUT = /<(\w+)\b([^<>]*?\btruncate\b[^<>]*?)>\s*\{(?:isolate\()?([\w.]+)\)?(?:\}|\s*\|\|[^}]*\})/g;
+const NAME_END = /(?:\.name|\.title|_name|[nN]ote|Name)$/;
 
 /** Lines whose value is a sentence of ours, not a name. */
 const OURS = new Set(["components/RegistrationOverlays.jsx note"]);
 
 /** @param {string} text @returns {{ attrs: string, value: string, isolated: boolean }[]} */
 const cutNames = (text) =>
-  [...text.matchAll(CUT)].map((m) => ({ attrs: `${m[1]} ${m[2]}`, value: m[3], isolated: m[0].includes("{isolate(") }));
+  [...text.matchAll(CUT)].filter((m) => NAME_END.test(m[3])).map((m) => ({ attrs: `${m[1]} ${m[2]}`, value: m[3], isolated: m[0].includes("{isolate(") }));
 
 describe("a name cut to one line", () => {
   const found = sources.flatMap((file) =>

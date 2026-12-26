@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { pickDate, dateValue } from "./helpers/pick-date";
 import { act, screen, fireEvent, within } from "@testing-library/react";
-import { renderWithTopBar } from "./helpers/top-bar";
+import { withTopBar } from "./helpers/top-bar";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
 import api from "@/lib/api";
 import ProducersClient from "@/components/ProducersClient";
 
-const render = renderWithTopBar("/producers");
+const show = withTopBar("/producers");
 
 // MEH-1503: the "בעיר שלי" chip on /producers must consume the saved user city
 // (localStorage user_city — seeded from the profile on login by MEH-1485)
@@ -191,7 +191,7 @@ beforeEach(() => {
 describe("the city in the header's bar on /producers (MEH-1503)", () => {
   it("saved city present → filters instantly (?city=) without opening the modal", () => {
     savedCity = "תל אביב-יפו";
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     fireEvent.click(screen.getByTestId("header-bar-location"));
 
     expect(new URLSearchParams(window.location.search).get("city")).toBe("תל אביב-יפו");
@@ -203,7 +203,7 @@ describe("the city in the header's bar on /producers (MEH-1503)", () => {
 
   it("no saved city → opens LocationModal (current behavior preserved)", () => {
     savedCity = null;
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     fireEvent.click(screen.getByTestId("header-bar-location"));
 
     expect(screen.getByTestId("location-modal")).toBeInTheDocument();
@@ -214,7 +214,7 @@ describe("the city in the header's bar on /producers (MEH-1503)", () => {
   it("active city filter → a tap opens the dialog, to change or clear it", () => {
     params = { city: "חיפה" };
     savedCity = "תל אביב-יפו"; // a saved city must not replace the chosen one
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     expect(screen.getByTestId("header-bar-location")).toHaveTextContent("חיפה");
     fireEvent.click(screen.getByTestId("header-bar-location"));
     expect(screen.getByTestId("location-modal")).toBeInTheDocument();
@@ -230,12 +230,12 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
     fireEvent.click(within(screen.getByTestId("order-date")).getByText(name === "today" ? "opening_hours.today" : `producers.order_date.${name}`));
   const sentDates = () => api.get.mock.calls.map(([, c]) => c?.params?.available_on);
   const openPanel = () => fireEvent.click(screen.getByTestId("header-filters-button"));
-  const show = () => { render(<ProducersClient {...PROPS} />); openPanel(); };
+  const showPanel = () => { show(<ProducersClient {...PROPS} />); openPanel(); };
   const TAG = "producers-active-when";
   beforeEach(() => api.get.mockClear());
 
   it("no date: three choices in the panel, no tag, nothing sent", () => {
-    show();
+    showPanel();
     expect(within(screen.getByTestId("order-date")).getAllByRole("radio")).toHaveLength(3);
     expect(screen.queryByTestId(TAG)).toBeNull();
     expect(screen.queryByTestId("order-date-field")).toBeNull();
@@ -243,7 +243,7 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
   });
 
   it("«היום» and «מחר» send that date, put it in the URL and show one tag", () => {
-    show();
+    showPanel();
     pick("today");
     expect(sentDates()).toContain("2026-12-01");
     pick("tomorrow");
@@ -253,7 +253,7 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
   });
 
   it("«תאריך אחר» opens a date field bounded to 60 days (today + 59), and its date is sent", () => {
-    show();
+    showPanel();
     pick("other");
     const field = screen.getByTestId("order-date-field");
     // At 390 the row scrolls sideways: her tap moves focus (and the view) to the field.
@@ -273,7 +273,7 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
 
   it("a shared link's date is read, fetched on load, and its tag clears it, field included", () => {
     params = { order_date: "2026-12-24" };
-    show();
+    showPanel();
     expect(dateValue(screen.getByTestId("order-date-field"))).toBe("2026-12-24");
     expect(sentDates()).toContain("2026-12-24");
     fireEvent.click(screen.getByTestId(TAG));
@@ -313,7 +313,7 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
   });
 
   it("«תאריך אחר» after «היום» opens the field, keeps it on today's date, and a typed date out of range is not sent", () => {
-    show();
+    showPanel();
     pick("today");
     pick("other");
     const field = screen.getByTestId("order-date-field");
@@ -325,7 +325,7 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
 
   it("Back to a link without a date closes an open, empty «תאריך אחר»", () => {
     window.history.pushState({}, "", "/producers");
-    show();
+    showPanel();
     pick("other");
     expect(screen.getByTestId("order-date-field")).toBeInTheDocument();
     act(() => window.dispatchEvent(new PopStateEvent("popstate")));
@@ -334,7 +334,7 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
 
   it("a link with a city, days and a date sends the date and not the hidden days", () => {
     params = { city: "חיפה", delivery_days: "ראשון", order_date: "2026-12-24" };
-    render(<ProducersClient {...PROPS} />);
+    show(<ProducersClient {...PROPS} />);
     const calls = api.get.mock.calls.map(([, c]) => c?.params || {});
     expect(calls.some((p) => p.available_on === "2026-12-24")).toBe(true);
     expect(calls.some((p) => p.delivery_days)).toBe(false);
@@ -342,7 +342,7 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
 
   it("a link with a past date shows no date and sends none", () => {
     params = { order_date: "2026-11-01" };
-    show();
+    showPanel();
     expect(screen.queryByTestId("order-date-field")).toBeNull();
     expect(sentDates().filter(Boolean)).toEqual([]);
   });

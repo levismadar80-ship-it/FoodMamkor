@@ -156,10 +156,10 @@ describe("the picked row in the list", () => {
   const list = (props) => ui(<MapCardList visibleProducers={[biz(1), biz(2)]} cardRefs={{ current: new Map() }} activeProducerId="p1" {...props} />);
 
   it("the computer's list opens the phone card's own row of actions", () => {
-    const phone = ui(<MobileSheetSelectedCard selectedProducer={biz(1)} selectedLocation={null} onClose={() => {}} />);
+    const { unmount: closePhone } = ui(<MobileSheetSelectedCard selectedProducer={biz(1)} selectedLocation={null} onClose={() => {}} />);
     const row = () => screen.getByTestId("map-picked-actions").textContent;
     const onPhone = row();
-    phone.unmount();
+    closePhone();
     list();
     expect(onPhone).toContain(he.map.route.add);
     expect(row()).toBe(onPhone);

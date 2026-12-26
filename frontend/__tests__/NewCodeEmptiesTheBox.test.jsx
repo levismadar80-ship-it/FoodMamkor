@@ -16,8 +16,8 @@ import ClaimClient from "@/app/[locale]/claim/ClaimClient";
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
   getPathname: ({ href }) => href,
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));

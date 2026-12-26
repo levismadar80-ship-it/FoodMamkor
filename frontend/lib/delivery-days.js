@@ -38,14 +38,23 @@ export function deliveryDayText(day, locale) {
 }
 
 // «ראשון», and what an old area may hold as one text: «א׳», «ראשון וחמישי», «א-ה».
-const ONLY_DAY_NAMES = /^(?:ו?(?:ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת|[א-ו]['׳]?)(?:[\s,–-]+|$))+$/;
+// Word by word: one pattern over the whole text backtracks (detect-unsafe-regex).
+const DAY_NAME = /^ו?(?:ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת|[א-ו]['׳]?)$/;
+const DAY_GAP = /[\s,–-]+/;
+
+/** @param {string} day names only, a separator after each, none before the first */
+const onlyDayNames = (day) => {
+  const words = day.split(DAY_GAP);
+  if (words.at(-1) === "") words.pop(); // a separator may end the text
+  return words.length > 0 && words.every((word) => DAY_NAME.test(word));
+};
 
 /**
  * Do these read right after «ימי» or «ביום»? Old free text («כל יום») does not.
  * @param {string[]} days
  */
 export function areWeekDays(days) {
-  return days.every((day) => ONLY_DAY_NAMES.test(day));
+  return days.every(onlyDayNames);
 }
 
 /** «שני וחמישי» · "Monday and Thursday". @param {string[]} days @param {string} locale */

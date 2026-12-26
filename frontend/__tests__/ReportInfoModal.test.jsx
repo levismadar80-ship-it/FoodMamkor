@@ -5,7 +5,7 @@
  * failure, Escape + backdrop close.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => {
@@ -186,27 +186,28 @@ describe("ReportInfoModal dialog contract (MEH-2039)", () => {
 });
 
 describe("the page draws the window only while it is open (MEH-4467)", () => {
-  const type = (text) => fireEvent.change(document.getElementById("report-info-message"), { target: { value: text } });
+  const message = () => screen.getByPlaceholderText(/^מה לא מדויק\?/);
+  const type = (text) => fireEvent.change(message(), { target: { value: text } });
   const open = () => render(<ReportInfoModal open onClose={() => {}} producerSlug={SLUG} />);
 
   it("closed and opened again: the text is still there", () => {
-    const first = open();
+    const { unmount: closeFirst } = open();
     type("סגורים בשישי");
-    first.unmount();
+    closeFirst();
     open();
-    expect(document.getElementById("report-info-message").value).toBe("סגורים בשישי");
+    expect(message()).toHaveValue("סגורים בשישי");
   });
 
   it("sent: the next time it is empty", async () => {
     apiPostSpy.mockResolvedValueOnce({ data: { ok: true } });
-    const first = open();
+    const { unmount: closeFirst } = open();
     type("סגורים בשישי");
-    await act(async () => {
-      fireEvent.submit(screen.getByRole("dialog").querySelector("form"));
-    });
-    first.unmount();
+    showToast.success.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "שליחה" }));
+    await waitFor(() => expect(showToast.success).toHaveBeenCalled());
+    closeFirst();
     open();
-    expect(document.getElementById("report-info-message").value).toBe("");
+    expect(message()).toHaveValue("");
   });
 });
 
@@ -217,11 +218,11 @@ describe("MEH-3112 — a signed-in visitor's email is already in place", () => {
     mockSignedIn = { id: 4, name: "נועה", email: "noa@example.com" };
     const { rerender } = render(<ReportInfoModal open={false} onClose={() => {}} producerSlug={SLUG} />);
     rerender(<ReportInfoModal open={true} onClose={() => {}} producerSlug={SLUG} />);
-    expect(screen.getByRole("dialog").querySelector("#report-info-email").value).toBe("noa@example.com");
+    expect(screen.getByLabelText(/^מייל לעדכון חוזר/)).toHaveValue("noa@example.com");
   });
 
   it("guest: the email field is empty", () => {
     render(<ReportInfoModal open={true} onClose={() => {}} producerSlug={SLUG} />);
-    expect(screen.getByRole("dialog").querySelector("#report-info-email").value).toBe("");
+    expect(screen.getByLabelText(/^מייל לעדכון חוזר/)).toHaveValue("");
   });
 });

@@ -6,6 +6,7 @@
 import { Suspense, lazy, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import Button from "@/components/ui/Button";
 import { WindowLoading, windowChunk } from "@/components/ui/window-chunk";
 import { closeToast, getToasts } from "@/lib/toast";
 
@@ -15,7 +16,7 @@ vi.mock("next-intl", () => {
 });
 
 const lost = () => Promise.reject(Object.assign(new Error("Failed to load chunk x.js"), { name: "ChunkLoadError" }));
-const sheet = { default: ({ onClose, label }) => <div role="dialog" aria-label={label}><button onClick={onClose}>close</button></div> };
+const sheet = { default: ({ onClose, label }) => <div role="dialog" aria-label={label}><Button onClick={onClose}>close</Button></div> };
 
 /** @param {() => Promise<any>} load */
 function page(load) {
@@ -24,7 +25,7 @@ function page(load) {
     const [open, setOpen] = useState(false);
     return (
       <Suspense fallback={<WindowLoading />}>
-        <button onClick={() => setOpen(true)}>order</button>
+        <Button onClick={() => setOpen(true)}>order</Button>
         {open && <Suspense fallback={<WindowLoading />}><Sheet label="הזמנה" onClose={() => setOpen(false)} /></Suspense>}
       </Suspense>
     );

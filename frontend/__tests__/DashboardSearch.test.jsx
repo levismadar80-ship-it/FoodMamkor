@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -330,7 +330,7 @@ describe("guides offered before she types (MEH-4467)", () => {
 
   it("reading the shop: three rows wait; read: three links; typing hides them", () => {
     const { unmount } = show();
-    expect(screen.getByTestId("dashboard-search-suggested").querySelectorAll("li")).toHaveLength(3);
+    expect(within(screen.getByTestId("dashboard-search-suggested")).getAllByRole("listitem", { hidden: true })).toHaveLength(3);
     expect(suggestions()).toHaveLength(0);
     unmount();
     shop.answer = { data: { images: [], products: [{}] } };
@@ -405,10 +405,10 @@ describe("guides already opened (26/12)", () => {
     const [first] = suggested();
     unmount();
     localStorage.setItem("mehamakor.guides_read", JSON.stringify([first]));
-    const again = show();
+    const { unmount: closeAgain } = show();
     expect(suggested()).toHaveLength(3);
     expect(suggested()).not.toContain(first);
-    again.unmount();
+    closeAgain();
     localStorage.setItem("mehamakor.guides_read", JSON.stringify(dashboardGuideRows().map((row) => row.href)));
     show();
     expect(screen.queryByTestId("dashboard-search-suggested")).toBeNull();

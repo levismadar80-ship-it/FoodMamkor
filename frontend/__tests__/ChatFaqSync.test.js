@@ -39,7 +39,8 @@ describe("chat help-page knowledge", () => {
   });
 
   it("marks every answer about the pilot bags, and gives a page only from the list", () => {
-    for (const i of items) if (/סלי? הפתעה/.test(i.q + i.a)) expect(i.flag, i.id).toBe("rescue_bags");
+    const aboutBags = items.filter((i) => /סלי? הפתעה/.test(i.q + i.a));
+    expect(aboutBags.filter((i) => i.flag !== "rescue_bags").map((i) => i.id)).toEqual([]);
     expect(byId["rescue.contents"].flag).toBe("rescue_bags");
     expect(byId["business.home"].flag).toBe("rescue_bags");
     expect(byId["shoppers.my_area"].path).toBe("/recommend");

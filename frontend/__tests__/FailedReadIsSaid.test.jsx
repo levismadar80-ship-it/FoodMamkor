@@ -24,8 +24,8 @@ vi.mock("next-intl", () => {
 });
 const nav = vi.hoisted(() => ({ router: { push: vi.fn(), replace: vi.fn() } }));
 vi.mock("next/navigation", () => ({ useRouter: () => nav.router }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, prefetch: _p, ...rest }) => <a href={String(href)} {...rest}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
   useRouter: () => nav.router,
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 
 describe("a message while a window is open", () => {
-  const stack = () => document.querySelector('[role="status"][aria-live="polite"]');
+  const stack = () => screen.getByRole("status");
 
   it("is drawn above the window, at the top", () => {
     render(<><div role="dialog" aria-modal="true" aria-label="w" /><Toaster /></>);
@@ -93,7 +93,7 @@ it("blocking a user: a failed check can be repeated in the window", async () => 
   render(<BlockUserConfirm user={{ id: "u1", name: "נועה" }} busy={false} onConfirm={() => {}} onClose={() => {}} />);
   const again = await screen.findByTestId("block-confirm-retry");
   expect(screen.queryByTestId("block-confirm-submit")).toBeNull();
-  api.get.mockResolvedValue({ data: { business_name: null, open_bookings: 0 } });
+  api.get.mockResolvedValue({ data: { business_name: null, open_bookings: 0, own_orders: 0, own_repeats: 0 } });
   fireEvent.click(again);
   await waitFor(() => expect(screen.getByTestId("block-confirm-submit")).not.toBeDisabled());
 });

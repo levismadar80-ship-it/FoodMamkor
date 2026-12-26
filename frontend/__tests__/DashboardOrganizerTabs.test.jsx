@@ -168,7 +168,8 @@ describe("MEH-4467 the owner's search sits in the header of every dashboard page
   const ROUTES = readdirSync(ROOT, { recursive: true })
     .map(String)
     .filter((f) => /(^|\/)page\.jsx?$/.test(f))
-    .map((f) => `/producer/dashboard/${f.replace(/\/?page\.jsx?$/, "").replace(/\[[^\]]+\]/g, "1")}`.replace(/\/$/, ""));
+    // The folders above page.js, a [param] folder as "1".
+    .map((f) => ["/producer/dashboard", ...f.split("/").slice(0, -1).map((dir) => (dir.startsWith("[") ? "1" : dir))].join("/"));
 
   it("the folder was really read", () => {
     expect(ROUTES).toContain("/producer/dashboard");

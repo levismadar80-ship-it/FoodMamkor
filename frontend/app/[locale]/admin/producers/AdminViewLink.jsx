@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import { producerPath } from "@/lib/producer-path";
 import { ProducerClaimLinkSchema } from "@/lib/api-responses";
 import { showToast } from "@/lib/toast";
 import { useTestBusinessIds } from "@/lib/use-test-business-ids";
@@ -68,7 +69,7 @@ export default function AdminViewLink({ producer }) {
 
   if (producer.status === "approved" && producer.slug) {
     return (
-      <Link href={byId ? `/producer/${producer.id}?preview=1` : `/${producer.slug}`} target="_blank" className={LOOK}>
+      <Link href={byId ? `${producerPath({ id: producer.id })}?preview=1` : producerPath({ slug: producer.slug })} target="_blank" className={LOOK}>
         {tCommon("view")}
       </Link>
     );

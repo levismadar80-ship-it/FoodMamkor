@@ -81,10 +81,15 @@ export default function OwnerAssistantPanel({ messages, setMessages, section, on
   const generation = useRef(0);
 
   // The panel may be open already when words arrive from the search (desktop).
-  // Words she has typed here stay.
+  // Words she has typed here stay. Taken while rendering, when the draft
+  // changes (React: «adjusting state when a prop changes»); the focus after.
+  const [seenDraft, setSeenDraft] = useState(draft);
+  if (draft !== seenDraft) {
+    setSeenDraft(draft);
+    if (draft.words) setInput((typed) => (typed.trim() ? typed : draft.words));
+  }
   useEffect(() => {
     if (!draft.words) return;
-    setInput((typed) => (typed.trim() ? typed : draft.words));
     /** @type {HTMLElement | null} */ (document.querySelector('[data-testid="owner-assistant-input"]'))?.focus();
   }, [draft]);
 

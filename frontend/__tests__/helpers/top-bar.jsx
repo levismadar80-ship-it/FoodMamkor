@@ -3,7 +3,7 @@
  * The city and «סינון» of a list page are in the header's bar (DiscoverySearchBar),
  * not in the page. This draws that bar beside the page under test, fed by what
  * the page registers, so a test presses the button a person presses.
- *   const render = renderWithTopBar("/producers");
+ *   const show = withTopBar("/producers");
  * Header.jsx passes the same props; Header.test.jsx covers that side.
  */
 import { render } from "@testing-library/react";
@@ -23,7 +23,7 @@ export function TopBar({ route }) {
 }
 
 /** @param {string} route @param {import("react").ComponentType<any>} [Outer] another wrapper around both */
-export const renderWithTopBar = (route, Outer) => {
+export const withTopBar = (route, Outer) => {
   /** @param {{ children: import("react").ReactNode }} props */
   const Wrapper = ({ children }) => {
     const both = <><TopBar route={route} />{children}</>;
