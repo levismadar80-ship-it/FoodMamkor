@@ -65,7 +65,14 @@ function renderBody(id, t) {
         b: (chunks) => <strong>{chunks}</strong>,
       });
     case "responsibility":
-      return t("sections.responsibility.body");
+      return (
+        <>
+          <p className="mb-3">{t("sections.responsibility.business")}</p>
+          <p className="mb-3">{t("sections.responsibility.site")}</p>
+          <p className="mb-3">{t("sections.responsibility.tell")}</p>
+          <p>{t("sections.responsibility.law")}</p>
+        </>
+      );
     case "verified":
       // MEH-760: ADR-022 gate 3 — two-tier verification (§5.1–5.5).
       return (

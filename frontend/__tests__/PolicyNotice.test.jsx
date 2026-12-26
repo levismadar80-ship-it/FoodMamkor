@@ -50,7 +50,7 @@ describe("a change that looks material", () => {
 
   it("a new terms version", () => {
     const constants = readFileSync(join(__dirname, "../../backend/app/constants.py"), "utf8");
-    expect(constants.match(/^TERMS_VERSION: str = "(.+)"/m)?.[1], DECIDE).toBe("2026-12v11");
+    expect(constants.match(/^TERMS_VERSION: str = "(.+)"/m)?.[1], DECIDE).toBe("2026-12v12");
   });
 
   it("a new company or a new kind of data in the privacy policy", () => {

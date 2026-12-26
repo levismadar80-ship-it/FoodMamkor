@@ -67,7 +67,6 @@ pair	terms.sections.orders.p4
 pair	terms.sections.orders.p6
 pair	terms.sections.orders.p8
 pair	terms.sections.orders.p9
-pair	terms.sections.responsibility.body
 pair	terms.sections.service.body
 pair	terms.sections.verified.declared_body
 pair	terms.sections.verified.intro

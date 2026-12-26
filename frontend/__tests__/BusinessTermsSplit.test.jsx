@@ -65,7 +65,7 @@ describe("terms split (MEH-4815)", () => {
     // The duty over customer details is said once, in the business terms.
     const duty = business.customers.body;
     expect(duty.length).toBeGreaterThan(40);
-    expect(general.responsibility.body).not.toContain(duty.slice(0, 30));
+    expect(Object.values(general.responsibility).join(" ")).not.toContain(duty.slice(0, 30));
   });
 
   it.each(["he", "en"])("%s: a cross-reference names a section that exists", (locale) => {

@@ -7214,8 +7214,11 @@
         "body": "Use of the site is permitted only for users aged <b>18 and over</b>. By registering or using the platform you confirm that you are 18+ and have legal capacity to be bound by these terms."
       },
       "responsibility": {
-        "title": "3. Product and transaction responsibility",
-        "body": "Every product listed on the site is the sole responsibility of the seller. Mehamakor is not responsible for product quality, safety, freshness, kashrut, fit to description, delivery times, or any damage, direct or indirect, arising from use or reliance on them. The buyer purchases at her own responsibility directly from the seller."
+        "title": "3. Responsibility for products, workshops and events",
+        "business": "The business is responsible for the products, workshops and events it offers: for the quality, safety, freshness and kashrut of the products, for matching the description and for delivery times, and also for how the workshop or event is run, the place, the equipment and the safety of participants.",
+        "site": "Mehamakor does not make the products, does not organise the workshops and events and is not present at them. It is therefore not responsible for the acts and omissions of the business.",
+        "tell": "Before taking part in a workshop or event, tell the business directly about any allergy, medical condition or anything else that may affect taking part. Whoever registers other people is responsible for telling the business about them too.",
+        "law": "This section does not reduce Mehamakor's liability for bodily injury or a malicious act, or any other right the law gives you."
       },
       "verified": {
         "title": "4. Verification & display tiers",
@@ -7232,8 +7235,8 @@
       },
       "report": {
         "title": "5. Reporting violations",
-        "intro": "Encountered a product or business that does not comply with the law or these terms? You can report it in one of the following ways:",
-        "item_button": "Click the \"Report\" button on the business or product page.",
+        "intro": "Encountered a product, workshop, event or business that does not comply with the law or these terms? You can report it in one of the following ways:",
+        "item_button": "Click the \"Report\" button on the page of the business, product, workshop or event.",
         "item_email": "Email directly to <email>contact@mehamakor.co.il</email>.",
         "item_form": "Use the <contactlink>contact form</contactlink>.",
         "outro": "We will review every report within <b>3 business days</b>. The platform reserves the right to remove content, suspend accounts, and refer matters to authorities in case of a violation."
@@ -7249,7 +7252,7 @@
       },
       "changes": {
         "title": "7. Changes to these terms",
-        "body": "Mehamakor may update these terms from time to time. The updated version will be published on this page with the update date. Continued use after an update constitutes acceptance of the updated terms."
+        "body": "Mehamakor may update these terms from time to time. The updated version will be published on this page with the update date. We will give notice of a material change by email or on the site before it takes effect. A change does not apply to an order or registration made before it. Continued use after an update constitutes acceptance of the updated terms."
       },
       "law": {
         "title": "8. Governing law and jurisdiction",
@@ -7266,7 +7269,7 @@
         "p3": "10.3. Payment goes directly to the business, in the way it has set. The site does not collect money from customers, does not hold it and does not know whether a payment was made.",
         "p4": "10.4. A request not yet approved can be cancelled on the site at any time. An approved order can be cancelled on the site until the deadline the business has set, as long as it is not ready yet. After that deadline, cancellations are made with the business.",
         "p5": "10.5. In a group buy, a business that asks for payment in advance asks for it only after the group has reached its target. You can leave the group until its closing date. In the last 24 hours you cannot leave if leaving would take the group below its target.",
-        "p6": "10.6. A registration for an event, a workshop or an experience can be cancelled with the link in the confirmation email. If you paid, the refund is between you and the business. Under the Consumer Protection Law, a person who registered on the site may cancel within 14 days of registering or of receiving the written confirmation, whichever is later, if at least seven days that are not rest days remain before the activity for leisure services, or two such days for another service. On such a cancellation the business may keep a cancellation fee of up to 5% of the price or 100 NIS, whichever is lower. If the activity did not take place or was not as advertised, there is no cancellation fee. A business may set more generous cancellation terms.",
+        "p6": "10.6. A registration for an event, a workshop or an experience can be cancelled with the link in the confirmation email. If you paid, the refund is between you and the business. Under the Consumer Protection Law, a person who registered on the site may cancel within 14 days of registering or of receiving the written confirmation, whichever is later, if at least seven days that are not rest days remain before the activity for leisure services, or two such days for another service. A person with a disability, a senior citizen and a new immigrant may cancel within four months, on the conditions set by law. On such a cancellation the business may keep a cancellation fee of up to 5% of the price or 100 NIS, whichever is lower. If the activity did not take place or was not as advertised, there is no cancellation fee. A business may set more generous cancellation terms.",
         "p7": "10.7. When a business cancels something that was already paid for, the refund is its responsibility.",
         "p8": "10.8. Once you have received the order, fresh food and food made specially for you cannot be returned. A packaged product that does not spoil is covered by the cancellation rules of the Consumer Protection Law, with the business. A product that arrived damaged or not as ordered: the business is responsible for putting it right or refunding it, with no cancellation fee.",
         "p9": "10.9. A surprise bag is reserved on the site and paid for to the business. You can cancel free of charge until the time shown on the bag's page, and if it was paid in advance, the refund is between you and the business. After that time a bag of fresh or perishable food cannot be cancelled, because it was kept for you for that day. A bag of packaged goods that do not spoil is subject to the cancellation rules of the Consumer Protection Law. A person who did not come to collect twice within 30 days cannot reserve bags for a while."
@@ -7303,7 +7306,8 @@
       "licensing": {
         "title": "1. Responsibility for licensing",
         "intro": "Every business listed on the platform bears <b>sole responsibility</b> for holding all licenses, approvals, and permits required by law, including (but not limited to): the Business Licensing Law (1968), public-health (food) regulations, Ministry of Health directives, and relevant kashrut and labeling provisions.",
-        "outro": "On registering as a business, the seller declares that she is responsible for finding out which licenses, approvals and permits her business needs, and for meeting the law throughout her use of the platform. A business can be listed without presenting a licensing document; it then shows no \"Verified\" badge, and Mehamakor has not checked its documents. Mehamakor inspects a licensing document or exemption approval that the seller presents to it, at the time of presentation only (see section 4 of the Terms of Use). It <b>does not verify the document against the authorities, does not supervise sellers on an ongoing basis, does not confirm that the licence is valid at any given moment, and is not a party to the transaction</b>. Compliance responsibility lies solely with the seller."
+        "outro": "On registering as a business, the seller declares that she is responsible for finding out which licenses, approvals and permits her business needs, and for meeting the law throughout her use of the platform. A business can be listed without presenting a licensing document; it then shows no \"Verified\" badge, and Mehamakor has not checked its documents. Mehamakor inspects a licensing document or exemption approval that the seller presents to it, at the time of presentation only (see section 4 of the Terms of Use). It <b>does not verify the document against the authorities, does not supervise sellers on an ongoing basis, does not confirm that the licence is valid at any given moment, and is not a party to the transaction</b>. Compliance responsibility lies solely with the seller.",
+        "workshops": "A business that runs a workshop or event is responsible for the safety of participants, the place and the equipment, and for finding out which insurance, licenses and approvals it needs."
       },
       "indemnity": {
         "title": "2. Indemnity",

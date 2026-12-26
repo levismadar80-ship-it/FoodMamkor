@@ -176,7 +176,13 @@ DECLARATION_VERSION: str = "2026-12-v5"
 #      Standard Contracts Law s.4(9)); §10.6 cancelling a paid sign-up; §10.8
 #      returning food; §10.9 surprise bags. No re-consent: they explain, or give
 #      the user more.
-TERMS_VERSION: str = "2026-12v11"
+#   v12 ("2026-12v12") — MEH-4467: §3 names workshops and events and says who
+#      answers for what, without a release from bodily injury (void under the
+#      Standard Contracts Law s.5(b)); §5 the report button; §7 notice before a
+#      material change; §10.6 the four-month cancellation right; the business
+#      terms §1 workshops and events. No re-consent; stamped on the next
+#      acceptance only.
+TERMS_VERSION: str = "2026-12v12"
 
 # Business terms §4 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
 # the reminder about an unpaid charge until opening new paid bookings closes;
