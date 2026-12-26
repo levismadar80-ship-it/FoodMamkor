@@ -597,12 +597,12 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           because it is the only way back. */}
       {!datasetEmpty && (
         <>
-          {searchQuery && <div className="max-w-5xl mx-auto px-4 pt-2" aria-live="polite"><AppliedFilterPill
+          {searchQuery && <div className="max-w-7xl mx-auto px-4 pt-2" aria-live="polite"><AppliedFilterPill
             label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
             testId="events-active-search" /></div>}
           <div data-offer-city-slot="">
           {(city || appliedChips.length > 0) && (
-            <div className={`max-w-5xl mx-auto px-4 pt-2 flex flex-wrap gap-2 ${city || when ? "" : "md:hidden"}`} data-testid="events-applied-filters">
+            <div className={`max-w-7xl mx-auto px-4 pt-2 flex flex-wrap gap-2 ${city || when ? "" : "md:hidden"}`} data-testid="events-applied-filters">
               {city && <AppliedFilterPill label={cityLabel(city)} onRemove={() => setCity("")} testId="events-active-city" />}
               {appliedChips.map((chip) => (
                 <AppliedFilterPill key={chip.key} label={chip.label} onRemove={() => onChipClick(chip.key)}
@@ -635,7 +635,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       />}
 
       {/* Feed */}
-      <section className="max-w-5xl mx-auto px-4 pt-4 pb-16" data-testid="events-feed" data-chat-hide={feedHasRows ? "" : undefined}>
+      <section className="max-w-7xl mx-auto px-4 pt-4 pb-16" data-testid="events-feed" data-chat-hide={feedHasRows ? "" : undefined}>
         {busy ? (
           <EventListSkeleton srLabel={isExp ? t("loading_experiences") : t("loading_events")} />
         ) : loadError ? (
@@ -720,7 +720,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           0.375 on /events?city=… at 390. Drawn with the rows, it is inserted,
           not moved. */}
       {!busy && !(datasetEmpty && isExp) && (
-        <div className="max-w-5xl mx-auto px-4 pt-8 pb-4 flex justify-center empty:hidden" data-testid="events-add-footer">
+        <div className="max-w-7xl mx-auto px-4 pt-8 pb-4 flex justify-center empty:hidden" data-testid="events-add-footer">
           {/* MEH-3969: owner → the dashboard form; anyone else → a short
               dialog to business sign-up. */}
           <HostAddCta

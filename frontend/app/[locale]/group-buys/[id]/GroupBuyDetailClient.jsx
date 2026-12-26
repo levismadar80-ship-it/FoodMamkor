@@ -336,7 +336,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
 
   if (loading || (authLoading && !gb)) {
     return (
-      <SkeletonDetail hero={false} width="max-w-6xl" label={t("loading")} />
+      <SkeletonDetail hero={false} width="max-w-7xl" label={t("loading")} />
     );
   }
 
@@ -621,7 +621,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
           deadline, action, share) on the end side from lg, sticky. It renders
           ONCE: on a phone, source order puts it right after the title; from lg
           the grid moves it to column 2 across both rows. */}
-      <div className="max-w-6xl mx-auto px-4 py-6 md:py-8">
+      <div className="max-w-7xl mx-auto px-4 py-6 md:py-8">
         <Breadcrumb
           items={[
             { href: "/group-buys", label: tList("hero_title") },
@@ -664,7 +664,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
                   alt=""
                   fill
                   priority
-                  sizes="(max-width: 1023px) calc(100vw - 32px), 700px"
+                  sizes="(max-width: 1023px) calc(100vw - 32px), 828px"
                   className="object-cover"
                   onError={() => setFailedHero(heroSrc)}
                 />

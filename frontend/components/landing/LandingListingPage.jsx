@@ -34,7 +34,7 @@ import { serializeJsonLd } from "@/lib/seo";
 export default function LandingListingPage({ jsonLd, heading, countLine, hubLabel, backLabel, items, referrer, chipGroups }) {
   return (
     // MEH-4605: a div, not <main> — the layout already renders <main id="main-content">.
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12">
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 md:py-12">
       {jsonLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       )}
