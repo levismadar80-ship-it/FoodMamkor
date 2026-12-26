@@ -387,11 +387,15 @@ def _erase_contact_trail(
     Kept on purpose: event/experience registrations. They were handed to the
     business for that date and the policy gives them their own window
     («נמחקים 30 יום אחרי המועד», retention_purge.REGISTRATION_RETENTION_DAYS).
+    Only a VERIFIED address reaches the rows matched by address: sign-up, sign-in
+    and an email change work before it is proved, so an unverified account can
+    carry a stranger's address. Its own rows (by user_id) still go; the rest
+    waits for its window in docs/data/retention.tsv, or for the unsubscribe link.
     A phone match can also clear a WhatsApp log of another account that
     typed the same number; users.phone is not unique, and the log is the
     admin inbox, not anyone's account data.
     """
-    email = canonical_email(str(user.email or ""))
+    email = canonical_email(str(user.email or "")) if user.email_verified else ""
     email_log.erase_for_account(db, user.id, email)
     if email:
         db.query(NewsletterSubscriber).filter(
