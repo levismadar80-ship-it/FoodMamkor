@@ -14,7 +14,8 @@ import { expectElementShot } from "./element-shot";
 import { expectStubbed, LIST_CITY, stubCart, stubEventsList, stubProducersList } from "./lists-shots";
 // Images come from a per-worker cache, not from the page's own fetch: a
 // stalled image server held page.goto's `load` past 30 s (PR #6759).
-import { HERO_URLS, imageRouteStats, serveImagesFromCache, warmImages } from "./image-cache";
+import { imageRouteStats, serveImagesFromCache, warmImages } from "./image-cache";
+import { HERO_URLS } from "./hero-urls";
 
 // MEH-1497: fixed producer-detail payload for the network-mocked shot (below).
 // Read from disk (not `import ... json`) so it works regardless of the spec

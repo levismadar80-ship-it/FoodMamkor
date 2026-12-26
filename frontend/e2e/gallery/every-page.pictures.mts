@@ -3,7 +3,8 @@ import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import { SCREENS, steady } from "../../../scripts/ci/screen-states.mjs";
 import { PREVIEW_PAGE, pagesOf, type ScanEntry } from "../axe-routes";
-import { GUEST_PAGES, SIGNED_IN_ROLES, keepRefreshedSession, notProvisioned, resolvePath, sessionOf } from "../flows/_every-page";
+import { GUEST_PAGES, SIGNED_IN_ROLES, expectLoaded, keepRefreshedSession, notProvisioned, openReads, resolvePath, sessionOf } from "../flows/_every-page";
+import { serveImagesFromCache } from "../visual/image-cache";
 
 /**
  * Module:   every-page.pictures (MEH-4467, Sapir 26/12/2026)
@@ -27,6 +28,8 @@ test.beforeAll(({}, info) => {
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  // The real photos, each fetched once a worker: a gallery of blank ones is no gallery (e2e/CLAUDE.md, Cloudinary bandwidth).
+  await serveImagesFromCache(page);
 });
 
 /** A bar fixed to the bottom of the screen would cover the middle of a whole-page picture: it goes to the page's end. */
@@ -48,11 +51,13 @@ async function keep(page: Page, who: string, name: string): Promise<void> {
 const named = (title: string, route: string) => `${title.replace(/\s+/g, " ").trim().slice(0, 50)} (${route.replaceAll("/", "·")})`;
 
 async function picture(page: Page, entry: ScanEntry, who: string): Promise<void> {
-  const res = await page.goto(await resolvePath(page, entry));
+  const address = await resolvePath(page, entry);
+  const reads = openReads(page);
+  const res = await page.goto(address);
   expect(res?.status()).toBe(200);
   const title = page.getByRole("heading", { level: 1 }).filter({ visible: true }).first();
   await expect(title).toBeVisible();
-  await expect(page.locator('[aria-busy="true"]:visible')).toHaveCount(0);
+  await expectLoaded(page, reads, entry.route);
   await keep(page, who, named(await title.innerText(), entry.route));
 }
 
@@ -100,14 +105,17 @@ test.describe("owner's home, by state", () => {
   test.use({ storageState: async ({}, use) => use(sessionOf("producer")) });
   for (const [name, state] of Object.entries(home.states)) {
     test(name, async ({ page }) => {
+      const changed = new Set<string>();
       await page.route("**/api/**", async (route) => {
         const api = new URL(route.request().url()).pathname.slice("/api".length);
         if (route.request().method() !== "GET" || !home.needs.includes(api)) return route.fallback();
         const answer = await route.fetch();
         await route.fulfill({ response: answer, json: home.patch(api, await answer.json(), state) });
+        changed.add(api);
       });
       await page.goto(home.route);
       await page.locator(home.ready).first().waitFor();
+      expect(changed.size, "the page read the business in this state").toBeGreaterThan(0);
       await keep(page, WHO.states, STATE_NAMES[name] ?? name);
       await keepRefreshedSession(page, "producer");
     });

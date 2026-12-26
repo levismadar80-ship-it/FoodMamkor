@@ -8,14 +8,19 @@
  * Usage:    node scripts/qa/gallery-site.mjs <pictures> <site> [address of the gallery that is online now]
  * Output:   <site>/index.html, reg.json (the same list for a session to read), actual/, expected/, diff/
  * Does NOT: take pictures, or publish. With no gallery online every picture is new.
+ *           Fails, so that nothing is published, when far fewer pictures came than
+ *           last time or the last ones can't be read.
  */
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const REG_CLI = "reg-cli@0.19.0";
-/** The part of a picture that may differ and still count as the same: a date or a clock, not a moved line. */
-const SAME_UP_TO = "0.0005";
+/** Pixels that may differ and still count as the same: a letter's edge, not a changed digit or icon.
+ * Measured 26/12 on two runs of one site: 77 of 335 pictures differed at 0, and at 60 the 9 whose page had really changed. */
+const SAME_UP_TO = "60";
+/** With less than this part of the last pictures the run is broken, and the gallery that is online stays. */
+const ENOUGH = 0.8;
 const AT_ONCE = 8;
 /** Not for search engines, and each name reads in the direction of its own words. */
 const HEAD = '<meta name="robots" content="noindex"><style>span, a, p, li, h3, button { unicode-bidi: plaintext }</style>';
@@ -35,21 +40,26 @@ export function placeEarlier(earlier, now) {
 const pngs = (dir) => readdirSync(dir, { recursive: true }).map((f) => String(f).split(path.sep).join("/")).filter((f) => f.endsWith(".png"));
 
 async function bringEarlier(online, now, into) {
-  const list = await fetch(new URL("reg.json", online));
-  if (!list.ok) return console.log(`no gallery at ${online} yet (HTTP ${list.status}): every picture is new`);
+  const root = online.endsWith("/") ? online : `${online}/`;
+  const list = await fetch(new URL("reg.json", root));
+  if (list.status === 404) return console.log(`no gallery at ${root} yet: every picture is new`);
+  if (!list.ok) throw new Error(`the gallery at ${root} answered HTTP ${list.status}`);
   const { actualItems } = await list.json();
   const queue = placeEarlier(actualItems.filter((f) => f.endsWith(".png") && !f.split("/").includes("..")), now);
+  const last = queue.length;
+  if (now.length < last * ENOUGH) throw new Error(`only ${now.length} pictures came and the last gallery has ${last}; when pages were really removed, lower ENOUGH for one run`);
   let missed = 0;
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {
     for (let job; (job = queue.shift()); ) {
       const [from, to] = job;
-      const got = await fetch(new URL(`actual/${from.split("/").map(encodeURIComponent).join("/")}`, online)).catch(() => null);
+      const got = await fetch(new URL(`actual/${from.split("/").map(encodeURIComponent).join("/")}`, root)).catch(() => null);
       if (!got?.ok) { missed += 1; continue; }
       const file = path.join(into, to);
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(file, Buffer.from(await got.arrayBuffer()));
     }
   }));
+  if (missed > last * (1 - ENOUGH)) throw new Error(`${missed} of the ${last} last pictures did not arrive`);
   if (missed) console.log(`::warning::${missed} earlier pictures did not arrive and show as new`);
 }
 
@@ -63,7 +73,7 @@ async function main([pictures, site, online]) {
   if (online) await bringEarlier(online, now, expected);
 
   const report = path.join(site, "index.html");
-  const ran = spawnSync("npx", ["--yes", REG_CLI, actual, expected, diff, "-R", report, "-J", path.join(site, "reg.json"), "-I", "-T", SAME_UP_TO], { stdio: ["ignore", "ignore", "inherit"] });
+  const ran = spawnSync("npx", ["--yes", REG_CLI, actual, expected, diff, "-R", report, "-J", path.join(site, "reg.json"), "-I", "-S", SAME_UP_TO], { stdio: ["ignore", "ignore", "inherit"] });
   if (ran.status !== 0) throw new Error(`reg-cli ended with ${ran.status}`);
   const html = readFileSync(report, "utf8");
   writeFileSync(report, html.replace("<head>", `<head>${HEAD}`));

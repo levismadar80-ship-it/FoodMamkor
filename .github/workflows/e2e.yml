@@ -1329,6 +1329,7 @@ jobs:
       # fails this step, and the gallery still gets all the others.
       - name: Take a picture of every page
         id: pictures
+        timeout-minutes: 20 # 5.3 on a laptop-sized machine; the forms below need the rest
         working-directory: frontend
         run: npx playwright test -c playwright.gallery.config.ts --workers=4
         env:
@@ -1341,16 +1342,27 @@ jobs:
       # The gallery that is online holds the last pictures to compare with.
       # Until Sapir turns Pages on (Settings → Pages → GitHub Actions) the
       # address is empty and nothing is published.
-      - name: Compare with the last pictures
-        id: gallery
+      - name: Where is the gallery
+        id: pages
         if: ${{ !cancelled() && steps.pictures.outcome != 'skipped' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          online=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url) || online=""
-          node scripts/qa/gallery-site.mjs frontend/gallery/actual "$RUNNER_TEMP/gallery" "$online"
-          if [ -z "$online" ]; then echo "::notice::GitHub Pages is off, so the gallery is only in this run's artifact"; fi
+          if ! online=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url 2> "$RUNNER_TEMP/pages.err"); then
+            grep -q "HTTP 404" "$RUNNER_TEMP/pages.err" || { cat "$RUNNER_TEMP/pages.err"; exit 1; }
+            online=""
+            echo "::notice::GitHub Pages is off, so the gallery is only in this run's artifact"
+          fi
           echo "online=$online" >> "$GITHUB_OUTPUT"
+
+      - name: Compare with the last pictures
+        id: gallery
+        if: ${{ !cancelled() && steps.pages.outcome == 'success' }}
+        env:
+          ONLINE: ${{ steps.pages.outputs.online }}
+        run: |
+          node scripts/qa/gallery-site.mjs frontend/gallery/actual "$RUNNER_TEMP/gallery" "$ONLINE"
+          echo "online=$ONLINE" >> "$GITHUB_OUTPUT"
 
       - name: Hand over the gallery
         if: ${{ !cancelled() && steps.gallery.outcome == 'success' }}
