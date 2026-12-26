@@ -37,6 +37,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
+from app.market import MARKET
 from app.models.product_orders import (
     PRODUCT_ORDER_MAX_LINES,
     ProductOrder,
@@ -211,7 +212,8 @@ def _edit_note(plan: _Plan, order: ProductOrder) -> str:
 
 def _price_note(body: OrderEditIn) -> str:
     """The same products at another final price."""
-    return f"המחיר הסופי שונה: {shekels_text(body.final_total_agorot or 0)} ₪"
+    price = shekels_text(body.final_total_agorot or 0)
+    return f"המחיר הסופי שונה: {price} {MARKET.currency_symbol}"
 
 
 def _units(order: ProductOrder) -> Counter[Any]:
