@@ -44,6 +44,7 @@ import { deleteMayMail, courseStarted, experienceDay, experiencePast, splitOwner
 import useRevealRow from "@/lib/reveal-row";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { useUndoRows } from "@/lib/use-undo-rows";
+import { buttonLook } from "@/components/ui/button-look";
 
 const STATUS_TONE = {
   approved: "success",
@@ -267,7 +268,7 @@ export default function ManageExperiencesPage() {
         Array.isArray(items) && items.length > 0 ? (
           <Link
             href="/producer/dashboard/experiences/new"
-            className="inline-flex items-center gap-1.5 bg-primary text-white px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-primary-dark transition"
+            className={buttonLook("primary", "sm")}
           >
             <Plus size={18} weight="bold" aria-hidden="true" />
             {t("create_cta")}

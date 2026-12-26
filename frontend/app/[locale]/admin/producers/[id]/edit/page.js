@@ -190,7 +190,7 @@ export default function EditProducerPage() {
   // (MEH-4467); both used to be a bare line with neither.
   if (loadError || !producer) {
     return (
-      <div className="max-w-5xl mx-auto px-[min(1rem,5vw)] py-8">
+      <div className="max-w-5xl mx-auto py-8">
         <BackLink href="/admin?tab=producers" label={t("common.back")} />
         <PageTitle kind="tool" className="mt-2 mb-6">
           {loadError ? t("producers.list.title") : t("producers.edit.not_found")}
@@ -218,7 +218,7 @@ export default function EditProducerPage() {
 
   // No top padding on a phone: the admin content already pads there.
   return (
-    <div className="max-w-5xl mx-auto px-[min(1rem,5vw)] pb-8 md:pt-8">
+    <div className="max-w-5xl mx-auto pb-8 md:pt-8">
       <div className="mb-6">
         <BackLink href="/admin?tab=producers" label={t("common.back")} />
         <PageTitle kind="tool" className="mt-2">{t("producers.edit.title", { name: producer.name })}</PageTitle>

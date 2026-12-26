@@ -5,6 +5,7 @@
  *           has its words cut or broken in the middle. English words are longer
  *           than Hebrew ones: «My workshops and experiences» stood beside its
  *           button as «worksh / ops» (26/12, MEH-4467).
+ *           The row of tabs is also measured between a phone and a desktop.
  * How:      the page list of _owner-sweep.ts, the finder of 80-en-place-names
  *           and the finder of 78-cut-labels-phone, which read the public pages
  *           and the Hebrew dashboard.
@@ -52,4 +53,22 @@ test.describe("the owner dashboard in English, on a phone (MEH-4467)", () => {
       expect.soft(cut, "words cut or broken").toEqual([]);
     });
   }
+
+  // A phone held sideways and a small tablet: from 640 to 800 the row of tabs
+  // was up to 147px wider than the page, on every screen of the dashboard.
+  test("the row of tabs is never wider than the page, in both languages", async ({ page }) => {
+    await signInAs(page, "producer");
+    for (const lang of ["", "/en"]) {
+      await page.goto(`${lang}/producer/dashboard/tools`);
+      await settled(page);
+      const row = page.locator("nav[data-top-bar] > div");
+      await expect(row.locator("a"), "control: every tab and the shop link").toHaveCount(6);
+      for (const width of [640, 667, 720, 768, 844, 1024]) {
+        await page.setViewportSize({ width, height: 700 });
+        await expect
+          .poll(() => row.evaluate((el) => el.scrollWidth - el.clientWidth), { message: `${lang || "/he"} at ${width}` })
+          .toBeLessThanOrEqual(0);
+      }
+    }
+  });
 });

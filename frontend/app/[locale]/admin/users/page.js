@@ -23,6 +23,7 @@ import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
 import DataTable from "@/components/ui/DataTable";
 import StatePill from "@/components/ui/StatePill";
+import Pagination from "@/components/Pagination";
 
 export default function AdminUsersPage() {
   const t = useTranslations("admin");
@@ -171,14 +172,14 @@ export default function AdminUsersPage() {
         {(list.data || !loadError) && <span role="status" className="text-sm text-muted">{t("users.count", { count: users.length })}</span>}
       </div>
 
-      <div className="flex flex-col md:flex-row gap-3">
+      <div className="flex flex-col md:flex-row md:flex-wrap gap-3">
         <Input inline size="md"
           placeholder={t("users.search_placeholder")}
           aria-label={t("users.search_placeholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && searchUsers()}
-          className="flex-1"
+          className="flex-1 md:min-w-56"
         />
         <Select inline size="sm"
           value={role}
@@ -305,19 +306,15 @@ export default function AdminUsersPage() {
                     <td className="px-4 py-3" data-cell="actions">
                       <div className="flex items-center gap-2">
                         {/* Routine action stays inline */}
-                        {canToggleBlock(u) && <Pressable
+                        {canToggleBlock(u) && <Button
                           // MEH-3375: unblocking stays one click; blocking asks first.
                           onClick={() => (u.is_blocked ? toggleBlock(u.id) : setBlockTarget(u))}
                           busy={isBusy(`block:${u.id}`)}
                           aria-label={`${u.is_blocked ? t("users.actions.unblock") : t("users.actions.block")}: ${u.name || u.email}`}
-                          className={`inline-flex min-h-touch items-center text-xs px-2 py-1 rounded-lg md:min-h-8 disabled:opacity-50 disabled:cursor-not-allowed ${
-                            u.is_blocked
-                              ? "border border-primary bg-surface text-primary hover:bg-green-50"
-                              : "text-muted hover:text-danger-600"
-                          }`}
+                          variant={u.is_blocked ? "outlined" : "ghost"} size="sm"
                         >
                           {u.is_blocked ? t("users.actions.unblock") : t("users.actions.block")}
-                        </Pressable>}
+                        </Button>}
                         {/* Privilege-escalation actions in the overflow menu (MEH-1023).
                             Guards reuse isSuperAdmin/isMe — same conditions as before. */}
                         <AdminRowMenu
@@ -393,41 +390,15 @@ export default function AdminUsersPage() {
             </tbody>
       </DataTable>
 
-      {/* MEH-1046: pagination controls. Prev/next are text buttons in flex flow —
-          direction-neutral, no physical positioning (rtl.md logical-props rule). */}
       {users.length > 0 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
-          <label className="flex items-center gap-2 text-muted">
-            {t("users.pagination.page_size")}
-            <Select inline size="xs"
-              value={pageSize}
-              onChange={(e) => changePageSize(Number(e.target.value))}
-            >
-              <option value={25}>25</option>
-              <option value={50}>50</option>
-              <option value={100}>100</option>
-            </Select>
-          </label>
-          <div className="flex items-center gap-3">
-            <Pressable
-              onClick={() => setPage(currentPage - 1)}
-              disabled={currentPage === 1}
-              className="min-h-touch px-3 py-1.5 rounded-md border border-border md:min-h-8 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-background-alt transition"
-            >
-              {t("users.pagination.prev")}
-            </Pressable>
-            <span className="text-muted">
-              {t("users.pagination.page_of", { page: currentPage, total: totalPages })}
-            </span>
-            <Pressable
-              onClick={() => setPage(currentPage + 1)}
-              disabled={currentPage === totalPages}
-              className="min-h-touch px-3 py-1.5 rounded-md border border-border md:min-h-8 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-background-alt transition"
-            >
-              {t("users.pagination.next")}
-            </Pressable>
-          </div>
-        </div>
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          onChange={setPage}
+          perPage={pageSize}
+          onPerPageChange={changePageSize}
+          perPageOptions={[25, 50, 100]}
+        />
       )}
 
       {/* Confirmation modal.

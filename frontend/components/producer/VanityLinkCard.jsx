@@ -25,9 +25,10 @@ import { Question } from "@phosphor-icons/react";
 import Popover from "@/components/ui/Popover";
 import Card from "@/components/ui/Card";
 import Link from "@/components/ui/Link";
-import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import CopyLabel from "@/components/ui/CopyLabel";
+import ActionRow from "@/components/ui/ActionRow";
+import Button from "@/components/ui/Button";
 
 // MEH-4459: the source the «?» cites. Google's own page, in Hebrew where
 // Google has a translation (it falls back to English otherwise).
@@ -70,23 +71,23 @@ export default function VanityLinkCard({ slug }) {
       <div className="flex items-center gap-2 bg-green-50 rounded-md px-3 py-2 mb-3">
         <span className="text-sm text-primary font-mono flex-1 truncate" dir="ltr">{url}</span>
       </div>
-      <div className="flex gap-2">
-        <Pressable
+      <ActionRow>
+        <Button
           onClick={copy}
           data-testid="vanity-copy"
-          className="flex-1 min-h-touch md:min-h-8 text-sm border border-border rounded-sm px-3 py-1.5 hover:border-primary transition"
+          variant="outlined" size="sm"
         >
           <CopyLabel copied={copied} label={t("copy_cta")} copiedLabel={t("copied")} />
-        </Pressable>
-        <Pressable
+        </Button>
+        <Button
           type="button"
           onClick={share}
           data-testid="vanity-share"
-          className="min-h-touch md:min-h-0 flex-1 text-sm text-center rounded-full px-3 py-1.5 bg-primary text-background hover:bg-primary-dark transition"
+          size="sm"
         >
           {tShare("trigger")}
-        </Pressable>
-      </div>
+        </Button>
+      </ActionRow>
     </Card>
   );
 }

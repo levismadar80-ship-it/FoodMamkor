@@ -3527,12 +3527,6 @@
         "block_own_repeats": "{count, plural, one {# repeat order will stop.} other {# repeat orders will stop.}}",
         "block_impact_error": "We couldn't check for open bookings. Try again."
       },
-      "pagination": {
-        "page_size": "Rows per page",
-        "prev": "Previous",
-        "next": "Next",
-        "page_of": "Page {page} of {total}"
-      },
       "rescue": {
         "blocked_badge": "Blocked from bags ({count} no-shows)",
         "cleared": "Block released"

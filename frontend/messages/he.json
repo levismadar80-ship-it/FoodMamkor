@@ -3527,12 +3527,6 @@
         "block_own_repeats": "{count, plural, one {הזמנה קבועה אחת תיעצר.} two {שתי הזמנות קבועות ייעצרו.} other {# הזמנות קבועות ייעצרו.}}",
         "block_impact_error": "לא הצלחנו לבדוק אם יש הזמנות פתוחות. נסי שוב."
       },
-      "pagination": {
-        "page_size": "שורות בעמוד",
-        "prev": "הקודם",
-        "next": "הבא",
-        "page_of": "עמוד {page} מתוך {total}"
-      },
       "rescue": {
         "blocked_badge": "חסומה לסלים ({count} אי-הגעות)",
         "cleared": "החסימה שוחררה"

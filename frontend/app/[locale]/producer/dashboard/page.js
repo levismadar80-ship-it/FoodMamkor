@@ -1039,14 +1039,14 @@ function ZeroStateShareButton({ slug }) {
       .catch(() => showToast.error(tFollowers("share_error")));
   };
   return (
-    <Pressable
+    <Button
       type="button"
       data-testid="overview-zero-share"
       onClick={() => shareOrCopy({ url, text: tVanity("wa_text_template", { url: "" }).trim(), copy })}
-      className="mt-4 text-sm rounded-full px-4 py-1.5 bg-primary text-background hover:bg-primary-dark transition"
+      size="sm" className="mt-4"
     >
       {tShare("trigger")}
-    </Pressable>
+    </Button>
   );
 }
 

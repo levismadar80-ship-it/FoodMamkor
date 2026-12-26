@@ -991,6 +991,9 @@ text) is `rounded-full` too (`<Button>` has no `href` yet). Secondary actions
 next to a primary one (copy link, email) are outlined pills, not cards.
 `ActionShapeGuard.test.js` reds a new off-shape action written as a class string on `<button>`, `<Link>`
 or `<a>` (classes kept in a const or `cn()` are not seen) and ratchets the existing ones (shrink only).
+A quiet button (grey hairline or a tint around one short line) is an action too, in the
+admin and the owner dashboard as well: `<Button variant="outlined" size="sm">`, or
+`buttonLook("outlined", "sm")` on a link (26/12/2026). Tiles and full-width rows are not buttons.
 
 **Actions in a row are one width (MEH-4606, 11/12/2026).** Two or more actions
 under a panel or form sit in `components/ui/ActionRow.jsx`: on a phone each takes

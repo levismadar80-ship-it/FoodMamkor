@@ -38,6 +38,7 @@ import { deleteMayMail, eventPast, splitOwnerEvents } from "@/lib/owner-lists";
 import useRevealRow from "@/lib/reveal-row";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { useUndoRows } from "@/lib/use-undo-rows";
+import { buttonLook } from "@/components/ui/button-look";
 
 // MEH-3753: the not-live note above the events list, per producer status.
 const NOT_LIVE_NOTE_KEY = {
@@ -213,7 +214,7 @@ export default function ManageEventsPage() {
         Array.isArray(items) && items.length > 0 ? (
           <Link
             href="/producer/dashboard/events/new"
-            className="inline-flex items-center gap-1.5 bg-primary text-white px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-primary-dark transition"
+            className={buttonLook("primary", "sm")}
           >
             <CalendarPlus size={18} weight="bold" aria-hidden="true" />
             {t("create_cta")}

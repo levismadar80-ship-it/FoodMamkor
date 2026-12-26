@@ -60,6 +60,7 @@ import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import { numberFormat } from "@/lib/intl-cache";
 import { SkeletonDashboardPage } from "@/components/Skeleton";
+import { buttonLook } from "@/components/ui/button-look";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -149,7 +150,7 @@ export default function ProducerDashboardInsightsPage() {
               as-needed locale routing (MEH-956 precedent). */}
           <LocaleLink
             href="/producer/dashboard/edit"
-            className="inline-block bg-primary text-white px-4 py-2 rounded-full text-xs font-medium hover:bg-primary-dark transition"
+            className={buttonLook("primary", "sm")}
           >
             {t("insights_zero_state.cta")}
           </LocaleLink>

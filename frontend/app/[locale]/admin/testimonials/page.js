@@ -32,6 +32,7 @@ import Link from "@/components/ui/Link";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import PillChoice from "@/components/ui/PillChoice";
+import AdminEmpty from "@/components/admin/AdminEmpty";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 /** @typedef {{ id: string, url: string }} QueueShot */
@@ -152,9 +153,9 @@ export default function AdminTestimonialsPage() {
       )}
       {!rows && !loadFailed && <SkeletonList count={3} label={tc("common.loading_f")} />}
       {rows && rows.length === 0 && (
-        <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted" data-testid="testimonial-queue-empty">
+        <AdminEmpty testId="testimonial-queue-empty">
           {live ? t("empty_approved") : t("empty")}
-        </div>
+        </AdminEmpty>
       )}
 
       <AdminPagedList rows={rows ?? []} resetKey={view} className="space-y-6">
