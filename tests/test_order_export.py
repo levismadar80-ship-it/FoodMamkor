@@ -53,6 +53,19 @@ def test_a_year_holds_every_order_with_what_became_of_it(client, db, flag_on):
     assert [p["paid_on"] for p in body["payments"]] == ["2026-01-01", "2026-02-03"]
 
 
+def test_an_order_marked_paid_without_a_sum_is_not_written_as_zero(client, db, flag_on):
+    shop = Shop(db)
+    marked = _order(db, shop, date(2026, 1, 1), status="handed")
+    marked.paid_at = utc_now()
+    owed = _order(db, shop, date(2026, 1, 2), status="handed")
+    assert owed.paid_at is None
+    db.commit()
+
+    body = _get(client, shop, "2026").json()
+
+    assert [o["paid_agorot"] for o in body["orders"]] == [None, 0]
+
+
 def test_a_month_holds_only_its_own_orders_and_payments(client, db, flag_on):
     shop = Shop(db)
     order = _order(db, shop, date(2026, 11, 30), hour=23)
