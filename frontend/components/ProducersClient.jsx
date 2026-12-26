@@ -1035,16 +1035,13 @@ export default function ProducersClient({
     <DiscoverySort testId={testId} inSheet={inSheet} value={effectiveSort} onChange={handleSortChange}
       distanceValue={SORT_DISTANCE} ratingEnabled={ratingSortEnabled} pending={geoSortPending} />
   );
-  // Sapir 15/12 (decision card): the list says where she is and how many,
-  // «בשר ודגים · 3 בתי עסק», like Etsy and Wolt category pages. No map button
-  // beside it on the phone: the bottom nav's «מפה» already keeps the filters.
+  // 15/12 the phone's count line named the category («בשר ודגים · 3 בתי עסק»).
+  // 26/12 (Sapir's screenshot: the name three times above one card) it no
+  // longer does: the lit chip in the category row and the removable category
+  // tag in the refinements row already name it. No map button beside it on
+  // the phone: the bottom nav's «מפה» already keeps the filters.
   const activeCategoryLabels = categoryChips.filter((c) => c.key !== "all" && activeCategoryKeys.has(c.key)).map((c) => c.label);
-  const counterText = (() => {
-    const count = countText();
-    // Desktop names the category in the page heading, so its line keeps the
-    // count; the phone's heading is screen-reader only, so its line carries both.
-    return count && activeCategoryLabels.length ? <><span className="md:hidden">{activeCategoryLabels.join(" · ")} · </span>{count}</> : count;
-  })();
+  const counterText = countText();
   function countText() {
     if (!showGrid) return null;
     if (hasActiveChips) return t("discovery.result_count", { count: filteredItems?.length ?? 0 });
