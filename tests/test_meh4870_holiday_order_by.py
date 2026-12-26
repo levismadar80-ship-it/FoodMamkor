@@ -11,7 +11,12 @@ import pytest
 from sqlalchemy import event
 
 from app.config import settings
-from app.models.catalog import DeliveryArea, ProducerLocation, Product
+from app.models.catalog import (
+    DeliveryArea,
+    ProducerLocation,
+    Product,
+    ProductVariant,
+)
 from app.models.product_orders import (
     ProducerOrderSettings,
     ProducerOrderWindow,
@@ -409,12 +414,11 @@ def _fill(db, producer, start, count, **over):
                 producer_id=producer.id,
                 customer_name="דנה לוי",
                 customer_phone="+972501234567",
-                fulfilment="pickup",
                 slot_start=start,
                 slot_end=start + timedelta(hours=1),
                 estimated_total_agorot=5000,
                 status="pending",
-                **over,
+                **({"fulfilment": "pickup"} | over),
             )
         )
     db.commit()
@@ -436,7 +440,9 @@ def test_a_full_last_slot_gives_the_deadline_of_the_one_before(db):
     ten = datetime(2027, 1, 22, 8, 0, tzinfo=UTC)
     eleven = ten + timedelta(hours=1)
     _fill(db, producer, eleven, 1)
-    _fill(db, producer, eleven, 3, is_custom=True, guests=10)  # takes no seat (MEH-4390)
+    _fill(
+        db, producer, eleven, 3, is_custom=True, guests=10
+    )  # takes no seat (MEH-4390)
     assert _entry(db, producer) == {"open_until": eleven - timedelta(days=1)}
     _fill(db, producer, eleven, 1)
     assert _entry(db, producer) == {"open_until": ten - timedelta(days=1)}
@@ -450,3 +456,44 @@ def test_every_coming_slot_full_promises_nothing(db):
     _fill(db, producer, ten + timedelta(hours=1), 1)
     # What is left before the holiday is a Friday that has passed.
     assert _entry(db, producer, now=now) == {"open_until": None}
+
+
+def test_every_variant_out_is_a_product_out(db):
+    producer = _site_business(db)
+    product = db.query(Product).filter_by(producer_id=producer.id).one()
+    big = ProductVariant(product_id=product.id, name="גדול", in_stock=False)
+    db.add(big)
+    db.commit()
+    assert _entry(db, producer) is None
+    big.in_stock = True
+    db.commit()
+    assert _entry(db, producer) is not None
+
+
+def test_a_zone_whose_coming_hours_are_full_takes_the_shared_ones(db):
+    """The form gives a city hours of its own only while some are still open."""
+    producer = _site_delivery(db)  # shared hours: Friday 10:00 to 12:00
+    db.query(ProducerOrderSettings).filter_by(producer_id=producer.id).update(
+        {"auto_confirm_slot_cap": 1}
+    )
+    producer.delivery_zones = [{"name": "מרכז"}]
+    _area(db, producer, cutoff=None)
+    db.query(DeliveryArea).filter_by(producer_id=producer.id).update(
+        {"zone_name": "מרכז"}
+    )
+    db.add(
+        ProducerOrderWindow(
+            producer_id=producer.id,
+            weekday=FRI,
+            start_time=time(14, 0),
+            end_time=time(15, 0),
+            fulfilment="delivery",
+            zone_name="מרכז",
+        )
+    )
+    db.commit()
+    two = datetime(2027, 1, 22, 12, 0, tzinfo=UTC)
+    assert _entry(db, producer) == {"open_until": two - timedelta(hours=2)}
+    _fill(db, producer, two, 1, fulfilment="delivery", delivery_zone_name="מרכז")
+    eleven = datetime(2027, 1, 22, 9, 0, tzinfo=UTC)
+    assert _entry(db, producer) == {"open_until": eleven - timedelta(hours=2)}

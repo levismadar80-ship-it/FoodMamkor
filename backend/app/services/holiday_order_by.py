@@ -11,7 +11,8 @@ Does NOT: invent a deadline. A business that takes no orders on the site and
           Does NOT know a city (the holiday page has none): the earliest
           deadline still open wins. A slot the business's cap has filled gives
           no deadline. Of the products' own lead days it counts only the
-          shortest: a card cannot say which product is wanted. Does NOT give a date for a parcel by post: nobody knows when it arrives.
+          shortest: a card cannot say which product is wanted. Does NOT read the
+          daily amount left of a product. Does NOT give a date for a parcel by post: nobody knows when it arrives.
 Related:  services/next_handover.py (stated cutoffs) ·
           services/product_order_slots.py compute_slots (site orders) ·
           frontend/lib/holiday-order-by.js (the words) ·
@@ -25,7 +26,7 @@ from typing import Any, cast
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models.catalog import DeliveryArea, Product
+from app.models.catalog import DeliveryArea, Product, ProductVariant
 from app.models.models import Producer
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
 from app.schemas.schemas import DELIVERY_DAYS
@@ -158,28 +159,31 @@ def _priced_cities(producer: Producer) -> list[CityDays]:
 def site_deadlines(
     slots: list[Slot],
     cutoffs: order_cutoffs.PlaceCutoffs,
-    lead_hours: int,
-    lead_days: int,
+    notice: tuple[int, int],
     cities: list[CityDays],
+    now: datetime,
 ) -> list[datetime]:
     """The same for orders on the site: the last slot before the holiday of
     each pickup place, and of each city a delivery reaches (by the form's own
-    rule, order_delivery_days.fits)."""
+    rule, order_delivery_days.fits). `notice`: in hours, and in days."""
     pickup: dict[Any, Slot] = {}
     for slot in slots:  # sorted by start
         if slot.fulfilment == "pickup":
             pickup[slot.location_id] = slot
     found = [
-        _slot_deadline(slot, [cutoffs.get(place)], lead_hours, lead_days)
+        _slot_deadline(slot, [cutoffs.get(place)], *notice)
         for place, slot in pickup.items()
     ]
     deliveries = [slot for slot in slots if slot.fulfilment == "delivery"]
-    zones = {slot.zone_name for slot in deliveries if slot.zone_name}
+    # As on the form, only hours still to come give a city hours of its own;
+    # with nothing to come the past ones say that orders have closed.
+    ahead = [slot for slot in deliveries if slot.start > now] or deliveries
+    zones = {slot.zone_name for slot in ahead if slot.zone_name}
     for city in cities:
         reach = [slot for slot in deliveries if fits(slot, city, zones)]
         if reach:
             stated = [cutoffs.get(reach[-1].zone_name), city.cutoff]
-            found.append(_slot_deadline(reach[-1], stated, lead_hours, lead_days))
+            found.append(_slot_deadline(reach[-1], stated, *notice))
     return found
 
 
@@ -287,6 +291,8 @@ def _shortest_leads(
         and_(
             Product.producer_id == producer_id,
             Product.in_stock.isnot(False),
+            # product_variants.has_stock: every variant out = the product is out.
+            or_(~Product.variants.any(), Product.variants.any(ProductVariant.in_stock)),
             menu_product_clause(bool(row.alcohol_licensed)),
         )
         for producer_id, row in settings.items()
@@ -379,9 +385,9 @@ def holiday_order_by(
         deadlines = site_deadlines(
             with_room.get(producer.id, []),
             cutoffs.get(producer.id, {}),
-            lead_hours,
-            leads.get(producer.id, 0),
+            (lead_hours, leads.get(producer.id, 0)),
             _priced_cities(producer),
+            now,
         )
         # A way to receive that the site does not sell is still ordered from
         # the business itself, by the hours on her page.
