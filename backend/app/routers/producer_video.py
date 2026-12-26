@@ -1,7 +1,7 @@
 """
 Module:   routers/producer_video
 Purpose:  The business video (MEH-339): the owner sets or removes one link,
-          the admin approves, rejects, or sets it directly.
+          the admin approves, rejects, or removes it.
 Touches:  producers.video_* columns; Resend (owner mail on approve / reject);
           the admin morning digest (a new link to review).
 Does NOT: fetch anything from YouTube or Meta (the nightly liveness job), parse
@@ -292,26 +292,6 @@ def reject_video(  # noqa: PLR0913 — FastAPI-injected args
             body.reason,
             test_cause=bool(p.is_test),
         )
-    return _owner_view(p)
-
-
-@router.put("/admin/producers/{producer_id}/video", response_model=OwnerVideoOut)
-@limiter.limit("60/minute")
-def admin_set_video(
-    request: Request,
-    producer_id: UUID,
-    body: VideoLinkIn,
-    user: User = Depends(require_admin),
-    db: Session = Depends(get_db),
-) -> OwnerVideoOut:
-    """An admin's link is approved as it is saved (the admin is the reviewer)."""
-    parsed = _parse_or_422(body.url)
-    p = _locked_producer(db, producer_id)
-    _set_live(p, parsed)
-    _clear_pending(p)
-    p.video_rejection_reason = None  # type: ignore[assignment]
-    db.commit()
-    log.info("[VIDEO] admin set %s for %s by %s", parsed.url, p.id, user.id)
     return _owner_view(p)
 
 

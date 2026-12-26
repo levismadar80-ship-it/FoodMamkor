@@ -187,7 +187,6 @@ def _sync_active_offer(
             threshold_value=offer.get("threshold_value"),
             threshold_unit=offer.get("threshold_unit"),
             headline=offer.get("headline"),
-            starts_at=offer.get("starts_at"),
             expires_at=offer["expires_at"],
             # Hardcoded, never read from the payload. `is_active` is not a
             # ProducerOfferCreate field (see its docstring): a caller-supplied

@@ -512,7 +512,7 @@ products       (id, producer_id FK, name, description,
                 cost_labour_agorot Integer NULL)                 -- MEH-3962: what one unit costs her in her own work; same rules
 producer_offers (id, producer_id FK CASCADE, offer_type text NOT NULL,
                  threshold_value int nullable, threshold_unit text nullable,
-                 headline text nullable, starts_at date nullable,
+                 headline text nullable, starts_at date nullable (no API input since MEH-4856; the window rule still reads it),
                  expires_at date NOT NULL, is_active bool NOT NULL DEFAULT true,
                  created_at, updated_at)
   -- MEH-1823 (b6e1d94a3f27). FIVE CHECKs, all declared on the model too so a
@@ -2646,23 +2646,22 @@ PUT    /producers/me/social-consent              producer  — MEH-3326: {on}. O
 PUT    /admin/producers/{producer_id}/social-consent admin — MEH-3326: {on}, a yes given on WhatsApp → source «whatsapp_admin»; same off rule; unknown business → 404 video_business_not_found (the shared «בית עסק לא נמצא» code) (60/min)
 GET    /admin/social-posts?view=open|done         admin     — MEH-3327: posts for Mehamakor's Instagram/Facebook. open = queued, soonest first; done = published|failed|skipped|cancelled, newest first; at most 200. Each row carries the business's current name, slug and status (null after a delete) (60/min)
 POST   /admin/social-posts/{post_id}/approve      admin     — MEH-3327 (Sapir 16/12): sets `approved_at` on a queued post (a second call keeps the first time); the site publishes it at its 12:00 slot through Meta (`services/social_publisher.py`). Not queued → 409 social_post_not_queued; unknown → 404 social_post_not_found. Returns the row, with `approved_at` and `publisher_on` (whether this environment can publish at all: production and `META_PUBLISH_TOKEN`; the list carries it too) (60/min)
-POST   /admin/social-posts/{post_id}/outcome      admin     — MEH-3327: {status: published|failed|skipped, via (metricool|meta, required for published), external_post_id, post_url (https on instagram.com / facebook.com), error (required for failed)}. Only a queued post, or a cancelled one being marked published (it went out before the cancel; a day already taken → 409 social_post_day_taken); else 409 social_post_not_queued; unknown → 404 social_post_not_found. Blank strings are stored as null. published (not a late one) mails the business owner the post link (`notify_owner_brand_post`) (60/min)
+POST   /admin/social-posts/{post_id}/outcome      admin     — MEH-3327: {status: published|failed|skipped, via (metricool|meta, required for published), post_url (https on instagram.com / facebook.com), error (required for failed)}. Only a queued post, or a cancelled one being marked published (it went out before the cancel; a day already taken → 409 social_post_day_taken); else 409 social_post_not_queued; unknown → 404 social_post_not_found. Blank strings are stored as null. published (not a late one) mails the business owner the post link (`notify_owner_brand_post`) (60/min)
 GET    /producers/me/video                       producer  — MEH-339: the owner's video card {live, pending, pending_at, rejection_reason, status} (60/min)
 PUT    /producers/me/video                       producer  — MEH-339: {url} a YouTube / Instagram / Facebook link to ONE video (services/producer_video.py, closed host list) → waits as video_pending_*; the approved video stays public until the admin approves the new one. Unsupported link → 422 code video_link_unsupported. The live link again → clears pending (10/min)
 DELETE /producers/me/video                       producer  — MEH-339: removes the live and the pending video at once, no review (10/min)
 GET    /admin/videos/pending                     admin     — MEH-339: the review queue, oldest first, with the live video beside the new one (60/min)
 POST   /admin/producers/{id}/video/approve       admin     — MEH-339: pending → live (video_verified_at, video_status=unchecked); owner mail. 409 video_nothing_pending (60/min)
 POST   /admin/producers/{id}/video/reject        admin     — MEH-339: {reason 3–300} clears pending, stores video_rejection_reason; owner mail; the live video stays. 409 video_nothing_pending (60/min)
-PUT    /admin/producers/{id}/video               admin     — MEH-339: {url} sets the live video directly, approved as saved, logged (60/min)
 DELETE /admin/producers/{id}/video               admin     — MEH-339: removes the live and pending video (60/min)
 GET    /admin/name-change-requests               admin     — the review queue; ?status=pending (default). Each row carries
                                                current_name + requested_name side by side (60/min)
-PATCH  /admin/name-change-requests/{id}          admin     — {status: approved|rejected, admin_notes?, reason_for_business?}. approved writes
+PATCH  /admin/name-change-requests/{id}          admin     — {status: approved|rejected, reason_for_business?}. approved writes
                                                producers.name; rejected leaves it untouched. 409 on an already-reviewed
                                                request — re-approving would move the public name from a decision already
                                                taken. No "merged" status: unlike a category, a rename has no third outcome.
                                                MEH-4467: the owner is mailed either way; reason_for_business (≤300) is in
-                                               the rejection email, and is stored in admin_notes when that is not sent
+                                               the rejection email, and is stored in the row's admin_notes
 GET    /producers/me/review-link                 producer  — MEH-1428 chunk 1: the owner's shareable "request a review" URL → {url}. Approved only (else 403 «קישור לבקשת ביקורת זמין רק לעסק מאושר»), 30/min, no DB write. URL = {frontend_url}/p/{slug}?rt=<token> (or /producer/{id} when the business has no slug). Token = HS256 JWT {producer_id, scope:"review_invite"}, 30-day TTL, NOT single-use (auth.py create_review_invite_token); a fresh call re-mints. Presenting it as `review_token` on POST /producers/{id}/reviews satisfies the contact-click gate for THAT producer only — invalid/expired/forged/other-producer → the same 403 as no contact; the row is stamped source="invite_link" (DB + admin payload only; the public ReviewOut never exposes it).
 POST   /producers/me/request-review              producer  — MEH-1236 resubmit-for-review ping: pending → notification-only (admin WhatsApp+email via notify_admin_producer_resubmit, fail-open), NO DB write, requested_changes stays admin-owned. MEH-2210: ALSO admits rejected → cap 3 (constants.MAX_PRODUCER_RESUBMISSIONS) else 409; then the MEH-2120 completeness gate (unverified phone → 422); then status=pending, resubmission_count+=1, resubmitted_at=now(), rejection_reason+code KEPT, admin ping «🔁 שליחה חוזרת #n», returns {detail,status,resubmission_count}. Every other status → 409. 3/hr
 POST   /producers/me/submit-for-review           producer  — MEH-2100 draft→pending: DRAFT ONLY (else 409), 5/hr. Server-side completeness gate via services/submission_gate.submission_missing_items — image>=1 · product>=1 · category>=1 · location · phone_verified. On failure 422 with detail={code:"submit_gate_incomplete", message, params:{missing:[codes]}} (MEH-1943 shape, so detailToMessage renders `message` unchanged). On success: status="pending", submitted_for_review_at=now(tz-aware), admin ping via notify_admin_new_producer (post-commit BackgroundTask, fail-open). License is deliberately NOT gated (MEH-971 license_pending must still reach the queue); opening hours are recommended, not required.
@@ -3163,7 +3162,7 @@ GET    /admin/users/{id}/favorites             admin
 # Content
 GET    /admin/categories                       admin — rows include producer_count (query-time, MEH-1034)
 POST   /admin/categories                       admin — body CategoryCreate: requires_license is required, no default (MEH-3255)
-PUT    /admin/categories/{id}                  admin — 422 on a RENAME of an is_system row (MEH-1456 chunk 2b); emoji-only edits pass
+PUT    /admin/categories/{id}                  admin — 422 on a RENAME of an is_system row (MEH-1456 chunk 2b); {name} only, the stored emoji is never written (MEH-4856)
 DELETE /admin/categories/{id}                  admin — 422 on an is_system row, before the MEH-1297 linked-producer 409
 GET    /admin/pages/{slug}                     admin
 PUT    /admin/pages/{slug}                     admin

@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-592 routes. admin: 182 · verified business owner: 21 · business owner: 117 · signed in: 114 · anyone (sign-in optional): 26 · anyone: 132
+591 routes. admin: 181 · verified business owner: 21 · business owner: 117 · signed in: 114 · anyone (sign-in optional): 26 · anyone: 132
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -164,7 +164,6 @@
 | PUT | `/admin/producers/{producer_id}/testimonials/{testimonial_id}` | admin | — |
 | POST | `/admin/producers/{producer_id}/toggle-status` | admin | — |
 | DELETE | `/admin/producers/{producer_id}/video` | admin | 60 per 1 minute |
-| PUT | `/admin/producers/{producer_id}/video` | admin | 60 per 1 minute |
 | POST | `/admin/producers/{producer_id}/video/approve` | admin | 60 per 1 minute |
 | POST | `/admin/producers/{producer_id}/video/reject` | admin | 60 per 1 minute |
 | GET | `/admin/product-stamps` | admin | 60 per 1 minute |

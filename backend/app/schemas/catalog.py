@@ -851,7 +851,6 @@ class ProducerOfferCreate(BaseModel):
     threshold_value: int | None = None
     threshold_unit: str | None = None
     headline: str | None = None
-    starts_at: date | None = None
     expires_at: date
 
     @field_validator("offer_type")
@@ -907,8 +906,6 @@ class ProducerOfferCreate(BaseModel):
             # today is accepted — so an owner who entered a past date was told
             # today would fail too. Wording per the PR review.
             raise ValueError("תאריך הסיום חייב להיות היום או מאוחר יותר")
-        if self.starts_at is not None and self.expires_at <= self.starts_at:
-            raise ValueError("תאריך הסיום חייב להיות אחרי תאריך ההתחלה")
         return self
 
 
