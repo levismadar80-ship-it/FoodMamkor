@@ -38,7 +38,6 @@ import AdminEmpty from "@/components/admin/AdminEmpty";
 const PAGE_SIZE = 50;
 
 /** @type {Record<string, string>} */
-/** @type {Record<string, string>} */
 const STATUS_TONE = {
   delivered: "success",
   delayed: "warning",

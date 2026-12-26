@@ -50,7 +50,7 @@ from app.pricing import PriceList
 from app.sentry import capture_background_exception
 from app.services.business_owner import verified_owner
 from app.services import billing_track
-from app.services.capabilities import billing_state
+from app.services.capabilities import TRACK_NOTICES, billing_state
 from app.services.document_expiry_email import (
     catch_up_since,  # the last sending day, or earlier when runs were missed
 )
@@ -672,7 +672,7 @@ def _in_notice(db: Session, *, ended: bool) -> list[tuple[Any, Any]]:
                     BillingNotice.kind == "joiner_end",
                 ),
             ),
-            BillingNotice.kind.in_(billing_track.TRACK_NOTICES),
+            BillingNotice.kind.in_(TRACK_NOTICES),
             BillingNotice.ends_on.isnot(None),
         )
         .order_by(BillingNotice.ends_on)

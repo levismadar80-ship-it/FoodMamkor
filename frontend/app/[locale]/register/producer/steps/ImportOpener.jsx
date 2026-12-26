@@ -275,7 +275,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         {ownerBox}
         {message}
         <ActionRow>
-          <Button type="submit" loading={busy} loadingText={t("scanning")} disabled={busy} data-testid="import-scan">
+          <Button type="submit" loading={busy} loadingText={t("scanning")} data-testid="import-scan">
             {t("scan_cta")}
           </Button>
           <Button type="button" variant="outlined" onClick={back}>{t("back")}</Button>
@@ -295,7 +295,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         <input ref={fileRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1}
           aria-hidden="true" data-testid="import-file" onChange={(e) => readMenu(e.target.files)} />
         <ActionRow>
-          <Button type="button" loading={busy} loadingText={t("reading")} disabled={busy} data-testid="import-pick"
+          <Button type="button" loading={busy} loadingText={t("reading")} data-testid="import-pick"
             leadingIcon={<FileArrowUp size={16} aria-hidden="true" />}
             onClick={() => { if (!needOwner()) fileRef.current?.click(); }}>
             {t("file_cta")}
@@ -317,7 +317,7 @@ export default function ImportOpener({ screen, goTo, typed, setTyped, read, setR
         <input ref={fileRef} type="file" accept={ACCEPT_SCREENSHOTS} multiple className="sr-only" tabIndex={-1}
           aria-hidden="true" data-testid="import-wolt-file" onChange={(e) => readWolt(e.target.files)} />
         <ActionRow>
-          <Button type="button" loading={busy} loadingText={t("reading")} disabled={busy} data-testid="import-wolt-pick"
+          <Button type="button" loading={busy} loadingText={t("reading")} data-testid="import-wolt-pick"
             leadingIcon={<Storefront size={16} aria-hidden="true" />}
             onClick={() => { if (!needOwner()) fileRef.current?.click(); }}>
             {ts("pick")}

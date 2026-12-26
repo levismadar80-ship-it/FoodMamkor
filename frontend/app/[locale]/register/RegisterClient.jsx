@@ -429,7 +429,6 @@ function RegisterPageBody() {
             onChange={set("name")}
             onBlur={() => setNameTouched(true)}
             required
-            invalid={nameInvalid}
             error={nameInvalid ? nameMessage : undefined}
           />
           <Input
@@ -442,7 +441,6 @@ function RegisterPageBody() {
             onChange={set("email")}
             onBlur={() => setEmailTouched(true)}
             required
-            invalid={emailInvalid}
             error={emailInvalid ? emailMessage : undefined}
             className="text-end"
             dir="ltr"

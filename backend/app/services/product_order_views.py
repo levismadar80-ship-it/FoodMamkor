@@ -385,9 +385,7 @@ class _BuyerFacts:
             "business_note": self.business_note(order),
             "lapsed_proposal": self.lapsed_proposal(order),
             # MEH-3180: what she may say about the order now, and what she said.
-            "answer_options": answer_options(
-                order, self.closing.get(order.id), utc_now()
-            ),
+            "answer_options": answer_options(order, self.closing.get(order.id), now),
             "buyer_answer": standing_answer(order),
             "cancelled_by_business": self.cancelled_by_business(order),
             # She answered the day-before reminder that she can't come.
