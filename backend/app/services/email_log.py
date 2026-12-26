@@ -219,6 +219,8 @@ RESEND_COOLDOWN = timedelta(minutes=10)
 _LOCK_TIMEOUT_MS = 500
 
 # Emails to a business that hold a customer's name, phone or address.
+# tests/test_meh3404_email_log.py fails when a kind that may be sent again is
+# neither here nor on its reviewed list of kinds without them.
 CUSTOMER_DETAIL_KINDS = frozenset(
     {
         "access_request",
@@ -229,6 +231,7 @@ CUSTOMER_DETAIL_KINDS = frozenset(
         "order_change_unanswered",
         "order_repeat_skipped_business",
         "order_repeat_stopped_business",
+        "blocked_orders_business",
         "group_buy_joined",
         "group_buy_funded",
         "owner_new_registration",
