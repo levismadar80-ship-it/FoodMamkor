@@ -116,7 +116,7 @@ describe("experiences list (MEH-2430 §1)", () => {
       ],
     });
     renderIntl(<ExperiencesPage />);
-    await waitFor(() => screen.getByText("חסר מחיר"));
+    await screen.findByText("חסר מחיר");
     const note = (title) => within(rowOf(title)).queryByTestId("team-note")?.textContent ?? null;
     expect(note("חסר מחיר")).toBe(`${he.recipes.dashboard.notes_needs_revision} כתבו מחיר למשתתף`);
     expect(note("לא מתאימה")).toBe(`${he.recipes.dashboard.notes_rejected} הסדנה לא קשורה לאוכל`);

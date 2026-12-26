@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { createTranslator } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 import PolicyNotice from "@/components/PolicyNotice";
@@ -27,15 +27,15 @@ describe("the notice about the terms and the privacy policy", () => {
   ])(
     "%s: says what changed and links to the pages until its last day",
     (locale, messages, terms, privacy, business, what) => {
-      const { container } = render(<PolicyNotice t={translator(locale, messages)} today={POLICY_NOTICE_UNTIL} />);
+      render(<PolicyNotice t={translator(locale, messages)} today={POLICY_NOTICE_UNTIL} />);
       // Closed: one short line that holds no link. The list opens on a press.
-      const line = container.querySelector("summary");
-      expect(line).toHaveTextContent(what);
-      expect(line?.querySelector("a")).toBeNull();
-      expect(line?.textContent?.length).toBeLessThan(65);
-      expect(container.querySelector("details")).not.toHaveAttribute("open");
-      line?.click();
-      expect(container.querySelector("details")).toHaveAttribute("open");
+      const line = messages.sweep_tail.layout.policy_notice;
+      expect(line).not.toMatch(/<(terms|privacy|business)>/);
+      expect(line.replace(/<[^>]+>/g, "").length).toBeLessThan(65);
+      const box = screen.getByRole("group");
+      expect(box).not.toHaveAttribute("open");
+      fireEvent.click(screen.getByText(what));
+      expect(box).toHaveAttribute("open");
       expect(screen.getByRole("link", { name: terms })).toHaveAttribute("href", "/terms");
       expect(screen.getByRole("link", { name: privacy })).toHaveAttribute("href", "/privacy");
       expect(screen.getByRole("link", { name: business })).toHaveAttribute("href", "/terms/business");
