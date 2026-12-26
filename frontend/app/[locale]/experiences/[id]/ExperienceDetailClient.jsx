@@ -252,7 +252,8 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const month = formatEventDate(shownDate, locale, { month: locale === "he" ? "long" : "short" });
   // A full experience swaps the sign-up CTA for a WhatsApp waitlist message.
   const isFull = ex.max_participants != null && ex.spots_left === 0;
-  const fewLeft = !isFull && ex.max_participants != null && ex.spots_left != null && ex.spots_left <= FEW_SPOTS;
+  // MEH-4467: only while someone can still sign up (the event page's rule).
+  const fewLeft = !isPast && !isCancelled && !isFull && ex.max_participants != null && ex.spots_left != null && ex.spots_left <= FEW_SPOTS;
   // A host-cancelled experience drops from the feed but its link still opens;
   // it must not offer sign-up or a waitlist.
   const showCta = isApproved && !isPast && ex.is_active !== false;

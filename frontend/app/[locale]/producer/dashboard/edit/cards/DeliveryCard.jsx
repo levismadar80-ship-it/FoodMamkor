@@ -46,6 +46,7 @@ import DeliveryFromCatalog from "./DeliveryFromCatalog"; // MEH-4590
 import SHARED from "@/lib/server-constants.json";
 import ShippingSettings from "@/components/dashboard/orders/ShippingSettings"; // MEH-4293
 import { useOrderSide } from "./use-order-side";
+import ListLoadError from "@/components/ui/ListLoadError";
 import OrderHoursDays from "./OrderHoursDays";
 import Select from "@/components/ui/Select";
 import { MARKET } from "@/lib/site-region";
@@ -90,6 +91,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
   const tMap = useTranslations("map.producer_card");
   const tStands = useTranslations("market_stands"); // MEH-4423
   const tStores = useTranslations("partner_stores");
+  const tFailed = useTranslations("dashboard.producer.section_errors");
   const initial = {
     hasPhysical: profile?.has_physical_location ?? true,
     // MEH-2447: the owner's «בתיאום מראש» answer.
@@ -651,7 +653,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                     </ul>
                     <DeliveryZonesEditor
                       headingAs={zonesHeadingAs}
-                      hourDays={orders?.hours.byZone} hoursHref={orders?.hoursHref}
+                      hourDays={orders?.hours?.byZone} hoursHref={orders?.hoursHref}
                       zones={form.zones}
                       cities={form.cities}
                       onChange={(zones) => set({ zones })}
@@ -681,16 +683,17 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
             {form.nationwide && (
               <DeliveryZonesEditor
                 headingAs={zonesHeadingAs}
-                hourDays={orders?.hours.byZone} hoursHref={orders?.hoursHref}
+                hourDays={orders?.hours?.byZone} hoursHref={orders?.hoursHref}
                 zones={form.zones}
                 cities={[]}
                 nationwide
                 onChange={(zones) => set({ zones })}
               />
             )}
-            {orders && <OrderHoursDays form={form} hours={orders.hours} href={orders.hoursHref} />}
+            {orders?.hours && <OrderHoursDays form={form} hours={orders.hours} href={orders.hoursHref} />}
           </div>
         )}
+        {orders?.failed && <ListLoadError inline message={tFailed("tools")} onRetry={orders.retry} testId="delivery-orders-load-error" />}
         {orders?.shown && (
           <ShippingSettings form={orders.parcel} set={(patch) => { orders.set(patch); setSaved(false); }} shared={orders.shared} page={orders.page} />
         )}

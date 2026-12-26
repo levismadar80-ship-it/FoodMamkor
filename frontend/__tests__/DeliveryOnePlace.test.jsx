@@ -182,6 +182,32 @@ describe("the parcel in the delivery card", () => {
     expect(api.get).not.toHaveBeenCalledWith("/producers/me/order-settings");
   });
 
+  it("a failed read is said, and «נסו שוב» brings the parcel", async () => {
+    api.get.mockRejectedValueOnce(new Error("network"));
+    show(NATIONWIDE);
+    expect(await screen.findByText(he.dashboard.producer.section_errors.tools)).toBeInTheDocument();
+    expect(screen.queryByTestId("delivery-parcel")).toBeNull();
+    fireEvent.click(screen.getByTestId("delivery-orders-load-error-retry"));
+    expect(await screen.findByLabelText(S.shipping_also)).toBeInTheDocument();
+    expect(screen.queryByTestId("delivery-orders-load-error")).toBeNull();
+  });
+  it("the rest of the card still saves while that read is failing", async () => {
+    api.get.mockRejectedValue(new Error("network"));
+    show(NATIONWIDE);
+    await screen.findByTestId("delivery-orders-load-error");
+    fireEvent.click(screen.getByTestId("delivery-sells-at-markets"));
+    save();
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me", expect.objectContaining({ sells_at_markets: true })));
+    expect(settingsPuts()).toEqual([]);
+  });
+  it("a server «no» is not a failed read: nothing is shown", async () => {
+    api.get.mockRejectedValue({ response: { status: 403, data: { detail: "אין הרשאה" } } });
+    show(NATIONWIDE);
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(screen.queryByTestId("delivery-orders-load-error")).toBeNull();
+  });
+
   it("sends every field the server requires", () => {
     const spec = JSON.parse(readFileSync(resolve(__dirname, "../../backend/openapi.json"), "utf8"));
     expect([...REQUIRED_SETTINGS].sort()).toEqual([...spec.components.schemas.ProducerOrderSettingsIn.required].sort());

@@ -38,6 +38,7 @@ export default function AdminUsersPage() {
   const [role, setRole] = useState("all");
   const [expanded, setExpanded] = useState(null);
   const [favorites, setFavorites] = useState({});
+  const [favoritesFailed, setFavoritesFailed] = useState(null); // the user whose list did not load
   const [confirm, setConfirm] = useState(null); // { userId, userName, userEmail?, action: "promote"|"demote"|"delete" }
   // MEH-3375: the user an admin is about to block; the confirm shows what the
   // block takes down (business + open bookings) before the click.
@@ -121,16 +122,21 @@ export default function AdminUsersPage() {
       load();
     });
 
-  const toggleExpand = async (u) => {
+  const loadFavorites = (id) =>
+    api.get(`/admin/users/${id}/favorites`)
+      .then((r) => {
+        setFavorites((all) => ({ ...all, [id]: r.data }));
+        setFavoritesFailed((failed) => (failed === id ? null : failed));
+      })
+      .catch(() => setFavoritesFailed(id));
+
+  const toggleExpand = (u) => {
     if (expanded === u.id) {
       setExpanded(null);
       return;
     }
     setExpanded(u.id);
-    if (!favorites[u.id]) {
-      const r = await api.get(`/admin/users/${u.id}/favorites`);
-      setFavorites({ ...favorites, [u.id]: r.data });
-    }
+    if (!favorites[u.id]) loadFavorites(u.id);
   };
 
   // MEH-2890: the server says which account is protected (SUPER_ADMIN_EMAIL in
@@ -295,7 +301,7 @@ export default function AdminUsersPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-muted text-xs" data-label={t("users.columns.favorites")} data-empty={u.favorites_count ? undefined : ""}>
-                      <Pressable onClick={() => toggleExpand(u)} className="inline-flex min-h-touch min-w-touch items-center justify-center gap-1 md:min-h-8 md:min-w-8 hover:text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-muted/35 hover:decoration-current">
+                      <Pressable data-testid="admin-user-favorites" onClick={() => toggleExpand(u)} className="inline-flex min-h-touch min-w-touch items-center justify-center gap-1 md:min-h-8 md:min-w-8 hover:text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-muted/35 hover:decoration-current">
                         {u.favorites_count}
                         <Heart size={14} weight="fill" className="text-danger-500" aria-hidden="true" />
                       </Pressable>
@@ -366,6 +372,13 @@ export default function AdminUsersPage() {
                       </div>
                     </td>
                   </tr>
+                  {expanded === u.id && !favorites[u.id] && favoritesFailed === u.id && (
+                    <tr key={u.id + "-fav-error"} className="bg-background/30">
+                      <td colSpan={7} className="px-6 py-3 text-xs">
+                        <AdminLoadError onRetry={() => loadFavorites(u.id)} testId="admin-user-favorites-error" />
+                      </td>
+                    </tr>
+                  )}
                   {expanded === u.id && favorites[u.id] && (
                     <tr key={u.id + "-fav"} className="bg-background/30">
                       <td colSpan={7} className="px-6 py-3 text-xs">

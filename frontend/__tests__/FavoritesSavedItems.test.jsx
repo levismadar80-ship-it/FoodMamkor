@@ -166,6 +166,22 @@ describe("savedItems — «עברו»", () => {
     expect(past.map((p) => p.row.title).sort()).toEqual(["חוויה 1", "חוויה 2"]);
   });
 
+  // MEH-4467: a course's date is its FIRST meeting; it is over after the last.
+  it("a course is past only after its last meeting", () => {
+    const meetings = (...days) => days.map((n) => ({ date: day(n), time: "10:00" }));
+    const { upcomingExperiences, past } = splitByTime(
+      [],
+      [
+        experience(1, -7, { course_meetings: meetings(-7, 7) }),
+        experience(2, -14, { course_meetings: meetings(-14, -7) }),
+        experience(3, 3),
+      ],
+      today,
+    );
+    expect(upcomingExperiences.map((e) => e.title)).toEqual(["חוויה 1", "חוויה 3"]);
+    expect(past.map((p) => p.row.title)).toEqual(["חוויה 2"]);
+  });
+
   it("a cancelled event is past even when its date is ahead", () => {
     const { upcomingEvents, past } = splitByTime([{ ...event(1, 5), is_active: false }, event(2, 5)], [], today);
     expect(upcomingEvents.map((e) => e.title)).toEqual(["אירוע 2"]);

@@ -60,6 +60,7 @@
 * `frontend/components/rescue/ShareCodeButton.jsx` — «לשלוח לחבר שיאסוף» באישור השריון, כל עוד הסל משוריין: קוד, בית העסק, החלון, הכתובת ומה אומרים באיסוף. גיליון השיתוף של הטלפון, ובלעדיו ווטסאפ (MEH-3704). השריון לא עובר לאדם אחר: מי שאומר את הקוד אוסף. שומר: `frontend/__tests__/RescueShareSort.test.jsx`.
 * `frontend/app/[locale]/rescue/[offerId]/RescueOfferAction.jsx` — הכרטיס בדף הסל, המקום היחיד שבו משריינים. מתחת לכפתור «לשריין» שורה (`frontend/components/public/NotAPartyLine.jsx`): מול איזה בית עסק העסקה ושמהמקור לא צד לה (MEH-3570).
 * `frontend/lib/use-rescue-reservation.js` — שריון, קריאה חוזרת אחרי טעינה, ביטול. רק דף הסל משתמש בו (MEH-3586).
+* שורת בית העסק בדף הסל: הדירוג מופיע משלוש ביקורות, ועם אחת או שתיים רק המספר שלהן, כמו בכל האתר (ספיר 26/12/2026). שומרים: `frontend/__tests__/RescueOfferPage.test.jsx`, `frontend/__tests__/RatingCompactGuard.test.js`.
 * `frontend/components/offer-detail/AllergenSection.jsx` + `frontend/components/offer-detail/PickupLine.jsx` — בלוק האלרגנים ושורת שעת האיסוף בדף הסל, אותם רכיבים כמו בדף קבוצת הרכישה (MEH-3610).
 * `frontend/components/admin/AdminRescueMetrics.jsx` — מספרי הפיילוט ב-`/admin/analytics` (`GET /admin/rescue/metrics`, MEH-3524); כשהפיילוט כבוי לא מוצג כלום.
 * `backend/app/services/rescue_emails.py` · `backend/app/services/rescue_no_show.py`

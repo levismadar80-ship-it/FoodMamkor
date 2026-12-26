@@ -88,6 +88,13 @@
       "known": []
     },
     {
+      "id": "group-buy-full",
+      "what": "whether a group buy still has room for one more person",
+      "owner": "frontend/lib/group-buy-join.js",
+      "signal": ">=\\s*(Number\\()?\\w+\\??\\.max_participants|units_left\\s*(===?\\s*0|<=\\s*0|<\\s*1)\\b|groupBuyJoined\\([^)]*\\)\\s*>=",
+      "known": []
+    },
+    {
       "id": "combobox",
       "what": "a type-ahead list with arrow-key focus (aria-activedescendant)",
       "owner": "frontend/lib/use-combobox.js",

@@ -37,7 +37,7 @@ import { shareOrCopyText } from "@/lib/share-link";
 import SectionHeading from "@/components/ui/SectionHeading";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import InlineMessage from "@/components/ui/InlineMessage";
-import { parseNaiveUtc } from "@/lib/dates";
+import { isGroupBuyFull, isGroupBuyLive } from "@/lib/group-buy-join";
 import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
 import SellerDetails from "@/components/public/SellerDetails"; // MEH-4467
 import { loadGroupBuySeller } from "@/lib/seller-details";
@@ -391,20 +391,20 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   const fulfilled = gb.status === "fulfilled";
   const cancelled = gb.status === "cancelled";
   const open = gb.status === "open";
-  // MEH-3219 B13: deadline is naive UTC — parsed as UTC, not device-local.
-  const expired = parseNaiveUtc(gb.deadline) < now;
   // MEH-3289: a funded group still takes joiners until it is full or the
   // deadline passes (group_buys.py commit route); leaving stays open the same way.
-  const joinable = (open || funded) && !expired;
+  const joinable = isGroupBuyLive(gb, now);
+  const expired = (open || funded) && !joinable;
   // MEH-4802: with the people the business added from off the site.
   const joined = groupBuyJoined(gb);
-  // MEH-3592: full = no room for one more person with one unit (either cap).
-  const full = (typeof gb.max_participants === "number" && joined >= gb.max_participants) || gb.units_left === 0;
+  const full = isGroupBuyFull(gb);
   const joinsClosed = Boolean(gb.joins_closed);
   // MEH-3691: the business's own account cannot join its group (the commit
   // route answers 403), so the owner sees no join form or waitlist.
   const isOwner = ownsBusiness(user, gb.producer_id);
-  const canJoin = joinable && !full && !joinsClosed && !gb.user_committed && !isOwner;
+  // Room for one more. Every line that invites people in reads it.
+  const takesJoins = joinable && !full && !joinsClosed;
+  const canJoin = takesJoins && !gb.user_committed && !isOwner;
   // MEH-4821: something to press in the card, so the chat button steps aside.
   const hasControls = joinable && !isOwner && (gb.user_committed || !joinsClosed);
   const line = groupBuyLine(gb, quantity);
@@ -445,7 +445,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   const stacked = gb.min_participants > SEEDS_BESIDE_TEXT;
   const showRemaining = !expired && open && remaining > 0;
   const showGoalReached = joinable && goalReached;
-  const showSpots = joinable && !joinsClosed && spotsLeft !== null && spotsLeft > 0;
+  const showSpots = takesJoins && spotsLeft !== null && spotsLeft > 0;
   const hasMax = spotsLeft !== null;
   // MEH-3588: «how it works» stays while the group can be joined, and says the
   // group keeps filling past the goal (Groupon / Kickstarter: the deal stays on).
@@ -495,7 +495,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
       {/* slk item 2 stage C: lower prices by the group's total units. */}
       <GroupBuyPriceTiers gb={gb} showNext={joinable} />
       {/* MEH-4446: a lower price for one large order («הנחת כמות»). */}
-      <GroupBuyBulkOffer gb={gb} joinable={joinable} />
+      <GroupBuyBulkOffer gb={gb} joinable={takesJoins} />
 
       <div className="mt-4 rounded-lg bg-background-alt px-3 py-3" data-testid="group-buy-progress">
         {stacked ? (
@@ -644,7 +644,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
               {/* MEH-3592: a visitor who can no longer join is not sent to the business. */}
               {gb.user_committed
                 ? t("funded_subtitle", { name: gb.producer_name })
-                : joinable && !full && !joinsClosed
+                : takesJoins
                   ? t(hasMax ? "funded_subtitle_join_max" : "funded_subtitle_join")
                   : t("funded_subtitle_closed")}
             </p>
@@ -752,7 +752,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
               <AllergenSection allergens={gb.allergens} headingId="group-buy-allergens" testId="group-buy-allergens" />
 
               {/* MEH-2544: how a group buy works, while it can still be joined. */}
-              {joinable && !full && !joinsClosed && (
+              {takesJoins && (
                 <HowSteps title={t("how_title")} steps={howLines} headingId="group-buy-how-title" testId="group-buy-how" />
               )}
 

@@ -76,13 +76,18 @@ describe("RatingCompactGuard (MEH-3071)", () => {
     }
   });
 
-  // Sapir 26/12: the list card and the map card say nothing at 1–2 reviews;
-  // the rescue-bag row still shows how many. The two cards never disagree.
-  it("only the rescue-bag row shows a bare review count", () => {
-    const uses = (rel) => /cardReviewCountOnly\(/.test(files.find((f) => f.rel === rel).src);
-    expect(uses("components/ProducerCard.jsx")).toBe(false);
-    expect(uses("components/MapProducerCard.jsx")).toBe(false);
-    expect(uses("components/rescue/BagRow.jsx")).toBe(true);
+  // Every file that draws the rating, found by a search and not by a list: the
+  // bag page was not on the list and showed an average from one review.
+  // Sapir 26/12: at 1–2 reviews the list card and the map card say nothing;
+  // every other place says how many.
+  it("every file that shows the rating asks hasCardRating, and only the two business cards hide a bare count", () => {
+    const silent = ["components/ProducerCard.jsx", "components/MapProducerCard.jsx"];
+    const users = files.filter((f) => f.rel !== OWNER && /<RatingCompact\b/.test(f.src));
+    expect(users.map((f) => f.rel)).toEqual(expect.arrayContaining([...silent, "components/rescue/BagRow.jsx"]));
+    for (const { rel, src } of users) {
+      expect(src, rel).toMatch(/hasCardRating\(/);
+      expect(/cardReviewCountOnly\(/.test(src), rel).toBe(!silent.includes(rel));
+    }
   });
 
   it("hasCardRating: 0 / 2 / 3+ reviews, bad averages", () => {
