@@ -5,7 +5,7 @@
  * EventDetailOrganizer.test.jsx. "Today" is pinned to 29/10/2026.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, queryAllByAttribute } from "@testing-library/react";
 import api from "@/lib/api";
 import EventDetailClient from "@/app/[locale]/events/[id]/EventDetailClient";
 import { PRICE_BASE } from "@/components/EventEntryRow";
@@ -332,6 +332,19 @@ describe("MEH-2989 — no repeated information", () => {
     expect(screen.queryByTestId("event-business-line")).toBeNull();
     expect(screen.queryByTestId("event-organizer-line")).toBeNull();
     expect(screen.queryByText("events.detail.all_events")).toBeNull();
+  });
+});
+
+// MEH-4821: on a phone the chat button sat over the sign-up and calendar buttons.
+describe("the chat button steps aside for the sign-up controls", () => {
+  const actions = () => queryAllByAttribute("data-chat-hide", document.body, /^/).find((el) => el.contains(screen.getByTestId("event-actions"))) ?? null;
+  it("sign-up open: the block with the sign-up, share and calendar is marked", async () => {
+    await renderEvent();
+    expect(actions()).not.toBeNull();
+  });
+  it("a past event has nothing to sign up to: no mark", async () => {
+    await renderEvent({ event_date: "2020-01-01" });
+    expect(actions()).toBeNull();
   });
 });
 
