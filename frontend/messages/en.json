@@ -11416,10 +11416,16 @@
     "prompts": {
       "register": "How do I register as a business?",
       "find_nearby": "How do I find businesses near me?",
-      "what_is": "What is Mehamakor?",
       "is_free": "Is the site free?",
+      "approval_time": "How long does approval take?",
       "contact": "How do I contact a business?",
-      "approval_time": "How long does approval take?"
+      "delivery": "Is there delivery?",
+      "badges": "What do the badges mean?",
+      "save": "How do I save a business and get updates?",
+      "events": "Where can I see markets and events?",
+      "experiences": "Where can I find workshops and tours?",
+      "group_buy": "What is a group buy?",
+      "report": "How do I report a problem?"
     },
     "answers": {
       "register": "You register through a short form at /register/producer, and it is free. After registering you complete your shop in the dashboard (a photo, a product or a workshop, a category and a location), confirm your WhatsApp and email, send it for review, and our team checks and approves your business, usually within 3 business days, and then it appears on the site.",

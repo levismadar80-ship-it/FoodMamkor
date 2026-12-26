@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -20,7 +20,8 @@ vi.mock("@/lib/analytics", async (original) => ({ ...(await original()), trackEv
 import AssistantButton, { AssistantRow } from "@/components/AssistantButton";
 import AccountSheet from "@/components/AccountSheet";
 import ChatWidget from "@/components/ChatWidget";
-import { openBusinessChat } from "@/lib/business-chat";
+import { openBusinessChat, openSiteChat } from "@/lib/business-chat";
+import api from "@/lib/api";
 
 const BUSINESS = { id: "11111111-2222-3333-4444-555555555555", name: "מאפיית הדגמה", topics: [] };
 const businessTitle = he.chat.business.page_title.replace("{name}", BUSINESS.name);
@@ -77,7 +78,28 @@ describe("the assistant on a phone (MEH-4821)", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it("the row leaves a computer only where nothing was typed", () => {
+    const { rerender } = render(intl(<AssistantRow onClick={() => {}} />));
+    expect(screen.getByTestId("search-ask-assistant")).not.toHaveClass("md:hidden");
+    rerender(intl(<AssistantRow phoneOnly onClick={() => {}} />));
+    expect(screen.getByTestId("search-ask-assistant")).toHaveClass("md:hidden");
+  });
+
   const sheet = (props) => render(intl(<><AccountSheet open onClose={props.onClose ?? (() => {})} user={{ name: "דנה כהן", role: "user" }} logout={() => {}} {...props} /><ChatWidget launcher={false} /></>));
+
+  it.each([["before the panel has loaded", ""], ["with the panel loaded", "loaded"], ["with the window already open", "open"]])(
+    "the words of a search that found nothing are asked as the panel opens, and not counted: %s",
+    async (_name, before) => {
+      api.post.mockReset().mockResolvedValue({ data: { reply: "תשובה" } });
+      if (before) render(intl(<ChatWidget launcher={false} />));
+      if (before === "open") act(() => openSiteChat("header"));
+      act(() => openSiteChat("no_results", " איך עובדת קבוצת רכישה "));
+      if (!before) render(intl(<ChatWidget launcher={false} />));
+      await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+      expect(api.post.mock.calls[0][1].messages.at(-1)).toEqual({ role: "user", content: "איך עובדת קבוצת רכישה" });
+      expect(trackEvent).toHaveBeenCalledWith("assistant_opened", { from: "no_results", about: "site" });
+    },
+  );
 
   it("the account menu has the row, and it closes the menu", async () => {
     const onClose = vi.fn();

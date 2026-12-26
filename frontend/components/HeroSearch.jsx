@@ -25,7 +25,7 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { useCombobox } from "@/lib/use-combobox";
 import { avatarInitial } from "@/components/ui/Avatar";
 import api from "@/lib/api";
-import { categoriesForLetter, EMPTY_RESULT, letterRank, listState, MAX_PER_SECTION, resultRows, searchKeyAction, visibleResults } from "@/lib/hero-search-model";
+import { categoriesForLetter, EMPTY_RESULT, isQuestion, letterRank, listState, MAX_PER_SECTION, resultRows, searchKeyAction, visibleResults } from "@/lib/hero-search-model";
 import { OfferLine, offerPath, offersOf } from "@/components/SearchOffers";
 import { AssistantRow } from "@/components/AssistantButton";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote";
@@ -210,7 +210,7 @@ export default function HeroSearch({
   onDraftChange = undefined,
   onSearch = undefined,
   resultsHref = (query) => `/producers?q=${encodeURIComponent(query)}`,
-  /** @type {((from: "search" | "no_results") => void) | undefined} */
+  /** @type {((from: "search" | "no_results", ask?: string) => void) | undefined} */
   onAskAssistant = undefined,
 }) {
   const t = useTranslations("search.hero");
@@ -575,8 +575,12 @@ export default function HeroSearch({
           )}
 
           {/* Right under «no results», before the long lists of suggestions:
-              this is where a question helps most (MEH-4821). */}
-          {foundNothing && onAskAssistant && <AssistantRow onClick={() => onAskAssistant("no_results")} />}
+              this is where a question helps most (MEH-4821). Typed words
+              that are a question get it too, whatever the search found; the
+              assistant is asked those words. */}
+          {(foundNothing || isQuestion(trimmed)) && onAskAssistant && (
+            <AssistantRow onClick={() => onAskAssistant(foundNothing ? "no_results" : "search", trimmed)} />
+          )}
 
           {/* Only rows live in the listbox: a note or a link inside it is a
               child a listbox may not have (axe aria-required-children). */}
@@ -773,7 +777,7 @@ export default function HeroSearch({
           )}
         </div>
         {/* Outside the listbox, which may hold only options. */}
-        {onAskAssistant && <AssistantRow onClick={() => onAskAssistant("search")} />}
+        {onAskAssistant && <AssistantRow phoneOnly onClick={() => onAskAssistant("search")} />}
         </div>
       )}
     </div>

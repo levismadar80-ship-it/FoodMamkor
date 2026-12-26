@@ -80,7 +80,7 @@ function scopeLabelFor({ mapScope, homeScope }, t, cityLabel) {
  * Related:  components/Header.jsx (opens it), components/HeroSearch.jsx,
  *           hooks/useDialogFocus.js (the modal contract, DialogContractGuard).
  *
- * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean, fromProducers?: boolean, initialQuery?: string, scopeSearchLabel?: string, onDraftChange?: (query: string) => void, onSearch?: (query: string) => void, scopedSearch?: (actions: { close: () => void, searchSite: (query: string) => void }) => import("react").ReactNode, onAskAssistant?: (from: "search" | "no_results") => void }} props
+ * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean, fromProducers?: boolean, initialQuery?: string, scopeSearchLabel?: string, onDraftChange?: (query: string) => void, onSearch?: (query: string) => void, scopedSearch?: (actions: { close: () => void, searchSite: (query: string) => void }) => import("react").ReactNode, onAskAssistant?: (from: "search" | "no_results", ask?: string) => void }} props
  */
 export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, scopeSearchLabel, onDraftChange, onSearch, scopedSearch, onAskAssistant }) {
   const t = useTranslations();
@@ -144,9 +144,9 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
                 resultsHref={resultsHref}
                 // The sheet closes first, so its focus trap has let go when
                 // the chat takes the focus.
-                onAskAssistant={onAskAssistant ? (from) => {
+                onAskAssistant={onAskAssistant ? (from, ask) => {
                   onClose();
-                  requestAnimationFrame(() => onAskAssistant(from));
+                  requestAnimationFrame(() => onAskAssistant(from, ask));
                 } : undefined}
               />
             )}

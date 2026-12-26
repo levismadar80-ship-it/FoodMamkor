@@ -237,7 +237,6 @@ duplicate	2	מדיניות הפרטיות
 duplicate	2	מדיניות פרטיות
 duplicate	2	מדריכים לבתי עסק
 duplicate	2	מה אומרים התגים
-duplicate	2	מה זה מהמקור?
 duplicate	2	מה חדש במהמקור
 duplicate	2	מה כדאי להכין
 duplicate	2	מה להציג

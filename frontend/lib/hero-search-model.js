@@ -111,6 +111,21 @@ export function categoriesForLetter(all, letter, nameOf) {
     .map(({ c }) => c);
 }
 
+// How a question opens. «יש» is left out: «יש לי בטן» is a business name.
+const QUESTION_WORDS = new Set(["איך", "איזה", "איזו", "אילו", "אפשר", "לאן", "מה", "מהו", "מהי", "מי", "מתי", "איפה", "היכן", "למה", "מדוע", "כמה", "האם",
+  "how", "what", "who", "when", "where", "why", "which"]);
+
+/**
+ * Typed words that ask something (MEH-4467, Sapir 26/12). The search matches
+ * names, so «איך עובדת קבוצת רכישה» came back with two unrelated businesses;
+ * for these words the list offers the assistant too, above the rows.
+ * @param {string} typed
+ */
+export function isQuestion(typed) {
+  const [first, second] = typed.toLowerCase().split(/\s+/);
+  return typed.length > 2 && (typed.endsWith("?") || (Boolean(second) && QUESTION_WORDS.has(first)));
+}
+
 /**
  * What the open list says about the words typed so far.
  * @param {{ isOpen: boolean, typed: string, asTyped: boolean, results: any, settled: boolean, hasRows: boolean }} now

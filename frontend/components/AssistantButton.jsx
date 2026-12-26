@@ -43,15 +43,16 @@ export default function AssistantButton({ askBusiness, className = "" }) {
 }
 
 /**
- * The row with words. From md up the floating button is on screen, so the row
- * is for a phone only.
- * @param {{ onClick: () => void }} props
+ * The row with words.
+ * @param {{ onClick: () => void, phoneOnly?: boolean }} props
+ * phoneOnly: nothing was typed yet, and from md up the floating button is on
+ * screen. A row that carries typed words shows at every width.
  */
-export function AssistantRow({ onClick }) {
+export function AssistantRow({ onClick, phoneOnly = false }) {
   const t = useTranslations("chat");
   return (
     <Pressable type="button" aria-haspopup="dialog" onClick={onClick} data-testid="search-ask-assistant"
-      className="mt-4 flex w-full min-h-touch items-center gap-3 rounded-md border border-border bg-surface px-3 py-3 text-start focus-ring md:hidden">
+      className={`mt-4 flex w-full min-h-touch items-center gap-3 rounded-md border border-border bg-surface px-3 py-3 text-start focus-ring ${phoneOnly ? "md:hidden" : "md:mx-3 md:mb-2 md:mt-3 md:w-[calc(100%-1.5rem)] md:hover:bg-background"}`}>
       <Sparkle size={20} aria-hidden="true" className="shrink-0 text-primary" />
       <span className="min-w-0">
         <span className="block text-base font-medium text-primary">{t("launcher_open_label")}</span>

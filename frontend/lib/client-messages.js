@@ -96,6 +96,7 @@ export const CORE_NAMESPACES = [
   "sweep_tail",
   "terms", // MEH-4815: nothing of it (CORE_SUBTREES); listed so `auth…terms.*` reads stay core
   "terms_business", // MEH-4815: only sections.pricing (CORE_SUBTREES)
+  "whatsapp", // MEH-4467: one question of the site assistant (CORE_SUBTREES)
 ];
 
 /**
@@ -479,6 +480,8 @@ export const CORE_SUBTREES = {
   // business terms; the chrome reads nothing else of either.
   terms: [],
   terms_business: ["sections.pricing"],
+  // MEH-4467: «איך מזמינים?», offered by the site assistant (lib/site-chat-prompts.js).
+  whatsapp: ["question_chips.ordering_q"],
 };
 
 /** @param {any} tree @param {string[]} paths */

@@ -1838,7 +1838,11 @@ as a button that goes home is an action (ActionShapeGuard), not a back link.
 
 Every question that opens to its answer is `components/FaqRow.jsx` inside its
 `FaqList`: one box, a thin line between the questions, a 16px semibold question,
-a green caret at the end, closed on load. Never a box per question.
+a green caret at the end, closed on load; the only answer of a business page starts open. Never a box per question.
+On a business page the AI assistant is the last row of that box, white like the
+others, under its AI mark and title. Its suggested questions are whole, never cut, and look the same on the
+page and in the assistant's window (`components/AssistantQuestions.jsx`). A question that opens WhatsApp stands
+after the answers, with the WhatsApp mark in place of the caret.
 Any other row that opens is `ui/DisclosureRow`. `/join` and the tool guides under
 it still draw their own and move over once the open changes to those files land.
 The one-line «how it works» on `/group-buys` is help beside the title, not a
