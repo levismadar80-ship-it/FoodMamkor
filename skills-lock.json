@@ -341,6 +341,11 @@
       "sourceType": "github",
       "computedHash": "d8e24653e7af00129e7e6a62a733c23d6ec990e6c5dadc0770e0bba7953d48f4"
     },
+    "simplify": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "916e31ce7f27c6b1784d0ff99f1c9c1bfdfbb8676bc02cb60cb52a832d36b6cf"
+    },
     "mehamakor-dod": {
       "source": "local",
       "sourceType": "local",
