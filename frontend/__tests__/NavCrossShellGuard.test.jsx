@@ -535,6 +535,9 @@ describe("MEH-1703 chunk 4 — items declared on both platforms render on both",
     expect(closedPill).not.toContain("/rescue");
 
     rescueGateRef.current = true;
+    // MEH-4821: with events to show as well, the two hubs share the «אירועים»
+    // tab (BottomNav.test.jsx); alone, opportunities keep a tab of their own.
+    experiencesGateRef.current = false;
     const desktopHrefs = hrefsIn(render(<Header />).container);
     cleanup();
     const mobileHrefs = hrefsIn(render(<BottomNav />).container);
