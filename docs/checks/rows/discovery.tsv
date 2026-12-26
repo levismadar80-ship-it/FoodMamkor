@@ -18,3 +18,4 @@ state	מפה: תצוגת רשימה	look	2	unchecked					נראה במחשב ב�
 state	מפה: מסלול עם 2 עד 4 עצירות	look	2	unchecked					
 state	המלצה על עסק: נשלחה	look	2	unchecked					נראה בטלפון בלבד (project-files:audits/screen-states/group3-findings.md), חסר מחשב
 site	שורות כרטיסים: שורה אחת בכל רוחב מסך	look	2	unchecked					
+site	כרטיסים שכנים: שורות הטקסט באותו גובה	look	2	unchecked					

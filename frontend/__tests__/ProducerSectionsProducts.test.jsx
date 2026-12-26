@@ -1283,7 +1283,7 @@ describe("ProducerSections products — photos or rows", () => {
     show(Array.from({ length: 10 }, (_, i) => ({ id: i + 1, name: `מוצר ${i + 1}`, image_url: PHOTO })));
     const items = screen.getAllByRole("listitem");
     expect(items).toHaveLength(9);
-    expect(items.filter((li) => li.classList.contains("hidden"))).toHaveLength(3);
+    expect(items.filter((li) => li.classList.contains("max-md:!hidden"))).toHaveLength(3);
     fireEvent.click(screen.getByTestId("products-toggle"));
     expect(screen.getAllByRole("listitem")).toHaveLength(10);
   });

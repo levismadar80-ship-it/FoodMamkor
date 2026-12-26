@@ -737,20 +737,17 @@ export function HomeProducersGrid({
                   return (
                     <div
                       key={p.id}
-                      /* ProducerCard's own root is `h-full` (ProducerCard.jsx:306),
-                         so a caption added as a plain sibling here is pushed OUTSIDE
-                         the grid cell and collides with the row below — measured at
-                         375 on the first capture of this ticket. The captioned cell
-                         becomes a flex column so the card grows and the caption keeps
-                         its own space inside the cell. The uncaptioned cell keeps the
-                         exact markup it had before this ticket. */
-                      className={captionDays === null ? "h-full" : "h-full flex flex-col"}
+                      /* The caption takes a row of its own under the card's
+                         three (globals.css «Align within each row only»): a
+                         plain sibling once fell outside the cell and onto the
+                         row below. */
+                      data-card-caption={captionDays === null ? undefined : ""}
                     >
                       {captionDays === null ? (
                         card
                       ) : (
                         <>
-                          <div className="flex-1 min-h-0">{card}</div>
+                          {card}
                           <p className="text-sm text-fg-muted mt-1" data-testid="fallback-day-caption">
                             {captionDays.length > 0
                               ? t("home.producers.fallback_day_caption", {

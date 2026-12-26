@@ -93,6 +93,7 @@ function GroupBuyCard({ gb, wide = false }) {
     <Link
       href={`/group-buys/${gb.id}`}
       data-testid="group-buy-card"
+      data-row-card={wide ? undefined : ""}
       className={`group ${CARD_SURFACE} ${CARD_SURFACE_HOVER} flex flex-col focus-ring${wide ? " md:flex-row" : ""}`}
     >
       <OfferListMedia variant="cover" data-testid="group-buy-card-image" className={`bg-green-50${wide ? " md:w-1/2 md:shrink-0 md:aspect-auto md:min-h-[320px]" : ""}`}>
@@ -129,7 +130,10 @@ function GroupBuyCard({ gb, wide = false }) {
         )}
       </OfferListMedia>
 
-      <div className={`p-4 flex flex-col gap-2 flex-1${wide ? " md:p-8" : ""}`}>
+      {/* Two shared rows (globals.css «Align within each row only»): what it is,
+          then the price and progress, level across a row. */}
+      <div className={`p-4 flex flex-col gap-2 flex-1${wide ? " md:p-8" : ""}`} data-row-card-body={wide ? undefined : ""}>
+        <div className="flex flex-col gap-2">
         <p className="text-sm text-fg-muted">
           {[gb.producer_name, cityLabel(gb.city)].filter(Boolean).join(" · ")}
         </p>
@@ -144,6 +148,9 @@ function GroupBuyCard({ gb, wide = false }) {
           </p>
         )}
 
+        </div>
+
+        <div className="flex flex-1 flex-col gap-2">
         {/* No forced direction: ₪ sits on the same side as in the struck price
             beside it and in the sentences around it (finding 17, 24/12). */}
         <div className="flex flex-wrap items-baseline gap-x-2 mt-1">
@@ -169,7 +176,7 @@ function GroupBuyCard({ gb, wide = false }) {
           </p>
         </div>
 
-        <div className="mt-auto pt-2 flex flex-col gap-1 text-sm text-fg-muted">
+        <div className={`pt-2 flex flex-col gap-1 text-sm text-fg-muted${wide ? " mt-auto" : ""}`}>
           {/* MEH-2233: this card is in the ISR HTML too, which can be older
               than the moment it hydrates, so the day count may differ by one.
               The quiet refresh after mount brings the list itself up to date. */}
@@ -203,6 +210,7 @@ function GroupBuyCard({ gb, wide = false }) {
                 <span className="line-clamp-2">{keepNumbersWhole(note)}</span>
               </span>
             ))}
+        </div>
         </div>
       </div>
     </Link>

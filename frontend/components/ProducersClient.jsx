@@ -1413,7 +1413,7 @@ export default function ProducersClient({
             {shownItems.map((p, i) => (
               <Fragment key={p.id}>
               {startsArrangement(shownItems, i) && <ArrangementHeading className="col-span-full mt-2" />}
-              <div className="relative" data-producer-card-cell="">
+              <div className="relative">
                 <ProducerCard
                   producer={p} referrer="producers-index" highlightQuery={searchQ || undefined} searchTerm={searchQ || undefined}
                   imagePriority={cardImagePriority(i) /* MEH-2233: the LCP is a first-row photo */}

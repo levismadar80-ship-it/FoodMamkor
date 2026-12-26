@@ -231,9 +231,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
     },
     tMap,
   );
-  // The hint explains how to earn a green tag — not shown to an owner who
-  // chose «בתיאום מראש» herself.
-  const mapArranged = mapTags.length === 1 && mapTags[0].key === "arranged" && !form.byArrangement;
+  // Nothing declared → no tag on her card; the hint says how to earn one.
+  const mapEmpty = mapTags.length === 0;
   // MEH-3972: delivery with no cities saves — the page then reads
   // «משלוחים בתיאום מראש» (DeliveryBlock `arranged`), not an error.
   const blocked = neitherType;
@@ -400,7 +399,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       {/* MEH-2561: preview of the fulfillment tag on her /map card. The tag is
           inferred, never chosen — this line is the only place she sees it. */}
       <div className="mb-4 rounded-md border border-border px-3 py-2" data-testid="delivery-map-preview">
-        <div className="flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
+        {!mapEmpty && <div className="flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
           <span>{t("map_preview_label")}</span>
           {mapTags.map((tag) => (
             <span
@@ -414,9 +413,9 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
               {tag.label}
             </span>
           ))}
-        </div>
-        {mapArranged && (
-          <p className="mt-1 text-xs text-fg-muted" data-testid="delivery-map-preview-hint">
+        </div>}
+        {mapEmpty && (
+          <p className="text-xs text-fg-muted" data-testid="delivery-map-preview-hint">
             {t("map_preview_arranged_hint")}
           </p>
         )}

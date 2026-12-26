@@ -2273,28 +2273,76 @@ html[data-app-coming] body:has([data-discovery-chrome-route="/producers"]) [data
 }
 
 /* Align within each row only. Older browsers get the same card without the
-   alignment. The title and context flow as one block; only the photo
-   and the logistics row align with adjacent cards. */
-@supports (grid-template-rows: subgrid) {
-  :is([data-testid="home-producers-grid"], [data-testid="producers-grid"]) >
-    :is([data-testid="producer-card"], [data-producer-card-cell]) {
+   alignment. Three shared rows: the photo, the words, the details (order,
+   price, time). A business card has four: its words are the name, then the
+   description down to the place line (`data-row-card-words`). It holds for
+   every `grid` of cards, so a new list needs nothing (Sapir 26/12: ten of
+   twelve business lists had been left out). A card says `data-row-card`, the
+   box under its photo `data-row-card-body` with two children. The card is the
+   grid's child, or its one wrapper's child. `data-row-card` may give the number
+   of rows: "4" a business, "2" a card with no photo. `data-card-caption` on the wrapper:
+   a line under the card. */
+/* Enlarged text on a phone: two business cards in a row hold about one word a
+   line, and names are cut to it. Below 8.25rem a card, the row holds one. At the
+   normal text size it stays two, down to a 320px screen. A side-scrolling row
+   (CardRail) keeps the widths it sets. */
+@media (max-width: 767px) {
+  .grid:not([data-card-rail]):has(
+      > [data-row-card="4"],
+      > :where(:not(.grid, .flex)) > [data-row-card="4"],
+      > [data-producer-card-skeleton]
+    ) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.25rem, 50% - 0.5rem)), 1fr));
+  }
+}
+[data-card-caption] {
+  display: flex;
+  flex-direction: column;
+}
+@supports (grid-template-rows: subgrid) and selector(:has(*)) {
+  .grid > [data-row-card],
+  .grid > :where(:not(.grid, .flex)):has(> [data-row-card]),
+  .grid > :where(:not(.grid, .flex)) > [data-row-card] {
     display: grid;
     grid-row: span 3;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: subgrid;
     row-gap: 0;
     height: auto;
   }
-  [data-testid="producers-grid"] > [data-producer-card-cell] > [data-testid="producer-card"] {
-    display: grid;
-    grid-row: span 3;
-    grid-template-rows: subgrid;
-    row-gap: 0;
-    height: auto;
+  .grid > [data-row-card="2"] {
+    grid-row: span 2;
+    row-gap: 0.75rem;
   }
-  :is([data-testid="home-producers-grid"], [data-testid="producers-grid"]) [data-testid="card-body"] {
+  .grid > [data-row-card="4"],
+  .grid > :where(:not(.grid, .flex)):has(> [data-row-card="4"]),
+  .grid > :where(:not(.grid, .flex)) > [data-row-card="4"] {
+    grid-row: span 4;
+  }
+  .grid > [data-card-caption]:has(> [data-row-card]) {
+    grid-row: span 5;
+  }
+  .grid > [data-row-card] > [data-row-card-body],
+  .grid > :where(:not(.grid, .flex)) > [data-row-card] > [data-row-card-body] {
     display: grid;
     grid-row: span 2;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: subgrid;
+  }
+  .grid > [data-row-card="4"] > [data-row-card-body],
+  .grid > :where(:not(.grid, .flex)) > [data-row-card="4"] > [data-row-card-body] {
+    grid-row: span 3;
+  }
+  .grid > [data-row-card="4"] > [data-row-card-body] > [data-row-card-words],
+  .grid > :where(:not(.grid, .flex)) > [data-row-card="4"] > [data-row-card-body] > [data-row-card-words] {
+    display: grid;
+    grid-row: span 2;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+  }
+  /* A loading card beside loaded ones takes the same four rows. */
+  .grid > [data-producer-card-skeleton] {
+    grid-row: span 4;
   }
 }
 

@@ -18,7 +18,7 @@ import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
 import RatingCompact from "@/components/ui/RatingCompact";
 import Heading from "@/components/ui/Heading";
-import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
+import { hasCardRating } from "@/lib/rating-gate";
 import {
   fulfillmentTags,
   FULFILLMENT_WASH_GREEN,
@@ -100,8 +100,6 @@ export default function MapProducerCard({ producer, active, onClick }) {
   // the threshold the row still reserves its height so every card is equal-height.
   // MEH-3071: the ≥3-reviews card rule lives in lib/rating-gate.js.
   const showRating = hasCardRating(p);
-  // MEH-3080: 1–2 reviews → the count alone, as on the list card (ProducerCard).
-  const reviewCountOnly = cardReviewCountOnly(p);
 
   // MEH-826: client-side distance — haversine(user GPS, producer lat/lng). GPS is
   // read from sessionStorage (useUserLocation); shows only for GPS users (null
@@ -212,20 +210,11 @@ export default function MapProducerCard({ producer, active, onClick }) {
         </p>
 
         {/* Rating row — reserves its height ALWAYS; the rating at ≥3 reviews,
-            the bare count at 1–2 (MEH-3080), nothing at 0 (uniform-height
-            guarantee, 🔒 §5). MEH-1296: below the meta line. */}
+            nothing below that (Sapir 26/12; uniform-height guarantee, 🔒 §5). MEH-1296: below the meta line. */}
         <div className="min-h-5 flex items-center" data-testid="map-rating-row">
           {showRating && (
             // 🔒 §7: ★ X.X (N), whole block dir="ltr" — the shared RatingCompact (MEH-3071).
             <RatingCompact avg={p.avg_rating} count={p.reviews_count} size="xs" data-testid="map-rating" />
-          )}
-          {/* MEH-3080: one or two reviews → how many, no star, no average, in
-              the row's own height and the rating's text size (matches the
-              list card). */}
-          {reviewCountOnly > 0 && (
-            <span className="whitespace-nowrap text-xs text-fg-muted" data-testid="map-review-count">
-              {tRoot("producer.detail.header.review_count", { count: reviewCountOnly })}
-            </span>
           )}
         </div>
 
@@ -234,7 +223,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
             labels wrap rather than truncate: at 390px a two-tag card still fits
             beside the 88px thumb and the 44px chevron, and a wrap is honest
             where an ellipsis would hide which service a business offers. */}
-        <div className="flex flex-wrap items-center gap-1" data-testid="map-fulfillment">
+        <div className="min-h-5 flex flex-wrap items-center gap-1" data-testid="map-fulfillment">
           {fulfillmentTags(
             {
               delivers: !!p.delivers,

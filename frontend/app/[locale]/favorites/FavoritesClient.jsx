@@ -58,16 +58,15 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
   useBackClosesBelow(640, open, onClose);
 
   return (
-    // MEH-1142: h-full + flex-col so the card fills the grid cell (equal row
-    // heights). MEH-1359: the AlertPrefsPanel moved OUT of flow (fixed sheet on
+    // The cell shares its rows with the card (globals.css «Align within each
+    // row only»), so rows are equal and lines level.
+    // MEH-1359: the AlertPrefsPanel moved OUT of flow (fixed sheet on
     // mobile, absolute anchored to the bell on sm+), so opening it no longer
     // grows the grid row or stretches the sibling card.
-    <div className="relative h-full flex flex-col">
-      <div className="flex-1">
-        {/* MEH-2844: the bell below takes the card's top-start corner and the
-            heart the top-end one, so the no-photo plate drops its seed. */}
-        <ProducerCard producer={fav.producer} startCornerControl />
-      </div>
+    <div className="relative">
+      {/* MEH-2844: the bell below takes the card's top-start corner and the
+          heart the top-end one, so the no-photo plate drops its seed. */}
+      <ProducerCard producer={fav.producer} startCornerControl />
       <Pressable
         ref={bellRef}
         onClick={onToggle}

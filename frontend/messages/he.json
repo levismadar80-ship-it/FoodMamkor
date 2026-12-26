@@ -1873,8 +1873,7 @@
       },
       "bulk_unit_fallback": "יח׳",
       "bulk_offer": "הנחת כמות על {product}: מ-{units} {unit} בהזמנה אחת, {price} ליחידה",
-      "bulk_offer_no_product": "הנחת כמות: מ-{units} {unit} בהזמנה אחת, {price} ליחידה",
-      "favorites_count_short": "{count, plural, one {נשמר פעם אחת} two {נשמר פעמיים} other {נשמר # פעמים}}"
+      "bulk_offer_no_product": "הנחת כמות: מ-{units} {unit} בהזמנה אחת, {price} ליחידה"
     },
     "offer": {
       "types": {
@@ -5771,7 +5770,6 @@
   },
   "producers": {
     "card_order_channel": {
-      "whatsapp": "הזמנה בוואטסאפ",
       "website": "הזמנה באתר בית העסק"
     },
     "distance_approx": "כ-{n} ק״מ",

@@ -1099,21 +1099,27 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
     logo stands in the middle instead (80px circle, `contain`), no icon, no seed.
   - **Badges on the photo, one line (MEH-3508, Sapir 20/11/2026):** the badge
     row (max 2 + «+N») sits bottom-start on the photo (`bottom-3 start-3`) and
-    never wraps. TrustBadge sits in the card body under the category line
+    never wraps. TrustBadge sits in the card body under the place line
     (`card-meta-pills`). Nothing to show →
     no strip, no row. The «+N» panel and badge tooltips avoid the strip, so
     they open above it, over the photo. (MEH-3321, 15/11, had moved the whole
     row into the body; it added rows to the card and was reversed.)
-  - **Fact lines (MEH-3508; MEH-4222, Sapir 03/12/2026):** below the category,
-    first «איך מקבלים» — one muted `text-xs` line, no icon, the map card's facts
-    (`lib/fulfillment-tags.js`) joined by « · » (dropped where the line breaks), the fee on the delivery word
-    («משלוח: 29 ₪ · איסוף עצמי · חנות»; `components/CardFulfillmentLine.jsx`).
+  - **Fact lines (MEH-3508; MEH-4222; signs: Sapir 26/12/2026):** under a thin
+    divider, first «איך מקבלים» — the map card's facts
+    (`lib/fulfillment-tags.js`), each with its own 14px bold glyph before the
+    word (truck, walker, shop front; calendar for «בתיאום מראש», which is said only when the
+    business chose it: nothing declared, nothing said), all in
+    `fg-muted`: green stays for «הזמנה במהמקור» and for an open status. The fee
+    is on the delivery word (`components/CardFulfillmentLine.jsx`).
     Then how to order: «הזמנה במהמקור» in `primary`, bold, with a bag, for a
-    business that takes site orders; otherwise «הזמנה בוואטסאפ» or «הזמנה באתר
-    העסק» in muted text, on every list and not only on home (26/12/2026). (Sapir:
+    business that takes site orders; otherwise «הזמנה באתר העסק» in
+    muted text. «הזמנה בוואטסאפ» is said on the business page only (26/12/2026). (Sapir:
     «אני רוצה שיזמינו באתר»; every business can switch it on for free, so
     ADR-042 holds.) Then order window (clock,
-    `primary`), offer and favourites. The card's badges leave out «חדש» and
+    `primary`; an open self-service fridge is the same kind of line, not a pill),
+    then the offer. Left the card on 26/12/2026 (Sapir: a line stays only if it helps
+    a visitor choose): «נשמר N פעמים», the count of one or two reviews, and the
+    quantity price for a business buyer. The card's badges leave out «חדש» and
     «משלוח» (`CARD_HIDDEN_BADGES`, `lib/badges.js`). No pills in the body
     except TrustBadge.
   - **No photo plate, history:** the name plate of MEH-2440 replaced the MEH-643 leaf glyph + wordmark on
@@ -2023,6 +2029,36 @@ page background behind its picture, so it does not blend into the band.
 Held by the lint rule `structural/card-rail-owner` and by
 `e2e/flows/69-viewport-parity.spec.ts`, which measures the rows at 1280, 1024
 and 768.
+
+## Lines inside neighbouring cards share one height (26/12/2026)
+
+Cards side by side show the same kind of fact at the same height: the town and
+the order lines of a business, the price of a product or a group buy, the time
+of a recipe. Without it the eye cannot run along a row to compare.
+
+- One rule in `globals.css` («Align within each row only») does it for every
+  `grid`, with three shared rows for most cards: photo / words / details. A card says
+  `data-row-card`, the box under its photo `data-row-card-body` with exactly two
+  children. A card with no photo says `data-row-card="2"`. A new list of
+  business cards needs nothing.
+- A business card has four rows: the photo, the name, the description with the
+  place line, the order lines. The description always takes two lines, so the
+  town is level. The rating stands at the end of the town's line, and drops
+  under a long town: the town is never cut and never moves (26/12/2026). On a
+  phone a pin opens the line; wider, the category does.
+- The description stays at two lines: at one line 21 of 24 were cut after about
+  three words, and the category in its place said the same on card after card.
+- Names are not cut to one line (Sapir asked for research, 26/12). Wolt and
+  Airbnb do cut, on phone cards 253 and 325px wide; ours are two in a row, about
+  180px, and on a phone 14 of 33 names would lose their end. A short name has a
+  free line under it only when a card beside it has a two-line name.
+
+- On a phone with enlarged text (from about 140%) business cards stand one in a
+  row: two in a row left about one word a line. Same file, just above the rule.
+
+Held by `e2e/flows/45-card-grid-equal-height.spec.ts`, which makes an uneven row
+on `/` and `/producers` and measures it at 390 and 1280, and
+checks one card in a row on a phone at 200% text.
 
 ## Offer cards (MEH-3585, 21/11/2026)
 
