@@ -185,7 +185,7 @@ library_named() {
 import re, sys
 name, body = sys.argv[1], sys.argv[2]
 for line in body.splitlines():
-    m = re.match(r"\s*(?:[-*]\s+)?(?:\*\*)?New library:(?:\*\*)?\s*(.+)", line, re.I)
+    m = re.match(r"\s*(?:[-*]\s+)?(?:\*\*)?New library(?:\*\*)?:(?:\*\*)?\s*(.+)", line, re.I)
     if not m:
         continue
     rest, found = re.subn(r"(?<![\w@/.-])`?" + re.escape(name) + r"`?(?![\w/-])", "", m.group(1), flags=re.I)
@@ -733,6 +733,7 @@ self_test() {
   local rv='Reviewer: Sonnet, no findings'
   PR_EVIDENCE_NEW_LIBS="qrcode" run_case "new library, no line" FAIL "$rv" "" "frontend/package.json" ""
   PR_EVIDENCE_NEW_LIBS="qrcode" run_case "new library, explained" PASS "$rv"$'\nNew library: `qrcode` — draws the QR code of a business page, nothing here does it, MIT' "" "frontend/package.json" ""
+  PR_EVIDENCE_NEW_LIBS="qrcode" run_case "new library, bold label" PASS "$rv"$'\n- **New library**: qrcode — draws the QR code of a business page, MIT' "" "frontend/package.json" ""
   PR_EVIDENCE_NEW_LIBS="qrcode" run_case "new library, only named" FAIL "$rv"$'\nNew library: qrcode' "" "frontend/package.json" ""
   PR_EVIDENCE_NEW_LIBS="react" run_case "new library, a longer name explained" FAIL "$rv"$'\nNew library: react-leaflet — draws the map on the site, needed, Hippocratic' "" "frontend/package.json" ""
   PR_EVIDENCE_NEW_LIBS=$'zod\n@scope/a' run_case "two new libraries, one explained" FAIL "$rv"$'\nNew library: zod — checks the answers of our API, MIT licence' "" "frontend/package.json" ""

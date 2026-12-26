@@ -7,6 +7,7 @@
 // Related:  scripts/third-party-licenses.mjs, third-party-licenses-build-check.mjs, scripts/postinstall.mjs.
 // History:  MEH-4467 (creation; 26/12/2026 the page became generated).
 import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { NOT_IN_BROWSER, OUT, collect } from "../scripts/third-party-licenses.mjs";
@@ -68,5 +69,17 @@ describe("the check of the built site against the page", () => {
     expect(missing([...FROM_THE_BUILD, "turbopack:///[project]/node_modules/@new/lib/index.js"], ids)).toEqual(["@new/lib"]);
     const without = ids.filter((id) => !id.startsWith("react-dom@inside") && !id.startsWith("@sentry/rrweb@"));
     expect(missing(FROM_THE_BUILD, without)).toEqual(["@sentry/rrweb", "next:react-dom"]);
+  });
+
+  // Sentry makes and uploads the live site's own maps only while the option is
+  // unset; `false` would leave us with unreadable errors (review, 26/12).
+  it("asks for source maps in CI only, and leaves the option unset on Vercel", () => {
+    const option = (/** @type {Record<string, string>} */ env) =>
+      execFileSync(process.execPath, ["-e", 'const c = require("./next.config.js"); process.stdout.write("=" + (c.default ?? c).productionBrowserSourceMaps)'], {
+        cwd: path.resolve(__dirname, ".."),
+        env: { PATH: process.env.PATH ?? "", NODE_ENV: "production", NEXT_PUBLIC_API_URL: "https://api.example.test", ...env },
+      }).toString().split("=").pop();
+    expect(option({ CI: "1" })).toBe("true");
+    expect(option({ CI: "1", VERCEL_ENV: "production" })).toBe("undefined");
   });
 });

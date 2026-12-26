@@ -19,9 +19,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { collect } from "./third-party-licenses.mjs";
 
-const STATIC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.next/static");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const STATIC = path.join(ROOT, ".next/static");
 
-/** posthog-js names its own parts by folder, @formatjs its generated data. */
+/** posthog-js names its own parts by folder, @formatjs its generated data. Used
+ * only while no real package of that name is installed. */
 const PART_OF = new Map([
   ["browser-common", "@posthog/browser-common"],
   ["core", "@posthog/core"],
@@ -39,7 +41,8 @@ export function libraryOf(source) {
   if (at < 0) return null;
   const [scope, name] = source.slice(at + "node_modules/".length).split("/");
   const library = scope.startsWith("@") ? `${scope}/${name}` : scope;
-  return PART_OF.get(library) ?? library;
+  const parent = existsSync(path.join(ROOT, "node_modules", library)) ? undefined : PART_OF.get(library);
+  return parent ?? library;
 }
 
 /** Libraries in the maps that the page does not name.
