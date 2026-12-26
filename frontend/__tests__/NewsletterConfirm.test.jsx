@@ -48,7 +48,7 @@ describe("newsletter confirm page (MEH-3300)", () => {
     await screen.findByTestId("newsletter-confirm-success");
     expect(post).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenCalledWith("/newsletter/confirm", { token: "abc" });
-    expect(`${t.success_title}. ${t.success_body}`).toBe(
+    expect(`${t.success_title} ${t.success_body}`).toBe(
       "ההרשמה אושרה. נכתוב כשיש משהו ששווה לספר.",
     );
     expect(screen.getByText(t.success_title)).toBeTruthy();
