@@ -85,3 +85,10 @@ describe("/about/process steps on seeds (MEH-2833)", () => {
     }
   });
 });
+
+it("MEH-4467: the page goes h1, h2, h3 with no skipped heading level", () => {
+  const { container } = render(<AboutProcessClient />);
+  const levels = [...container.querySelectorAll("h1,h2,h3,h4")].map((n) => Number(n.tagName[1]));
+  expect(levels[0]).toBe(1);
+  expect(levels.filter((n, i) => i > 0 && n > levels[i - 1] + 1), levels.join(" ")).toEqual([]);
+});

@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations, useLocale } from "next-intl";
-import { ShoppingCart } from "@phosphor-icons/react";
+import { UsersThree } from "@phosphor-icons/react";
 import { formatGroupBuyDeadline } from "@/lib/group-buy-deadline";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
@@ -14,6 +14,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import { ADMIN_NEXT_STATUSES } from "@/lib/group-buy-transitions";
 import BackLink from "@/components/ui/BackLink";
 import StruckPrice from "@/components/ui/StruckPrice";
+import AdminLoadError from "@/components/admin/AdminLoadError";
 import PageTitle from "@/components/ui/PageTitle";
 import { AdminPagedList } from "@/components/admin/AdminPaged";
 import { useAdminList } from "@/lib/use-admin-list";
@@ -44,8 +45,10 @@ export default function AdminGroupBuysPage() {
     keepPreviousData: true,
   });
   /** @type {any[] | null} null = no answer yet (skeleton) */
-  const items = list.data === undefined ? null : list.rows;
-  const loadErrorText = list.error
+  const items = list.data === undefined || (list.error && list.validating) ? null : list.rows;
+  // The rows are not kept under the error: keepPreviousData may hold another
+  // filter's rows. «נסו שוב» shows the loading rows.
+  const loadErrorText = list.error && !list.validating
     ? detailToMessage(list.error.response?.data?.detail) || t("group_buys.load_error")
     : "";
   const load = list.reload;
@@ -86,9 +89,9 @@ export default function AdminGroupBuysPage() {
         </div>
       </div>
 
-      {(error || loadErrorText) && (
+      {error && (
         <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md px-4 py-3 mb-4 text-sm">
-          {error || loadErrorText}
+          {error}
         </div>
       )}
 
@@ -115,11 +118,13 @@ export default function AdminGroupBuysPage() {
         ))}
       </div>
 
-      {items === null ? (
+      {loadErrorText ? (
+        <AdminLoadError testId="admin-group-buys-load-error" message={loadErrorText} onRetry={() => list.reload()} />
+      ) : items === null ? (
         <SkeletonList count={4} label={t("common.loading_f")} />
       ) : items.length === 0 ? (
         <div className="text-center py-16 text-fg-muted">
-          <ShoppingCart size={32} className="text-fg-muted mx-auto mb-3" aria-hidden="true" />
+          <UsersThree size={32} className="text-fg-muted mx-auto mb-3" aria-hidden="true" />
           <p>{t("group_buys.empty")}</p>
         </div>
       ) : (
@@ -133,24 +138,24 @@ export default function AdminGroupBuysPage() {
                     <div className="flex items-start justify-between gap-3 mb-2">
                       <div>
                         <h2 className="font-semibold text-text">{gb.title}</h2>
-                        <p className="text-xs text-fg-muted">{gb.producer_name} · {gb.city}</p>
+                        <p className="text-xs text-fg-muted">{[gb.producer_name, gb.city].filter(Boolean).join(" · ")}</p>
                       </div>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${cls}`}>
                         {statusLabel(gb.status)}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-4 text-sm mb-3">
-                      <span className="font-bold text-primary">{formatPrice(Number(gb.price_per_unit_group).toFixed(0))}</span>
-                      <StruckPrice decorative={false}>{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>
-                      <span className="text-fg-muted">|</span>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm mb-3 *:whitespace-nowrap">
+                      <span className="inline-flex items-center gap-2">
+                        <span className="font-bold text-primary">{formatPrice(Number(gb.price_per_unit_group).toFixed(0))}</span>
+                        <StruckPrice decorative={false}>{formatPrice(Number(gb.price_per_unit_regular).toFixed(0))}</StruckPrice>
+                      </span>
                       <span className="text-fg-muted">
                         {/* Design sweep 21/12: «3 / 0 · 100%» had no words, and a
                             minimum of 0 made the percent meaningless; with no minimum the
                             «of N needed» part is left out. */}
                         {t("group_buys.joined", { count: gb.commits_count, min: gb.min_participants || 0 })}
                       </span>
-                      <span className="text-fg-muted">|</span>
                       <span className="text-fg-muted text-xs">
                         {t("group_buys.until", { date: formatGroupBuyDeadline(gb.deadline, locale) })}
                       </span>

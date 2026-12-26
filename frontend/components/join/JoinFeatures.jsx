@@ -28,7 +28,7 @@ import {
   QrCode,
   ShareNetwork,
   ShieldCheck,
-  ShoppingBag,
+  ShoppingBagOpen,
   Star,
   Storefront,
   Tag,
@@ -119,7 +119,7 @@ const TILE_ICONS = {
   UsersThree,
   CalendarBlank,
   CookingPot,
-  ShoppingBag,
+  ShoppingBagOpen,
   ShieldCheck,
   Certificate,
   Medal,
@@ -301,13 +301,14 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
   );
 }
 
-function Panel({ group, features, t, tw }) {
+/** @param {{ group: string, features: any[], t: any, tw: any, headingAs?: import("react").ElementType }} props */
+function Panel({ group, features, t, tw, headingAs: Tag = "h3" }) {
   const tg = useTranslations("join");
   const tiles = features.filter((f) => f.tile);
   const rest = features.filter((f) => !f.tile);
   return (
     <div id="join-panel" data-testid="join-panel" data-group={group}>
-      <h3 className="font-headline-md text-xl font-bold text-text">{t(`groups.${group}.label`)}</h3>
+      <Tag className="font-headline-md text-xl font-bold text-text">{t(`groups.${group}.label`)}</Tag>
       <p className="mt-1 leading-relaxed text-text/85">{t(`groups.${group}.lead`)}</p>
       <ul className="mt-5 grid grid-cols-2 gap-3 min-[700px]:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]">
         {tiles.map((feature, i) => {
@@ -607,7 +608,7 @@ export default function JoinFeatures({ headingAs = "h2", lead = null } = {}) {
                   entered ? "opacity-100" : "opacity-50"
                 }`}
               >
-                <Panel group={selected} features={byGroup[selected]} t={t} tw={tw} />
+                <Panel group={selected} features={byGroup[selected]} t={t} tw={tw} headingAs={headingAs === "h1" ? "h2" : "h3"} />
               </div>
             </div>
           </div>

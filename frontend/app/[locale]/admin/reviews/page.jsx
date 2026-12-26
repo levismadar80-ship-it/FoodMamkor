@@ -174,7 +174,9 @@ export default function AdminReviewsPage() {
     if (togglingIds.has(review.id)) return false;
     setTogglingIds((prev) => new Set(prev).add(review.id));
     try {
-      const query = seen ? `?seen=${encodeURIComponent(seen)}` : "";
+      // MEH-4467: an unhide always says what it saw, "no edit" included, so a
+      // text edited after this page loaded is not published unread.
+      const query = seen || !hide ? `?seen=${encodeURIComponent(seen ?? "")}` : "";
       await api.put(`/admin/reviews/${review.id}/${hide ? "hide" : "unhide"}${query}`);
       // MEH-2381: both endpoints clear edited_after_hidden_at server-side.
       setReviews((prev) =>
@@ -427,7 +429,7 @@ export default function AdminReviewsPage() {
                         <Pressable
                           type="button"
                           data-toggle-for={r.id}
-                          onClick={() => setHidden(r, { hide: !r.is_hidden })}
+                          onClick={() => setHidden(r, { hide: !r.is_hidden, seen: r.is_hidden ? r.edited_after_hidden_at : null })}
                           aria-disabled={togglingIds.has(r.id)}
                           data-testid={r.is_hidden ? "review-unhide" : "review-hide"}
                           className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-fg-muted hover:bg-surface aria-disabled:opacity-50 aria-disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary min-h-touch md:min-h-8"

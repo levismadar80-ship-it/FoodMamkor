@@ -15,10 +15,9 @@ vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 const auth = vi.hoisted(() => ({ value: /** @type {any} */ (null) }));
 vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
-vi.mock("next/dynamic", async () => {
-  const sheet = await import("@/components/public/CustomRequestSheet");
-  return { default: () => sheet.default };
-});
+vi.mock("next/dynamic", async () => ({
+  default: (await import("./helpers/real-dynamic")).realDynamic(),
+}));
 
 import { takeOrderSent } from "@/lib/order-sent-mark";
 import api from "@/lib/api";
@@ -26,6 +25,10 @@ import CustomRequestRow from "@/components/public/CustomRequestRow";
 import { customDayBounds, customRequestBody } from "@/lib/custom-request";
 import { addDays } from "@/lib/order-date";
 import { statusView } from "@/lib/buyer-order";
+import { showReal } from "./helpers/real-dynamic";
+import CustomRequestSheet from "@/components/public/CustomRequestSheet";
+
+showReal({ CustomRequestSheet });
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
 const ORDER = "0c000000-0000-4000-8000-00000000000c";

@@ -884,13 +884,29 @@ html[data-friday-mode] [data-friday-off] {
   display: none;
 }
 /* MEH-3080: the city button offers the city of an earlier visit from the
-   first frame. React takes over with the same text (SavedCityOffer.jsx). */
-html:not([data-saved-city]) [data-saved-city-on],
+   first frame. React takes over with the same text (SavedCityOffer.jsx).
+   The name and its «?» belong to one element, so neither is ever painted
+   without the other while the HTML is still arriving (MEH-4467). */
 html[data-saved-city] [data-saved-city-off] {
   display: none;
 }
-html[data-saved-city] [data-saved-city-on="name"]::after {
+html[data-saved-city] [data-saved-city-slot]::before {
   content: var(--saved-city);
+  min-width: 0;
+  max-width: var(--saved-city-max, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-saved-city] [data-saved-city-slot]::after {
+  content: "?";
+  flex-shrink: 0;
+}
+/* MEH-4821: the bottom bar's cart button is filled while a cart is saved. The
+   flag on <html> holds it until React knows (BottomNavCart.jsx). */
+html[data-has-cart] [data-testid="bottom-nav-cart"] [data-nav-cart-bag],
+[data-testid="bottom-nav-cart"][data-filled="true"] [data-nav-cart-bag] {
+  @apply border-primary bg-primary text-white;
 }
 /* Small delight 7: the home hero greeting, picked before the first paint
    (data-greeting, lib/prehydration-flags-inline.js). One word shows, or none. */
@@ -1624,6 +1640,23 @@ body:has([aria-modal="true"]:not(
     }
   }
 }
+/* Running text under 75 characters a line (docs/DESIGN.md «Line length»). Put
+   on the column of a page or a part made of text: every paragraph and bulleted
+   line inside takes `max-w-read`, and headings, cards, tables and pictures keep
+   the column's width. In @layer components, so a block's own max-w-* wins. */
+@layer components {
+  .read-lines :where(p, dd, blockquote, ul.list-disc > li, ol.list-decimal > li) {
+    max-width: theme("maxWidth.read");
+    text-wrap: pretty;
+  }
+  /* No last line of a single word, where the browser can help it. */
+  .max-w-read {
+    text-wrap: pretty;
+  }
+  .read-lines :where(p.text-center, .text-center > p) {
+    margin-inline: auto;
+  }
+}
 /* The same rhythm, faster, for a button that works (ButtonSpinner). */
 @layer components {
   .button-spinner path {
@@ -2013,6 +2046,26 @@ body:has([aria-modal="true"]:not(
   }
 }
 
+/* Home logo (Sapir 25/12, MEH-4821): on the photo at the top of the page; over
+   the last 48px before the search bar docks, the row's flower opens beside it.
+   Only the inside of the row moves, its height is fixed. `visibility` keeps
+   the closed flower out of reach of a tap and of the keyboard. */
+@keyframes home-row-logo {
+  from { width: 0; margin-inline-end: 0; opacity: 0; visibility: hidden; }
+  to { width: 44px; margin-inline-end: 8px; opacity: 1; visibility: visible; }
+}
+@media (max-width: 767px) {
+  @supports (animation-timeline: scroll()) {
+    [data-home-photo-logo] { display: flex; }
+    [data-home-row-logo] {
+      background-color: transparent;
+      animation: home-row-logo linear both;
+      animation-timeline: scroll(root block);
+      animation-range: calc(var(--home-dock, 120px) - 48px) var(--home-dock, 120px);
+    }
+  }
+}
+
 /* The directory's duplicate search is owned by the global Header at every
    breakpoint. Keep native GET search when Javascript never starts. */
 html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-discovery-search-fallback] {
@@ -2088,16 +2141,6 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
     [data-testid="card-name-plate"] { display: none; }
   }
 }
-
-/* The home hero's brand mark crops the flower from the original logo assets. */
-[data-logo-he-seed] { background: url('/logo.png') right center / auto 100% no-repeat; }
-[data-logo-he-seed][data-logo-on-photo], :root[data-theme="dark"] [data-logo-he-seed] {
-  background-image: url('/logo-dark.png');
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] [data-logo-he-seed] { background-image: url('/logo-dark.png'); }
-}
-
 
 /* A photo control under the sticky header must be present whole or absent,
    not left behind as the bottom few pixels of a focusable button. */

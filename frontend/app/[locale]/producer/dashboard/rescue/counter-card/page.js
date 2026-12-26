@@ -1,7 +1,7 @@
 // @ts-check
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Basket, ChatText, CheckCircle, HandCoins, ListChecks } from "@phosphor-icons/react/ssr";
+import { ShoppingBagOpen, ChatText, CheckCircle, HandCoins, ListChecks } from "@phosphor-icons/react/ssr";
 
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
@@ -12,7 +12,7 @@ import CounterCardBusinessName from "@/components/producer/CounterCardBusinessNa
 const STEPS = [
   { key: "ask", Icon: ChatText },
   { key: "check", Icon: ListChecks },
-  { key: "hand", Icon: Basket },
+  { key: "hand", Icon: ShoppingBagOpen },
   { key: "mark", Icon: CheckCircle },
 ];
 

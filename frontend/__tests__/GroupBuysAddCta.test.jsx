@@ -22,7 +22,7 @@ vi.mock("next-intl", () => ({
 vi.mock("next/link", () => ({
   default: ({ children, href, ...rest }) => createElement("a", { href, ...rest }, children),
 }));
-vi.mock("@/i18n/navigation", () => ({
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ prefetch() {} }),
   Link: ({ children, href, ...rest }) => createElement("a", { href: typeof href === "string" ? href : "#", ...rest }, children),
 }));
 vi.mock("next/image", () => ({ default: (props) => createElement("img", { alt: "", ...props }) }));
@@ -30,9 +30,10 @@ vi.mock("@/components/CitySearch", () => ({ default: () => <div /> }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {})) } }));
 
 const authState = { user: null, loading: false };
-vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ user: authState.user, loading: authState.loading }),
-}));
+vi.mock("@/lib/auth-context", () => {
+  const useAuth = () => ({ user: authState.user, loading: authState.loading });
+  return { useAuth, useOptionalAuth: useAuth };
+});
 
 const GB = {
   id: "gb-1",

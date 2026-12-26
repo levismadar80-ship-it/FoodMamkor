@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import Breadcrumb from "@/components/Breadcrumb";
 import BackLink from "@/components/ui/BackLink";
-import { MagnifyingGlass, MapPin, Clock, Storefront, ShoppingCart, Truck, ShareNetwork, Check } from "@phosphor-icons/react";
+import { MagnifyingGlass, MapPin, Clock, Storefront, UsersThree, Truck, ShareNetwork, Check } from "@phosphor-icons/react";
 import Image from "next/image";
 import OwnerRow from "@/components/OwnerRow";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -46,7 +46,8 @@ import GroupBuyCalendarButton from "@/components/group-buy/GroupBuyCalendarButto
 // MEH-3592: the join card's member / waitlist / line-total parts.
 import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
 import GroupBuyWaitlistPanel from "@/components/group-buy/GroupBuyWaitlistPanel";
-import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
+import GroupBuyJoinAction from "@/components/group-buy/GroupBuyJoinAction"; // MEH-4821
+import GroupBuyLineTotal, { groupBuyLine } from "@/components/group-buy/GroupBuyLineTotal";
 import GroupBuyPriceTiers from "@/components/group-buy/GroupBuyPriceTiers";
 import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // MEH-4446
 import { useNow } from "@/lib/use-israel-today";
@@ -368,6 +369,10 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
   // MEH-3691: the business's own account cannot join its group (the commit
   // route answers 403), so the owner sees no join form or waitlist.
   const isOwner = ownsBusiness(user, gb.producer_id);
+  const canJoin = joinable && !full && !joinsClosed && !gb.user_committed && !isOwner;
+  // MEH-4821: something to press in the card, so the chat button steps aside.
+  const hasControls = joinable && !isOwner && (gb.user_committed || !joinsClosed);
+  const line = groupBuyLine(gb, quantity);
   const qtyMax = typeof gb.units_left === "number" ? Math.min(QTY_MAX, gb.units_left) : QTY_MAX;
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const heroSrc = gb.producer_image_url
@@ -475,9 +480,9 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
         </p>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-5" data-chat-hide={hasControls ? "" : undefined}>
         {/* Commit form */}
-        {joinable && !full && !joinsClosed && !gb.user_committed && !isOwner && (
+        {canJoin && (
           <form onSubmit={handleCommit} className="space-y-4">
             {/* MEH-1145 Wave E2: number field → ui/Input; the clamp-on-blur and
                 the ltr end-anchored digits (a text-align via className, not a
@@ -503,13 +508,12 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             />
             <GroupBuyLineTotal gb={gb} quantity={quantity} />
             {error && <InlineMessage>{error}</InlineMessage>}
-            <Button
-              type="submit"
+            <GroupBuyJoinAction
+              label={submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}
+              barLabel={t("submit_join")}
               disabled={submitting || settling}
-              variant="primary" size="lg" className="w-full"
-            >
-              {submitting ? t("submitting") : user ? t("submit_join") : t("submit_login")}
-            </Button>
+              note={`${line.qty} ${gb.unit || t("unit_fallback")} · ${formatPrice(line.total)}`}
+            />
             {/* MEH-2999: the «יש להתחבר כדי להצטרף…» line under the button is
                 gone — the button already says «כניסה להצטרפות». */}
             {/* MEH-3597: when she pays, before she joins (Sapir 21/11). */}
@@ -531,9 +535,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
           />
         )}
 
-        {/* MEH-3287: the daily job cancels a group that missed its minimum by the
-            deadline — that page says the deadline passed, not «בוטלה». */}
-        {expired && (open || cancelled) && (
+        {expired && open && (
           <div className="rounded-md bg-border px-4 py-3 text-fg-muted text-sm text-center">
             {t("deadline_passed")}
           </div>
@@ -601,8 +603,12 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
             </p>
           </div>
         )}
-        {cancelled && !expired && (
-          <div className="mb-5 rounded-md bg-border px-5 py-3 text-center text-fg-muted text-sm">{t("cancelled")}</div>
+        {/* One banner for any cancelled group. The daily job cancels a group
+            that missed its minimum (MEH-3287), and that one says why. */}
+        {cancelled && (
+          <div className="mb-5 rounded-md bg-border px-5 py-3 text-center text-text text-sm" data-testid="group-buy-off">
+            {t(gb.missed_deadline && gb.commits_count < gb.min_participants ? "missed" : "cancelled")}
+          </div>
         )}
         {fulfilled && (
           <div className="mb-5 rounded-md bg-green-50 border border-primary/20 px-5 py-3 text-center text-primary text-sm font-medium">{t("fulfilled")}</div>
@@ -623,7 +629,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
                 />
               ) : (
                 <div className="absolute inset-0 grid place-items-center" data-testid="group-buy-image-missing">
-                  <ShoppingCart size={64} weight="regular" className="text-primary/70" aria-hidden="true" />
+                  <UsersThree size={64} weight="regular" className="text-primary/70" aria-hidden="true" />
                 </div>
               )}
               {/* MEH-2827 PR 7: no -% pill on the photo — the price tiles say it. */}
@@ -663,7 +669,7 @@ export default function GroupBuyDetailClient({ id, initialGroupBuy = null }) {
 
           <div className="min-w-0 lg:col-start-1">
             {gb.description && (
-              <p className="text-lg text-text/90 leading-relaxed whitespace-pre-line" lang={hebrewLang(gb.description)}>{gb.description}</p>
+              <p className="max-w-read text-lg text-text/90 leading-relaxed whitespace-pre-line" lang={hebrewLang(gb.description)}>{gb.description}</p>
             )}
 
             {/* MEH-3597 (Sapir 21/11): the same blocks, in the same order and

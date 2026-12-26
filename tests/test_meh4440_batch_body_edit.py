@@ -21,9 +21,10 @@ FEATURE = "feature/meh-4440-x"
 
 
 def _eval(expr: str, action: str, login: str, head: str):
-    """GitHub's expression as Python: ==, &&, ||, !, startsWith, always()."""
+    """GitHub's expression as Python: ==, &&, ||, !, startsWith, always(), cancelled()."""
     values = {
         "github.event.action": action,
+        "github.event_name": "pull_request",
         "github.event.pull_request.user.login": login,
         "github.head_ref": head,
         "github.workflow": "PR Checks",
@@ -38,7 +39,7 @@ def _eval(expr: str, action: str, login: str, head: str):
     py = py.replace("&&", " and ").replace("||", " or ").replace("!=", "≠")
     py = py.replace("!", " not ").replace("≠", "!=")
     py = re.sub(r"\bfalse\b", "False", re.sub(r"\btrue\b", "True", py))
-    return eval(py, {"startsWith": str.startswith, "always": lambda: True, "format": str.format})  # noqa: S307 - our own workflow file
+    return eval(py, {"startsWith": str.startswith, "always": lambda: True, "cancelled": lambda: False, "format": str.format})  # noqa: S307 - our own workflow file
 
 
 def _run(text: str, *event):

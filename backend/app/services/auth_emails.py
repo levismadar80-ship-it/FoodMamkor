@@ -26,6 +26,7 @@ from app.services.email_layout import (
     note_row,
 )
 from app.services.share_links import looks_like_share_code  # MEH-3975
+from app.utils.pii import mask_email_for_log
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +86,8 @@ def send_verify_email(
     to the claim, whichever browser opens the mail."""
     if not settings.resend_api_key:
         logger.error(
-            "[EMAIL] verify email SKIPPED for '%s' — missing: RESEND_API_KEY", email
+            "[EMAIL] verify email SKIPPED for %s — missing: RESEND_API_KEY",
+            mask_email_for_log(email),
         )
         return False
     verify_url = f"{settings.frontend_url}/verify-email?token={token}"
@@ -136,7 +138,8 @@ def send_welcome_email(
 ) -> bool:
     if not settings.resend_api_key:
         logger.error(
-            "[EMAIL] welcome email SKIPPED for '%s' — missing: RESEND_API_KEY", email
+            "[EMAIL] welcome email SKIPPED for %s — missing: RESEND_API_KEY",
+            mask_email_for_log(email),
         )
         return False
     # MEH-1401: greet by FIRST NAME only (name is usually the full registered
@@ -321,7 +324,7 @@ def send_deletion_email(email: str, name: str, test_cause: bool = False) -> None
     body = (
         f"שלום {name},\n\n"
         f"החשבון במהמקור נמחק בהצלחה.\n"
-        f"כל הנתונים, כולל מועדפים, מוצרים ודירוגים, נמחקו לצמיתות.\n\n"
+        f"החשבון, המועדפים, המוצרים והדירוגים נמחקו לצמיתות. הרשמה לאירוע או לסדנה נשמרת עד 30 יום אחרי המועד. רישומי חיוב נשמרים כמו שהחוק מחייב, בלי פרטים אישיים.\n\n"
         # Neutral plural (Sapir, 04/11/2026): every reader-facing imperative in
         # this module is plural or infinitive, never feminine or masculine
         # singular. Was "צור" (MEH-1965), then "צרי".

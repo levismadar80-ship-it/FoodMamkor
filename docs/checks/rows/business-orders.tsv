@@ -1,0 +1,41 @@
+kind	item	check	prio	result	date	commit	evidence	value	note
+page	/[slug]	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/[slug]/recipes/[recipe_id]	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/business-gone	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/cart	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/favorites	look	2	unchecked					נבדק רק חלק מהעמוד
+page	/favorites/shared/[token]	look	2	passed	2026-12-24	948f267	project-files:audits/design-improvements/2-business-ordering.md		
+page	/messages	look	3	na					רק מעביר לעמוד אחר, והוא נבדק שם
+page	/my-orders	look	2	passed	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+page	/order/[id]	look	2	found	2026-12-24	948f267	project-files:audits/design-improvements/2-business-ordering.md		
+page	/order/handover	look	2	unchecked					נראה רק עם קישור לא תקין, לא עם קישור אמיתי
+page	/p/[slug]	look	3	na					רק מעביר לעמוד אחר, והוא נבדק שם
+page	/producer/[id]	look	2	found	2026-12-24	948f267	project-files:audits/skills-sweep/coverage.md		
+state	הזמנה: בוטלה	look	1	unchecked				product_orders.status=cancelled	
+state	הזמנה: פג הזמן בלי תשובה	look	1	unchecked				product_orders.status=expired	
+state	הזמנה: לא נאספה	look	1	unchecked				product_orders.status=no_show	
+state	הזמנה: ממתינה	look	2	found	2026-12-24	948f267	project-files:audits/design-improvements/2-business-ordering.md	product_orders.status=pending	
+state	הזמנה: אושרה	look	2	found	2026-12-24	948f267	project-files:audits/design-improvements/2-business-ordering.md	product_orders.status=confirmed	
+state	הזמנה: מוכנה	look	2	found	2026-12-24	948f267	project-files:audits/design-improvements/2-business-ordering.md	product_orders.status=ready	
+state	הזמנה: נמסרה	look	2	found	2026-12-24	948f267	project-files:audits/design-improvements/2-business-ordering.md	product_orders.status=handed	
+state	הזמנה: הוצע שינוי	look	2	found	2026-12-24	948f267	project-files:audits/design-improvements/2-business-ordering.md	product_orders.status=change_proposed	
+state	הזמנה: נדחתה	look	2	found	2026-12-24	948f267	project-files:audits/design-improvements/2-business-ordering.md	product_orders.status=declined	
+state	הזמנה: סומנה כשולמה	look	2	unchecked					
+state	הזמנה: עם קישור לתשלום	look	2	unchecked					
+state	הזמנה שבועית: פעילה	look	2	unchecked				product_order_repeats.state=active	
+state	הזמנה שבועית: הופסקה	look	2	unchecked				product_order_repeats.state=stopped	
+state	חלון הזמנה: יום סגור	look	2	unchecked					
+state	דוכן שוק: עמוד והזמנה	look	2	unchecked					
+state	סל: מוצר שאזל או הוסר	look	2	unchecked					
+state	סל: העסק בחופשה או לא קיים	look	2	unchecked					
+state	סל: לא הגיע למינימום	look	2	unchecked					
+state	ההזמנות שלי: מחובר, 0 הזמנות	look	2	unchecked					
+state	הקבוצות שלי: 0	look	2	unchecked					
+state	הקבוצות שלי: אחת	look	2	unchecked					
+state	הקבוצות שלי: הרבה	look	2	unchecked					
+state	לוח ההזמנות של העסק: הזמנה בכל מצב	look	2	unchecked					
+state	לוח ההזמנות של העסק: יום ריק	look	2	unchecked					
+state	לוח ההזמנות של העסק: סימון כמה יחד	look	2	unchecked					
+state	התראה על חזרה למלאי: אחרי הרשמה	look	2	unchecked					
+state	התראה על שעה שהתפנתה: אחרי הרשמה	look	2	unchecked					
+state	בקשה מיוחדת: נשלחה	look	2	unchecked					

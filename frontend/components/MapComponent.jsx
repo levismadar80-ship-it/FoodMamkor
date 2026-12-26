@@ -29,6 +29,7 @@ import { chipIconComponent } from "@/lib/chip-icons";
 import { offerMarkFor } from "@/lib/map-offer-marks";
 import { MARKET } from "@/lib/site-region";
 import { PIN_SHADOW, addBasemap } from "@/lib/basemap";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 /**
  * MapComponent — raw-Leaflet map with custom category-colored markers
@@ -691,11 +692,12 @@ export default function MapComponent({
             // Without a cap, a business whose points sit metres apart would fit
             // to street level and lose all surrounding context.
             maxZoom: FIT_MAX_ZOOM,
+            ...(prefersReducedMotion() && { animate: false }),
           });
           return;
         }
         // Single usable point → the existing flyTo, unchanged.
-        mapInstanceRef.current.flyTo(points[0], 14, { duration: 1.2 });
+        mapInstanceRef.current.flyTo(points[0], 14, { duration: 1.2, animate: !prefersReducedMotion() });
       },
       setHoveredProducer: (producerId) => {
         const prev = hoveredIdRef.current;
@@ -726,11 +728,17 @@ export default function MapComponent({
           else showToast.error(t(fix.error === "invalid" ? "geo_invalid" : "geo_failure"));
           return;
         }
+        // MEH-4821: with «reduce motion» on, the map jumps instead of flying.
+        // The fix also adds the «מרחק מהמיקום שלכם» row, which pushes the map
+        // down on a phone. Both in one frame read as one jump of the whole
+        // screen (layout shift 0.905, flows/87), so the row is painted first.
+        const animate = !prefersReducedMotion();
+        if (!animate) await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
         if (!mapInstanceRef.current) return;
         /** @type {[number, number]} */
         const latlng = [fix.lat, fix.lng];
         programmaticMoveRef.current = true;
-        mapInstanceRef.current.flyTo(latlng, 13, { duration: 1.2 });
+        mapInstanceRef.current.flyTo(latlng, 13, { duration: 1.2, animate });
         if (myLocationMarkerRef.current) {
           myLocationMarkerRef.current.setLatLng(latlng);
         } else {

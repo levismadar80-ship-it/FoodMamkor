@@ -60,6 +60,7 @@ CATALOG: dict[str, str] = {
     "onboarding_4": TIPS,
     "onboarding_5": TIPS,
     "pending_nudge": TIPS,
+    "submit_nudge": TIPS,
     "page_freshness": INFO,
     "holiday_hours": INFO,  # MEH-4568 pre-holiday hours question
     "review_new": CUSTOMER_ACTIVITY,
@@ -70,6 +71,10 @@ STOP_LINE: dict[str, str] = {
     INFO: "להפסקת התזכורות לעדכון פרטי העסק",
     CUSTOMER_ACTIVITY: "להפסקת ההתראות על ביקורות חדשות",
 }
+# A market organizer or a workshop host has a page here, not a shop (MEH-4467).
+HOST_PAGE_TIPS_LINE = (
+    "להפסקת הטיפים והתזכורות להשלמת העמוד שלכם"  # retired-ok: not a shop
+)
 
 UNSUBSCRIBE_PATH = "/unsubscribe/owner"
 ONE_CLICK_PATH = "/owner-emails/unsubscribe/one-click"
@@ -139,14 +144,17 @@ def opt_out(producer: Any, kind: str) -> bool:
     return True
 
 
-def stop_footer(producer_id: UUID | str, kind: str) -> tuple[str, dict[str, str]]:
+def stop_footer(
+    producer_id: UUID | str, kind: str, *, host_page: bool = False
+) -> tuple[str, dict[str, str]]:
     """The last line of the plain-text body, and the List-Unsubscribe
     headers (RFC 8058 one-click), for one kind. email_layout turns the
     «label: URL» line into a quiet link, not a button."""
     token = create_token(producer_id, kind)
     base = settings.frontend_url.rstrip("/")
     query = urlencode({"token": token, "kind": kind})
-    line = f"{STOP_LINE[kind]}: {base}{UNSUBSCRIBE_PATH}?{query}"
+    label = HOST_PAGE_TIPS_LINE if host_page and kind == TIPS else STOP_LINE[kind]
+    line = f"{label}: {base}{UNSUBSCRIBE_PATH}?{query}"
     headers = {
         "List-Unsubscribe": f"<{base}/api{ONE_CLICK_PATH}?{urlencode({'token': token})}>",
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",

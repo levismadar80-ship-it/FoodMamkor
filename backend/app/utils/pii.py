@@ -16,6 +16,15 @@ def mask_phone(phone: str | None) -> str:
     return f"***{digits[-4:]}"
 
 
+def mask_email_for_log(email: str | None) -> str:
+    """An address for a log line: its domain only (MEH-1613). The part before
+    the @ is often a person's full name, so it is never shown."""
+    if not email:
+        return "<no-recipient>"
+    _, at, domain = email.rpartition("@")
+    return f"***@{domain}" if at and domain else "***"
+
+
 # ---------------------------------------------------------------------------
 # MEH-2974 — bearer tokens that travel in a URL path
 # ---------------------------------------------------------------------------
@@ -97,6 +106,9 @@ _URL_TOKEN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
         re.compile(r"((?:^|[?&])[\w-]*token=)[^&#\s]*", re.IGNORECASE),
         r"\1[token]",
     ),
+    # MEH-4467: ?rt=<token>, the owner's review-invite link (30 days), and
+    # ?prefill=<token>, the sign-up link that returns a lead's name and phone.
+    (re.compile(r"((?:^|[?&])(?:rt|prefill)=)[^&#\s]*"), r"\1[token]"),
 )
 
 

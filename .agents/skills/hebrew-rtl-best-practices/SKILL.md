@@ -1,6 +1,6 @@
 ---
 name: hebrew-rtl-best-practices
-description: Implement right-to-left (RTL) layouts for Hebrew web and mobile applications. Use when user asks about RTL layout, Hebrew text direction, bidirectional (bidi) text, Hebrew CSS, "right to left", or needs to build Hebrew UI. Covers CSS logical properties, Tailwind RTL, React/Next.js RTL setup, Hebrew typography, and font selection. Do NOT use for Arabic RTL (similar but different typography) unless user explicitly asks for shared RTL patterns.
+description: "Right-to-left layout for Hebrew web and mobile: logical CSS properties, Tailwind RTL, React/Next.js setup, Hebrew fonts, bidi. Use for \"RTL\", \"right to left\", a mirrored or misaligned Hebrew screen. For plurals, dates and translation files, see hebrew-i18n."
 license: MIT
 compatibility: Works with Claude Code, Claude.ai, Cursor. No network required.
 ---

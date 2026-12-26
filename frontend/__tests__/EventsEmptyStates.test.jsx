@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { EVENT_CATEGORIES } from "@/lib/event-categories";
 import { FreshSwr } from "./helpers/fresh-swr";
@@ -76,7 +76,7 @@ vi.mock("@phosphor-icons/react", () => {
   const Stub = () => null;
   return Object.fromEntries(
     [
-      "ArrowCounterClockwise", "ArrowRight", "Basket", "CalendarBlank",
+      "ArrowCounterClockwise", "ArrowRight", "Basket", "ShoppingBagOpen", "CalendarBlank",
       "CalendarX", "Faders", "CookingPot", "ChalkboardTeacher", "Ticket", "ForkKnife", "MapTrifold", "Path", "Plant",
       "Plus", "Rows", "Storefront", "CaretDown", "MapPin", "Package", "PersonSimpleWalk", "Truck",
       "X",
@@ -299,6 +299,17 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
       // absence: this is not the editorial empty state
       expect(screen.queryByTestId("events-empty-dataset")).toBeNull();
       expect(screen.queryByTestId("places-to-visit")).toBeNull();
+    });
+
+    it("shows what is on elsewhere under the undo (24/12/2026)", async () => {
+      filteredRows = [];
+      params = { city: CITY };
+      setUrl(`/events?city=${CITY}`);
+      render(<EventsClient initialRows={{ events: [row(1), row(2), row(3), row(4)] }} />, { wrapper: FreshSwr });
+      const elsewhere = await screen.findByTestId("events-elsewhere");
+      const links = within(elsewhere).getAllByRole("link").map((link) => link.getAttribute("href"));
+      expect(links).toContainEqual(expect.stringContaining("/events/"));
+      expect(screen.queryByText("event 4")).toBeNull(); // three rows at most
     });
 
     it("'clear filters' clears the tab's filters and the results come back", async () => {

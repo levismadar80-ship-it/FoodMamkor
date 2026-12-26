@@ -779,7 +779,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     for (const heading of [HERO_SEARCH.section_producers, HERO_SEARCH.section_categories, HERO_SEARCH.section_cities]) {
       await expect(dropdown).toContainText(heading);
     }
-    await expect(dropdown.getByRole("option"), "one row per group in this fixture").toHaveCount(3);
+    await expect(dropdown.getByRole("option"), "one row per group in this fixture, under the «search for …» row").toHaveCount(4);
   });
 
   // MT:MEH-99:5 — ArrowDown/Up walk the FLAT row list and Enter opens the
@@ -805,7 +805,8 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await expect(dropdown).toBeVisible(FIRST_PAINT);
     // A typed query keeps Enter for broad search until keyboard navigation starts.
     const options = dropdown.getByRole("option");
-    await expect(options).toHaveCount(3, FIRST_PAINT);
+    await expect(options).toHaveCount(4, FIRST_PAINT);
+    await expect(options.first().getByTestId("hero-search-query")).toBeVisible();
     await expect(heroSearch(page)).not.toHaveAttribute("aria-activedescendant");
     const expectActive = async (index: number) => {
       const option = options.nth(index);
@@ -818,8 +819,10 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await expectActive(0);
     await heroSearch(page).press("ArrowDown");
     await expectActive(1);
+    await heroSearch(page).press("ArrowDown");
+    await expectActive(2);
     await heroSearch(page).press("ArrowUp");
-    await expectActive(0);
+    await expectActive(1);
     await heroSearch(page).press("Enter");
     await expect(page).toHaveURL(new RegExp(`/${P1.slug}$|/producer/${P1.id}$`));
   });

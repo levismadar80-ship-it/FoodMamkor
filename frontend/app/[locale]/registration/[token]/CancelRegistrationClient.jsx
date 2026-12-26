@@ -17,6 +17,8 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
 import StatusPage from "@/components/StatusPage";
 import { LinkBreak, WarningCircle } from "@phosphor-icons/react";
+import { eventWhen } from "@/lib/event-when";
+import useIsraelToday from "@/lib/use-israel-today";
 
 export default function CancelRegistrationClient({ token }) {
   const t = useTranslations("registration.cancel");
@@ -32,6 +34,26 @@ export default function CancelRegistrationClient({ token }) {
   // MEH-4020: an «interested» row (a by-arrangement workshop) has no date —
   // event_date is the API's placeholder — and its link removes the details.
   const [leftInterest, setLeftInterest] = useState(false);
+
+  const today = useIsraelToday();
+  // A recurring workshop's row may carry its first date, so only the workshop
+  // itself can say it is over.
+  const [recurring, setRecurring] = useState(null);
+  const dated = info && info.status !== "cancelled" && info.status !== "interested";
+  const behind = dated && eventWhen(info.event_date, today) === "past";
+  const needsItem = behind && info.kind === "experience";
+  useEffect(() => {
+    if (!needsItem) return;
+    let alive = true;
+    api
+      .get(`/experiences/${info.item_id}`)
+      .then((r) => alive && setRecurring(Boolean(r.data?.is_recurring || r.data?.course_meetings?.length)))
+      .catch(() => {}); // unknown: keep the cancel button, as before
+    return () => {
+      alive = false;
+    };
+  }, [needsItem, info?.item_id]);
+  const over = behind && (info.kind === "event" || recurring === false);
 
   useEffect(() => {
     let alive = true;
@@ -125,7 +147,7 @@ export default function CancelRegistrationClient({ token }) {
         </span>
       }
       primary={
-        cancelled
+        cancelled || over
           ? undefined
           : {
               label: state === "cancelling" ? t("cancelling") : confirmLabel,
@@ -141,8 +163,13 @@ export default function CancelRegistrationClient({ token }) {
           {leftWaitlist ? t("done_waitlist") : leftInterest ? t("done_interest") : t("done")}
         </p>
       )}
+      {!cancelled && over && (
+        <p className="text-text mt-4" data-testid="registration-cancel-past">
+          {info.kind === "event" ? t("past_event") : t("past_experience")}
+        </p>
+      )}
       {/* MEH-3314: the same link takes a waitlisted visitor off the list. */}
-      {info.status === "waitlisted" && (
+      {!over && info.status === "waitlisted" && (
         <p className="text-text mt-4" data-testid="registration-cancel-waitlisted">
           {t("waitlisted")}
         </p>
