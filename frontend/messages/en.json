@@ -10001,7 +10001,8 @@
           },
           "view": "Which customers to show",
           "everyone": "All customers",
-          "lapsed": "Haven't ordered lately ({count})"
+          "lapsed": "Haven't ordered lately ({count})",
+          "lapsed_help": "Customers with two orders or more, and none in the last {days} days."
         },
         "feed": {
           "title": "Your orders in your calendar",

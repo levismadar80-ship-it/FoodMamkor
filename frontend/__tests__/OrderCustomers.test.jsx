@@ -71,7 +71,9 @@ describe("«לא הזמינו מזמן» (Refs MEH-3962)", () => {
     renderCard([customer(1, { last_order_at: daysAgo(3) }), lapsedOne(2)]);
     await screen.findByTestId("orders-customers-view");
     expect(screen.getAllByTestId("orders-customers-row")).toHaveLength(2);
+    expect(screen.queryByTestId("orders-customers-lapsed-help")).toBeNull();
     pick("lapsed");
+    expect(screen.getByTestId("orders-customers-lapsed-help").textContent).toContain(String(LAPSED_DAYS));
     expect(screen.getAllByTestId("orders-customers-row")).toHaveLength(1);
     expect(screen.getByTestId("orders-customers").textContent).toContain(he.dashboard.producer.orders.customers.note);
     pick("everyone");

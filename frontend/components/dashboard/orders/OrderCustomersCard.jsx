@@ -30,7 +30,7 @@ import PillChoice from "@/components/ui/PillChoice";
 import ShowMore from "@/components/ui/ShowMore";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
-import { REPEAT_FROM, customersCsv, downloadCsv, lapsedCustomers, loadCustomers } from "@/lib/order-customers";
+import { LAPSED_DAYS, REPEAT_FROM, customersCsv, downloadCsv, lapsedCustomers, loadCustomers } from "@/lib/order-customers";
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import { shekelsText } from "@/lib/product-orders";  // Refs MEH-3962
 import { saveCustomerNote } from "@/lib/owner-notes";  // MEH-4038
@@ -107,6 +107,7 @@ export default function OrderCustomersCard() {
             <PillChoice hideLabel label={t("view")} value={view} onChange={choose} testId="orders-customers-view"
               options={[{ value: "everyone", label: t("everyone") }, { value: "lapsed", label: t("lapsed", { count: lapsed.length }) }]} />
           )}
+          {view === "lapsed" && <p className="text-sm text-fg-muted" data-testid="orders-customers-lapsed-help">{t("lapsed_help", { days: LAPSED_DAYS })}</p>}
           <ul id="orders-customers-list" className="divide-y divide-border">
             {shown.map((c) => (
               <li key={c.phone} className="py-2 text-sm text-text space-y-1" data-testid="orders-customers-row">
