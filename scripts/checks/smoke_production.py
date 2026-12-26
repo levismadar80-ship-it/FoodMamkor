@@ -68,6 +68,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import vercel_count  # MEH-2864: sibling module, prints «requests to Vercel: N» at exit
@@ -109,6 +110,11 @@ STATIC_SITEMAP_PATHS = {
 # speed used up the API's limit after each release of 21-23/12/2026, and the
 # pages answered 500 to visitors too (MEH-4467). DO NOT remove the wait.
 LIST_PAGE_WAIT_S = 3
+
+# A photo address of our own image host, as the pages carry it (an address inside
+# a script is cut at the backslash; one inside `_next/image?url=` is encoded).
+OUR_PHOTO = re.compile(r"https://img\.mehamakor\.co\.il/(?:o|og|4x3|16x10|1x1|16x9)/w\d+/v\d+/[A-Za-z0-9_./-]+")
+PHOTO_CHECK_WORKERS = 6
 
 PASS, FAIL, INFO, SKIP = "PASS", "FAIL", "INFO", "SKIP"
 
@@ -303,10 +309,12 @@ def check_sitemap(base: str, board: Board) -> None:
     )
 
     broken = []
+    photos: set[str] = set()
     for url in urls:
         if "/producers/" in url:
             time.sleep(LIST_PAGE_WAIT_S)
-        st, _, _ = fetch(url)
+        st, page, _ = fetch(url)
+        photos |= photo_addresses(page)
         if st == 404 or st >= 500:
             broken.append(f"{url} → {st}")
     board.add(
@@ -314,6 +322,51 @@ def check_sitemap(base: str, board: Board) -> None:
         f"every sitemap URL resolves ({len(urls)} fetched)",
         "; ".join(broken) if broken
         else f"all {len(urls)} returned neither 404 nor 5xx — nothing advertised to Google is missing",
+    )
+    check_photos_are_ours(board, photos)
+
+
+def photo_addresses(page: bytes) -> set[str]:
+    text = urllib.parse.unquote(page.decode("utf-8", "replace"))
+    return set(OUR_PHOTO.findall(text))
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *_args, **_kwargs):
+        return None
+
+
+def photo_status(url: str) -> int:
+    """The image host's own answer: 302 means it has no copy and sent the visitor
+    to Cloudinary. HEAD, so nothing is downloaded. 0 = no answer."""
+    ask = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "mehamakor-smoke/1.0"})
+    try:
+        with urllib.request.build_opener(_NoRedirect()).open(ask, timeout=TIMEOUT_S) as res:
+            return res.status
+    except urllib.error.HTTPError as err:
+        return err.code
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return 0
+
+
+def check_photos_are_ours(board: Board, photos: set[str]) -> None:
+    """Every photo on the pages comes from our own storage (MEH-4190).
+
+    Without a copy the visitor still sees the photo, from Cloudinary, so nobody
+    notices: one such photo sat on four pages for three days (23-26/12/2026). A photo whose original was replaced is simply broken.
+    """
+    name = "every photo on the pages comes from our own storage"
+    if not photos:
+        board.add(SKIP, name, "no page carried a photo address. NOT a pass.")
+        return
+    listed = sorted(photos)
+    with ThreadPoolExecutor(PHOTO_CHECK_WORKERS) as pool:
+        answers = list(zip(listed, pool.map(photo_status, listed), strict=True))
+    missing = [f"{url} → {status}" for url, status in answers if status != 200]
+    board.add(
+        FAIL if missing else PASS,
+        f"{name} ({len(listed)} asked)",
+        "; ".join(missing) if missing else "all answered 200",
     )
 
 

@@ -33,7 +33,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-32 server jobs · 21 GitHub Actions schedules.
+33 server jobs · 21 GitHub Actions schedules.
 
 ### משימות בשרת (APScheduler)
 
@@ -64,6 +64,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `meh_4069_cart_reminders` | `run_cart_reminders` | cron `20 9-19 * * *` (`REMINDER_TZ`) | `product_orders_enabled()` (app.services.product_order_guards.product_orders_enabled) | cart-reminders-hourly | backend/app/services/cart_reminder_job.py · register_cart_reminders | Add the job while on-site ordering is on (PRODUCT_ORDERS_ENABLED). |
 | `meh_4089_identity_scan_nightly` | `_run_identity_scan_job` | cron `15 3 * * *` (UTC) | תמיד | identity-scan-nightly | backend/app/startup.py · register_scheduler_jobs | MEH-4089: compare every business with every other one and email the admin the pairs not reported before. |
 | `meh_4189_cloudinary_usage_alert` | `run_cloudinary_usage_check` | cron `0 9 * * *` (`ALERT_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | cloudinary-usage-daily | backend/app/services/cloudinary_usage_alert.py · register_cloudinary_usage_check | The daily job. |
+| `meh_4190_image_mirror_hourly` | `run_new_image_copies` | cron `10 * * * *` (`SWEEP_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | image-mirror-hourly | backend/app/services/image_mirror.py · register_image_mirror_sweep | Copy images added to Cloudinary in the last hours to R2. |
 | `meh_4190_image_mirror_sweep` | `run_image_mirror_sweep` | cron `30 3 * * *` (`SWEEP_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | image-mirror-nightly | backend/app/services/image_mirror.py · register_image_mirror_sweep | Copy up to 400 missing images to R2, delete orphan copies, check size, and keep the site's Cloudinary transformations allowed (MEH-4190). |
 | `meh_4210_holiday_campaigns` | `run_holiday_campaigns` | cron `5 10-19 * * *` (`CAMPAIGN_TZ`) | תמיד | holiday-campaigns-hourly | backend/app/services/holiday_campaigns_job.py · register_holiday_campaigns | — |
 | `meh_4369_semantic_refresh` | `_run_semantic_refresh_job` | כל 60 minutes | `settings.gemini_api_key` (app.config.settings) | semantic-refresh-hourly | backend/app/startup.py · register_scheduler_jobs | MEH-4369: hourly re-embed of every business whose search document changed (services/semantic_search.py). |

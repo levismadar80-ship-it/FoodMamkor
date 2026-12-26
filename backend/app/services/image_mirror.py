@@ -20,6 +20,9 @@ History:  MEH-4190 (creation): Cloudinary's AUP §4.2 forbids a cache in front
           crop cut an egg farmer's head off his own card.
           MEH-4836: the nightly cleanup deletes only keys this module writes;
           it had deleted the map's background from the same bucket.
+          MEH-4190 (26/12): new images are also looked for every hour. A photo
+          put into Cloudinary by hand had no copy until the night, and every
+          view of it was billed.
 """
 
 import io
@@ -28,6 +31,7 @@ import re
 import threading
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 from typing import Any, NamedTuple
 
 import httpx
@@ -36,7 +40,11 @@ from PIL import ExifTags, Image, ImageOps, UnidentifiedImageError
 from app.market import MARKET  # MEH-4444
 from app.cloudinary_utils import configure_cloudinary  # MEH-4443
 from app.config import settings
-from app.services.job_heartbeat import cron_monitor_config, heartbeat
+from app.services.job_heartbeat import (
+    cron_monitor_config,
+    heartbeat,
+    interval_monitor_config,
+)
 
 log = logging.getLogger(__name__)
 
@@ -620,6 +628,12 @@ def drop_copies(url: str | None) -> None:
 SWEEP_JOB_ID = "meh_4190_image_mirror_sweep"
 SWEEP_CRON = "30 3 * * *"
 SWEEP_TZ = MARKET.time_zone
+# MEH-4190 (26/12): one Admin API call an hour, of the 500 an hour the Free
+# plan allows. Three hours back, so a missed run or a restart loses nothing.
+NEW_IMAGES_JOB_ID = "meh_4190_image_mirror_hourly"
+NEW_IMAGES_CRON = "10 * * * *"
+NEW_IMAGES_LOOK_BACK = timedelta(hours=3)
+NEW_IMAGES_MAX_FACE_LOOKUPS = 100
 _LIST_PAGE = 500
 # A copy takes about 1-2 s; 400 a night stays inside the heartbeat's 30
 # minutes (job_heartbeat._MAX_RUNTIME_MIN), so the backfill spreads over a
@@ -644,18 +658,27 @@ SWEEP_MAX_DELETE_KEYS = 100
 SWEEP_DELETE_SHARE_DIVISOR = 10  # a tenth of the bucket, integer math
 
 
-def _stored_image_urls() -> list[str]:
+def _stored_image_urls(since: datetime | None = None) -> list[str]:
+    """Every stored image, or only those added since `since` (UTC)."""
     import cloudinary
     import cloudinary.api
 
     configure_cloudinary()
     urls: list[str] = []
     cursor: str | None = None
+    # DO NOT drop `direction`: the default is newest first, and then `start_at`
+    # returns what is OLDER than it (measured 26/12/2026).
+    recent = (
+        {"start_at": since.strftime("%Y-%m-%dT%H:%M:%SZ"), "direction": "asc"}
+        if since
+        else {}
+    )
     while True:
         page = cloudinary.api.resources(
             type="upload",
             resource_type="image",
             max_results=_LIST_PAGE,
+            **recent,
             **({"next_cursor": cursor} if cursor else {}),
         )
         urls += [r["secure_url"] for r in page.get("resources", [])]
@@ -801,6 +824,27 @@ def sweep_missing(
     return (copied, failed)
 
 
+def copy_new_images() -> tuple[int, int]:
+    """(copied, failed). Copies images added in the last hours that have no copy
+    yet; deletes nothing. The site's own uploads are copied at once
+    (schedule_mirror); this is for a photo put into Cloudinary by hand or by a
+    script, which until 26/12 waited for the night. Never raises."""
+    if not r2_configured() or not settings.cloudinary_cloud_name:
+        return (0, 0)
+    try:
+        urls = _stored_image_urls(datetime.now(UTC) - NEW_IMAGES_LOOK_BACK)
+        copied, failed = _copy_missing(
+            _client(), urls, FaceLookups(NEW_IMAGES_MAX_FACE_LOOKUPS)
+        )
+    except Exception as exc:
+        _report_sweep(f"hourly copy failed: {type(exc).__name__}")
+        return (0, 0)
+    log.info("[R2-MIRROR] hourly: copied %d, failed %d", copied, failed)
+    if failed:
+        _report_sweep(f"{failed} new images could not be copied")
+    return (copied, failed)
+
+
 # MEH-4190: R2 is free up to 10GB a month, then $0.015 per GB (Sapir asked to
 # be told before it costs anything). Listing is a class A operation, about
 # one per 1,000 objects, well inside the 1M a month that are free.
@@ -835,8 +879,14 @@ def run_image_mirror_sweep() -> None:
     allow_site_transformations()
 
 
+@heartbeat("image-mirror-hourly", interval_monitor_config(60))
+def run_new_image_copies() -> None:
+    """Copy images added to Cloudinary in the last hours to R2."""
+    copy_new_images()
+
+
 def register_image_mirror_sweep(scheduler: Any) -> bool:
-    """Nightly, production only: staging uses the same Cloudinary cloud and
+    """Nightly and hourly, production only: staging uses the same Cloudinary cloud and
     the same bucket, so one environment sweeping is enough."""
     from apscheduler.triggers.cron import CronTrigger
 
@@ -852,5 +902,14 @@ def register_image_mirror_sweep(scheduler: Any) -> bool:
         max_instances=1,
         coalesce=True,
         misfire_grace_time=3600,
+    )
+    scheduler.add_job(
+        run_new_image_copies,
+        CronTrigger.from_crontab(NEW_IMAGES_CRON, timezone=SWEEP_TZ),
+        id=NEW_IMAGES_JOB_ID,
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=600,
     )
     return True
