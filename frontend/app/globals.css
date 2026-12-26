@@ -1056,6 +1056,11 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
 .leaflet-top.leaflet-right {
   z-index: var(--z-map-controls) !important;
 }
+/* The phone's location row covers the map's top strip (FilterChipsBar
+   useRowOverMap), so the zoom buttons start below it. */
+.leaflet-container .leaflet-top {
+  top: var(--map-top-cover, 0px);
+}
 /* MEH-4482: Leaflet draws its zoom buttons 30×30 on touch screens
    (leaflet.css `.leaflet-touch .leaflet-bar a`); a phone gets the 44px
    floor. One class more specific than Leaflet's rule, so no !important;

@@ -344,7 +344,6 @@ describe("MEH-2467 a block by Vercel does not end the session", () => {
     });
 
     expect(expiredEvents).toBe(0);
-    // eslint-disable-next-line no-restricted-syntax -- a test reading what the client left in storage, nothing on screen
     expect(storedToken()).toBe("stale-token");
     expect(protectedCalls).toHaveLength(1);
   });
@@ -358,7 +357,6 @@ describe("MEH-2467 a block by Vercel does not end the session", () => {
 
     expect(refreshCalls).toHaveLength(1);
     expect(expiredEvents).toBe(0);
-    // eslint-disable-next-line no-restricted-syntax -- a test reading what the client left in storage, nothing on screen
     expect(storedToken()).toBe("new-token");
   });
 
@@ -370,7 +368,6 @@ describe("MEH-2467 a block by Vercel does not end the session", () => {
     });
 
     expect(expiredEvents).toBe(1);
-    // eslint-disable-next-line no-restricted-syntax -- a test reading what the client left in storage, nothing on screen
     expect(storedToken()).toBeNull();
   });
 });
@@ -454,7 +451,7 @@ describe("a form whose sign-in ended says its own sentence (MEH-4467)", () => {
   ])("%s: the server's words for a program don't reach the form", async (_, script, method = "post") => {
     installAdapter(script);
 
-    const err = await api[method]("/recipes").catch((e) => e);
+    const err = await api[method]("/group-buys").catch((e) => e);
 
     expect(err.response.status).toBe(401);
     expect(detailToMessage(err.response.data.detail)).toBeNull();
@@ -469,7 +466,7 @@ describe("a request of one person is never sent again as another (MEH-4467)", ()
     installAdapter({ refreshResult: tokenOf(who), protectedScript: ["401", "200"] });
     localStorage.setItem("token", tokenOf("dana"));
 
-    await api.post("/recipes", {}).catch(() => {});
+    await api.post("/group-buys", {}).catch(() => {});
 
     expect(protectedCalls).toHaveLength(times);
     expect(expiredEvents).toBe(0);
@@ -483,11 +480,11 @@ describe("a page behind «sign in again» sends nothing (MEH-4467)", () => {
     installAdapter({ protectedScript: ["200"] });
     pausePage(true);
 
-    const err = await api.post("/recipes", {}).catch((e) => e);
+    const err = await api.post("/group-buys", {}).catch((e) => e);
     expect(err.response.status).toBe(401);
     expect([protectedCalls.length, refreshCalls.length, expiredEvents]).toEqual([0, 0, 0]);
 
-    await api.get("/recipes");
+    await api.get("/group-buys");
     await api.post("/auth/google", {});
     expect(protectedCalls).toHaveLength(2);
   });

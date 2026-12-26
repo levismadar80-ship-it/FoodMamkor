@@ -168,7 +168,7 @@ export default function MapPane({
           transparent element across the top of the pane is something a future
           hit-test or a11y sweep would still have to reason about. */}
       {(hasRoute || showSearchArea) && (
-        <div className="absolute top-4 inset-x-0 z-map-controls px-4 flex flex-col items-center gap-2 pointer-events-none">
+        <div className="absolute top-[calc(1rem+var(--map-top-cover,0px))] inset-x-0 z-map-controls px-4 flex flex-col items-center gap-2 pointer-events-none">
           {hasRoute && (
             <div className="pointer-events-auto">
               <VisitRoutePill />
@@ -320,7 +320,7 @@ export default function MapPane({
         // MEH-3119: steps aside with the near-me button on a short screen
         // while the picked-business card is up (see NearMePill.jsx).
         buttonClassName="lg:hidden flex absolute end-4 [@media(max-height:600px)]:group-data-[pick=on]/mapshell:hidden"
-        panelClassName="lg:hidden top-4 inset-x-4"
+        panelClassName="lg:hidden top-[calc(1rem+var(--map-top-cover,0px))] inset-x-4"
       />
     </div>
   );

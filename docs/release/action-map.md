@@ -523,7 +523,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 448 | PUT | `/admin/producers/{producer_id}/review-checks` | `admin_checklist.save_review_checks` | admin | `tests/test_admin_checklist.py:251` | `tests/test_admin_checklist.py:616` (table row) | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:220` | 5 |
 | 449 | POST | `/admin/ai-visibility/runs` | `admin_ai_visibility.start_runs` | admin | `tests/test_ai_visibility.py:360` | `tests/test_ai_visibility.py:334` | — | 5 |
 | 450 | GET | `/admin/ai-visibility/runs` | `admin_ai_visibility.list_runs` | admin | GAP | GAP | — | 9 |
-| 452 | GET | `/health/ai` | `health.ai_health` | anonymous | `tests/test_ai_health_probe.py:141` | n/a | — | 1 |
+| 452 | GET | `/health/ai` | `health.ai_health` | anonymous | `tests/test_ai_health_probe.py:190` | n/a | — | 1 |
 | 453 | GET | `/health/whatsapp` | `health.whatsapp_health` | anonymous | `tests/test_meh4132_credential_probes.py:54` | n/a | — | 1 |
 | 454 | GET | `/health/email` | `health.email_health` | anonymous | `tests/test_meh4132_credential_probes.py:182` | n/a | — | 1 |
 | 462 | GET | `/push-vapid-key` | `system.get_vapid_public_key` | anonymous | weak `tests/test_meh1979_public_rate_limits.py:66` (path literal) | n/a | — | 3 |
@@ -968,8 +968,8 @@ A site `file:line` is mapped to the route whose handler contains it (or reaches 
 | 5 | `(rejected, published=False)` | admin_recipes.py:254 | — | GAP | — |
 | 6 | create / upsert-edit | reviews.py:538 | `POST /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:123` | — |
 | 6 | edit via race branch | reviews.py:577 | `GET /producers/{producer_id}/reviews`, `POST /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:98` | — |
-| 6 | hide | reviews.py:708 | `GET /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:98` | nearest function — audit line may have drifted |
-| 6 | unhide | reviews.py:731 | `POST /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:123` | — |
+| 6 | hide | reviews.py:708 | `GET /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:98` | — |
+| 6 | unhide | reviews.py:731 | `POST /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:123` | nearest function — audit line may have drifted |
 | 6 | delete (owner/admin) | reviews.py:581 | `GET /producers/{producer_id}/reviews`, `POST /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:98` | a delete transition reached no DELETE handler — audit line may be off |
 | 6 | user account deletion (DB cascade) | user_deletion.py:112 | — | weak `tests/test_meh3180_unmarked_bags_groups.py:292` (names _release_reserved_bags) | — |
 | 7 | §7 — whole section | whatsapp_webhook.py:588 | `POST /webhook/whatsapp` | `tests/test_meh4432_order_destination_verify.py:72` | — |

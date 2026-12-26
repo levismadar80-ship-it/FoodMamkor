@@ -50,12 +50,12 @@ const nameOf = ({ file, which }: FormEntry | UploadEntry) => [file.replace(/^app
 async function signedIn({ role, as }: FormEntry | UploadEntry, baseURL: string, headers: Record<string, string>) {
   if (role === "guest") return undefined;
   if (!as) return sessionOf(role);
-  const api = await request.newContext({ baseURL, extraHTTPHeaders: headers });
-  const answer = await api.post("/api/auth/login", { data: { email: as, password: process.env[role === "producer" ? "DEMO_OWNER_PASSWORD" : "DEMO_CONSUMER_PASSWORD"] } });
+  const ctx = await request.newContext({ baseURL, extraHTTPHeaders: headers });
+  const answer = await ctx.post("/api/auth/login", { data: { email: as, password: process.env[role === "producer" ? "DEMO_OWNER_PASSWORD" : "DEMO_CONSUMER_PASSWORD"] } });
   expect(answer.ok(), `${as} signs in`).toBe(true);
   const { access_token: token } = (await answer.json()) as { access_token: string };
-  const { cookies } = await api.storageState();
-  await api.dispose();
+  const { cookies } = await ctx.storageState();
+  await ctx.dispose();
   return { cookies, origins: [{ origin: baseURL, localStorage: [{ name: "token", value: token }] }] };
 }
 

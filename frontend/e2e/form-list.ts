@@ -304,6 +304,7 @@ export const NOT_FORMS: Record<string, string> = {
   "components/dashboard/google-profile/GoogleProfileLink.jsx": "NOT CHECKED: drawn only where a Google Places key is set, and the nightly has none",
   "components/producer/BillingReceiptDetails.jsx": "drawn once BILLING_NOTICES_OPEN in backend/app/pricing.py is on; off today; __tests__/BillingReceiptDetails.test.jsx",
   "components/producer/BillingStatements.jsx": "not drawn until charging starts (state «launch», backend/app/pricing.py); __tests__/BillingStatements*.test.jsx",
+  "components/IdentityReauth.jsx": "NOT CHECKED: a password asked before a passkey is added, and passkeys are switched off; __tests__/OwnerPasskeyCard.test.jsx",
   "components/AlertPrefsPanel.jsx": "switches, and a phone number that opens the code step; __tests__/AlertPrefs*.test.jsx",
   "components/admin/AdminKashrutPanel.jsx": "it is sent only with a photo; the photo is checked in UPLOADS",
   "components/admin/AdminProductSourcePicker.jsx": "saves on the choice, with no send button",

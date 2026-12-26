@@ -21,7 +21,7 @@ const ONE_TRY_PER_MS = 60_000;
 const LOST = /^(load failed|failed to fetch|network error|networkerror|the network connection was lost|connection closed)/i;
 
 /** @param {any} error a server fault carries a `digest` */
-export function isLostConnection(error) {
+function isLostConnection(error) {
   return !error?.digest && LOST.test(error?.message ?? "");
 }
 

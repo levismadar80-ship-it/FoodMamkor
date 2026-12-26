@@ -121,7 +121,7 @@ test("self-test: what a page sends as it closes does not reach the server", asyn
   const server = createServer((req, res) => {
     if (req.url !== "/") got.push(`${req.method} ${req.url}`);
     res.setHeader("content-type", "text/html");
-    res.end(`<main><button onclick="addEventListener('pagehide', () => fetch('/api/late', { method: 'DELETE', keepalive: true }))">delete</button><button onclick="this.remove()">next</button></main>`);
+    res.end(`<main><button onclick="addEventListener('pagehide', () => fetch('/api/producers/me/video', { method: 'DELETE', keepalive: true }))">delete</button><button onclick="this.remove()">next</button></main>`);
   });
   await new Promise<void>((done) => { server.listen(0, "127.0.0.1", done); });
   const report = await pressEveryButtonTwice(page, `http://127.0.0.1:${(server.address() as AddressInfo).port}/`);

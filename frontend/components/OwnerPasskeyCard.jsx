@@ -40,6 +40,7 @@ import {
 } from "@/lib/owner-passkey";
 import { useHydrated, useStoredValue } from "@/lib/use-client-store";
 import { IdentityProof } from "@/components/IdentityReauth";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -261,10 +262,10 @@ function AddDevice({ method, onAdded, onAlreadyHere, onOpen }) {
       <div className="space-y-3" data-testid="owner-passkey-ready">
         <p id="owner-passkey-ready-text" className="text-sm text-fg-muted">{t("ready")}</p>
         {error && <InlineMessage size="xs">{error}</InlineMessage>}
-        <div className="flex gap-2">
+        <ActionRow>
           <Button size="sm" loading={busy} aria-describedby="owner-passkey-ready-text" onClick={() => create(ceremony)}>{t("ready_cta")}</Button>
-          <Button variant="ghost" size="sm" disabled={busy} onClick={close}>{tCommon("cancel")}</Button>
-        </div>
+          <Button variant="outlined" size="sm" disabled={busy} onClick={close}>{tCommon("cancel")}</Button>
+        </ActionRow>
       </div>
     );
   } else {

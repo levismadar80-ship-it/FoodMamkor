@@ -67,7 +67,7 @@ export default function PasskeyLoginButton({ onSuccess, onStart }) {
           data-testid="passkey-login"
           className="w-full min-h-touch px-3 bg-surface text-text border border-primary rounded-sm font-medium flex items-center justify-center gap-2.5 hover:bg-background-alt transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary"
         >
-          {busy ? <ButtonSpinner /> : <Fingerprint size={22} className="text-primary" aria-hidden="true" />}
+          {busy ? <ButtonSpinner /> : <Fingerprint size={20} className="text-primary" aria-hidden="true" />}
           <span>{t("passkey_cta")}</span>
         </Pressable>
         {(!hydrated || remembered === "last") && (
