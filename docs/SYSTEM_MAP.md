@@ -64,7 +64,7 @@ This page links to those and does not repeat their numbers.
 | Outbox worker (the new order's `new_order`/`email` row, first attempt only, MEH-4650) and Backend (favorite alerts, MEH-54) | Web Push services (the browser's own push service: FCM for Chrome, Mozilla autopush, Apple; VAPID keys `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT`) through `services/push.py`, production only | «הזמנה חדשה» on every browser the business's owner or active order staff turned it on (`services/business_push.py`); a follower's alert | no retry: the push service itself keeps an order push 12 h for an offline device; 404/410 deletes that browser's row; any other error is logged and the email and WhatsApp of the same order go out as before |
 | Backend | WhatsApp Cloud API | codes, alerts, digests; reads our own display number for the destination wa.me link (cached 1 h, MEH-4432) | message not delivered, logged; no number → the screen shows the code without a link |
 | Backend | Cloudinary | upload signature, deletes; daily usage read (MEH-4189) | upload fails with a message; no usage alert that day |
-| Backend, after a commit that changes a public business row (MEH-4637) | Vercel, `POST {FRONTEND_URL}/revalidate.json` with header `x-revalidate-secret` = `REVALIDATE_SECRET`; outside production also `x-vercel-protection-bypass` (MEH-4758) | drops the `producers` cache tag, so business pages, the listing and the category pages show the change on the next visit; a global SQLAlchemy listener (`services/page_revalidate.py`) watches the public tables only, one call per 5 s burst | the change shows up when the hourly cache expires; no secret = no call, and in production an ops alert at boot; on staging without `VERCEL_AUTOMATION_BYPASS_SECRET` Vercel's login wall refuses the call, logged as a warning |
+| Backend, after a commit that changes a public business row (MEH-4637) | Vercel, `POST {FRONTEND_URL}/revalidate.json` with header `x-revalidate-secret` = `REVALIDATE_SECRET`; outside production also `x-vercel-protection-bypass` (MEH-4758) | drops the `producers` cache tag, so business pages, the home page, the listing and the category pages show the change on the next visit; a global SQLAlchemy listener (`services/page_revalidate.py`) watches the public tables only, one call per 5 s burst | the change shows up when the cache expires (an hour; the home page ten minutes, MEH-4825); no secret = no call, and in production an ops alert at boot; on staging without `VERCEL_AUTOMATION_BYPASS_SECRET` Vercel's login wall refuses the call, logged as a warning |
 | Browser, when a visitor sends a public form (MEH-4467) | Cloudflare Turnstile (`challenges.cloudflare.com`) | the script loads on the first send only (in the business sign-up, once a phone is typed) and returns a one-time token (`frontend/lib/human-check.js`), sent to our API in the header `X-Human-Check` | no token within 12 s: the form is sent without one and the API answers 403 with a sentence that says to try again, then another browser or the ad blocker |
 | Backend, on those forms (the "bots checked" rows of `docs/route-access-public.tsv`) | Cloudflare Turnstile `siteverify` | the token and our secret, never the visitor's IP (`services/human_check.py`) | Cloudflare down or our secret wrong: the form goes through and the failure is logged; the rate limits still hold |
 | Backend | Cloudflare R2 (bucket `mehamakor-images`) | after each upload, every hour for images added by hand, and nightly at 03:30 Israel (production only), WebP copies of the stored image: uncropped and 4:3, 16:10, 1:1, 16:9 crops (from the middle; in an upright photo moved so that no face is cut, MEH-4813), each at widths 320/640/1200, plus 1920 for the wide shapes of a wider source, and one 1200x630 JPEG for og:image link previews (`og/w1200`, made from the R2 copy for images finished before it existed) (`services/image_mirror.py`, MEH-4190). A copy is deleted with its original (`cloudinary_utils.destroy_image`) and by the nightly run when the original is gone. The nightly run deletes only the keys the mirror itself writes, so any other folder in the bucket (the map's background under `tiles/`) is left alone (MEH-4836). One night deletes at most 100 keys or a tenth of the bucket (more is refused whole and reported to Sentry; `sweep_missing(max_delete=N)` is the way out after a person checks); the nightly run copies at most 400 missing images and emails the admin past 8GB (free tier is 10GB). Where the faces are is asked of Cloudinary's Admin API (`faces=True`, no transformation counted), for upright photos only, at most 300 a night. Needs the four `R2_*` variables | no copy: the image keeps loading from Cloudinary; no answer about faces: copies cut from the middle, and the nightly run asks again |
@@ -281,26 +281,31 @@ inventory.
    quiet client refresh after the page paints, so the backend load per visit
    is unchanged; only the first paint stops waiting for it.
    The same holds for the first frame of the filter rows (MEH-4063): `/`
-   also reads `/stats` once a minute, and `/producers`, which renders on each
+   also reads `/stats`, and `/producers`, which renders on each
    request, reads `/categories` and the unfiltered `/producers` on the server,
    both cached 30 s, so its two extra reads reach the backend at most twice a
    minute each whatever the traffic.
    Since MEH-4110 `/` also reads the four lists of its «מה קורה» strip
    (`/events/upcoming`, `/experiences`, `/group-buys`, and `/rescue/offers`
-   when the pilot is on) once a minute, so the strip is in the first HTML.
+   when the pilot is on), so the strip is in the first HTML.
    The strip still makes its one read from the browser when it nears the
    viewport, as before.
    While a holiday window is up, `/` also reads the holiday shelf's
    businesses on the server (`/categories`, then `/producers` by category and
-   by `?q=`, `frontend/lib/holiday-shelf-ssr.js`, 05/12), once a minute, with
+   by `?q=`, `frontend/lib/holiday-shelf-ssr.js`, 05/12), with
    one 2.5 s budget for the three. The shelf then does not read them again;
    when the server read fails, the browser reads them as before.
    Since MEH-4637 business pages (`/[slug]`), their listing reads and the
    category links cache for an hour under the `producers` tag and are dropped
    on a public change (see «What talks to what»), not every 60 s.
+   Since MEH-4825 every read of `/` does the same with a ten-minute clock
+   (`HOME_CACHE`, `frontend/lib/producer-cache.js`): one read on a shorter
+   clock would rebuild the whole page on it, and Vercel bills each rebuild. The
+   reads share one `"use cache"` scope (`fetchFirstPaint`), and after a failed
+   read the page is rebuilt in a minute (`HOME_RETRY_LIFE`).
    Since MEH-3987 the frontend builds with Next `cacheComponents`. A
    prerendered page still takes its lifetime from the shortest `revalidate`
-   among its fetches (the home page, `/events`, `/experiences`, `/group-buys`
+   among its fetches (`/events`, `/experiences`, `/group-buys`
    and the stories at 60 s in the route table of 01/12; `/about` at an hour).
    A `"use cache"` function adds its own (`cacheLife`): the sitemap and
    `/llms.txt`, its Markdown twins, `/llms-full.txt` (MEH-4556) and the Schema Feed (`/schema-feed.jsonl`,
