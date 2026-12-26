@@ -67,6 +67,11 @@ describe("the number on the app icon, from the open site", () => {
     expect(clearAppBadge).toHaveBeenCalledTimes(1);
   });
 
+  it("stays when another tab only follows a sign-out: whoever signed in since has her own number", () => {
+    forgetPersonalStorage({ thisTabOnly: true });
+    expect(clearAppBadge).not.toHaveBeenCalled();
+  });
+
   it("is not written on a device that never allowed notifications: no push would correct it", () => {
     globalThis.Notification = /** @type {any} */ ({ permission: "default" });
     showWaitingOnIcon(2);
