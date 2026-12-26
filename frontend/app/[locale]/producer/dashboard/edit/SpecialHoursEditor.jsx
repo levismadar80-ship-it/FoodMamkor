@@ -82,7 +82,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
   // render, not in an effect (MEH-4467). seedRows is memoised on [seed, today].
   // Typed loosely, as the old useState([]) was: new rows (addRow) carry no asUsual.
   // MEH-4467: the answer to a save never wipes what she typed while it was on its way.
-  const [rows, setRows, markSent] = useSeededDraft(seedRows, {
+  const [rows, setRows, , send] = useSeededDraft(seedRows, {
     make: () => /** @type {any[]} */ (seedRows),
     toKey: (r) => JSON.stringify(r),
   });
@@ -193,8 +193,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
     setErrorMsg(null);
     try {
       const payload = { special_hours: current };
-      markSent(rows);
-      onSave(seen.saved(payload, await api.put("/producers/me", seen.add(payload))));
+      onSave(seen.saved(payload, await send(rows, () => api.put("/producers/me", seen.add(payload)))));
       // MEH-4467: «נשמר» is said about what was sent; an edit after it hides it.
       setSaved(JSON.stringify(current));
       // MEH-3770: orders she already accepted on a date she just closed.
@@ -207,7 +206,6 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
         .map(([day]) => day);
       if (closedDates.length > 0) warnClosedDayOrders({ dates: closedDates }, { t: tClosed, locale });
     } catch (error) {
-      markSent(null);
       setErrorMsg(detailToMessage(error?.response?.data?.detail) || tRange("save_error"));
     } finally {
       setSaving(false);

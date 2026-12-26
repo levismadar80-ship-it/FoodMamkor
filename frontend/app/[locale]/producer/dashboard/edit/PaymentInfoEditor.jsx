@@ -111,7 +111,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
   // the serialized payload — a refetch that hands back an equal object must
   // not clobber in-progress edits.
   // MEH-4467: nor can the answer to a save wipe what she typed while it was on its way.
-  const [state, setState, markSent] = useSeededDraft(seedPayload, {
+  const [state, setState, , send] = useSeededDraft(seedPayload, {
     make: () => paymentStateFrom(JSON.parse(seedPayload)),
     toKey: (s) => JSON.stringify({ ...s, methods: [...s.methods].sort() }),
   });
@@ -160,12 +160,10 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
     setErrorMsg(null);
     try {
       const payload = { payment_info: current };
-      markSent(state);
-      onSave(seen.saved(payload, await api.put(saveUrl, seen.add(payload))));
+      onSave(seen.saved(payload, await send(state, () => api.put(saveUrl, seen.add(payload)))));
       // MEH-4467: «נשמר» is said about what was sent; an edit after it hides it.
       setSaved(JSON.stringify(current));
     } catch (err) {
-      markSent(null);
       setErrorMsg(detailToMessage(err?.response?.data?.detail) || t("save_error"));
     } finally {
       setSaving(false);

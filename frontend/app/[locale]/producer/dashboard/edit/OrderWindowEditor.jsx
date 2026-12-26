@@ -61,7 +61,7 @@ export default function OrderWindowEditor({
   // patched it). Keyed on the stored value, so an unrelated re-render can't
   // clobber in-progress edits. MEH-4467: nor can the answer to a save wipe
   // what she typed while it was on its way.
-  const [days, setDays, markSent] = useSeededDraft(seed, {
+  const [days, setDays, , send] = useSeededDraft(seed, {
     make: () => daysFromOrderWindow(seed),
     toKey: (d) => JSON.stringify(d),
   });
@@ -158,13 +158,11 @@ export default function OrderWindowEditor({
     setErrorMsg(null);
     try {
       const payload = { order_window: current };
-      markSent(days);
-      onSave(seen.saved(payload, await api.put(saveUrl, seen.add(payload))));
+      onSave(seen.saved(payload, await send(days, () => api.put(saveUrl, seen.add(payload)))));
       // MEH-1270 pattern: keep the ✓ until the next edit.
       // MEH-4467: «נשמר» is said about what was sent; an edit after it hides it.
       setSaved(JSON.stringify(current));
     } catch (err) {
-      markSent(null);
       setErrorMsg(detailToMessage(err?.response?.data?.detail) || t("save_error"));
     } finally {
       setSaving(false);

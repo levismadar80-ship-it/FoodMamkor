@@ -263,7 +263,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
                 )}
               </span>
               <span className="text-fg-muted shrink-0">
-                {/* MEH-4467: a draft with no price is not «0 ₪». */}
+                {/* MEH-4467: a draft with no price is not shown as a zero price. */}
                 {d.price_min == null ? tPrice("varies") : (
                   <>
                     <span className="numeric">

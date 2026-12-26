@@ -43,12 +43,13 @@ export function useSeededState(seedKey, makeState) {
 
 /**
  * The same for a form that saves: what she typed after pressing Save stays.
- * Call `markSent(state)` with what goes to the server, just before it goes,
- * and `markSent(null)` when the save failed.
+ * Save with `send(state, () => api.put(...))`: it marks what goes to the
+ * server just before it goes, and clears the mark when the save fails
+ * (`markSent` does the same by hand).
  * @template T
  * @param {unknown} seedKey
  * @param {{ make: () => T, toKey: (state: T) => string }} how `toKey` says what a state means (two states with one key are the same form)
- * @returns {[T, import("react").Dispatch<import("react").SetStateAction<T>>, (sent: T | null) => void]}
+ * @returns {[T, import("react").Dispatch<import("react").SetStateAction<T>>, (sent: T | null) => void, <R>(sent: T, request: () => Promise<R>) => Promise<R>]}
  */
 export function useSeededDraft(seedKey, { make, toKey }) {
   const [state, setState] = useState(make);
@@ -69,5 +70,15 @@ export function useSeededDraft(seedKey, { make, toKey }) {
     if (sentKey === null || now === seededKey || now === sentKey) setState(next);
   }
   const markSent = (/** @type {T | null} */ sent) => setSentKey(sent === null ? null : toKey(sent));
-  return [state, setState, markSent];
+  /** @type {<R>(sent: T, request: () => Promise<R>) => Promise<R>} */
+  const send = async (sent, request) => {
+    markSent(sent);
+    try {
+      return await request();
+    } catch (error) {
+      markSent(null);
+      throw error;
+    }
+  };
+  return [state, setState, markSent, send];
 }
