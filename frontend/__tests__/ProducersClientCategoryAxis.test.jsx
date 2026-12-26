@@ -274,9 +274,9 @@ describe("/producers category axis (MEH-1081)", () => {
     });
   });
 
-  // Sapir 15/12 (decision card): the list names the category and the count,
-  // «בשר ודגים · 3 בתי עסק», and a short filtered list offers the way out.
-  it("a chosen category heads the list with its name and the count, and a short list offers every business", async () => {
+  // A short filtered list offers the way out. 15/12 the line also named the
+  // category («בשר ודגים · 3 בתי עסק»); 26/12 it is the count alone.
+  it("a chosen category: the count alone on the line, the name in the heading, and a short list offers every business", async () => {
     params = { category: "18" };
     const honey = PROPS.initialItems[1];
     api.get.mockImplementation((path) => {
@@ -286,16 +286,18 @@ describe("/producers category axis (MEH-1081)", () => {
     });
     render(<ProducersClient {...PROPS} />);
     const counter = await screen.findByTestId("producers-results-counter");
-    await waitFor(() => expect(counter.textContent).toMatch(new RegExp(`^${PANTRY.replace(".", "\\.")} · `)));
+    // 26/12: the line is the count alone; the lit chip names the category.
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(PANTRY));
+    expect(counter.textContent).not.toContain(PANTRY);
+    expect(counter.textContent).not.toContain(" · ");
     expect(counter.className).not.toContain("sr-only");
     const few = await screen.findByTestId("producers-few-results");
     expect(few.textContent).toContain("producers.few_results.hint");
     expect(within(few).getByRole("button", { name: "producers.title.all" })).toBeTruthy();
-    // The page heading names the category too (desktop showed «כל בתי העסק»
-    // above a chosen «בשר ודגים», 15/12); the phone line keeps the name, desktop
-    // hides it there because the heading already says it.
+    // The page heading names the category (desktop showed «כל בתי העסק»
+    // above a chosen «בשר ודגים», 15/12).
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(PANTRY);
-    expect(counter.querySelector(".md\\:hidden")?.textContent).toBe(`${PANTRY} · `);
+    expect(counter.querySelector(".md\\:hidden")).toBeNull();
   });
 
   it("no category chosen → the count alone, and no widen hint", async () => {

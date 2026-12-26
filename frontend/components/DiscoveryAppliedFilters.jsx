@@ -27,9 +27,30 @@ export default function DiscoveryAppliedFilters({ chips, onRemove, pillTestId, c
 }
 
 /** MEH-4467: «מי משגיח» also finds businesses with no rabbinate certificate.
- * Said on its own line: the caller puts it last in the row.
+ * Said on its own line: AppliedFiltersRow puts it under the row (/map's row
+ * still puts it last, where basis-full breaks the line).
  * @param {{ applied: { key: string }[] }} props */
 export function AppliedFiltersNote({ applied }) {
   const supervised = applied.some((chip) => FILTER_AXES[chip.key]?.group === "supervisor");
   return supervised ? <SupervisorFilterNote className="basis-full" /> : null;
+}
+
+/** The applied-filters line on /producers and home: ONE line on a phone.
+ * Sapir 26/12: wrapped, «ניקוי הכול» fell to a line of its own under three
+ * tags and the block took three lines above the categories. Below md the tags
+ * and «ניקוי הכול» scroll sideways in one line (Airbnb, Etsy, Google Shopping
+ * keep applied filters on one scrolling line on a phone); from md they wrap.
+ * `note` (AppliedFiltersNote) is a sentence, so it goes on its own line below.
+ * py-0.5 / -my-0.5: an overflow-x scroller also clips y, and the pills' focus
+ * ring (ring-2) needs those 2px; ChipScrollRow keeps py-[3px] for the same reason.
+ * @param {{ testId: string, note?: import("react").ReactNode, className?: string, children: import("react").ReactNode }} props */
+export function AppliedFiltersRow({ testId, note = null, className = "", children }) {
+  return (
+    <div className={`[&:has(>div:empty)]:hidden ${className}`} data-testid={testId} aria-live="polite">
+      <div className="flex items-center gap-1.5 empty:hidden max-md:-mx-4 max-md:-my-0.5 max-md:overflow-x-auto max-md:px-4 max-md:py-0.5 max-md:[&>*]:shrink-0 scrollbar-hide md:flex-wrap">
+        {children}
+      </div>
+      {note}
+    </div>
+  );
 }
