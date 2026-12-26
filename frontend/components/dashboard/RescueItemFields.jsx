@@ -20,6 +20,7 @@ import { OrganicHint } from "@/components/dashboard/ListingHints";
 import { useTranslations } from "next-intl";
 import useMyProducts from "@/hooks/useMyProducts";
 import useImageUpload from "@/lib/image-upload";
+import { shekelsToAgorot } from "@/lib/money";
 import { showToast } from "@/lib/toast";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
@@ -56,7 +57,7 @@ export function itemPayload(item) {
     // server keeps it only above the price asked; a listed product's own
     // regular price is copied by the server instead.
     ...(!fromList && Number(item.regularPrice) > 0
-      ? { value_min_agorot: Math.round(Number(item.regularPrice) * 100) }
+      ? { value_min_agorot: shekelsToAgorot(Number(item.regularPrice)) }
       : {}),
   };
 }
@@ -137,6 +138,7 @@ export default function RescueItemFields({ value, onChange }) {
               type="number"
               inputMode="decimal"
               min={0}
+              step="0.01"
               value={value.regularPrice}
               onChange={(e) => set({ regularPrice: e.target.value })}
               helperText={t("regular_price_helper")}

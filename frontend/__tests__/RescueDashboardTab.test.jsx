@@ -388,6 +388,31 @@ describe("publishing", () => {
     expect(post.mock.calls[0][1].price_agorot).toBe(1800);
   });
 
+  // 19.9 * 100 is 1989.9999999999998 in JavaScript, and the server takes whole agorot only.
+  it.each([["19.90", 1990], ["17.90", 1790], ["69.90", 6990], ["0", 0]])("sends a price of %s as %i agorot", async (typed, agorot) => {
+    render(<RescueTab />);
+    await pointsLoaded();
+    fireEvent.change(screen.getByTestId("rescue-publish-price"), { target: { value: typed } });
+    fireEvent.click(screen.getByTestId("rescue-publish-today"));
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0][1].price_agorot).toBe(agorot);
+  });
+
+  it.each(["", "19.905"])("asks for a price instead of publishing when the field holds «%s»", async (typed) => {
+    render(<RescueTab />);
+    await pointsLoaded();
+    fireEvent.change(screen.getByTestId("rescue-publish-price"), { target: { value: typed } });
+    fireEvent.click(screen.getByTestId("rescue-publish-today"));
+    expect(await screen.findByText(/error_price|צריך לכתוב מחיר/)).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("offers a keyboard with a decimal point for the price", async () => {
+    render(<RescueTab />);
+    await pointsLoaded();
+    expect(screen.getByTestId("rescue-publish-price")).toHaveAttribute("inputmode", "decimal");
+  });
+
   it("the tomorrow button publishes for the NEXT day", async () => {
     render(<RescueTab />);
     await pointsLoaded();
