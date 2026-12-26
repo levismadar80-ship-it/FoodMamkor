@@ -194,6 +194,8 @@ def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
         "made_on_days": _day_names(product.get("available_weekdays")),
         "contains_alcohol": bool(product.get("contains_alcohol")),
     }
+    if product.get("sale"):  # price_ils is already the sale price
+        out["instead_of_ils"] = _ils(product["sale"]["regular_agorot"])
     if product.get("option_groups"):
         out["option_groups"] = [_menu_group(g) for g in product["option_groups"]]
     if product["variants"]:

@@ -233,6 +233,14 @@ def product_extra(p: Any) -> dict[str, Any]:
         if p.source_producer
         else None,
         "kosher_stamp": p.packaging_stamp.supervisor if p.packaging_stamp else None,
+        # A running sale: the price now, and the regular price it replaces.
+        "sale": {
+            "price_ils": p.sale.price_agorot / AGOROT_PER_SHEKEL,
+            "instead_of_ils": p.sale.regular_agorot / AGOROT_PER_SHEKEL,
+            "ends_at": p.sale.ends_at.isoformat(),
+        }
+        if getattr(p, "sale", None)
+        else None,
     }
 
 
@@ -433,6 +441,7 @@ PRODUCT_FIELDS_SHOWN: frozenset[str] = frozenset(
         "variants",
         "source_producer",
         "packaging_stamp",
+        "sale",
     }
 )
 

@@ -29,6 +29,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
+from sqlalchemy import event, inspect as sa_inspect
 from sqlalchemy.orm import relationship, validates
 from sqlalchemy.types import SmallInteger  # MEH-3511: delivery_areas day counts
 
@@ -137,6 +138,14 @@ class Product(CreatedAt, UpdatedAt, Base):
     packaging_supervisor = Column(Text, nullable=True)
     packaging_stamp_url = Column(Text, nullable=True)
     packaging_stamp_status = Column(String(10), nullable=True)
+    # Sale price «במקום X ₪» (Sapir 26/12/2026, revision f6a2c8e4b1d7). The
+    # prior price is the regular price above, never a typed one; the rules
+    # (30 days at the regular price, at most 30 days of sale) live in
+    # app/services/product_sale.py, which also sets price_changed_at.
+    sale_price_agorot = Column(Integer, nullable=True)
+    sale_started_at = Column(UtcDateTime, nullable=True)
+    sale_ends_at = Column(UtcDateTime, nullable=True)
+    price_changed_at = Column(UtcDateTime, nullable=True)
 
     @property
     def public_packaging_stamp(self) -> Any:
@@ -144,6 +153,20 @@ class Product(CreatedAt, UpdatedAt, Base):
         from app.schemas.packaging_stamp import public_packaging_stamp  # noqa: PLC0415 — models must not import schemas at load
 
         return public_packaging_stamp(self)
+
+    @property
+    def public_sale(self) -> Any:
+        """The running sale for ProductOut, or None (services/product_sale.py)."""
+        from app.services.product_sale import public_sale  # noqa: PLC0415 — the service imports this model
+
+        return public_sale(self)
+
+    @property
+    def sale_opens_at(self) -> Any:
+        """When the owner may open the next sale; None = now (services/product_sale.py)."""
+        from app.services.product_sale import opens_at  # noqa: PLC0415 — the service imports this model
+
+        return opens_at(self)
 
     # MEH-3218: on-site ordering (parent MEH-3216). The PRICE stays where it
     # is: `price_min == price_max` is an exact price, a real range means the
@@ -342,6 +365,10 @@ class Product(CreatedAt, UpdatedAt, Base):
             "packaging_stamp_status IN ('pending', 'approved', 'rejected')",  # MEH-4254
             name="products_packaging_stamp_status_check",
         ),
+        CheckConstraint(
+            "sale_price_agorot >= 0 AND sale_price_agorot <= 1000000",
+            name="products_sale_price_agorot_check",
+        ),
         # MEH-4422: one product per source item (revision of meh4422_catalog_sync).
         Index(
             "uq_products_connection_external",
@@ -365,6 +392,32 @@ class Product(CreatedAt, UpdatedAt, Base):
             name="ck_products_amounts",
         ),
     )
+
+
+_REGULAR_PRICE_FIELDS = ("price_min", "price_max", "price_unit")
+
+
+@event.listens_for(Product, "before_insert")
+def _stamp_new_price(_mapper: Any, _conn: Any, product: Product) -> None:
+    """A new product's price starts its 30 days now (services/product_sale.py)."""
+    if product.price_min is not None and product.price_changed_at is None:
+        product.price_changed_at = utc_now()
+
+
+@event.listens_for(Product, "before_update")
+def _stamp_price_change(_mapper: Any, _conn: Any, product: Product) -> None:
+    """Every writer of a price (owner form, admin, MCP, imports) flushes
+    through here, so none can change the regular price and keep a sale whose
+    «במקום» shows the old one: the change is stamped and the sale ends now."""
+    state = sa_inspect(product)
+    if not any(
+        state.attrs[name].history.has_changes() for name in _REGULAR_PRICE_FIELDS
+    ):
+        return
+    now = utc_now()
+    product.price_changed_at = now  # type: ignore[assignment]
+    if product.sale_ends_at is not None and product.sale_ends_at > now:
+        product.sale_ends_at = now  # type: ignore[assignment]
 
 
 # MEH-3617: the cap on variants per product is MAX_VARIANTS_PER_PRODUCT in

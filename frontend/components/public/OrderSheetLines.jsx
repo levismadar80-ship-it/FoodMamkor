@@ -24,6 +24,8 @@ import { useEffect, useRef, useState } from "react";
 import OrderStepper from "@/components/public/OrderStepper";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import StruckPrice from "@/components/ui/StruckPrice";
+import { formatAgorot } from "@/lib/money";
 import ProductThumb from "@/components/ui/ProductThumb";
 import { pickedLine } from "@/lib/order-cart";
 import { productUnitLabel } from "@/lib/product-price";
@@ -95,6 +97,7 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, wit
             <span className="block text-xs text-fg-muted" data-testid="order-sheet-line-price">
               {t("line_price", { price: shekelsText(line.unitAgorot) })}
               {cartLook && ` ${productUnitLabel(line.product, tUnit) ?? tUnit("unit")}`}
+              <LineWas line={line} />
             </span>
           )}
           {onNote && !noteOpen && (
@@ -115,6 +118,26 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote, cartLook, wit
       </div>
       {onNote && noteOpen && <LineNote name={fullName} value={note} focus={asked} onChange={(v) => onNote(pickKey, v)} />}
     </li>
+  );
+}
+
+/**
+ * A sale line's regular price: «במקום X ₪», add-ons included as in the price
+ * beside it. Nothing when the product is not on sale.
+ * @param {{ line: NonNullable<ReturnType<typeof pickedLine>> }} props
+ */
+function LineWas({ line }) {
+  const t = useTranslations("producer.detail.order_sheet");
+  const { sale } = /** @type {any} */ (line.product);
+  if (!sale) return null;
+  const was = sale.regular_agorot + line.unitAgorot - sale.price_agorot;
+  return (
+    <>
+      {" "}
+      <StruckPrice decorative={false} testId="order-sheet-line-was">
+        {t("line_was", { price: formatAgorot(was) ?? "" })}
+      </StruckPrice>
+    </>
   );
 }
 

@@ -1708,6 +1708,7 @@
         "max_each": "עד {count} מכל מוצר"
       },
       "order_sheet": {
+        "line_was": "במקום {price}",
         "lines_fold": "{count, plural, one {מוצר אחד} two {שני מוצרים} other {# מוצרים}}: {names}",
         "free_line": {
           "open": "הוספת פריט שלא בתפריט",
@@ -10710,6 +10711,20 @@
       }
     },
     "products": {
+      "sale": {
+        "running": "מבצע: {price} במקום {regular} עד {date}",
+        "end": "לסיים את המבצע",
+        "not_eligible": "מחיר מבצע אפשר לתת רק למוצר עם מחיר אחד קבוע",
+        "wait": "אפשר לפתוח מבצע מ-{date}, אחרי 30 יום במחיר הרגיל",
+        "open": "מחיר מבצע",
+        "price_label": "מחיר המבצע ב-₪",
+        "until_label": "עד תאריך",
+        "helper": "המחיר הרגיל יופיע מחוק לידו",
+        "save": "לשמור מבצע",
+        "price_invalid": "צריך לכתוב מחיר במספר, למשל 22",
+        "save_failed": "המבצע לא נשמר, אפשר לנסות שוב",
+        "end_failed": "המבצע לא הסתיים, אפשר לנסות שוב"
+      },
       "section_heading": "מוצרים",
       "where": "המוצרים יוצגו ברשימה בחנות שלכם, עם השם, התיאור והמחיר שממלאים כאן.",
       "add_cta": "הוספת מוצר",
@@ -13379,6 +13394,7 @@
     "change_none_available": "ההזמנה בוטלה, והמוצרים ממנה לא זמינים כרגע"
   },
   "product_variants": {
+    "instead": "במקום {price}",
     "from": "מ-",
     "choose": "בחירה",
     "chosen": "{count, plural, one {נבחר אחד} two {נבחרו 2} other {נבחרו #}}",

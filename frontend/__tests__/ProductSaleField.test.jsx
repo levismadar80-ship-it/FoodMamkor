@@ -1,0 +1,96 @@
+// The sale price «במקום X ₪» (26/12): on the page and in the owner's editor.
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+
+import he from "@/messages/he.json";
+
+vi.mock("@/lib/api", () => ({ default: { put: vi.fn(), delete: vi.fn() } }));
+
+import api from "@/lib/api";
+import ProductPrice from "@/components/ProductPrice";
+import ProductSaleField from "@/components/dashboard/ProductSaleField";
+
+const ID = "0a000000-0000-4000-8000-00000000000a";
+const SALE = { price_agorot: 2200, regular_agorot: 2800, ends_at: "2027-01-03T21:59:00Z" };
+const product = (over = {}) => ({ id: ID, price_min: 28, price_max: null, price_unit: "unit", variants: [], sale: null, sale_opens_at: null, ...over });
+const wrap = (node) => render(<NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">{node}</NextIntlClientProvider>);
+const text = (el) => el.textContent.replaceAll("\u00A0", " ");
+
+beforeEach(() => {
+  api.put.mockReset();
+  api.delete.mockReset();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-26T08:00:00Z"));
+});
+afterEach(() => vi.useRealTimers());
+
+describe("ProductPrice with a sale", () => {
+  it("shows the sale price and the regular one struck, with «במקום»", () => {
+    const { container } = wrap(<ProductPrice product={product({ sale: SALE })} />);
+    expect(text(container)).toBe("22 ₪ במקום 28 ₪");
+    const was = screen.getByTestId("product-price-sale");
+    expect(was.tagName).toBe("S");
+    expect(was.hasAttribute("aria-hidden")).toBe(false);
+  });
+
+  it("without a sale shows the price alone, as before", () => {
+    const { container } = wrap(<ProductPrice product={product()} />);
+    expect(text(container)).toBe("28 ₪");
+    expect(screen.queryByTestId("product-price-sale")).toBeNull();
+  });
+});
+
+describe("ProductSaleField", () => {
+  it("a running sale: the line, and the button ends it", async () => {
+    const saved = product();
+    api.delete.mockResolvedValue({ data: saved });
+    const onSaved = vi.fn();
+    wrap(<ProductSaleField product={product({ sale: SALE })} onSaved={onSaved} />);
+    expect(text(screen.getByTestId("product-sale-running"))).toContain("מבצע: 22 ₪ במקום 28 ₪ עד 3.1");
+    fireEvent.click(screen.getByTestId("product-sale-end"));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
+    expect(api.delete).toHaveBeenCalledWith(`/producers/me/products/${ID}/sale`);
+  });
+
+  it.each([
+    ["a price range", { price_max: 40 }],
+    ["a size with its own price", { variants: [{ price_agorot: 3000 }] }],
+    ["no price", { price_min: null }],
+  ])("%s: only the line that says why", (_, over) => {
+    wrap(<ProductSaleField product={product(over)} onSaved={() => {}} />);
+    expect(screen.getByTestId("product-sale-note").textContent).toBe(he.settings.products.sale.not_eligible);
+    expect(screen.queryByTestId("product-sale-open")).toBeNull();
+  });
+
+  it("before sale_opens_at: the date it can open from", () => {
+    wrap(<ProductSaleField product={product({ sale_opens_at: "2027-01-10T08:00:00Z" })} onSaved={() => {}} />);
+    expect(screen.getByTestId("product-sale-note").textContent).toContain("מ-10.1");
+    expect(screen.queryByTestId("product-sale-open")).toBeNull();
+  });
+
+  it("sends agorot and the end of the day in Israel, 7 days ahead", async () => {
+    api.put.mockResolvedValue({ data: product({ sale: SALE }) });
+    const onSaved = vi.fn();
+    wrap(<ProductSaleField product={product()} onSaved={onSaved} />);
+    fireEvent.click(screen.getByTestId("product-sale-open"));
+    fireEvent.change(screen.getByTestId("product-sale-price-input"), { target: { value: "22" } });
+    fireEvent.click(screen.getByTestId("product-sale-save"));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(api.put).toHaveBeenCalledWith(`/producers/me/products/${ID}/sale`, {
+      price_agorot: 2200,
+      ends_at: "2027-01-02T21:59:00.000Z",
+    });
+  });
+
+  it("shows the server's sentence on a 409, and sends nothing for a non-number", async () => {
+    api.put.mockRejectedValue({ response: { status: 409, data: { detail: "מחיר המבצע צריך להיות נמוך מהמחיר הרגיל" } } });
+    wrap(<ProductSaleField product={product()} onSaved={() => {}} />);
+    fireEvent.click(screen.getByTestId("product-sale-open"));
+    fireEvent.click(screen.getByTestId("product-sale-save"));
+    expect(api.put).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("product-sale-price-input"), { target: { value: "30" } });
+    fireEvent.click(screen.getByTestId("product-sale-save"));
+    expect(await screen.findByText("מחיר המבצע צריך להיות נמוך מהמחיר הרגיל")).toBeTruthy();
+  });
+});

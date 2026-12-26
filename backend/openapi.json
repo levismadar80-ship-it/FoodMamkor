@@ -2010,6 +2010,16 @@
             "title": "Price Unit",
             "type": "string"
           },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "source_producer": {
             "anyOf": [
               {
@@ -16485,6 +16495,16 @@
             "title": "Price Unit",
             "type": "string"
           },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "serve_hours": {
             "anyOf": [
               {
@@ -19615,6 +19635,51 @@
           "price_unit": {
             "title": "Price Unit",
             "type": "string"
+          },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sale_ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Ends At"
+          },
+          "sale_opens_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Opens At"
+          },
+          "sale_price_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sale Price Agorot"
           },
           "source_producer": {
             "anyOf": [
@@ -32459,6 +32524,16 @@
             "title": "Price Unit",
             "type": "string"
           },
+          "sale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSaleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "source_producer": {
             "anyOf": [
               {
@@ -32495,6 +32570,53 @@
           "price_unit"
         ],
         "title": "ProductOut",
+        "type": "object"
+      },
+      "ProductSaleIn": {
+        "description": "Open a sale, or change the running one. No prior price: the server\ntakes the product's own regular price.",
+        "properties": {
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "price_agorot": {
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Price Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "price_agorot",
+          "ends_at"
+        ],
+        "title": "ProductSaleIn",
+        "type": "object"
+      },
+      "ProductSaleOut": {
+        "description": "A running sale: the price now, the regular price it replaces, the end.",
+        "properties": {
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "price_agorot": {
+            "title": "Price Agorot",
+            "type": "integer"
+          },
+          "regular_agorot": {
+            "title": "Regular Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "price_agorot",
+          "regular_agorot",
+          "ends_at"
+        ],
+        "title": "ProductSaleOut",
         "type": "object"
       },
       "ProductSourceOut": {
@@ -60619,6 +60741,112 @@
         "summary": "Put Product Ordering",
         "tags": [
           "product-orders"
+        ]
+      }
+    },
+    "/producers/me/products/{product_id}/sale": {
+      "delete": {
+        "description": "End the running sale now. Nothing to end is not an error.",
+        "operationId": "delete_product_sale_producers_me_products__product_id__sale_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Product Sale",
+        "tags": [
+          "producer-management"
+        ]
+      },
+      "put": {
+        "description": "Open a sale or change the running one; 409 in Hebrew when the rules\nof services/product_sale.py refuse it.",
+        "operationId": "put_product_sale_producers_me_products__product_id__sale_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductSaleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Product Sale",
+        "tags": [
+          "producer-management"
         ]
       }
     },

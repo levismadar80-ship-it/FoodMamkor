@@ -190,6 +190,10 @@ _PRODUCT: Docs = {
     "products[].made_by.name": "The maker's name.",
     "products[].made_by.slug": "The maker's slug (get_business).",
     "products[].kosher_stamp": "The kashrut supervisor named on its packaging; null when none.",
+    "products[].sale": "A running sale; null when none. price_ils is charged now; instead_of_ils is its regular price.",
+    "products[].sale.price_ils": "The sale price in ILS, the price an order is charged.",
+    "products[].sale.instead_of_ils": "Its regular price in ILS, the price it was sold at before the sale.",
+    "products[].sale.ends_at": "When the sale ends (ISO 8601).",
 }
 
 # MEH-4293: without it an AI app tells her the parcel comes 08:00-20:00.
@@ -519,6 +523,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "products[].price_ils": "Price in shekels (the lowest size in stock, when it has sizes).",
         "products[].price_max_ils": "Highest price in shekels, over the sizes in stock.",
         "products[].price_unit": "What the price is per.",
+        "products[].instead_of_ils": "Only during a sale: its regular price; price_ils is the sale price charged.",
         "products[].price_is_estimate": "True when the final price depends on weight.",
         "products[].in_stock": "False: cannot be ordered now.",
         "products[].lead_days": "Days of notice it needs; null for none.",

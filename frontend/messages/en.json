@@ -1708,6 +1708,7 @@
         "max_each": "Up to {count} of each item"
       },
       "order_sheet": {
+        "line_was": "Was {price}",
         "lines_fold": "{count, plural, one {# product} other {# products}}: {names}",
         "free_line": {
           "open": "Add an item that is not on the menu",
@@ -10716,6 +10717,20 @@
       }
     },
     "products": {
+      "sale": {
+        "running": "Sale: {price} instead of {regular}, until {date}",
+        "end": "End the sale",
+        "not_eligible": "A sale price is only for a product with one fixed price",
+        "wait": "A sale can open from {date}, after 30 days at the regular price",
+        "open": "Sale price",
+        "price_label": "Sale price in ₪",
+        "until_label": "Until",
+        "helper": "The regular price will appear struck through next to it",
+        "save": "Save sale",
+        "price_invalid": "Write the price as a number, for example 22",
+        "save_failed": "The sale was not saved, please try again",
+        "end_failed": "The sale was not ended, please try again"
+      },
       "section_heading": "Products",
       "where": "Your products appear as a list in your shop, with the name, description and price you enter here.",
       "add_cta": "Add product",
@@ -13389,6 +13404,7 @@
     "change_none_available": "The order was cancelled, and its items are not available right now"
   },
   "product_variants": {
+    "instead": "Was {price}",
     "from": "From ",
     "choose": "Choose",
     "chosen": "{count, plural, one {One chosen} other {# chosen}}",
