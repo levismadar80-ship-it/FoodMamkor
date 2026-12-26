@@ -7200,6 +7200,7 @@
     "meta_description": "Terms of use for Mehamakor, which connects local food businesses with shoppers in Israel: the rules for using the site and what each side is responsible for.",
     "heading": "Terms of Use",
     "date_label": "Last updated: {date}",
+    "open_source": "The site is also built with open-source software. <link>See the licences</link>",
     "sections": {
       "operator": {
         "title": "Site operator details",
