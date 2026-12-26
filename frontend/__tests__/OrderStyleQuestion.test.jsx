@@ -101,7 +101,7 @@ describe("MEH-4011 — the question on the page", () => {
     expect(marks[0].textContent).toBe(Q.suggested);
     // Review, MEH-4011: a guess never fills a value, least of all auto-confirm.
     expect(leadSelect().value).toBe("24");
-    expect(screen.getByTestId("orders-auto")).toHaveAttribute("aria-checked", "false");
+    expect(document.getElementById("orders-approval-all")).not.toBeChecked();
     expect(screen.queryByText(Q.filled)).toBeNull();
     expect(apiMock.put).not.toHaveBeenCalled();
   });
@@ -114,7 +114,7 @@ describe("MEH-4011 — the question on the page", () => {
     expect(pressed()).toEqual(["hours"]);
     expect(screen.queryByTestId("order-style-suggested")).toBeNull();
     expect(leadSelect().value).toBe("2");
-    expect(screen.getByTestId("orders-auto")).toHaveAttribute("aria-checked", "true");
+    expect(document.getElementById("orders-approval-all")).toBeChecked();
     expect(screen.getByText(Q.filled)).toBeTruthy();
   });
 
@@ -157,7 +157,7 @@ describe("MEH-4011 — the question on the page", () => {
     fireEvent.click(answer("hours"));
     expect(kinds()).toEqual(["pickup", "pickup", "pickup"]);
     expect(leadSelect().value).toBe("2");
-    expect(document.getElementById("orders-auto")?.textContent).toBe(S.auto_confirm.replace("{count}", "3"));
+    expect(screen.getByTestId("orders-slot-cap").value).toBe("3");
     expect(apiMock.put).not.toHaveBeenCalled();
   });
 

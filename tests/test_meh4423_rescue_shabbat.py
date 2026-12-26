@@ -10,8 +10,11 @@ same windows product-order slots use) when the business keeps Shabbat.
 
 from datetime import datetime, time, timedelta
 
+import pytest
+
 from app.models.product_orders import ProducerOrderSettings
 from app.services.hebrew_calendar import festival_days
+from app.services.rescue_routine_writes import RoutineCall, schedule_row
 from app.services.rescue_schedule import publish_due
 from test_meh3703_rescue_schedule import (
     DAY,
@@ -113,3 +116,64 @@ def test_a_saturday_night_window_after_21_publishes(db, shop):
     _set(db, shop["location"], today=sat, pickup_start="21:00", pickup_end="23:00")
     now = datetime.combine(sat, time(7, 0))
     assert publish_due(db, today=sat, now=now, in_pilot=_pilot) == 2
+
+
+# --- What the dashboard promises, and the business's own closed days ---------
+
+
+def _closed(db, shop, today=THU):
+    call = RoutineCall(today=today, now=THU_MORNING, in_pilot=_pilot)
+    return schedule_row(db, shop["location"], call).closed_days
+
+
+def test_the_dashboard_is_told_the_rest_days_the_routine_leaves_out(db, shop):
+    # The «מחר» card and the list of coming days read closed_days: without the
+    # Friday in it, Thursday's card promised a bag that never went up.
+    _observant(db, shop)
+    _set(db, shop["location"])
+    fri, sat = THU + DAY, THU + 2 * DAY
+    assert _closed(db, shop) == [fri, sat, fri + 7 * DAY, sat + 7 * DAY]
+
+
+def test_control_no_rest_days_for_a_business_that_works_on_shabbat(db, shop):
+    _observant(db, shop, value=False)
+    _set(db, shop["location"])
+    assert _closed(db, shop) == []
+
+
+def _on_vacation(shop):
+    shop["producer"].availability_state = "on_vacation"
+    shop["producer"].vacation_until = THU
+
+
+def _closed_temporarily(shop):
+    shop["producer"].availability_state = "on_vacation"
+    shop["producer"].vacation_until = None
+
+
+def _special_closed_day(shop):
+    shop["producer"].special_hours = {THU.isoformat(): {"ranges": []}}
+
+
+def _opens_tomorrow(shop):
+    shop["producer"].opening_date = THU + DAY
+
+
+@pytest.mark.parametrize(
+    ("close", "left"),
+    [
+        (_on_vacation, [THU + DAY]),
+        (_closed_temporarily, []),
+        (_special_closed_day, [THU + DAY]),
+        (_opens_tomorrow, [THU + DAY]),
+    ],
+)
+def test_the_routine_publishes_nothing_while_the_business_is_closed(db, shop, close, left):
+    # The same calendar product orders read (product_order_menu.closed_days):
+    # a page that says «בחופשה» must not sell a bag for that day.
+    _set(db, shop["location"])
+    close(shop)
+    db.commit()
+    publish_due(db, today=THU, now=THU_MORNING, in_pilot=_pilot)
+    assert [b.date for b in _bags(db, shop["location"])] == left
+    assert THU in _closed(db, shop)

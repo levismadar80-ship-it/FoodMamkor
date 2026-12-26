@@ -48,14 +48,14 @@
 | 24 | `outbound_messages` | Outbound WhatsApp sends — one row per real send written by the send layer (MEH-771 Chunk A); `status` lifecycle `accepted`→`delivered`/`failed` reconciled via the Chunk B delivery webhook; outside production also `blocked_nonprod` rows with the would-be content in `error_message` (MEH-3402, OTP codes masked, 7-day window, deduped 24 h); `meta_message_id` (wamid) UNIQUE for idempotency. Mirrors `inbound_messages` phone-key pattern (no FK) | `OutboundMessage` |
 | 25 | `producer_locations` | Physical presence points of a producer — branch / pickup / market_stand (a business can have many; e.g. 10 pickup points). Multi-location model (epic MEH-1388) | `ProducerLocation` |
 | 26 | `producer_offers` | ONE owner-declared, typed, expiring offer per business — free delivery / gift / first-order / pickup discount, with an optional non-monetary threshold. At most one row ACTIVE at a time (unique partial index); superseded rows persist as history (MEH-1823) | `ProducerOffer` |
-| 27 | `holiday_campaigns` | MEH-4210: holiday email campaigns to newsletter subscribers. `status` draft→approved→sending→sent, or cancelled (CHECK `ck_holiday_campaigns_status`). Nothing sends until an admin approves; the hourly job sends only to rows with a proven `consent_version`, prefixes «פרסומת: », holds on Shabbat and holidays, at most 2 sent per 30 days | `HolidayCampaign` |
+| 27 | `holiday_campaigns` | MEH-4210: holiday email campaigns to newsletter subscribers. `status` draft→approved→sending→sent, or cancelled (CHECK `ck_holiday_campaigns_status`). Nothing sends until an admin approves; the hourly job sends only to rows whose `consent_version` said «פרסומת» (MEH-4467), prefixes «פרסומת: », holds on Shabbat and holidays, at most 2 sent per 30 days | `HolidayCampaign` |
 | 28 | `agent_usage_daily` | Refs MEH-2109 (07/12/2026): how often AI assistants call the MCP servers. One count per Israel day × server × assistant family (`kind='client'`, one per POST) or tool (`kind='tool'`); since 12/12 also `kind='connect'` (each `initialize`, by family) and `kind='call'` (each `tools/call`, as `family:tool`). Counts only; bounded by fixed names; the admin analytics card «סוכני AI באתר» reads only `call` and `connect` | `AgentUsageDaily` |
 | 29 | `holiday_hours_reminders` | MEH-4568: the pre-holiday hours reminder. One row per business (the business id is the key); `season` is the holiday season last asked about, written when the email is claimed and sent, and when the owner answers on the signed link; `opted_out_at` stops future reminders | `HolidayHoursReminder` |
 | 30 | `producer_agent_daily` | MEH-4610: how often AI assistants showed a business in the MCP search results (`kind='shown'`) or opened its card with `get_business` (`kind='opened'`). One count per business × Israel day × kind × assistant family; scripts, inspectors and readiness scanners not counted. Counts only; standard `created_at` / `updated_at`; rows go with the business (CASCADE); read by the owner's insights card «עוזרי AI הציגו אתכם» | `ProducerAgentDaily` |
 | 31 | `producer_search_terms_monthly` | MEH-4613: the site searches whose results showed a business (`shown`, reported by the browser), and how many visitors then opened it from that list (`clicked`) or contacted it (`contacted`). One row per business × Israel month × term; a term with a digit, «@» or «/» is never stored, a click never creates a term, bots and the owner's own visits are not counted. Standard `created_at` / `updated_at`; rows go with the business (CASCADE); read by the owner's insights card «מה חיפשו כשמצאו אתכם», a term searched fewer than 5 times shown without numbers | `ProducerSearchTermMonthly` |
 | 32 | `ai_visibility_runs` | AI-visibility test (13/12/2026): one row per test run of one business — the customer questions asked, what Gemini (Google Search grounding) and Claude (web search) answered about it (`results`), the card's `summary`, and the real API call counts (`gemini_calls`, `claude_calls`) that the hard day/month limits sum. `status` running → done / failed. Written only by `services/ai_visibility_runner.py` (admin trigger `POST /admin/ai-visibility/runs`); read by the owner's insights card (`ai_visibility` in `GET /producers/me/analytics`). Rows go with the business (CASCADE) | `AiVisibilityRun` |
 | 33 | `saved_carts` | Refs MEH-4069: a signed-in buyer's cart at one business, mirrored from the browser (`picks` = the browser's line key → qty). One row per buyer × business (UNIQUE), at most 30 per buyer (409). An empty cart deletes it; so does an order sent since. `reminded_at` = the one reminder email went. Kept only while she has a live consent; purged 14 days after `updated_at` (`retention_purge.py`). CASCADE with the account and the business | `SavedCart` |
-| 34 | `cart_reminder_consents` | Refs MEH-4069: the buyer asked for the cart reminder (s. 30A prior consent): one row per account, `consent_version` = the wording she ticked (per source: order sheet or settings); kept when she turns it off or unsubscribes, with `withdrawn_at` set and her saved carts deleted; `last_reminded_at` = the account's one-a-week cap. CASCADE with the account | `CartReminderConsent` |
+| 34 | `cart_reminder_consents` | Refs MEH-4069: the buyer asked for the cart reminder (s. 30A prior consent): one row per account, `consent_version` = the wording she ticked (per source: order sheet or settings), and only a current wording counts, because the earlier ones did not say «פרסומת» (MEH-4467); kept when she turns it off or unsubscribes, with `withdrawn_at` set and her saved carts deleted; `last_reminded_at` = the account's one-a-week cap. Agreeing again writes over the row; if a reminder went out under the old consent, that one is first copied to `cart_reminder_past_consents` (revision `d7a3e9c1f5b8`). CASCADE with the account | `CartReminderConsent`, `CartReminderPastConsent` |
 | 35 | `producer_item_clicks_daily` | MEH-4623: how often visitors opened each product (its sheet) and each gallery photo on one business's page. One row per business × Israel day × kind (product / photo) × item; `item` is the product id or a 16-hex hash of the photo URL, never the URL. Bots, the owner and admins are not counted, and only the business's own items. Rows go with the business (CASCADE); read by the owner's insights card «מה מעניין אצלכם» | `ProducerItemClickDaily` |
 | 36 | `producer_unanswered_topics_monthly` | MEH-3506: how many times customers asked the site chat about a topic one business's page does not answer. One row per business × Israel month × topic of a closed list. Counts only: no question, visitor or time of day. Cleared for a topic when the business answers it; rows go with the business (CASCADE) | `ProducerUnansweredTopicMonthly` |
 
@@ -87,9 +87,15 @@
 
 > **MEH-4437 (2026-12-08) — `TERMS_VERSION` → `2026-12-v5`.** Terms gain §12 (orders, group buys and sign-ups), §13 (reviews: shown with the first name and the last-name initial, `reviews.py::public_reviewer_name`) and §14 (orders placed through an AI assistant); contact moves to §15. Rows stamped earlier keep naming the wording they accepted.
 
-> **MEH-3180 (2026-12-23) — `TERMS_VERSION` → `2026-12-v7`.** Terms §11 «nochoice» says that a business on the page-only track still pays the commission on paid bookings made through the site, product orders included, above the monthly threshold. The billing code already did this. No re-consent screen, as with v3–v6.
+> **MEH-4815 (2026-12-25) — `TERMS_VERSION` → `2026-12-v8`.** The business-only clauses (licensing, indemnity, customer details, pricing) moved from /terms to /terms/business (`terms_business` in the messages), which /terms §13 makes part of the terms of use. Same obligations, so no re-consent screen, as with v3–v7. Old «business terms §4» references now read «business terms §4»; /terms is renumbered 1–14.
+
+> **MEH-4843 (2026-12-25) — `TERMS_VERSION` → `2026-12-v9`, `DECLARATION_VERSION` → `2026-12-v5`.** Clearer wording in the sign-up licensing declaration and in business terms §3 and §4, and terms §4 «declared» now describes the declaration businesses sign today. One addition: §4 names the surprise bag among what a page-only or unpaid business cannot open. No re-consent screen while nothing is billed; `SWITCH_ON_BLOCKERS` holds the notice about the bag.
+
+> **MEH-3180 (2026-12-23, rewritten 2026-12-24) — `TERMS_VERSION` → `2026-12-v7`, and `2026-12v10` (the column holds ten characters) once joined with the two rows above (the same clauses in their new place, with v9's clearer «cancel», «unpaid» and «vat»).** Business terms §4 «nochoice» has three tracks (monthly, yearly, «without a subscription»): the page-only track is gone. A business is charged only after it approves the payment terms with a tick; without it the page stays free and new paid orders stop. A price increase needs a new approval. It also says what «paid bookings» are: product orders, group-buy orders and paid sign-ups recorded in the site's tools. Same unreleased v7, so no v8. No re-consent screen, as with v3–v6.
 >
-> **MEH-4467 (2026-12-15, Sapir 15/12) — `TERMS_VERSION` → `2026-12-v6`.** Terms §11 «nochoice» and «unpaid» now name what a closed business cannot open (a new paid registration or group buy) instead of «the paid tools close»: product orders are not closed in a closed billing state (`capabilities.PAID_TOOL_ROUTES["product_orders"]` is empty). §12.2 says an order binds once it is approved, by the business or automatically (`product_order_create._may_auto_confirm`). No re-consent screen exists: as with v3–v5, the new string is stamped only at the next acceptance, and rows stamped earlier keep naming the wording they accepted. The same v6 (stacked PR, never released apart) also rewrites §1 (the site passes requests and approves automatically in the business's name; «אינה מתווכת» and «מציגה מידע בלבד» dropped), opens §11 «nochoice» with what a track and the notice period are; written notice is an email to the account's address, deemed received on sending), gives «unpaid» a deadline (`constants.UNPAID_SETTLE_DAYS`, 14, exported as `unpaid_settle_days`) and a good-faith dispute, and §12.2 says an automatic approval happens on sending.
+> **MEH-4467 (2026-12-15, Sapir 15/12) — `TERMS_VERSION` → `2026-12-v6`.** Business terms §4 «nochoice» and «unpaid» now name what a closed business cannot open (a new paid registration or group buy) instead of «the paid tools close»: product orders are not closed in a closed billing state (`capabilities.PAID_TOOL_ROUTES["product_orders"]` is empty). §12.2 says an order binds once it is approved, by the business or automatically (`product_order_create._may_auto_confirm`). No re-consent screen exists: as with v3–v5, the new string is stamped only at the next acceptance, and rows stamped earlier keep naming the wording they accepted. The same v6 (stacked PR, never released apart) also rewrites §1 (the site passes requests and approves automatically in the business's name; «אינה מתווכת» and «מציגה מידע בלבד» dropped), opens §4 «nochoice» with what a track and the notice period are; written notice is an email to the account's address, deemed received on sending), gives «unpaid» a deadline (`constants.UNPAID_SETTLE_DAYS`, 14, exported as `unpaid_settle_days`) and a good-faith dispute, and §12.2 says an automatic approval happens on sending.
+
+> **MEH-4467 (2026-12-25) — `TERMS_VERSION` → `2026-12v11`.** §4 says what the kashrut badge means; §6.5 adds the photographer and the people in a photo; §8 leaves the place of jurisdiction to the law; §10.6 how a paid sign-up is cancelled and refunded, §10.8 returning food, §10.9 surprise bags. No re-consent: stamped on the next acceptance only.
 
 > **MEH-2080 chunk 2 (2026-10-29) — OAuth signup from /register records the consent.** `GoogleAuthRequest` / `AppleAuthRequest` gained an **optional** `terms_accepted: bool = False`. `/register` forwards its checkbox to both buttons (read when the provider answers, not at mount); `/auth/google` and `/auth/apple` stamp `terms_accepted_at` + `TERMS_VERSION` only when it is `True` — new or existing user, same as `register_producer`. An absent/`False` flag writes nothing and erases nothing, so `/login` (no checkbox) is unchanged and its new accounts stay NULL (the honest state; a sign-in-time consent banner would need new copy). Owners are covered elsewhere: Step 2 of `/register/producer` and `/producer-claim` both stamp it, so `/auth/register/producer/oauth` step-0 is deliberately left alone.
 
@@ -129,7 +135,7 @@
 
 > **MEH-2974 (2026-11-12):** owner invite for a business an admin built end to end. Eleven nullable columns on `producers` (migration `a7f3c2e94d18`, Expand-only, **no backfill**, `EXPECTED_TABLES` unchanged): `owner_invite_email` / `owner_invite_name` (`VARCHAR(200)`), `owner_invite_token_hash` (`VARCHAR(64)`, **indexed**), `owner_invite_expires_at` / `owner_invite_sent_at` / `owner_invite_accepted_at` (`TIMESTAMPTZ`), `owner_invite_consent_note` (`TEXT`), `owner_invite_created_by` (`UUID` FK `users.id` `ON DELETE SET NULL`), and the three the card's v3 revision added for the email code — `owner_invite_code_hash` (`VARCHAR(64)`), `owner_invite_code_expires_at` (`TIMESTAMPTZ`), `owner_invite_code_attempts` (`INTEGER`). The three joined revision `a7f3c2e94d18` rather than chaining a second one because it had not shipped: nothing had run `upgrade head` against it outside a scratch database, so there was no deployed schema to expand FROM. Columns rather than a table for the same reason as `f4a1e9c3b7d2` and `c4e81b7a2f96` — `EXPECTED_TABLES` lives in a workflow file CC cannot edit — and because a business has at most ONE outstanding invite: re-inviting REPLACES the token, which is also how an outstanding link is revoked. **Only the sha256 hex of the link token is stored**, so a reader of the database cannot accept an invite; the raw token exists only in the creating response and in the email, and `owner_invite_token_hash` is on **no** schema at all. The FK carries `use_alter=True` and an explicit name (`fk_producers_owner_invite_created_by_users`): `users.producer_id` already references `producers`, so this closes a cycle and an unnamed constraint makes SQLAlchemy's `drop_all` raise `CircularDependencyError` — which breaks `conftest._bootstrap_schema` and therefore the whole pytest suite. The same cycle is why `User.producer` now carries `foreign_keys="User.producer_id"`. `ProducerAdminOut` exposes six of the eleven plus a derived **`owner: {name, email} | None`**, hydrated beside `has_owner` in that same single query (a `relationship` would be read per row by Pydantic and reintroduce the N+1 MEH-2541 removed); `owner_invite_token_hash` and `owner_invite_created_by` are on no response shape, asserted structurally against `backend/openapi.json`. Onboarding follow-ups now count from `COALESCE(owner_invite_accepted_at, created_at)` — a self-registered business is byte-identical, an admin-built one counts from the day its owner arrived. **Suspending a live page revokes any outstanding invite on it** (`admin.py::toggle_producer_status`): `inactive` otherwise means two things the row cannot tell apart — hidden-while-building and taken-down — and acceptance publishes the first, so a week-old link could put a suspended page back on the site. An ACCEPTED invite is left alone; the consent note, `created_by` and `sent_at` survive either way. **v3 also widened the precondition**: an invite may be created for a business that is `approved` OR `inactive` (hidden), and accepting a hidden one flips it to `approved` in the same statement that claims the token — the owner's approval is what publishes the page, and IndexNow is pinged only on that real transition.
 
-> **MEH-4443 (2026-12):** text that is too long for its column is refused as a 422 before it reaches the database: every request field carries the `max_length` of the column it fills, and a `DataError` that still gets through (SQLSTATE 22001) becomes a 422 with code `text_too_long` (params `max`, from the Postgres message) or `text_too_long_plain` (`app/db_errors.py`, answered as a problem document when asked), not a 500. The forms read the same limits from `frontend/lib/server-constants.json` (`field_max`, generated from the schemas by `scripts/shared_constants.py`).
+> **MEH-4443 (2026-12):** text that is too long for its column is refused as a 422 before it reaches the database: every request field carries the `max_length` of the column it fills, and a `DataError` that still gets through (SQLSTATE 22001) becomes a 422 with code `text_too_long` (params `max`, from the Postgres message) or `text_too_long_plain` (`app/db_errors.py`, answered as a problem document when asked), not a 500. The forms read the same limits from `frontend/lib/server-constants.json` (`field_max`, generated from the schemas by `scripts/shared_constants.py`). A number or time Postgres cannot hold (SQLSTATE 22003, 22008, 22009) and a NUL character answer a plain Hebrew 422 there too (MEH-4467, found by `scripts/ops/api_fuzz.sh`).
 >
 > **MEH-4443 (21/12/2026, revision `87f92b7a76b5`):** eight free-text `Text` columns also carry a database CHECK at the largest length their API schema accepts: `producer_reviews.body` 500 and `.reply` 1000, `rescue_reviews.comment` 500, `product_orders.note` and `.proposal_note` 500, `product_order_events.note` 500, `reports.reason` 500, `contact_messages.message` 5100 (5000 typed + the stored «נושא:» prefix). `char_length` counts characters, as `max_length` does. So a writer that skips the schema (a script, an import) cannot store more. The API never reaches them, so a hit is an IntegrityError (500), a bug in the new writer. Columns with an uncapped writer (opening hours, admin notes, static pages) or a composed value (delivery address) have none. `tests/test_meh4443_text_length_checks.py` holds the limits equal to the schemas.
 
@@ -161,7 +167,7 @@
 
 > **MEH-4564 (2026-12-10) — table-booking link:** `producers.reservation_url` (String 500, nullable, Alembic `d4b8e2f6a1c3`, expand-only). Owner-writable on `PUT /producers/me` and admin-writable; http(s) only and never a Mehamakor link (same guards as `external_order_form`). Public on `ProducerDetailOut`. `"reservation"` joins `app.constants.CONTACT_METHODS` (last in the fallback order) and the `POST /producers/{id}/contact-click` methods.
 
-> **MEH-3625 (2026-12-23) — two people editing one record:** no migration, no response change. The edit routes of a business (owner and admin), product, location, event and workshop accept an optional `seen`: the values the form was opened with, as its GET sent them (at most 100 keys). Per field, under a lock (`services/edit_conflict.py`): changed only by the other editor → kept; changed by both, or two halves of one linked group (coordinates, a phone and its label, a date and its hours) → 409 `{code: "edit_conflict", message}` and nothing is saved. A body without `seen` (one-field toggles, the AI connector) saves as before. A workshop date that has started is not a change. The routes that take a whole list or object follow the same rule, compared as a unit: product variants (`PUT /products/{id}/variants`), menu groups (`PUT …/product-groups`), the bag list (`PUT /producers/me/rescue/typical-items`), recipes, static pages, the review checklist and `PUT /admin/settings` (its `seen` is a key of the body). Whether and where a business delivers (the switches, cities, zones and excluded cities) is one linked group; the fee, minimum and lead time compare on their own. Special hours ignore dates that passed and the ranges of «as usual» dates. Not covered (saved as before): one-field switches, product order (its own 409) and group-buy settings (they send only what changed).
+> **MEH-3625 (2026-12-23) — two people editing one record:** no migration, no response change. The edit routes of a business (owner and admin), product, location, event and workshop accept an optional `seen`: the values the form was opened with, as its GET sent them (at most 100 keys). Per field, under a lock (`services/edit_conflict.py`): changed only by the other editor → kept; changed by both, or two halves of one linked group (coordinates, a phone and its label, a date and its hours) → 409 `{code: "edit_conflict", message}` and nothing is saved. A body without `seen` (one-field toggles, the AI connector) saves as before. A workshop date that has started is not a change. The routes that take a whole list or object follow the same rule, compared as a unit: product variants (`PUT /products/{id}/variants`), menu groups (`PUT …/product-groups`), the bag list (`PUT /producers/me/rescue/typical-items`), recipes, static pages, the review checklist and `PUT /admin/settings` (its `seen` is a key of the body). Whether and where a business delivers (the switches, cities, zones and excluded cities) is one linked group; the fee, minimum and lead time compare on their own. Special hours ignore dates that passed and the ranges of «as usual» dates. Since 24/12 so do the order settings (`PUT /producers/me/order-settings`; the automatic confirmation and its cap are one group, «open for orders» and the business number are another, and so are the shipping fields), the order hours (`PUT …/order-windows`, the week as a unit, order of rows ignored), a FAQ answer (`PUT …/faqs/{id}`; question and answer are one group), the add-on groups and which products carry them, and a point's bag routine (`PUT …/rescue/locations/{id}/schedule`; `seen` with only nulls = there was no routine, and one that was removed since answers 409). Not covered (saved as before): one-field switches, product order (its own 409) and group-buy settings (they send only what changed).
 > **MEH-3999 (2026-11-29) — no link back to Mehamakor:** the owner `PUT /producers/me` answers 422 `{code: "own_page_link", message, params: {field}}` (Hebrew) when `website` or `external_order_form` is set to a NEW link whose host is `mehamakor.co.il` / `mehamakor.online` or a subdomain (`services/own_page_link.py`). A value already stored (compared stripped) still saves; the admin `PUT /admin/producers/{id}` is not checked. No schema change.
 > **MEH-4077 (2026-11-30) — the duplicate-business check on two more paths:** no route, schema or response change. `POST /producers` (a signed-in user creates a draft; route deleted by MEH-4139) and the owner `PUT /producers/me` now queue the same one admin email as signup and submit-for-review (`services/business_identity.py` → `queue_identity_alerts`, moments `create` / `edit`; `create` left with the route, MEH-4139). The owner's own account (`PATCH /users/me`, phone or email) counts too, since a business's identity includes its accounts. The edit looks only when the body carries a contact field (`CONTACT_FIELDS`: phone, secondary_phone, contact_email, instagram, website, facebook) and names only businesses that did not match before the save (`skip_ids`). None blocks the caller; a failed lookup is logged, rolls back only its own savepoint, and the write stands. `scripts/checks/identity-check-guard.sh` fails a new `Producer(` construction under `backend/app` that is not paired with a file running the check. Pinned by `tests/test_meh4077_identity_create_edit.py`.
 
@@ -656,6 +662,7 @@ events (
   price int,                         -- 0 = free, unless price_on_request
   price_on_request bool NOT NULL DEFAULT false, -- MEH-4423: «מחיר בפנייה»; CHECK events_price_on_request_check: then price NULL/0
   max_participants int,
+  participants_count int NOT NULL DEFAULT 0, -- MEH-4800: signed up off the site, typed by the owner; shares max_participants
   registration_url text,             -- external signup link
   registration_method varchar(20) NOT NULL DEFAULT 'site_form',
                                      -- MEH-2763 «איך נרשמים?»: site_form|whatsapp|phone|external_url (CHECK)
@@ -747,11 +754,10 @@ over it when the value of its paid bookings reaches `threshold_agorot`.
   its own ledger row (`record_product_order_handed`), counted in `bookings` and
   the fields above like any other row; these two hold only the orders handed
   before that, so nothing is counted twice. The dashboard line adds them in. The two fee figures are what the month WOULD cost on each
-  track of the current price list: plain commission, or subscription + reduced
+  track of the price list that applies to the business (the newest one it was told
+  about in writing, else the published one): plain commission, or subscription + reduced
   commission. The plain figure is the fee stored on each row (its own price
-  list); the subscriber figure is recomputed per booking with the current list.
-  One list exists today; a month that spans a price change will need both
-  figures taken from the row's list.
+  list); the subscriber figure is recomputed per booking by the row's own list.
   Read by the dashboard home's monthly line (`MonthValueLine.jsx`, MEH-3194),
   which shows `bookings` and `value_agorot` only, never a fee.
 - 🔒 `GET /admin/billing/overview` (60/minute) — every real business (test
@@ -775,7 +781,7 @@ over it when the value of its paid bookings reaches `threshold_agorot`.
   read, nothing stored). Read by `/admin/billing` (MEH-3182).
 
 **Notice and track (MEH-3180 stage 3, `services/billing_notice.py`,
-`services/billing_track.py`).** Terms §11: nobody is charged before a written
+`services/billing_track.py`).** Business terms §4: nobody is charged before a written
 notice, `notice_days` ahead.
 - 🔒 `POST /admin/producers/{producer_id}/billing/notice` (60/hour) → `{ sent_on,
   ends_on }`. Emails the notice to the owner's verified address, once per
@@ -784,18 +790,87 @@ notice, `notice_days` ahead.
   sent, for a business that is not live, or with no verified owner email; 502
   when the email did not leave.
 - 👤 `GET /producers/me/billing/account` (60/minute) → `{ state, choose_until,
-  offered, must_choose, reduced_rate, track, track_starts_on, prices }`.
-  `reduced_rate`: the prices to show are the launch joiner's. A launch joiner's
-  first notice has `must_choose: false`. After the last day,
+  stopped_since, reduced_ended, offered, approved, reduced_rate, track,
+  track_starts_on, prices, receipts_open,
+  receipt_details }`. `offered`: what can be approved now; one entry for
+  a launch joiner, who picks no track. `stopped_since`: the first day without
+  paid orders, after a notice that ended with no approval; `reduced_ended`: that
+  notice was the end of the reduced months. `reduced_rate`: the prices to show
+  are the launch joiner's. The `joiner_end` notice, sent by the daily run after
+  the last reduced month was charged, offers all the tracks while `state` stays
+  `active`. After the last day,
   before the daily run, `track` is already the track that applies. Read by
   `/producer/dashboard/billing`.
-- 👤 `POST /producers/me/billing/track` `{ track, price_list_version }`
-  (20/hour, verified email) → the same shape. Only while a notice runs, and only
-  on the prices of that notice (409 otherwise). May be changed until the last
-  day; each change is confirmed by email.
+- 👤 `POST /producers/me/billing/receipt-details` `{ payer_name, email, consent:
+  true, consent_version }` (20/hour, verified email) → the same shape
+  (`services/billing_receipt_details.py`). On whose name receipts are issued and
+  where they are emailed. 409 while `receipts_open` is false (the notices switch
+  is off, or the business is neither under notice nor charged), and when the
+  consent sentence changed since the page was opened. Unchanged details write
+  nothing; a change closes the old row. At most 50 rows a business.
+- 👤 `POST /producers/me/billing/track` `{ track, price_list_version,
+  terms_accepted: true }` (20/hour, verified email) → the same shape. 422 without
+  the tick. Only while a notice runs or after one ended with no approval, and
+  only on the prices shown (409 otherwise). May be changed until the last day;
+  each approval is confirmed by email and stamps `users.terms_accepted_at` /
+  `terms_version`. A late one starts the same day and opens paid orders.
 - The daily job (`billing-notice-daily`, 09:10 Israel, not on Shabbat or a
-  festival) ends the notices whose last day passed and queues reminders 14 and
-  3 days before the end.
+  festival) ends the notices whose last day passed (no approval → state `page_only`, no
+  track, and an email that paid orders stopped) and queues reminders 14 and
+  3 days before the end. It also emails every charged business, once per list,
+  about the price lists in `pricing.PRICE_CHANGES_TO_ANNOUNCE` (kind
+  `price_change`, `about` = the version, `services/billing_price_change.py`).
+  A list that raises a price is never sent: the approval business terms §4 ask for is not built.
+- Which list a business pays by comes from its sent notices, not from today's
+  date alone (`billing_track.price_list_for`): the ledger, the statement and
+  `prices` above all read it, so a list the business was not told about never
+  applies to it.
+
+**Monthly summary and reports (MEH-3180 stage 4, `services/billing_month.py`,
+`services/billing_report.py`).** Business terms §4 «dispute»: a summary before every
+charge, and `dispute_days` to report a booking that did not take place.
+- The daily job (`billing-month-daily`, 09:20 Israel, not on Shabbat or a
+  festival, nothing while `BILLING_NOTICES_OPEN` is False) writes a statement for
+  every finished month a business in `active` / `unpaid` has none for, emails it,
+  and closes it (`due`) after the last day to report, once no report is open. A
+  month with nothing to pay is `nothing_due` and gets no email. A summary that did
+  not leave stays `draft`, is counted again and retried the next day. At the close,
+  bookings cancelled since the summary come off; the total never rises.
+- Before that, the same job follows up on confirmed product orders the business
+  never marked (`services/billing_unmarked_orders.py`): one email a day, and 48
+  hours without Shabbat or a festival after it left, a ledger row. The order
+  itself does not move. A no-show or a cancel takes the row back until its month
+  closes; after that the charge stands. The same for
+  a reserved rescue bag and a funded group buy (no pickup time, or delivery
+  only: from 14 days after joining closed); past unmarked bags then also show
+  in `GET /producers/me/rescue/orders`. Nothing while
+  `pricing.UNMARKED_ORDERS_COUNT` is False; the sentences that say so are shown by
+  the same switch (docs/PRICING.md «הנוסחים»).
+- 👤 `GET /producers/me/billing/statements` (60/minute) → the business's own
+  summaries, newest first, drafts left out.
+- 👤 `GET /producers/me/billing/statements/{id}` (60/minute) → the same plus `rows`,
+  the counted bookings: item, date and time, value, commission and the report on it. No
+  personal data. Another business's id answers 404.
+- 👤 `POST /producers/me/billing/statements/{id}/reports` `{ event_id, reason }`
+  (60/hour, verified email). Once per booking, while the summary is `sent` and
+  until `report_until`, included; 409 otherwise. The admin gets a line in the
+  morning email.
+- 🔒 `GET /admin/billing/statements?month=` (60/minute) → `{ month, statements,
+  reports }`; `reports` are the open ones of every month, oldest first.
+- 🔒 `POST /admin/billing/reports/{id}/answer` `{ accept, answer }` (60/minute) →
+  204. Accepting voids the ledger row and lowers the total; the owner gets the
+  answer by email either way.
+- 🔒 `POST /admin/billing/statements/{id}/lower` `{ amount_agorot, reason,
+  seen_total_agorot }` (60/minute) → 204. Only lowers, while `sent` or `due`; a second
+  press carries the old total and gets 409.
+- 🔒 `GET /admin/billing/signals` (60/minute) → `{ days, rows }`: per business, in
+  the last 90 days, orders it cancelled after accepting, those it entered again
+  itself for the same phone, orders whose delivery fee is higher than the goods,
+  no-shows and how many the
+  customer contests, what customers answered, events and workshops cancelled or
+  deleted with sign-ups on them, and which other selling businesses share its phone or email
+  (`services/billing_signals.py`). Names and counts of businesses, no customer.
+  Nothing else reads it, and it changes no charge.
 
 **Billing-start signal (MEH-3413, `services/billing_start_signal.py`).** On the
 1st, 2nd and 3rd of each month at 05:00 UTC the scheduler reads `overview()`
@@ -807,13 +882,14 @@ sent. Repeats each month the rule holds. Writes nothing; the same numbers are
 on `/admin/billing`.
 
 **Monthly statement (MEH-3180, `services/billing_statement.py`).** What one
-business would owe for one month by terms §11: commission, subscription fee,
+business would owe for one month by business terms §4: commission, subscription fee,
 the launch joiner's twelve months, the trial days, cancelling and refunds. A
-pure calculation with no reader yet; it stores and charges nothing. The price
+pure calculation; `services/billing_month.py` stores its result and nothing
+charges by it yet. The price
 list is chosen by date (`pricing.price_list_on`), and a counted booking keeps
 the list on its row. How to change a price: `docs/PRICING.md` «איך משנים מחיר».
 
-**Terms §11 → code (MEH-3413).** Every paragraph of «terms.sections.pricing»
+**Business terms §4 → code (MEH-3413).** Every paragraph of «terms_business.sections.pricing»
 is classified in `tests/test_meh3413_terms11_enforcement.py`: kept by a named
 test, or listed in `pricing.SWITCH_ON_BLOCKERS`, which keeps billing off until
 it is built. Price list 1 is frozen by the same file. One more line,
@@ -831,7 +907,7 @@ gallery images.
 ```sql
 business_billing (                -- migration f7d1b4c8e563; one row per business that left the launch default
   producer_id uuid PK FK producers ON DELETE CASCADE,
-  state: launch|notice|active|page_only|unpaid,   -- no row = launch
+  state: launch|notice|active|page_only|unpaid,   -- no row = launch; page_only = a notice ended with no approval: not charged, no new paid orders
   state_since timestamptz,
   price_list_version int NULL,    -- the list the business joined billing under (app/pricing.py)
   subscribed bool NOT NULL DEFAULT false,
@@ -840,21 +916,25 @@ business_billing (                -- migration f7d1b4c8e563; one row per busines
 ```
 
 **Billing records (MEH-3180 stage 2, migration `b7e3d9c1a5f2`).** Notices, tracks
-and state changes are written by the notice and track routes below; statements
-and adjustments have no writer yet.
-All five carry `producer_id` (FK producers, SET NULL) and `producer_ref` (the
-same id, kept), so they outlive the business like the ledger. No card, bank
-account, email address or provider id.
+and state changes are written by the notice and track routes; statements and
+adjustments by the monthly summary and its reports (above).
+The receipt details (`billing_receipt_details`, migration `c4e7a1d9b3f6`) are
+written by their own route (above).
+All six carry `producer_id` (FK producers, SET NULL) and `producer_ref` (the
+same id, kept), so they outlive the business like the ledger; the receipt
+details of a business that was never asked to pay are deleted with it. No card,
+bank account or provider id; the only name and email address are the receipt
+details.
 
 ```sql
-billing_notices (       -- a written notice terms §11 requires; UNIQUE (producer_id, kind, about)
+billing_notices (       -- a written notice business terms §4 requires; UNIQUE (producer_id, kind, about)
   kind: start|joiner_end|price_change|unpaid,
   about varchar(20),    -- '' | the price-list version | the month
   sent_at NULL, ends_on date NULL,   -- both or neither
   price_list_version
 )
 billing_tracks (        -- the track in force from a day, and who agreed; one row with ends_before NULL per producer_id
-  track: monthly|yearly|commission|page_only,
+  track: monthly|yearly|commission|page_only,   -- page_only: dropped 24/12/2026, never written
   starts_on, ends_before NULL, price_list_version,
   chosen_by: owner|admin|notice_ended, chosen_at, chosen_by_user_id FK users SET NULL
 )
@@ -869,14 +949,21 @@ billing_adjustments (   -- FK billing_statements and billable_events, both RESTR
   billable_event_id NULL, amount_agorot, reason, answer, answered_at
 )
 billing_state_changes (from_state, to_state, reason, created_at)   -- history of business_billing.state
+billing_receipt_details (   -- one row with replaced_at NULL per producer_id; a change closes it and opens another
+  payer_name varchar(200), email,
+  consent_version,      -- the sentence that was ticked (app/pricing.py RECEIPT_CONSENT_VERSION)
+  consented_at, consented_by_user_id FK users SET NULL, replaced_at NULL
+)
 ```
 
 `business_billing` is its own table, not columns on `producers`: the page and the billing account are
 separate things. No payment details, no personal data. Read only through
 `services/capabilities.py`. The state and the switch `app.pricing.BILLING_PHASE` (`launch` today; a
 code constant, not an env var). While the switch is `launch` every state is
-open. Once it is `billing`, a business in `page_only` or `unpaid` gets **403**
-(`capabilities.PAID_TOOL_CLOSED_DETAIL`) on a NEW paid booking:
+open. Once it is `billing`, a customer cannot place a paid order of any kind with
+a `page_only` business (`capabilities.orders_stopped`; free sign-ups go on), and a
+business in `page_only` or `unpaid` gets **403**
+(`capabilities.APPROVE_FIRST_DETAIL` / `PAID_TOOL_CLOSED_DETAIL`) on a NEW paid booking:
 
 | Tool | Routes that ask |
 |---|---|
@@ -901,14 +988,14 @@ experiences (
   event_date date NOT NULL, event_time time, duration_minutes int,
   is_recurring bool, recurring_schedule text,
   by_arrangement bool NOT NULL DEFAULT false, -- MEH-4019: «בתיאום מראש»; event_date is then a placeholder (the save day), is_recurring true
-  sessions jsonb NULL,               -- MEH-3440: [{date, time, participants_count}] a recurring workshop's dates; NULL/[] = one pool of places
+  sessions jsonb NULL,               -- MEH-3440: [{date, time, participants_count}] a recurring workshop's dates, each with its own off-site tally; NULL/[] = one pool of places
   course_meetings jsonb NULL,        -- MEH-3898: [{date, time}] a course's meetings, ONE sign-up for all; event_date/event_time = the first; NULL = not a course
 
   location_type: home|public,        -- producer_farm lives on Event
   city, address text,                -- address PRIVATE — redacted from public list
   lat float, lng float,
 
-  max_participants int, participants_count int,  -- count: host-reported, clamped to max (MEH-2663)
+  max_participants int, participants_count int,  -- count: host-reported, clamped to max (MEH-2663); not counted while there are upcoming dates (MEH-4799)
   min_participants int,              -- nullable; minimum to run, ≤ max or 422 (MEH-2665, migration c4d8e1f05a27)
   price_per_person numeric(10,2),    -- NULL/0 = free, unless price_on_request
   price_on_request bool NOT NULL DEFAULT false, -- MEH-4423: «מחיר בפנייה»; CHECK experiences_price_on_request_check: then price_per_person NULL/0
@@ -1040,7 +1127,7 @@ business_push_subscriptions (
 -- One row per GET /producers/{id} hit (minus bot user-agents).
 -- Feeds the producer dashboard (profile_views, search_appearances,
 -- views_by_day, top_cities) and the admin dashboard top_cities panel.
--- IP is HASHED (SHA-256 with a rotating salt from SECRET_KEY), never
+-- IP is HASHED (SHA-256 with a fixed salt from SECRET_KEY), never
 -- stored raw — privacy minimization per חוק הגנת הפרטיות תיקון 13.
 producer_page_views (
   id uuid PK,
@@ -1183,7 +1270,7 @@ ai_visibility_runs (
 ### Marketing + admin + content
 
 ```sql
-newsletter_subscribers (id, email unique, created_at, consented_at, consent_version)  -- MEH-4210: consent proof, set on confirm; NULL = not proven, gets no campaign
+newsletter_subscribers (id, email unique, created_at, consented_at, consent_version, earlier_consented_at, earlier_consent_version)  -- MEH-4210: consent proof, set on confirm; NULL = not proven, gets no campaign, and neither does a version whose wording did not say «פרסומת» (MEH-4467, services/advertising_mail.py)
 holiday_campaigns      (id uuid PK, holiday_key varchar(30), subject varchar(120), body text, cta_path varchar(200), send_at (UTC),
                         status CHECK draft|approved|sending|sent|cancelled, approved_at, approved_by FK→users,
                         sent_at, recipients_count, created_at)  -- MEH-4210; admin-only, nothing sends before approve
@@ -1252,6 +1339,7 @@ alembic_lineage        (revision varchar(64) PK, recorded_at timestamptz
 producer_order_settings (producer_id uuid PK FK→producers CASCADE,
                         enabled bool default false, auto_confirm bool default false,
                         auto_confirm_slot_cap int nullable (>=1),
+                        auto_confirm_repeats bool default false,      -- MEH-4467
                         cancel_cutoff_hours int default 24 (0..168),
                         shabbat_observant bool default false,
                         min_order_agorot int nullable, alcohol_licensed bool default false,
@@ -1364,6 +1452,8 @@ saved_carts (id uuid PK, user_id FK→users CASCADE, producer_id FK→producers
 cart_reminder_consents (user_id uuid PK FK→users CASCADE, consent_version
                         varchar(40), created_at, updated_at,
                         last_reminded_at nullable, withdrawn_at nullable) -- Refs MEH-4069
+cart_reminder_past_consents (id uuid PK, user_id FK→users CASCADE, consent_version
+                        varchar(40), given_at, ended_at)          -- MEH-4467
 email_outbox (id uuid PK, kind varchar(40), to_email, subject text, body, html,
                         reply_to (all nullable: cleared when finished),
                         outcome default 'pending', send_after, attempts int
@@ -1464,6 +1554,8 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 > **Pickup arrival confirmation (15/12/2026, Sapir; Refs MEH-4467):** `product_orders.arrival_confirmed_at` (timestamp, nullable; NULL = the buyer did not confirm), migration `c5c6b6e6da62` on `5c1e9a7d3b20`, expand-only. The day-before WhatsApp of a pickup order is `product_order_tomorrow_v3` (UTILITY): v2's text plus «מגיעים לאסוף? אשרו בכפתור למטה, וכך בית העסק יידע.» and a quick-reply button «אני מגיע/ה לאסוף» whose payload is `arrive:<order id>`; a delivery order keeps v2. It is sent while `product_order_outbox.PICKUP_CONFIRM_LIVE` is on (on since 15/12, Sapir); a 4xx from Meta on v3 (still in review, rejected) sends v2 at once. A tap arrives at `POST /webhook/whatsapp` as a `button` message; `services/product_order_arrival.py` sets the column once, only when the sender's phone is the order's and the order is `confirmed` / `ready`, marks that inbound row `bot_replied` (no after-hours auto-reply), and answers in the 24-hour window («תודה, בית העסק … יודע שאתם מגיעים.», or for a closed order «ההזמנה שלכם מבית העסק … כבר לא פעילה. לכל הפרטים: <link>»). Not a status: `status` and `product_order_events` are untouched. The business view carries `arrival_confirmed_at`; the buyer view does not.
 
 > **«לא מסתדר לי» and «עוד לא ענו» (16/12/2026, Sapir; Refs MEH-4467):** migration `26028fa95662` on `c5c6b6e6da62`, expand-only: `product_orders.arrival_asked_at` and `product_orders.arrival_cant_at` (timestamps, nullable), and the `product_order_notifications` kind CHECK gains `buyer_cant_come`. The day-before WhatsApp of a pickup order is now `product_order_tomorrow_v4` (UTILITY) while `PICKUP_CANT_LIVE` and `PICKUP_CONFIRM_LIVE` are on: v3's text with the last line «מגיעים לאסוף? אשרו בכפתור «אני מגיע/ה לאסוף». אם לא מסתדר לכם, לחצו על «לא מסתדר לי» ובית העסק יחזור אליכם.» and two quick-reply buttons, payloads `arrive:<order id>` and `cant:<order id>`. A 4xx from Meta on v4 sends v3, then v2. When Meta accepts v3 or v4, `arrival_asked_at` is set (the business card says «עוד לא ענו לתזכורת בוואטסאפ» until a tap). A `cant:` tap, under the same phone and open-order rules as `arrive:`, sets `arrival_cant_at`, clears `arrival_confirmed_at` (the latest tap wins; an `arrive:` tap clears `arrival_cant_at`), answers «קיבלנו. ההזמנה עדיין שמורה, ובית העסק … יחזור אליכם כדי לתאם מועד אחר.», and owes the business one `buyer_cant_come` email at once (subject «<business>: בקשה לתאם מועד איסוף אחר»; once per order by the outbox key). It does not cancel and writes no `product_order_events` row. Order destinations (MEH-4424) are not told. The business view carries both columns; the buyer view does not.
+
+> **The customer's answer (24/12/2026, Sapir; MEH-3180):** migration `f3b8d1c6e4a7` on `a6d2f8b4c1e7`, expand-only: `product_orders.buyer_answer` (`came` · `received` · `not_received` · `paid_more`) and `buyer_answer_at`, both or neither, and the `product_order_notifications` kind CHECK gains `no_show_email`. `POST /product-orders/status/report` (the order's token or the buyer's login, 30/hour) `{answer}` → the buyer's view, which now carries `answer_options` and `buyer_answer`; an answer the order does not take now → 409, everything 404 while `pricing.BUYER_REPORTS_OPEN` is False. Which answers fit: `services/product_order_buyer_answer.py`. On an order marked «לא הגיע», `came` or `received` takes the mark out of the phone block's count, and the business's view says `buyer_says_came`; the other answers are never sent to the business. A buyer with an account is owed one `no_show_email` an hour after the mark, dropped if the mark is undone or already contested.
 >
 > **Pickup-day reminder (22/12/2026, Sapir; MEH-4772):** migration `d4b7e1c93a58` on `e842bbe84449`, expand-only: the `product_order_notifications` kind CHECK gains `day_of`. Owed together with `day_before` when a pickup is confirmed (window from 10:00 Israel on), due 3 hours before the window and never before 08:00. Sent as `product_order_today_v1` (UTILITY, v4's two buttons and payloads) only while the order is `confirmed`, `arrival_asked_at` is from an earlier Israel day, both `arrival_confirmed_at` and `arrival_cant_at` are empty, and the window is later that day. No new column and no new data about the buyer.
 
@@ -1482,7 +1574,7 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 > **MEH-3262 — on-site ordering, stage 2a (14/11/2026):** what a business offers, still behind `PRODUCT_ORDERS_ENABLED`. New table `producer_order_windows` (id, producer_id FK CASCADE, `weekday` **0 = Sunday … 6 = Saturday**, the convention of `producers.order_window`, `start_time`, `end_time`, `fulfilment` pickup · delivery; CHECK end > start, so a window ends by 23:59): the weekly windows in which the business **hands orders over**. This is not `producers.order_window`, which is when the owner *answers* orders and has no pickup/delivery split; the two are different facts with different owners. They share the calendar above them: a date closed in `producers.special_hours` (`ranges: []`) and the owner's vacation (`availability_state = on_vacation`, through `vacation_until`, or every day when no return date is set) offer no slot. Written only as a whole list, capped at 28 rows a business. `producer_order_settings` gains `slot_minutes` (30 · 60 · 120, default 60) and `lead_time_hours` (0..168, default 24); both are required fields of `PUT /producers/me/order-settings`. `services/product_order_slots.py` cuts the windows into slots for the next 14 Israel days (pure function, no clock read): a slot must start at least `lead_time_hours` from now; on the two clock-change nights a slot is offered only when it really lasts its length (the skipped hour and the two-hour repeated hour are dropped); a slot touching 23:00–07:00 is marked `alcohol_ok=false`; for a `shabbat_observant` business a slot touching Friday 14:00 – Saturday 21:00 is dropped (a fixed wide margin; since MEH-3296 the same 14:00-eve to 21:00-day margin also covers every festival, computed from the Hebrew calendar). Migration `e6b9d4f1a2c7`; **`EXPECTED_TABLES` +1**. Routes (all 404 while the flag is off): `GET` / `PUT /producers/me/order-windows` 👤 (PUT replaces the whole week under a row lock on the business; overlapping windows of the same kind on one day → 422; since MEH-3970 both also return `delivery_priced`, false when no city can be priced for a delivery — delivery switched off, no city served, or no fee for the business and none on any city — and the order menu then offers no delivery slot, while the business proposing a time still sees them) · `PUT /producers/me/products/{product_id}/ordering` 👤 (`is_orderable`, `in_stock`, `price_unit`, `contains_alcohol`; another business's product, or an imported draft (`is_draft`, MEH-2312) → 404; orderable without `price_min` → 422) · `GET /producers/{producer_id}/order-menu` (public: minimum, cutoff, lead time, the orderable priced products (never an unapproved imported draft) with prices in agorot and `price_is_estimate`, and the slots; a product with alcohol appears only when the business is `alcohol_licensed`; one 404 for unknown / not approved / test row / ordering off). **Deleting a business:** both hard-delete paths (`DELETE /auth/me` via `services/user_deletion.py`, `DELETE /admin/producers/{id}`) answer 409 while the business has an order in pending · change_proposed · confirmed · ready (`services/product_order_guards.py`); closed orders go with the business (CASCADE), because they hold a buyer's name, phone and address.
 
 > **MEH-4000 follow-up — «לעדכן אותי», one email when a sold-out product is back (29/11/2026):** table `product_restock_requests` (revision `c7e1a3f5b9d2`: `user_id` FK users CASCADE, `product_id` FK products CASCADE, `created_at`, UNIQUE (user_id, product_id)). A row means "still waiting"; it is deleted when its email is sent. All three routes 404 while `PRODUCT_ORDERS_ENABLED` is off.
-> - `GET /producers/{producer_id}/restock-requests/mine` 👤 any signed-in user, 120/minute → `{"product_ids": [...]}`: the products of that business the caller waits for (the button's «נשלח מייל כשיחזור» state).
+> - `GET /producers/{producer_id}/restock-requests/mine` 👤 any signed-in user, 120/minute → `{"product_ids": [...]}`: the products of that business the caller waits for (the button's «נשלח לכם מייל כשיחזור» state).
 > - `PUT /products/{product_id}/restock-request` 👤 verified email only (`require_verified_email`, 403 otherwise: the site emails that address), 30/hour → 204, idempotent. 404 when the product is not on an open order menu (`product_restock.on_open_menu`: ordering on, `menu_product_clause`); 409 when it is in stock (`product_variants.has_stock`; daily stock sold out keeps `in_stock` true, so no request) or the caller already waits for 50 (`MAX_OPEN_RESTOCK_REQUESTS`).
 > - `DELETE /products/{product_id}/restock-request` 👤, 30/hour → 204, the caller's own row only.
 > - The send (`services/product_restock.take_due`, decided by state): after `PUT /producers/me/products/{product_id}/ordering`, `PUT /products/{product_id}/variants`, `PUT /producers/me/order-settings` (every waited product of the business) and a buyer's own PUT, a product that is in stock and on an open menu has its requests deleted (`DELETE … RETURNING`, so two racing saves take each row once) and one `email_outbox` row per verified buyer is owed in the same transaction (kind `back_in_stock`, sent and retried by the outbox drain). Ordering off: no email, the requests stay until ordering reopens.
@@ -1516,6 +1608,7 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 
 > **MEH-4390 (07/12/2026) — custom requests («בקשה להזמנה אישית»):** migration `d2f6a8c4e1b7`, expand-only, no new table. `product_orders` gains `is_custom` (bool, default false), `guests` (SMALLINT; CHECK: 1..500 on a custom request, NULL on any other order) and `inspiration_image_url` (VARCHAR 500, nullable); `producer_order_settings` gains `custom_requests` (bool, default false) and `custom_lead_days` (SMALLINT 1..30, default 3). `PUT /producers/me/order-settings` takes both as optional fields (omitted = keep, as `time_mode`); the GET and PUT return them. New `POST /product-orders/custom` (20/hour, 404 while `PRODUCT_ORDERS_ENABLED` is off or the business has not switched `custom_requests` on, 403 for the business's own owner): `{producer_id, day, guests, text, image_url?, fulfilment, customer_name, phone, code?, delivery_city?, delivery_address?, idempotency_key}`. The same phone proof, open-order caps and idempotency as `POST /product-orders` (`services/product_order_custom.py` reuses `product_order_create`'s helpers). The day must be at least `custom_lead_days` and at most 180 Israel days ahead, not a closed date or vacation, not Shabbat or a festival for an observant business (409 + Hebrew). A photo only from a logged-in buyer, her own upload (`image_ownership.is_own_upload`, else 422). Writes an order with no lines, `estimated_total_agorot` 0, `time_coordinated` true over the day span, expiring in 48 hours; returns the buyer view and `status_token` (no-store). The business answers only with `propose-change` carrying `total_agorot` (422 without it); `confirm` on a pending custom request → 409. The buyer view and the business view carry `is_custom`, `guests`, `inspiration_image_url`. The business hears by email, in request words; since 8/12/2026 both the first message (`product_order_custom_v1`) and the 4-hour reminder (`product_order_waiting_v1`) also go by WhatsApp, both approved by Meta; an account buyer gets «הבקשה נשלחה». `GET /producers/{id}` gains `custom_request_lead_days` (int, or null when the business takes none). Deleting the buyer's account clears the photo. Test: `tests/test_meh4390_custom_requests.py`.
 
+> **Weekly orders approved by themselves (25/12/2026, Refs MEH-4467):** migration `b7e4c2a9d6f1`, expand-only: `producer_order_settings.auto_confirm_repeats` (bool, default false), in `GET` / `PUT /producers/me/order-settings` (left out of a PUT = kept) and in the owner's MCP settings tools. With `auto_confirm` off, a week of a weekly order is approved on creation when the business's own last answer to it was a yes (a week it declined or cancelled makes the next one wait), its price is unchanged, nothing is sold by weight, `time_mode` is not `day`, and a cap it set has room (`product_order_repeat.confirms_repeat`). The menu's `auto_confirm` stays false. Test: `tests/test_auto_confirm_repeats.py`.
 > **Auto-confirm told before sending (15/12/2026):** no migration. `GET /producers/{id}/order-menu` (and the owner preview) carries `auto_confirm` (bool): true when `auto_confirm` is on with a per-slot cap and `time_mode` is not `day` (`product_order_menu.auto_confirms`, the same rule `POST /product-orders` confirms by). The order sheet shows the buyer that the business confirms automatically, except for an order with a weighed line, which still waits. The MCP `get_order_menu` carries `auto_confirm` and an `approval` sentence that says the same. Test: `tests/test_auto_confirm_told_before_send.py`.
 
 > **MEH-4073 (01/12/2026) — a note on one dish:** new nullable column `product_order_items.note` VARCHAR(140) (migration `b6d1e4f8a2c7`, expand-only, no new table). `POST /product-orders` takes an optional `note` on each line (`OrderLineIn`, max 140 → 422, trimmed, blank → null); the buyer view and the business view return it on each line (`OrderLineOut.note`). A weekly repeat keeps each line's note in its `items` JSON. Deleting the buyer's account clears it (`release_buyer_orders`). The order emails and WhatsApp messages name no line, so they are unchanged. Test: `tests/test_meh4073_line_note.py`.
@@ -1535,6 +1628,10 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 > **MEH-3080 orders lane (2026-12-15) — a route only to a street that is still published:** no schema change. `BuyerOrderOut.pickup_navigation_address` (every buyer read) is «address, city» for a confirmed or ready pickup of a published business, at its order point (`kind` in `order_places.ORDER_POINT_KINDS`, the order's own business) or, for an order without a point and without kept text, the primary location; only when that row is `exact` and has a street and a city (`services/product_order_views.py` `pickup_navigation_address`). Otherwise null: an approximate place, a point that is gone (the kept `place_label` is display text, never a route), an unpublished business, any other status. The order page builds its navigation links from this field only, never from `pickup_address`.
 
 > **MEH-4186 pilot (2026-12-10):** the buyer's `pickup_address` for an order at a point is the point's full text, «label, address, city» (`order_places.point_text`, the street only for an `exact` point), not its address alone: an approximate point read «חיפה» and the buyer could not tell where to collect. The WhatsApp and email messages read the same field.
+
+> **MEH-4467 — an order keeps how it is paid (2026-12-24, revision `f3b6d9a2c8e5`, expand only):** `product_orders.prepay_timing` VARCHAR(10) NULL, CHECK `'advance' | 'deposit' | 'counter'`, the same values as `rescue_orders` and `group_buy_commits` (MEH-3897). Written once, by `product_order_state` when the order becomes `confirmed`, from the business's payment settings that day; NULL = not confirmed, or confirmed before the column (no backfill: the reader then uses today's settings). Read only for the refund line after a cancel. On all three tables the value now follows the timing the business chose, also when it gave no payment link (before: `counter`). The column is in no API answer: `BuyerOrderOut.prepay_timing` has the same name and reads today's settings.
+
+> **MEH-4467 — whom to ask about the money after a cancel (2026-12-24):** no schema change. `BuyerOrderOut.refund_note` is true on a cancelled order the business had confirmed when it marked or logged a payment, or asked for the money ahead when it confirmed the order (`product_orders.prepay_timing`, above) or asks for it today, with a link or without (`product_order_paid.cancelled_after_paying`). `GroupBuyDetail.refund_note` is the same for the caller's own place in a cancelled group that was funded. `RescueMyOrderOut.may_have_paid` (`GET /rescue/orders/mine`) covers a bag. The site never knows who paid: the text starts with «אם כבר שילמתם».
 
 > **MEH-4199 stage 3a (2026-12-03) — the business's own payment link on an unpaid order:** no schema change. `BuyerOrderOut.prepay_link` (`GET /product-orders/status` and the other buyer reads) carries the business's stored prepay link (`schemas/payment_link.prepay_link` of `payment_info`) only while the order is owed (`product_order_paid.is_owed`: taken on and not marked paid), the business's `payment_info.timing` is `advance`/`deposit`, and the total is exact (no estimate line, or `final_total_agorot` set); otherwise null; `prepay_timing` carries `advance`/`deposit` with it. Both read the business's current `payment_info`, not terms stored on the order. The order page shows it as the same «לתשלום» button as the shop page, with the pickup code. The owner's payment reminder (WhatsApp text) puts the link on its own line when the total is exact.
 
@@ -1601,7 +1698,7 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 
 > **MEH-2715 — rescue bags: confirmation email (06/11/2026):** `POST /rescue/orders` now queues one email to the buyer after the commit (`app/services/rescue_emails.py`, a FastAPI BackgroundTask fed plain values, never the Session). It carries the pickup code, the total paid at the counter (`price_agorot × qty`), the pickup window and the free-cancel cutoff in Israel time, the pickup address, and a «ביטול השריון» link to `/producer/{id}` (MEH-4337: a quiet line after «אפשר לבטל בחינם עד …», no button and no «לא תוכלו להגיע?» invitation). A refused reservation sends nothing. `send_email` stays fail-open, so a failed send never undoes a reservation. No schema or response change.
 
-> **MEH-3313 — rescue bags: the business is told (15/11/2026):** the same `POST /rescue/orders` also queues one email (text body, plus the branded HTML part that `send_email` builds, MEH-3587) to every owner login of the business (`app/services/rescue_business_emails.py`, recipients from `booking_cancellations.owner_emails`): quantity, pickup code, total paid at the counter, the window, and a link to `/producer/dashboard/rescue`. Subject «נשמר סל הפתעה ב{name}». No buyer name or contact in it. A refused reservation sends nothing; fail-open. No schema change.
+> **MEH-3313 — rescue bags: the business is told (15/11/2026):** the same `POST /rescue/orders` also queues one email (text body, plus the branded HTML part that `send_email` builds, MEH-3587) to every owner login of the business (`app/services/rescue_business_emails.py`, recipients from `booking_cancellations.owner_emails`): quantity, pickup code, total paid at the counter, the window, and a link to `/producer/dashboard/rescue`. Subject «נשמר סל הפתעה ב{name}» («נשמרו שני סלי הפתעה ב…» כשיש יותר מאחד). No buyer name or contact in it. A refused reservation sends nothing; fail-open. No schema change.
 
 > **MEH-2680 — rescue bags: the buyer's own orders (05/11/2026):** `GET /rescue/orders/mine` 🔑 — the caller's `reserved`/`handed` orders on **today's** offers (Israel date), same fields as the `POST /rescue/orders` response plus `reviewed` (a review exists) and `producer_id`. The business page reads it on mount and on window focus, so a reload no longer loses the pickup code and the review appears once the counter marks the bag handed. It matches on `producer_id`, not `offer_id`, because `GET /rescue/offers` drops a sold-out offer. Guests are never asked (their 401 would end in the session-expired toast). Behind the same flag.
 
@@ -1645,7 +1742,7 @@ ended_sessions (id uuid PK (the `sid` its tokens carry), expires_at (index),
 
 > **MEH-3897 — rescue bags: the business marks a prepay received (26/11/2026):** `rescue_orders.paid_at` (timestamp **NULL**able, no default, no backfill; migration `b4d6f8a0c2e3`, no table, `EXPECTED_TABLES` unchanged). `POST /rescue/orders/{id}/paid` 👤 body `{"paid": bool}` — owner of the offer or admin, else 403; only a `reserved` or `handed` order, else 409 «אפשר לסמן תשלום רק על שריון פעיל או על סל שנמסר»; `true` stamps `paid_at` once (idempotent) and needs a prepay link today, else 409 «אפשר לסמן תשלום רק כשבית העסק מקבל תשלום מראש בקישור»; `false` clears it, link or not; the offer is locked and the status re-read before the write (MEH-2865 pattern); 60/minute; returns `RescueOrderOut`. A cancelled order that was marked paid sends the owners' refund email even without a link, worded firmly («סימנת שהתשלום מראש התקבל»), and a whole-offer cancel (`POST /rescue/offers/{id}/cancel`, a skipped routine day) sends it for each paid reservation it cancelled. `GET /rescue/orders/mine` rows carry `paid_at`; `GET /producers/me/rescue/orders` rows carry `paid_at` and `prepay` (bool: the business has a prepay link today, so the dashboard offers the mark). We never see the money: this is the business's own word, as in a shop's manual payment.
 
-> **MEH-3897 — the payment terms are kept on each reservation (27/11/2026):** `rescue_orders.prepay_timing` and `group_buy_commits.prepay_timing` (varchar(10) **NULL**able, CHECK `advance|deposit|counter`; migration `c5e7a9b1d3f4`, no table, `EXPECTED_TABLES` unchanged, no backfill). `issue_order` and the group-buy join write it from `producers.payment_info` (`payment_link.reservation_timing`: `counter` when there is no prepay link). The business refund notes (a buyer's bag cancel, a whole-offer cancel, a group leave or cancel) read it through `payment_link.refund_timing`, so a business that removes its link after a buyer paid still gets told what to return. A note goes out when the stored terms are advance/deposit **or** the business shows a link today (the buyer's page and reminders read the live link, so a counter reservation may still have been paid ahead); only `counter` with no link today sends nothing. NULL rows behave the same way (today's settings). Same pattern as Shopify's per-order `PaymentTerms`.
+> **MEH-3897 — the payment terms are kept on each reservation (27/11/2026):** `rescue_orders.prepay_timing` and `group_buy_commits.prepay_timing` (varchar(10) **NULL**able, CHECK `advance|deposit|counter`; migration `c5e7a9b1d3f4`, no table, `EXPECTED_TABLES` unchanged, no backfill). `issue_order` and the group-buy join write it from `producers.payment_info` (`payment_link.reservation_timing`: `counter` when it is paid at the pickup). The business refund notes (a buyer's bag cancel, a whole-offer cancel, a group leave or cancel) read it through `payment_link.refund_timing`, so a business that removes its link after a buyer paid still gets told what to return. A note goes out when the stored terms are advance/deposit **or** the business shows a link today (the buyer's page and reminders read the live link, so a counter reservation may still have been paid ahead); only `counter` with no link today sends nothing. NULL rows behave the same way (today's settings). Same pattern as Shopify's per-order `PaymentTerms`.
 >
 > **MEH-4467 — a paid deposit keeps its balance (24/12/2026):** no schema change. `prepay_timing` (`"advance"` / `"deposit"` / null) is now also on each row of `GET /rescue/orders/mine` 🔑 and of the business's list of today's reservations 👤: the reservation's stored terms, or, on a row from before they were stored, what the business asks for today (`order_timing` in `services/rescue_reads.py`).
 
@@ -2086,7 +2183,9 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > - `DELETE /group-buys/{id}/commit` — in the last 24 h before the deadline, a leave that would take a `funded` group below `min_participants` is 400 «ב-24 השעות האחרונות אי אפשר לבטל אם הקבוצה תרד מתחת ליעד» (Kickstarter's rule). A leave offers the freed place to the waitlist.
 > - `PATCH /group-buys/{id}/commit` `{quantity: 1–100}` — her quantity, until the deadline, within `max_units`; a smaller quantity offers the freed units to the waitlist. 20/min.
 > - `POST /group-buys/{id}/waitlist` `{quantity}` — only when the group is full (people or units); 409 when there is room or the list holds 50. `DELETE /group-buys/{id}/waitlist` — leave it (404 when not on it). 20/min. A freed place emails the first row not yet offered whose quantity fits; the place is not held; each row is offered once (same rule as the events waitlist, MEH-3314).
-> - `PATCH /group-buys/{id}/settings` `{max_participants?, max_units?, joins_open?, pickup_starts_at?, pickup_ends_at?}` — the owning business or an admin (403 otherwise); a field left out is unchanged, an explicit null clears a cap; a cap below what already joined is 400; raising a cap or reopening offers the waitlist. 30/min.
+> - `PATCH /group-buys/{id}/settings` `{max_participants?, max_units?, outside_participants?, outside_units?, joins_open?, pickup_starts_at?, pickup_ends_at?}` — the owning business or an admin (403 otherwise); a field left out is unchanged, an explicit null clears a cap; a cap below what already joined is 400; raising a cap or reopening offers the waitlist. 30/min.
+>
+> **MEH-4802 — people who joined off the site (2026-12-24).** Migration `d4f7b1c9e6a2` (Expand-only) adds `group_buys.outside_participants` and `group_buys.outside_units` (INTEGER NOT NULL DEFAULT 0, CHECK `ck_group_buys_outside` both ≥ 0). The owner types them (`PATCH /group-buys/{id}/settings`, 0–10,000 and 0–100,000; null = unchanged; a number above the free places is lowered to them; the response carries the stored numbers and `status`). They share both caps with the site's joins and count toward `min_participants` (Sapir 24/12), so a new number can move `open` ↔ `funded` with the same one-time emails as a join or a leave; in the last 24 h one that would drop a funded group is 400 `group_buy_last_call_outside_refused`. They do not enter price tiers or the big-buyer price. `GroupBuyOut.outside_participants` is public (the group page says how many are off-site); `outside_units` is filled only on the owner's list. `commits_count` stays the site's own joins.
 >
 > **MEH-3597 — the pickup window (2026-11-21).** Migration `40e9fd2c1b3a` (Expand-only, Sapir approved 21/11, decision card) adds `group_buys.pickup_starts_at` and `group_buys.pickup_ends_at` (naive UTC, both null = no window; the free-text `pickup_note` stays). `GroupBuyOut` returns both; `GroupBuyCreate` and `PATCH /group-buys/{id}/settings` accept them, both or neither (422 «יש למלא גם את תחילת האיסוף וגם את סופו»), the end after the start, at most 7 days long, and not starting before the group's `deadline` (422 on create, 400 in settings, «האיסוף צריך להתחיל אחרי המועד האחרון להצטרפות»). Settings change it from «הגדרות הצטרפות» on the owner's card while the group is open/funded, also after the deadline when only the two pickup fields are sent (everything else in settings still needs a running group). A real change on a group with participants emails each of them (`send_pickup_changed`: «קבע» / «שינה» / «הסיר»); an unchanged save, a cap-only save, and a delivery-only group mail nobody. Members get «הוספה ליומן» (an .ics built in the browser, `lib/event-ics.js`). The «reached its goal» email to participants carries the pickup time and the pickup / delivery notes (`app/services/group_buy_pickup_text.py`). A delivery-only group (a delivery note and no pickup note) shows no pickup time even if one was saved, on the page, the card and in the emails (`is_delivery_only`). The card and the page print them in Israel time (`frontend/lib/group-buy-pickup.js`).
 
@@ -2125,6 +2224,7 @@ POST   /auth/passkey/recovery-codes     admin   — body StepUp → {recovery_co
 POST   /auth/passkey/login/verify       public  — {ticket, credential} → Token + the same cookies as /auth/login (10/min)
 POST   /auth/passkey/login/recovery     public  — {ticket, code} → Token; a code works once; wrong codes count toward the MEH-3372 per-address failure ceiling (5/min)
 POST   /auth/forgot-password     public  — MEH-306: 10/15min IP + 5/15min email — the row keeps sha256(token) only; reset-password and verify-email hash the token from the link before the lookup (services/one_time_secret, f2a8c4e6b9d1)
+POST   /auth/reset-password/check public — 20/15min IP, read-only: 404 unknown or used, 410 expired, else {ok}
 POST   /auth/reset-password      public  — MEH-306: 10/15min IP, full policy + reuse check, stamps password_changed_at; MEH-3591: emails «הסיסמה בחשבון שונתה» to the account
 PATCH  /users/me/password        auth    — MEH-306: full policy + reuse, stamps password_changed_at, returns 204; MEH-3591: emails «הסיסמה בחשבון שונתה» to the account
 GET    /users/me/email-status    auth    — Refs MEH-4259: {undeliverable, email, can_change} (60/min). undeliverable = the newest bounce/complaint/failure in email_events of the last 30 days (any account with the same address, case ignored) has no delivery after it (services/email_failure_digest.py `email_undeliverable`). can_change is false for Google/Apple and the super admin. Feeds the owner dashboard banner «מיילים מאיתנו לא מגיעים אליכם» (also on /settings). The same rule in one grouped read (`undeliverable_addresses`) gives `GET /admin/users` rows `email_undeliverable` (bool), shown as the badge «מיילים לא מגיעים»; /settings offers the self-serve change (`EmailChangeForm`, PATCH /users/me {email, current_password}). No schema change.
@@ -2497,7 +2597,7 @@ POST   /users/me/verify-phone                    auth      — MEH-3302 (D14): s
 POST   /users/me/verify-phone/confirm            auth      — MEH-3302: { code: 6 digits } → stamps users.phone_verified_at + whatsapp_consent_at (5/min). Wrong guess increments attempts; the 5th kills the token. PATCH /users/me with a DIFFERENT canonical number clears phone_verified_at and kills unused codes; a reformatted same number keeps it. «הסר» clears whatsapp_consent_at. fire_alerts sends WhatsApp only when both stamps are set (the whatsapp_opt_in flag is kept, so verifying resumes alerts). GET /auth/me → phone_verified (bool) + whatsapp_ready (verified AND consent; false after «הסר», and then a new code restores consent). Caps run before the opt-out check, so a capped opted-out number answers 429 like any capped one
 POST   /producers/me/verify-phone                producer  — send WhatsApp OTP (3/10min); MEH-2122 B: 503 «לא הצלחנו לשלוח את הקוד בוואטסאפ כרגע…» when WhatsApp is configured and the send failed (test rows and unconfigured envs stay 200)
 POST   /producers/me/verify-phone/confirm        producer  — confirm code, sets phone_verified (5/min). MEH-3245: the code must have been sent to the CURRENT number (a code for an earlier number → 400)
-POST   /producers/me/kashrut-request             producer  — request a kashrut or certificate badge (10/hr); a certificate code needs cert_url (400)
+POST   /producers/me/kashrut-request             producer  — request a kashrut or certificate badge (10/hr); needs cert_url (400 badge_request_photo_required)
 POST   /producers/me/name-change-requests        producer  — MEH-1872 file a business-name change for re-moderation (5/hr).
                                                The public producers.name does NOT move here — only an admin approval moves it.
                                                400 if the requested name equals the current one; 409 if a PENDING request
@@ -2634,7 +2734,7 @@ PUT    /admin/test-businesses/{producer_id}       admin       («עסק בדיק
                                                               so turning it off restores the page as it was. IndexNow: hiding pings
                                                               the URL read BEFORE the flip, showing pings it after; a non-public row
                                                               (draft, pending) is never pinged; a no-op flip pings nothing. Unknown → 404.
-GET    /producers/me/dashboard                    producer  — stable legacy: favorites_count + whatsapp_clicks_week + attention {unreplied_reviews, new_signups[{kind,title,count}] (7 days), funded_group_buys, pending_orders (on-site orders waiting for an answer; 0 while PRODUCT_ORDERS_ENABLED is off, MEH-3316), products (MEH-3430; -1 when the count failed), products_no_allergens (published products with neither allergens nor may_contain, MEH-3445), live_rescue_offers (MEH-3767: active rescue offers whose pickup has not ended), billing_notice {choose_until, waiting} (MEH-3180: null unless a billing notice runs)} (MEH-3108) + community_invite_url (27/11: the business WhatsApp community invite, only for an approved non-organizer business and only when WHATSAPP_COMMUNITY_INVITE_URL is set, else null — the dashboard «קבוצת העדכונים לבתי עסק» row)
+GET    /producers/me/dashboard                    producer  — stable legacy: favorites_count + whatsapp_clicks_week + attention {unreplied_reviews, new_signups[{kind,title,count}] (7 days), funded_group_buys, pending_orders (on-site orders waiting for an answer; 0 while PRODUCT_ORDERS_ENABLED is off, MEH-3316), products (MEH-3430; -1 when the count failed), products_no_allergens (published products with neither allergens nor may_contain, MEH-3445), products_no_photo (products the public sees with no photo, MEH-4823), live_rescue_offers (MEH-3767: active rescue offers whose pickup has not ended), billing_notice {choose_until, waiting, stopped} (MEH-3180: null unless a billing notice runs, or paid orders stopped because one ended with no approval), page_checks [{kind: price|delivery_on|delivery_off|pickup, key, quote, product, price}] (MEH-4467: where the page contradicts itself, at most one of a kind, `services/page_contradictions.py`; `key` is the dismissed-hint key), kashrut_ends_on (the last day of a checked certificate, from 30 days before, else null)} (MEH-3108) + community_invite_url (27/11: the business WhatsApp community invite, only for an approved non-organizer business and only when WHATSAPP_COMMUNITY_INVITE_URL is set, else null — the dashboard «קבוצת העדכונים לבתי עסק» row)
 GET    /producers/me/analytics                    producer  — feature/producer-analytics (April 2026)
                                                               profile_views / search_appearances / whatsapp_clicks
                                                               as {last_7d, last_30d, total}; follower_count +
@@ -2668,7 +2768,7 @@ PATCH  /producers/me/weekly-summary               producer  — { enabled } → 
 
 # Producer detail — public (tracked, anonymous)
 GET    /producers/{id}?from=search|map|...        public    — GET that also logs a producer_page_views row
-                                                              (bot UAs filtered, IP SHA-256 hashed with rotating salt,
+                                                              (bot UAs filtered, IP SHA-256 hashed with a secret salt,
                                                               city copied from authed viewer.city when present, NULL
                                                               otherwise; referrer normalized to an allowlist)
 POST   /producers/{id}/item-click                 public    — MEH-4623: a product sheet or gallery photo opened on the
@@ -2764,9 +2864,16 @@ would pass the 30 upcoming events (none created). Followers get one new-event al
 (`registration_external_needs_url`). On PUT they are checked only when the
 edit touches the method or the URL. `EventOut` adds `registration_method`,
 `registered_count` (active on-site sign-ups) and `spots_left`
-(`max_participants − registered_count`, null without a cap). Same fields on
-experiences, where `spots_left` also subtracts the host's own
-`participants_count`, and a method change does not re-moderate.
+(`max_participants − registered_count − participants_count`, null without a
+cap; on an event the off-site number counts only with `site_form`). Same fields on
+experiences (with dates: each date's own, in `sessions[].spots_left`), and a method change does not re-moderate.
+**MEH-4800 (revision `c8e2a5d1f7b3`):** `participants_count` on an event is the
+owner's own count of people who signed up off the site (WhatsApp, phone). `PUT
+/events/{id}` takes it (0–10000, null = unchanged, trimmed to the places the site sign-ups left; not in
+`EventCreate` (with dates: each date's own, in `sessions[].spots_left`), so a new, copied or weekly event starts at 0; «בלי הרשמה» clears
+it). A lower number offers the freed places to the waitlist
+(`registration_waitlist.offer_after_outside_drop`). A `max_participants` below
+site sign-ups + this count is 422 while the owner's list shows the field.
 **MEH-2768:** `EventOut.producer_phone` — the owning business's phone (the
 number its public page already shows), for the event page's WhatsApp / phone
 CTA and «או שאלה למארחת». Experiences already carry it as `host.producer_phone`.
@@ -2823,7 +2930,7 @@ GET    /experiences/mine               auth    — owner's submissions, any stat
 GET    /experiences/{id}               mixed   — approved=public; non-approved=owner+admin
                                          MEH-2476: `host` = {id, name, producer_id, producer_slug, producer_name, producer_phone} — the producer_* four only when the host's business is public (approved, kind=producer), else null. Same on every experience response.
 POST   /experiences                    auth    — require_verified_producer (MEH-2246: producer role first → 403 "Producer access required", then email-verified → 403 {code: email_unverified}; was require_verified_email). 10/hour. REJECTED → 400. APPROVED (a real verdict) → approved at once, no admin or host email (MEH-4150). FLAGGED / fail-open APPROVED → pending. event_date before today (Israel) → 422 «התאריך כבר עבר. יש לבחור תאריך מהיום והלאה» (MEH-3224).
-PUT    /experiences/{id}               auth    — owner only (cross-owner → 404). A CONTENT edit resets to status=pending + re-runs Claude; a pure is_active toggle (cancel/reactivate, MEH-1419) does NOT re-moderate. Moving event_date before today → 422; an unchanged past date still saves (MEH-3224). MEH-3441: `sessions` [{date, time, participants_count}] on a recurring workshop — a new date in the past → 422 «בחרו תאריך עתידי.», a date twice → 422 «המועד הזה כבר ברשימה.», more than 12 upcoming → 422 «אפשר להוסיף עד 12 מועדים קדימה.»; stored dates that have passed drop off; each tally is clamped to the cap. Saving dates does not re-moderate. A removed upcoming date cancels its sign-ups and waitlist, one cancel email each. MEH-3898: `course_meetings` [{date, time}] makes it a course (one sign-up for all meetings, on POST and PUT): 2..20 meetings, a new one in the past → 422 «בחרו תאריך עתידי.», one twice → 422 «המפגש הזה כבר ברשימה.», fewer than 2 → 422 «בקורס יש לפחות 2 מפגשים.», more than 20 → 422 «אפשר להוסיף עד 20 מפגשים לקורס.», with is_recurring → 422 «קורס לא יכול להיות גם חוויה חוזרת.»; the server sets event_date/event_time to the first meeting (an event_date sent with an unchanged course is ignored), so sign-ups close when it starts; [] makes it a one-off again, null leaves it unchanged. A meeting that has started must stay in the list, unmoved → 422 «מפגש שכבר התקיים נשאר ברשימה ואי אפשר להזיז אותו.» (dropping it would move the date and reopen sign-ups); for the same reason a running course cannot become a one-off. A UTC offset on a time is dropped (wall clock). People signed up are mailed: a moved first meeting by the usual «moved» email (after_item_edit), any other change by «המפגשים של … השתנו» with the new list (booking_cancellations.notify_course_changed); one email per edit. The meetings are content (re-moderation). Reads return `course_meetings` ([] = not a course). Reads return `sessions` (upcoming: date, time, participants_count, spots_left, registered — MEH-3447: the people a removal of that date would cancel, signed up or waiting, by party size; owner / admin reads only, null for everyone else — the owner's form asks before removing such a date and locks it against an in-place move) and `spots_left: null` when there are dates.
+PUT    /experiences/{id}               auth    — owner only (cross-owner → 404). A CONTENT edit resets to status=pending + re-runs Claude; a pure is_active toggle (cancel/reactivate, MEH-1419) does NOT re-moderate. Moving event_date before today → 422; an unchanged past date still saves (MEH-3224). MEH-3441: `sessions` [{date, time, participants_count}] on a recurring workshop — a new date in the past → 422 «בחרו תאריך עתידי.», a date twice → 422 «המועד הזה כבר ברשימה.», more than 12 upcoming → 422 «אפשר להוסיף עד 12 מועדים קדימה.»; stored dates that have passed drop off; each tally is clamped to the cap. Saving dates does not re-moderate. MEH-4799: with upcoming dates (stored, or added in the same edit) a top-level `participants_count` above 0 → 422 `workshop_count_per_date`, because places are counted per date; 0 is accepted, and an old number already stored stays until the owner removes it. A stored date sent without `participants_count` keeps its own. A removed upcoming date cancels its sign-ups and waitlist, one cancel email each. MEH-3898: `course_meetings` [{date, time}] makes it a course (one sign-up for all meetings, on POST and PUT): 2..20 meetings, a new one in the past → 422 «בחרו תאריך עתידי.», one twice → 422 «המפגש הזה כבר ברשימה.», fewer than 2 → 422 «בקורס יש לפחות 2 מפגשים.», more than 20 → 422 «אפשר להוסיף עד 20 מפגשים לקורס.», with is_recurring → 422 «קורס לא יכול להיות גם חוויה חוזרת.»; the server sets event_date/event_time to the first meeting (an event_date sent with an unchanged course is ignored), so sign-ups close when it starts; [] makes it a one-off again, null leaves it unchanged. A meeting that has started must stay in the list, unmoved → 422 «מפגש שכבר התקיים נשאר ברשימה ואי אפשר להזיז אותו.» (dropping it would move the date and reopen sign-ups); for the same reason a running course cannot become a one-off. A UTC offset on a time is dropped (wall clock). People signed up are mailed: a moved first meeting by the usual «moved» email (after_item_edit), any other change by «המפגשים של … השתנו» with the new list (booking_cancellations.notify_course_changed); one email per edit. The meetings are content (re-moderation). Reads return `course_meetings` ([] = not a course). Reads return `sessions` (upcoming: date, time, participants_count, spots_left, registered — MEH-3447: the people a removal of that date would cancel, signed up or waiting, by party size; owner / admin reads only, null for everyone else — the owner's form asks before removing such a date and locks it against an in-place move) and `spots_left: null` when there are dates.
 DELETE /experiences/{id}               auth    — owner or admin (stranger → 404)
 ```
 
@@ -2924,11 +3031,12 @@ GET    /admin/kashrut                          admin — list badge requests (?s
 POST   /admin/kashrut/{id}/approve             admin — body {expires_on: date} = the expiry printed on the certificate
                                                (MEH-2518; 422 unless after today and ≤ today+400d). Activates the badge in
                                                kashrut_badges[]; kashrut_expires_at = end of that day in Israel (naive UTC).
-                                               With another badge still live the EARLIER date wins (one expiry per
-                                               business); approving the only badge replaces it. KNOWN LIMIT (fail-closed):
-                                               with no per-badge date, renewing one badge while another is live, or
-                                               revoking one of two, cannot move the date LATER — the badge may drop
-                                               early, never late. Per-badge expiry needs an Alembic expand (follow-up).
+                                               The printed date is also kept on the request row (expires_on, MEH-4467), and
+                                               the business's one date is the earliest of its badges' own dates; a badge
+                                               whose own certificate ended is dropped. A row approved before MEH-4467 has
+                                               no date: the business's date is then never moved later (fail-closed).
+                                               400 badge_approval_needs_photo with no photo · 409 kashrut_needs_rabbinate:
+                                               no kashrut badge without a live «rabanut» (the request stays pending).
 POST   /admin/kashrut/read-cert                admin, 20/minute — MEH-4238: body {producer_id, cert_url}. The AI reads the
                                                certificate photo (Cloudinary only, as JPEG) and returns what is printed:
                                                is_certificate, issuer, level, business_name, expires_on, expiry_uncertain,
@@ -2938,7 +3046,9 @@ POST   /admin/kashrut/read-cert                admin, 20/minute — MEH-4238: bo
                                                «menu» AI budget tier (ai_budget.py, 200/day, shared with the menu reader).
 POST   /admin/kashrut/{id}/revoke              admin — MEH-2518: body {notes?}. 409 unless approved. Marks every approved
                                                request for that badge code "revoked", drops the code from kashrut_badges[];
-                                               no badge left → kashrut_verified_at/expires_at cleared.
+                                               no badge left → kashrut_verified_at/expires_at cleared. 409
+                                               kashrut_revoke_others_first for «rabanut» while another badge has an
+                                               approved request; a badge with none comes down together with it.
 POST   /admin/kashrut/{id}/reject              admin — rejects request with optional notes
 GET    /admin/holiday-campaigns                admin — MEH-4210: every holiday email campaign, newest send_at first
 GET    /admin/holiday-campaigns/audience       admin — {proven, unproven}: subscribers a campaign would reach, and those it would not (no recorded consent)
@@ -2961,6 +3071,7 @@ POST   /admin/producers/{producer_id}/kashrut  admin — MEH-3081: body {badge_c
                                                422; expiry not after today → 422; unknown badge code → 400; unknown
                                                business → 404; organizer → 409 (the proxy never serves its cert,
                                                ADR-036). 201 + the row.
+                                               409 kashrut_needs_rabbinate as in approve (MEH-4467).
                                                POST /upload/kashrut-cert accepts an admin with no business (her folder).
 GET    /admin/product-stamps                   admin — MEH-4254: product package stamps waiting for review
                                                (packaging_stamp_status='pending', drafts excluded, ≤200):
@@ -3304,12 +3415,13 @@ POST /reports/review           🌐 public (optional auth), rate-limited 5/day/I
 GET  /stats                      public — { producers_count, categories_count, cities_count }
 POST /newsletter                 public — { email } → MEH-3300 double opt-in: writes NOTHING; a new
                                  address gets a confirmation email (signed token, scope
-                                 `newsletter_confirm`, exp 48 h); an address already on the list gets
-                                 no email (grandfathered) and the same 201 answer (no enumeration)
+                                 `newsletter_confirm`, exp 48 h); an address that already agreed to
+                                 advertising gets no email, one with an older wording gets the
+                                 confirmation (MEH-4467); same 201 answer (no enumeration)
                                  rate-limited 5/hour per IP + 3/hour per email
                                  + existing rows only: background mirror to Resend Contacts
                                    (MEH-2611 back-fill; never clears an opt-out)
-POST /newsletter/confirm         public — { token } → inserts newsletter_subscribers with consented_at + consent_version (MEH-4210; idempotent, a second click keeps the first),
+POST /newsletter/confirm         public — { token } → inserts newsletter_subscribers with consented_at + consent_version (MEH-4210; idempotent, a second click keeps the first; a row with a wording older than «פרסומת» takes the new one and keeps the older in `earlier_*`, MEH-4467),
                                  Resend sync, welcome email on the first confirm only; 400 on a
                                  bad/expired/wrong-scope token; 20/hour. The page
                                  /newsletter/confirm POSTs only from a button click
@@ -3340,8 +3452,9 @@ PUT    /users/me/saved-carts/{producer_id}  auth — Refs MEH-4069: { picks: {li
                                  409 `saved_carts_cap` at 30 carts; 240/hour
 DELETE /users/me/saved-carts/{producer_id}  auth — 204, her cart there is gone (sent or emptied); 240/hour
 GET    /users/me/cart-reminder   auth — { on }: did she ask for the cart reminder email; 120/min
-PUT    /users/me/cart-reminder?source=order_sheet|settings   auth, verified email (403) — { on: true }, records the
-                                 consent row with that source's wording version (re-consent clears withdrawn_at); 30/hour
+PUT    /users/me/cart-reminder?wording=<key>   auth, verified email (403) — { on: true }, records the consent row with
+                                 the wording the page showed; a key that is not current: 409 `consent_wording_changed`
+                                 (re-consent clears withdrawn_at and drops carts kept under an old wording); 30/hour
 DELETE /users/me/cart-reminder   auth — { on: false }, sets withdrawn_at and deletes her saved carts; 30/hour
 POST /cart-reminders/unsubscribe public — { token } → consent withdrawn (withdrawn_at), saved carts deleted; token scope
                                  `cart_reminder_unsubscribe`, sub = user id; 400 `unsubscribe_link_invalid`;
@@ -4342,7 +4455,7 @@ environment: [DEPLOYMENT.md](./DEPLOYMENT.md) §1.
 
 > **MEH-4463 (2026-12-08) — customer questions:** no migration. `ProducerOwnerOut` (`GET` / `PUT /producers/me`) gains `customer_questions_missing: list[str]`, the ids from `backend/app/services/customer_questions.py` (`kosher`, `allergens`, `prices`, `delivery_fee`, `payment`, `ingredients`, `storage`, order since 15/12) that the page does not answer yet, most important first, filtered by the business's categories (no kosher/allergen/storage question for non-food, none for an organizer, no product question without products). Read from existing columns only: `kashrut_verified_at` and pending `kashrut_badge_requests`, product prices / variants, `delivery_fee` / `free_delivery_above` / `delivery_zones`, `payment_info`, product `allergens` / `no_allergens` / `ingredients` / `storage_info`. Empty on every other serializer path.
 
-> **MEH-4463 (2026-12-08) — dismissed dashboard tips:** migration `9b2bfd743731` adds `producers.dismissed_hints text[] NOT NULL DEFAULT '{}'` with CHECK `producers_dismissed_hints_cap` (`cardinality <= 40`). Keys: `question:<id>` for every id above, plus `checklist:hours` and `checklist:owner_photo` (`backend/app/services/dismissed_hints.py` `ALLOWED_HINTS`; required checklist items are never allowed). MEH-4467 adds `attention:menu` and `attention:allergens:<N>` (N 1–99999, one count kept at a time; the row returns when more products are unmarked than N), checked by `is_allowed_hint`, and `community:joined` (the updates-group row, «כבר הצטרפתי», 23/12); orders, reviews and other attention rows are never keys. `PUT /producers/me/dismissed-hints` `{key, dismissed}` (owner, 60/hour, 422 for an unknown key) returns `{dismissed_hints, customer_questions_missing, customer_questions_asked}` (the last since 15/12). A dismissed question is left out of `customer_questions_missing` and the monthly email.
+> **MEH-4463 (2026-12-08) — dismissed dashboard tips:** migration `9b2bfd743731` adds `producers.dismissed_hints text[] NOT NULL DEFAULT '{}'` with CHECK `producers_dismissed_hints_cap` (`cardinality <= 40`). Keys: `question:<id>` for every id above, plus `checklist:hours` and `checklist:owner_photo` (`backend/app/services/dismissed_hints.py` `ALLOWED_HINTS`; required checklist items are never allowed). MEH-4467 adds `attention:menu` and `attention:allergens:<N>`, MEH-4823 `attention:photos:<N>` (N 1–99999, one count kept at a time; the row returns when more products are unmarked, or have no photo than N), checked by `is_allowed_hint`, and `community:joined` (the updates-group row, «כבר הצטרפתי», 23/12), and `attention:check:<kind>:<8 hex>` («אין כאן טעות» on a page contradiction; one key per kind is kept, and the row returns when the words or numbers change); orders, reviews and other attention rows are never keys. `PUT /producers/me/dismissed-hints` `{key, dismissed}` (owner, 60/hour, 422 for an unknown key) returns `{dismissed_hints, customer_questions_missing, customer_questions_asked}` (the last since 15/12). A dismissed question is left out of `customer_questions_missing` and the monthly email.
 >
 > **MEH-4463 upgrades (2026-12-15):** no migration. `ProducerOwnerOut` and the dismiss answer gain `customer_questions_asked: list[str]`: every question asked of a business like this one, answered or not, minus the dismissed ones, same order (`kosher`, `allergens`, `prices`, `delivery_fee`, `payment`, `ingredients`, `storage`; the two filter questions now come first). `producers.kashrut_none_declared_at` (MEH-4476) now answers `kosher`. `ProducerOwnerOut` exposes `dismissed_hints`.
 > **MEH-4463 vegan question (2026-12-20):** no migration. New question id `vegan` («יש משהו טבעוני או צמחוני?»), after `allergens`: asked of a business with products and a food category other than `meat` / `fish`; answered by `producers.vegan_scope` or `vegetarian_scope` = `some` / `all`, or by one product with `is_vegan` / `is_vegetarian`. `question:vegan` joins the allowed dismissed keys (read from `QUESTION_IDS`).
@@ -4352,4 +4465,4 @@ environment: [DEPLOYMENT.md](./DEPLOYMENT.md) §1.
 
 > **MEH-3506 (2026-12-23) — the business's own answers count:** no migration, no new field. `payment`, `ingredients` and `storage` leave `customer_questions_missing` when a question in `producer_faqs` asks that (`_WRITTEN` in `customer_questions.py`, matched on the question's words). The rest still need their field, which filters, the cart or the kashrut badge read.
 
-> **MEH-4293 stage 0 (14/12/2026) — «משלוח לכל הארץ», a parcel by post or courier:** migration `e5c1a7f3b9d4`, expand-only. `producer_order_settings` gains `shipping_enabled` (bool, default false), `shipping_fee_agorot` (nullable, >= 0, 0 = free), `shipping_free_above_agorot` (nullable, > 0) and `shipping_transit_days` (nullable, 1..14); `products` gains `ships` (bool, default false); the `product_orders.fulfilment` CHECK gains `shipping` (windows stay pickup · delivery, `WINDOW_FULFILMENTS`). `PUT /producers/me/order-settings` takes the four as optional fields (omitted = keep; `shipping_enabled` without a fee → 422 «כדי לשלוח לכל הארץ צריך לכתוב כמה עולה המשלוח. משלוח חינם הוא 0.»); `PUT /producers/me/products/{id}/ordering` and `PATCH /producers/me/products/ordering` take `ships` (forced false on a product with alcohol). `GET /producers/{id}/order-menu` carries `shipping` (`{fee_agorot, free_above_agorot, transit_days}`, or null when the business does not ship), each product's `ships`, and dispatch-day slots with `fulfilment=shipping`: Sunday to Thursday, 08:00–20:00 Israel, under the business's lead time, horizon, closed dates, vacation and Shabbat rules, no alcohol (`services/product_order_shipping.py`). The buyer picks a day, not an hour. `POST /product-orders` and `/product-orders/quote` with `fulfilment=shipping` need a city and address (422), refuse weekly repeat (422 «משלוח לכל הארץ אי אפשר להזמין כל שבוע»), refuse a product not marked `ships` or with alcohol (409 «יש בהזמנה מוצר שבית העסק לא שולח בדואר או בשליח…») and a business that does not ship (409; a create whose slot list has no shipping day answers the slot-gone 409 first); the fee is `shipping_fee_agorot`, 0 from `shipping_free_above_agorot`, stored in `delivery_fee_agorot`. A parcel is never `time_coordinated`, has no «לא הגיעו» (409 `order_no_show_shipping`), its answer-by is the end of the dispatch day, it does not share the per-hour pickup cap, skips «מוכנה» (confirmed → handed, as a delivery) and gets no «מחר» reminder; messages say «משלוח לכל הארץ» and «(יום יציאת החבילה)». No courier API: the business sends it her own way. Test: `tests/test_meh4293_shipping.py`.
+> **MEH-4293 stage 0 (14/12/2026) — «משלוח לכל הארץ», a parcel by post or courier:** migration `e5c1a7f3b9d4`, expand-only. `producer_order_settings` gains `shipping_enabled` (bool, default false), `shipping_fee_agorot` (nullable, >= 0, 0 = free), `shipping_free_above_agorot` (nullable, > 0) and `shipping_transit_days` (nullable, 1..14); `products` gains `ships` (bool, default false); the `product_orders.fulfilment` CHECK gains `shipping` (windows stay pickup · delivery, `WINDOW_FULFILMENTS`). `PUT /producers/me/order-settings` takes the four as optional fields (omitted = keep; `shipping_enabled` without a fee → 422 «כדי לשלוח לכל הארץ צריך לכתוב כמה עולה המשלוח. משלוח חינם הוא 0.»); `PUT /producers/me/products/{id}/ordering` and `PATCH /producers/me/products/ordering` take `ships` (forced false on a product with alcohol). `GET /producers/{id}/order-menu` carries `shipping` (`{fee_agorot, free_above_agorot, transit_days}`, or null when the business does not ship), each product's `ships`, and dispatch-day slots with `fulfilment=shipping`: Sunday to Thursday, 08:00–20:00 Israel, under the business's lead time, horizon, closed dates, vacation and Shabbat rules, no alcohol (`services/product_order_shipping.py`). The buyer picks a day, not an hour. `POST /product-orders` and `/product-orders/quote` with `fulfilment=shipping` need a city and address (422), refuse weekly repeat (422 «משלוח לכל הארץ אי אפשר להזמין כל שבוע»), refuse a product not marked `ships` or with alcohol (409 «יש בהזמנה מוצר שבית העסק לא שולח בדואר או בשליח…») and a business that does not ship (409; a create whose slot list has no shipping day answers the slot-gone 409 first); the fee is `shipping_fee_agorot`, 0 from `shipping_free_above_agorot`, stored in `delivery_fee_agorot`. A parcel is never `time_coordinated`, has no «לא הגיעו» (409 `order_no_show_shipping`), its answer-by is the end of the dispatch day, it does not share the per-hour pickup cap, skips «מוכנה» (confirmed → handed, as a delivery) and gets no «מחר» reminder; messages say «משלוח לכל הארץ» and «(יום יציאת החבילה)». No courier API: the business sends it her own way. Test: `tests/test_meh4293_shipping.py`. Since 25/12/2026 (MEH-4467) the owner sets it in the shop editor's delivery card, through the same `PUT /producers/me/order-settings`. While the page delivers nationwide and the two prices were equal, a new `delivery_fee` / `free_delivery_above` on the page also moves `shipping_fee_agorot` / `shipping_free_above_agorot` (`product_order_shipping.price_follows_page`, owner and admin writes); two prices that differed stay as saved. Saving the order week, or switching ordering on (owner or admin), rewrites the days of each delivery zone that has order hours of its own; nothing happens while ordering is off (`delivery_zones.follow_order_hours`). Test: `tests/test_delivery_one_place.py`.

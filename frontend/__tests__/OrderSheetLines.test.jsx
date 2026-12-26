@@ -7,7 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
 
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/i18n/navigation", async () => ({ Link: (await import("next/link")).default, useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn(() => new Promise(() => {})) } }));
 // next/image as a plain <img> that forwards onError, so a failed load can be fired.
 vi.mock("next/image", () => ({
@@ -139,7 +139,7 @@ describe("OrderSheet lines (MEH-4002)", () => {
     const x = screen.getByTestId("order-sheet-x");
     expect(x).toHaveAccessibleName(he.producer.detail.order_sheet.close);
     expect(x.compareDocumentPosition(screen.getByTestId("order-sheet-lines")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(document.activeElement).toBe(x);
+    expect(x).toHaveFocus();
     fireEvent.click(x);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -186,7 +186,7 @@ describe("a note for one dish (MEH-4073)", () => {
   it("1 line, open by her tap: the field takes focus", () => {
     renderSheet({ [BREAD]: 1 });
     fireEvent.click(screen.getByTestId("order-sheet-add-line-note"));
-    expect(document.activeElement).toBe(screen.getByTestId("order-sheet-line-note"));
+    expect(screen.getByTestId("order-sheet-line-note")).toHaveFocus();
   });
 
   it("many lines, two open: each keeps its own note", () => {

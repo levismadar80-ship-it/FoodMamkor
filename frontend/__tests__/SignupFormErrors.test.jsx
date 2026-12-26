@@ -16,8 +16,8 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ register: vi.fn().mockResolvedValue({}) }) }));
 vi.mock("@/lib/env", () => ({ env: { NEXT_PUBLIC_GOOGLE_CLIENT_ID: "", NEXT_PUBLIC_APPLE_CLIENT_ID: "" } }));
 vi.mock("next/image", () => ({ default: () => null }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/",
 }));

@@ -217,13 +217,13 @@ export default function DraftSubmitBanner({ producer, onSubmitted, onPhoneVerifi
                 <Warning
                   size={14}
                   weight="fill"
-                  className="shrink-0 text-primary/60"
+                  className="shrink-0 text-primary"
                   aria-hidden="true"
                 />
                 <MissingItemLink code={code} producer={producer}>
                   {t(`missing.${code}`)}
                 </MissingItemLink>
-                <span className="shrink-0 rounded-full bg-primary/10 px-2 text-xs text-primary">
+                <span className="shrink-0 rounded-full bg-primary/10 px-2 text-compact text-primary-dark">
                   {t("chip_required")}
                 </span>
               </li>

@@ -138,8 +138,9 @@ export function walkingMinutes(distanceKm) {
 }
 
 /**
- * The struck-through "worth": the business's own LOW estimate, and only when
- * it is above the price — never a made-up discount. MEH-3586: one copy for
+ * The "worth": the business's own LOW estimate, and only when
+ * it is above the price — never a made-up discount. A bag's is said in words,
+ * an item's regular price is struck (RescueRowPrice.jsx, MEH-4467). MEH-3586: one copy for
  * BagRow, RescueSection and the bag page (each carried its own).
  *
  * @param {{ value_min_agorot?: number|null, price_agorot?: number }|null|undefined} offer
@@ -177,6 +178,19 @@ export function israelTime(iso) {
     // guard-ok: formats one instant as HH:MM; derives no "today" or "open now".
     timeZone: MARKET_TIME_ZONE,
   }).format(d);
+}
+
+/**
+ * The two ends of a bag's pickup window, for the {from}–{until} of a message
+ * or a line. Marked as ONE left-to-right run (LRI … PDI): without it «17:00–19:00»
+ * is drawn «19:00–17:00» inside Hebrew text. null when an end is missing.
+ * @param {{ pickup_start?: string | null, pickup_end?: string | null } | null | undefined} row
+ * @returns {{ from: string, until: string } | null}
+ */
+export function pickupEnds(row) {
+  const from = israelTime(row?.pickup_start);
+  const until = israelTime(row?.pickup_end);
+  return from && until ? { from: `\u2066${from}`, until: `${until}\u2069` } : null;
 }
 
 /**

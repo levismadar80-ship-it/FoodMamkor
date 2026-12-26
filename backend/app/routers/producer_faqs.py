@@ -31,6 +31,7 @@ from app.models.producer_faqs import ProducerFaq
 from app.rate_limit import get_real_client_ip, limiter
 from app.schemas.producer_faqs import (
     FaqConflictOut,
+    ProducerFaqEditIn,
     ProducerFaqIn,
     ProducerFaqNewIn,
     ProducerFaqOut,
@@ -44,6 +45,7 @@ from app.services import (
     product_order_menu,
     unanswered_topics,
 )
+from app.services.edit_conflict import FAQ_LINKED, merge_row_edit  # MEH-3625
 from app.services.producer_faqs import (
     confirm_faq,
     faqs_of,
@@ -141,7 +143,7 @@ def create_my_faq(
 def update_my_faq(  # noqa: PLR0913 — FastAPI injects each argument
     request: Request,  # required by slowapi
     faq_id: UUID,
-    data: ProducerFaqIn,
+    data: ProducerFaqEditIn,
     background_tasks: BackgroundTasks,
     user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
@@ -158,8 +160,10 @@ def update_my_faq(  # noqa: PLR0913 — FastAPI injects each argument
     _check_texts(background_tasks, producer, user, data)
     # Read again: an admin may have deleted it while the AI check ran.
     row = _own_faq(db, producer, faq_id, lock=True)
-    row.question = data.question  # type: ignore[assignment]
-    row.answer = data.answer  # type: ignore[assignment]
+    data = merge_row_edit(db, row, data, ProducerFaqOut, linked=FAQ_LINKED)
+    # What another window changed and this form did not is left out: it stays.
+    for field in data.model_fields_set - {"seen"}:
+        setattr(row, field, getattr(data, field))
     db.commit()
     db.refresh(row)
     return row

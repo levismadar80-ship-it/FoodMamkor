@@ -10,10 +10,13 @@
  *           fields went under «הגדרות מתקדמות»).
  */
 
+import { useId } from "react";
 import { useTranslations } from "next-intl";
 
 import FieldHelpLabel from "@/components/FieldHelpLabel";
+import Input from "@/components/ui/Input";
 import Switch from "@/components/ui/Switch";
+import { Link } from "@/i18n/navigation";
 
 /**
  * @param {{ id: string, label: string, checked: boolean, onChange: (value: boolean) => void, state?: string, warn?: boolean }} props
@@ -25,7 +28,7 @@ export function SwitchRow({ id, label, checked, onChange, state, warn = false })
   return (
     <div className="flex items-center justify-between gap-3 py-1">
       <span className="flex flex-col">
-        <span id={id} className="text-sm text-text">{label}</span>
+        <span id={id} className="text-sm font-medium text-text">{label}</span>
         {state ? (
           <span id={`${id}-state`} className={`text-xs ${warn ? "text-warning-700" : "text-fg-muted"}`} data-testid={`${id}-state`}>
             {state}
@@ -44,6 +47,31 @@ export function SwitchRow({ id, label, checked, onChange, state, warn = false })
 }
 
 /**
+ * One subject of the settings card, under its own heading (Refs MEH-4467).
+ * `choice`: the heading is a question whose answers are radio buttons.
+ * @param {{ title: string, choice?: boolean, children: import("react").ReactNode }} props
+ */
+export function SettingsGroup({ title, choice = false, children }) {
+  const id = useId();
+  return (
+    <section role={choice ? "radiogroup" : undefined} aria-labelledby={id} className="space-y-3 border-t border-border pt-4">
+      <h3 id={id} className="text-base font-bold text-text">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** To the delivery terms on the business page, where a second value of the same thing lives. */
+export function PageDeliveryLink() {
+  const t = useTranslations("dashboard.producer.orders.settings");
+  return (
+    <Link href="/producer/dashboard/edit#delivery" className="font-semibold text-primary underline underline-offset-4">
+      {t("page_delivery_link")}
+    </Link>
+  );
+}
+
+/**
  * A label with its «?» (MEH-3752), over the control the caller renders.
  * @param {{ id: string, field: string, label: string, children: import("react").ReactNode }} props
  */
@@ -54,5 +82,21 @@ export function Helped({ id, field, label, children }) {
       <FieldHelpLabel htmlFor={id} label={label} help={tHelp(field)} testId={`order-help-${field}`} />
       {children}
     </div>
+  );
+}
+
+/**
+ * MEH-3216: one cap per slot, by hand or automatic — the server stops offering
+ * a slot that holds this many open orders. Automatic approval needs a number,
+ * so it is asked beside that answer; otherwise under «הגדרות מתקדמות».
+ * @param {{ form: any, set: (key: string, value: any) => void }} props
+ */
+export function SlotCapField({ form, set }) {
+  const t = useTranslations("dashboard.producer.orders.settings");
+  const id = useId();
+  return (
+    <Helped id={id} field="slot_cap" label={t(form.auto_confirm ? "slot_cap" : "slot_cap_optional")}>
+      <Input id={id} inputMode="numeric" dir="ltr" value={form.cap} onChange={(e) => set("cap", e.target.value)} data-testid="orders-slot-cap" />
+    </Helped>
   );
 }

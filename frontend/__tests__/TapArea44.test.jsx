@@ -132,10 +132,10 @@ describe("shared small controls carry .tap-area", () => {
 describe("MEH-4778 · standalone controls grow their own box to the tap floor", () => {
   const FLOOR = ["min-h-touch", "md:min-h-8"];
 
-  it("the questions link above a hub list; the one inside an offer's line stays inline text", () => {
+  it("the questions link above a hub list and the one alone at the foot of an offer page", () => {
     render(<><HubFaqLink hub="groupBuys" variant="list" /><HubFaqLink hub="groupBuys" variant="detail" /></>);
     expect(screen.getByTestId("hub-faq-link-list")).toHaveClass(...FLOOR);
-    expect(screen.getByTestId("hub-faq-link-detail")).not.toHaveClass("min-h-touch");
+    expect(screen.getByTestId("hub-faq-link-detail")).toHaveClass(...FLOOR);
   });
 
   it("the delivery regions, picked or not, and the × of each picked city", () => {

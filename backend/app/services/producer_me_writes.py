@@ -437,6 +437,7 @@ def _apply_organizer_city(producer: Producer, raw: Any) -> bool:
         city = clean_display_city(raw)
     except ValueError:
         raise HTTPException(status_code=422, detail="יש לבחור עיר") from None
+    # guard-ok: did the saved text change, not which town it is
     changed = city != (producer.city or "")
     producer.city = city  # type: ignore[assignment]
     return changed

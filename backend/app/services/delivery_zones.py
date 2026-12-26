@@ -14,7 +14,10 @@ Related:  services/product_order_delivery.py (reads the copied threshold),
           services/listing_delivery_filters.py _delivery_day_condition (reads
           delivery_days).
 History:  MEH-3484 (creation); MEH-3511 (delivery time + own cutoff copied
-          too; a nationwide business may hold zones — areas on other terms).
+          too; a nationwide business may hold zones — areas on other terms);
+          Refs MEH-4467 (a zone with order hours of its own delivers on the
+          days of those hours: one place to say them, as MEH-4198 did for
+          pickup points).
 
 Why copy instead of resolving at read time: every reader of a city's day,
 minimum and fee (the public page, DeliveryChecker, the «משלוחים» filter, the
@@ -37,9 +40,11 @@ from app.models.models import DeliveryArea, Producer
 from app.models.product_order_repeats import ProductOrderRepeat
 from app.models.product_orders import (
     PRODUCT_ORDER_OPEN_STATUSES,
+    ProducerOrderSettings,
     ProducerOrderWindow,
     ProductOrder,
 )
+from app.schemas.schemas import DELIVERY_DAYS
 from app.utils.clock import utc_now
 
 
@@ -193,6 +198,61 @@ def zone_moves(before: set[str], zones: list[Any]) -> dict[str, str]:
     return moves
 
 
+def _hour_days(db: Session, producer_id: Any) -> dict[str, list[str]]:
+    """{zone: its delivery days} for each zone with order hours of its own."""
+    rows = (
+        db.query(ProducerOrderWindow.zone_name, ProducerOrderWindow.weekday)
+        .filter(
+            ProducerOrderWindow.producer_id == producer_id,
+            ProducerOrderWindow.fulfilment == "delivery",
+            ProducerOrderWindow.zone_name.isnot(None),
+        )
+        .distinct()
+        .order_by(ProducerOrderWindow.weekday)
+    )
+    days: dict[str, list[str]] = {}
+    for name, weekday in rows:
+        days.setdefault(str(name), []).append(DELIVERY_DAYS[weekday])
+    return days
+
+
+def _zones_take_hours(db: Session, producer: Producer) -> dict[str, dict[str, Any]]:
+    """Write those days on the stored zones; returns the zones by name."""
+    days = _hour_days(db, producer.id)
+    stored: Any = producer.delivery_zones or []
+    zones = [
+        {**z, "delivery_days": days[z["name"]]} if z.get("name") in days else z
+        for z in stored
+    ]
+    if zones != stored:
+        producer.delivery_zones = zones  # type: ignore[assignment]
+    return {str(z.get("name")): z for z in zones}
+
+
+def follow_order_hours(db: Session, producer: Producer) -> None:
+    """She saved her order hours, or switched ordering on: the page names the
+    same days for each zone that has hours of its own. Nothing while ordering
+    is off: the page's days are hers then. The caller commits."""
+    db.flush()
+    if not _takes_orders(db, producer):
+        return
+    zones = _zones_take_hours(db, producer)
+    named = set(_hour_days(db, producer.id))
+    for area in _areas(db, producer):
+        name = str(area.zone_name or "")
+        if name in named and name in zones:
+            _copy(area, name, zones[name])
+
+
+def _takes_orders(db: Session, producer: Producer) -> bool:
+    """Order hours speak for the page only while she takes orders on the site."""
+    return bool(
+        db.query(ProducerOrderSettings.enabled)
+        .filter(ProducerOrderSettings.producer_id == producer.id)
+        .scalar()
+    )
+
+
 def sync(
     db: Session,
     producer: Producer,
@@ -225,6 +285,8 @@ def sync(
         member = before
     stored: list[dict[str, Any]] = producer.delivery_zones or []  # type: ignore[assignment]
     by_name = {str(z.get("name")): z for z in stored}
+    if stored and _takes_orders(db, producer):
+        by_name = _zones_take_hours(db, producer)
     _refuse_excluded_zone_city(producer, member)
     for area in areas:
         name = member.get(city_key(area.city))

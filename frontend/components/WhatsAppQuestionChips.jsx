@@ -17,6 +17,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import { useCityLabel, useNamesLocale } from "@/lib/place-names-context";
+import { hebrewLang } from "@/lib/hebrew-lang";
 
 /**
  * «שאלות נפוצות» — the business page's FAQ section. Since 07/12 (MEH-4410)
@@ -174,7 +175,7 @@ function PaymentContent({ answer, t }) {
           </p>
         )}
         {answer.note && (
-          <p data-testid="payment-note" className="text-fg-muted">{answer.note}</p>
+          <p data-testid="payment-note" className="text-fg-muted" lang={hebrewLang(answer.note)}>{answer.note}</p>
         )}
       </div>
     </div>
@@ -359,7 +360,7 @@ export default function WhatsAppQuestionChips({ producer }) {
   for (const faq of ownerFaqs(producer)) {
     items.push(
       <Disclosure key={`faq-${faq.id}`} question={faq.question}>
-        <p className="whitespace-pre-line break-words" data-testid="owner-faq-answer">{faq.answer}</p>
+        <p className="whitespace-pre-line break-words" data-testid="owner-faq-answer" lang={hebrewLang(faq.answer)}>{faq.answer}</p>
       </Disclosure>,
     );
   }

@@ -5,6 +5,7 @@
 # breaks every PostHog insight that uses the old name: update them too.
 app_installed	the browser reported that the site was installed on the device (Chrome and Edge; an iPhone reports nothing) (MEH-4793)
 app_opened_from_icon	the site was opened from its home-screen icon, once per session (MEH-4793)
+assistant_opened	the AI assistant was opened: from (corner = the desktop floating button, header = the round button beside the search, search, no_results, account_menu, page = the box on a business page) and about (site or business). Never the business, the question or the user (MEH-4821)
 back_first_frame	diagnostic: ms from a Back or Forward (popstate) to the first frame after it, i.e. how long the page froze; async work after that frame is not in it; at most 20 per page load (MEH-4167)
 business_page_viewed	a business page was opened, once per load (the ?from= tag and the entry source only, never the business; not sent for the owner of the page or an admin)
 cart_opened	the cart was opened from the phone's bottom bar (item count): is it used there, compared with sessions
@@ -24,9 +25,13 @@ join_viewed	the /join page for businesses was viewed
 list_restore_scroll	a list (/producers or home) scrolled the page from code on a history return, because the browser's own restore fell short (over 100 px; 120 on home); props list, delta_px. Only when the list was built again (reload, return from another app), never on the common Back. On iOS a scroll from code can flash the screen (WebKit 253171), so this counts how often it runs (MEH-4167).
 login_prompt_action	the sign-in prompt was answered (google, login or dismiss), with why it was shown
 login_prompt_shown	the sign-in prompt was shown, with why
+main_photo_changed	an owner's save put another photo first in the gallery: how (suggestion, tap, reorder, undo, or save for the card's own save button), the place it came from and how many photos there are; never the business (MEH-4827)
 map_pin_opened	a business pin was opened on the map (phone or desktop)
 order_again_clicked	«order again» was clicked on an order's status page
 order_change_confirmed	a customer confirmed changing her own order (the order is cancelled and its lines reopen the business menu; line count only)
+order_form_opened	a buyer opened the order form on a business page (no business, no products, never the owner's preview)
+order_weekly_shown	the order form showed «order this again every week», once per open form; only a signed-in buyer gets it
+order_weekly_ticked	a buyer ticked «order this again every week» (each tick; a tick is not yet a sent order)
 order_date_filter	the order-date filter was used on the business list
 own_page_requested	a business owner asked for a sample page of their own business (the /join funnel)
 owner_assistant_ask	a business owner asked the dashboard assistant a question

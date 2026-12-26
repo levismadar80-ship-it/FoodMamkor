@@ -73,6 +73,7 @@ describe("OrderSheet when the owner adds an order", () => {
     expect(screen.queryByTestId("order-sheet-send-code")).toBeNull();
     // The returns line is for a buyer, not for the owner typing an order in.
     expect(screen.queryByTestId("order-sheet-refund")).toBeNull();
+    expect(screen.queryByTestId("order-sheet-privacy")).toBeNull();
     expect(screen.queryByTestId("order-sheet-handover-line")).toBeNull(); // MEH-4232
   });
 

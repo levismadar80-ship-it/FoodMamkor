@@ -49,6 +49,8 @@ export function useUnsavedGuard(dirty, message) {
       if (!href || href.startsWith("#")) return;
       const url = new URL(anchor.href, window.location.href);
       if (url.origin === window.location.origin && url.pathname === window.location.pathname) return;
+      // The answer is needed before this click ends; a dialog of ours answers later.
+      // eslint-disable-next-line no-alert -- blocks the navigation inside the click
       if (!window.confirm(message)) {
         e.preventDefault();
         e.stopPropagation();

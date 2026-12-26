@@ -39,6 +39,8 @@ from app.services.prepay_refunds import (  # MEH-3897
     Mail,
     group_buy_cancel_mails,
     group_buy_leave_mails,
+    group_payers,
+    member_may_have_paid,
     queue_mails,
 )
 from app.services.group_buy_goal_flap import notify_back_at_goal, notify_below_goal
@@ -51,6 +53,7 @@ from app.services import indexnow  # MEH-2852
 from app.services.order_access import OrderAccess, require_hand_over_access  # MEH-4461
 from app.services import group_buy_capacity as capacity  # MEH-3592
 from app.services import group_buy_no_show as no_show  # MEH-3735
+from app.services.listing_delivery_filters import _city_matches  # MEH-2602
 from app.services.producer_listing import is_business
 from app.services.group_buy_pickup_text import (
     is_delivery_only,
@@ -110,6 +113,7 @@ def _enrich(gb: GroupBuy, current_user: User | None = None) -> dict[str, Any]:
             gb.status == "cancelled" and gb.updated_at and gb.updated_at >= gb.deadline
         ),
         "commits_count": commits_count,
+        "outside_participants": gb.outside_participants or 0,  # MEH-4802
         # MEH-3592: caps beyond people. units_left is a number, never a roster.
         "max_units": gb.max_units,
         "joins_closed": gb.joins_closed_at is not None,
@@ -133,6 +137,9 @@ def _enrich(gb: GroupBuy, current_user: User | None = None) -> dict[str, Any]:
         base["user_committed"] = commit is not None
         base["user_commit"] = commit
         base["user_waitlisted"] = capacity.is_waitlisted(gb, current_user.id)
+        base["refund_note"] = bool(
+            commit and gb.status == "cancelled" and member_may_have_paid(gb, commit)
+        )
     else:
         base["user_committed"] = False
         base["user_commit"] = None
@@ -221,7 +228,7 @@ def _status_tab_query(db: Session, status: str, city: str | None) -> OrmQuery[Gr
         # page still resolves for a shared link and says the deadline passed.
         q = q.filter(GroupBuy.deadline >= utc_now())
     if city:
-        q = q.filter(GroupBuy.city == city)
+        q = q.filter(_city_matches(GroupBuy.city, city))
     return q
 
 
@@ -270,7 +277,11 @@ def list_my_group_buys(
     # MEH-3254 (D7): the business learns how many units to prepare — a sum,
     # never who asked for them (MEH-1651). Owner-only: this route, not _enrich.
     return [
-        {**_enrich(gb), "units_total": sum(c.quantity or 0 for c in gb.commits)}
+        {
+            **_enrich(gb),
+            "units_total": sum(c.quantity or 0 for c in gb.commits),
+            "outside_units": gb.outside_units or 0,  # MEH-4802
+        }
         for gb in items
     ]
 
@@ -335,6 +346,11 @@ def _maybe_notify_funded(
         .filter(GroupBuyCommit.group_buy_id == gb.id)
         .all()
     ]
+    if not participant_emails:
+        # MEH-4802: the business's own off-site number opened the price and
+        # nobody joined here yet. No one to tell, and the one-time email must
+        # wait for them (the number may also be a typo).
+        return
     # .first(), not .scalar(): no DB constraint stops two User rows from
     # sharing a producer_id, and .scalar() raises MultipleResultsFound on a
     # second match — which would 500 the commit itself, since this runs before
@@ -359,6 +375,7 @@ def _maybe_notify_funded(
         # MEH-2952: a test business's group buy mails nobody.
         test_cause=bool(gb.producer and gb.producer.is_test),
         pickup=_pickup_text(gb),  # MEH-3597
+        joined=capacity.all_people(gb, len(participant_emails)),  # MEH-4802
     )
 
 
@@ -472,6 +489,15 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
         )
     capacity.refuse_own_group(gb, current_user)  # MEH-3691
     no_show.refuse_if_blocked(db, current_user)  # MEH-3735
+    # MEH-3180: the business did not approve the payment terms. Who joined
+    # before stays; a new join waits for the approval.
+    if capabilities.orders_stopped(db, gb.producer_id):
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "group_buy_not_open", "קבוצת הרכישה אינה פתוחה להצטרפות"
+            ),
+        )
 
     # MEH-773: fresh count under the lock — gb.commits is a cached
     # relationship and can be stale within the serialized critical section.
@@ -521,16 +547,22 @@ def commit_to_group_buy(  # noqa: PLR0913 — all args are FastAPI-injected; MEH
     # Auto-fund when min_participants reached
     new_count = current_count + 1
     if was_funded:
+        if gb.funded_notified_at is None:
+            # MEH-4802: opened by off-site people alone, so nobody was told
+            # then. She is told now, and a later drop below the goal must
+            # reach her (notify_below_goal reads this stamp).
+            gb.funded_notified_at = utc_now()
         _notify_late_joiner(gb, current_user, background_tasks)
         capacity.tell_owner_of_late_join(db, gb, background_tasks)  # MEH-3592
-    elif new_count >= gb.min_participants:
+    elif capacity.at_goal(gb, new_count):  # MEH-4802: off-site people count
         # MEH-4467: a flap back over the goal is the business's mail too (its
         # own wording, group_buy_goal_flap). Its late-join mail (MEH-3592) is
         # for a group that stayed funded.
         gb.status = "funded"  # type: ignore[assignment]
         _maybe_notify_funded(gb, db, background_tasks)
     else:
-        _confirm_join(gb, current_user, commit, new_count, background_tasks)
+        joined = capacity.all_people(gb, new_count)
+        _confirm_join(gb, current_user, commit, joined, background_tasks)
 
     db.commit()
     db.refresh(commit)
@@ -596,7 +628,7 @@ def cancel_commit(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3311 
     db.refresh(gb)
     # Revert to open if we drop below min_participants
     remaining = len(gb.commits) - 1
-    if gb.status == "funded" and remaining < gb.min_participants:
+    if gb.status == "funded" and not capacity.at_goal(gb, remaining):
         gb.status = "open"  # type: ignore[assignment]
         # DO NOT clear gb.funded_notified_at here (MEH-1651) — the status is
         #        allowed to flap, the notification is not. Clearing it re-arms
@@ -859,9 +891,11 @@ def change_group_buy_status(
     # An admin's cancel (admin route) sends the same email since MEH-2866.
     participant_emails: list[str] = []
     refund: list[Mail] = []
+    payers: list[str] = []
     if data.status == "cancelled":
         participant_emails = _cancel_recipients(db, gb, actor_id)
         refund = group_buy_cancel_mails(db, gb, "owner")  # MEH-3897
+        payers = group_payers(db, gb)
 
     title = gb.title
     producer_name = gb.producer.name if gb.producer else ""
@@ -871,6 +905,8 @@ def change_group_buy_status(
     gb.status = data.status  # type: ignore[assignment]
     if data.status == "fulfilled":  # MEH-3179: each participant's order counts
         billing_ledger.record_group_buy_fulfilled(db, gb, gb.commits)
+    else:  # MEH-3180: it may have been counted while nobody had marked it
+        billing_ledger.take_back_group_buy(db, gb.commits)
     db.commit()
     # MEH-2852: cancelled / fulfilled — the public page changed.
     if is_public:
@@ -885,6 +921,7 @@ def change_group_buy_status(
             producer_name,
             str(gb.id),
             test_cause=producer_is_test,
+            payers=payers,
         )
 
 
@@ -994,9 +1031,11 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
 
     participant_emails: list[str] = []
     refund: list[Mail] = []
+    payers: list[str] = []
     if status == "cancelled":
         participant_emails = _cancel_recipients(db, gb, admin.id)  # type: ignore[arg-type]
         refund = group_buy_cancel_mails(db, gb, "admin")  # MEH-3897
+        payers = group_payers(db, gb)
     title = gb.title
     producer_name = gb.producer.name if gb.producer else ""
     producer_is_test = bool(gb.producer and gb.producer.is_test)  # MEH-2952
@@ -1005,6 +1044,8 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
     gb.status = status  # type: ignore[assignment]
     if status == "fulfilled":  # MEH-3179
         billing_ledger.record_group_buy_fulfilled(db, gb, gb.commits)
+    else:  # MEH-3180: it may have been counted while nobody had marked it
+        billing_ledger.take_back_group_buy(db, gb.commits)
     db.commit()
     if is_public:
         indexnow.schedule(background_tasks, indexnow.group_buy_urls(gb.id))
@@ -1017,5 +1058,6 @@ def admin_update_status(  # noqa: PLR0913 — FastAPI-injected args (path, 2 que
             producer_name,
             str(group_buy_id),
             test_cause=producer_is_test,
+            payers=payers,
         )
     return {"detail": "סטטוס עודכן", "status": gb.status}

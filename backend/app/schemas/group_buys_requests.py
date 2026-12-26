@@ -110,7 +110,14 @@ class GroupBuyOut(BaseModel):
     delivery_note: str | None = None
     status: str
     missed_deadline: bool = False
-    commits_count: int = 0
+    commits_count: int = 0  # joins on the site
+    # MEH-4802: people the business wrote down who joined off the site. They
+    # count toward min_participants and max_participants; the page says how
+    # many they are (Sapir 24/12).
+    outside_participants: int = 0
+    # MEH-4802: the units they asked for. Only on the business's own list, like
+    # units_total; null on every public reader (units_left already counts them).
+    outside_units: int | None = None
     # MEH-3254 (grill retro D7): total units the participants asked for — a
     # number, never a roster (MEH-1651). Filled only on the business's own list
     # (GET /producers/me/group-buys); null on every public reader.
@@ -152,6 +159,8 @@ class GroupBuyDetail(GroupBuyOut):
 
     user_committed: bool = False
     user_commit: GroupBuyCommitOut | None = None
+    # A cancelled group she may have paid ahead for: the page says whom to ask.
+    refund_note: bool = False
     # MEH-3592: she is on this group's waitlist.
     user_waitlisted: bool = False
 
@@ -379,6 +388,9 @@ class GroupBuySettingsUpdate(BaseModel):
 
     max_participants: int | None = Field(None, ge=2)
     max_units: int | None = Field(None, ge=1, le=100000)
+    # MEH-4802: people and units taken off the site; null = unchanged.
+    outside_participants: int | None = Field(None, ge=0, le=10000)
+    outside_units: int | None = Field(None, ge=0, le=100000)
     joins_open: bool | None = None
     # MEH-3597: set or change the pickup window while the group runs; both
     # sent together, or both null to clear it.
@@ -464,6 +476,11 @@ class CategoryRequestUpdate(BaseModel):
         return sanitize_text(v, max_length=1000)
 
 
+# The admin's internal note on a name-change decision; the reject window reads
+# it through lib/server-constants.json.
+NAME_CHANGE_NOTE_MAX = 1000
+
+
 # --- Producer name-change request (MEH-1872) ---
 # The owner-writable path for `name` that MEH-1851 removed. Shapes mirror
 # CategoryRequest* directly above — same status/admin_notes/reviewed_at triple.
@@ -488,18 +505,23 @@ class ProducerNameChangeRequestCreate(BaseModel):
         return sanitize_text(v, max_length=500)
 
 
-class ProducerNameChangeRequestOut(BaseModel):
+class ProducerNameChangeRequestOwnerOut(BaseModel):
+    """What the business owner reads: no admin note."""
+
     id: UUID
     producer_id: UUID
     current_name: str
     requested_name: str
     reason: str | None = None
     status: str
-    admin_notes: str | None = None
     created_at: datetime
     reviewed_at: datetime | None = None
 
     model_config = {"from_attributes": True}
+
+
+class ProducerNameChangeRequestOut(ProducerNameChangeRequestOwnerOut):
+    admin_notes: str | None = None
 
 
 class ProducerNameChangeRequestUpdate(BaseModel):
@@ -519,4 +541,4 @@ class ProducerNameChangeRequestUpdate(BaseModel):
     @field_validator("admin_notes")
     @classmethod
     def _sanitize_admin_notes(cls, v: str | None) -> str | None:
-        return sanitize_text(v, max_length=1000)
+        return sanitize_text(v, max_length=NAME_CHANGE_NOTE_MAX)

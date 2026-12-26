@@ -479,14 +479,14 @@ describe("the buyer side", () => {
     expect(where.className).not.toContain("truncate");
   });
 
-  it("the bag row says «שווי 45 ₪, משלמים 15 ₪» to a screen reader", () => {
+  it("the bag row says «שווי 45 ₪, משלמים 15 ₪» to everyone, in words", () => {
     wrap(<BagRow offer={offer} />);
-    expect(screen.getByTestId("rescue-row-worth-sr").textContent).toBe("שווי 45\u00A0₪, משלמים 15\u00A0₪");
+    expect(screen.getByTestId("rescue-row-worth").textContent).toBe("שווי 45\u00A0₪, משלמים 15\u00A0₪");
   });
 
   it("the bag row reads no worth when the business gave none", () => {
     wrap(<BagRow offer={{ ...offer, value_min_agorot: null }} />);
-    expect(screen.queryByTestId("rescue-row-worth-sr")).toBeNull();
+    expect(screen.queryByTestId("rescue-row-worth")).toBeNull();
   });
 
   it.each([

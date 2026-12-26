@@ -19,6 +19,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 
 export const LIMIT_MAX = 999;
@@ -90,13 +91,11 @@ export default function DailyLimitField({ id, label, value, unit, busy, onSave }
             }}
             data-testid={`daily-limit-${id}`}
           />
-          <span className="text-xs text-fg-muted w-10">{unit}</span>
+          <span className="text-xs text-fg-muted min-w-10 max-w-24">{unit}</span>
         </span>
       </div>
       {invalid && (
-        <p id={`${id}-error`} className="text-xs text-error" data-testid={`daily-limit-error-${id}`}>
-          {t("limit_invalid")}
-        </p>
+        <InlineMessage size="xs" id={`${id}-error`} data-testid={`daily-limit-error-${id}`}>{t("limit_invalid")}</InlineMessage>
       )}
     </div>
   );

@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { OwnerInviteCreatedSchema } from "@/lib/api-responses";
+import ActionRow from "@/components/ui/ActionRow";
 import Button, { buttonLook } from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -14,6 +15,8 @@ import { getWhatsAppHref } from "@/lib/utils";
 import Input from "@/components/ui/Input";
 import OwnerDetachControl from "@/components/admin/OwnerDetachControl";
 import Checkbox from "@/components/ui/Checkbox";
+import { showToast } from "@/lib/toast";
+import { useAskFirst } from "@/lib/use-ask-first";
 import ExternalLink from "@/components/ui/ExternalLink";
 import CopyLabel from "@/components/ui/CopyLabel";
 
@@ -81,6 +84,8 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
   const t = useTranslations("admin.producers.owner_invite");
   // MEH-4273: the one name shared with the draft panel (title + button).
   const account = useTranslations("admin.producers.account_link");
+  const tAsk = useTranslations("ask_first");
+  const { ask, question } = useAskFirst();
   const locale = useLocale();
 
   const [form, setForm] = useState({ email: "", name: "", note: "", consent: false });
@@ -136,7 +141,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
   // refusal the link on screen may belong to an invite that no longer exists,
   // and a dead link that still looks copyable is worse than none), then let
   // the caller do its own call.
-  const run = async (call, { reload = false } = {}) => {
+  const run = async (call, { reload = false, onFail = setError } = {}) => {
     setBusy(true);
     setError(null);
     setMinted(null);
@@ -151,7 +156,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
       if (reload) onChanged?.();
       return true;
     } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || t("error"));
+      onFail(detailToMessage(err?.response?.data?.detail) || t("error"));
       return false;
     } finally {
       setBusy(false);
@@ -209,7 +214,8 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
       // The only action with nothing to preserve, so it is the only one that
       // asks the page to reload — which is also what re-reads `owner` in case
       // the invite was accepted while this tab sat open.
-      { reload: true },
+      // Asked in a dialog, so a failure is a toast: the panel's line may be off screen.
+      { reload: true, onFail: showToast.error },
     );
 
   const copy = () => {
@@ -419,25 +425,25 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
           >
             <span className="leading-relaxed text-text">{t("consent")}</span>
           </Checkbox>
-          <div className="flex flex-col sm:flex-row gap-2">
+          <ActionRow>
             <Button type="submit" data-testid="owner-invite-submit" disabled={!canSubmit} variant="primary" size="sm">
               {busy ? t("sending") : t("send")}
             </Button>
-            <Button type="button" onClick={() => setOpen(false)} variant="secondary" size="sm">
+            <Button type="button" onClick={() => setOpen(false)} variant="outlined" size="sm">
               {t("cancel_form")}
             </Button>
-          </div>
+          </ActionRow>
         </form>
       )}
 
       {!owner && !open && (
-        <div className="flex flex-col sm:flex-row gap-2">
+        <ActionRow>
           {/* MEH-4273: ONE button. No invite yet → it opens the consent form
               (the server needs the name, the note and the tick). An invite is
               pending → it mints a fresh link for the same invite (resend), so
               a lost link is one click, as before. */}
           {pending ? (
-            <Button type="button" data-testid="owner-invite-resend" onClick={resend} disabled={busy} variant="primary" size="sm">
+            <Button type="button" data-testid="owner-invite-resend" onClick={resend} busy={busy} variant="primary" size="sm">
               {account("label")}
             </Button>
           ) : (
@@ -454,7 +460,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
                 });
                 setOpen(true);
               }}
-              disabled={busy}
+              busy={busy}
               variant="primary"
               size="sm"
             >
@@ -462,12 +468,13 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
             </Button>
           )}
           {pending && (
-            <Button type="button" data-testid="owner-invite-cancel" onClick={cancel} disabled={busy} variant="secondary" size="sm">
+            <Button type="button" data-testid="owner-invite-cancel" onClick={() => ask({ title: tAsk("invite.title"), body: tAsk("invite.body"), confirm: t("cancel_invite"), run: cancel })} busy={busy} variant="secondary" size="sm">
               {t("cancel_invite")}
             </Button>
           )}
-        </div>
+        </ActionRow>
       )}
+      {question}
     </section>
   );
 }

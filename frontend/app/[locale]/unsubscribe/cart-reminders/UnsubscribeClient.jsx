@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import EmailLinkUnsubscribe from "@/components/EmailLinkUnsubscribe";
 
 // The weekly summary's own landing already words these; reused, not copied.
-const SHARED = new Set(["loading", "error_body", "cta_home"]);
+const SHARED = new Set(["loading", "cta_home"]);
 
 /**
  * The landing itself is components/EmailLinkUnsubscribe.jsx (MEH-3464).

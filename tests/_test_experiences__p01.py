@@ -205,7 +205,7 @@ class TestExperienceSubmission:
             headers=auth_header(user),
         )
         assert resp.status_code == 201
-        assert db.query(Experience).one().city == "תל אביב"
+        assert db.query(Experience).one().city == "תל אביב-יפו"
 
 
 # ---------- Real-time validate endpoint ----------
@@ -560,7 +560,7 @@ class TestExperienceListing:
         resp = client.get("/experiences")
         body = resp.json()[0]
         # City is public; street address is not
-        assert body.get("city") == "תל אביב"
+        assert body.get("city") == "תל אביב-יפו"
         assert "address" not in body or body["address"] is None
 
     def test_spots_left_computed(self, client, db):

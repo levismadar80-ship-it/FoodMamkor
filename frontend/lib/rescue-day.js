@@ -151,7 +151,12 @@ function tomorrowPoints({ offers, orders, schedules, now, today }) {
  */
 export function rescueDay({ offers, orders, schedules, now, today }) {
   const on = (/** @type {any[] | null} */ rows, /** @type {string} */ day) => (rows ?? []).filter((r) => bagDay(r.date, today) === day);
-  const todayOrders = on(orders, "today");
+  // MEH-3180: a past bag nobody marked. The server lists it only once unmarked
+  // bags are counted. A bag still in the list only passed midnight on an open
+  // screen, and stays where it was until the next read.
+  const listed = new Set((offers ?? []).map((o) => String(o.id)));
+  const past = (/** @type {any} */ o) => o.status === "reserved" && typeof o.date === "string" && o.date < today && !listed.has(String(o.offer_id));
+  const todayOrders = on(orders, "today").filter((o) => !past(o));
   const ifRead = (/** @type {any[]} */ rows) => (orders === null ? null : rows);
   const cards = cardsOf(on(offers, "today"), ifRead(todayOrders), now);
   const points = tomorrowPoints({ offers: on(offers, "tomorrow"), orders: ifRead(on(orders, "tomorrow")), schedules: schedules ?? [], now, today });
@@ -159,6 +164,8 @@ export function rescueDay({ offers, orders, schedules, now, today }) {
   const leftovers = (offers ?? []).filter((o) => Number(o.leftover) > 0);
   return {
     cards,
+    // Newest last: the server's order.
+    earlier: cardsOf([], (orders ?? []).filter(past), now).map((c) => ({ ...c, date: c.orders[0].date })),
     ordersRead: orders !== null,
     counters: { reserved: countOf(todayOrders, "reserved"), handed: countOf(todayOrders, "handed"), no_show: countOf(todayOrders, "no_show") },
     // Someone may still come with a code: an open order, or a window that is

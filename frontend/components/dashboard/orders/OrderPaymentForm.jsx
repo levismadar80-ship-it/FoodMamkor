@@ -23,6 +23,7 @@ import { PAYMENT_METHODS } from "@/lib/order-payments";
 import { agorotFromInput } from "@/lib/product-orders";
 import { agorotToShekels } from "@/lib/money";
 import useIsraelToday from "@/lib/use-israel-today";
+import { useMissingFields } from "@/lib/use-missing-fields";
 
 /**
  * @param {{
@@ -41,15 +42,15 @@ export default function OrderPaymentForm({ orderId, left, busy, onSave, onCancel
   const [amount, setAmount] = useState(left > 0 ? String(agorotToShekels(left)) : "");
   const [method, setMethod] = useState("bit");
   const [day, setDay] = useState(today);
-  const [invalid, setInvalid] = useState(false);
+  const agorot = agorotFromInput(amount);
+  const valid = agorot !== null && !Number.isNaN(agorot) && agorot > 0;
+  const missing = useMissingFields([{ id: `pay-amount-${orderId}`, problem: !valid && t("amount_invalid") }]);
 
   const save = () => {
-    const agorot = agorotFromInput(amount);
-    const valid = agorot !== null && !Number.isNaN(agorot) && agorot > 0;
-    setInvalid(!valid);
+    if (missing.stop()) return;
     // An untouched day is left to the server (Israel today), so a device
     // clock a little ahead at midnight cannot make the save fail.
-    if (valid) onSave({ amount_agorot: agorot, method, ...(day && day !== today ? { paid_on: day } : {}) });
+    onSave({ amount_agorot: agorot, method, ...(day && day !== today ? { paid_on: day } : {}) });
   };
 
   const options = PAYMENT_METHODS.map((value) => ({ value, label: tMethods(value) }));
@@ -60,7 +61,7 @@ export default function OrderPaymentForm({ orderId, left, busy, onSave, onCancel
         label={t("amount")}
         inputMode="decimal"
         value={amount}
-        error={invalid ? t("amount_invalid") : undefined}
+        error={missing.of(`pay-amount-${orderId}`)}
         onChange={(event) => setAmount(event.target.value)}
         data-testid="order-payment-amount"
       />
@@ -78,7 +79,7 @@ export default function OrderPaymentForm({ orderId, left, busy, onSave, onCancel
         <Button size="sm" loading={busy} onClick={save} data-testid="order-payment-save">
           {t("save")}
         </Button>
-        <Button variant="text" size="sm" onClick={onCancel} disabled={busy}>
+        <Button variant="outlined" size="sm" onClick={onCancel} disabled={busy}>
           {tOrders("staff_leave_cancel")}
         </Button>
       </ActionRow>

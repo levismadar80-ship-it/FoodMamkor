@@ -49,7 +49,7 @@ export default function DialogFooter({ children, testId }) {
   return (
     <div
       ref={ref}
-      className={`${tall ? "static" : "sticky [@media(max-height:500px)]:static"} -bottom-6 -mx-6 -mb-6 mt-5 px-6 pt-3 pb-6 bg-surface border-t border-border-subtle`}
+      className={`${tall ? "static" : "sticky [@media(max-height:500px)]:static"} -bottom-6 -mx-[min(1.5rem,7.5vw)] -mb-6 mt-5 px-[min(1.5rem,7.5vw)] pt-3 pb-6 bg-surface border-t border-border-subtle`}
       data-testid={testId}
     >
       {children}

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { favoriteRow } from "./helpers/contract-row";
 import { GetFavoritesUsersMeFavoritesGetResponseItem as FAV } from "@/lib/generated/api.zod";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -185,10 +185,8 @@ describe("MEH-1628 · favorites list alerts hint", () => {
     api.get.mockImplementation(() =>
       Promise.resolve({ data: [favoriteRow(FAV, "p1", { name: "טסט" })] }),
     );
-    const { container } = render(<FavoritesClient />);
-    await waitFor(() => expect(container.querySelector("p[dir='rtl']")).toBeTruthy());
-
-    const hint = container.querySelector("p[dir='rtl']");
+    render(<FavoritesClient />);
+    const hint = await screen.findByText((_, el) => el?.tagName === "P" && el.innerHTML.includes('data-icon="Bell"'));
     // Two bells was the bug shape the sibling-glyph deletion closes: one from
     // the old standalone <Bell>, one from the interpolated tag.
     expect(hint.querySelectorAll('[data-icon="Bell"]')).toHaveLength(1);

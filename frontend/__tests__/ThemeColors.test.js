@@ -141,13 +141,31 @@ describe("the real build emits the variables", () => {
       /:root \{[^}]*--color-primary: 46 104 83;[^}]*--ink-primary: 46 104 83;/,
     );
     expect(flat).toMatch(
-      /:root\[data-theme="dark"\] \{[^}]*--color-primary: 54 122 97;[^}]*--ink-primary: 111 162 132;/,
+      /:root\[data-theme="dark"\] \{[^}]*--color-primary: 51 114 89;[^}]*--ink-primary: 127 174 147;/,
     );
+    // MEH-4467: a line with no colour of its own (`border-t`, `divide-y`) is
+    // the border token, not Tailwind's fixed gray-200, near white at night.
+    expect(flat).toMatch(/\*, ::before, ::after \{[^}]*border-color: rgb\(var\(--ink-border\) \/ 1\);/);
     // MEH-4353: the «system» choice reaches the same block while the device
     // is dark. Light, the default, has no attribute and no dark block.
     expect(flat).toMatch(
       /@media \(prefers-color-scheme: dark\) \{ :root\[data-theme="system"\] \{[^}]*--color-background: 26 24 21;[^}]*--ink-text: 236 230 218;/,
     );
+  });
+});
+
+describe("the hint inside an empty field (MEH-4467)", () => {
+  it("the last rule for ::placeholder in the built stylesheet is `muted`, not Tailwind's pale grey", async () => {
+    const cfg = { ...tailwindConfig, content: [{ raw: "" }] };
+    const source = fs.readFileSync(path.join(ROOT, "app/globals.css"), "utf8");
+    const { root } = await postcss([tailwind(cfg)]).process(source, { from: undefined });
+    for (const field of ["input::placeholder", "textarea::placeholder"]) {
+      const colours = [];
+      root.walkRules((rule) => {
+        if (rule.selectors.includes(field)) rule.walkDecls("color", (d) => colours.push(d.value));
+      });
+      expect(colours.at(-1), field).toContain("--ink-muted");
+    }
   });
 });
 
@@ -236,7 +254,10 @@ describe("dark palette contrast (docs/DESIGN.md «Dark mode palette»)", () => {
   it.each(ON_GREEN)(
     "on-green ink %s stays light: 4.5:1 on the footer fill (primary-dark)",
     (name) => {
-      expect(dark.ink[name].toLowerCase()).toBe(LIGHT[name].toLowerCase());
+      // Cream turns white at night: on the lighter night green, cream words
+      // stood at 4.5 exactly (docs/DESIGN.md «Contrast targets»).
+      const expected = name === "background" ? "#ffffff" : LIGHT[name].toLowerCase();
+      expect(dark.ink[name].toLowerCase()).toBe(expected);
       expect(contrast(dark.ink[name], dark.fill["primary-dark"])).toBeGreaterThanOrEqual(4.5);
     },
   );

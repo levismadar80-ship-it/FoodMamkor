@@ -28,7 +28,7 @@ import { COLOR } from "@/lib/color-tokens";
 import { chipIconComponent } from "@/lib/chip-icons";
 import { offerMarkFor } from "@/lib/map-offer-marks";
 import { MARKET } from "@/lib/site-region";
-import { PIN_SHADOW, addBasemap } from "@/lib/basemap";
+import { PIN_SHADOW, addBasemap, nameMap } from "@/lib/basemap";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 /**
@@ -104,7 +104,7 @@ const FIT_MAX_ZOOM = 15;
  */
 // Inline hex in the divIcon HTML below is required — Leaflet renders a raw HTML
 // string, so Tailwind tokens can't apply. Values map to design tokens:
-// #2e6853 = primary, #2E4A2E = primary-dark, #fff = surface, #896714 = accent.
+// #2e6853 = primary, #2E4A2E = primary-dark, #fff = surface, #785a12 = accent.
 
 // MEH-1060 (SEO-14): the marker photo is a meaningful image (the producer),
 // not decorative — it needs an alt for image indexing + a11y (matches the
@@ -452,6 +452,7 @@ export default function MapComponent({
   offerMarks = [],
 }) {
   const t = useTranslations("map.component");
+  const mapNameRef = useLatestRef(useTranslations("nav")("map"));
   const localeRef = useLatestRef(useLocale());
   const containerRef = useRef(null); // DOM node for L.map()
   const mapInstanceRef = useRef(null);
@@ -827,6 +828,7 @@ export default function MapComponent({
     if (typeof window !== "undefined") window.__MAP_CENTER__ = initialCenter;
     // MEH-953: our own quiet tiles; OpenStreetMap's when ours do not load.
     addBasemap(L, mapInstanceRef.current, localeRef.current);
+    nameMap(mapInstanceRef.current, mapNameRef.current);
 
     // MEH-58 Phase 1: cluster below zoom 11, green circle + white count.
     clusterGroupRef.current = L.markerClusterGroup({
@@ -1008,7 +1010,7 @@ export default function MapComponent({
     // Every dependency is a ref object with a fixed identity (useLatestRef's,
     // and the caller's useRef from useMapSync, or undefined when none is
     // passed), so the map is still built once.
-  }, [localeRef, onBoundsChangeRef, onMapCanvasClickRef, onMapMoveRef, parentMapRef]);
+  }, [localeRef, mapNameRef, onBoundsChangeRef, onMapCanvasClickRef, onMapMoveRef, parentMapRef]);
 
   // Re-render markers when producers change
   useEffect(() => {

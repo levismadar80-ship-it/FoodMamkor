@@ -61,7 +61,7 @@ export default function PickupScheduleField({ days, cutoffDay, cutoffTime, fromO
               </li>
             ))}
           </ul>
-          <span className="mt-1 block text-2xs text-fg-muted">{t("pickup_days_hint")}</span>
+          <span className="mt-1 block text-xs text-fg-muted">{t("pickup_days_hint")}</span>
         </fieldset>
       )}
       <OrderCutoffPicker

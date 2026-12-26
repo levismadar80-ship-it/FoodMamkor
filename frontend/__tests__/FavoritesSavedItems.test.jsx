@@ -8,13 +8,13 @@ import { israelToday } from "@/lib/israel-date";
 // the «הכל» sections, «עברו», and the empty state of every filter (0 / 1 /
 // many × filter, CLAUDE.md 5-state rule).
 
-vi.mock("next/navigation", () => {
+vi.mock("@/i18n/navigation", () => {
   const router = { push: vi.fn(), replace: vi.fn() };
-  return { useRouter: () => router };
+  return {
+    Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
+    useRouter: () => router,
+  };
 });
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
-}));
 const stableUser = { id: "u1", role: "user" };
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: stableUser, loading: false }) }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));

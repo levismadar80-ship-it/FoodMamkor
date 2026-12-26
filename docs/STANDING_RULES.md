@@ -76,6 +76,7 @@ load only then (code.claude.com/docs/en/memory). So:
 | code, tests, review, CI, model choice | `.claude/rules/<topic>.md` | that topic's files are touched |
 | one product decision (what a screen shows) | `docs/features/<slug>.md`, or an ADR when it binds the whole site | someone works on that feature |
 | a recurring check | `docs/ops/recurring-checks.md` | the scheduled task runs |
+| what was checked on the site, and what was not (Sapir 25/12: one place, no second list) | `docs/checks/README.md`; record with `scripts/ops/check_tracker.py mark` | `checks-tracker-guard.sh` |
 
 - **Shape of a rule:** one bullet, a bold name, the date, her words when they
   matter, and the check that holds it (a guard, a test) or «no check». A rule

@@ -82,6 +82,7 @@ vi.mock("@phosphor-icons/react", () => ({
   ChatCircle: (props) => <span data-testid="phosphor-icon" {...props} />,
   // MEH-4569: business update subscription row.
   Megaphone: (props) => <span data-testid="phosphor-icon" {...props} />,
+  UsersThree: (props) => <span data-testid="phosphor-icon" {...props} />,
 }));
 
 // MEH-4431: the api mock is shared by every case. Cases call through it,
@@ -382,5 +383,17 @@ describe("FavoriteButton — toast vs page handoff (MEH-2535)", () => {
     fireEvent.click(screen.getByRole("button", { name: "הוסף למועדפים" }));
     await waitFor(() => expect(showToast.success).toHaveBeenCalledTimes(1));
     expect(showToast.success.mock.calls[0][0]).toBe("נשמר למועדפים ❤️");
+  });
+
+  it("MEH-4467: a save the server accepted stays saved when the browser blocks storage", async () => {
+    const { showToast } = await import("@/lib/toast");
+    showToast.error.mockClear();
+    const getItem = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
+    render(<FavoriteButton producerId={10} />);
+    fireEvent.click(screen.getByRole("button", { name: "הוסף למועדפים" }));
+    await waitFor(() => expect(showToast.success).toHaveBeenCalledTimes(1));
+    getItem.mockRestore();
+    expect(showToast.error).not.toHaveBeenCalled();
+    expect(isFavorited(10)).toBe(true);
   });
 });

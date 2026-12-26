@@ -7,12 +7,13 @@ import { WarningCircle } from "@phosphor-icons/react";
 import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
-import Button from "@/components/ui/Button";
-import { COLOR } from "@/lib/color-tokens";
+import ActionRow from "@/components/ui/ActionRow";
+import Button, { buttonLook } from "@/components/ui/Button";
 import PageTitle from "@/components/ui/PageTitle";
 
 export default function GlobalError({ error, reset }) {
   const t = useTranslations("errors.boundary");
+  const tHome = useTranslations("errors.not_found");
   const locale = useLocale();
   useEffect(() => {
     Sentry.captureException(error);
@@ -32,8 +33,7 @@ export default function GlobalError({ error, reset }) {
         </Link>
         <WarningCircle
           size={64}
-          color={COLOR.primary}
-          className="mx-auto mb-5"
+          className="text-primary mx-auto mb-5"
           aria-hidden="true"
         />
         <PageTitle kind="page" className="mb-3">
@@ -42,7 +42,7 @@ export default function GlobalError({ error, reset }) {
         <p className="text-fg-muted text-lg mb-8 leading-relaxed">
           {t("message")}
         </p>
-        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+        <ActionRow className="sm:mx-auto">
           <Button
             type="button"
             onClick={() => reset()}
@@ -52,11 +52,11 @@ export default function GlobalError({ error, reset }) {
           </Button>
           <Link
             href="/"
-            className="border border-primary text-primary px-6 py-3 rounded-full hover:bg-green-50 transition font-medium focus-visible:ring-2 focus-visible:ring-primary"
+            className={buttonLook("outlined", "lg")}
           >
-            {t("home")}
+            {tHome("home")}
           </Link>
-        </div>
+        </ActionRow>
         <p className="mt-6 text-sm text-fg-muted">
           {t("contact_prefix")}{" "}
           <Link href="/contact" className="text-primary underline underline-offset-2 hover:text-primary-dark transition">

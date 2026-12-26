@@ -14,9 +14,8 @@ import { hasBottomNav } from "@/lib/bottom-nav-routes";
 import { SAVED_CART_MAX_AGE_MS, saveCart } from "@/lib/order-cart-saved";
 import { runFlagsScript } from "./helpers/run-flags-script";
 
-vi.mock("@/i18n/navigation", () => ({
-  // eslint-disable-next-line design-system/no-html-anchor -- a test double of the router Link
-  Link: ({ children, href, prefetch: _prefetch, ...rest }) => <a href={href} {...rest}>{children}</a>,
+vi.mock("@/i18n/navigation", async () => ({
+  Link: (await import("./helpers/plain-link")).PlainLink,
   useRouter: () => ({ prefetch: vi.fn() }),
 }));
 vi.mock("@/lib/saved-cart-server", () => ({ mirrorCart: vi.fn() }));

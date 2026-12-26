@@ -68,6 +68,21 @@ export function isUnverifiedEmailError(err) {
   return detail === EMAIL_UNVERIFIED_MESSAGE;
 }
 
+// What signing in answers for a blocked account (backend/app/routers/auth.py
+// login and refresh, backend/app/auth.py get_current_user): plain sentences
+// with no code, so they are matched word for word.
+const BLOCKED_ACCOUNT_MESSAGES = new Set(["המשתמש חסום", "חשבון חסום"]);
+
+/**
+ * MEH-4467: true when signing in failed because the account is blocked, so the
+ * form can say who to write to. Any other 403 (the robot check) is false.
+ * @param {any} err  axios error
+ * @returns {boolean}
+ */
+export function isBlockedAccountError(err) {
+  return err?.response?.status === 403 && BLOCKED_ACCOUNT_MESSAGES.has(err.response.data?.detail);
+}
+
 // MEH-1940: the same-town location 422. Backend returns
 // {code, message, params} — the MEH-1164 shape above — so the copy can be
 // rendered from messages/*.json instead of shipping a Hebrew sentence from the
@@ -174,6 +189,16 @@ export function registerApiErrorResolver(resolver) {
   registeredResolver = typeof resolver === "function" ? resolver : undefined;
 }
 
+/**
+ * What the server says about a refusal that a second tap cannot change (404,
+ * 409: it is back, it is full, a cap), or null for a failure worth a retry.
+ * @param {any} err @returns {string | null}
+ */
+export function refusalText(err) {
+  const status = err?.response?.status;
+  return status === 404 || status === 409 ? detailToMessage(err.response.data?.detail) : null;
+}
+
 export function detailToMessage(detail, resolveCode = registeredResolver) {
   if (typeof detail === "string") {
     return detail || null;
@@ -269,6 +294,11 @@ export function defaultCodeResolver(t) {
  * @returns {string}
  */
 export function errorMessage(err, t, resolveCode = defaultCodeResolver(t)) {
+  // MEH-4804: a refusal by the browser itself (no passkey here, clipboard or
+  // camera not allowed) never left the device, so it is not a server that
+  // failed to answer. Sapir's iPhone said «לא הצלחתי להתחבר לשרת» for one.
+  if (typeof DOMException !== "undefined" && err instanceof DOMException) return t("generic");
+
   const kind = errorKind(err);
   if (kind === "connection") {
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
@@ -286,6 +316,12 @@ export function errorMessage(err, t, resolveCode = defaultCodeResolver(t)) {
   if (kind === "auth") return t("mapper.unauthorized");
   if (kind === "rate_limit") return t("mapper.rate_limited");
   if (kind === "server") {
+    // A 503 with a code is a refusal the backend wrote on purpose (a key not
+    // set, a service off): its sentence says what to do, «try later» does not.
+    if (status === 503 && typeof detail?.code === "string") {
+      const said = detailToMessage(detail, resolveCode);
+      if (said) return said;
+    }
     // MEH-1943: the incident reference lets support find the exact request
     // in Sentry (tag `request_id`), the way Stripe shows a request id.
     const ref = errorRef(err);
@@ -327,6 +363,68 @@ export function errorKind(err) {
   if (status === 429) return "rate_limit";
   if (status >= 500) return "server";
   return "invalid_request";
+}
+
+const HTTP_REQUEST_TIMEOUT = 408;
+
+/**
+ * Did the server answer "no" (gone, not hers, a bad id), or did the read itself
+ * fail? Only an answer may be shown as «לא נמצא» or «הקישור לא תקף»: a dropped
+ * connection, a 429 or a 5xx says nothing about whether the thing exists.
+ * Neither does a 401 on a public page (her session ended; asked again without
+ * it, the page is there) or a 408 (a slow request). Nor does an answer that is
+ * a web page: our API writes JSON, so HTML is a proxy talking (Vercel's bot
+ * challenge is a 403 with a page, lib/session-verdict.js).
+ *
+ * @param {any} err
+ * @returns {boolean} true = show the not-found / dead-link state;
+ *   false = show «did not load» with a retry (components/LoadFailedPage.jsx).
+ */
+export function isRefusal(err) {
+  if (errorKind(err) !== "invalid_request" || err.response.status === HTTP_REQUEST_TIMEOUT) return false;
+  return typeof err.response.data !== "string" || err.response.data === "";
+}
+
+/**
+ * What a detail page does when its read failed: one place for the choice, so
+ * no page draws «לא נמצא» for a dropped connection.
+ *
+ * @param {any} error
+ * @param {{ drawn?: boolean, onGone: () => void, onFailed: () => void }} page
+ *   drawn = the server already drew the page, so a mere failure changes nothing.
+ */
+export function settleFailedLoad(error, { drawn = false, onGone, onFailed }) {
+  if (isRefusal(error)) onGone();
+  else if (!drawn) onFailed();
+}
+
+/**
+ * The words for a request that was never judged: the connection dropped, or the
+ * limiter refused it (slowapi's 429 carries no `detail`). «נסו שוב» alone sends
+ * the person to press again into the same wall. Null for everything else.
+ *
+ * @param {any} err
+ * @param {(key: string, values?: any) => string} t useTranslations("error")
+ * @returns {string | null}
+ */
+export function blockedRequestMessage(err, t) {
+  const kind = errorKind(err);
+  // Only an axios error says «no answer came back»; a thrown bug does not.
+  const lostConnection = kind === "connection" && Boolean(err?.isAxiosError);
+  return lostConnection || kind === "rate_limit" ? errorMessage(err, t) : null;
+}
+
+/**
+ * The line under a form that did not go through: the server's own sentence,
+ * else the words above, else the form's own `fallback`.
+ *
+ * @param {any} err
+ * @param {(key: string, values?: any) => string} t useTranslations("error")
+ * @param {string} fallback
+ * @returns {string}
+ */
+export function formErrorMessage(err, t, fallback) {
+  return detailToMessage(err?.response?.data?.detail) || blockedRequestMessage(err, t) || fallback;
 }
 
 /** Characters of the request id shown to the person; Sentry finds it by prefix. */

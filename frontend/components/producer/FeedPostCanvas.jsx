@@ -8,7 +8,9 @@
  *           holiday), sees the 4:5 post built from her page, and shares it
  *           through the phone's share sheet, downloads it, or copies a caption
  *           with a tracked link.
- * Touches:  GET /producers/me/products (read only).
+ * Touches:  GET /producers/me/products and /producers/me/products/ordering
+ *           (what she marked sold out), and GET /producers/me/order-menu/preview
+ *           (what still has a day this week), read only.
  * Does NOT: draw (feed-post-draw.js), pick products or build links
  *           (lib/share-post.js), or own navigator.share (lib/share-link.js,
  *           shareFile).
@@ -25,14 +27,19 @@ import { copyText } from "@/lib/clipboard";
 import { INSTAGRAM_HANDLE } from "@/lib/brand-profiles";
 import { getUpcomingHoliday } from "@/lib/holidays";
 import { orderProducts } from "@/lib/product-display-order";
+import { loadOwnerMenuPreview } from "@/lib/order-cart";
+import { loadProductsOrdering } from "@/lib/orderable-products";
 import { itemsLine, trackedLink, weekItems } from "@/lib/share-post";
 import { shareFile } from "@/lib/share-link";
 import { showToast } from "@/lib/toast";
+import { notThisWeek } from "@/lib/weekly-menu-share";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { Link } from "@/i18n/navigation";
 import { drawPost } from "./feed-post-draw";
+import CaptionPreview from "./CaptionPreview";
 import CopyLabel from "@/components/ui/CopyLabel";
 import Pressable from "@/components/ui/Pressable";
 
@@ -40,16 +47,52 @@ import Pressable from "@/components/ui/Pressable";
 const HOLIDAY_AHEAD_DAYS = 21;
 const COPIED_MS = 2500;
 
-/** The owner's products in her own order; null while loading. */
+/**
+ * `out`: marked sold out in «הזמנות», so no post offers it. `late`: on
+ * the order menu with no day left (sizes out, notice, the days it is made), so
+ * only the week post leaves it out.
+ * A 404 is a site without ordering: nothing is known to be sold out, and the
+ * post is offered as before. Any other failure is the card's own, with its
+ * «נסו שוב», never a post that may offer what is gone.
+ * @returns {Promise<{ out: Set<string>, late: Set<string> }>}
+ */
+async function loadSoldOut() {
+  let rows;
+  try {
+    rows = await loadProductsOrdering();
+  } catch (/** @type {any} */ err) {
+    if (err?.response?.status === 404) return { out: new Set(), late: new Set() };
+    throw err;
+  }
+  const menu = await loadOwnerMenuPreview();
+  return {
+    out: new Set(rows.filter((r) => !r.in_stock).map((r) => String(r.id))),
+    late: new Set(menu ? notThisWeek(menu) : []),
+  };
+}
+
+/**
+ * The owner's products that are not marked sold out, in her own order, each
+ * with `late`; null while loading. `allOut`: she has products and every one is
+ * marked sold out.
+ */
 function useOwnerProducts() {
   const [products, setProducts] = useState(/** @type {any[]|null} */ (null));
+  const [allOut, setAllOut] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     api
       .get("/producers/me/products")
-      .then((r) => live && setProducts(orderProducts(Array.isArray(r.data) ? r.data : [])))
+      .then(async (r) => {
+        const own = orderProducts(Array.isArray(r.data) ? r.data : []);
+        const { out, late } = own.length > 0 ? await loadSoldOut() : { out: new Set(), late: new Set() };
+        if (!live) return;
+        const kept = own.filter((p) => !out.has(String(p.id)));
+        setAllOut(own.length > 0 && kept.length === 0);
+        setProducts(kept.map((p) => ({ ...p, late: late.has(String(p.id)) })));
+      })
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
@@ -59,33 +102,35 @@ function useOwnerProducts() {
     setFailed(false);
     setAttempt((n) => n + 1);
   };
-  return { products, failed, retry };
+  return { products, allOut, failed, retry };
 }
 
 /**
- * The moments on offer: the holiday one only while a holiday is near.
+ * The moments on offer: the week one only while something can be sold this week, the
+ * holiday one only while a holiday is near.
  * @param {(k: string, v?: object) => string} t
  * @param {(k: string) => string} tHoliday
+ * @param {boolean} hasStock
  */
-function useMoments(t, tHoliday) {
+function useMoments(t, tHoliday, hasStock) {
   return useMemo(() => {
     // eslint-disable-next-line no-restricted-syntax, clock/no-clock-in-render -- MEH-3861: the share kit draws from the profile fetched in the browser; the server never renders it
     const holiday = getUpcomingHoliday(HOLIDAY_AHEAD_DAYS);
     const name = holiday ? tHoliday(`${holiday.key}.name`) : null;
     const list = [
-      { id: "week", label: t("moment_week") },
+      ...(hasStock ? [{ id: "week", label: t("moment_week") }] : []),
       { id: "new", label: t("moment_new") },
     ];
     if (name) list.push({ id: "holiday", label: t("moment_holiday", { holiday: name }) });
     return { list, holidayName: name };
-  }, [t, tHoliday]);
+  }, [t, tHoliday, hasStock]);
 }
 
 /**
  * @param {{ moment: string, products: any[], pickedId: string, holidayName: string|null,
- *   t: (k: string, v?: object) => string }} a
+ *   from: string, t: (k: string, v?: object) => string }} a
  */
-function contentFor({ moment, products, pickedId, holidayName, t }) {
+function contentFor({ moment, products, pickedId, holidayName, from, t }) {
   if (moment === "new") {
     const item = products.find((p) => String(p.id) === pickedId) || products[0];
     return {
@@ -93,16 +138,17 @@ function contentFor({ moment, products, pickedId, holidayName, t }) {
       caption: t("caption_new", { item: item.name }),
     };
   }
-  const items = weekItems(products);
   if (moment === "holiday" && holidayName) {
+    const items = weekItems(products);
     return {
       draw: { kind: "list", kicker: t("kicker_holiday", { holiday: holidayName }), items },
-      caption: t("caption_holiday", { holiday: holidayName, items: itemsLine(items) }),
+      caption: t("caption_holiday", { holiday: holidayName, items: itemsLine(items, from) }),
     };
   }
+  const items = weekItems(products.filter((p) => !p.late));
   return {
     draw: { kind: "list", kicker: t("kicker_week"), items },
-    caption: t("caption_week", { items: itemsLine(items) }),
+    caption: t("caption_week", { items: itemsLine(items, from) }),
   };
 }
 
@@ -190,10 +236,12 @@ export default function FeedPostCanvas({ producer }) {
   // Sapir 22/12/2026: the caption tags Mehamakor's Instagram.
   const tag = tOwner("tag_line", { handle: INSTAGRAM_HANDLE });
   const tHoliday = useTranslations("holidays");
+  const from = useTranslations("product_variants")("from");
   const tError = useTranslations("error");
-  const { products, failed, retry } = useOwnerProducts();
-  const { list: moments, holidayName } = useMoments(t, tHoliday);
-  const [moment, setMoment] = useState("week");
+  const { products, allOut, failed, retry } = useOwnerProducts();
+  const { list: moments, holidayName } = useMoments(t, tHoliday, (products ?? []).some((p) => !p.late));
+  const [picked, setMoment] = useState("week");
+  const moment = moments.some((m) => m.id === picked) ? picked : moments[0].id;
   const [pickedId, setPickedId] = useState("");
   const [rendered, setRendered] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -201,21 +249,21 @@ export default function FeedPostCanvas({ producer }) {
   const { download, share } = usePostActions({ producer });
 
   const content = useMemo(
-    () => (products && products.length ? contentFor({ moment, products, pickedId, holidayName, t }) : null),
-    [moment, products, pickedId, holidayName, t],
+    () => (products && products.length ? contentFor({ moment, products, pickedId, holidayName, from, t }) : null),
+    [moment, products, pickedId, holidayName, from, t],
   );
 
   useEffect(() => {
     if (!content || !canvasRef.current) return undefined;
     let live = true;
     setRendered(false);
-    drawPost(canvasRef.current, producer, /** @type {any} */ (content.draw), { footer: t("footer"), isCurrent: () => live })
+    drawPost(canvasRef.current, producer, /** @type {any} */ (content.draw), { footer: t("footer"), from, isCurrent: () => live })
       .then((ok) => live && setRendered(ok === true))
       .catch(() => live && setRendered(false));
     return () => {
       live = false;
     };
-  }, [content, producer, t]);
+  }, [content, producer, from, t]);
 
   const link = trackedLink(producer.slug || "", "copy");
   const copy = () =>
@@ -224,6 +272,10 @@ export default function FeedPostCanvas({ producer }) {
       setCopied(true);
       setTimeout(() => setCopied(false), COPIED_MS);
     });
+
+  // Everything is marked sold out: no post to offer, and the business marked it
+  // itself. The story card below names no product, so it stays.
+  if (allOut) return null;
 
   return (
     <div data-testid="feed-post" className="mt-4 pb-5 border-b border-border">
@@ -265,7 +317,7 @@ export default function FeedPostCanvas({ producer }) {
               </div>
             )}
           </div>
-          <div className="flex flex-wrap gap-2 mt-3">
+          <ActionRow className="mt-3">
             <Button variant="primary" size="sm" disabled={!rendered} leadingIcon={<ShareNetwork size={16} aria-hidden="true" />} onClick={() => share(canvasRef.current, content.caption, tag)} data-testid="feed-post-share">
               {t("share")}
             </Button>
@@ -275,10 +327,8 @@ export default function FeedPostCanvas({ producer }) {
             <Button variant="outlined" size="sm" onClick={copy} data-testid="feed-post-copy">
               <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />
             </Button>
-          </div>
-          <pre dir="rtl" data-testid="feed-post-caption" className="mt-3 text-xs bg-green-50 rounded-sm p-3 whitespace-pre-wrap [overflow-wrap:anywhere] text-text font-body-md text-start">
-            {`${content.caption}\n${link}\n${tag}`}
-          </pre>
+          </ActionRow>
+          <CaptionPreview dir="rtl" data-testid="feed-post-caption" className="mt-3" text={`${content.caption}\n${link}\n${tag}`} />
         </>
       )}
     </div>

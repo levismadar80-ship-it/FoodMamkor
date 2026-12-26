@@ -7,7 +7,7 @@ import UnsubscribeClient from "./UnsubscribeClient";
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
 
-// Refs MEH-4069: landing for the «להפסקת התזכורות» link in a cart reminder
+// Refs MEH-4069: landing for the «לביטול מייל הפרסומת הזה» link in a cart reminder
 // email. REUSES: unsubscribe/order-copies/page.js — a
 // utility page reached only from an email, kept out of the index (no SEO
 // value, carries a token in the query string).

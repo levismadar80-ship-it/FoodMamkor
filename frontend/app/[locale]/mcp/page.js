@@ -148,11 +148,11 @@ const ManagePanel = ({ tr }) => (
 /** What each tool does, its name under it for the assistant. @param {{ tr: T }} props */
 const ToolList = ({ tr }) => (
   // eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari/VoiceOver drops an unstyled list's role, as in OrderProgress
-  <ul role="list" className="grid gap-x-6 gap-y-4 sm:grid-cols-2" data-testid="mcp-tools">
+  <ul role="list" className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2" data-testid="mcp-tools">
     {TOOL_NAMES.map((name) => (
       <li key={name} className="flex flex-col gap-1">
         <span className="text-text">{tr(`sections.tools.item_${name}`)}</span>
-        <span className="text-fg-muted">{ltrCode(name)}</span>
+        <span className="text-fg-muted [overflow-wrap:anywhere] [&>code]:whitespace-normal">{ltrCode(name)}</span>
       </li>
     ))}
   </ul>

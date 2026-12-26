@@ -104,6 +104,12 @@ STATIC_SITEMAP_PATHS = {
     "/register/producer", "/terms", "/producers",
 }
 
+# A list page (/producers/region/south) that is not in the cache, as after every
+# release, makes the site's server read the API some 26 times. This walk at full
+# speed used up the API's limit after each release of 21-23/12/2026, and the
+# pages answered 500 to visitors too (MEH-4467). DO NOT remove the wait.
+LIST_PAGE_WAIT_S = 3
+
 PASS, FAIL, INFO, SKIP = "PASS", "FAIL", "INFO", "SKIP"
 
 
@@ -259,7 +265,7 @@ def check_pages(base: str, board: Board, detail_slug: str | None) -> None:
 
 
 def check_sitemap(base: str, board: Board) -> None:
-    """Fetch sitemap.xml, then fetch every URL it lists. Any 404 is a FAIL.
+    """Fetch sitemap.xml, then fetch every URL it lists. Any 404 or 5xx is a FAIL.
 
     This is the check that catches a build-pinned sitemap. sitemap.js is
     generated at build time and served from Vercel's edge, so suspending a
@@ -298,14 +304,16 @@ def check_sitemap(base: str, board: Board) -> None:
 
     broken = []
     for url in urls:
+        if "/producers/" in url:
+            time.sleep(LIST_PAGE_WAIT_S)
         st, _, _ = fetch(url)
-        if st == 404:
-            broken.append(f"{url} → 404")
+        if st == 404 or st >= 500:
+            broken.append(f"{url} → {st}")
     board.add(
         FAIL if broken else PASS,
         f"every sitemap URL resolves ({len(urls)} fetched)",
         "; ".join(broken) if broken
-        else f"all {len(urls)} returned non-404 — nothing advertised to Google is missing",
+        else f"all {len(urls)} returned neither 404 nor 5xx — nothing advertised to Google is missing",
     )
 
 

@@ -17,6 +17,7 @@ import { z } from "zod";
 import { useLocale, useTranslations } from "next-intl";
 import { Clock } from "@phosphor-icons/react";
 import Heading from "@/components/ui/Heading";
+import { rangePair } from "@/lib/bidi";
 import { dateTimeFormat } from "@/lib/intl-cache";
 
 const Day = z.object({
@@ -60,6 +61,8 @@ export default function BusyTimesCard({ busy }) {
   const max = Math.max(1, ...data.days.map((d) => d.views));
   const anyContacts = data.days.some((d) => d.contacts > 0);
 
+  // A word joiner keeps «09:00–12:00» on one line on a phone (QA 20/12).
+  const [from, to] = rangePair(hh(data.top_from_hour), `\u2060${hh(data.top_to_hour)}`);
   return (
     <section className="bg-surface border border-border rounded-lg p-5" data-testid="insights-busy-times">
       <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-1">
@@ -70,9 +73,8 @@ export default function BusyTimesCard({ busy }) {
       <p className="text-sm text-text mb-4" data-testid="insights-busy-times-top">
         {t("top", {
           day: weekdayName(locale, data.top_weekday, "long"),
-          from: hh(data.top_from_hour),
-          // A word joiner keeps «09:00–12:00» on one line on a phone (QA 20/12).
-          to: `\u2060${hh(data.top_to_hour)}`,
+          from,
+          to,
         })}
       </p>
       <ul className="grid grid-cols-7 gap-1.5 items-start" aria-label={t("chart_label")}>

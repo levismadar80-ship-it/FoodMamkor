@@ -22,6 +22,7 @@ import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { Link } from "@/i18n/navigation";
 import { SkeletonList } from "@/components/Skeleton";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Input from "@/components/ui/Input";
@@ -32,6 +33,7 @@ import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 import Select from "@/components/ui/Select";
 import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
+import DataTable from "@/components/ui/DataTable";
 
 const TABS = "social-posts";
 
@@ -72,7 +74,7 @@ function OutcomeForm({ row, onDone }) {
 
   if (kind === null) {
     return (
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button type="button" variant="secondary" size="sm" onClick={() => setKind("published")}>
           {t("social_posts.actions.published")}
         </Button>
@@ -81,14 +83,14 @@ function OutcomeForm({ row, onDone }) {
         </Button>
         <Button
           type="button"
-          variant="ghost"
+          variant="outlined"
           size="sm"
-          disabled={busy}
+          busy={busy}
           onClick={() => send({ status: "skipped" })}
         >
           {t("social_posts.actions.skipped")}
         </Button>
-      </div>
+      </ActionRow>
     );
   }
 
@@ -131,14 +133,14 @@ function OutcomeForm({ row, onDone }) {
           onChange={(e) => setError(e.target.value)}
         />
       )}
-      <div className="flex gap-2">
+      <ActionRow>
         <Button type="submit" variant="primary" size="sm" loading={busy} disabled={busy}>
           {t("common.save")}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => setKind(null)}>
+        <Button type="button" variant="outlined" size="sm" onClick={() => setKind(null)}>
           {t("common.cancel")}
         </Button>
-      </div>
+      </ActionRow>
     </form>
   );
 }
@@ -257,21 +259,19 @@ export default function AdminSocialPostsPage() {
         {!loading && !loadFailed && rows.length > 0 && (
           <AdminPagedList rows={rows} resetKey={view}>
             {(shown) => (
-              <div className="bg-surface border border-border rounded-md overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-background text-fg-muted text-xs">
-                      <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.photo")}</th>
-                      <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.business")}</th>
-                      <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.when")}</th>
-                      <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.caption")}</th>
-                      <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.collab")}</th>
-                      <th className="px-5 py-2 text-start font-medium">{t("social_posts.columns.status")}</th>
-                    </tr>
-                  </thead>
+              <DataTable
+                columns={[
+                  t("social_posts.columns.photo"),
+                  t("social_posts.columns.business"),
+                  t("social_posts.columns.when"),
+                  t("social_posts.columns.caption"),
+                  t("social_posts.columns.collab"),
+                  t("social_posts.columns.status"),
+                ]}
+              >
                   <tbody>
                     {shown.map((row) => (
-                      <tr key={row.id} className="border-t border-border align-top" data-testid="social-post-row">
+                      <tr key={row.id} className="align-top" data-testid="social-post-row">
                         <td className="px-5 py-3">
                           <ExternalLink href={row.image_url} newTab aria-label={t("social_posts.columns.photo")}>
                             {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail of a Cloudinary-cropped URL */}
@@ -302,7 +302,7 @@ export default function AdminSocialPostsPage() {
                         </td>
                         <td className="px-5 py-3 space-y-2" data-label={t("social_posts.columns.status")}>
                           <span
-                            className={`inline-block whitespace-nowrap text-xs font-medium px-2 py-0.5 rounded-full ${
+                            className={`inline-block whitespace-nowrap text-compact font-medium px-2 py-0.5 rounded-full ${
                               STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
                             }`}
                           >
@@ -322,8 +322,7 @@ export default function AdminSocialPostsPage() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
+              </DataTable>
             )}
           </AdminPagedList>
         )}

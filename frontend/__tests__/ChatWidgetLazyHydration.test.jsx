@@ -15,7 +15,8 @@ import ChatWidgetLazy from "@/components/ChatWidgetLazy";
 
 it.each([
   ["/producer/dashboard/edit", "/cart", 1],
-  ["/cart", "/map", 0],
+  ["/cart", "/map", 1],
+  ["/cart", "/producer/dashboard", 0],
   ["/cart", "/cart", 1],
 ])("server drew %s, hydrated on %s: no mismatch, %i chat", async (from, to, chats) => {
   const box = document.createElement("div");

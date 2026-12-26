@@ -120,7 +120,7 @@ export default function MyOrdersClient() {
   const merged = state && !allFailed ? mergeMyOrders(state.lists, { now, today: israelToday(now) }) : null;
   const empty = merged && merged.active.length === 0 && merged.past.length === 0;
 
-  if (!authLoading && !user && authUnreachable) return <AuthUnreachableState className="max-w-3xl mx-auto px-4 py-8" />;
+  if (!authLoading && !user && authUnreachable) return <AuthUnreachableState />;
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8" data-testid="my-orders">
@@ -139,7 +139,7 @@ export default function MyOrdersClient() {
       ) : !merged ? (
         <Skeleton />
       ) : empty ? (
-        <EmptyState icon={Receipt} title={t("empty")} ctaLabel={t("empty_cta")} ctaHref="/producers" />
+        <EmptyState headingLevel={2} icon={Receipt} title={t("empty")} ctaLabel={t("empty_cta")} ctaHref="/producers" />
       ) : (
         <>
           {state.failed > 0 && (

@@ -23,11 +23,12 @@ export default function ConfirmClient({ token }) {
       parse={(data) => ConfirmOut.parse(data)}
       copy={{
         title: t("title"),
+        // The click is the consent, so the page says what it is to (MEH-4467).
+        body: t("body"),
         button: t("button"),
         successTitle: t("success_title"),
         successBody: t("success_body"),
         errorTitle: tu("error_title"),
-        errorBody: tu("error_body"),
         home: tu("cta_home"),
       }}
     />

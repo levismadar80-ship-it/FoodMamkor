@@ -519,7 +519,7 @@ describe("MEH-2461 organizer page", () => {
       expect(dialog.querySelector("img").getAttribute("src")).toContain("p1.jpg");
       fireEvent.keyDown(document, { key: "Escape" });
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-      expect(document.activeElement).toBe(pill);
+      expect(pill).toHaveFocus();
     });
   });
 

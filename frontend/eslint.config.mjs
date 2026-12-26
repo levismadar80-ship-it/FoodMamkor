@@ -12,6 +12,7 @@ import designSystem from "./eslint-rules/design-system.mjs";
 import reactRuntime from "./eslint-rules/react-runtime.mjs";
 import oneOwner from "./eslint-rules/one-owner.mjs";
 import structural from "./eslint-rules/structural.mjs";
+import pageDirection from "./eslint-rules/page-direction.mjs";
 import tsParser from "@typescript-eslint/parser";
 import testingLibrary from "eslint-plugin-testing-library";
 import vitestPlugin from "@vitest/eslint-plugin";
@@ -70,6 +71,9 @@ export default [
     plugins: { "react-hooks": reactHooks },
     rules: {
       "no-undef": "error",
+      // The browser's own grey box: no Hebrew buttons, and Chrome lets a visitor
+      // switch it off. Ask with lib/use-ask-first.jsx, tell with lib/toast.js.
+      "no-alert": "error",
       "react-hooks/set-state-in-effect": "warn",
       "react-hooks/static-components": "warn",
       "react-hooks/immutability": "warn",
@@ -319,6 +323,26 @@ export default [
     rules: { "one-owner/no-second-owner": "warn" },
   },
 
+  // A public screen follows <html dir>, or /en is laid out backwards.
+  {
+    files: ["{app,components}/**/*.{js,jsx,ts,tsx}"],
+    ignores: [
+      // Hebrew-only screens: admin, and the owner's text fields she types Hebrew into.
+      "app/[[]locale[]]/admin/**",
+      "components/admin/**",
+      "app/[[]locale[]]/producer/dashboard/**",
+      // The Hebrew logo, and pictures drawn for Hebrew posts.
+      "components/brand/LogoLockup.jsx",
+      "components/StoryCardCanvas.jsx",
+      "components/producer/FeedPostCanvas.jsx",
+      // Shown before the language is known.
+      "app/global-error.js",
+      "app/global-not-found.js",
+    ],
+    plugins: { "page-direction": pageDirection },
+    rules: { "page-direction/no-pinned-rtl": "warn", "page-direction/arrow-follows-page": "warn" },
+  },
+
   // AST coverage supplements the legacy guards until coverage/exception parity is proven.
   {
     files: ["{app,components,lib,hooks}/**/*.{ts,tsx}"],
@@ -328,6 +352,7 @@ export default [
     files: ["{app,components,lib,hooks}/**/*.{js,jsx,mjs,ts,tsx}"],
     plugins: { structural },
     rules: {
+      "structural/locale-router": "warn",
       "structural/producer-path-owner": "warn",
       "structural/kept-page-motion": "warn",
       "structural/no-route-push-state": "warn",
@@ -344,6 +369,7 @@ export default [
   {
     files: ["{app,components}/**/*.{js,jsx,mjs,ts,tsx}"],
     rules: {
+      "structural/failed-is-not-missing": "warn",
       "structural/dialog-contract": "warn",
       "structural/date-format-owner": "warn",
       "structural/tel-href-owner": "warn",

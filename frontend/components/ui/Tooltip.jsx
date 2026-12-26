@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { boundaryRect } from "@/lib/panel-position";
+import { useInsideScreen } from "@/lib/use-inside-screen";
 
 /**
  * Module:   Tooltip
@@ -133,6 +134,9 @@ export default function Tooltip({ content, children, position = "top", overlay =
     };
   }, [overlayActive, reposition]);
 
+  // The overlay is clamped by reposition(); the anchored bubble is centred by CSS.
+  useInsideScreen(bubbleRef, visible && !overlay && position !== "left" && position !== "right", content, position === "bottom-start" ? "start" : "center");
+
   // MEH-3271 (WCAG 1.4.13): Escape dismisses the bubble without moving the
   // pointer or focus. Capture phase + stopPropagation: inside a dialog, the
   // first Escape closes only the bubble (the innermost layer), not the dialog.
@@ -167,8 +171,8 @@ export default function Tooltip({ content, children, position = "top", overlay =
         overlayActive
           ? // Same visual as the anchored bubble; `fixed` + measured offsets
             // replace `absolute` + the placement classes.
-            "pointer-events-none fixed z-tooltip whitespace-normal break-words w-max max-w-[8.5rem] sm:max-w-[13rem] bg-text text-white text-2xs leading-relaxed rounded-sm px-[10px] py-[6px] shadow-lg"
-          : `pointer-events-none absolute z-tooltip whitespace-normal break-words w-max max-w-[8.5rem] sm:max-w-[13rem] bg-text text-white text-2xs leading-relaxed rounded-sm px-[10px] py-[6px] shadow-lg ${POSITION_CLASSES[position] ?? POSITION_CLASSES.top}`
+            "pointer-events-none fixed z-tooltip whitespace-normal break-words w-max max-w-[8.5rem] sm:max-w-[13rem] bg-text text-white text-xs leading-relaxed rounded-sm px-[10px] py-[6px] shadow-lg"
+          : `pointer-events-none absolute z-tooltip whitespace-normal break-words w-max max-w-[8.5rem] sm:max-w-[13rem] bg-text text-white text-xs leading-relaxed rounded-sm px-[10px] py-[6px] shadow-lg ${POSITION_CLASSES[position] ?? POSITION_CLASSES.top}`
       }
     >
       {content}

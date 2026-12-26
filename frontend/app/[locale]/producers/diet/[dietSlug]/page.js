@@ -16,6 +16,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import BusinessListHeading from "@/components/BusinessListHeading";
 import ProducerCard from "@/components/ProducerCard";
 import Breadcrumb from "@/components/Breadcrumb";
 import { API_URL } from "@/lib/env";
@@ -283,7 +284,7 @@ export default async function DietLandingPage({ params }) {
               <li key={s.slug}>
                 <Link
                   href={dietPagePath(s.slug)}
-                  className="inline-flex items-center rounded-full border border-border bg-surface px-4 py-2 text-sm text-fg transition-colors hover:border-primary hover:text-primary"
+                  className="inline-flex items-center min-h-touch md:min-h-8 rounded-full border border-border bg-surface px-4 py-2 text-sm text-fg transition-colors hover:border-primary hover:text-primary"
                 >
                   {dietPageLabel(s, tRoot)}
                 </Link>
@@ -293,6 +294,7 @@ export default async function DietLandingPage({ params }) {
         </nav>
       )}
 
+      <BusinessListHeading />
       <div className="mt-8 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
         {items.map((p) => (
           <ProducerCard key={p.id} producer={p} referrer="diet-landing" />

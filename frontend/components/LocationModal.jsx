@@ -20,7 +20,7 @@ import { useCityLabel } from "@/lib/place-names-context";
 import useBackCloses from "@/lib/use-back-closes";
 import useDragToClose from "@/lib/use-drag-to-close";
 
-export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, fulfillmentFrom = 0, currentCity = "" }) {
+export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, fulfillmentFrom = 0, currentCity = "", denied = false }) {
   const t = useTranslations("modals.location");
   const cityLabel = useCityLabel();
   useBackCloses(open, onClose); // the phone's Back closes it (Sapir 22/12)
@@ -304,9 +304,9 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
           className="mb-4"
         />
 
-        {geoError && (
+        {(geoError || denied) && (
           <InlineMessage className="-mt-2 mb-4">
-            {geoError}
+            {geoError || t("geo_denied")}
           </InlineMessage>
         )}
 

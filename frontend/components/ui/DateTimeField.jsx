@@ -70,7 +70,7 @@ export default function DateTimeField({ label, ariaLabel, value, onChange, requi
   };
   return (
     <FieldShell id={id} label={label} required={required} message={helperText} describedById={`${id}-desc`}>
-      <div className="flex items-center gap-2 min-w-0" data-testid={testId}>
+      <div className="flex flex-wrap items-start gap-2 min-w-0" data-testid={testId}>
         <DateField
           id={id}
           size="sm"
@@ -79,9 +79,11 @@ export default function DateTimeField({ label, ariaLabel, value, onChange, requi
           required={required}
           value={parts.date}
           onChange={(date) => emit({ ...parts, date })}
-          className="flex-1 min-w-0"
+          className="flex-1 min-w-[7.5rem]"
         />
+        {/* The date's size, so the boxes beside it are as tall (they were 32px next to 38px). */}
         <TimeOfDaySelect
+          size="sm"
           optional
           // A required field needs its time too: the empty «--» hour then
           // fails the browser's own check, as datetime-local did (MEH-3955 review).
@@ -90,7 +92,7 @@ export default function DateTimeField({ label, ariaLabel, value, onChange, requi
           ariaLabel={ariaLabel}
           value={parts.time}
           onChange={(time) => emit({ ...parts, time })}
-          className="w-36"
+          className="w-36 max-w-full"
         />
       </div>
     </FieldShell>

@@ -43,6 +43,7 @@ from app.routers.product_orders import (
 )
 from app.schemas.admin_on_behalf import AdminOrdersOnBehalfIn, AdminOrdersOnBehalfOut
 from app.services import admin_audit
+from app.services.delivery_zones import follow_order_hours
 from app.services.product_order_menu import windows
 
 router = APIRouter(prefix="/admin", tags=["product-orders"])
@@ -146,6 +147,7 @@ def put_orders_on_behalf(
     if new_number and not row.business_id_number:  # re-read: owner may have saved one
         row.business_id_number = new_number  # type: ignore[assignment]
     row.enabled = body.enabled  # type: ignore[assignment]
+    follow_order_hours(db, db.query(Producer).filter(Producer.id == producer_id).one())
     db.commit()
     # MEH-3306 keeps only bools/ints/codes: who and when are the row itself.
     admin_audit.note(

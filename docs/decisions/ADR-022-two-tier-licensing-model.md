@@ -54,7 +54,8 @@ license number, **one business at a time**, via «אשרי בלי רישיון»
   decision per business, not a rule change for registration.
 - **Open, Sapir's:** the declaration every business signs says required licenses
   exist and are valid. A business approved through the override has signed it while
-  lacking one. Whether that wording should change is a counsel question (Q1–Q5 above).
+  lacking one. **Replaced:** declaration v3 (MEH-3026, `2026-11-v3`) and v4 (MEH-3721,
+  `2026-11-v4`) no longer state that licences exist; the business takes responsibility for them.
 
 
 ## Amendment 21/11/2026 — a missing license no longer blocks approval (MEH-3026)

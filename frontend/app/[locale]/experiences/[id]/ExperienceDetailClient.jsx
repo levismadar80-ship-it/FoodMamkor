@@ -27,6 +27,8 @@ import { contactHref } from "@/lib/contact-method";
 import { trackChannelClick } from "@/lib/contact-tracking";
 import { formatDuration } from "@/lib/experience-format";
 import api from "@/lib/api";
+import { settleFailedLoad } from "@/lib/errors";
+import { FailedOrGone } from "@/components/LoadFailedPage";
 import Breadcrumb from "@/components/Breadcrumb";
 import DateTile from "@/components/DateTile";
 import ShareButton from "@/components/ShareButton";
@@ -114,18 +116,31 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const [ex, setEx] = useState(initialExperience);
   const [loading, setLoading] = useState(!initialExperience);
   const [notFound, setNotFound] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!id) return;
     api
       .get(`/experiences/${id}`)
       .then((r) => setEx(r.data))
-      // MEH-3199: a failed refetch never blanks a page the server already drew.
-      .catch(() => {
-        if (!initialExperience) setNotFound(true);
-      })
+      // MEH-3199: a failed refetch never blanks a page the server already drew,
+      // unless the answer is that the workshop is no longer public.
+      .catch((error) =>
+        settleFailedLoad(error, {
+          drawn: Boolean(initialExperience),
+          onGone: () => setNotFound(true),
+          onFailed: () => setFailed(true),
+        }),
+      )
       .finally(() => setLoading(false));
-  }, [id, initialExperience]);
+  }, [id, initialExperience, attempt]);
+
+  const retry = () => {
+    setFailed(false);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  };
 
   // MEH-1140: free semantics stay here; numeric formatting is lib/utils canon.
   // MEH-4423: «מחיר בפנייה» (the product wording) before the free rule.
@@ -144,15 +159,17 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
 
   if (notFound || !ex) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <div className="mb-4 flex justify-center">
-          <SeedMark size={76} />
+      <FailedOrGone failed={failed} onRetry={retry} testid="experience-load-failed">
+        <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+          <div className="mb-4 flex justify-center">
+            <SeedMark size={76} />
+          </div>
+          <p className="text-fg-muted mb-6">{t("not_found")}</p>
+          <Link href="/experiences" className="text-primary hover:underline">
+            {t("back_to_all")}
+          </Link>
         </div>
-        <p className="text-fg-muted mb-6">{t("not_found")}</p>
-        <Link href="/experiences" className="text-primary hover:underline">
-          {t("back_to_all")}
-        </Link>
-      </div>
+      </FailedOrGone>
     );
   }
 
@@ -241,7 +258,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   const showMin = ex.min_participants != null && ex.min_participants > 1 && !isPast;
   // MEH-2768: the host's own tally plus the on-site sign-ups.
   const signedUp = (ex.participants_count ?? 0) + (ex.registered_count ?? 0);
-  const minReached = showMin && signedUp >= ex.min_participants;
+  // MEH-4799: with dates the minimum is per date, and this sum mixes them all:
+  // it would say «reached» for a date nobody booked.
+  const minReached = showMin && !(ex.sessions ?? []).length && signedUp >= ex.min_participants;
   const canCalendar = isApproved && !isCancelled && !ex.is_recurring && !byArrangement && !isCourse && !isPast;
   const icsEvent = {
     id: `experience-${ex.id}`,
@@ -267,7 +286,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
         alt={ex.title}
         tone="accent"
         Icon={CatIcon}
-        actions={<SaveButton itemType="experience" itemId={ex.id} />}
+        actions={<SaveButton itemType="experience" itemId={ex.id} itemName={ex.title} />}
         testIdPrefix="experience"
       />
 
@@ -318,7 +337,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             <Link
               href={`/experiences?category=${encodeURIComponent(cat.key)}`}
               data-testid="experience-category"
-              className="inline-flex items-center gap-1 bg-surface-card text-accent text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+              className="tap-area inline-flex items-center gap-1 md:mt-2 bg-surface-card text-accent text-xs px-3 py-1 rounded-full mb-3 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
             >
               <CatIcon size={12} weight="bold" aria-hidden="true" />
               {tCat(cat.labelKey)}
@@ -445,7 +464,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             )}
             <div className={`${infoRow} border-t border-border`}>
               <span className={infoIcon}><CurrencyCircleDollar size={18} aria-hidden="true" /></span>
-              <p className="font-semibold text-accent" data-testid="experience-price">{priceDisplay(ex.price_per_person, ex.price_on_request)}</p>
+              <p className="font-semibold text-text" data-testid="experience-price">{priceDisplay(ex.price_per_person, ex.price_on_request)}</p>
             </div>
             {(ex.max_participants != null || showMin) && (
               <div className={`${infoRow} border-t border-border`}>
@@ -499,10 +518,12 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     isFull={isFull}
                     sessions={ex.sessions ?? []}
                     maxParty={ex.max_participants}
+                    pricePerPerson={ex.price_on_request ? null : ex.price_per_person}
                     waitlistHref={waitlistHref}
                     onWaitlistClick={() => trackChannelClick(hostBiz?.producer_id, "whatsapp")}
                     waitlistLabel={t("waitlist_cta")}
                     interest={interest}
+                    paid={Boolean(ex.price_on_request || ex.price_per_person > 0)}
                     barNote={interest ? t("by_arrangement") : [
                       formatEventDate(shownDate, locale, BAR_DATE_OPTIONS),
                       shownTime ? formatTime(shownTime) : null,
@@ -510,7 +531,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                   />
                 )}
                 {/* MEH-2549: share + add-to-calendar, as on the event page. */}
-                <div className="flex gap-3" data-testid="experience-actions">
+                <div className="flex flex-wrap gap-3" data-testid="experience-actions">
                   <ShareButton
                     variant="outline"
                     subject="experience"

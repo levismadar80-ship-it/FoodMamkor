@@ -30,81 +30,24 @@ async function settle(page: Page, path: string, { phone = false } = {}) {
   // On a phone, wait until BottomNav has published its height (ResizeObserver
   // + 150ms debounce) rather than sleeping a fixed time.
   if (phone) await expect.poll(() => rootVar(page, "--bottom-nav-clearance"), { timeout: 10_000 }).not.toBe("");
-  // Reaching the end changes the page's height: the mobile chat launcher owns a
-  // 64px reserve (--chat-fab-clearance, MEH-2835) that lands in the footer's
-  // padding. So one scrollTo can measure a page that is still moving (seen as
-  // a 64px gap on /he/join and /he/about). Re-scroll until the height has held
-  // for two reads in a row AND the viewport sits at the end.
-  //
-  // MEH-3051 — two equal heights are NOT enough, and the step-aside the
-  // paragraph above names is not what moves this page. Traced on this build
-  // (390x844, CPU x6, 120ms per response), frame by frame: `settle` returned at
-  // scrollHeight 4558 with --chat-fab-clearance unset and the footer's
-  // padding-bottom 80px. The page then grew to 5555 as the rest of it arrived,
-  // and at ~5.5s the reserve ARRIVED — padding-bottom 80 -> 144, scrollHeight
-  // 5555 -> 5619 — leaving the footer's bottom 64px below the viewport in 54-55
-  // of the next 60 frames (3 runs). So the two equal heights were taken while
-  // two movers were still outstanding. The mover is ChatWidget's LAZY mount
-  // (ChatWidgetLazy): it cannot publish its reserve before its chunk evaluates,
-  // and a fast runner evaluates it before the poll — which is why this is
-  // load-dependent and not a permanent red.
-  //
-  // Stated exactly, because the distinction matters: what is reproduced here is
-  // `settle` declaring a page stable that is still moving. The reported SYMPTOM
-  // — a cream bottom-edge pixel — is NOT reproduced. It cannot be caused by the
-  // state above: a footer whose bottom sits BELOW the viewport covers the bottom
-  // edge, and the pixel read footer green in 42 of 42 reads across those same 3
-  // runs. Cream there needs the footer's bottom ABOVE the viewport bottom, i.e.
-  // the reserve LEAVING (or --bottom-nav-clearance shrinking) after the scroll,
-  // which is the mirror of the transition measured. Both variables are
-  // therefore compared below; whether that is the live cause is unverified.
-  //
-  // The gates are signals the product publishes, the way the line above already
-  // waits for BottomNav. Measured on /he, /he/join and /he/about: the launcher
-  // is attached at both widths, and --chat-fab-clearance ends at 64px on the
-  // phone and unset on desktop, so neither gate can hang on these pages today.
-  // Nothing here sleeps, and nothing is weakened — a launcher that never
-  // mounts, a reserve that never arrives, or a footer that never reaches the
-  // screen bottom each time out and red the test.
-  await page.locator('[data-testid="chat-launcher"]').waitFor({ state: "attached", timeout: 15_000 });
-  //
-  // MEH-3080 (11/12, #6385): on /he the category grid carries data-chat-hide,
-  // so at the top of the home page the launcher steps aside and the reserve is
-  // unset by design. The reserve this spec cares about is the one at the
-  // footer, so read it at the end of the page, where nothing hides the
-  // launcher. A reserve that never arrives there still times out and reds.
-  if (phone)
-    await expect
-      .poll(
-        async () => {
-          // MEH-4467: with the shorter phone footer, the contact block of
-          // /he/about (data-chat-hide) is still on screen at the end of the
-          // page, so there the launcher stays aside and the reserve is unset.
-          const aside = await page.evaluate(() => {
-            window.scrollTo(0, document.documentElement.scrollHeight);
-            return [...document.querySelectorAll("[data-chat-hide]")].some((el) => {
-              const box = el.getBoundingClientRect();
-              return box.height > 0 && box.bottom > 0 && box.top < innerHeight;
-            });
-          });
-          return ((await rootVar(page, "--chat-fab-clearance")) === "") === aside;
-        },
-        { timeout: 10_000, message: "the reserve is set exactly when nothing on screen puts the launcher aside" },
-      )
-      .toBe(true);
+  // The page can still be moving when it is first measured, as the rest of it
+  // arrives (MEH-3051: it grew from 4558 to 5555 px after two equal readings).
+  // So: on desktop wait for the lazy chat button, then re-scroll until the
+  // height has held for two reads in a row AND the viewport sits at the end. A
+  // phone has no floating chat button since MEH-4821, and the footer's room
+  // there is static CSS (globals.css), so there is nothing more to wait for.
+  if (!phone) await page.locator('[data-testid="chat-launcher"]').waitFor({ state: "attached", timeout: 15_000 });
   let last = -1;
-  let lastFab = "";
   let lastNav = "";
   await expect
     .poll(
       async () => {
-        const { h, gap, fab, nav, footerGap } = await page.evaluate(() => {
+        const { h, gap, nav, footerGap } = await page.evaluate(() => {
           window.scrollTo(0, document.documentElement.scrollHeight);
           const footer = document.querySelector("footer[data-site-footer]");
           return {
             h: document.documentElement.scrollHeight,
             gap: Math.round(innerHeight + scrollY - document.documentElement.scrollHeight),
-            fab: getComputedStyle(document.documentElement).getPropertyValue("--chat-fab-clearance").trim(),
             nav: getComputedStyle(document.documentElement).getPropertyValue("--bottom-nav-clearance").trim(),
             footerGap: footer ? Math.round(footer.getBoundingClientRect().bottom - innerHeight) : null,
           };
@@ -112,11 +55,10 @@ async function settle(page: Page, path: string, { phone = false } = {}) {
         // On a phone the next thing this spec reads is the bottom-edge pixel,
         // so the footer must actually BE at the bottom edge. On desktop the
         // page can be shorter than the viewport and that is not a defect, so
-        // only the height + reserve have to hold.
+        // only the height has to hold.
         const atEdge = !phone || (footerGap !== null && Math.abs(footerGap) <= 1);
-        const stable = h === last && fab === lastFab && nav === lastNav && gap >= -1 && atEdge;
+        const stable = h === last && nav === lastNav && gap >= -1 && atEdge;
         last = h;
-        lastFab = fab;
         lastNav = nav;
         return stable;
       },
@@ -356,11 +298,10 @@ test.describe("MEH-2824 · desktop unchanged", () => {
   // from the bottom + its 48px pill), inside the green footer: without it the
   // launcher covered «צרו קשר» and «הגדרות עוגיות» at the end of every page.
   // The 72px is fixed CSS, not published by the lazy widget (which made the
-  // page grow 72px after Back, spec 58), so the widget's var stays empty.
+  // page grow 72px after Back, spec 58).
   test("/he/join: on desktop the footer reserves the chat launcher's room only", async ({ page }) => {
     await settle(page, "/he/join");
     await expect(page.getByTestId("chat-launcher")).toBeVisible({ timeout: 10_000 });
-    expect(await rootVar(page, "--chat-fab-clearance")).toBe("");
     const m = await page.evaluate(() => ({
       body: getComputedStyle(document.body).paddingBottom,
       footer: getComputedStyle(document.querySelector("footer[data-site-footer]")!).paddingBottom,

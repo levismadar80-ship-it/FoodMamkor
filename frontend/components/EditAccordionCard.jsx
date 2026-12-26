@@ -50,7 +50,7 @@ function PreviewOverflowChip({ count }) {
     <span
       dir="ltr"
       data-testid="preview-overflow"
-      className="inline-flex items-center px-1.5 py-0.5 rounded-full border border-border text-xs text-fg-muted shrink-0"
+      className="inline-flex items-center px-1.5 py-0.5 rounded-full border border-border text-compact text-fg-muted shrink-0"
     >
       +{count}
     </span>
@@ -96,7 +96,7 @@ export function PreviewChips({ items = [], max = 3 }) {
       {shown.map((label, i) => (
         <span
           key={`${label}-${i}`}
-          className="inline-block max-w-[7rem] truncate px-2 py-0.5 rounded-full border border-border text-xs font-normal text-fg-muted"
+          className="inline-block max-w-[7rem] truncate px-2 py-0.5 rounded-full border border-border text-compact font-normal text-fg-muted"
         >
           {label}
         </span>
@@ -123,7 +123,7 @@ export function PreviewEmpty() {
 // completeness checklist links here next.
 /**
  * @param {{ anchorId: string, title: any, summary?: any, marker?: any, preview?: any,
- *   recommended?: boolean, open?: boolean, onToggle?: () => void, children?: any }} props
+ *   recommended?: boolean, metElsewhere?: boolean, open?: boolean, onToggle?: () => void, children?: any }} props
  */
 export default function EditAccordionCard({
   anchorId,
@@ -142,6 +142,9 @@ export default function EditAccordionCard({
   // in a license-required category) shows «מומלץ» in gold instead of «רשות».
   // Never overrides «חובה».
   recommended = false,
+  // MEH-4467: the submit gate already has this item from another card (a
+  // workshop stands in for a first product), so the card is not «חובה» for her.
+  metElsewhere = false,
   open,
   onToggle,
   children,
@@ -155,8 +158,9 @@ export default function EditAccordionCard({
   // registry-drift class .claude/rules/testing.md documents.
   const kind = useContext(EditAccordionKindContext);
   const baseKey = chipKeyFor(anchorId, kind);
-  const required = baseKey === "chip_required";
-  const chipKey = !required && recommended ? "chip_recommended" : baseKey;
+  const required = baseKey === "chip_required" && !metElsewhere;
+  const optionalKey = recommended ? "chip_recommended" : "chip_optional";
+  const chipKey = required ? baseKey : optionalKey;
   return (
     <section
       id={anchorId}
@@ -187,9 +191,9 @@ export default function EditAccordionCard({
                 // joins the card list and breaks its ordering assertion. Caught
                 // by that test, which is doing exactly its job.
                 data-testid={`section-chip-${anchorId}`}
-                className={`shrink-0 rounded-full px-2 text-xs font-normal ${
+                className={`shrink-0 rounded-full px-2 text-compact font-normal ${
                   required
-                    ? "bg-primary/10 text-primary"
+                    ? "bg-primary/10 text-primary-dark"
                     : chipKey === "chip_recommended"
                       ? "bg-accent/10 text-text"
                       : "bg-border/60 text-fg-muted"
@@ -207,7 +211,7 @@ export default function EditAccordionCard({
             )}
             {/* MEH-1158: content peek under the summary — additive; a single
                 clipped row so the header truncates cleanly at 390px RTL. */}
-            {preview && (
+            {preview && !open && (
               <span className="block mt-2 overflow-hidden">{preview}</span>
             )}
           </span>

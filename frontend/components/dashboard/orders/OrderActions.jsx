@@ -18,6 +18,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import { showToast } from "@/lib/toast";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
 import { act, handoverOf, offeredSlots } from "@/lib/product-orders";
@@ -102,9 +103,10 @@ function OpenDialog({ open, order, slots, close, done }) {
   return null;
 }
 
-/** @param {{ order: any, onChanged: (order: any) => void }} props */
-export default function OrderActions({ order, onChanged }) {
+/** @param {{ order: any, onChanged: (order: any) => void, inWaiting?: boolean }} props */
+export default function OrderActions({ order, onChanged, inWaiting = false }) {
   const t = useTranslations("dashboard.producer.orders.actions");
+  const tStatus = useTranslations("dashboard.producer.orders.status");
   const [open, setOpen] = useState(/** @type {string|null} */ (null));
   const [busy, setBusy] = useState(/** @type {string|null} */ (null));
   const [error, setError] = useState(/** @type {string|null} */ (null));
@@ -112,9 +114,15 @@ export default function OrderActions({ order, onChanged }) {
   const buttons = buttonsFor(order, new Date());
   if (buttons.length === 0) return null;
 
+  // The order moves to another list, so a line says where it is now. The
+  // waiting list has its own line for an approval (OrdersWaiting).
+  const changed = (/** @type {any} */ updated) => {
+    if (!(inWaiting && updated.status === "confirmed")) showToast.success(`${updated.customer_name}: ${tStatus(updated.status)}`);
+    onChanged(updated);
+  };
   const done = (/** @type {any} */ updated) => {
     setOpen(null);
-    onChanged(updated);
+    changed(updated);
   };
   const press = async (/** @type {any} */ button) => {
     if (busy) return undefined;
@@ -127,7 +135,7 @@ export default function OrderActions({ order, onChanged }) {
     if (button.dialog) return setOpen(button.dialog);
     setBusy(button.key);
     try {
-      onChanged(await act(order.id, button.action));
+      changed(await act(order.id, button.action));
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("failed"));
     } finally {

@@ -21,7 +21,7 @@ from app.auth import get_current_user
 from app.database import get_db
 from app.models.models import GroupBuy, GroupBuyCommit, GroupBuyWaitlist, User
 from app.rate_limit import limiter
-from app.routers.group_buys import _is_public
+from app.routers.group_buys import _is_public, _maybe_notify_funded
 from app.schemas.group_buys_requests import PICKUP_ALREADY_ENDED, PICKUP_BEFORE_DEADLINE
 from app.schemas.schemas import (
     GroupBuyQuantityUpdate,
@@ -30,7 +30,7 @@ from app.schemas.schemas import (
 )
 from app.services import group_buy_capacity as capacity
 from app.services import prepay_refunds
-from app.services.group_buy_goal_flap import participant_emails
+from app.services.group_buy_goal_flap import notify_below_goal, participant_emails
 from app.services.group_buy_notifications import (
     send_allergens_changed,
     send_pickup_changed,
@@ -92,15 +92,24 @@ def _cap_grew(old: Any, new: Any) -> bool:
     return new is None or new > old
 
 
-def _room_grew(before: tuple[Any, Any, bool], gb: GroupBuy) -> bool:
-    """Only a raised cap or reopened joins offers waitlist places (review: an
-    unchanged save must not spend the next offer)."""
-    old_people, old_units, was_closed = before
-    reopened = was_closed and gb.joins_closed_at is None
+def _room(gb: GroupBuy) -> tuple[Any, Any, bool, tuple[int, int]]:
+    """What decides how much room a group has, to compare before and after."""
+    closed = gb.joins_closed_at is not None
+    return gb.max_participants, gb.max_units, closed, capacity.outside(gb)
+
+
+def _room_grew(before: tuple[Any, Any, bool, tuple[int, int]], gb: GroupBuy) -> bool:
+    """Only a raised cap, reopened joins or a lower off-site number (MEH-4802)
+    offers waitlist places (review: an unchanged save must not spend the next
+    offer)."""
+    old_people, old_units, was_closed, old_outside = before
+    now_outside = capacity.outside(gb)
     return (
-        reopened
+        (was_closed and gb.joins_closed_at is None)
         or _cap_grew(old_people, gb.max_participants)
         or _cap_grew(old_units, gb.max_units)
+        or now_outside[0] < old_outside[0]
+        or now_outside[1] < old_outside[1]
     )
 
 
@@ -348,6 +357,50 @@ def _set_allergens_and_place(
         )
 
 
+def _set_outside(
+    gb: GroupBuy, data: GroupBuySettingsUpdate, people: int, units: int
+) -> None:
+    """MEH-4802: what the business took off the site. A number above the free
+    places is lowered to them, as on an event (events.py _trim_outside_to_cap)."""
+    if data.outside_participants is not None:
+        new_people = data.outside_participants
+        if gb.max_participants:
+            new_people = min(new_people, max(0, int(gb.max_participants) - people))
+        gb.outside_participants = new_people  # type: ignore[assignment]
+    if data.outside_units is not None:
+        new_units = data.outside_units
+        if gb.max_units is not None:
+            new_units = min(new_units, max(0, int(gb.max_units) - units))
+        gb.outside_units = new_units  # type: ignore[assignment]
+
+
+OUTSIDE_LAST_CALL = "ב-24 השעות שלפני המועד האחרון אי אפשר להוריד את הקבוצה מתחת ליעד"
+
+
+def _settle_goal(
+    db: Session, gb: GroupBuy, people: int, background_tasks: BackgroundTasks
+) -> None:
+    """MEH-4802: a new off-site number can take the group to its goal or below
+    it, with the same status change and the same one-time emails as a join or a
+    leave (group_buys.py)."""
+    reached = capacity.at_goal(gb, people)
+    if gb.status == "open" and reached:
+        gb.status = "funded"  # type: ignore[assignment]
+        _maybe_notify_funded(gb, db, background_tasks)
+    elif gb.status == "funded" and not reached:
+        # Kickstarter's rule holds for the owner too: a drop on the last day
+        # would cancel the group for everyone (the daily job, MEH-3287).
+        if gb.deadline - utc_now() < capacity.LAST_CALL:
+            raise HTTPException(
+                status_code=400,
+                detail=api_error_detail(
+                    "group_buy_last_call_outside_refused", OUTSIDE_LAST_CALL
+                ),
+            )
+        gb.status = "open"  # type: ignore[assignment]
+        notify_below_goal(db, gb, background_tasks, someone_left=False)
+
+
 def _set_max_participants(gb: GroupBuy, maximum: int | None, people: int) -> None:
     # Eventbrite: capacity can change, never below what is already sold.
     if maximum is not None and maximum < people:
@@ -384,6 +437,23 @@ def _set_max_units(gb: GroupBuy, maximum: int | None, units: int) -> None:
     gb.max_units = maximum  # type: ignore[assignment]
 
 
+def _set_caps(
+    gb: GroupBuy, data: GroupBuySettingsUpdate, people: int, units: int
+) -> None:
+    """Never below what is taken, on the site and off it (MEH-4802). An
+    off-site number sent with the cap is the one that counts."""
+    out_people, out_units = capacity.outside(gb)
+    if data.outside_participants is not None:
+        out_people = data.outside_participants
+    if data.outside_units is not None:
+        out_units = data.outside_units
+    sent = data.model_fields_set
+    if "max_participants" in sent:
+        _set_max_participants(gb, data.max_participants, people + out_people)
+    if "max_units" in sent:
+        _set_max_units(gb, data.max_units, units + out_units)
+
+
 @router.patch("/{group_buy_id}/settings", response_model=None)
 @limiter.limit("30/minute")  # MEH-3022
 def update_group_buy_settings(  # noqa: PLR0913 — FastAPI-injected args
@@ -402,12 +472,12 @@ def update_group_buy_settings(  # noqa: PLR0913 — FastAPI-injected args
     # for a running group.
     if not (sent <= _AFTER_CLOSE_FIELDS and gb.status in ("open", "funded")):
         _refuse_unless_running(gb)
-    before = (gb.max_participants, gb.max_units, gb.joins_closed_at is not None)
+    before = _room(gb)
     people, units = capacity.counts(db, gb.id)
-    if "max_participants" in sent:
-        _set_max_participants(gb, data.max_participants, people)
-    if "max_units" in sent:
-        _set_max_units(gb, data.max_units, units)
+    _set_caps(gb, data, people, units)
+    _set_outside(gb, data, people, units)
+    if capacity.outside(gb)[0] != before[3][0]:
+        _settle_goal(db, gb, people, background_tasks)
     if "pickup_starts_at" in sent:  # MEH-3597: the schema sends both or neither
         _set_pickup_window(db, gb, data, background_tasks)
     _set_allergens_and_place(db, gb, data, background_tasks)
@@ -423,6 +493,9 @@ def update_group_buy_settings(  # noqa: PLR0913 — FastAPI-injected args
         "detail": "ההגדרות נשמרו",
         "max_participants": gb.max_participants,
         "max_units": gb.max_units,
+        "outside_participants": gb.outside_participants,
+        "outside_units": gb.outside_units,
+        "status": gb.status,
         "joins_closed": gb.joins_closed_at is not None,
         "pickup_starts_at": gb.pickup_starts_at,
         "pickup_ends_at": gb.pickup_ends_at,

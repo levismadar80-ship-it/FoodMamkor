@@ -21,29 +21,33 @@
  *           auto-confirm label names a cap only when one is set); MEH-4011
  *           (the `style` prop: an «איך מזמינים אצלכם?» answer fills the form);
  *           MEH-4389 (custom requests: the switch and their days ahead);
- *           MEH-4293 («משלוח לכל הארץ», ShippingSettings.jsx)
+ *           Refs MEH-4467 (the parcel moved to the shop editor's delivery card)
  */
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CaretDown } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
+import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 
 import BusinessIdField from "@/components/dashboard/orders/BusinessIdField";
 
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import revealOnMount from "@/lib/reveal-on-mount";
 import Select from "@/components/ui/Select";
 import { detailToMessage } from "@/lib/errors";
 import { agorotFromInput, saveSettings, shekelsText } from "@/lib/product-orders";
 import { applySettingsDraft } from "@/lib/order-setup-draft";
 import { filledKeys } from "@/lib/form-draft";
-import { DEFAULT_CAP, applyStyle } from "@/lib/order-style";
+import { useSeen } from "@/lib/use-seen";
+import { applyStyle } from "@/lib/order-style";
 import HoursChoice from "./HoursChoice";
 import OrderSettingsAdvanced from "./OrderSettingsAdvanced";
-import ShippingSettings, { shippingBody, shippingForm } from "./ShippingSettings"; // MEH-4293
-import { Helped, SwitchRow } from "./OrderSettingsFields";
+import OrderApprovalChoice, { applyApproval, capAskedHere } from "./OrderApprovalChoice";
+import { Helped, PageDeliveryLink, SettingsGroup, SwitchRow } from "./OrderSettingsFields";
 import SHARED from "@/lib/server-constants.json";
+import { PRICING_PATH, currentPriceList } from "@/lib/pricing";
 
 // MEH-4021: up to a week, the server's cap for both fields (PRODUCT_ORDER_MAX_*_HOURS,
 // via lib/server-constants.json): a choice above it is never offered.
@@ -60,11 +64,6 @@ const ADVANCED_PROBLEMS = new Set(["bad_amount", "cap_required"]);
 // The draft fields that land under «הגדרות מתקדמות» (lead time is in view).
 const ADVANCED_DRAFT_KEYS = ["slot_cap", "cancel_cutoff_hours", "min_order", "slot_minutes"];
 
-/** The cap she typed as a whole number of 1 or more, or null. */
-function namedCap(typed) {
-  const cap = Number(typed);
-  return String(typed ?? "").trim() !== "" && Number.isInteger(cap) && cap >= 1 ? cap : null;
-}
 // MEH-3216: «מספר עוסק או ח״פ» — 9 digits; 8 is a ת״ז-based number typed
 // without its leading zero. The server applies the same rule.
 const BUSINESS_ID_DIGITS = 9;
@@ -86,7 +85,6 @@ function toForm(settings) {
     cap: String(settings.auto_confirm_slot_cap ?? ""),
     minimum: (settings.min_order_agorot ?? null) === null ? "" : shekelsText(settings.min_order_agorot),
     businessId: settings.business_id_number ?? "",
-    ...shippingForm(settings),
   };
 }
 
@@ -99,13 +97,12 @@ export function toBody(form) {
   const businessId = businessIdFromInput(form.businessId);
   if (Number.isNaN(businessId)) return { problem: "business_id_format" };
   if (form.enabled && !businessId) return { problem: "business_id_required" };
-  const shipping = shippingBody(form);
-  if (shipping.problem) return { problem: shipping.problem };
   return {
     body: {
       enabled: form.enabled,
       auto_confirm: form.auto_confirm,
       auto_confirm_slot_cap: cap !== null && cap >= 1 ? cap : null,
+      auto_confirm_repeats: Boolean(form.auto_confirm_repeats),
       cancel_cutoff_hours: form.cancel_cutoff_hours,
       shabbat_observant: form.shabbat_observant,
       min_order_agorot: minimum,
@@ -118,25 +115,31 @@ export function toBody(form) {
       // MEH-4389: custom requests (the «משהו שלא ברשימה?» row) and their days ahead.
       custom_requests: Boolean(form.custom_requests),
       custom_lead_days: form.custom_lead_days ?? CUSTOM_DEFAULT_DAYS,
-      ...shipping.body, // MEH-4293 «משלוח לכל הארץ»
+      // The parcel (MEH-4293) is edited with the shop's delivery: not sent, so it stays.
     },
   };
 }
 
 /**
- * @param {{ settings: any, onSaved: (settings: any) => void, collapsed?: boolean, draft?: Record<string, unknown> | null, style?: any }} props
+ * @param {{ settings: any, onSaved: (settings: any) => void, collapsed?: boolean, draft?: Record<string, unknown> | null, style?: any, page?: any }} props
  *   collapsed: start closed — the page closes it once ordering is set up,
  *   so the tab opens on the orders and the one-time settings wait a tap away.
  *   draft: an order-setup draft (MEH-3752); each new one fills the numbers,
  *   and she saves with the usual button.
  *   style: an «איך מזמינים אצלכם?» answer (MEH-4011, lib/order-style.js);
  *   each new one fills the timings and auto-confirm, which she then saves.
+ *   page: the delivery terms on the business page (lib/order-delivery-terms.js).
  */
-export default function OrderSettingsCard({ settings, onSaved, collapsed = false, draft = null, style = null }) {
+export default function OrderSettingsCard({ settings, onSaved, collapsed = false, draft = null, style = null, page = null }) {
   const t = useTranslations("dashboard.producer.orders.settings");
   const tActions = useTranslations("dashboard.producer.orders.actions");
+  const tDelivery = useTranslations("dashboard.producer.delivery");
+  const costLink = (/** @type {string} */ href) => function CostLink(/** @type {any} */ chunks) {
+    return <Link href={href} className="text-primary underline underline-offset-4">{chunks}</Link>;
+  };
   const uid = useId();
   const [form, setForm] = useState(() => toForm(settings));
+  const opened = useSeen(settings); // MEH-3625: two windows on the same settings
   const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null, saved?: boolean }} */ ({}));
   const [advanced, setAdvanced] = useState(false);
   // A new draft fills the form while rendering (React's "adjust state on a
@@ -161,12 +164,14 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
   const save = async () => {
     const { body, problem } = toBody(form);
     if (problem) {
-      if (ADVANCED_PROBLEMS.has(problem)) setAdvanced(true);
+      if (ADVANCED_PROBLEMS.has(problem) && !(problem === "cap_required" && capAskedHere(form))) setAdvanced(true);
       return setState({ error: t(problem) });
     }
     setState({ busy: true });
     try {
-      onSaved(await saveSettings(body));
+      const stored = await saveSettings(opened.add(body));
+      opened.saved(body, { data: stored });
+      onSaved(stored);
       return setState({ saved: true });
     } catch (err) {
       setAdvanced(true); // the server's refusal may concern a field in there
@@ -186,67 +191,49 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
         <CaretDown size={18} aria-hidden="true" className="text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <p className="text-sm text-fg-muted">{t("lead")}</p>
-      {/* MEH-3216: what ordering costs, said where it is switched on (copy
-          approved by Sapir 19/11). The rate lives in the terms, not here. */}
+      {/* MEH-3216: what ordering costs, said where it is switched on. During
+          the launch period it says what /join/orders says (MEH-4467); after it,
+          the commission line. The rate lives in the terms, not here. */}
       <p className="text-sm text-fg-muted" data-testid="orders-commission">
-        {t.rich("commission", {
-          link: (chunks) => (
-            <Link href="/terms#pricing" className="text-primary underline underline-offset-4">
-              {chunks}
-            </Link>
-          ),
-        })}
+        {SHARED.billing_phase === "launch"
+          ? t.rich("commission_launch", { noticeDays: currentPriceList().noticeDays, link: costLink(PRICING_PATH) })
+          : t.rich("commission", { link: costLink(`${BUSINESS_TERMS_PATH}#pricing`) })}
       </p>
       <SwitchRow id="orders-enabled" label={t("enabled")} checked={form.enabled} onChange={(on) => set("enabled", on)}
         state={t(form.enabled ? "state_enabled_on" : "state_enabled_off")} warn={!form.enabled} />
       <BusinessIdField value={form.businessId} onChange={(value) => set("businessId", value)} />
-      <Helped id={`${uid}lead`} field="lead_time_hours" label={t("lead_time")}>
-        <HoursChoice id={`${uid}lead`} value={form.lead_time_hours} choices={HOUR_CHOICES}
-          optionLabel={(hours) => t("lead_hours", { hours })} onChange={(hours) => set("lead_time_hours", hours)} testId="orders-lead" />
-      </Helped>
-      <SwitchRow
-        id="orders-auto"
-        // MEH-4009: «עד 3» only when a cap is set — an empty field is no limit.
-        label={namedCap(form.cap) ? t("auto_confirm", { count: namedCap(form.cap) }) : t("auto_confirm_any")}
-        checked={form.auto_confirm}
-        // The on-line names the cap it applies, or says every order confirms
-        // itself when the field is empty (no limit).
-        state={
-          !form.auto_confirm
-            ? t("state_auto_off")
-            : namedCap(form.cap)
-              ? t("state_auto_on", { count: namedCap(form.cap) })
-              : t("state_auto_on_any")
-        }
-        onChange={(on) =>
-          setForm((old) =>
-            on
-              ? { ...old, auto_confirm: true, capBefore: old.cap, cap: old.cap || String(DEFAULT_CAP) }
-              : // Off again: give back the cap she had before, so the default
-                // filled in for auto-confirm never becomes a silent limit.
-                { ...old, auto_confirm: false, cap: old.capBefore ?? old.cap }
-          )
-        }
-      />
-      {/* MEH-4389: a custom request, answered with a price. In view: a business
-          that takes event orders looks for it here, not under «מתקדמות». */}
-      <SwitchRow id="orders-custom" label={t("custom_requests")} checked={Boolean(form.custom_requests)}
-        onChange={(on) => set("custom_requests", on)}
-        state={t(form.custom_requests ? "state_custom_on" : "state_custom_off")} />
-      {form.custom_requests ? (
-        <div className="space-y-2" data-testid="orders-custom-panel">
-          <p className="text-xs text-fg-muted">{t("custom_hint")}</p>
-          <Select id={`${uid}custom-days`} label={t("custom_lead_days")} value={form.custom_lead_days ?? CUSTOM_DEFAULT_DAYS}
-            onChange={(e) => set("custom_lead_days", Number(e.target.value))} data-testid="orders-custom-days">
-            {CUSTOM_DAY_CHOICES.map((days) => (
-              <option key={days} value={days}>{t("custom_days", { days })}</option>
-            ))}
-          </Select>
-        </div>
+      <OrderApprovalChoice form={form} set={set} onPick={(picked) => setForm((old) => applyApproval(old, picked))} />
+      <SettingsGroup title={t("group_ordering")}>
+        <Helped id={`${uid}lead`} field="lead_time_hours" label={t("lead_time")}>
+          <HoursChoice id={`${uid}lead`} value={form.lead_time_hours} choices={HOUR_CHOICES}
+            optionLabel={(hours) => t("lead_hours", { hours })} onChange={(hours) => set("lead_time_hours", hours)} testId="orders-lead" />
+        </Helped>
+        {/* MEH-4389: a custom request, answered with a price. In view: a business
+            that takes event orders looks for it here, not under «מתקדמות». */}
+        <SwitchRow id="orders-custom" label={t("custom_requests")} checked={Boolean(form.custom_requests)}
+          onChange={(on) => set("custom_requests", on)}
+          state={t(form.custom_requests ? "state_custom_on" : "state_custom_off")} />
+        {form.custom_requests ? (
+          <div className="space-y-2" data-testid="orders-custom-panel">
+            <p className="text-xs text-fg-muted">{t("custom_hint")}</p>
+            <Select id={`${uid}custom-days`} label={t("custom_lead_days")} value={form.custom_lead_days ?? CUSTOM_DEFAULT_DAYS}
+              onChange={(e) => set("custom_lead_days", Number(e.target.value))} data-testid="orders-custom-days">
+              {CUSTOM_DAY_CHOICES.map((days) => (
+                <option key={days} value={days}>{t("custom_days", { days })}</option>
+              ))}
+            </Select>
+          </div>
+        ) : null}
+      </SettingsGroup>
+      {settings.enabled || settings.shipping_enabled ? (
+        <SettingsGroup title={tDelivery("offers_delivery")}>
+          <p className="text-sm text-fg-muted" data-testid="orders-delivery-elsewhere">
+            {t(settings.shipping_enabled ? "state_shipping_on" : "state_shipping_off")} <PageDeliveryLink />
+          </p>
+        </SettingsGroup>
       ) : null}
-      <ShippingSettings form={form} set={set} />
-      <OrderSettingsAdvanced form={form} set={set} hours={HOUR_CHOICES} open={advanced} onToggle={() => setAdvanced(!advanced)} />
-      {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
+      <OrderSettingsAdvanced form={form} set={set} minimums={page?.minimums} hours={HOUR_CHOICES} open={advanced} onToggle={() => setAdvanced(!advanced)} />
+      {state.error && <InlineMessage ref={revealOnMount} tone="error">{state.error}</InlineMessage>}
       {state.saved && <InlineMessage tone="success">{t("saved")}</InlineMessage>}
       <Button onClick={save} loading={state.busy} data-testid="orders-settings-save">{t("save")}</Button>
     </details>

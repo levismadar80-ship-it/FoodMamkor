@@ -109,6 +109,8 @@ describe("FooterSlot routing (MEH-1954)", () => {
     const links = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(links).toContain("/accessibility");
     expect(links).toContain("/terms");
+    // MEH-4815: a business's own terms sit one tap from the dashboard.
+    expect(links).toContain("/terms/business");
     expect(links).toContain("/privacy");
     expect(links).toContain("/contact");
     expect(links).not.toContain("/about#contact");

@@ -144,9 +144,10 @@ function drawHeading(ctx, producer, kicker) {
  * @param {CanvasRenderingContext2D} ctx
  * @param {PostProduct} item
  * @param {number} y
+ * @param {string} from
  */
-function drawRow(ctx, item, y) {
-  const price = priceLabel(item);
+function drawRow(ctx, item, y, from) {
+  const price = priceLabel(item, from);
   ctx.font = `700 42px ${SERIF}`;
   const priceW = price ? ctx.measureText(price).width : 0;
   ctx.font = `400 40px ${SANS}`;
@@ -177,8 +178,9 @@ function drawRow(ctx, item, y) {
  * @param {CanvasRenderingContext2D} ctx
  * @param {PostProduct} item
  * @param {number} top
+ * @param {string} from
  */
-function drawSingle(ctx, item, top) {
+function drawSingle(ctx, item, top, from) {
   const name = fitLines(ctx, item.name, { max: 72, min: 52, weight: 800, family: SERIF, maxLines: 2 });
   let y = top + 40;
   ctx.fillStyle = INK;
@@ -187,7 +189,7 @@ function drawSingle(ctx, item, top) {
     y += name.size * 1.1;
     ctx.fillText(line, RIGHT, y);
   }
-  const price = priceLabel(item);
+  const price = priceLabel(item, from);
   if (price) {
     y += 70;
     ctx.fillStyle = GREEN;
@@ -230,7 +232,7 @@ function drawFooter(ctx, footer) {
  * @param {HTMLCanvasElement} canvas
  * @param {PostProducer} producer
  * @param {PostContent} content
- * @param {{ footer: string, isCurrent?: () => boolean }} strings
+ * @param {{ footer: string, from: string, isCurrent?: () => boolean }} strings
  */
 export async function drawPost(canvas, producer, content, strings) {
   const ctx = canvas.getContext("2d");
@@ -247,8 +249,8 @@ export async function drawPost(canvas, producer, content, strings) {
   ctx.fillRect(0, 0, POST_W, POST_H);
   drawPhotoBand(ctx, photo);
   const y = drawHeading(ctx, producer, content.kicker);
-  if (content.kind === "single") drawSingle(ctx, content.item, y);
-  else content.items.forEach((item, i) => drawRow(ctx, item, y + 110 + i * 84));
+  if (content.kind === "single") drawSingle(ctx, content.item, y, strings.from);
+  else content.items.forEach((item, i) => drawRow(ctx, item, y + 110 + i * 84, strings.from));
   drawFooter(ctx, strings.footer);
   return true;
 }

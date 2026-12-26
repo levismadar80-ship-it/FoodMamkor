@@ -144,8 +144,9 @@ band checks (above, «How it runs»).
 ### Reading and reaching
 
 - **Text at 200%** (WCAG 1.4.4) and **320px width** (WCAG 1.4.10 reflow): no
-  loss of content, no sideways scroll. *eyes* for 200%; the 390 run covers
-  reflow by *script*.
+  loss of content, no sideways scroll. `e2e/flows/94-every-page-big-text`
+  opens every page at 200% on a phone, a dialog or a closed row by *eyes*;
+  the 390 run covers reflow by *script*.
 - **Tap targets** 44px on a phone, 32px from 768px up (docs/DESIGN.md; Apple
   HIG 44pt, Material 3 48dp, WCAG 2.2 2.5.8 is the 24px floor). *script*.
 - **Keyboard and screen reader**: every control reachable by Tab in reading

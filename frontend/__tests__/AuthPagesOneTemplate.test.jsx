@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import ForgotPasswordClient from "@/app/[locale]/forgot-password/ForgotPasswordClient";
 import ResetPasswordClient from "@/app/[locale]/reset-password/ResetPasswordClient";
 
@@ -25,13 +25,13 @@ import ResetPasswordClient from "@/app/[locale]/reset-password/ResetPasswordClie
 
 const paramsRef = { current: new URLSearchParams("token=abc") };
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => paramsRef.current,
 }));
 vi.mock("next-intl", () => ({
   useTranslations: (scope) => (key) => (scope ? `${scope}.${key}` : key),
 }));
 vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   Link: ({ children, href, ...props }) => (
     <a href={typeof href === "string" ? href : "#"} {...props}>
       {children}
@@ -39,7 +39,7 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 vi.mock("next/image", () => ({ default: () => null }));
-vi.mock("@phosphor-icons/react", () => ({ Eye: () => null, EyeSlash: () => null, Leaf: () => null, ArrowRight: () => null }));
+vi.mock("@phosphor-icons/react", () => ({ LinkBreak: () => null, Eye: () => null, EyeSlash: () => null, Leaf: () => null, ArrowRight: () => null }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 vi.mock("@/components/PasswordInput", () => ({
   default: (props) => <input aria-label="password" {...props} />,
@@ -78,10 +78,15 @@ describe("account pages share the /login template (MEH-2568)", () => {
     expect(screen.getByTestId("auth-form-pane").querySelector("form")).not.toBeNull();
   });
 
-  it("/reset-password without a token (invalid link)", () => {
+  // MEH-4467: a dead link from an email is a page of its own, like every other
+  // dead link on the site (StatusPage), not a box inside the sign-in template.
+  it("/reset-password without a token is the shared dead-link page", () => {
     paramsRef.current = new URLSearchParams("");
-    const { container } = render(<ResetPasswordClient />);
-    expectTemplate(container);
+    render(<ResetPasswordClient />);
+    const page = screen.getByTestId("reset-password-page");
+    expect(within(page).getByTestId("status-page")).toBeInTheDocument();
+    expect(within(page).getByRole("alert")).toBeInTheDocument();
+    expect(within(page).getByRole("link")).toHaveAttribute("href", "/forgot-password");
   });
 
   // MEH-4417: /register (and /login) now draw the photo pane through

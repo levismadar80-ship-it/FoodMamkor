@@ -4,7 +4,7 @@
 /**
  * Module:   DateField
  * Purpose:  The one date field of the site: a button that reads like a field
- *           («יום ה׳, 17.12.2026») and opens a Hebrew month calendar
+ *           («יום ה׳, 17.12.2026») and opens a month calendar in the page's language
  *           (React DayPicker, MIT, in ui/DateCalendar, loaded on first
  *           use) in ui/Dialog. The value is the string a
  *           native <input type="date"> gives («YYYY-MM-DD»), so callers swap
@@ -46,12 +46,13 @@
  * }} props
  */
 import { useId, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { CalendarBlank } from "@phosphor-icons/react";
 
 import Button from "./Button";
 import Dialog from "./Dialog";
 import { FieldShell, fieldClasses } from "./field";
+import InlineMessage from "./InlineMessage";
 import { dateTimeFormat } from "@/lib/intl-cache";
 import { MARKET } from "@/lib/site-region";
 
@@ -97,9 +98,14 @@ export function loadCalendar() {
 
 const DISPLAY_OPTIONS = /** @type {const} */ ({ weekday: "short", day: "numeric", month: "numeric", year: "numeric" });
 
-/** «יום ה׳, 17.12.2026». @param {Date} d */
-export function formatHebrewDate(d) {
-  return dateTimeFormat(MARKET.locale, DISPLAY_OPTIONS).format(d);
+// The month as a word on /en: 12/11 is read as two different days.
+const EN_DISPLAY_OPTIONS = /** @type {const} */ ({ ...DISPLAY_OPTIONS, month: "short" });
+
+/** «יום ה׳, 17.12.2026»; on /en «Thu, Dec 17, 2026». @param {Date} d @param {string} [locale] */
+export function formatFieldDate(d, locale) {
+  return locale === "en"
+    ? dateTimeFormat("en-US", EN_DISPLAY_OPTIONS).format(d)
+    : dateTimeFormat(MARKET.locale, DISPLAY_OPTIONS).format(d);
 }
 
 /**
@@ -145,6 +151,7 @@ export default function DateField({
   testId,
 }) {
   const t = useTranslations("common.date_field");
+  const locale = useLocale();
   const autoId = useId();
   const id = idProp || autoId;
   const [open, setOpen] = useState(false);
@@ -153,6 +160,12 @@ export default function DateField({
   const maxDate = parseIsoDate(max);
   const canClear = clearable ?? !required;
   const describedBy = helperText ? `${id}-desc` : undefined;
+  // What the browser refused on send, and for which value: choosing a day
+  // clears it. The browser's own bubble closes when focus moves from the
+  // hidden input to the button, so without this a missing day said nothing.
+  const [refused, setRefused] = useState(/** @type {{ value: string, key: "required" | "out_of_range" } | null} */ (null));
+  const problem = refused && refused.value === (value || "") ? refused.key : null;
+  const bad = invalid || !!problem;
 
   // Open only once the grid is in, so the dialog mounts with the day to
   // focus (ui/Dialog focuses `data-autofocus` on mount).
@@ -185,17 +198,17 @@ export default function DateField({
           data-testid={testId}
           data-value={value || ""}
           disabled={disabled}
-          aria-label={ariaLabel ? `${ariaLabel}${selected ? `, ${formatHebrewDate(selected)}` : ""}` : undefined}
-          aria-describedby={[`${id}-value`, describedBy, describedByProp].filter(Boolean).join(" ")}
+          aria-label={ariaLabel ? `${ariaLabel}${selected ? `, ${formatFieldDate(selected, locale)}` : ""}` : undefined}
+          aria-describedby={[`${id}-value`, problem && `${id}-problem`, describedBy, describedByProp].filter(Boolean).join(" ")}
           aria-haspopup="dialog"
           aria-expanded={open}
-          aria-invalid={invalid || undefined}
+          aria-invalid={bad || undefined}
           onPointerEnter={preload}
           onFocus={preload}
           onClick={openCalendar}
-          className={`${fieldClasses({ size, invalid, block: true })} flex items-center justify-between gap-2 text-start`}
+          className={`${fieldClasses({ size, invalid: bad, block: true })} flex items-center justify-between gap-2 text-start`}
         >
-          <span id={`${id}-value`} className={selected ? "" : "text-fg-muted"}>{selected ? formatHebrewDate(selected) : t("choose")}</span>
+          <span id={`${id}-value`} className={selected ? "" : "text-fg-muted"}>{selected ? formatFieldDate(selected, locale) : t("choose")}</span>
           <CalendarBlank aria-hidden="true" className="h-4 w-4 shrink-0 text-fg-muted" />
         </button>
         {/* Keep native required/range/disabled validation and form submission.
@@ -215,6 +228,7 @@ export default function DateField({
             onChange={() => {}}
             onInvalid={(event) => {
               const proxy = event.currentTarget;
+              setRefused({ value: value || "", key: proxy.validity.valueMissing ? "required" : "out_of_range" });
               const doc = proxy.ownerDocument;
               // Wait until native validation has chosen which invalid field
               // to focus. Do not take focus from another field or open a picker.
@@ -225,6 +239,9 @@ export default function DateField({
               });
             }}
           />
+        )}
+        {problem && (
+          <InlineMessage id={`${id}-problem`} className="mt-1" data-testid={testId ? `${testId}-problem` : undefined}>{t(problem)}</InlineMessage>
         )}
       </div>
       {open && Calendar && (

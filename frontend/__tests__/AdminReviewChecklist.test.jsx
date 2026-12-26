@@ -159,7 +159,7 @@ describe("AdminReviewChecklist component", () => {
     const { rerender } = render(
       <AdminReviewChecklist {...baseProps} open={false} checkedIds={undefined} />,
     );
-    expect(screen.getByText(`(?/${ITEMS.length})`)).toBeInTheDocument();
+    expect(screen.getByText(`(${ITEMS.length})`)).toBeInTheDocument();
     expect(screen.queryByText(`(0/${ITEMS.length})`)).not.toBeInTheDocument();
 
     // An EMPTY Set is a different fact — fetched, and nothing is ticked. That
@@ -168,7 +168,7 @@ describe("AdminReviewChecklist component", () => {
       <AdminReviewChecklist {...baseProps} open={false} checkedIds={new Set()} />,
     );
     expect(screen.getByText(`(0/${ITEMS.length})`)).toBeInTheDocument();
-    expect(screen.queryByText(`(?/${ITEMS.length})`)).not.toBeInTheDocument();
+    expect(screen.queryByText(`(${ITEMS.length})`)).not.toBeInTheDocument();
 
     // And a real count still renders.
     rerender(

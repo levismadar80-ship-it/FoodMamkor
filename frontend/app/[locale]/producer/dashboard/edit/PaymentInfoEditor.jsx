@@ -31,6 +31,7 @@ import {
 } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import {
@@ -168,10 +169,10 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
     <div className="space-y-5">
       <p className="text-xs text-fg-muted">{t("where")}</p>
 
-      <fieldset className="space-y-3">
+      <fieldset className="[container:payment-methods/inline-size] space-y-3">
         <legend className="sr-only">{t("heading")}</legend>
         <SelectAllSwitch on={allOn} label={t("select_all")} onToggle={toggleAll} />
-        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+        <div className="grid grid-cols-3 sm:grid-cols-5 [@container_payment-methods_(max-width:12rem)]:grid-cols-1 gap-2">
           {PAYMENT_METHODS.map((m) => (
             <MethodTile
               key={m}
@@ -254,7 +255,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
         </InlineMessage>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <ActionRow>
         <Button
           onClick={handleSave}
           disabled={saving || !dirty}
@@ -265,17 +266,17 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
           {saving ? t("saving") : t("save_cta")}
         </Button>
         {dirty && (
-          <Pressable
+          <Button
             type="button"
             onClick={revert}
-            disabled={saving}
+            busy={saving}
             data-testid="payment-info-revert"
-            className="min-h-touch md:min-h-0 border border-border text-fg-muted px-4 py-2 rounded-full text-sm font-medium hover:border-primary hover:text-text transition disabled:opacity-50"
+            variant="outlined" size="sm"
           >
             {t("revert_cta")}
-          </Pressable>
+          </Button>
         )}
-      </div>
+      </ActionRow>
 
       {saved && !errorMsg && (
         <p className="flex items-center gap-1.5 text-xs text-primary" role="status" data-testid="payment-info-save-success">

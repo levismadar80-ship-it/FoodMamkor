@@ -75,11 +75,12 @@ export default function MyOrdersRow({ row }) {
   const { title, meta } = rowLines(row, formatDate(row.when, locale), tRoot);
   return (
     <li>
-      <Link href={row.href} className="flex items-center gap-3 px-4 py-3 min-h-touch hover:bg-background" data-testid="my-orders-row" data-kind={row.kind}>
+      <Link href={row.href} className="flex flex-wrap items-center gap-3 px-4 py-3 min-h-touch hover:bg-background" data-testid="my-orders-row" data-kind={row.kind}>
         {/* MEH-4066: the business's first photo, or its initial on a tint.
             Decorative: the business is named in the row's text. */}
         <ProductThumb src={row.image} name={row.business || title} px={THUMB_PX} className="w-14 h-14 rounded-md" initialClassName="text-xl" decorative />
-        <span className="flex flex-col gap-1 min-w-0 flex-1">
+        {/* Under the picture when the text is enlarged and a badge no longer fits beside it. */}
+        <span className="flex flex-col gap-1 min-w-[min(100%,8rem)] flex-1">
           <span className="text-text font-medium truncate" data-testid="my-orders-row-title">{title}</span>
           <span className="text-sm text-muted truncate" data-testid="my-orders-row-meta">{meta}</span>
           <span className="flex flex-wrap gap-1.5">

@@ -156,6 +156,16 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
     expect(screen.queryByTestId("order-open-line")).toBeNull();
   });
 
+  // MEH-4467: the weekly order is told where the customer picks products.
+  it.each([
+    ["no cart", { withMenu: false }, 0],
+    ["a dish that can come every week", {}, 1],
+    ["parcels only", { slots: [{ ...OFFERED_SLOT, fulfilment: "shipping" }] }, 0],
+  ])("the weekly line above the products: %s", (_name, props, lines) => {
+    render(<Page {...props} />);
+    expect(screen.queryAllByTestId("weekly-order-line")).toHaveLength(lines);
+  });
+
   // 23/12: the photo flies to the bag from here (lib/fly-to-cart.js), except in
   // the owner's preview, where nothing is kept in a cart.
   it.each([
