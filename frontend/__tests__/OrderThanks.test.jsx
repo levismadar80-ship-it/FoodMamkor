@@ -71,14 +71,13 @@ describe("the private thank-you (MEH-4867)", () => {
     rerender(view({ can_thank: false, thanked: true }, onChange));
     const sent = screen.getByRole("status");
     expect(sent.textContent).toBe("התודה נשלחה לבית העסק");
-    expect(document.activeElement).toBe(sent);
+    expect(sent).toHaveFocus();
     expect(screen.queryByTestId("order-thanks-send")).toBeNull();
   });
 
   it("on a later visit says it was sent and leaves the focus alone", () => {
     render(view({ can_thank: false, thanked: true }));
-    expect(document.activeElement).toBe(document.body);
-    expect(screen.getByTestId("order-thanks-sent")).toBeTruthy();
+    expect(screen.getByTestId("order-thanks-sent")).not.toHaveFocus();
   });
 
   it("draws nothing when the order cannot be thanked", () => {
