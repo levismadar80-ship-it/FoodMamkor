@@ -193,9 +193,10 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
               <Link
                 key={tab.value}
                 href={tab.href}
-                // The other group's pages load on intent, not on sight: each is
-                // static, so Next fetched it whole (/events +57 KB of script).
-                {...(tab.group === group ? {} : { prefetch: false, ...intent(tab.href) })}
+                // On touch, not on sight: four tabs on sight put 51 KB of other
+                // pages' script into every /events load (MEH-4821).
+                prefetch={false}
+                {...(selected ? {} : intent(tab.href))}
                 role="tab"
                 data-tab-value={tab.value}
                 aria-selected={selected}
