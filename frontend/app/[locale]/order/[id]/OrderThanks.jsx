@@ -16,6 +16,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { focusIt } from "./OrderAnswer";
@@ -39,9 +40,12 @@ export default function OrderThanks({ order, busy, error = null, onThank }) {
   return (
     <div className="space-y-3" data-testid="order-thanks">
       <p id="order-thanks-ask" className="text-text">{t("ask")}</p>
-      <Button variant="outlined" busy={busy} onClick={send} aria-describedby="order-thanks-ask" data-testid="order-thanks-send">
-        {t("send")}
-      </Button>
+      {/* The row fills the phone's width, like the review button above it. */}
+      <ActionRow>
+        <Button variant="outlined" busy={busy} onClick={send} aria-describedby="order-thanks-ask" data-testid="order-thanks-send">
+          {t("send")}
+        </Button>
+      </ActionRow>
       {/* Here, not under the item list: on a phone that is off the screen. */}
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </div>
