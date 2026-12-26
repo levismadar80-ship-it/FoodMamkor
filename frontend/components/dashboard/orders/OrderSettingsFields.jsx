@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Input from "@/components/ui/Input";
+import Heading from "@/components/ui/Heading";
 import Switch from "@/components/ui/Switch";
 import { Link } from "@/i18n/navigation";
 
@@ -55,7 +56,7 @@ export function SettingsGroup({ title, choice = false, children }) {
   const id = useId();
   return (
     <section role={choice ? "radiogroup" : undefined} aria-labelledby={id} className="space-y-3 border-t border-border pt-4">
-      <h3 id={id} className="text-base font-bold text-text">{title}</h3>
+      <Heading level={3} size={4} id={id}>{title}</Heading>
       {children}
     </section>
   );

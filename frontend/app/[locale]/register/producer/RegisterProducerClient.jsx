@@ -27,6 +27,7 @@ import {
   CROSS_STEP_REQUIRED,
   STEP,
   fulfilmentBooleans,
+  fulfilmentHasAxis,
   marketStandsForPayload,
   STEP_NAME,
   safeResumeStep,
@@ -828,6 +829,8 @@ function RegisterProducerPageBody({ routeKind }) {
       // MEH-4423: the «דוכן בשוק» rows, only with the box ticked (the server
       // drops stands sent without it, and an unticked box posts none).
       if (body.sells_at_markets) body.market_stands = marketStandsForPayload(form.market_stands);
+      // MEH-4467: the store names, only with their box ticked.
+      if (!isOrganizer && fulfilmentHasAxis(form.fulfilment, "stores")) body.partner_stores = form.partner_stores;
       // MEH-3457: the ownership box, when she imported (also with no products).
       Object.assign(body, importConsentFields(form.import_consent));
       // Sent only when non-empty: a physical-only registration posts no empty

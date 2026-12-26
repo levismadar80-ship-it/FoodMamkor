@@ -13,6 +13,7 @@
  */
 
 import ActionRow from "@/components/ui/ActionRow";
+import Card from "@/components/ui/Card";
 import Heading from "@/components/ui/Heading";
 
 /** @type {Record<string, string>} */
@@ -28,7 +29,7 @@ const ICON_TONE = { action: "text-accent", danger: "text-danger-700", paused: "t
  */
 export default function OwnerStatusCard({ icon: Icon, tone, title, children, actions, footer, ...rest }) {
   return (
-    <section className="bg-surface border border-border rounded-lg p-4 text-text" {...rest}>
+    <Card as="section" className="text-text" {...rest}>
       <Heading level={2} size={3} variant="sans" className="flex items-start gap-2">
         <Icon size={20} weight="fill" aria-hidden="true" className={`mt-1 shrink-0 ${ICON_TONE[tone]}`} />
         <span className="min-w-0">{title}</span>
@@ -36,6 +37,6 @@ export default function OwnerStatusCard({ icon: Icon, tone, title, children, act
       <div className="mt-2 space-y-2 text-base">{children}</div>
       {actions && <ActionRow className="mt-4">{actions}</ActionRow>}
       {footer && <div className="mt-2">{footer}</div>}
-    </section>
+    </Card>
   );
 }

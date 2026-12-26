@@ -106,6 +106,27 @@ describe("events list (MEH-2430 §1)", () => {
 });
 
 describe("experiences list (MEH-2430 §1)", () => {
+  it("sent back or turned down: the row says why, and an approved one keeps old notes to itself", async () => {
+    const row = { event_date: FUTURE, city: "חיפה", is_active: true };
+    api.get.mockResolvedValue({
+      data: [
+        { ...row, id: "x1", title: "חסר מחיר", status: "changes_requested", admin_feedback: "כתבו מחיר למשתתף" },
+        { ...row, id: "x2", title: "לא מתאימה", status: "rejected", rejection_reason: "הסדנה לא קשורה לאוכל" },
+        { ...row, id: "x3", title: "עלתה", status: "approved", admin_feedback: "הערה ישנה" },
+      ],
+    });
+    renderIntl(<ExperiencesPage />);
+    await screen.findByText("חסר מחיר");
+    const note = (title) => within(rowOf(title)).queryByTestId("team-note")?.textContent ?? null;
+    expect(note("חסר מחיר")).toBe(`${he.recipes.dashboard.notes_needs_revision} כתבו מחיר למשתתף`);
+    expect(note("לא מתאימה")).toBe(`${he.recipes.dashboard.notes_rejected} הסדנה לא קשורה לאוכל`);
+    expect(note("עלתה")).toBeNull();
+    // What to fix is read before the button that opens the edit form.
+    const toFix = within(rowOf("חסר מחיר"));
+    const edit = toFix.getByRole("link", { name: /עריכה/ });
+    expect(toFix.getByTestId("team-note").compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("a past approved experience says «הסתיימה» and offers no cancel", async () => {
     api.get.mockResolvedValue({
       data: [
@@ -142,7 +163,8 @@ describe("experiences list (MEH-2430 §1)", () => {
     await waitFor(() => screen.getByText("מבוטלת ממתינה"));
 
     for (const title of ["מבוטלת ממתינה", "מבוטלת לתיקון", "מבוטלת מאושרת"]) {
-      expect(within(rowOf(title)).getByText(P.manage_experiences.badge_inactive), title).toBeInTheDocument();
+      // Yellow says «waiting»: a cancelled row waits for nobody.
+      expect(within(rowOf(title)).getByText(P.manage_experiences.badge_inactive).className, title).not.toMatch(/warning/);
     }
     // Control: an active pending row has no «מבוטלת».
     expect(within(rowOf("פעילה ממתינה")).queryByText(P.manage_experiences.badge_inactive)).not.toBeInTheDocument();

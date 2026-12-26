@@ -4,7 +4,7 @@
  * Purpose:  Fail when a second file starts doing a UI job that one file
  *           already owns (site search, city picker, geolocation, scroll lock,
  *           map markers, …), even when the new copy is written in other words.
- * Touches:  nothing — reads tracked source under frontend/{app,components,lib}.
+ * Touches:  nothing — reads tracked source under frontend/{app,components,lib,hooks}.
  * Does NOT: compare text (clone-ratchet.sh does), compare function names
  *           (duplicate-name-guard.sh does), or check the rendered page
  *           (discoveryChecks in frontend/e2e/_screen-checks.mjs does).
@@ -36,7 +36,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
-const SCAN_DIRS = ["frontend/app", "frontend/components", "frontend/lib"];
+const SCAN_DIRS = ["frontend/app", "frontend/components", "frontend/lib", "frontend/hooks"];
 const SKIP_RE = /(__tests__|\.test\.|\.spec\.|\/dev\/|\/generated\/|node_modules|\.next)/;
 const EXT_RE = /\.(js|jsx|ts|tsx|mjs)$/;
 const OK_RE = /guard-ok:\s*\S/;

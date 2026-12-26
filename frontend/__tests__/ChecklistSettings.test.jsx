@@ -49,6 +49,19 @@ async function renderSaved() {
 }
 
 describe("ChecklistSettings", () => {
+  it("«סיום» closes an open row and keeps what was typed for the save", async () => {
+    render(<ChecklistSettings />);
+    const before = (await screen.findAllByText("עריכה")).length;
+    expect(screen.queryByText("סיום")).toBeNull();
+    fireEvent.click(screen.getAllByText("עריכה")[0]);
+    fireEvent.change(screen.getAllByRole("textbox")[0], { target: { value: "פרטים מעודכנים" } });
+    fireEvent.click(screen.getByText("סיום"));
+    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
+    expect(screen.getByText("פרטים מעודכנים")).toBeInTheDocument();
+    expect(screen.getAllByText("עריכה")).toHaveLength(before);
+    expect(api.put).not.toHaveBeenCalled();
+  });
+
   it("loads the list including retired items", async () => {
     render(<ChecklistSettings />);
     await openRows();

@@ -19,7 +19,7 @@ import { ProducersResponseSchema } from "../../../lib/schemas.js";
 // @ts-expect-error TS7016 — JS lib, no .d.ts
 import { CategoriesResponseSchema, StatsSchema } from "../../../lib/api-responses.js";
 // @ts-expect-error TS7016 — JS lib, no .d.ts
-import { CUISINE_STYLE_CODES, FILTER_AXES, homeParamFor } from "../../../lib/filter-taxonomy.js";
+import { CUISINE_STYLE_CODES, FILTER_AXES, SUPERVISOR_CODES, homeParamFor } from "../../../lib/filter-taxonomy.js";
 // @ts-expect-error TS7016 — JS lib, no .d.ts
 import { CHIPS_CONFIG } from "../../../lib/producer-filters.js";
 // @ts-expect-error TS7016 — JS lib, no .d.ts
@@ -353,6 +353,9 @@ export function producer(
     // 3, the server cap), so P1–P3 already cover every style; censused in
     // home-01's beforeAll.
     cuisine_styles: (CUISINE_STYLE_CODES as string[]).filter((_, i) => i % 3 === n % 3),
+    // MEH-4467: each «מי משגיח» axis shows once one loaded business has that
+    // body, so every row names them all; censused in home-01's beforeAll.
+    kashrut_supervision: { bodies: (SUPERVISOR_CODES as string[]).map((code) => ({ code, name: code })), kosher_shown: true },
     // MEH-2131: `open_for_orders_now` is the OTHER runtime-gated axis — the sheet
     // withholds it below OPEN_NOW_CHIP_MIN (5) declared windows, and again when
     // no business is open at the current clock. An all-week 00:00-23:59 window on

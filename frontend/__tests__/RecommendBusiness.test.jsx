@@ -1,3 +1,4 @@
+import { registerApiErrorResolver } from "@/lib/errors";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import RecommendClient from "@/app/[locale]/recommend/RecommendClient";
@@ -318,6 +319,19 @@ describe("RecommendClient", () => {
   });
 
   // ---------- state 4: error ----------
+  it("MEH-4467: words that are too long are named, not «try again»", async () => {
+    registerApiErrorResolver((code, params) => `${code} ${params.max}`);
+    try {
+      api.post.mockRejectedValueOnce({ response: { status: 422, data: { detail: [{ type: "string_too_long", loc: ["body", "city"], msg: "server words", ctx: { max_length: 100 } }] } } });
+      render(<RecommendClient />);
+      fillValid();
+      fireEvent.submit(screen.getByTestId("recommend-form"));
+      expect(await screen.findByTestId("recommend-error")).toHaveTextContent("text_too_long 100");
+    } finally {
+      registerApiErrorResolver(undefined);
+    }
+  });
+
   it("a 500 shows the generic copy, NOT the 429 copy", async () => {
     api.post.mockRejectedValueOnce({ response: { status: 500 } });
     render(<RecommendClient />);

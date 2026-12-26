@@ -101,11 +101,11 @@ def test_clip_cuts_between_words(text, limit, expected):
     [
         # A bare number or range gets the shekel sign, as the site shows it.
         ("28", "28₪"),
-        ("12.5", "12.5₪"),
+        ("12.5", "12.50₪"),
         ("35-60", "35₪–60₪"),
         ("35 – 60", "35₪–60₪"),
         ("40-40", "40₪"),
-        ("1234.5", "1,234.5₪"),
+        ("1234.5", "1,234.50₪"),
         ("1.005", "1.01₪"),
         # Not a plain ASCII number: left as written, never an error.
         ("28.", "28."),

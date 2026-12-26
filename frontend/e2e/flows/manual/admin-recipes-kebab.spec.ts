@@ -330,8 +330,9 @@ test.describe("recipes moderation — /admin/recipes", () => {
     expect(new URL(page.url()).pathname.endsWith("/admin/recipes")).toBe(true);
   });
 
-  // MT:MEH-997:2 — a submitted recipe sits in «ממתינים» as «ממתין» / «לא פורסם».
-  test("a pending recipe shows under «ממתינים» as «ממתין» and «לא פורסם»", async ({ page }) => {
+  // MT:MEH-997:2 — a submitted recipe sits in «ממתינים» as «ממתין», with «—» for
+  // published: only an approved recipe is on the site.
+  test("a pending recipe shows under «ממתינים» as «ממתין», with no word on publishing", async ({ page }) => {
     await stubAdmin(page, { recipes: [recipe()] });
     await openRecipes(page);
     await expect(tab(page, "pending")).toHaveClass(/bg-primary/);
@@ -339,7 +340,8 @@ test.describe("recipes moderation — /admin/recipes", () => {
     const r = recipeRows(page).first();
     await expect(r).toContainText("חלה מתוקה של שבת");
     await expect(r.getByText("ממתין", { exact: true })).toBeVisible();
-    await expect(r.getByText("לא פורסם", { exact: true })).toBeVisible();
+    await expect(r.getByText("—", { exact: true })).toBeVisible();
+    await expect(r.getByText("לא פורסם", { exact: true })).toHaveCount(0);
     // Expanding shows the ingredients and instructions the moderator judges by.
     await r.getByRole("button", { name: "חלה מתוקה של שבת" }).click();
     await expect(page.getByText("מרכיבים:")).toBeVisible();

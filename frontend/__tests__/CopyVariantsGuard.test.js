@@ -31,6 +31,8 @@ const DIFFERENT_ROLES = [
   // An order's label, and a sentence under a monthly billing summary (MEH-3180).
   ["dashboard.producer.billing.statements.status.paid", "dashboard.producer.orders.paid.paid"],
   ["dashboard.producer.billing.statements.status.unpaid", "dashboard.producer.orders.calendar.stat_to_collect"],
+  // A toast in the dashboard, and the notice line on the group's page, a full sentence with a link after it.
+  ["group_buys.dashboard.actions.toast_cancelled", "group_buys.detail.cancelled"],
 ];
 
 const entries = flat(he).filter(([, v]) => typeof v === "string");

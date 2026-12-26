@@ -169,7 +169,7 @@ test.describe("products card — mount and add", () => {
     await expect(body(page).getByText("32\u00A0₪ לכיכר")).toBeVisible();
     // The header «הוספת מוצר» is suppressed while empty (MEH-1097 F14): exactly one add affordance.
     await expect(body(page).getByRole("button", { name: /הוספת מוצר/ })).toHaveCount(1);
-    await expect(body(page).getByRole("button", { name: "+ הוספת מוצר ראשון" })).toBeVisible();
+    await expect(body(page).getByRole("button", { name: "הוספת מוצר ראשון" })).toBeVisible();
     await expect(body(page).getByTestId("top-product-hint")).toHaveText("הוסיפו מוצר כדי לבחור מוצר מוביל.");
   });
 

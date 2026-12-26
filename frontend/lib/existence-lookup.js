@@ -23,6 +23,8 @@
  *           nothing cached these lookups before.
  */
 
+import { asSiteServer } from "@/lib/site-server-headers";
+
 /** How long an answered lookup is reused (the same 60 s the hint asked for). */
 export const LOOKUP_TTL_MS = 60_000;
 /** How long existence checks are skipped once the breaker opens. */
@@ -84,7 +86,7 @@ function isBreakerOpen(now = Date.now()) {
 export async function existenceFetch(url, init = {}) {
   if (isBreakerOpen()) throw new ExistenceBreakerOpen();
   try {
-    return await fetch(url, { ...init, signal: AbortSignal.timeout(EXISTENCE_TIMEOUT_MS) });
+    return await fetch(url, { ...asSiteServer(url, init), signal: AbortSignal.timeout(EXISTENCE_TIMEOUT_MS) });
   } catch (err) {
     const now = Date.now();
     recentThrows = [...recentThrows.filter((t) => now - t < BREAKER_WINDOW_MS), now];

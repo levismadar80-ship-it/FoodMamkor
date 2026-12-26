@@ -22,6 +22,7 @@ from app.auth import require_admin
 from app.config import settings
 from app.database import get_db
 from app.models import Producer, User
+from app.services.business_owner import owner_account
 from app.services.admin_producer_reads import (  # MEH-3562: moved from routers/admin.py
     attach_aging as _attach_aging,
     attach_has_owner as _attach_has_owner,
@@ -173,7 +174,7 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     p_slug = producer.slug
     p_id = producer.id
 
-    producer_user = db.query(User).filter(User.producer_id == producer.id).first()
+    producer_user = owner_account(db, producer.id)
     # MEH-2952: approving a test business (or one owned by a test account)
     # sends nothing — owner email, owner WhatsApp and the admin ping alike.
     p_test = bool(producer.is_test or (producer_user and producer_user.is_test))
@@ -331,7 +332,7 @@ def reject_producer(
     # MEH-226 / MEH-3535: the email is queued in the decision's own commit
     # (below); the send happens later, so a Resend failure cannot roll back a
     # decision the admin already made.
-    producer_user = db.query(User).filter(User.producer_id == producer.id).first()
+    producer_user = owner_account(db, producer.id)
     # MEH-2952: a test business / test owner → nothing sent.
     p_test = bool(producer.is_test or (producer_user and producer_user.is_test))
     if producer_user:
@@ -421,7 +422,7 @@ def request_producer_changes(
     # at staging, not production. On prod frontend_url == https://mehamakor.co.il.
     dashboard_link = f"{settings.frontend_url}/producer/dashboard"
 
-    producer_user = db.query(User).filter(User.producer_id == producer.id).first()
+    producer_user = owner_account(db, producer.id)
     # MEH-2952: a test business / test owner → nothing sent.
     p_test = bool(producer.is_test or (producer_user and producer_user.is_test))
     if producer_user:
@@ -523,7 +524,7 @@ def _queue_approved_email(db: Session, producer: Producer) -> None:
     """MEH-3535: queue the welcome email in the approval's transaction (called
     by _persist_approval right before each commit). MEH-2952: a test business
     or a test owner queues nothing."""
-    producer_user = db.query(User).filter(User.producer_id == producer.id).first()
+    producer_user = owner_account(db, producer.id)
     if not producer_user:
         return
     test_cause = bool(producer.is_test or producer_user.is_test)

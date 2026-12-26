@@ -51,7 +51,7 @@ import heeboHebrewUrl from "@/app/fonts/heebo-hebrew.woff2";
 import heeboLatinUrl from "@/app/fonts/heebo-latin.woff2";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
-import { copyOrThrow } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import { COLOR } from "@/lib/color-tokens";
 import { isCloudinaryUrl } from "@/lib/cloudinary";
 import Pressable from "@/components/ui/Pressable";
@@ -375,7 +375,7 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
   const [rendered, setRendered] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadedUrl, setUploadedUrl] = useState(producer.story_card_url || null);
-  const [captionCopied, setCaptionCopied] = useState(false);
+  const { copy, copied: captionCopied } = useCopied({ ms: 2500 });
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -434,17 +434,10 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
     // absent in an insecure context and some in-app WebViews, and a denied
     // write rejects, so the old form produced an unhandled rejection and a
     // button that silently did nothing. Same class as the null-context crash
-    // fixed on the draw path above. REUSES:
-    // components/producer/RequestReviewCard.jsx:62-71.
-    copyOrThrow(caption)
-      .then(() => {
-        setCaptionCopied(true);
-        setTimeout(() => setCaptionCopied(false), 2500);
-      })
-      .catch(() => {
-        setCaptionCopied(false);
-        showToast.error(tError("generic"));
-      });
+    // fixed on the draw path above.
+    copy(caption).then((ok) => {
+      if (!ok) showToast.error(tError("generic"));
+    });
   };
 
   return (

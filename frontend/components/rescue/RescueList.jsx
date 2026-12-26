@@ -3,7 +3,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ShoppingBagOpen } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
 import OfferSearchNoMatch from "@/components/OfferSearchNoMatch";
@@ -299,20 +298,18 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       )}
 
       {offers !== null && !failed && offers.length === 0 && (
-        // MEH-3626: the same empty state as /group-buys (GroupBuysClient.jsx,
-        // MEH-2994): icon disc, bold title, one line under it, then the way
-        // out. Copy approved by Sapir in the thread, 21/11.
+        // MEH-3626: the same empty state as /group-buys (GroupBuysClient.jsx):
+        // title, one line under it, then the way out. Copy approved by Sapir
+        // in the thread, 21/11.
         <div data-testid="rescue-list-empty">
           <EmptyState
-            icon={ShoppingBagOpen}
-            circle
-            size="md"
+            quiet
             title={committedCity ? t("list.empty_title_city", { city: cityLabel(committedCity) }) : t("list.empty_title")}
             description={t("list.empty_subtitle")}
             headingLevel={heading ? 3 : 2}
           />
           {/* MEH-3117: the way out of «no bags» — the follower alert. */}
-          <HubAlertHint kind="rescue" cta={Boolean(limit)} className="-mt-6 pb-10" />
+          <HubAlertHint kind="rescue" align="start" cta={Boolean(limit)} className="-mt-3 pb-8" />
           {!limit && <EmptyPageBusinesses kind="visit" />}
         </div>
       )}
@@ -349,7 +346,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
 
       {shown && shown.length > 0 && (
         <>
-          {groups.map((group) => (
+          {groups.map((group, groupIndex) => (
             <div key={group.key || "all"} data-testid={group.key ? `rescue-list-group-${group.key}` : undefined}>
               {group.key && (
                 <p className="font-headline-md text-base font-bold text-text mb-2" data-testid="rescue-list-day">
@@ -358,9 +355,9 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
                 </p>
               )}
               <ul className="border-t border-border" data-testid="rescue-list-rows">
-                {group.rows.map((offer) => (
+                {group.rows.map((offer, index) => (
                   <li key={offer.id}>
-                    <BagRow offer={offer} headingTag={rowTag} />
+                    <BagRow offer={offer} headingTag={rowTag} lead={groupIndex === 0 && index === 0} />
                   </li>
                 ))}
               </ul>

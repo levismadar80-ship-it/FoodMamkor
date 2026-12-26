@@ -174,6 +174,15 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
   const join = { label: t("accept"), onClick: busy ? undefined : accept, testid: "staff-invite-accept" };
   const change = { label: t("switch_account"), onClick: busy ? undefined : switchAccount, testid: "staff-invite-switch" };
 
+  return <SignedInInvite accountEmail={user.email} otherAccount={otherAccount} title={title} intro={intro} email={email} join={join} change={change} error={error} />;
+}
+
+/**
+ * Signed in: join, or sign in with the address the invite was sent to.
+ * @param {{ accountEmail?: string, otherAccount: string, title: string, intro: string, email: any, join: any, change: any, error: string | null }} props
+ */
+function SignedInInvite({ accountEmail, otherAccount, title, intro, email, join, change, error }) {
+  const t = useTranslations("staff_invite");
   // Joining from the wrong account fails every time, so the way out takes the
   // place of the button that failed, and the reason takes the place of the intro.
   return (
@@ -189,10 +198,10 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
       {email && !otherAccount && (
         <p className="mt-3 text-text break-words">{t.rich("sent_to", { email: () => email })}</p>
       )}
-      {user.email && (
+      {accountEmail && (
         <p className="mt-4 text-sm text-fg-muted break-words" data-testid="staff-invite-account">
           {t.rich("signed_in_as", {
-            email: user.email,
+            email: accountEmail,
             addr: (chunks) => <bdi dir="ltr" className="font-medium text-text">{chunks}</bdi>,
           })}
         </p>

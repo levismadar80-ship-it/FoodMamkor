@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useState } from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
+import { registerApiErrorResolver } from "@/lib/errors";
 import { confirmAsked } from "./helpers/ask-first";
 
 // MEH-1421 (MEH-1388 chunk 4a): owner location CRUD editor. Verifies the
@@ -192,6 +193,19 @@ describe("LocationsEditor (MEH-1421)", () => {
     fireEvent.click(screen.getByTestId("location-save"));
     expect(await screen.findByTestId("location-form-error")).toHaveTextContent("validation.city_required");
     expect(apiMock.post).not.toHaveBeenCalled();
+  });
+
+  it("MEH-4467: a name that is too long is refused in Hebrew, not in Zod's English", async () => {
+    registerApiErrorResolver((code, params) => `${code} ${params.max}`);
+    try {
+      await openAddForm();
+      fireEvent.change(screen.getByLabelText("settings.locations.form.label_label"), { target: { value: "ס".repeat(201) } });
+      fireEvent.click(screen.getByTestId("location-save"));
+      expect((await screen.findByTestId("location-form-error")).textContent).toBe("text_too_long 200");
+      expect(apiMock.post).not.toHaveBeenCalled();
+    } finally {
+      registerApiErrorResolver(undefined);
+    }
   });
 });
 

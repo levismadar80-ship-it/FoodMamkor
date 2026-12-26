@@ -13,7 +13,7 @@ Does NOT: take a business id from the request: every route works on the
           types it, the server compares.
 Related:  app/services/product_order_actions.py (the moves),
           app/services/product_order_views.py (business_view),
-          app/routers/product_orders.py (the flag gate)
+          app/services/product_order_guards.py (the flag gate)
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3561 (GET /customers);
           MEH-3933 (POST /{id}/repeat/stop); MEH-4033 (GET /{id}/history);
           MEH-4034 (GET /customer-messages); MEH-3962 (POST /{id}/paid,
@@ -37,7 +37,7 @@ from app.models.product_orders import ProductOrder, ProductOrderItem
 from app.api_errors import api_error_detail
 from app.rate_limit import limiter
 from app.utils.clock import ISRAEL_TZ
-from app.routers.product_orders import (
+from app.services.product_order_guards import (
     NO_BUSINESS_DETAIL,
     require_product_orders_enabled,
 )

@@ -33,11 +33,13 @@ import { BUSINESS_TERMS_PATH } from "@/lib/legal-paths";
 import BusinessIdField from "@/components/dashboard/orders/BusinessIdField";
 
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import revealOnMount from "@/lib/reveal-on-mount";
 import Select from "@/components/ui/Select";
 import { detailToMessage } from "@/lib/errors";
-import { agorotFromInput, saveSettings, shekelsText } from "@/lib/product-orders";
+import { agorotFromInput, saveSettings, shekelsPlain } from "@/lib/product-orders";
 import { applySettingsDraft } from "@/lib/order-setup-draft";
 import { filledKeys } from "@/lib/form-draft";
 import { useSeen } from "@/lib/use-seen";
@@ -83,7 +85,7 @@ function toForm(settings) {
   return {
     ...settings,
     cap: String(settings.auto_confirm_slot_cap ?? ""),
-    minimum: (settings.min_order_agorot ?? null) === null ? "" : shekelsText(settings.min_order_agorot),
+    minimum: (settings.min_order_agorot ?? null) === null ? "" : shekelsPlain(settings.min_order_agorot),
     businessId: settings.business_id_number ?? "",
   };
 }
@@ -180,14 +182,14 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
   };
 
   return (
-    <details
+    <Card as="details"
       open={!collapsed}
-      className="group rounded-lg border border-border bg-surface p-4 space-y-3"
+      className="group space-y-3"
       id="order-settings"
       data-testid="order-settings"
     >
       <summary className="flex items-center justify-between gap-3 cursor-pointer list-none min-h-touch focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
-        <h2 className="font-bold text-lg text-text">{t("title")}</h2>
+        <Heading level={2} size={3}>{t("title")}</Heading>
         <CaretDown size={18} aria-hidden="true" className="text-fg-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <p className="text-sm text-fg-muted">{t("lead")}</p>
@@ -236,6 +238,6 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
       {state.error && <InlineMessage ref={revealOnMount} tone="error">{state.error}</InlineMessage>}
       {state.saved && <InlineMessage tone="success">{t("saved")}</InlineMessage>}
       <Button onClick={save} loading={state.busy} data-testid="orders-settings-save">{t("save")}</Button>
-    </details>
+    </Card>
   );
 }

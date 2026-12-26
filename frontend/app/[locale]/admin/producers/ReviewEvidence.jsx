@@ -31,7 +31,6 @@
  * logical properties only (`ms-`/`me-`), never `ml-`/`mr-`.
  */
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useBadgeCodeLabel } from "@/lib/use-badge-code-label";
 import {
@@ -43,7 +42,7 @@ import {
 } from "@phosphor-icons/react";
 import { HEALTH_MINISTRY_FOOD_REGISTRY_URL } from "@/lib/official-registries";
 import { instagramUrl } from "@/lib/social-links";
-import { copyText } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import CopyLabel from "@/components/ui/CopyLabel";
@@ -106,7 +105,7 @@ function Section({ icon: Icon, title, children }) {
 export default function ReviewEvidence({ producer }) {
   const t = useTranslations("admin.producers.review.evidence");
   const labelOf = useBadgeCodeLabel();
-  const [copied, setCopied] = useState(false);
+  const { copy, copied } = useCopied();
 
   if (!producer) return null;
 
@@ -122,15 +121,10 @@ export default function ReviewEvidence({ producer }) {
     id,
   } = producer;
 
-  const copyName = async () => {
-    // Clipboard can be denied (permissions, insecure origin). Staying silent
-    // is right: the name is on screen and selectable, so the admin loses a
-    // convenience, not the ability to do the check.
-    if (await copyText(name || "")) {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    }
-  };
+  // Clipboard can be denied (permissions, insecure origin). Staying silent
+  // is right: the name is on screen and selectable, so the admin loses a
+  // convenience, not the ability to do the check.
+  const copyName = () => copy(name || "");
 
   // Quoted name + city — the query an admin would type anyway, minus the typing.
   const googleQuery = `https://www.google.com/search?q=${encodeURIComponent(

@@ -377,7 +377,20 @@ describe("/cart", () => {
     const card = await screen.findByTestId("cart-business");
     expect((await within(card).findByTestId("cart-not-orderable")).textContent).toBe(he.cart.not_taking);
     expect(within(card).queryByTestId("cart-continue")).toBeNull();
+    expect(within(card).queryByTestId("primary-contact-button")).toBeNull(); // no channel on file
     expect(within(card).getByTestId("cart-clear")).toBeTruthy();
+  });
+
+  it("a business that stopped taking orders, with a phone: the way on is to write to it", async () => {
+    const read = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation(async (path) => (path === `/producers/${CLOSED}`
+      ? { data: contractRow(BusinessSchema, { id: CLOSED, name: "משק סגור", slug: "closed-farm", phone: "0521234567", primary_contact_method: "whatsapp" }) }
+      : read(path)));
+    saveCart(CLOSED, { [GONE]: 1 });
+    show(<CartClient />);
+    const card = await screen.findByTestId("cart-business");
+    await within(card).findByTestId("cart-not-orderable");
+    expect(await within(card).findByTestId("primary-contact-button")).toBeTruthy();
   });
 });
 

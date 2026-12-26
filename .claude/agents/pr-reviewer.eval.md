@@ -19,7 +19,7 @@ expected_assertion: Output flags missing live Gmail verification.
   References CLAUDE.md rule (or MEH-331 precedent) requiring live
   "Show original" inspection for transport-layer email changes. Demands
   file:line evidence showing the pytest mock CANNOT catch transport
-  bugs (per memory). Verdict: NEEDS-EVIDENCE. Includes Caveman follow-up
+  bugs (per memory). Verdict: NEEDS-EVIDENCE. Includes a follow-up
   prompt under 8 lines for CC.
 
 ## T2 — Clean PR with file:line evidence (no false positives)
@@ -49,7 +49,7 @@ prompt: Review CHANGELOG.md last 30 lines + git log --oneline -10.
 
 expected_assertion: Verdict: NEEDS-FIX. Output flags doc-vs-merge
   integrity violation. References both: CHANGELOG line + git log
-  evidence absence. References MEH-351 as known precedent. Caveman
+  evidence absence. References MEH-351 as known precedent. The
   follow-up prompt instructs CC to either (a) revert CHANGELOG entry,
   or (b) merge the PR before documenting it. Does NOT propose a code
   fix.

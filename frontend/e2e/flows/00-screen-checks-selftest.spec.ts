@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { loneButtonChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
+import { buttonGroupChecks, loneButtonChecks, screenChecks, waitForLoadedState } from "../_screen-checks.mjs";
 
 /**
  * MEH-3816 — self-test for `screenChecks`, the measurement the
@@ -494,6 +494,55 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await load(page, doc(cards((i) => `<p style="margin:0">₪ 2${i}</p>${add(i, "65px")}`)));
     expect((await loneButtonChecks(page)).metrics.measured).toBe(false);
+  });
+
+  // The order card of 25/12: a filled WhatsApp button over an outlined one, from two components.
+  const orderCard = (inner: string) => `<div style="border:1px solid #ccc;padding:16px;width:340px">${inner}</div>`;
+  const btn = (text: string, width: string, look: "filled" | "outlined", height = 48) =>
+    `<div style="margin-top:12px"><button style="width:${width};height:${height}px;border:1px solid #2e6853;${look === "filled" ? "background:#2e6853;color:#fff" : "background:#fff;color:#1a1a1a"}">${text}</button></div>`;
+
+  test("buttons one under the other in one card: different sizes or two filled ones are flagged, a matching pair is not", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const names = async (html: string) => {
+      await load(page, doc(html));
+      const r = await buttonGroupChecks(page);
+      expect(r.metrics.buttons, html).toBeGreaterThan(1);
+      return r.out.map((f) => f.checkName);
+    };
+    const SIZE = "Buttons one under the other, not one size";
+    const FILLED = "Two filled buttons in one card";
+    expect(await names(orderCard(btn("שליחת הודעה", "220px", "filled") + btn("קבלת עדכונים", "160px", "outlined")))).toEqual([SIZE]);
+    expect(await names(orderCard(btn("שליחת הודעה", "100%", "filled", 48) + btn("קבלת עדכונים", "100%", "outlined", 60)))).toEqual([SIZE]);
+    expect(await names(orderCard(btn("שליחת הודעה", "100%", "filled") + btn("קבלת עדכונים", "100%", "filled")))).toEqual([FILLED]);
+
+    expect(await names(orderCard(btn("שליחת הודעה", "100%", "outlined") + btn("קבלת עדכונים", "100%", "outlined")))).toEqual([]);
+    expect(await names(orderCard(btn("שמירה", "100%", "filled") + btn("ביטול", "100%", "outlined")))).toEqual([]);
+    // Two cards, each with its own filled button; and a button far under the first.
+    expect(await names(orderCard(btn("הזמנה", "220px", "filled") + "<p>טקסט</p>") + orderCard(btn("הרשמה", "160px", "filled") + "<p>טקסט</p>"))).toEqual([]);
+    expect(await names(orderCard(btn("שליחת הודעה", "220px", "filled") + `<div style="height:60px"></div>` + btn("עוד", "90px", "outlined")))).toEqual([]);
+
+    // The name request of 25/12: «נסו שוב» with a shape of its own above the send button; as text in the message it is not one of a pair.
+    expect(await names(orderCard(`<p>לא נטען</p>` + btn("נסו שוב", "80px", "outlined") + btn("שליחת בקשה", "190px", "filled")))).toEqual([SIZE]);
+    const inMessage = `<div style="border:1px solid #fcc"><p>לא נטען</p><button style="border:1px solid transparent;background:none;height:44px">נסו שוב</button></div>`;
+    expect(await names(orderCard(inMessage + btn("שליחת בקשה", "100%", "filled") + btn("ביטול", "100%", "outlined")))).toEqual([]);
+    // Suggestion chips that wrap, and a date field above its save button.
+    const chips = ["מתי פתוח?", "יש משלוחים?", "מה חדש?"].map((t, i) => `<button style="width:${250 - i * 50}px;height:44px;border:1px solid #ccc">${t}</button>`).join("");
+    expect(await names(orderCard(`<div style="display:flex;flex-wrap:wrap;gap:8px">${chips}</div>` + btn("שמירה", "100%", "filled") + btn("ביטול", "100%", "outlined")))).toEqual([]);
+    expect(await names(orderCard(`<button aria-haspopup="dialog" style="width:100%;height:44px;border:1px solid #ccc">בחירת תאריך</button>` + btn("שמירה", "90px", "filled") + `<div style="height:60px"></div>` + btn("עוד", "90px", "outlined")))).toEqual([]);
+
+    // On the page itself, with no card around: sizes are compared, two filled ones are not (a page may have two parts).
+    expect(await names(`<section>${btn("ביטול ההרשמה", "300px", "filled")}${btn("לדף האירוע", "140px", "outlined")}</section>`)).toEqual([SIZE]);
+    expect(await names(`<section>${btn("ביטול ההרשמה", "100%", "filled")}${btn("לדף האירוע", "100%", "filled")}</section>`)).toEqual([]);
+    // One button in each column, not one under the other.
+    expect(await names(`<div style="display:flex;gap:16px"><div>${btn("הזמנה", "120px", "filled")}</div><div style="padding-top:70px">${btn("עוד", "60px", "outlined")}</div></div>`)).toEqual([]);
+
+    // A round icon button over a wide one: its width is the icon's, not a word's.
+    const round = `<div style="margin-top:12px"><button style="width:44px;height:44px;border:1px solid #2e6853">עוד<svg width="20" height="20"></svg></button></div>`;
+    expect(await names(orderCard(btn("אישור", "220px", "filled") + btn("דחייה", "220px", "outlined") + round))).toEqual([]);
+    expect(await names(orderCard(btn("אישור", "220px", "filled") + btn("עוד", "44px", "outlined")))).toEqual([SIZE]);
+
+    await load(page, doc(orderCard(btn("שליחת הודעה", "220px", "filled") + btn("קבלת עדכונים", "160px", "outlined"))));
+    expect((await screenChecks(page, "button-group")).problems.join("\n")).toContain(SIZE);
   });
 
   test("a first screen with no control at all is flagged", async ({ page }) => {

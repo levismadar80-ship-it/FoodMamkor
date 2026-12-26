@@ -12,14 +12,13 @@
  * History:  MEH-4480 (creation). `tomorrowOf` and `tomorrowRows` came from
  *           RescueScheduleStrip.jsx (MEH-3703), which this screen replaced.
  */
-import { israelToday } from "@/lib/israel-date";
-import { bagDay, DAY_MS, israelTime, routinePlan } from "@/lib/rescue";
+import { addDays } from "@/lib/order-date";
+import { bagDay, israelTime, routinePlan } from "@/lib/rescue";
 
 /** Tomorrow on the Israel clock, and its mask bit (Sunday = 1). @param {string} today */
 export function tomorrowOf(today) {
-  const next = new Date(Date.parse(`${today}T12:00:00Z`) + DAY_MS);
-  // Noon UTC is the same calendar day in Israel, so israelToday reads it right.
-  return { day: israelToday(next), bit: 1 << next.getUTCDay() };
+  const day = addDays(today, 1);
+  return { day, bit: 1 << new Date(`${day}T12:00:00Z`).getUTCDay() };
 }
 
 /**

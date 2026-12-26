@@ -27,6 +27,8 @@ import api from "@/lib/api";
 import { useAskFirst } from "@/lib/use-ask-first";
 import { detailToMessage } from "@/lib/errors";
 import ListLoadError from "@/components/ui/ListLoadError";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -183,9 +185,9 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
   const count = drafts?.length ?? 0;
 
   return (
-    <section className="bg-surface rounded-md border border-border p-4 md:p-6 space-y-4" data-testid="admin-product-import">
+    <Card as="section" padding="wide" className="space-y-4" data-testid="admin-product-import">
       {question}
-      <h2 className="font-semibold text-lg text-primary">{t("title")}</h2>
+      <Heading level={2} size={3} className="text-primary">{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
 
       <Textarea
@@ -274,6 +276,6 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

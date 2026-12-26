@@ -200,6 +200,9 @@ class KashrutBadgeRequest(UpdatedAt, Base):
     # olive oil). Since MEH-4467 on a kashrut badge too; older kashrut rows are
     # NULL. The page shows the business's one producers.kashrut_expires_at. Paired migration: d8a3f6c2b1e4.
     expires_on = Column(Date, nullable=True)
+    # MEH-4467 «מי משגיח»: the name of a supervising body that is not on the
+    # closed list (badge_code sup-other). Paired migration: b7e2c9f4a1d6.
+    supervisor_name = Column(String(80), nullable=True)
 
     # MEH-773 (Chunk B): passive_deletes defers to DB ON DELETE CASCADE —
     # closes the latent NotNullViolation on producer delete (kashrut_requests

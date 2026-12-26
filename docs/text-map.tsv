@@ -98,3 +98,6 @@ backend/app/services/group_buy_no_show.py	faq	FAQ	frontend/messages/he.json → 
 backend/app/routers/alerts.py	guides	Guides	frontend/messages/he.json → rescue_guide.customer_after (who hears about a bag, and how often)
 frontend/lib/holidays.js	guides	Guides	frontend/messages/he.json → guides.seasonal_calendar (when the reminder and the shelf appear)
 backend/app/services/product_order_device.py	guides	Guides	frontend/messages/he.json → orders_guide.customer_3_after (how the customer's phone is confirmed)
+frontend/lib/friday-mode.js	guides	Guides	frontend/messages/he.json → admin.help.topics and admin.settings.sections (when Friday mode starts)
+backend/app/routers/holiday_mode.py	guides	Guides	frontend/messages/he.json → admin.help.topics and admin.settings.sections (what the holiday switch does)
+backend/app/services/producer_approval.py	guides	Guides	the admin's approval checklist: rows in the database (admin_checklist_items), edited in /admin/settings; also admin.producers.reject

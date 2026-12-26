@@ -1,104 +1,48 @@
 // @ts-check
-"use client";
-
-import { useRouter } from "@/i18n/navigation";
-
 /**
- * Card — flat editorial surface primitive (MEH-602).
+ * Card: the white box around one subject (MEH-602, rewritten MEH-4467).
  *
  * Module:   Card
- * Purpose:  Reusable card shell derived VERBATIM from the shipped "Assembly v2"
- *           ProducerCard. Net-new atom — nothing consumes it yet (migration is
- *           MEH-131-135 / MEH-76 / MEH-122).
- * Does NOT: render ProducerCard's domain content (badges/heart/price) — those
- *           stay in ProducerCard.jsx; this is the bare shell + slots.
- * Related:  ProducerCard.jsx:219-368 (source of truth), MEH-643 (Assembly v2).
- * History:  MEH-602 (creation).
+ * Purpose:  One owner for the site's static white panel: white ground, hairline
+ *           border, `rounded-lg` (DESIGN.md «One radius per surface kind»). Until
+ *           24/12 about 130 screens wrote these classes by hand, and the same box
+ *           came out with 12px corners on admin screens and 16px on the others.
+ * Does NOT: navigate, or draw the cards a visitor browses. Those are borderless
+ *           and belong to ui/cardSurface.js (ProducerCard, OfferCard). A small row
+ *           inside a list (`rounded-md`), a chip, a field and a popover are not
+ *           cards either.
+ * Related:  ui/Heading.jsx (the title inside), ui/FoldCard.jsx, ui/FormSection.jsx,
+ *           scripts/codemods/card.mjs. A hand-written copy fails the
+ *           `design-system/no-html-card` ratchet.
  *
- * LOCKED invariants (shipped wins over any mockup — a mockup showing rounded
- * corners or a hover shadow-lift loses to these):
- *   - rounded-none, 1px border, bg-surface-card, flex flex-col, group
- *   - hover = border-color shift ONLY (hover:border-primary). NO shadow-lift.
- *   - active = border-primary ring-2 ring-primary
- *
- * Variants (border-weight only). The ticket's "elevated"/shadow variant is
- * DROPPED — it contradicts Assembly-v2:
- *   default — 1px resting border (border-border)
- *   flat    — borderless at rest (border-transparent); identical hover/active
- *
- * The root is NEVER a whole-card anchor. It ignores clicks that land on an
- * <a>/<button> descendant (so inner links/heart keep working) and navigates via
- * `href` (router.push) or `onClick` only on a bare-surface click — mirroring
- * ProducerCard.jsx:210-217. Consumers place their own <Link> inside the slots.
- *
- * Slots: `media` (+ `overlay` layered absolutely over it) / `children` (body) /
- * `footer`. Body+footer share one flex column so `footer` mt-auto aligns to the
- * card bottom in equal-height grids.
+ * as      : the tag (section, li, form, details, article…), default div
+ * padding : md 16px · lg 20px · xl 24px · wide 16px, 24px from the md breakpoint, narrower
+ *           sides under 320px (a page zoomed to 400%)
+ * tone    : default (hairline) | highlight (green border: the one card to act on)
+ * className is for layout (margin, gap, width, text alignment), never a new
+ * ground, border colour or radius.
  *
  * @example
- * <Card href="/producer/1" media={<Image .../>} overlay={<Heart/>} footer={<Price/>}>
- *   <Heading level={3}>שם העסק</Heading>
+ * <Card as="section" aria-labelledby="x" padding="lg" className="mb-6">
+ *   <Heading level={2} size={3} id="x">שעות פתיחה</Heading>
  * </Card>
  */
-const VARIANT_BORDER = {
-  default: "border-border",
-  flat: "border-transparent",
-};
+import { forwardRef } from "react";
 
-/** @param {{ active?: boolean, onClick?: (e: import("react").MouseEvent) => void, href?: string, variant?: string, media?: import("react").ReactNode, overlay?: import("react").ReactNode, footer?: import("react").ReactNode, className?: string, children?: import("react").ReactNode }} props */
-export default function Card({
-  active = false,
-  onClick,
-  href,
-  variant = "default",
-  media,
-  overlay,
-  footer,
-  className = "",
-  children,
-}) {
-  const router = useRouter();
-  const interactive = !!(onClick || href);
+const PADDING = { md: "p-4", lg: "p-5", xl: "p-6", wide: "py-4 px-[min(1rem,5vw)] md:p-6" };
+const TONE = { default: "border-border", highlight: "border-primary" };
 
-  const handleRootClick = (e) => {
-    // Mirror ProducerCard: never hijack a click meant for an inner link/button.
-    if (e.target.closest("a, button")) return;
-    if (onClick) onClick(e);
-    else if (href) router.push(href);
-  };
-
-  const borderRest = VARIANT_BORDER[variant] || VARIANT_BORDER.default;
-
+/** @type {import("react").ForwardRefExoticComponent<{ as?: import("react").ElementType, padding?: "md" | "lg" | "xl" | "wide", tone?: "default" | "highlight", className?: string, children?: import("react").ReactNode, [key: string]: unknown }>} */
+const Card = forwardRef(/** @param {any} props @param {any} ref */ function Card({ as: Tag = "div", padding = "md", tone = "default", className = "", children, ...rest }, ref) {
   return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- bare-surface click only; no consumer yet, and the docblock requires each to place its own <Link> inside
-    <article
-      onClick={interactive ? handleRootClick : undefined}
-      className={[
-        "bg-surface-card overflow-hidden border flex flex-col rounded-none group transition-colors duration-fast ease-quart",
-        active
-          ? "border-primary ring-2 ring-primary"
-          : `${borderRest} hover:border-primary`,
-        interactive ? "cursor-pointer" : "",
-        className,
-      ].join(" ")}
+    <Tag
+      ref={ref}
+      className={`rounded-lg border ${TONE[tone] ?? TONE.default} bg-surface ${PADDING[padding] ?? PADDING.md}${className ? ` ${className}` : ""}`}
+      {...rest}
     >
-      {(media || overlay) && (
-        <div className="relative">
-          {media}
-          {overlay}
-        </div>
-      )}
-
-      {(children || footer) && (
-        <div className="p-4 flex flex-1 flex-col gap-2">
-          {children}
-          {footer && (
-            <div className="mt-auto pt-3 flex items-center justify-between gap-2">
-              {footer}
-            </div>
-          )}
-        </div>
-      )}
-    </article>
+      {children}
+    </Tag>
   );
-}
+});
+
+export default Card;

@@ -18,7 +18,7 @@ from app.models import Product
 from app.routers import chat_owner
 from app.routers import chat_owner_photo as route
 from app.services.image_ownership import owner_key
-from app.services import menu_reader, product_photo_reader
+from app.services import ai_client, menu_reader, product_photo_reader
 from app.services.product_photo_reader import PhotoGuess, to_guess
 from tests.conftest import auth_header, make_producer, make_user
 
@@ -149,7 +149,7 @@ def test_without_an_ai_key_the_photo_is_kept_and_the_answer_says_offline(
     client, db, monkeypatch
 ):
     monkeypatch.setattr(menu_reader, "_client", None)
-    monkeypatch.setattr(menu_reader.settings, "anthropic_api_key", "")
+    monkeypatch.setattr(ai_client.settings, "anthropic_api_key", "")
     user, _ = _owner(db)
     body = _post(client, user).json()
     assert body["status"] == "offline"
@@ -292,7 +292,7 @@ def _client_answering(text, stop="end_turn", calls=None):
 
 def test_reader_is_fail_open_without_a_key(monkeypatch):
     monkeypatch.setattr(menu_reader, "_client", None)
-    monkeypatch.setattr(menu_reader.settings, "anthropic_api_key", "")
+    monkeypatch.setattr(ai_client.settings, "anthropic_api_key", "")
     assert product_photo_reader.read_product_photo("image/jpeg", JPEG) is None
 
 

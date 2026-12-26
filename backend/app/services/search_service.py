@@ -49,6 +49,7 @@ from sqlalchemy import ColumnElement
 from sqlalchemy.orm import Session
 
 from app.cuisine_styles import CUISINE_STYLES
+from app.kashrut_supervisors import SUPERVISOR_CODES
 from app.models import Producer
 from app.services import llm_query_fallback, semantic_search
 from app.services.natural_search import search_condition
@@ -116,6 +117,7 @@ class SearchFilters:
     low_carb: bool | None = None
     allergen_free: list[str] | None = None  # MEH-4360
     cuisine: Sequence[str] | None = None  # MEH-4368: «סגנון מטבח», OR within
+    supervisor: Sequence[str] | None = None  # MEH-4467: «מי משגיח», OR within
     open_saturday: bool | None = None  # MEH-4475: «פתוח בשבת»
     no_kashrut_certificate: bool | None = None  # MEH-4476: «בלי תעודת כשרות»
     # paging and order
@@ -242,6 +244,9 @@ def _facet_changes(filters: SearchFilters) -> dict[str, dict[str, Any]]:
     on = list(filters.cuisine or [])
     for code in CUISINE_STYLES:
         changes[f"cuisine:{code}"] = {"cuisine": [*on, code]}
+    named = list(filters.supervisor or [])
+    for code in SUPERVISOR_CODES:
+        changes[f"supervisor:{code}"] = {"supervisor": [*named, code]}
     return changes
 
 

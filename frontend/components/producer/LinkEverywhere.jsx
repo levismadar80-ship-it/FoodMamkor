@@ -22,11 +22,12 @@ import { useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
-import { copyText } from "@/lib/clipboard";
+import useCopied from "@/lib/use-copied";
 import { badgeSnippet, SITE_BADGE_PATH, SITE_BADGE_SIZE, trackedLink } from "@/lib/share-post";
 import { showToast } from "@/lib/toast";
 import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import CopyLabel from "@/components/ui/CopyLabel";
 
 /** The places, in the order a business usually fills them. `website` copies
@@ -62,14 +63,12 @@ function writeDone(id, done) {
 function PlaceRow({ place, slug, done, onToggle }) {
   const t = useTranslations("story.canvas.owner.links");
   const tError = useTranslations("error");
-  const [copied, setCopied] = useState(false);
+  const { copy: copyIt, copied } = useCopied({ ms: COPIED_MS });
   const isSite = place === "website";
   const text = isSite ? badgeSnippet(slug, t("website.badge_alt")) : trackedLink(slug, place);
   const copy = () =>
-    copyText(text).then((ok) => {
-      if (!ok) return showToast.error(tError("generic"));
-      setCopied(true);
-      setTimeout(() => setCopied(false), COPIED_MS);
+    copyIt(text).then((ok) => {
+      if (!ok) showToast.error(tError("generic"));
     });
 
   return (
@@ -84,7 +83,7 @@ function PlaceRow({ place, slug, done, onToggle }) {
           <CopyLabel copied={copied} label={t(isSite ? "website.copy" : "copy")} copiedLabel={t("copied")} />
         </Button>
         <Button
-          variant={done ? "primary" : "outlined"}
+          variant={done ? "secondary" : "text"} // never outlined: copying is the action here, this only marks it done
           size="sm"
           aria-pressed={done}
           leadingIcon={done ? <Check size={16} aria-hidden="true" /> : undefined}
@@ -116,7 +115,7 @@ export default function LinkEverywhere({ producer }) {
 
   return (
     <div data-testid="link-everywhere" className="mt-4 pb-5 border-b border-border">
-      <h3 className="font-bold text-text">{t("title")}</h3>
+      <Heading level={3} size={4}>{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("subtitle")}</p>
       <ul className="mt-2">
         {LINK_PLACES.map((place) => (

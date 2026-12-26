@@ -1,5 +1,5 @@
 /**
- * MEH-4272: the «חנויות מוכרות» chips under «שמות החנויות». A tap adds the
+ * MEH-4272: the «בחירה מהירה» chips under «שמות החנויות». A tap adds the
  * store to the names; a store already in the names has no chip; with no
  * known store left (0) or a failed read there is no chip row at all.
  */

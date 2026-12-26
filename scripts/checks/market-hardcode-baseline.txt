@@ -9,7 +9,6 @@
 1	phone-code	backend/app/models/product_orders.py
 1	site-domain	backend/app/routers/admin_decisions.py
 1	site-domain	backend/app/routers/chat.py
-1	currency-sign	backend/app/routers/group_buys.py
 1	geocode-country	backend/app/routers/health.py
 1	site-domain	backend/app/routers/health.py
 1	site-domain	backend/app/routers/marketing.py
@@ -68,7 +67,6 @@
 1	site-domain	frontend/app/[locale]/c/[token]/page.js
 1	phone-code	frontend/app/[locale]/contact/ContactClient.jsx
 1	site-domain	frontend/app/[locale]/contact/ContactClient.jsx
-1	currency-sign	frontend/app/[locale]/dev/components/page.jsx
 1	currency-sign	frontend/app/[locale]/events/[id]/EventDetailClient.jsx
 1	currency-sign	frontend/app/[locale]/experiences/[id]/ExperienceDetailClient.jsx
 2	currency-sign	frontend/app/[locale]/group-buys/GroupBuysClient.jsx

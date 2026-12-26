@@ -14,7 +14,7 @@ definition of "public", and this router calls it instead of re-expressing it
                `GET /events/{id}` applies to a stranger (events.py `get_event`).
                Past and cancelled events are still served there by direct
                link, so they stay in the saved list too; the page labels them.
-- experience — `_publicly_visible_query` (experiences.py, MEH-1749).
+- experience — `visible_experiences_query` (services/offer_supply.py, MEH-1749).
 
 A save of anything not public answers 404 — same as the public read, so the
 endpoint cannot be used to probe whether a hidden id exists. A saved item that
@@ -43,7 +43,8 @@ from app.models import (
 )
 from app.rate_limit import limiter
 from app.routers.events import _serialize as serialize_event
-from app.routers.experiences import _publicly_visible_query, _serialize_list
+from app.routers.experiences import _serialize_list
+from app.services.offer_supply import visible_experiences_query
 from app.schemas.schemas import SavedItemRefOut, SavedItemsOut, SavedItemType
 from app.services.producer_listing import is_business, not_test_producer
 from app.services.registrations import registered_counts
@@ -77,7 +78,7 @@ def _visible_events(db: Session) -> Query[Event]:
 _VISIBLE: dict[str, tuple[Callable[[Session], Query[Any]], Any]] = {
     "recipe": (_visible_recipes, ProducerRecipe),
     "event": (_visible_events, Event),
-    "experience": (_publicly_visible_query, Experience),
+    "experience": (visible_experiences_query, Experience),
 }
 
 

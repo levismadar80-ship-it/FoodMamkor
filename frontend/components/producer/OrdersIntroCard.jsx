@@ -22,6 +22,8 @@ import { Link } from "@/i18n/navigation";
 import { loadSettings } from "@/lib/product-orders";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import Pressable from "@/components/ui/Pressable";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 
 export const ORDERS_INTRO_KEY = "mehamakor.orders_intro_closed";
 const ORDERS_HREF = "/producer/dashboard/orders";
@@ -80,11 +82,11 @@ export default function OrdersIntroCard({ fallback = null, settings }) {
     setShow(false);
   };
   return (
-    <section data-testid="orders-intro-card" aria-labelledby="orders-intro-heading" className="bg-surface border border-primary rounded-lg p-4 mb-6 space-y-2">
-      <h2 id="orders-intro-heading" className="flex items-center gap-2 font-semibold text-text">
+    <Card as="section" tone="highlight" data-testid="orders-intro-card" aria-labelledby="orders-intro-heading" className="mb-6 space-y-2">
+      <Heading level={2} size={4} id="orders-intro-heading" className="flex items-center gap-2">
         <Basket size={20} aria-hidden="true" className="shrink-0 text-primary" />
         {t("title")}
-      </h2>
+      </Heading>
       <p className="text-sm text-text">{t("body")}</p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Link
@@ -103,6 +105,6 @@ export default function OrdersIntroCard({ fallback = null, settings }) {
           {t("later")}
         </Pressable>
       </div>
-    </section>
+    </Card>
   );
 }

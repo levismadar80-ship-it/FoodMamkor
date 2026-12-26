@@ -40,6 +40,7 @@ export const ANCHOR_TO_KEY = {
   license: "license",
   // MEH-1167: kashrut-request card (badge request + cert photo + status).
   kashrut: "kashrut",
+  supervisors: "supervisors", // MEH-4467 «מי משגיח»
   // MEH-4159: organic and olive-oil certificates, under the kashrut request.
   certificates: "certificates",
   images: "images",
@@ -113,6 +114,7 @@ export const KEY_TO_ANCHOR = {
   categories: "categories",
   license: "license",
   kashrut: "kashrut",
+  supervisors: "supervisors",
   certificates: "certificates",
   images: "images",
   locations: "locations",
@@ -160,6 +162,7 @@ export const KEY_TO_GROUP = {
   // MEH-4159: not a GROUP_MEMBERS entry: a certificate is an extra, so its
   // absence never counts against the group's "{done}/{total}".
   certificates: "trust",
+  supervisors: "trust",
   // MEH-2058: not a GROUP_MEMBERS entry (LocationsEditor was never part of
   // the hub's "{done}/{total}" count, before or after this chunk) — only
   // registered here so a #locations deep link resolves to the right group.
@@ -192,7 +195,7 @@ export const KEY_TO_GROUP = {
 // order window and special hours are sections of the one «שעות» card, the
 // same shape.
 export const OPEN_KEY_FOR = (key) => {
-  if (key === "license" || key === "kashrut" || key === "certificates") return "trust";
+  if (["license", "kashrut", "supervisors", "certificates"].includes(key)) return "trust";
   if (key === "faq") return "questions";
   if (key === "orderWindow" || key === "specialHours") return "hours";
   return key;

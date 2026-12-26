@@ -700,18 +700,16 @@ def test_a_complete_draft_is_told_that_only_the_submit_is_left(db, sent_log):
 
 
 def test_a_draft_missing_only_an_unnamed_item_is_not_told_it_is_complete(db, sent_log):
-    """An unconfirmed email has no line in this email, and it keeps the submit
-    button locked: «מילאתם את כל פרטי החובה» would be false."""
-    producer, user = _make_producer_user(
+    """A category has no line in this email (registration requires one), and a
+    missing one keeps the submit button locked: «מילאתם את כל פרטי החובה» would be false."""
+    producer, _user = _make_producer_user(
         db,
         status="draft",
         images=["https://res.cloudinary.com/demo/image/upload/x.jpg"],
         phone_verified=True,
         with_product=True,
-        with_category=True,
+        with_category=False,
     )
-    user.email_verified = False
-    db.commit()
     db.refresh(producer)
 
     assert pending_nudge.send_pending_nudges(db) == {
@@ -1026,16 +1024,13 @@ def test_organizer_missing_photo_gets_the_organizer_photo_line(db, sent_log):
     assert pending_nudge._MISSING_ITEM_PHOTO not in body
 
 
-# --- MEH-3660: the owner's email confirmation has no nudge line --------------
+# --- MEH-4467: the owner's email confirmation has its own line ---------------
 #
-# `email_verified` joined the submit gate with no Sapir-approved email line, so
-# it lands in the same bucket `category` is in: dropped from the body. When it
-# is the ONLY thing missing she is stamped and mailed nothing — never a body
-# with an empty items block. A known gap, reported in the PR; the line needs
-# her word (rule 22).
+# `email_verified` joined the submit gate (MEH-3660) with no email line, so a
+# business missing only that was stamped and mailed nothing.
 
 
-def test_business_missing_only_email_confirmation_gets_no_blank_email(db, sent_log):
+def test_business_missing_only_email_confirmation_is_told_so(db, sent_log):
     producer, user = _make_producer_user(
         db,
         status="pending",
@@ -1052,5 +1047,18 @@ def test_business_missing_only_email_confirmation_gets_no_blank_email(db, sent_l
 
     counts = pending_nudge.send_pending_nudges(db)
 
-    assert counts == {"sent": 0, "stamped_nothing_missing": 1}
-    assert sent_log == []
+    assert counts == {"sent": 1, "stamped_nothing_missing": 0}
+    assert pending_nudge._MISSING_ITEM_EMAIL in sent_log[0][2]
+
+
+def test_every_item_the_submit_gate_can_ask_for_has_an_email_line():
+    """A new code in the gate with no line here is a business that waits and is
+    told nothing. `category` alone has none: registration requires it."""
+    from app.services import submission_gate
+
+    codes = {
+        value
+        for name, value in vars(submission_gate).items()
+        if "MISSING_" in name and isinstance(value, str)
+    }
+    assert codes - set(pending_nudge._ITEM_COPY) == {submission_gate.MISSING_CATEGORY}

@@ -26,6 +26,7 @@ import SampleScreen from "@/components/join/SampleScreen";
 import BackLink from "@/components/ui/BackLink";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
+import StepNumber from "@/components/ui/StepNumber";
 import PageTitle from "@/components/ui/PageTitle";
 
 export const GUIDE_CARD = "rounded-lg border border-border bg-surface-card p-4 sm:p-5";
@@ -50,11 +51,7 @@ export function Step({ n, title, children, testId }) {
   return (
     <li className={`${GUIDE_CARD} flex flex-col gap-3`} data-testid={testId}>
       <Heading level={3} className="flex items-center gap-2">
-        {n ? (
-          <span aria-hidden="true" className="numeric inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">
-            {n}
-          </span>
-        ) : null}
+        {n ? <StepNumber n={n} /> : null}
         <span>{title}</span>
       </Heading>
       {children}

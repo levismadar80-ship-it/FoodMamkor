@@ -10,6 +10,7 @@ Every count is pinned at 0 first, so a payload that always says 0 fails.
 import secrets
 from datetime import timedelta
 
+from app.config import settings
 from app.models import ProducerReview
 from app.models.models import GroupBuy, Registration
 from app.utils.clock import utc_now
@@ -86,6 +87,7 @@ def test_nothing_waiting_is_all_zero(client, db):
         "billing_notice": None,
         "page_checks": [],
         "kashrut_ends_on": None,
+        "seller_number_missing": False,
     }
 
 
@@ -169,13 +171,13 @@ def test_a_failed_count_returns_an_empty_card_not_a_500(client, db, monkeypatch)
         "billing_notice": None,  # MEH-3180
         "page_checks": [],
         "kashrut_ends_on": None,
+        "seller_number_missing": False,
     }
 
 
 def test_pending_orders_count_only_while_ordering_is_on(client, db, monkeypatch):
     # MEH-3316: the «הזמנות מחכות לאישור» row.
     from app.models.product_orders import ProductOrder
-    from app.routers import product_orders as orders_module
 
     owner = _owner(db, email="att-o@example.com")
     now = utc_now()
@@ -194,7 +196,7 @@ def test_pending_orders_count_only_while_ordering_is_on(client, db, monkeypatch)
         )
     db.commit()
     assert _attention(client, owner)["pending_orders"] == 0
-    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
     assert _attention(client, owner)["pending_orders"] == 2
 
 

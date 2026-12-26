@@ -5,10 +5,12 @@ Purpose:  MEH-3962 — the shape of «סיכום החודש»: the month's sums 
           payments recorded in it, for the owner's summary and her
           accountant's file.
 Related:  services/product_order_month_report.py (builds it)
-History:  MEH-3962 (creation, 09/12/2026) · MEH-4572 (top_products)
+History:  MEH-3962 (creation, 09/12/2026) · MEH-4572 (top_products) ·
+          MEH-3962 follow-up (OrdersExportOut, 25/12/2026)
 """
 
 from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -48,3 +50,36 @@ class OrdersMonthOut(BaseModel):
     # them the business cancelled itself. None while pricing.CANCELLATIONS_SHOWN is off.
     accepted_orders: int | None = None
     cancelled_by_business: int | None = None
+    # A group-buy join or a bag, ever: such a business has an orders file too.
+    has_reservations: bool = False
+
+
+class ExportItemOut(BaseModel):
+    # None: a surprise bag, which has no product name.
+    name: str | None
+    variant_name: str | None
+    qty: int
+
+
+class ExportOrderOut(BaseModel):
+    kind: Literal["product", "group_buy", "rescue"]
+    # None: a group buy with no pickup time.
+    order_day: date | None
+    ordered_on: date
+    # A product order has a name; a join or a bag has only its pickup code.
+    customer_name: str | None
+    pickup_code: str | None
+    status: str
+    source: Literal["site", "owner"]
+    items: list[ExportItemOut]
+    # None: a group whose price can still drop until it closes.
+    total_agorot: int | None
+    # None: a join or a bag, whose payment the site does not record.
+    paid_agorot: int | None
+
+
+class OrdersExportOut(BaseModel):
+    """«הורדת קבצים»: every order of a month or a year, and its payments."""
+
+    orders: list[ExportOrderOut]
+    payments: list[MonthPaymentOut]

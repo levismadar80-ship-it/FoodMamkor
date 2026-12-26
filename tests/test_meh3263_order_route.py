@@ -42,7 +42,6 @@ from _test_meh3263_order_route__common import (  # noqa: F401
     limiter,
     business_module,
     buyer_module,
-    orders_module,
     actions,
     create_module,
     delivery,

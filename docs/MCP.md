@@ -134,8 +134,8 @@ curl -s https://mehamakor.co.il/api/mcp \
 ## What it shows, and what it never shows
 
 - The activity tools start from the query the site's own public list uses, and
-  only add filters to it: `events.public_event_feed_query`,
-  `experiences._public_listing_query`, `group_buys._status_tab_query(db, "open")`,
+  only add filters to it: `public_event_feed_query`,
+  `listed_experiences_query`, `group_buy_tab_query(db, "open")`,
   `rescue_reads.public_offers`, and recipes = `is_business()` + published +
   approved. So a tool can show less than the list, never more.
 - Only live businesses: `producer_listing.is_business()` (approved, a business
@@ -553,7 +553,7 @@ pages, each a preview first and a confirm with the preview's token.
 - **Hebrew status.** Every business row has `status_he` and every lead `status_he`, the words of `frontend/messages/he.json` (`admin.producers.status_label`, `admin.outreach.status`); a test holds the two equal.
 - **Time.** Every datetime is Israel time with its offset; an event also has `start_time` as `HH:MM`.
 - **Queue rows** (`list_pending_businesses`): `possible_duplicate` + `duplicate_ids` (same name or phone key as the «כפילות?» column, at most 10), `missing` (the submission gate's codes), `risk_score`, `resubmitted_at`.
-- **One business** (`admin_get_business`): `category_names`, `product_rows` (price, stock), `upcoming_events`, `images_count`, `orders_enabled`, `missing`, and `edit_links` that land on one edit-page section (`#edit-products`, `-events`, `-orders`, `-owner`, `-details`, `-delivery`). `page_contradictions` (MEH-4467): one line per place where the page says two different things, or for a place to visit with neither hours nor «בתיאום מראש» (`services/page_contradictions.py`); the draft create, update and product tools put the same lines in the preview's warnings. Each list holds at most 50.
+- **One business** (`admin_get_business`): `category_names`, `product_rows` (price, stock), `upcoming_events`, `images_count`, `orders_enabled`, `missing`, and `edit_links` that land on one edit-page section (`?tab=products`, `events`, `orders`, `owner`, `details`, `delivery`). `page_contradictions` (MEH-4467): one line per place where the page says two different things, or for a place to visit with neither hours nor «בתיאום מראש» (`services/page_contradictions.py`); the draft create, update and product tools put the same lines in the preview's warnings. Each list holds at most 50.
 - **Queue card** (MEH-4612): in a host with MCP Apps, `list_pending_businesses` draws the queue as read-only cards (`ui://mehamakor/admin-queue.html`, `services/mcp_apps_admin.py`, served by the admin server only): name, Hebrew status, city, waiting days, owner, duplicate, what is missing and a link to the edit page; no phone, no email, no button. Labels are existing `he.json` values (`tests/test_meh4612_admin_queue_card.py`).
 - **Search** (`admin_search_businesses`): also matches Instagram, website and contact email (case-insensitive), and returns `total` (all matches before the limit).
 
@@ -635,7 +635,7 @@ same validation and duplicate checks run.
   `_ownerless_draft` / the photo gate / `assert_slug_decided` for the
   publish, the five of `thank_suggester`), without the row lock, and answers
   `ready`, the `problems`, what the press does and `open_url` (the edit
-  page's `#edit-owner` section, or /admin/outreach). It writes nothing: no
+  page's `?tab=owner` tab, or /admin/outreach). It writes nothing: no
   token, link, stamp, mail or audit row. The consent tick is typed on the
   site by her, never by a tool. `tests/test_admin_mcp_outward.py` presses
   the real endpoint after each check, so a check and its button cannot

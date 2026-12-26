@@ -78,6 +78,7 @@ describe("OwnBusinessRequestClient", () => {
     await screen.findByTestId("own-request-success");
     const done = screen.getByTestId("own-request-success");
     expect(done).toHaveTextContent("recommend.own.success_title");
+    // The message takes focus in an effect, which can run just after it is found.
     await waitFor(() => expect(done).toHaveFocus());
     expect(api.post).toHaveBeenCalledWith(
       "/business-suggestions",

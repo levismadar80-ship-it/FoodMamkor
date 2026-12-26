@@ -138,8 +138,6 @@ export default function RescueOfferPage({ offerId }) {
         <EntityCover
           imageUrl={coverUrl}
           alt={itemName || producer.name}
-          tone="primary"
-          Icon={ShoppingBagOpen}
           actions={<ShareButton variant="overlay" subject="rescue" title={shareTitle} city={town || undefined} />}
           testIdPrefix="rescue-offer"
         />

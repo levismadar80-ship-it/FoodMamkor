@@ -8,6 +8,8 @@ import { showToast } from "@/lib/toast";
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { buildBusinessQrUrl, QR_RENDER_OPTIONS, qrFileName, renderQrSvg } from "@/lib/qr";
 import Pressable from "@/components/ui/Pressable";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 
 /**
  * Module:   BusinessQrCard
@@ -91,17 +93,17 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
   };
 
   return (
-    <section
+    <Card as="section" padding="lg"
       data-testid="business-qr-card"
       aria-labelledby="business-qr-heading"
-      className="bg-surface border border-border rounded-lg p-5 mb-6"
+      className="mb-6"
     >
-      <h2
+      <Heading level={2} size={3}
         id="business-qr-heading"
-        className="font-headline-md text-lg font-bold text-text mb-1"
+        className="mb-1"
       >
         {t("title")}
-      </h2>
+      </Heading>
       <p className="text-sm text-fg-muted mb-4">{t("body")}</p>
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -144,6 +146,6 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
       </div>
 
       <p className="text-xs text-fg-muted mt-4">{t("hint")}</p>
-    </section>
+    </Card>
   );
 }

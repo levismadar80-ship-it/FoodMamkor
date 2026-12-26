@@ -21,22 +21,15 @@ History:  MEH-4150 (creation, 02/12/2026 — moved out of the two admin approve
 
 from __future__ import annotations
 
-from uuid import UUID
 
 from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import Experience, Producer, ProducerRecipe, User
+from app.models import Experience, Producer, ProducerRecipe
+from app.services.business_owner import owner_email
 from app.services import experience_interest as interest_svc
 from app.services import indexnow
-
-
-def owner_email(db: Session, producer_id: UUID) -> str | None:
-    """MEH-2602: the account that owns the business — the same lookup the
-    producer-approval mail uses (admin.py, `User.producer_id`)."""
-    owner = db.query(User).filter(User.producer_id == producer_id).first()
-    return owner.email if owner and owner.email else None  # type: ignore[return-value]
 
 
 def ping_recipe(
@@ -143,7 +136,7 @@ def publish_recipe(
         _fire_new_recipe_alert(background_tasks, db, producer, recipe)
 
     # MEH-2602: tell the owner, as experiences do.
-    email = owner_email(db, recipe.producer_id) if notify_owner else None  # type: ignore[arg-type]
+    email = owner_email(db, recipe.producer_id) if notify_owner else None
     if email:
         background_tasks.add_task(
             notify_recipe_approved,
@@ -161,7 +154,7 @@ def ping_experience_if_public(
     background_tasks: BackgroundTasks, ex: Experience
 ) -> None:
     """MEH-2852: public only when the host's business is approved
-    (experiences._publicly_visible_query)."""
+    (visible_experiences_query)."""
     business = ex.host.producer if ex.host else None
     if indexnow.is_public_business(business):
         indexnow.schedule(background_tasks, indexnow.experience_urls(ex.id))
@@ -201,4 +194,5 @@ def publish_experience(
             ex.title,  # type: ignore[arg-type]
             str(ex.id),
             test_cause=host_test_cause(ex.host),  # MEH-2952
+            on_site=indexnow.is_public_business(ex.host.producer),
         )

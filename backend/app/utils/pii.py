@@ -109,6 +109,22 @@ _URL_TOKEN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     # MEH-4467: ?rt=<token>, the owner's review-invite link (30 days), and
     # ?prefill=<token>, the sign-up link that returns a lead's name and phone.
     (re.compile(r"((?:^|[?&])(?:rt|prefill)=)[^&#\s]*"), r"\1[token]"),
+    # MEH-4467: ?q=<what someone searched for>. Not a token, but /privacy says
+    # search words are deleted after 90 days, and Sentry keeps its own time.
+    # Same names in the browser: SEARCH_QUERY in frontend/lib/claim-token.js.
+    # sentry-sdk hands over the query already decoded, with real spaces and a
+    # typed «&», so a value runs until the next `&key=`.
+    (
+        re.compile(r"((?:^|[?&])(?:q|st|name)=)(?:(?!&[\w-]+=).)+", re.DOTALL),
+        r"\1[search]",
+    ),
+    # The same, percent-encoded inside a `redirect=` value (a Referer).
+    (
+        re.compile(
+            r"((?:%3F|%26)(?:q|st|name)%3D)(?:(?!%26|%23)[^&#\s])+", re.IGNORECASE
+        ),
+        r"\1[search]",
+    ),
 )
 
 

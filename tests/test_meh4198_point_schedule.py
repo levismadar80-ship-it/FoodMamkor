@@ -20,8 +20,8 @@ SUN, MON, TUE, WED, THU = "ראשון", "שני", "שלישי", "רביעי", "�
 
 
 @pytest.fixture
-def site_orders(monkeypatch, flag_on):  # noqa: F811 — the fixture above
-    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
+def site_orders(flag_on):  # noqa: F811 — the fixture above
+    """Site orders on: the flag alone."""
 
 
 def _shop(db, enabled=True):
@@ -115,7 +115,8 @@ def test_a_business_without_site_orders_is_unchanged(client, db, site_orders):
     assert _points(client, shop)["החווה"]["pickup_days"] == [TUE]
 
 
-def test_with_the_site_flag_off_nothing_changes(client, db, flag_on):  # noqa: F811
+def test_with_the_site_flag_off_nothing_changes(client, db, monkeypatch):
+    monkeypatch.setattr(settings, "product_orders_enabled", False, raising=False)
     shop = _shop(db)
     _point(db, shop, "החווה", [TUE])
     _hours(db, shop, [4])

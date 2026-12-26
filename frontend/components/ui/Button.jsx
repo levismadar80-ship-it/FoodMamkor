@@ -21,7 +21,8 @@ export { buttonLook };
  *           (.focus-ring, .duration-fast, .ease-quart).
  * History:  MEH-602 (creation).
  *
- * Variants : primary | secondary | ghost | outlined | text | danger
+ * Variants : primary | secondary | ghost | outlined | text | danger |
+ *            dangerOutlined
  * Sizes    : sm | md | lg  (all keep a ≥44px touch target — WCAG 2.5.5)
  * States   : default | hover | active | disabled | loading | saved
  * Slots    : leadingIcon / trailingIcon (logical start/end — RTL-correct by
@@ -101,38 +102,11 @@ export default function Button({
   // The spinner covers the label only when there is no text of its own to show.
   const covered = loading && !loadingText;
 
-  const label = savedText ? (
-    <span
-      className="hold-width"
-      data-hold={showSaved ? (typeof children === "string" ? children : undefined) : savedText}
-      data-hold-icon={showSaved ? undefined : ""}
-    >
-      {showSaved ? (
-        <span className="inline-flex items-center gap-1.5">
-          <Check size={18} weight="bold" aria-hidden="true" />
-          {savedText}
-        </span>
-      ) : (
-        children
-      )}
-    </span>
-  ) : (
-    children
-  );
-
   const content = (
     <>
-      {leadingIcon && (
-        <span className="inline-flex shrink-0" aria-hidden="true">
-          {leadingIcon}
-        </span>
-      )}
-      {label}
-      {trailingIcon && (
-        <span className="inline-flex shrink-0" aria-hidden="true">
-          {trailingIcon}
-        </span>
-      )}
+      <Affix>{leadingIcon}</Affix>
+      {savedText ? <HeldLabel text={savedText} shown={showSaved}>{children}</HeldLabel> : children}
+      <Affix>{trailingIcon}</Affix>
     </>
   );
 
@@ -164,33 +138,76 @@ export default function Button({
         rest.onBlur?.(e);
       }}
     >
-      {loading && loadingText ? (
-        <>
-          <ButtonSpinner size={22} className="shrink-0" />
-          {loadingText}
-        </>
-      ) : covered || savedText ? (
-        // `contents` keeps the icon and the label as the button's own flex
-        // items; `invisible` is inherited through it, so nothing moves.
-        <span className={covered ? "contents invisible" : "contents"}>{content}</span>
-      ) : (
-        content
-      )}
-      {covered && (
-        <span className="absolute inset-0 flex items-center justify-center">
-          <ButtonSpinner size={22} />
-        </span>
-      )}
+      <Face loading={loading} loadingText={loadingText} wrapped={Boolean(savedText)}>{content}</Face>
     </button>
   );
 
   if (!savedText) return button;
+  const savedNow = showSaved ? savedText : "";
   return (
     <>
       {button}
       <span role="status" className="sr-only">
-        {covered ? loadingLabel : showSaved ? savedText : ""}
+        {covered ? loadingLabel : savedNow}
       </span>
+    </>
+  );
+}
+
+/** An icon beside the label. @param {{ children?: any }} props */
+function Affix({ children }) {
+  if (!children) return null;
+  return (
+    <span className="inline-flex shrink-0" aria-hidden="true">
+      {children}
+    </span>
+  );
+}
+
+/** The label that turns into `text` («נשמר») in a width held for both.
+ * @param {{ text: string, shown: boolean, children?: any }} props */
+function HeldLabel({ text, shown, children }) {
+  const label = typeof children === "string" ? children : undefined;
+  return (
+    <span
+      className="hold-width"
+      data-hold={shown ? label : text}
+      data-hold-icon={shown ? undefined : ""}
+    >
+      {shown ? (
+        <span className="inline-flex items-center gap-1.5">
+          <Check size={18} weight="bold" aria-hidden="true" />
+          {text}
+        </span>
+      ) : (
+        children
+      )}
+    </span>
+  );
+}
+
+/** What the button shows: its content, or the work it is doing.
+ * @param {{ loading: boolean, loadingText?: string, wrapped: boolean, children: any }} props */
+function Face({ loading, loadingText, wrapped, children }) {
+  if (loading && loadingText) {
+    return (
+      <>
+        <ButtonSpinner size={22} className="shrink-0" />
+        {loadingText}
+      </>
+    );
+  }
+  if (!loading && !wrapped) return children;
+  return (
+    <>
+      {/* `contents` keeps the icon and the label as the button's own flex
+          items; `invisible` is inherited through it, so nothing moves. */}
+      <span className={loading ? "contents invisible" : "contents"}>{children}</span>
+      {loading && (
+        <span className="absolute inset-0 flex items-center justify-center">
+          <ButtonSpinner size={22} />
+        </span>
+      )}
     </>
   );
 }

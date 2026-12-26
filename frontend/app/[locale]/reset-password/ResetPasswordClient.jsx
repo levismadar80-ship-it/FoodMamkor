@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { LinkBreak } from "@phosphor-icons/react";
 import { useRouter } from "@/i18n/navigation";
 import { Link } from "@/i18n/navigation";
-import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
+import AuthFormLayout from "@/components/auth/AuthFormLayout";
 import StatusPage from "@/components/StatusPage";
 import DoneMessage from "@/components/ui/DoneMessage";
 import { useTranslations } from "next-intl";
@@ -141,11 +141,11 @@ function ResetPasswordForm() {
     }
   };
 
-  // MEH-2568: the /login template (AuthSplitLayout) instead of a white card
+  // MEH-2568: the shared account form page (AuthFormLayout) instead of a white card
   // with a leaf badge. Copy unchanged.
   if (done) {
     return (
-      <AuthSplitLayout testId="reset-password-page">
+      <AuthFormLayout testId="reset-password-page">
         <DoneMessage
           heading="page"
           title={t("auth.passwordRecovery.reset.success_title")}
@@ -153,12 +153,12 @@ function ResetPasswordForm() {
           // The move to /login is a timer; the button is the way on when it stalls.
           secondary={{ href: "/login?reset=1", label: t("auth.passwordRecovery.reset.success_cta") }}
         />
-      </AuthSplitLayout>
+      </AuthFormLayout>
     );
   }
 
   return (
-    <AuthSplitLayout
+    <AuthFormLayout
       testId="reset-password-page"
       title={t("auth.passwordRecovery.reset.title")}
       subtitle={t("auth.passwordRecovery.reset.subtitle", {
@@ -215,6 +215,6 @@ function ResetPasswordForm() {
             : t("auth.passwordRecovery.reset.submit")}
         </Button>
       </form>
-    </AuthSplitLayout>
+    </AuthFormLayout>
   );
 }

@@ -101,6 +101,16 @@ describe("MEH-4375 — the orders page tabs", () => {
     await waitFor(() => expect(shown()).toEqual(["orders"]));
   });
 
+  it("MEH-3962: selling only group buys → the orders file is there, without the month's sums", async () => {
+    reads({ windows: [], groupBuys: [{ id: "g1", status: "funded", pickup_starts_at: "2026-12-08T14:00:00", deadline: "2026-12-07T20:00:00" }] });
+    const others = apiMock.get.getMockImplementation();
+    const month = { month: "2026-12", orders: 0, total_agorot: 0, received_agorot: 0, cost_agorot: null, left_agorot: null, without_cost: 0, payments: [], top_products: [], channels: {}, has_reservations: true };
+    apiMock.get.mockImplementation((url) => (url === "/producers/me/product-orders/month" ? Promise.resolve({ data: month }) : others(url)));
+    await renderPage();
+    expect(await screen.findByTestId("orders-files-orders")).toBeVisible();
+    expect(screen.queryByTestId("orders-files-payments")).toBeNull();
+  });
+
   it("MEH-4464: not set up and no group buy or bag → the settings open first", async () => {
     reads({ windows: [] });
     await renderPage();

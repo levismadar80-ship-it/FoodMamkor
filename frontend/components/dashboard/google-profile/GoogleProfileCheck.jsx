@@ -18,6 +18,8 @@ import { useTranslations } from "next-intl";
 
 import api from "@/lib/api";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { googleErrorMessage } from "./GoogleProfileLink";
 import { saveGoogleCheck, verdictsOf } from "@/components/producer/GoogleDetailsCheck";
@@ -54,8 +56,8 @@ export default function GoogleProfileCheck({ placeId }) {
 
   const dash = t("empty_value");
   return (
-    <section data-testid="google-profile-check" className="bg-surface border border-border rounded-lg p-5">
-      <h2 className="font-headline-md text-lg font-bold text-text mb-2">{t("check_title")}</h2>
+    <Card as="section" padding="lg" data-testid="google-profile-check">
+      <Heading level={2} size={3} className="mb-2">{t("check_title")}</Heading>
       <p className="text-sm text-fg-muted mb-4">{t("check_intro")}</p>
       <Button size="sm" loading={busy} onClick={run} data-testid="google-profile-run-check">
         {result ? t("run_again") : t("run_check")}
@@ -95,6 +97,6 @@ export default function GoogleProfileCheck({ placeId }) {
           </div>
         </div>
       )}
-    </section>
+    </Card>
   );
 }

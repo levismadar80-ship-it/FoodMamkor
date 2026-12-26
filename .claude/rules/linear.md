@@ -7,10 +7,8 @@ paths:
 
 # Linear: the queue and card hygiene, full text
 
-Moved verbatim from `workflow.md` on 20/12/2026 (same reason as
-[ci-and-merge.md](./ci-and-merge.md)). **Read this file before you take a card
-from the Linear queue, open, split or close a card, or treat a `MEH-` id as
-missing.**
+**Read this file before you take a card from the Linear queue, open, split or
+close a card, or treat a `MEH-` id as missing.**
 
 ---
 
@@ -54,7 +52,7 @@ opened yourself. Empty Lane A is normal; empty Lane B = sweep done — say so, s
 |---|---|
 | Finished | Card **Done** + batch summary as a card comment |
 | Blocked | Back to **Backlog**, one-paragraph why, take the next item |
-| Needs Sapir's hands (secrets, `.github/`, Railway, GitHub settings, VRT baselines) | Label **`not-cc`**, comment exactly what she must do, move on |
+| Needs Sapir's hands (secrets, Railway, GitHub settings, VRT baselines) | Label **`not-cc`**, comment exactly what she must do, move on |
 
 **Never idle, never wait for a message.**
 
@@ -94,13 +92,11 @@ archived).
     `Closes` its sub-issue; the parent carries no `Closes` and is closed by
     Linear's auto-close-parent setting (MEH-2244).** **A sub-issue is opened
     just in time — when work on that chunk starts, right before its branch —
-    never up front for every chunk** (MEH-4048: pre-opened chunk cards that
-    nobody started filled the 250-card Linear limit; 21 were merged 29/11).
+    never up front for every chunk** (MEH-4048, the 250-card Linear limit).
     Until then the chunks are a list (A/B/C) in the parent's description.
     Slug = sub-issue id; body ends `Closes MEH-<sub>` on its own
     line. Auto-close-parent is ON — so a parent that must stay open (e.g. a
     drain control card) never gets its docs sub-issue as a child.
     **The PR that finishes a card says `Closes`; a PR that leaves work on the
     card says `Refs` and adds `Remaining: <what is still open>`** (Sapir
-    09/12: 27 of 38 merged PRs said `Refs`, and their cards stayed open after
-    the last one). `linear-close-line-guard.sh` holds the line.
+    09/12). `linear-close-line-guard.sh` holds the line.

@@ -131,6 +131,7 @@ function headlineOf(order) {
     no_show: order.answer_options?.length ? "no_show_ask" : "no_show",
     handed: "handed",
   }[/** @type {string} */ (order.status)] ?? "cancelled";
+  if (order.cancelled_by_business && headline === "cancelled") return "cancelled_by_business";
   // MEH-4389: a custom request waits for a price, not for a yes.
   if (order.is_custom && headline === "sent") return "sent_custom";
   return headline === "ready" && order.fulfilment !== "pickup" ? "confirmed" : headline;

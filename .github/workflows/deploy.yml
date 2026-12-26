@@ -177,8 +177,29 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts && npm run postinstall
 
+      # MEH-4467: same cache, same rule as the ESLint ratchet in pr-checks.yml
+      # (MEH-4764): on PR runs a file is linted again only when its bytes
+      # change. A merge-queue batch and a push to staging or main lint
+      # everything from scratch. Its own key: this job lints all of frontend/,
+      # the ratchet only part of it.
+      - name: Restore ESLint cache (PR runs only)
+        if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.eslintcache
+          key: eslint-all-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**', 'scripts/checks/one-owner-per-job.json') }}-${{ github.sha }}
+          restore-keys: |
+            eslint-all-${{ hashFiles('frontend/package-lock.json', 'frontend/eslint.config.*', 'frontend/eslint-rules/**', 'scripts/checks/one-owner-per-job.json') }}-
+
       - name: Run ESLint
-        run: npm run lint
+        env:
+          USE_CACHE: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'mergify/merge-queue/') }}
+        run: |
+          if [ "$USE_CACHE" = "true" ]; then
+            npm run lint -- --cache --cache-strategy content --cache-location .eslintcache
+          else
+            npm run lint
+          fi
 
   # ──────────────────────────────────────────────────────────────────
   # API CONTRACT (STATIC) — runs on every PR and push to main/staging.

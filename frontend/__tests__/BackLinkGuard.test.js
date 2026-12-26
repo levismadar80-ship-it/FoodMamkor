@@ -10,7 +10,11 @@
  * Two checks:
  *   1. a <Link>/<a> whose text is t("…back…") is a hand-rolled back link;
  *   2. a back-label message value carries no typed arrow.
- * Blind spot: a back link whose key does not start with "back".
+ *   3. one label names one place (MEH-4467): «חזרה לשיתוף» led to the
+ *      dashboard's first page from two screens that borrowed the QR card's
+ *      label, whose words had changed since.
+ * Blind spot: a back link whose key does not start with "back"; for 3, a
+ * href or a namespace that is not written as a string.
  */
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
@@ -70,6 +74,23 @@ function arrowedBackLabels(messages, prefix = "") {
   return out;
 }
 
+/** Every back link written with a plain href: [label text, href]. */
+export function backTargets(src, messages) {
+  const names = Object.fromEntries([...src.matchAll(/const (\w+) = (?:await )?(?:use|get)Translations\("([\w.]*)"\)/g)].map((m) => [m[1], m[2]]));
+  const links = src.matchAll(/(?:back=\{\{\s*|<BackLink\b[^>]*?)href(?::\s*|=)"([^"]+)"[^>]*?label(?::\s*|=\{)(\w+)\("([\w.]+)"/g);
+  return [...links].flatMap(([, href, t, key]) => {
+    const text = `${names[t]}.${key}`.split(".").reduce((node, part) => node?.[part], messages);
+    return typeof text === "string" ? [[text, href]] : [];
+  });
+}
+
+/** Labels that lead to more than one place. */
+function labelsWithTwoTargets(pairs) {
+  const places = new Map();
+  for (const [text, href] of pairs) places.set(text, (places.get(text) ?? new Set()).add(href));
+  return [...places].filter(([, hrefs]) => hrefs.size > 1).map(([text, hrefs]) => `${text}: ${[...hrefs].join(" , ")}`);
+}
+
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, e.name);
@@ -110,6 +131,16 @@ describe("MEH-3060 — back links are <BackLink>", () => {
     }
     expect(offenders).toEqual([]);
   }, 60_000);
+
+  it("a back label names the place it leads to: one label, one place", () => {
+    const messages = JSON.parse(fs.readFileSync(path.join(ROOT, "messages", "he.json"), "utf8"));
+    const borrowed = 'const tQr = useTranslations("qr_card"); <DashboardPage back={{ href: "/producer/dashboard", label: tQr("back") }} />';
+    const own = 'const t = useTranslations("qr_card"); <BackLink href="/producer/dashboard/share" label={t("back")} />';
+    expect(labelsWithTwoTargets([borrowed, own].flatMap((src) => backTargets(src, messages)))).toHaveLength(1);
+    const pairs = ["app", "components"].flatMap((d) => walk(path.join(ROOT, d))).flatMap((f) => backTargets(fs.readFileSync(f, "utf8"), messages));
+    expect(pairs.length, "corpus control").toBeGreaterThan(20);
+    expect(labelsWithTwoTargets(pairs)).toEqual([]);
+  });
 
   it("no back label carries a typed arrow (BackLink draws it)", () => {
     for (const lang of ["he", "en"]) {

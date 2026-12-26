@@ -15,6 +15,7 @@
 
 import { dayLabel, israelDay } from "@/lib/product-orders";
 import { israelToday } from "@/lib/israel-date";
+import { addDays } from "@/lib/order-date";
 import { agorotToShekels } from "@/lib/money";
 import { formatPriceRange } from "@/lib/utils";
 import { soldOn } from "@/lib/daily-stock";
@@ -33,9 +34,7 @@ const WEEK_DAYS = 7;
 export function weekDays(menu, now = new Date()) {
   const today = israelToday(now);
   // The seventh calendar date from today, not 7 × 24 hours (MEH-2290).
-  const last = new Date(`${today}T12:00:00Z`);
-  last.setUTCDate(last.getUTCDate() + WEEK_DAYS - 1);
-  const end = israelToday(last);
+  const end = addDays(today, WEEK_DAYS - 1);
   const days = (menu.slots ?? [])
     .map((s) => israelDay(s.start))
     .filter((d) => d !== null && d >= today && d <= end);

@@ -28,6 +28,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.kashrut_supervisors import ALL_SUPERVISOR_CODES
 from app.models import KashrutBadgeRequest, Producer
 from app.models.utc_datetime import as_utc
 from app.services.cert_badges import SAME_SUBJECT
@@ -35,7 +36,7 @@ from app.services.document_expiry_email import DOCS
 from app.services.nightly_reported import read_reported, stage_reported
 from app.services.producer_listing import is_business
 from app.services.rescue_emails import israel_date
-from app.services.trust_tier import CERT_BADGE_CODES
+from app.services.trust_tier import STANDALONE_CODES
 from app.utils.clock import utc_now
 
 # The documents already reported, as "producer:document:date" keys. The date is
@@ -52,6 +53,8 @@ DOCUMENT_NAMES = {
     "organic-certified": "התעודה האורגנית",
     "olive-oil-lab": "בדיקת המעבדה לשמן",
     "olive-oil-board": "אישור מועצת הזית",
+    # MEH-4467 «מי משגיח»: one wording for every supervising body.
+    **dict.fromkeys(ALL_SUPERVISOR_CODES, "תעודת ההשגחה"),
 }
 BADGE_NAMES = {doc: DOCS[doc]["badge"] for doc in (LICENCE, KASHRUT)}
 LINE = (
@@ -110,21 +113,32 @@ def find_lapsed(db: Session, *, now: datetime | None = None) -> list[LapsedDocum
     # one the page follows (cert_badges.attach_cert_badges).
     latest = func.max(KashrutBadgeRequest.expires_on)
     rows = (
-        db.query(Producer.id, Producer.name, KashrutBadgeRequest.badge_code, latest)
+        db.query(
+            Producer.id,
+            Producer.name,
+            KashrutBadgeRequest.badge_code,
+            KashrutBadgeRequest.supervisor_name,  # two typed bodies are two documents
+            latest,
+        )
         .join(KashrutBadgeRequest, KashrutBadgeRequest.producer_id == Producer.id)
         .filter(
             is_business(),
             KashrutBadgeRequest.status == "approved",
-            KashrutBadgeRequest.badge_code.in_(sorted(CERT_BADGE_CODES)),
+            KashrutBadgeRequest.badge_code.in_(sorted(STANDALONE_CODES)),
             KashrutBadgeRequest.expires_on.isnot(None),
         )
-        .group_by(Producer.id, Producer.name, KashrutBadgeRequest.badge_code)
+        .group_by(
+            Producer.id,
+            Producer.name,
+            KashrutBadgeRequest.badge_code,
+            KashrutBadgeRequest.supervisor_name,
+        )
         .all()
     )
-    valid = {(pid, code) for pid, _, code, day in rows if day >= today}
+    valid = {(pid, code) for pid, _, code, _, day in rows if day >= today}
     found += [
         LapsedDocument(pid, str(name), code, day)
-        for pid, name, code, day in rows
+        for pid, name, code, _, day in rows
         # The page shows one olive-oil badge: a valid lab test covers a lapsed
         # council approval, so nothing came off the page yet.
         if day < today and (pid, SAME_SUBJECT.get(code)) not in valid

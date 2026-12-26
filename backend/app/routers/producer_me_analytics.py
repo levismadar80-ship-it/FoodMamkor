@@ -14,7 +14,6 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from sqlalchemy import func
 from sqlalchemy.orm import Session
-from app.data.cities import canonical_city, town_key
 from app.services.producer_queries import business_not_found
 from app.auth import require_producer
 from app.database import get_db
@@ -28,7 +27,7 @@ from app.models import (
     User,
 )
 import logging
-from app.services.analytics import israel_day_of, unique_views_count
+from app.services.analytics import count_by_town, israel_day_of, unique_views_count
 from app.services.search_terms import search_terms_summary  # MEH-4613
 from app.services.agent_gaps import agent_gaps  # MEH-4616
 from app.services.page_payoffs import page_payoffs  # MEH-4617
@@ -112,20 +111,6 @@ def _views_by_day(db: Session, pid: UUID) -> list[dict[str, Any]]:
 TOP_TOWNS = 5
 
 
-def _count_by_town(rows: list[Any]) -> list[dict[str, Any]]:
-    """The (city, count) rows as the busiest towns: every spelling of one town
-    is one line, under its official name."""
-    counts: dict[str, int] = {}
-    names: dict[str, str] = {}
-    for city, count in rows:
-        key = town_key(city)
-        if key:
-            counts[key] = counts.get(key, 0) + int(count)
-            names.setdefault(key, canonical_city(city) or city)
-    busiest = sorted(counts, key=lambda k: (-counts[k], k))[:TOP_TOWNS]
-    return [{"city": names[k], "count": counts[k]} for k in busiest]
-
-
 def _top_viewer_cities(db: Session, pid: UUID) -> list[dict[str, Any]]:
     # Top cities (viewers who had a city attached — i.e. logged-in viewers).
     # MEH-160: same unit as profile_views — one visitor per city per day.
@@ -143,7 +128,7 @@ def _top_viewer_cities(db: Session, pid: UUID) -> list[dict[str, Any]]:
         .group_by(ProducerPageView.city)
         .all()
     )
-    return _count_by_town(top_city_rows)
+    return count_by_town(top_city_rows, TOP_TOWNS)
 
 
 def _coverage_requests(db: Session, pid: UUID) -> list[dict[str, Any]]:
@@ -175,7 +160,7 @@ def _coverage_requests(db: Session, pid: UUID) -> list[dict[str, Any]]:
         .group_by(city_key)
         .all()
     )
-    return _count_by_town(coverage_rows)
+    return count_by_town(coverage_rows, TOP_TOWNS)
 
 
 def _pickup_hosts(db: Session, pid: UUID) -> list[dict[str, Any]]:

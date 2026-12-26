@@ -24,6 +24,7 @@ import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
 import { SkeletonTable } from "@/components/Skeleton";
 import DataTable from "@/components/ui/DataTable";
+import StatePill from "@/components/ui/StatePill";
 
 /**
  * Admin moderation page for producer reviews (MEH-10).
@@ -389,12 +390,9 @@ export default function AdminReviewsPage() {
                         </span>
                       )}
                       {r.ai_moderation_status === "FLAGGED" && (
-                        <span
-                          data-testid="review-ai-flag"
-                          className="inline-block mb-1 px-2 py-0.5 rounded-full text-compact bg-warning-100 text-warning-800"
-                        >
+                        <StatePill tone="warning" className="mb-1" testId="review-ai-flag">
                           {t("reviews.ai_flagged")}
-                        </span>
+                        </StatePill>
                       )}
                       {r.title && (
                         <div className="font-medium">{r.title}</div>

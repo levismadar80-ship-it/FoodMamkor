@@ -130,6 +130,13 @@ def open_release_pr() -> dict | None:
     return prs[0] if prs else None
 
 
+def pictures_note() -> None:
+    """Say so when the nightly pictures PR still waits (docs/features/product-shots.md)."""
+    waiting = gh(f"repos/{REPO}/pulls?state=open&base=staging&head=levismadar80-ship-it:feature/meh-4467-product-pictures") or []
+    if waiting:
+        print(f"product pictures are older than the screens: merge {waiting[0]['html_url']} to staging before this release")
+
+
 def check_notes(pr: dict, sha: str) -> None:
     body = pr.get("body") or ""
     if not re.fullmatch(r"[0-9a-f]{40}", sha) or not body.startswith(MARK) or (
@@ -140,6 +147,7 @@ def check_notes(pr: dict, sha: str) -> None:
 
 def prepare(minor: bool, dry: bool) -> None:
     sh("git", "fetch", "-q", "origin", "main", "staging", "--tags")
+    pictures_note()
     existing = open_release_pr()
     staging = sh("git", "rev-parse", "origin/staging")
     main_sha = sh("git", "rev-parse", "origin/main")

@@ -22,6 +22,8 @@ import { ArrowSquareOut, Play, X } from "@phosphor-icons/react";
 import Dialog from "./ui/Dialog";
 import IconButton from "./ui/IconButton";
 import Heading from "./ui/Heading";
+import ExternalLink from "./ui/ExternalLink";
+import Pressable from "./ui/Pressable";
 import { trackEvent } from "@/lib/analytics";
 
 const CHIP =
@@ -53,11 +55,9 @@ export default function VideoChip({ video, producerName = "", className = "" }) 
 
   if (!video.plays_in_page || !YT_ID.test(video.id)) {
     return (
-      // eslint-disable-next-line design-system/no-html-anchor -- an outside Instagram / Facebook video in a new tab; ui/Link is the locale router's Link
-      <a
+      <ExternalLink
         href={video.url}
-        target="_blank"
-        rel="noopener noreferrer"
+        newTab
         onClick={track}
         aria-label={t("video_external_aria", { name: producerName, provider })}
         className={`${CHIP} ${className}`}
@@ -67,15 +67,13 @@ export default function VideoChip({ video, producerName = "", className = "" }) 
         <Play size={16} weight="fill" aria-hidden="true" />
         {t("video_chip")}
         <ArrowSquareOut size={14} aria-hidden="true" />
-      </a>
+      </ExternalLink>
     );
   }
 
   return (
     <>
-      {/* eslint-disable-next-line design-system/no-html-button -- a chip over the cover photo (dark scrim, white text); ui/Button has no on-photo look */}
-      <button
-        type="button"
+      <Pressable
         onClick={() => {
           track();
           setOpen(true);
@@ -87,7 +85,7 @@ export default function VideoChip({ video, producerName = "", className = "" }) 
       >
         <Play size={16} weight="fill" aria-hidden="true" />
         {t("video_chip")}
-      </button>
+      </Pressable>
       {open && (
         <Dialog onClose={() => setOpen(false)} labelledBy={titleId} size="lg" className="!p-0 !max-w-3xl overflow-hidden" testId="video-dialog">
           <div className="flex items-center justify-between gap-3 p-3">

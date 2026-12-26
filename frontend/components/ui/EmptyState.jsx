@@ -10,7 +10,7 @@ const CIRCLE_SIZES = {
   lg: { disc: "w-24 h-24", icon: 40 },
 };
 
-/** @param {{ icon?: import("react").ElementType, emoji?: string, title?: import("react").ReactNode, description?: import("react").ReactNode, ctaLabel?: import("react").ReactNode, ctaHref?: string, ctaOnClick?: (e: import("react").MouseEvent) => void, secondaryLabel?: import("react").ReactNode, secondaryHref?: string, example?: import("react").ReactNode, circle?: boolean, size?: "sm"|"md"|"lg", gated?: boolean, unblockLabel?: import("react").ReactNode, unblockHref?: string, headingLevel?: 2|3 }} props */
+/** @param {{ icon?: import("react").ElementType, emoji?: string, title?: import("react").ReactNode, description?: import("react").ReactNode, ctaLabel?: import("react").ReactNode, ctaHref?: string, ctaOnClick?: (e: import("react").MouseEvent) => void, secondaryLabel?: import("react").ReactNode, secondaryHref?: string, example?: import("react").ReactNode, circle?: boolean, size?: "sm"|"md"|"lg", gated?: boolean, unblockLabel?: import("react").ReactNode, unblockHref?: string, headingLevel?: 2|3, quiet?: boolean }} props */
 export default function EmptyState({
   // MEH-979b: `icon` is the Emoji-LOCK-safe visual — pass a Phosphor icon
   // component (e.g. ShoppingCart). `emoji` is the legacy prop still used by
@@ -53,6 +53,11 @@ export default function EmptyState({
   // caller); a page whose h1 sits right above the empty state passes 2, so
   // the outline does not skip a level (axe heading-order).
   headingLevel = 3,
+  // 24/12/2026: a page that has real businesses to show under it says «nothing
+  // here yet» in two lines at the start, with no icon, no circle and nothing
+  // centred, so the businesses are in the first screen. Off by default: every
+  // other caller is unchanged. Title and description only.
+  quiet = false,
 }) {
   const TitleTag = headingLevel === 2 ? "h2" : "h3";
   // Gating wins over any CTA the caller passed — see the `gated` note above.
@@ -64,6 +69,15 @@ export default function EmptyState({
   // never fires, and the disc renders as `className="undefined …"` with an
   // undefined icon size. Own-key lookup is the only form that actually holds.
   const disc = Object.hasOwn(CIRCLE_SIZES, size) ? CIRCLE_SIZES[size] : CIRCLE_SIZES.sm;
+
+  if (quiet) {
+    return (
+      <div className="pt-4 pb-6 text-start" data-testid="empty-state-quiet">
+        <TitleTag className="font-headline-md text-xl font-bold text-text">{title}</TitleTag>
+        {description && <p className="mt-1 text-base text-fg-muted">{description}</p>}
+      </div>
+    );
+  }
 
   return (
     <div className="text-center py-12 px-6">

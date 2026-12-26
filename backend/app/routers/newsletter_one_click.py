@@ -3,7 +3,7 @@ Module:   newsletter_one_click
 Purpose:  The RFC 8058 one-click target of the List-Unsubscribe header in the
           holiday campaign and the newsletter welcome (MEH-4210): a mail client's own
           «unsubscribe» button removes the address with no page in between.
-Touches:  newsletter_subscribers (delete), the Resend audience via
+Touches:  newsletter_subscribers via services/newsletter_consents, the Resend audience via
           services/newsletter_sync.sync_unsubscribe.
 Does NOT: own the link in the email body — that is the page
           /newsletter/unsubscribe, which POSTs to routers/marketing.py
@@ -23,11 +23,12 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.config import settings
 from app.database import get_db
-from app.models.engagement import NewsletterSubscriber
 from app.rate_limit import limiter
 from app.routers.marketing import decode_unsubscribe_token
 from app.services.holiday_campaigns import ONE_CLICK_PATH
+from app.services.newsletter_consents import end_subscription
 from app.services.newsletter_sync import sync_unsubscribe
+from app.services.signup_race import canonical_email
 
 router = APIRouter(tags=["marketing"])
 
@@ -48,7 +49,7 @@ def newsletter_one_click_unsubscribe(
     """The mail client POSTs `List-Unsubscribe=One-Click` here. Idempotent,
     never says whether the address existed. The form body is not read."""
     # REUSES: routers/marketing.py unsubscribe_newsletter — same token, same
-    # delete, same audience sync.
+    # helper, same audience sync.
     email = decode_unsubscribe_token(token)
     if not email:
         raise HTTPException(
@@ -57,12 +58,8 @@ def newsletter_one_click_unsubscribe(
                 "unsubscribe_link_invalid", "הקישור אינו תקין או שפג תוקפו."
             ),
         )
-    address = email.lower().strip()
-    (
-        db.query(NewsletterSubscriber)
-        .filter(NewsletterSubscriber.email == address)
-        .delete(synchronize_session=False)
-    )
+    address = canonical_email(email)
+    end_subscription(db, address)
     db.commit()
     background_tasks.add_task(sync_unsubscribe, address)
     return {"detail": "הוסרת מרשימת התפוצה."}

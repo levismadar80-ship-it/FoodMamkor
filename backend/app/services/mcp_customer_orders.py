@@ -73,7 +73,7 @@ from app.services.product_order_create import (
     check_order,
     create_order,
 )
-from app.services.product_order_copy import item_line_text
+from app.services.product_order_copy import order_item_text
 from app.services.product_order_quote import quote_order
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
@@ -114,7 +114,7 @@ _CONFIRM_KEYS = frozenset({"confirm", "confirm_token"})
 # my_orders.status; tests/test_meh4620_customer_mcp.py keeps them equal).
 STATUS_HE = {
     "pending": "מחכה לאישור",
-    "change_proposed": "בית העסק הציע שינוי",
+    "change_proposed": "בית העסק מציע שינוי",
     "confirmed": "אושרה",
     "ready": "מוכנה",
     "handed": "נמסרה",
@@ -459,13 +459,10 @@ def _checked_cart(ctx: Any, cart: dict[str, Any]) -> Checked:
 def _preview_lines(checked: Checked) -> list[dict[str, Any]]:
     return [
         {
-            "text": item_line_text(
-                int(line.qty),
-                str(line.name),
-                str(line.price_unit) if line.price_unit else None,
-            ),
+            "text": order_item_text(line),
             "name": line.name,
             "variant": line.variant_name,
+            "options": line_options(line.options),
             "qty": line.qty,
             "price_unit": line.price_unit,
             "unit_price": _shekels(line.unit_price_agorot),

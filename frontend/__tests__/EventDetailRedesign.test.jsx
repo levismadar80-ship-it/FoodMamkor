@@ -76,9 +76,9 @@ async function renderEvent(extra = {}, more = []) {
 beforeEach(() => vi.clearAllMocks());
 
 describe("MEH-2548 — cover", () => {
-  it("no photo → a green band, never an empty frame", async () => {
+  it("no photo → the page starts at its title, no band and no empty frame", async () => {
     await renderEvent();
-    expect(screen.getByTestId("event-cover-band")).toBeTruthy();
+    expect(screen.getByTestId("event-no-cover").className).toMatch(/\bh-0\b/);
     expect(screen.queryByTestId("event-cover")).toBeNull();
     expect(screen.getByTestId("event-date-tile")).toBeTruthy();
   });
@@ -195,10 +195,12 @@ describe("MEH-2548 — an event that already happened", () => {
     expect(screen.queryByTestId("event-when")).toBeNull();
   });
 
-  it("no next event → the notice alone, no dangling «the next one:»", async () => {
+  it("no next event → the owner's page instead, no dangling «the next one:»", async () => {
     await renderEvent({ event_date: "2026-10-20" }, []);
     const notice = screen.getByTestId("event-past-notice");
-    expect(notice.textContent).toBe("events.detail.past_notice");
+    expect(notice.querySelector("p").textContent).toBe("events.detail.past_notice");
+    expect(screen.queryByTestId("event-past-next")).toBeNull();
+    expect(screen.getByTestId("off-notice-link").getAttribute("href")).toBe("/organizers/gelem");
   });
 });
 
@@ -219,14 +221,14 @@ describe("MEH-2548 — byline under the title", () => {
 // MEH-2559: the heart sits on the cover's corner (photo or band), and stays on
 // a past event (the saved list keeps past events, labelled «עברו»).
 describe("MEH-2559 — save heart", () => {
-  it("no photo: a heart for this event on the band's corner, none in the action row", async () => {
+  it("no photo: a heart for this event in the page's corner, none in the action row", async () => {
     await renderEvent();
     const hearts = [...screen.getByTestId("event-cover-actions").querySelectorAll('[data-testid="save-event"]')];
     expect(hearts).toHaveLength(1);
     expect(hearts[0].getAttribute("data-id")).toBe("ev-1");
     // MEH-2671: the inline-END corner (top-left in RTL).
-    expect(screen.getByTestId("event-cover-actions").className).toMatch(/\bend-3\b/);
-    expect(screen.getByTestId("event-cover-actions").className).not.toMatch(/\bstart-3\b/);
+    expect(screen.getByTestId("event-cover-actions").className).toMatch(/\b(float-end|end-\d)\b/);
+    expect(screen.getByTestId("event-cover-actions").className).not.toMatch(/\b(float-start|start-\d)\b/);
     expect(screen.getByTestId("event-actions").querySelector('[data-testid="save-event"]')).toBeNull();
   });
 
@@ -286,7 +288,7 @@ describe("MEH-2989 — no repeated information", () => {
     await renderEvent();
     const tile = screen.getByTestId("event-date-tile");
     expect(screen.getByTestId("event-info").contains(tile)).toBe(true);
-    expect(screen.getByTestId("event-cover-band").parentElement.contains(tile)).toBe(false);
+    expect(screen.getByTestId("event-no-cover").contains(tile)).toBe(false);
     expect(screen.getAllByTestId("event-date-tile")).toHaveLength(1);
   });
 

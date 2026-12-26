@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 
 /**
  * MEH-2827 PR 5 — one «שתפו» everywhere the site asks a reader to share.
@@ -120,12 +120,13 @@ describe("ShareSiteActions", () => {
 });
 
 describe("/recommend carries «שתפו את מהמקור»", () => {
-  it("under the form: heading, intro, full layout", () => {
+  it("under the form: one text link and nothing else, so the form has the only button", () => {
     render(<RecommendClient />);
     const section = screen.getByTestId("recommend-share");
     expect(section.id).toBe("share");
     expect(section).toHaveTextContent("שתפו את מהמקור");
-    expect(section.querySelector('[data-testid="share-copy"]')).not.toBeNull();
+    expect(within(section).getAllByRole("button")).toHaveLength(1);
+    expect(within(section).queryByRole("heading")).toBeNull();
     expect(screen.getByTestId("recommend-form")).toBeInTheDocument();
     noWhatsApp(section);
   });
@@ -138,13 +139,13 @@ describe("/recommend carries «שתפו את מהמקור»", () => {
     fireEvent.submit(screen.getByTestId("recommend-form"));
     expect(await screen.findByTestId("recommend-success")).toBeInTheDocument();
     expect(screen.queryByTestId("recommend-form")).toBeNull();
-    expect(screen.getByTestId("recommend-share")).toBeInTheDocument();
+    expect(within(screen.getByTestId("recommend-share")).getByTestId("share-copy")).toBeInTheDocument();
   });
 
-  it("owner line: a guest sees «יש לכם עסק? בואו אלינו» + «פותחים חנות» to /join (MEH-2983)", () => {
+  it("owner line: a guest sees «יש לכם עסק? פותחים חנות» to /join (MEH-2983)", () => {
     render(<RecommendClient />);
     const line = screen.getByTestId("recommend-owner-line");
-    expect(line).toHaveTextContent("יש לכם עסק? בואו אלינו");
+    expect(line).toHaveTextContent("יש לכם עסק? פותחים חנות");
     const link = screen.getByTestId("recommend-owner-link");
     expect(link).toHaveTextContent("פותחים חנות");
     expect(link.getAttribute("href")).toBe("/join");

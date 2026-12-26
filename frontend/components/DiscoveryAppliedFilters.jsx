@@ -6,7 +6,8 @@
  */
 import { useChipCopy } from "@/lib/use-chip-copy";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
-import { LISTING_CHIP_ORDER } from "@/lib/filter-taxonomy";
+import { SupervisorFilterNote } from "@/components/KashrutSupervision";
+import { FILTER_AXES, LISTING_CHIP_ORDER } from "@/lib/filter-taxonomy";
 
 const canonicalOrder = new Map(LISTING_CHIP_ORDER.map((key, position) => [key, position]));
 
@@ -23,4 +24,12 @@ export default function DiscoveryAppliedFilters({ chips, onRemove, pillTestId, c
       testId={pillTestId(chip.key)} onRemove={() => onRemove(chip.key)}
       className={classForChip?.(chip.key)} />
   ));
+}
+
+/** MEH-4467: «מי משגיח» also finds businesses with no rabbinate certificate.
+ * Said on its own line: the caller puts it last in the row.
+ * @param {{ applied: { key: string }[] }} props */
+export function AppliedFiltersNote({ applied }) {
+  const supervised = applied.some((chip) => FILTER_AXES[chip.key]?.group === "supervisor");
+  return supervised ? <SupervisorFilterNote className="basis-full" /> : null;
 }

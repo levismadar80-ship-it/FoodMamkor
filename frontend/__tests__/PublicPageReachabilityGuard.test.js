@@ -71,6 +71,7 @@ const ROUTES = {
   "": { kind: "home" },
   "/about": { kind: "indexed" },
   "/help": { kind: "indexed" },
+  "/help/cancel": { kind: "indexed" },
   "/about/badges": { kind: "indexed" },
   "/about/for-businesses": { kind: "indexed" },
   "/about/for-businesses/guides": { kind: "indexed" },

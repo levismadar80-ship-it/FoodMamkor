@@ -37,7 +37,7 @@ from app.services.nightly_reported import read_reported, save_reported, scan_loc
 logger = logging.getLogger(__name__)
 
 # The pairs already emailed, as a JSON list of "a:b" keys. A key-value row and
-# not a table: no schema change for one list (db.md, a revision waits for Sapir).
+# not a table: no schema change for one list.
 REPORTED_KEY = "identity_scan_reported"
 # One shared phone can pair dozens of drafts; the email names this many and
 # counts the rest.

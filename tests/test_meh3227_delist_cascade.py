@@ -18,6 +18,7 @@ from datetime import time, timedelta
 
 import pytest
 
+from app.services.email_dates import day_he  # noqa: E402
 from app.models.models import (
     Event,
     Experience,
@@ -365,7 +366,7 @@ class TestEventChanges:
         assert _statuses(db, Registration, [reg.id]) == [("registered",)]
         assert _kinds(sent) == [("send_registrant_moved", "a@example.com")]
         message = sent[0][2]
-        assert message.date_text == new_date.strftime("%d.%m.%Y")
+        assert message.date_text == day_he(new_date)
         assert message.cancel_url.endswith("/registration/tok-a@example.com")
 
     def test_an_edit_that_keeps_the_date_sends_nothing(self, client, db, sent):
@@ -434,7 +435,7 @@ class TestExperienceChanges:
         )
         assert r.status_code == 200, r.text
         assert _kinds(sent) == [("send_registrant_moved", "a@example.com")]
-        assert sent[0][2].date_text == new_date.strftime("%d.%m.%Y")
+        assert sent[0][2].date_text == day_he(new_date)
 
 
 # ---------- the copy itself (approved 14/11) ----------

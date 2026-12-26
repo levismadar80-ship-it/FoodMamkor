@@ -11,10 +11,11 @@ import { useLatestRef } from "@/lib/use-latest-ref";
 import { formErrorMessage } from "@/lib/errors";
 import Pressable from "@/components/ui/Pressable";
 
+/** @param {{ onSuccess?: (idToken: string, me: any) => void, onError?: (message: string, err?: unknown) => void, termsAccepted?: boolean }} props */
 export default function AppleAuthButton({ onSuccess, onError, termsAccepted = false }) {
   const t = useTranslations("auth.oauth");
   const tError = useTranslations("error");
-  const { loginWithApple } = useAuth();
+  const { loginWithApple, signInAgain } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const clientId = env.NEXT_PUBLIC_APPLE_CLIENT_ID;
@@ -22,6 +23,7 @@ export default function AppleAuthButton({ onSuccess, onError, termsAccepted = fa
   // MEH-2080: the listener below is bound once per clientId, so it reads the
   // checkbox through a ref — a box ticked after mount still counts.
   const termsRef = useLatestRef(termsAccepted);
+  const againRef = useLatestRef(signInAgain);
 
   useEffect(() => {
     if (!clientId || typeof window === "undefined") return;
@@ -47,9 +49,10 @@ export default function AppleAuthButton({ onSuccess, onError, termsAccepted = fa
         onSuccess?.(authorization.id_token, me);
       } catch (err) {
         // MEH-3305: the recovery-code form lives on /login (the ticket stays in
-        // the auth context across the client-side move); on /login it shows in place.
+        // the auth context across the client-side move); on /login it shows in place,
+        // and so it does in «sign in again», whose page must not go.
         if (err instanceof PasskeyStepRequired) {
-          if (pathname !== "/login") router.push("/login");
+          if (pathname !== "/login" && !againRef.current) router.push("/login");
           return;
         }
         onError?.(formErrorMessage(err, tError, t("apple_error")), err);

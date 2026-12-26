@@ -14,6 +14,17 @@ component file that duplicates an owner, or a copy of an owner's classes, is a
 real issue: the fix is to use or extend the owner. A new primitive in
 `components/ui/` without a row in that table is one too.
 
+Two questions about where new code was put, for every diff, both sides
+(MEH-4467, Sapir 25/12/2026: code that works but was added without looking at
+how the rest is built):
+- **Is it in the right place?** A rule about money, dates or permissions belongs
+  in `backend/app/services`, not in a route; what two screens share belongs in
+  `lib/` or `components/ui/`, not in one of the pages. A WARNING from
+  `scripts/checks/import-direction.sh` on this PR is a finding.
+- **Does it go through what already exists?** Name the function, service or
+  component that already does the nearest thing (`scripts/code_index.py <words>`),
+  and say why the diff does not use or extend it. No reason is a finding.
+
 For a diff that adds a screen state only the browser knows (an empty list, an
 error, a closed sheet), ask if it has a row in `docs/checks/rows/`: no guard
 can see it (`docs/checks/README.md`).

@@ -51,6 +51,7 @@ from app.services.leads_sync import _iso
 from app.services.mcp_directory import ToolInputError, site_url
 from app.schemas.schemas import EMAIL_MAX_LENGTH
 from app.services.producer_approval import assert_slug_decided
+from app.services.signup_race import canonical_email
 
 _EMAIL = TypeAdapter(EmailStr)
 
@@ -88,9 +89,9 @@ def _business_for_check(db: Session, arguments: dict[str, Any]) -> Producer:
 
 def _owner_section_url(producer: Producer) -> str:
     # The owner invite, the claim link and the publish-with-consent panel all
-    # sit under this anchor on the edit page (AccountLinkPanel, then
+    # sit in this tab of the edit page (AccountLinkPanel, then
     # PublishWithConsentPanel), so one link lands on each of them.
-    return site_url(f"he/admin/producers/{producer.id}/edit#edit-owner")
+    return site_url(f"he/admin/producers/{producer.id}/edit?tab=owner")
 
 
 def _business_check(
@@ -141,7 +142,7 @@ def admin_prepare_owner_invite(ctx: Any, arguments: dict[str, Any]) -> dict[str,
     if content_gaps(db, producer):
         problems.append("The page has no photo yet. Add at least one first.")
 
-    email = str(arguments.get("email") or "").strip().lower() or None
+    email = canonical_email(str(arguments.get("email") or "")) or None
     if email is not None:
         problems.extend(_email_problems(db, email))
 
@@ -296,7 +297,7 @@ def admin_prepare_thank_suggester(
     if lead is None:
         raise ToolInputError("No lead with this id")
     problems: list[str] = []
-    email = (lead.suggested_by_email or "").strip().lower()
+    email = canonical_email(str(lead.suggested_by_email or ""))
     if not email:
         problems.append("The suggestion has no email address.")
     if not lead.suggester_wants_update:

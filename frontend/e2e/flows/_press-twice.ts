@@ -16,6 +16,7 @@ import { readTextScale, scaleText } from "./_text-scale";
  *           form whose required field `fillFields` left wrong: it sends nothing.
  *           A write that leaves late (a debounce, a delete that waits for its
  *           «ביטול» toast to close) is gone from view by then.
+ *           It is dropped as the page leaves, so it never reaches the server.
  *           Of buttons alike in place, look and first word (the 61 towns' «הסר …»,
  *           a month's days) the first `ALIKE` are pressed.
  *           `writes` says what did leave, so a silent page can be told apart,
@@ -37,6 +38,8 @@ export type PressReport = {
   writes: string[];
   doubled: string[];
   missed: string[];
+  /** The windows (dialogs) a press opened, by test id or title id: which windows of the site a walk never saw. */
+  windows: string[];
   /** How many times what a press opened was measured with 200% text. */
   measured: number;
   /** What a press opened that does not fit the screen with 200% text. */
@@ -56,6 +59,20 @@ const PER_PRESS = /-{2,}\w*FormBoundary\w+|[0-9a-f]{8}-[0-9a-f-]{27}/gi;
 async function holdEveryWrite(page: Page): Promise<string[]> {
   const sent: string[] = [];
   const reads = new Map<string, Answer>();
+  // A delete that waits for «ביטול» leaves when the page does (use-undo-delete.js),
+  // and page.route does not see what a closing page sends: it deleted the recipe
+  // that the next pages open. So the page itself sends nothing once it is leaving.
+  await page.addInitScript(() => {
+    let leaving = false;
+    const stay = () => { leaving = true; };
+    addEventListener("pagehide", stay, { capture: true });
+    addEventListener("pageshow", () => { leaving = false; }, { capture: true });
+    const send = window.fetch;
+    window.fetch = (input, init) => {
+      const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+      return (leaving || document.visibilityState === "hidden") && method.toUpperCase() !== "GET" ? new Promise<Response>(() => {}) : send(input, init);
+    };
+  });
   await page.route("**/api/**", async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -162,7 +179,7 @@ async function settledNames(page: Page, n: number, skip: string): Promise<string
 }
 
 class Presser {
-  readonly report: PressReport = { pressed: [], writes: [], doubled: [], missed: [], measured: 0, unfit: [] };
+  readonly report: PressReport = { pressed: [], writes: [], doubled: [], missed: [], windows: [], measured: 0, unfit: [] };
   private readonly known = new Set<string>();
   private address = "";
   private readonly reads: () => string[];
@@ -214,6 +231,8 @@ class Presser {
     if (!this.path.includes("/login")) expect(this.address, "control: the page itself, not the sign-in page").not.toContain("/login");
     if (!this.kept) await this.restoreStorage();
     await this.page.evaluate(fillFields);
+    // A send button may wait for its form to be filled.
+    names = await settledNames(this.page, 8, this.skip);
     for (const step of trail) names = (await this.press(step, 1)) ?? names;
     return names;
   }
@@ -227,6 +246,16 @@ class Presser {
       if (times > 1 && pressed) this.report.pressed.push(name);
       const names = await settledNames(this.page, 8, this.skip);
       if (this.sent.length > 0 || this.page.url() !== this.address) return null;
+      const windows = await this.page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("[role=dialog], dialog[open]")]
+          .filter((d) => d.checkVisibility())
+          .map((d) => {
+            const title = d.getAttribute("aria-labelledby") ?? "";
+            const id = d.dataset.testid ?? (/^[a-z]+-[a-z-]+/.test(title) ? title : d.querySelector<HTMLElement>("[data-testid]")?.dataset.testid);
+            return (id ?? "a window with no name in the code").replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "#");
+          }),
+      );
+      for (const w of windows) if (!this.report.windows.includes(w)) this.report.windows.push(w);
       await this.page.evaluate(fillFields);
       return names;
     } catch (error) {
@@ -252,7 +281,7 @@ class Presser {
     const read = async () => {
       await scaleText(this.page, "200%");
       const r = await readTextScale(this.page);
-      return [...r.offscreen, ...r.unreachable, ...r.squeezed, ...r.overlapping, ...(r.overflowX > 0 ? [`${r.overflowX}px too wide: ${r.wide[0] ?? ""}`] : [])];
+      return [...r.offscreen, ...r.unreachable, ...r.squeezed, ...r.cut, ...r.overlapping, ...(r.overflowX > 0 ? [`${r.overflowX}px too wide: ${r.wide[0] ?? ""}`] : [])];
     };
     try {
       // A menu and an explanation read their place once, when they open. A

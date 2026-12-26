@@ -515,10 +515,10 @@ describe("HomeWhatsOn — what one row says", () => {
     const price = (type, at) =>
       screen.getAllByTestId("whats-on-row").filter((row) => row.dataset.type === type)[at].querySelector('[data-testid="whats-on-price"]');
     // 37.50 is not «38₪», and 38.40 beside it is not a second «38₪».
-    expect(price("groupBuy", 0).textContent).toBe("38.4\u00A0₪37.5\u00A0₪");
+    expect(price("groupBuy", 0).textContent).toBe("38.40\u00A0₪37.50\u00A0₪");
     expect(price("groupBuy", 1).textContent).toBe("40\u00A0₪");
     expect(price("groupBuy", 1).querySelector(".line-through")).toBeNull();
-    expect(price("rescue", 0).textContent).toBe("25.5\u00A0₪");
+    expect(price("rescue", 0).textContent).toBe("25.50\u00A0₪");
   });
 
   it("a basket with no photo shows the business once: the seed alone on the plate", async () => {
@@ -700,7 +700,7 @@ describe("HomeWhatsOn — what one row says", () => {
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     await renderNear(HomeWhatsOn);
     await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(1));
-    expect(screen.getByTestId("whats-on-when").textContent).toBe("03.08 · 18:00–19:30");
+    expect(screen.getByTestId("whats-on-when").textContent).toBe("03.08 · \u206618:00–19:30\u2069");
   });
 
   it("a basket links to its own bag page", async () => {

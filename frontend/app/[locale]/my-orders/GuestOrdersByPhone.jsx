@@ -31,6 +31,7 @@ import { focusWhenShown } from "@/lib/focus-when-shown";
 import { validateIsraeliPhone } from "@/lib/validators";
 import PhoneVerifyCard, { isUserOtpPending } from "@/components/PhoneVerifyCard";
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useMissingFields } from "@/lib/use-missing-fields";
@@ -78,7 +79,7 @@ export default function GuestOrdersByPhone({ onVerified }) {
   };
 
   return (
-    <section className="mt-6 bg-surface border border-border rounded-lg p-4" data-testid="my-orders-guest-link">
+    <Card as="section" className="mt-6" data-testid="my-orders-guest-link">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="min-w-24 flex-1 font-semibold text-text">{t("title")}</p>
         <Button
@@ -125,6 +126,6 @@ export default function GuestOrdersByPhone({ onVerified }) {
           )}
         </div>
       )}
-    </section>
+    </Card>
   );
 }

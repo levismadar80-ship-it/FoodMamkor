@@ -2,12 +2,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, fireEvent, act, screen } from "@testing-library/react";
 import { useCardPrefetch, HOVER_MS, REST_MS } from "@/lib/use-card-prefetch";
 
-// Which business pages are fetched before a tap, and which are not. That a
-// fetched page then opens without the server: e2e/flows/84-card-opens-ready-page.
+// Which business pages are fetched before a tap, and which are not. That a tap
+// opens the page after the network dropped: e2e/flows/84-card-opens-ready-page.
 
 const prefetch = vi.fn();
 const router = { prefetch };
-const full = () => prefetch.mock.calls.filter(([, o]) => o?.kind === "full").map(([href]) => href);
+const ahead = () => prefetch.mock.calls.filter(([, o]) => o).map(([href]) => href);
 
 function Card({ href, top = 0 }) {
   const { card, intent } = useCardPrefetch(router, href);
@@ -58,15 +58,15 @@ describe("touch screen: the cards on screen once the list rests", () => {
   it("the nearest to the middle, not the ones out of sight", () => {
     render(<><Card href="/above" top={-900} /><Card href="/edge" top={-250} /><Card href="/mid" top={260} /><Card href="/low" top={580} /><Card href="/below" top={1200} /></>);
     scrollAndRest();
-    expect(full()).toEqual(["/mid", "/low"]);
+    expect(ahead()).toEqual(["/mid", "/low"]);
   });
 
   it("not while the list still moves", () => {
     render(<Card href="/a" top={200} />);
     for (let i = 0; i < 5; i++) { swipe(); act(() => vi.advanceTimersByTime(REST_MS - 50)); }
-    expect(full()).toEqual([]);
+    expect(ahead()).toEqual([]);
     act(() => vi.advanceTimersByTime(50));
-    expect(full()).toEqual(["/a"]);
+    expect(ahead()).toEqual(["/a"]);
   });
 
   it("each card once, and no more than six on a page", () => {
@@ -76,7 +76,7 @@ describe("touch screen: the cards on screen once the list rests", () => {
       scrollAndRest();
       unmount();
     }
-    expect(full()).toEqual(Array.from({ length: 6 }, (_, i) => `/c${i}`));
+    expect(ahead()).toEqual(Array.from({ length: 6 }, (_, i) => `/c${i}`));
   });
 
   it("not on data saver or a slow connection", () => {
@@ -85,10 +85,10 @@ describe("touch screen: the cards on screen once the list rests", () => {
       Object.defineProperty(navigator, "connection", { value: connection, configurable: true });
       scrollAndRest();
     }
-    expect(full()).toEqual([]);
+    expect(ahead()).toEqual([]);
     Object.defineProperty(navigator, "connection", { value: { effectiveType: "4g" }, configurable: true });
     scrollAndRest();
-    expect(full()).toEqual(["/a"]);
+    expect(ahead()).toEqual(["/a"]);
   });
 
   it("not after a scroll no finger made (Back, a jump to an anchor)", () => {
@@ -116,16 +116,16 @@ describe("touch screen: the cards on screen once the list rests", () => {
     scrollAndRest();
     rerender(<Card href="/a?st=2" top={200} />);
     scrollAndRest();
-    expect(full()).toEqual(["/a?st=1", "/a?st=2"]);
+    expect(ahead()).toEqual(["/a?st=1", "/a?st=2"]);
   });
 
-  it("a finger on the card fetches the light part only", () => {
+  it("a finger on the card asks for its own page only", () => {
     render(<Card href="/a" top={200} />);
     fireEvent.touchStart(screen.getByTestId("link /a"));
     fireEvent.pointerEnter(screen.getByTestId("/a"), { pointerType: "touch" });
     act(() => vi.advanceTimersByTime(1000));
     expect(prefetch).toHaveBeenCalledWith("/a");
-    expect(full()).toEqual([]);
+    expect(ahead()).toEqual([]);
   });
 });
 
@@ -139,7 +139,7 @@ describe("mouse", () => {
     fireEvent.pointerLeave(screen.getByTestId("/a"));
     fireEvent.pointerEnter(screen.getByTestId("/b"), { pointerType: "mouse" });
     act(() => vi.advanceTimersByTime(HOVER_MS));
-    expect(full()).toEqual(["/b"]);
+    expect(ahead()).toEqual(["/b"]);
   });
 
   it("scrolling fetches nothing", () => {

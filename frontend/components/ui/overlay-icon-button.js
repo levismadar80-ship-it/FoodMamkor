@@ -16,9 +16,9 @@
 // invisible 44px box would float off the circle. The ring-border hairline
 // keeps the white face's edge visible on a white photo.
 //
-// Not covered on purpose: ProductSheet's carousel chevrons and close button
-// (navigation controls, not actions on the item) and ProducerCard's card heart
-// (central component, its own 34px bordered style, MEH-1028).
+// ProductSheet's arrows and close button share the face (MEH-4467) but not the
+// button class. Not covered on purpose: ProducerCard's card heart (central
+// component, its own 34px bordered style, MEH-1028).
 export const OVERLAY_ICON_BUTTON =
   "group/ovl w-11 h-11 grid place-items-center rounded-full transition disabled:opacity-50 focus-visible:outline-none";
 export const OVERLAY_ICON_FACE =

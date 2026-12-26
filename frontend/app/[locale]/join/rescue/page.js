@@ -4,6 +4,7 @@ import { setRequestLocale } from "next-intl/server";
 import ToolGuide from "@/components/join/ToolGuide";
 import { RESCUE_GUIDE_PATH, rescueGuideLive } from "@/lib/tool-guides";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
+import PRODUCT_SHOTS from "@/lib/product-shots.json";
 
 /**
  * Module:   join/rescue/page
@@ -22,11 +23,11 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 
 /** Real screens of the demo bakery, phone width at 2x. */
 const SHOTS = {
-  hero: { src: "/join/rescue/hero-bakery.webp", width: 800, height: 1250 },
-  customer_1: { src: "/join/rescue/customer-1-bag.webp", width: 820, height: 265 },
-  customer_2: { src: "/join/rescue/customer-2-price-line.webp", width: 720, height: 560 },
-  customer_3: { src: "/join/rescue/customer-3-pickup-number.webp", width: 720, height: 795 },
-  owner: { src: "/join/rescue/owner-evening.webp", width: 720, height: 825 },
+  hero: PRODUCT_SHOTS["rescue-hero-bakery"],
+  customer_1: PRODUCT_SHOTS["rescue-customer-1-bag"],
+  customer_2: PRODUCT_SHOTS["rescue-customer-2-price-line"],
+  customer_3: PRODUCT_SHOTS["rescue-customer-3-pickup-number"],
+  owner: PRODUCT_SHOTS["rescue-owner-evening"],
 };
 
 export async function generateMetadata({ params }) {

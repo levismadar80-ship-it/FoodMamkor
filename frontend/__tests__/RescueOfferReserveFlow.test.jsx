@@ -358,6 +358,29 @@ describe("the bag page — the business marks the bag paid (MEH-3897)", () => {
   });
 });
 
+describe("the bag page — the buyer did not come", () => {
+  const MISSED = "לא הגעתם לאסוף, ולכן השריון שלכם נסגר.";
+
+  it("says the reservation is closed, with no code and one way on", async () => {
+    fetchMyOrders.mockResolvedValue([order({ status: "no_show" })]);
+    await renderPage(offer({ state: "ended" }));
+    expect((await screen.findByTestId("rescue-missed")).textContent).toBe(MISSED);
+    expect(screen.queryByTestId("rescue-confirmation")).toBeNull();
+    expect(screen.queryByTestId("rescue-offer-unavailable")).toBeNull();
+    expect(screen.getByTestId("rescue-other-bags")).toBeTruthy();
+  });
+
+  it("a code on screen gives way to it when the tab is re-read", async () => {
+    fetchMyOrders.mockResolvedValueOnce([order()]);
+    await renderPage();
+    await screen.findByTestId("rescue-confirmation");
+    fetchMyOrders.mockResolvedValueOnce([order({ status: "no_show" })]);
+    window.dispatchEvent(new Event("focus"));
+    expect((await screen.findByTestId("rescue-missed")).textContent).toBe(MISSED);
+    expect(screen.queryByTestId("rescue-confirmation")).toBeNull();
+  });
+});
+
 describe("the bag page — the business cancelled the bag (MEH-2738)", () => {
   const byBusiness = (over = {}) => order({ status: "cancelled", cancelled_by_business: true, ...over });
   const TEXT = "בית העסק ביטל את הסל של היום, ולכן השריון שלכם בוטל. אין צורך להגיע.";
@@ -375,6 +398,9 @@ describe("the bag page — the business cancelled the bag (MEH-2738)", () => {
     await screen.findByTestId("rescue-business-cancelled");
     expect(screen.getByTestId("rescue-other-bags").textContent).toBe("לסלים אחרים באזור");
     expect(screen.queryByTestId("rescue-offer-unavailable")).toBeNull();
+    // «אין צורך להגיע» is not followed by the address and the pickup steps.
+    expect(document.getElementById("rescue-where")).toBeNull();
+    expect(document.getElementById("rescue-how")).toBeNull();
   });
 
   it("with a pay-ahead link it also says whom to ask about the money", async () => {

@@ -190,9 +190,10 @@ describe("RescueOfferPage — an available bag", () => {
   // Mehamakor is not a party, the same line as the business page section.
   it("under the reserve button: the deal is with the business, Mehamakor is not a party", async () => {
     await renderWith(offer());
-    expect(screen.getByTestId("rescue-not-a-party").textContent).toBe(
-      "את העסקה עושים ישירות מול מאפיית ההצלה. מהמקור לא המוכרת ולא צד לעסקה.",
-    );
+    const line = screen.getByTestId("rescue-not-a-party");
+    expect(line.textContent).toMatch(/^את העסקה עושים ישירות מול מאפיית ההצלה\. מהמקור לא המוכרת ולא צד לעסקה\.פרטי המוכר/);
+    // MEH-4467: who sells, before she reserves; closed until she asks.
+    expect(screen.getByTestId("rescue-not-a-party-details")).not.toBeVisible();
   });
 
   // The isolate keeps 50 before 70: without it the Hebrew line showed «70–50» (24/12/2026).

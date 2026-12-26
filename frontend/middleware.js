@@ -16,6 +16,7 @@ import {
 import staticRoutes from "./lib/static-routes.json";
 import { wantsMarkdown, markdownTwinPath } from "./lib/md-twins";
 import { cachedLookup, existenceFetch } from "./lib/existence-lookup";
+import { EDGE_CALLER_HEADER } from "./lib/site-server-headers";
 
 /**
  * Module:   middleware
@@ -294,6 +295,7 @@ function edgeStampedHeaders(request) {
   const headers = new Headers(request.headers);
   headers.delete("x-edge-secret");
   headers.delete("x-edge-client-ip");
+  headers.delete(EDGE_CALLER_HEADER);
   const visitorIp = (
     request.headers.get("x-real-ip") ||
     (request.headers.get("x-forwarded-for") || "").split(",")[0] ||
