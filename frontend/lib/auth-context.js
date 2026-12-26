@@ -20,6 +20,7 @@ import { resetRestockRequests } from "./restock-requests"; // MEH-4000: «לעד
 import { useLaunchCohortTag } from "./launch-cohort";
 import { loginLinkBackHere } from "./safe-redirect"; // MEH-4467
 import { getPasskeyAssertion } from "./webauthn"; // MEH-3305
+import { dropUnknownPasskey, forgetPasskeyDevice, passkeyWasNotLast, rememberPasskeyDevice } from "./owner-passkey"; // MEH-4467
 
 /** MEH-3305: the passkey step was not finished on this device; the login page
  * shows the recovery-code form (the ticket is in `passkeyTicket`). */
@@ -356,6 +357,7 @@ export function AuthProvider({ children }) {
       session = res.data;
     }
     setPasskeyTicket(null);
+    passkeyWasNotLast(); // loginWithPasskey says otherwise once it is done
     clearOrderAgainHint();
     if (awaited.current || leftOpen()) {
       const { data: again } = await api.get("/auth/me", /** @type {any} */ ({ _ownToken: true, headers: { Authorization: `Bearer ${session.access_token}` } }));
@@ -365,6 +367,27 @@ export function AuthProvider({ children }) {
     localStorage.setItem("token", session.access_token);
     const me = await api.get("/auth/me");
     return afterLogin(me.data);
+  };
+
+  // MEH-4467: a business owner signs in with her device alone. No account is
+  // named here: the device offers the passkeys it holds for this site.
+  const loginWithPasskey = async () => {
+    const { data: asked } = await api.post("/auth/owner-passkey/login/options");
+    const credential = await getPasskeyAssertion(asked.options);
+    let res;
+    try {
+      res = await api.post("/auth/owner-passkey/login/verify", { ticket: asked.ticket, credential });
+    } catch (err) {
+      // Removed in the settings: this browser and the device stop offering it.
+      if (err?.response?.data?.detail?.code === "owner_passkey_unknown") {
+        forgetPasskeyDevice();
+        await dropUnknownPasskey(asked.options.rpId, credential.id);
+      }
+      throw err;
+    }
+    const me = await finishSignIn(res.data);
+    rememberPasskeyDevice("last");
+    return me;
   };
 
   const loginWithRecoveryCode = async (code) => {
@@ -502,6 +525,7 @@ export function AuthProvider({ children }) {
         register,
         loginWithGoogle,
         loginWithApple,
+        loginWithPasskey,
         passkeyTicket,
         loginWithRecoveryCode,
         cancelPasskeyStep,

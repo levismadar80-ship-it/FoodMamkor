@@ -31,7 +31,9 @@ import { loginHrefBackHere } from "@/lib/safe-redirect";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Avatar from "@/components/ui/Avatar";
 import { SkeletonBlock } from "@/components/Skeleton";
-import AccountDeleteCard, { PROVIDER_LABEL } from "@/components/AccountDeleteCard"; // MEH-3248
+import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
+import { PROVIDER_LABEL } from "@/components/IdentityReauth";
+import OwnerPasskeyCard, { useOwnerPasskeys } from "@/components/OwnerPasskeyCard"; // MEH-4467
 import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import CartReminderSetting from "@/components/CartReminderSetting"; // Refs MEH-4069
 import ButtonSpinner from "@/components/ButtonSpinner";
@@ -96,6 +98,8 @@ function SettingsPageBody() {
   const { user, authUnreachable } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
+  // Asked for here, so the security tab opens with the card already in place.
+  useOwnerPasskeys();
 
   const urlTab = params.get("tab");
   // MEH-1355: the "business" tab was removed — its status/support surface is
@@ -417,6 +421,7 @@ function SecurityTab() {
   return (
     <div className="space-y-4">
       <PasswordChangeCard isOAuth={isOAuth} provider={PROVIDER_LABEL[user.oauth_provider]} />
+      <OwnerPasskeyCard />
       <ConnectedAiAppsCard />
       <LogoutAllDevicesCard />
       <AccountDeleteCard />

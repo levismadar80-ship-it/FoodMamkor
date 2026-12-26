@@ -118,6 +118,7 @@ const SKIP_REFRESH = [
   "/auth/apple",
   // MEH-3305: the second sign-in step has no session yet to refresh.
   "/auth/passkey/login",
+  "/auth/owner-passkey/login",
   "/auth/logout",
 ];
 

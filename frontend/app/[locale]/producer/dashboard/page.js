@@ -54,6 +54,7 @@ import AvailabilityStatusCard from "@/components/dashboard/AvailabilityStatusCar
 import OpeningDateField from "@/components/dashboard/OpeningDateField"; // MEH-4571
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import OwnerAssistantNudge from "@/components/owner-assistant/OwnerAssistantNudge";
+import OwnerPasskeyOffer, { usePasskeyOffer } from "@/components/producer/OwnerPasskeyOffer"; // MEH-4467
 import ExternalLink from "@/components/ui/ExternalLink";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
@@ -129,6 +130,9 @@ export default function ProducerDashboardPage() {
   const tSignup = useTranslations("auth.register.producer.success");
   const tHoliday = useTranslations("holidays");
   const { user, loading: authLoading } = useAuth();
+  const passkeyOffer = usePasskeyOffer();
+  // One card per visit: closing the welcome does not bring the passkey offer up in its place.
+  const [welcomeSeen, setWelcomeSeen] = useState(false);
   const [data, setData] = useState(null);
   // MEH-956: track a failed dashboard fetch separately from the not-yet-loaded
   // `null` so a 404 (or any non-2xx) renders a graceful state instead of the
@@ -398,7 +402,7 @@ export default function ProducerDashboardPage() {
   // The welcome decision (localStorage, read in an effect once the profile's
   // created_at is in) opens the top slot, so it gates the paint as well:
   // without it the welcome card landed 50 ms after the paint, above every card.
-  const firstPaintReady = profileAnswered && analyticsAnswered && ordersSettings !== undefined && welcome.ready;
+  const firstPaintReady = profileAnswered && analyticsAnswered && ordersSettings !== undefined && welcome.ready && passkeyOffer.ready;
   if (data && firstPaintReady && !paintedOnce) {
     setPaintedOnce(true);
     setOpenedOnBreak(data.producer.availability_state === "on_vacation");
@@ -532,6 +536,7 @@ export default function ProducerDashboardPage() {
   const liveOnBreak = isApproved && savedAvailability === "on_vacation";
   const stopped = Boolean(profile?.requested_changes) || ["rejected", "inactive"].includes(producer.status);
   const welcomeShown = slotOpen && welcome.show && !stopped && !liveOnBreak;
+  if (welcomeShown && !welcomeSeen) setWelcomeSeen(true);
   const welcomeHostsChecklist = welcomeShown && completenessFirst && Boolean(profile);
   const welcomeStage = { draft: "draft", pending: "pending", approved: "live" }[producer.status] ?? null;
   // A stopped page keeps its checklist while a detail or a submit-gate item (a
@@ -898,6 +903,8 @@ export default function ProducerDashboardPage() {
           />
         </div>
       )}
+
+      {isApproved && !welcomeShown && !welcomeSeen && passkeyOffer.show && <OwnerPasskeyOffer onClose={passkeyOffer.close} />}
 
       {/* Keyed: when a refetch flips the order the two move, they are not
           drawn again (a typed search would be lost). */}

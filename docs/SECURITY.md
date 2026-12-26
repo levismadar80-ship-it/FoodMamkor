@@ -1094,7 +1094,7 @@ logger.warning(f"Rate limit exceeded for IP: {ip}")
 - **Accepted:** spent tickets are remembered in process memory (one uvicorn process); after a restart a ticket can be tried again within its 5 minutes, still needing the passkey or a code. Existing sessions continue through `/auth/refresh` — the gate is at sign-in, as at the big providers — except that adding a passkey ends them (above).
 - Tests: `tests/test_meh3305_admin_passkeys_routes.py` (a software authenticator, real verification).
 
-**A business owner's passkey signs in alone (MEH-4467, `services/owner_passkey.py`; off until its screens ship).** The rules differ from the admin's, so the routes do too (`/auth/owner-passkey/*`):
+**A business owner's passkey signs in alone (MEH-4467, `services/owner_passkey.py`; off by `OWNER_PASSKEYS_ON`).** The rules differ from the admin's, so the routes do too (`/auth/owner-passkey/*`):
 - **Admins never enter here.** The admin site and the public one share an RP id, so an admin's passkey reaches this door; `sign_in` lets in only an unblocked `producer`. A role change to or from admin deletes the account's passkeys and codes, and ends its sessions if it had any, in the same commit.
 - **Adding or removing one takes the password, or a Google / Apple sign-in of the last 5 minutes.** Never the session alone: a stolen one would leave with a way in that outlives it. Never the passkey itself: an owner who lost the only device must still be able to remove it, so there are no recovery codes.
 - **Single use after a restart too:** a ticket not newer than the passkey's `last_used_at` is refused, under a row lock.

@@ -186,6 +186,8 @@
       "submit": "Sign in",
       "submitting": "One moment, signing in…",
       "reset_success": "Password updated successfully. You can sign in",
+      "passkey_cta": "Sign in without a password",
+      "passkey_last": "Last time",
       "or": "or",
       "no_account": "Don't have an account?",
       "register_cta": "Sign up →",
@@ -8286,6 +8288,11 @@
       },
       "greeting": "Hi {name}",
       "welcome_subtitle_generic": "Welcome to managing your business",
+      "passkey_offer": {
+        "heading": "Sign in without a password next time?",
+        "body": "With a fingerprint, face recognition or your screen lock. The usual sign-in keeps working.",
+        "cta": "Turn on"
+      },
       "attention": {
         "title": "Waiting for you",
         "reviews": "{count, plural, one {One review without a reply} other {# reviews without a reply}}",
@@ -11125,6 +11132,29 @@
         "new_missing": "Choose a password that meets all the requirements",
         "new_empty": "Enter a new password",
         "confirm_empty": "Enter the new password again"
+      },
+      "owner_passkey": {
+        "heading": "Sign in without a password",
+        "body": "You sign in with a fingerprint, face recognition or your screen lock, and they stay on the device.",
+        "unnamed": "Unnamed device",
+        "added_on": "Added on {date}",
+        "remove": "Remove",
+        "remove_aria": "Remove {name}, {added}",
+        "remove_prompt": "Remove {name}? Your other devices and AI assistants will be signed out too.",
+        "remove_submit": "Remove the device",
+        "removed_note": "We removed {name}. Your other devices and AI assistants were signed out.",
+        "add": "Add this device",
+        "reauth_prompt": "Sign in again with {provider}, so we know this is your account.",
+        "proof_submit": "Continue",
+        "ready": "One more step: the device will ask for a fingerprint, face recognition or screen lock.",
+        "ready_cta": "Confirm on the device",
+        "added_note": "The device was added. Next time you can sign in from it without a password.",
+        "already_here": "This device was already added. You can sign in from it without a password.",
+        "add_failed": "We could not add the device. You can try again.",
+        "load_failed": "We could not load the list of devices.",
+        "unsupported": "This browser does not support signing in without a password.",
+        "no_proof": "To add a device, the account needs a password first.",
+        "no_proof_cta": "Set a password"
       },
       "connected_apps": {
         "load_failed": "We couldn't load the list of assistants.",
