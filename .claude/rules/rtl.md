@@ -102,7 +102,7 @@ phantom owner. Why a tier is where it is:
 | `toast` | 2000 | 1 | `components/Toaster.jsx` | toast stack while no window is open |
 | `toast-over-window` | 9600 | 1 | `components/Toaster.jsx` | same stack over an open window |
 | `popover-sheet` | 1210 | 1 | `components/ui/Popover.jsx` | Popover mobile bottom sheet |
-| `filter-sheet` | 1200 | 2 | `components/FilterSheet.jsx` | filter sheet scrim + sheet; portaled to `<body>` below lg (MEH-1075) |
+| `filter-sheet` | 1200 | 3 | `components/FilterSheet.jsx`, `ui/discovery-chip.js` | filter sheet scrim + sheet; portaled to `<body>` below lg (MEH-1075) |
 | `popover-sheet-scrim` | 1200 | 1 | `components/ui/Popover.jsx` | Popover mobile sheet scrim |
 | `alerts-sheet` | 1150 | 3 | `favorites/FavoritesClient.jsx` · `producer/[id]/components/ProducerHeader.jsx` | /favorites + business-page alerts sheet and its scrim (scrim first, so DOM order lifts the sheet) |
 | `minimap-fullscreen` | 1150 | 1 | `components/MiniMap.jsx` | MiniMap fullscreen overlay, a sibling of the isolated map wrapper |

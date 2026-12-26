@@ -28,7 +28,7 @@ import { hebrewLeft, names, pickupLabels, shownTexts } from "./_en-place-names";
 
 /** Opens the town field. A tap before React owns the button is lost. */
 async function openTownField(page: Page, isMobile: boolean) {
-  const button = page.locator(`[data-testid="${isMobile ? "home-entry-location" : "producers-bar-location"}"]:visible`).first();
+  const button = page.locator(`[data-testid="${isMobile ? "home-entry-location" : "header-bar-location"}"]:visible`).first();
   await hydrated(button, "the town button");
   await button.click();
 }
@@ -146,7 +146,7 @@ test("the town field offers a town by its English name and keeps the name shown"
   await field.fill("Haif");
   await page.getByRole("option", { name: /^Haifa/ }).click();
   // The page is filtered by the stored town, and names it in English.
-  await expect(page.locator(`[data-testid="${isMobile ? "home-entry-location" : "producers-bar-location"}"]:visible`).first()).toContainText("Haifa");
+  await expect(page.locator(`[data-testid="${isMobile ? "home-entry-location" : "header-bar-location"}"]:visible`).first()).toContainText("Haifa");
 });
 
 test("a town typed another way becomes the town when the field is left", async ({ page, isMobile }) => {

@@ -79,6 +79,9 @@ export const STICKY_TESTIDS = new Set([
   // Header location control — lands with PR #6576 (Header.jsx there).
   "header-home-location",
   "header-discovery-location",
+  "header-discovery-filters",
+  "header-bar-location",
+  "header-filters-button",
   // Bottom nav — `fixed bottom-0` (components/BottomNav.jsx).
   "bottom-nav",
   // Business page contact bar (producer/[id]/components/StickyContactBar.jsx).
@@ -104,7 +107,6 @@ export const STICKY_TESTIDS = new Set([
   "producers-category-row",
   "producers-filter-bar",
   "producers-filter-row",
-  "producers-filters-button",
   "personal-match-chip",
   // Home filter bar (app/[locale]/home/HomeProducersGrid.jsx).
   "home-filter-bar",
@@ -112,9 +114,6 @@ export const STICKY_TESTIDS = new Set([
   "home-filters-button",
   "home-category-row",
   // /events, /experiences, /group-buys: sticky from md (components/DiscoveryBar.jsx).
-  "events-filters-button",
-  "events-bar-location",
-  "group-buys-bar-location",
   "group-buys-desktop-status",
   // Pricing result bar (components/pricing/PricingResultBar.jsx).
   "pricing-bar",

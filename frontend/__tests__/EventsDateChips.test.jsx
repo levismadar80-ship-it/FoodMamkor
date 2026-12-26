@@ -7,7 +7,8 @@
  * so tomorrow = 19/11 and the weekend = Fri 20/11 + Sat 21/11.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { renderWithTopBar } from "./helpers/top-bar";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
@@ -78,11 +79,13 @@ import EventsClient from "@/app/[locale]/events/EventsClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 import Pressable from "@/components/ui/Pressable";
 
+const render = renderWithTopBar("/", FreshSwr);
+
 const chip = (k) => document.querySelector(`[data-key="${k}"]`);
 const keysIn = (testId) => [...screen.getByTestId(testId).querySelectorAll("[data-key]")].map((b) => b.dataset.key);
 const shown = () => ROWS.map((r) => r.id).filter((id) => screen.queryByText(`event ${id}`));
 const mount = async () => {
-  render(<EventsClient />, { wrapper: FreshSwr });
+  render(<EventsClient />);
   await screen.findByText("event today");
 };
 
@@ -138,7 +141,7 @@ const isOn = (el) => (el.dataset.active ?? el.getAttribute("aria-pressed")) === 
 // «סינון» loads its sheet on first open (next/dynamic), so opening waits for it.
 const openFilters = async () => {
   if (screen.queryByTestId("events-sheet-when")) return;
-  fireEvent.click(screen.getByTestId("events-filters-button"));
+  fireEvent.click(screen.getByTestId("header-filters-button"));
   await screen.findByTestId("events-sheet-when");
 };
 const when = async (k) => { await openFilters(); return chip(k); };
@@ -184,10 +187,10 @@ describe("the chips on the list", () => {
 
   it("«סינון» counts a picked date", async () => {
     await mount();
-    const button = screen.getByTestId("events-filters-button");
-    expect(button).not.toHaveTextContent("· 1");
+    const button = screen.getByTestId("header-filters-button");
+    expect(button).not.toHaveTextContent("1");
     fireEvent.click(await when("when:today"));
-    expect(button).toHaveTextContent("· 1");
+    expect(button).toHaveTextContent("1");
   });
 
   it("switching to the other tab clears the shortcut; it never reaches the URL or the API", async () => {
@@ -206,7 +209,7 @@ describe("the chips on the list", () => {
     api.get.mockResolvedValue({
       data: [row("today", "2026-11-18", "אחר"), row("next-fri", "2026-11-27", "טעימות")],
     });
-    render(<EventsClient />, { wrapper: FreshSwr });
+    render(<EventsClient />);
     await screen.findByText("event today");
     expect(await when("when:today")).not.toBeNull();
     expect(chip("when:tomorrow")).toBeNull();
@@ -223,7 +226,7 @@ describe("the chips on the list", () => {
           : [row("today", "2026-11-18", "אחר"), row("next-fri", "2026-11-27", "טעימות")],
       }),
     );
-    render(<EventsClient />, { wrapper: FreshSwr });
+    render(<EventsClient />);
     await screen.findByText("event today");
     fireEvent.click(await when("when:today"));
     fireEvent.click(chip("טעימות"));
@@ -251,7 +254,6 @@ it("uses the connected mobile sheet for date filters and keeps applied choices r
   // the page, under the header, at every width (Sapir 26/12).
   expect(screen.getByTestId("events-chips-category").parentElement).not.toHaveClass("max-md:hidden");
   expect(screen.getByTestId("events-chips-category").parentElement).toHaveClass("max-md:sticky");
-  expect(screen.getByTestId("events-filters-button").parentElement).toHaveClass("max-md:hidden");
   fireEvent.click(screen.getByRole("button", { name: "Open event filters" }));
   const refinements = await screen.findByTestId("events-sheet-refinements");
   const whenGroup = within(refinements).getByTestId("events-sheet-when");

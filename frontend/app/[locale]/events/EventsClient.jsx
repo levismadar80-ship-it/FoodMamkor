@@ -12,12 +12,10 @@ import {
   ArrowCounterClockwise,
   ArrowRight,
   CalendarBlank,
-  Faders,
   Plus,
   Rows,
 } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
-import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import LocationModal from "@/components/LocationModal";
 import { useSavedCityOffer } from "@/components/SavedCityOffer";
@@ -56,7 +54,7 @@ import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
-import { DISCOVERY_CHIP_ICON, FILTER_TRIGGER_CLASS, DISCOVERY_SWITCH, DISCOVERY_SWITCH_TAB } from "@/components/ui/discovery-chip";
+import { DISCOVERY_CHIP_ICON, DISCOVERY_SWITCH, DISCOVERY_SWITCH_TAB } from "@/components/ui/discovery-chip";
 import { useCityLabel } from "@/lib/place-names-context";
 import { releaseOfferCityGate } from "@/lib/offer-city-gate-inline";
 
@@ -132,7 +130,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // View mode — list (default) vs calendar. Independent of tab; applies
   // to whichever data set (events / experiences) is loaded.
   const [view, setView] = useState("list");
-  const [deskFiltersOpen, setDeskFiltersOpen] = useState(false);
 
   // MEH-1085 (DISC-08): city + category are deep-linkable. MEH-2847: categories
   // are MULTI-select (ProducersClient.jsx:227), carried as repeated
@@ -459,11 +456,10 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const appliedChips = gatedWhenChips.filter((chip) => activeChipKeys.has(chip.key));
 
   // MEH-3080 (Sapir 15/12, «הכפתורים לא נראים מסודרים»): the desktop bar is
-  // the shared DiscoveryBar, one row: city · «סינון» · categories · view
-  // toggle, the order of /producers. «מתי» moves into «סינון», as the
+  // the shared DiscoveryBar, one row: categories · view toggle. City and
+  // «סינון» are in the header's bar at every width (Sapir 26/12). «מתי» moves into «סינון», as the
   // delivery day and «למתי?» do there. A phone has the same row of categories
   // under its header, and the same «סינון» (Sapir 26/12).
-  const hasWhenChips = gatedWhenChips.length > 0;
   const renderSheetGroups = (groups) => showChipRow && <div className="contents" data-testid="events-sheet-refinements">{groups.map(([group, title, inGroup]) => {
     const groupChips = gatedChips.filter(inGroup);
     if (groupChips.length === 0) return null;
@@ -481,36 +477,12 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     </FilterSheetSection>;
   })}</div>;
   const WHEN_GROUP = ["when", t("sheet_when"), (c) => c.key.startsWith(WHEN_CHIP_PREFIX)];
-  const hideOnConnectedPhone = mobileFilters.connected ? "max-md:hidden" : "";
 
   const discoveryToolbar = !datasetEmpty && (
     <DiscoveryBar testId="events-discovery-toolbar" phoneChips className="md:mx-auto md:max-w-5xl md:px-4" slots={{
-      city: `max-md:px-4 max-md:pt-2 ${hideOnConnectedPhone}`,
-      filter: `max-md:px-4 max-md:pt-2 ${hideOnConnectedPhone}`,
       chipRow: "max-md:px-4",
       end: "max-md:flex max-md:justify-end max-md:px-4 max-md:pt-2",
     }}
-      city={<div data-discovery-fallback="whats-on">
-        {/* MEH-3080 (Sapir 15/12): the city row and dialog of every discovery page. */}
-        <DiscoveryEntryRow city={city || null} showFulfillment={false}
-          onPick={() => setLocationOpen(true)} testId="events-bar-location" savedCity={savedCityOffered} chip />
-      </div>}
-      filter={showChipRow && hasWhenChips && <>
-        <Pressable type="button" data-discovery-fallback="whats-on"
-          onClick={(event) => { event.currentTarget.focus(); setDeskFiltersOpen((v) => !v); }}
-          aria-haspopup="dialog" aria-expanded={deskFiltersOpen} aria-controls="filter-sheet-panel"
-          data-testid="events-filters-button"
-          // REUSES: components/ProducersClient.jsx «סינון» — same trigger, same count.
-          className={FILTER_TRIGGER_CLASS}>
-          <Faders size={16} aria-hidden="true" />
-          {tFilters("button")}
-          {when && <span className="numeric">{" · 1"}</span>}
-        </Pressable>
-        {deskFiltersOpen && <FilterSheet open onClose={() => setDeskFiltersOpen(false)}
-          chipState={{}} data-chip-gate="none: event sheet has no business facet chips" chips={[]} onToggleChip={() => {}}
-          onClearAll={() => setWhen(null)} {...sheetCount} align="start"
-          beforeGroups={renderSheetGroups([WHEN_GROUP])} />}
-      </>}
       chipRow={showChipRow && gatedCategoryChips.some((c) => c.key !== "all") && (
         <div data-testid="events-chips-category">
           <ChipScrollRow

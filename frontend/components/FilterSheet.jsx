@@ -4,6 +4,7 @@
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal, flushSync } from "react-dom";
+import { DISCOVERY_FILTER_ANCHOR_ID } from "@/lib/discovery-filter-anchor";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 
@@ -203,6 +204,7 @@ const APPLY_KEY = {
   businesses: "filters.sheet.apply",
   events: "filters.sheet.apply_events",
   experiences: "filters.sheet.apply_experiences",
+  bags: "filters.sheet.apply_bags",
 };
 
 // z-[1200] per the /map token ledger (.claude/rules/rtl.md): above
@@ -391,6 +393,10 @@ export default function FilterSheet({
   const isDesktop =
     typeof window !== "undefined" &&
     window.matchMedia("(min-width: 1024px)").matches;
+  // The search bar that holds «סינון» (Header, or HomeHero on home) keeps a spot
+  // for the panel under its end edge, on every list page.
+  const barAnchor = isDesktop ? document.getElementById(DISCOVERY_FILTER_ANCHOR_ID) : null;
+  const edge = barAnchor ? "end" : align;
 
   const phoneHasAreaPicker = separatePhoneFulfillment && window.matchMedia(`(max-width: ${phoneBelow - 1}px)`).matches;
 
@@ -432,7 +438,7 @@ export default function FilterSheet({
         // The title and the buttons stand still and only the choices between them
         // scroll, so the scrollbar runs beside the choices and never beside the
         // buttons (Sapir 26/12). The safe-area inset is paid by the footer.
-        className={`vv-pin enter-sheet lg:enter-popover fixed inset-x-0 bottom-0 z-filter-sheet rounded-t-xl border-t border-border bg-background p-4 pb-0 max-h-[80dvh] flex flex-col overflow-hidden lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${align === "start" ? "lg:start-0 lg:origin-top-right" : "lg:end-0 lg:origin-top-left"} lg:mt-2 lg:w-96 lg:rounded-xl lg:border lg:shadow-lg lg:max-h-[min(720px,calc(100svh-220px))]`}
+        className={`vv-pin enter-sheet lg:enter-popover fixed inset-x-0 bottom-0 z-filter-sheet rounded-t-xl border-t border-border bg-background p-4 pb-0 max-h-[80dvh] flex flex-col overflow-hidden lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${edge === "start" ? "lg:start-0 lg:origin-top-right" : "lg:end-0 lg:origin-top-left"} lg:mt-2 lg:w-96 lg:rounded-xl lg:border lg:shadow-lg lg:max-h-[min(720px,calc(100svh-220px))]`}
       >
         {/* Drag handle — mobile-only close affordance (MapBottomSheet 44×5 chrome).
             MEH-4467: the sheet follows the finger. The negative margin with the
@@ -583,5 +589,6 @@ export default function FilterSheet({
     </div>
   );
 
-  return isDesktop ? overlay : createPortal(overlay, document.body);
+  if (!isDesktop) return createPortal(overlay, document.body);
+  return barAnchor ? createPortal(overlay, barAnchor) : overlay;
 }

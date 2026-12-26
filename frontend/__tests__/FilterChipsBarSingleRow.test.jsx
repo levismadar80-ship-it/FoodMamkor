@@ -4,15 +4,20 @@
  * them on a row of their own. Order: «סינון», categories, service chips
  * (Sapir 13/11, the /producers rail's order).
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { screen, within, fireEvent } from "@testing-library/react";
+import { asDesktop, renderWithTopBar } from "./helpers/top-bar";
 
 import FilterChipsBar from "@/app/[locale]/map/components/FilterChipsBar";
 import CitySearch from "@/components/CitySearch";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import Pressable from "@/components/ui/Pressable";
 
+const render = renderWithTopBar("/map");
+
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
   // REUSES: __tests__/FilterChipsBarOriginTag.test.jsx:16-19 — jsdom lacks the
@@ -42,32 +47,35 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
   };
   const meatChip = () => screen.getByRole("button", { name: /בשר ודגים/ });
 
-  // MEH-3080: desktop is one row, «סינון» then the categories; delivery and
-  // pickup are picked in the city dialog, «הזמנה במהמקור» is in «סינון».
-  it("desktop (default): one row, «סינון» then the categories, no service rail", () => {
+  // The city and «סינון» are in the header's bar on a computer too (Sapir 26/12);
+  // delivery and pickup are picked in the city dialog.
+  it("computer (default): the row holds the categories alone; «סינון» in the header opens the panel", () => {
+    asDesktop();
     render(<FilterChipsBar {...baseProps} />);
     const row = screen.getByTestId("map-desktop-row");
+    expect(within(row).getAllByRole("button")).toHaveLength(CATS.length);
     expect(row).toContainElement(meatChip());
-    expect(row).toContainElement(screen.getByTestId("map-filters-button"));
-    expect(screen.getByTestId("map-filters-button").compareDocumentPosition(meatChip()) & 4).toBe(4);
     expect(screen.queryByTestId("map-service-row")).toBeNull();
     expect(screen.queryByTestId("map-service-chip-has_delivery")).toBeNull();
+    fireEvent.click(screen.getByTestId("header-filters-button"));
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 
-  it("computer: the city opens the same row, before «סינון» (Sapir 26/12)", () => {
-    render(<FilterChipsBar {...baseProps} cityButton={<span data-testid="city">בחרו עיר</span>} />);
-    expect(screen.getByTestId("map-desktop-row")).toContainElement(screen.getByTestId("city"));
-    expect(screen.getByTestId("city").compareDocumentPosition(screen.getByTestId("map-filters-button")) & 4).toBe(4);
+  it("both layouts are mounted, and only the one on screen answers the header", () => {
+    asDesktop();
+    render(<><FilterChipsBar {...baseProps} /><FilterChipsBar {...baseProps} singleRow /></>);
+    fireEvent.click(screen.getByTestId("header-filters-button"));
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 
-  it("phone (singleRow): ONE rail — «סינון» first, then the categories, then the service chips, as on /producers", () => {
+  it("phone (singleRow): ONE rail — the categories, then the service chips, as on /producers", () => {
     render(<FilterChipsBar {...baseProps} singleRow />);
     const rail = screen.getByTestId("map-service-row");
     expect(rail).toContainElement(meatChip());
     expect(rail.className).not.toContain("mt-1");
     // Order inside the rail, in DOM (= reading) order.
     const order = [
-      screen.getByTestId("map-filters-button"),
+      screen.getByTestId("header-filters-button"),
       meatChip(),
       within(rail).getByTestId("map-service-chip-has_delivery"),
     ];
@@ -98,9 +106,6 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
       </>,
     );
     const header = screen.getByRole("button", { name: "חיפה" });
-    const fallback = screen.getByTestId("map-filters-fallback");
-    expect(fallback).toHaveClass("hidden", "md:block");
-    expect(fallback).toContainElement(screen.getByTestId("map-filters-button"));
     expect(screen.queryByRole("combobox", { name: "יישוב" })).not.toBeInTheDocument();
     fireEvent.click(header);
     expect(header).toHaveAttribute("aria-expanded", "true");
@@ -124,7 +129,7 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
   it("phone (singleRow): the sort is the first control inside «סינון», not on the page (MEH-3080)", () => {
     render(<FilterChipsBar {...baseProps} singleRow sortControl={<span data-testid="the-sort" />} />);
     expect(screen.queryByTestId("the-sort")).toBeNull();
-    fireEvent.click(screen.getByTestId("map-filters-button"));
+    fireEvent.click(screen.getByTestId("header-filters-button"));
     const sheet = screen.getByRole("dialog");
     const sort = within(sheet).getByTestId("the-sort");
     expect(sort.compareDocumentPosition(within(sheet).getByText("filters.sheet.clear")) & 4).toBe(4);

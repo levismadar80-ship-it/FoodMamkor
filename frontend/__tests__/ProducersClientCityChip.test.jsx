@@ -1,10 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { pickDate, dateValue } from "./helpers/pick-date";
-import { act, render, screen, fireEvent, within } from "@testing-library/react";
+import { act, screen, fireEvent, within } from "@testing-library/react";
+import { renderWithTopBar } from "./helpers/top-bar";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
 import api from "@/lib/api";
 import ProducersClient from "@/components/ProducersClient";
+
+const render = renderWithTopBar("/producers");
 
 // MEH-1503: the "בעיר שלי" chip on /producers must consume the saved user city
 // (localStorage user_city — seeded from the profile on login by MEH-1485)
@@ -185,11 +188,11 @@ beforeEach(() => {
   setCityMock.mockClear();
 });
 
-describe("ProducersClient 'בעיר שלי' chip (MEH-1503)", () => {
+describe("the city in the header's bar on /producers (MEH-1503)", () => {
   it("saved city present → filters instantly (?city=) without opening the modal", () => {
     savedCity = "תל אביב-יפו";
     render(<ProducersClient {...PROPS} />);
-    fireEvent.click(screen.getByTestId("chip-city"));
+    fireEvent.click(screen.getByTestId("header-bar-location"));
 
     expect(new URLSearchParams(window.location.search).get("city")).toBe("תל אביב-יפו");
     expect(screen.queryByTestId("location-modal")).toBeNull();
@@ -201,23 +204,21 @@ describe("ProducersClient 'בעיר שלי' chip (MEH-1503)", () => {
   it("no saved city → opens LocationModal (current behavior preserved)", () => {
     savedCity = null;
     render(<ProducersClient {...PROPS} />);
-    fireEvent.click(screen.getByTestId("chip-city"));
+    fireEvent.click(screen.getByTestId("header-bar-location"));
 
     expect(screen.getByTestId("location-modal")).toBeInTheDocument();
     expect(window.location.search).not.toContain("city=");
     expect(setCityMock).not.toHaveBeenCalled();
   });
 
-  it("active city filter → click clears it (toggle behavior preserved)", () => {
-    // Deep-link an active city filter; a saved city must NOT re-apply over a
-    // clear (the clear branch wins while cityFilter is active).
+  it("active city filter → a tap opens the dialog, to change or clear it", () => {
     params = { city: "חיפה" };
-    savedCity = "תל אביב-יפו";
+    savedCity = "תל אביב-יפו"; // a saved city must not replace the chosen one
     render(<ProducersClient {...PROPS} />);
-    fireEvent.click(screen.getByTestId("chip-city"));
-
-    expect(window.location.search).not.toContain("city=");
-    expect(screen.queryByTestId("location-modal")).toBeNull();
+    expect(screen.getByTestId("header-bar-location")).toHaveTextContent("חיפה");
+    fireEvent.click(screen.getByTestId("header-bar-location"));
+    expect(screen.getByTestId("location-modal")).toBeInTheDocument();
+    expect(setCityMock).not.toHaveBeenCalled();
   });
 });
 
@@ -228,7 +229,7 @@ describe("ProducersClient «מתי?» (MEH-4074)", () => {
   const pick = (name) =>
     fireEvent.click(within(screen.getByTestId("order-date")).getByText(name === "today" ? "opening_hours.today" : `producers.order_date.${name}`));
   const sentDates = () => api.get.mock.calls.map(([, c]) => c?.params?.available_on);
-  const openPanel = () => fireEvent.click(screen.getByTestId("producers-filters-button"));
+  const openPanel = () => fireEvent.click(screen.getByTestId("header-filters-button"));
   const show = () => { render(<ProducersClient {...PROPS} />); openPanel(); };
   const TAG = "producers-active-when";
   beforeEach(() => api.get.mockClear());

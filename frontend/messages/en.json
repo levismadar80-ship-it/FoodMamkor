@@ -11401,6 +11401,7 @@
       "apply_no_count": "Show results",
       "apply_events": "{count, plural, one {Show # event} other {Show # events}}",
       "apply_experiences": "{count, plural, one {Show # experience} other {Show # experiences}}",
+      "apply_bags": "{count, plural, one {Show 1 bag} other {Show # bags}}",
       "clear": "Clear all",
       "group_offers": "What's on at the businesses",
       "group_supervisor": "Who supervises"
@@ -11785,8 +11786,7 @@
         "group_day": "Pickup day",
         "group_diet": "Kosher & diet",
         "group_type": "Bag type",
-        "kosher_note": "«Kosher» shows only businesses whose kashrut certificate we checked.",
-        "apply": "{count, plural, one {Show 1 bag} other {Show # bags}}"
+        "kosher_note": "«Kosher» shows only businesses whose kashrut certificate we checked."
       }
     },
     "row": {

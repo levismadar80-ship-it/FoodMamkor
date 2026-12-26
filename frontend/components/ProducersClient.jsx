@@ -4,7 +4,7 @@
 import { Fragment, useState, useCallback, useEffect, useEffectEvent, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { MagnifyingGlass, Faders } from "@phosphor-icons/react";
+import { MagnifyingGlass } from "@phosphor-icons/react";
 import { useNoteChosenWay } from "@/lib/chosen-way";
 import { producersToMapQuery, readDiscoveryScope, discoveryApiScope, discoveryFulfillmentMode, discoveryFulfillmentChips } from "@/lib/filter-url";
 import { useTranslations } from "next-intl";
@@ -19,7 +19,6 @@ import ProducersServiceRail from "@/components/ProducersServiceRail";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import LocationModal from "@/components/LocationModal";
-import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 // MEH-1825: day axis on the canonical listing surface — same component home
 // mounts, and the same whitelist the backend validates delivery_day against.
@@ -91,7 +90,7 @@ import Pressable from "@/components/ui/Pressable";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { ArrangementHeading, WhenPill, useWhenLabel } from "@/components/WhenFilter";
 import { byDateMatch, startsArrangement } from "@/lib/date-match";
-import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED, DISCOVERY_PINNED, FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
+import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE, DISCOVERY_CHIP_SELECTED, DISCOVERY_PINNED } from "@/components/ui/discovery-chip";
 import { restoreTypedBeforeSubmit, typedBeforeHydration } from "@/lib/replay-prehydration-input"; // MEH-4710
 import { useCityLabel } from "@/lib/place-names-context";
 
@@ -341,7 +340,6 @@ export default function ProducersClient({
   // A selected service can sit off-screen in the category rail on a phone.
   // Keep it in the visible summary; the desktop quick control stays put.
   const activeChipDefs = CHIPS_CONFIG.filter((chip) => chips[chip.key]);
-  const activeNonServiceCount = activeChipDefs.filter((chip) => !SERVICE_CHIP_KEYS.includes(chip.key)).length;
 
   const syncUrl = useCallback(
     // MEH-1081: category rides the same URL sync as chips/city/q.
@@ -1014,14 +1012,12 @@ export default function ProducersClient({
     locationLabel: cityLabel(cityFilter) || null, onLocation: () => setLocationModalOpen(true), savedCity: savedCityOffered,
     scopeLabel: dayFilters.length ? dayFilters.join(" · ") : undefined,
     filterLabel: t("filters.filter_label"),
-    onOpen: () => setSheetOpen(true),
+    onOpen: () => setSheetOpen(true), onFilterIntent: askCatalogEarly,
     open: sheetOpen,
     count: activeAttributeCount + Number(Boolean(orderDate)),
     connectedOnServer: true,
   });
   const hydrated = useHydrated();
-  // One-row desktop bar (MEH-3080): what left the bar for «סינון» is counted on it.
-  const sheetCount = activeNonServiceCount + (headerConnected ? Number(Boolean(chips.site_orders)) + Number(Boolean(orderDate)) : 0);
   const products = useSearchProducts(searchQ); // drawn with the list, never after it
   const offers = useSearchOffers(searchQ);
   const showFilterEmpty =
@@ -1169,7 +1165,6 @@ export default function ProducersClient({
               <DiscoveryAppliedFilters
                 data-chip-gate="none: filters the visitor already chose, each with an x to remove it"
                 chips={activeChipDefs} onRemove={toggleChip}
-                classForChip={(key) => SERVICE_CHIP_KEYS.includes(key) ? "md:hidden" : ""}
                 pillTestId={(key) => `producers-active-filter-${key}`} />
               {/* MEH-2428: no city × here. The city chip in the row above is
                   lit with the city's name and is its one control — tapping it
@@ -1251,7 +1246,7 @@ export default function ProducersClient({
         className="relative -mx-4 -mt-1 flex items-center gap-2 min-w-0 overflow-x-auto overscroll-x-none px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:-mx-1 lg:px-1 lg:overflow-visible lg:flex-wrap"
         data-testid="producers-filter-row"
         // MEH-3080: read as a discovery bar by e2e spec 76 (same slots as
-        // components/DiscoveryBar.jsx), so its city and «סינון» are held to
+        // components/DiscoveryBar.jsx), so it is held to
         // the same look and one-row rules as every other bar.
         data-discovery-bar=""
         onFocus={keepFocusedChipClear}
@@ -1272,28 +1267,8 @@ export default function ProducersClient({
         </Pressable>
         )}
         {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
-        {headerConnected && <div data-discovery-slot="city" className="hidden md:flex shrink-0 md:max-w-64"><DiscoveryEntryRow city={cityFilter} fulfillment={discoveryFulfillmentMode(chips)} onPick={() => setLocationModalOpen(true)} testId="producers-bar-location" savedCity={savedCityOffered} chip /></div>}
-        {/* The phone sheet is portaled; when Header owns the mobile trigger
-            this wrapper consumes no rail space. On desktop it anchors the panel. */}
-        <div data-discovery-fallback="producers" data-discovery-slot="filter" className={`${headerConnected ? "hidden md:block" : ""} sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0`}>
-          <Pressable
-            type="button"
-            onClick={(event) => { event.currentTarget.focus(); setSheetOpen((v) => !v); }}
-            onPointerEnter={askCatalogEarly}
-            onTouchStart={askCatalogEarly}
-            onFocus={askCatalogEarly}
-            aria-haspopup="dialog"
-            aria-expanded={sheetOpen}
-            aria-controls="filter-sheet-panel"
-            data-testid="producers-filters-button"
-            // REUSES: frontend/app/[locale]/map/components/FilterChipsBar.jsx:80-96
-            // — same trigger, same inactive chip visuals, same inline count.
-            className={FILTER_TRIGGER_CLASS}
-          >
-            <Faders size={16} aria-hidden="true" />
-            {t("filters.filter_label")}
-            {sheetCount > 0 && <span className="numeric">{` · ${sheetCount}`}</span>}
-          </Pressable>
+        {/* City and «סינון» are in the header's bar at every width (Sapir 26/12);
+            the panel mounts there from lg up and on <body> below it. */}
           <FilterSheet
             open={sheetOpen}
             onClose={closeSheet}
@@ -1317,7 +1292,6 @@ export default function ProducersClient({
               />}
             align="start"
           />
-        </div>
         {/* MEH-3075 (Sapir 13/11): the categories ride the SAME rail as «סינון»
             and the service chips — «סינון», categories, a hairline, then
             משלוח/איסוף/city/day: /map's phone order (MEH-3062). This is the DOM

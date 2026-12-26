@@ -23,12 +23,13 @@ import ListLoadError from "@/components/ui/ListLoadError";
 import DiscoveryBar from "@/components/DiscoveryBar";
 import { DISCOVERY_CHIP_ICON } from "@/components/ui/discovery-chip";
 import ChipScrollRow from "@/components/ChipScrollRow";
-import RescueFilterSheet, { BAG_TYPE_KEYS, TYPE_ICONS, shownKeys, useRescueFilterLabel } from "@/components/rescue/RescueFilterSheet";
+import RescueFilterSheet, { BAG_TYPE_KEYS, TYPE_ICONS, shownKeys, rescueSheetKeys, useRescueFilterLabel } from "@/components/rescue/RescueFilterSheet";
 import { bagType, filterBags, filterCounts, toggleFilter } from "@/lib/rescue-filters";
 import { bagDay, fetchOffers } from "@/lib/rescue";
 import { sortBags } from "@/lib/rescue-sort";
 import useIsraelToday from "@/lib/use-israel-today";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
+import { useMediaQuery } from "@/lib/use-client-store";
 import { useUserLocation } from "@/lib/user-location";
 // eslint-disable-next-line structural/saved-city-render -- painted inside the city window, which a tap opens, and in the header city button, which this page adds after the load
 import { useUserCityInRender } from "@/lib/use-user-city";
@@ -156,21 +157,22 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
 
   const [locationOpen, setLocationOpen] = useState(false);
   const closeLocation = useCallback(() => setLocationOpen(false), []);
-  const mobilePanelId = "rescue-mobile-filters-panel";
   const filterLabel = useRescueFilterLabel();
   // The kinds of bag stand on the row; the sheet holds and counts the rest.
   const pickedTypes = new Set([...filters].filter((key) => BAG_TYPE_KEYS.includes(key)));
   const sheetFilters = new Set([...filters].filter((key) => !pickedTypes.has(key)));
   const setSheetFilters = (/** @type {Set<string>} */ next) => setFilters(new Set([...pickedTypes, ...next]));
   const selectedCount = sheetFilters.size + Number(order !== "time");
-  // The shared panel hook: route-scoped open state, and a desktop resize
-  // dismisses the phone sheet (as on /group-buys).
   const savedCityOffered = useSavedCityOffer(savedCity, commitCity);
-  const { connected: unified, open: mobileOpen, onClose: closeMobile } = useMobileDiscoveryPanel({
+  // From lg the sort is on the row, so a panel with no day or diet to offer
+  // would be empty, and there is no «סינון».
+  const isDesktop = useMediaQuery("(min-width: 1024px)") === true;
+  const held = counts ? rescueSheetKeys(counts, sheetFilters) : { days: [], diets: [] };
+  const { connected: unified, open: panelOpen, onClose: closePanel } = useMobileDiscoveryPanel({
     route: "/rescue",
     ...searchPanelFor(offers === null || offers.length > 0),
     enabled: !limit,
-    panelId: mobilePanelId,
+    filters: !isDesktop || offers === null || failed || held.days.length + held.diets.length > 0,
     filterLabel: tSheet("title"),
     scopeLabel: cityLabel(committedCity),
     locationLabel: cityLabel(committedCity) || null,
@@ -188,8 +190,6 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     <DiscoveryEntryRow city={committedCity || null} showFulfillment={false}
       onPick={() => setLocationOpen(true)} testId="rescue-bar-location" savedCity={savedCityOffered} chip />
   );
-  // On a phone these three are in the header and its «סינון».
-  const phoneHeader = unified ? "max-md:hidden" : "";
   // The same «מיון» face and words as the business lists (MEH-3080); the two
   // orders only bags have (pickup hour, price) keep their own words.
   const sortLabels = { time: t("list.sort_time"), near: tSort("distance"), cheap: t("list.sort_cheap"), rating: tSort("top_rated") };
@@ -210,10 +210,6 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   );
 
   const hasBags = Boolean(offers?.length) && !failed;
-  // Drawn from the loaded list, not the filtered one, so a choice that empties
-  // the list keeps the button.
-  const filterButton = hasBags && withFilters && counts
-    ? <RescueFilterSheet counts={counts} active={sheetFilters} resultCount={shown.length} onChange={setSheetFilters} /> : null;
   // One bag left (a new location): a kind already picked is still named.
   const typeKeys = counts ? shownKeys({ keys: BAG_TYPE_KEYS, counts, active: pickedTypes }) : [...pickedTypes];
   // No row when every bag is of one kind: it would be the same as «הכול».
@@ -248,32 +244,23 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       {/* The full page has one row of controls, and it stays on screen while the
           bags scroll, as on every list page (Sapir 26/12). */}
       {limit ? <div>{cityButton}</div> : (
-        <DiscoveryBar phoneChips testId="rescue-controls" filter={filterButton && <div data-discovery-fallback="rescue">{filterButton}</div>}
-          slots={{ city: phoneHeader, filter: phoneHeader, chipRow: "max-md:-mx-4 max-md:px-4", end: phoneHeader }}
-          city={<div data-discovery-fallback="rescue">{cityButton}</div>} chipRow={typeRow}
-          end={hasBags && sortable ? <div data-discovery-fallback="rescue">{sortField()}</div> : null} />
+        <DiscoveryBar phoneChips testId="rescue-controls" slots={{ chipRow: "max-md:-mx-4 max-md:px-4", end: "max-lg:hidden" }}
+          chipRow={typeRow} end={hasBags && sortable ? sortField() : null} />
       )}
-      {unified && (
+      {unified && panelOpen && (
         <RescueFilterSheet
           counts={counts ?? {}}
           active={withFilters ? sheetFilters : new Set()}
-          resultCount={shown?.length ?? 0}
+          resultCount={offers === null || failed ? null : shown?.length ?? 0}
           onChange={setSheetFilters}
-          mobile={{
-            id: mobilePanelId,
-            open: mobileOpen,
-            onClose: closeMobile,
-            city: null, // The route's shared Area picker owns mobile city selection.
-            sort: sortable ? sortChoice() : null,
-            dirty: selectedCount > 0,
-            loading: offers === null,
-            failed,
-            onRetry: retry,
-            onClear: () => {
-              setSheetFilters(new Set());
-              setSort("time");
-            },
+          onClose={closePanel}
+          onClear={() => {
+            setSheetFilters(new Set());
+            setSort("time");
           }}
+          sort={sortable ? <div className="lg:hidden">{sortChoice()}</div> : null}
+          failed={failed}
+          onRetry={retry}
         />
       )}
 
@@ -281,7 +268,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
         testId="rescue-active-search" /></div>}
       {!limit && (committedCity || selectedCount > 0) && (
-        <div className="flex flex-wrap gap-2 md:hidden" aria-live="polite" data-testid="rescue-active-refinements">
+        <div className="flex flex-wrap gap-2" aria-live="polite" data-testid="rescue-active-refinements">
           {committedCity && <AppliedFilterPill label={cityLabel(committedCity)} onRemove={() => commitCity("")} testId="rescue-active-city" />}
           {[...sheetFilters].map((key) => (
             <AppliedFilterPill key={key} label={filterLabel(key)} onRemove={() => setFilters((previous) => {

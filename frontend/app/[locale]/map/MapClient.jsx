@@ -7,7 +7,6 @@ import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from 
 import { useTranslations } from "next-intl";
 import { MapPin, MapPinLine, Rows } from "@phosphor-icons/react";
 
-import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import OrderDateRow from "@/components/OrderDateRow";
@@ -774,23 +773,18 @@ export default function MapPage({ initialChipGate = null }) {
       originTag={originTag}
       committedScopePills={visibleScopePills || null}
       singleRow={singleRow}
-      locationLabel={singleRow ? cityLabel(filters.urlCity) || null : undefined}
-      onLocation={singleRow ? () => setLocationModalOpen(true) : undefined}
-      savedCity={singleRow ? savedCityOffered : undefined}
-      searchQuery={singleRow ? discovery.text : undefined}
-      onSearch={singleRow ? (text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) }) : undefined}
-      scopeLabel={singleRow && discovery.days.length ? discovery.days.join(" · ") : undefined}
+      locationLabel={cityLabel(filters.urlCity) || null}
+      onLocation={() => setLocationModalOpen(true)}
+      savedCity={savedCityOffered}
+      searchQuery={discovery.text}
+      onSearch={(text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) })}
+      scopeLabel={discovery.days.length ? discovery.days.join(" · ") : undefined}
       scopeDetails={scopeDetails}
       whenOn={Boolean(discovery.orderDate)}
       whenFilter={<OrderDateRow value={discovery.orderDate} showTitle={false}
         onChange={(date) => filters.updateDiscovery({ orderDate: date, days: [] })} />}
       sortControl={singleRow ? (closeSheet) => renderSort("map-sort-select-sheet", true, closeSheet) : null}
       matchingListLink={matchingListLink}
-      // MEH-3080 (Sapir 15/12): the phone's row and dialog, not a field of its
-      // own; it names משלוח / איסוף too, as on /producers. From md up it opens
-      // the filter row; below md the header has it.
-      cityButton={<DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
-        onPick={() => setLocationModalOpen(true)} testId={singleRow ? "map-tablet-bar-location" : "map-bar-location"} savedCity={savedCityOffered} chip />}
       mobileCitySearch={singleRow ? (closeSheet) => (
         <DiscoveryLocationFilters showHeading city={filters.urlCity} savedCity={userCity}
           cityInputId="map-city-search-mobile" fieldTestId="map-location-filters"

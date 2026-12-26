@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { renderWithTopBar } from "./helpers/top-bar";
 import ProducersClient from "@/components/ProducersClient";
 import { PRODUCERS_CHIPS_CONFIG, withChipGroups } from "@/lib/producer-filters";
 import { israelToday } from "@/lib/israel-date";
@@ -42,6 +43,8 @@ let params = {};
 // its mount on /producers is pinned in ProducersClientSearch.test.jsx.
 // MEH-2767: the chip gate counts the unfiltered snapshot hook; see the helper.
 import { setCatalogSnapshot } from "./helpers/catalog-snapshot";
+
+const render = renderWithTopBar("/producers");
 vi.mock("@/lib/use-catalog-snapshot", async () =>
   (await import("./helpers/catalog-snapshot")).catalogSnapshotMock);
 vi.mock("@/components/EnSearchNotice", () => ({ default: () => null }));
@@ -186,7 +189,7 @@ const propsBase = (initialItems) => ({
   perPage: 12,
 });
 
-const TRIGGER = () => screen.getByTestId("producers-filters-button");
+const TRIGGER = () => screen.getByTestId("header-filters-button");
 const openSheet = () => {
   const btn = TRIGGER();
   if (btn.getAttribute("aria-expanded") !== "true") fireEvent.click(btn);
@@ -232,28 +235,21 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
     expect(onSurface).toEqual([]);
   });
 
-  it("keeps the city chip ON the surface — it is a picker, not an attribute", () => {
+  it("city and «סינון» are in the header's bar, and the page draws neither", () => {
     render(<ProducersClient {...props(items(3))} />);
-    // Tapping it opens the LocationModal rather than toggling a boolean, and it
-    // is the precondition for the delivery-day row below it (MEH-1825). Burying
-    // it in the attribute sheet would strand both.
-    expect(screen.getByTestId("row-chip-city")).toBeTruthy();
+    expect(screen.getByTestId("header-bar-location")).toBeTruthy();
+    const page = screen.getByTestId("producers-filter-row");
+    expect(within(page).queryByText("home.location.choose_locality")).toBeNull();
+    expect(within(page).queryByText("filters.filter_label")).toBeNull();
   });
 
-  it("the panel holds «מתי?» first and the city, and asks no weekday", () => {
+  it("the panel holds «מתי?» first, and no city: it is in the header's bar", () => {
     render(<ProducersClient {...props(items(3))} />);
     openSheet();
-    const location = within(screen.getByTestId("producers-location-filters"));
-    const city = location.getByRole("combobox");
-    expect(location.queryByTestId("delivery-day-chip")).not.toBeInTheDocument();
-    fireEvent.change(city, { target: { value: "חיפה" } });
-    fireEvent.keyDown(city, { key: "Enter" });
-    expect(new URLSearchParams(window.location.search).get("city")).toBe("חיפה");
-    expect(new URLSearchParams(window.location.search).has("delivery_days")).toBe(false);
-    const dates = within(screen.getByRole("dialog")).getByTestId("order-date");
+    const panel = within(screen.getByRole("dialog"));
+    expect(panel.queryByRole("combobox")).toBeNull();
+    const dates = panel.getByTestId("order-date");
     expect(dates.compareDocumentPosition(screen.getByTestId("chip-kosher")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.click(location.getByRole("button", { name: "search.city_search.clear_aria" }));
-    expect(new URLSearchParams(window.location.search).has("city")).toBe(false);
   });
 
   it("offers every gated-open attribute inside the sheet", () => {
@@ -339,11 +335,8 @@ describe("MEH-1862 — intra-group order", () => {
     const service = ["verified", "has_delivery", "open_for_orders_now"]
       .map((key) => ({ key, el: screen.queryByTestId(`chip-${key}`) }))
       .filter((r) => r.el);
-    expect(service.map((r) => r.key)).toEqual([
-      "verified",
-      "has_delivery",
-      "open_for_orders_now",
-    ]);
+    // Delivery is on the row or in the city dialog, so it is not in the panel.
+    expect(service.map((r) => r.key)).toEqual(["verified", "open_for_orders_now"]);
     // Order in the array above is only the lookup order — assert the DOM's.
     const domOrder = service
       .sort((a, b) =>
@@ -351,7 +344,7 @@ describe("MEH-1862 — intra-group order", () => {
       )
       .map((r) => r.key);
     // MEH-3080 (22/12): «מתי?» (open now) → «איך מזמינים ומקבלים» → «מקור ואיכות».
-    expect(domOrder).toEqual(["open_for_orders_now", "has_delivery", "verified"]);
+    expect(domOrder).toEqual(["open_for_orders_now", "verified"]);
   });
 });
 
@@ -407,17 +400,6 @@ describe("MEH-4088 — the map link loads /map on intent, not on render", () => 
 });
 
 describe("MEH-2569 — one filter row on /producers", () => {
-  it("puts the trigger and the city chip in ONE row, trigger first; the date is in the panel", () => {
-    render(<ProducersClient {...props(items(3))} />);
-    const row = screen.getByTestId("producers-filter-row");
-    const trigger = TRIGGER();
-    const city = screen.getByTestId("row-chip-city");
-    for (const el of [trigger, city]) expect(row.contains(el)).toBe(true);
-    const follows = (a, b) =>
-      !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(follows(trigger, city)).toBe(true);
-    expect(screen.queryByTestId("order-date")).toBeNull();
-  });
 
   it("the row is a sideways rail that does not rubber-band (MEH-2574)", () => {
     render(<ProducersClient {...props(items(3))} />);
@@ -426,16 +408,6 @@ describe("MEH-2569 — one filter row on /producers", () => {
     expect(cls).toContain("overscroll-x-none");
   });
 
-  it("the trigger's wrapper is sticky below lg, so it stays put while the rail scrolls", () => {
-    render(<ProducersClient {...props(items(3))} />);
-    // MEH-3075: the wrapper is the rail child that holds the trigger.
-    const lead = [...screen.getByTestId("producers-filter-row").children].find((c) => c.contains(TRIGGER()));
-    expect(lead).toBeTruthy();
-    expect(lead.className.split(/\s+/)).toContain("sticky");
-    // The city chip's ChipScrollRow root is `relative`; without a z-index the
-    // later positioned sibling paints over the sticky trigger as it scrolls.
-    expect(lead.className.split(/\s+/)).toContain("z-10");
-  });
 });
 
 describe("MEH-2598 — the shared promoted service trio (one row on all three surfaces)", () => {
@@ -444,14 +416,12 @@ describe("MEH-2598 — the shared promoted service trio (one row on all three su
       .queryAllByTestId(/^producers-promoted-chip-/)
       .map((el) => el.getAttribute("data-testid").replace("producers-promoted-chip-", ""));
 
-  it("renders משלוח · איסוף עצמי between «סינון» and the city chip; on_site gated off", () => {
+  it("renders משלוח · איסוף עצמי on the row; on_site gated off", () => {
     render(<ProducersClient {...props(items(3))} />);
     expect(promoted()).toEqual(["has_delivery", "pickup_points"]);
     const order = [
-      TRIGGER(),
       screen.getByTestId("producers-promoted-chip-has_delivery"),
       screen.getByTestId("producers-promoted-chip-pickup_points"),
-      screen.getByTestId("row-chip-city"),
     ];
     for (let i = 1; i < order.length; i++) {
       expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -506,7 +476,7 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     );
   };
 
-  it("puts the category chips INSIDE the filter rail, in /map's order «סינון» → categories → services, with no CSS reorder", async () => {
+  it("puts the category chips INSIDE the filter rail, in /map's order categories → services, with no CSS reorder", async () => {
     await serveCategories();
     render(<ProducersClient {...props(withDairy(3))} />);
     const cats = await screen.findByTestId("producers-category-row");
@@ -514,10 +484,7 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     expect(rail.contains(cats)).toBe(true);
     const follows = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     // DOM order IS the visual and tab order at every width (VisualOrderGuard).
-    expect(follows(TRIGGER(), cats)).toBe(true);
     expect(follows(cats, screen.getByTestId("producers-promoted-chip-has_delivery"))).toBe(true);
-    const lead = [...rail.children].find((c) => c.contains(TRIGGER()));
-    expect(lead.className).not.toMatch(/order-/);
     // The rail scrolls below lg (shrink-0); lg+ the block fills the first line.
     const cc = cats.className.split(/\s+/);
     expect(cc).toEqual(expect.arrayContaining(["shrink-0", "lg:flex-1", "lg:min-w-0"]));

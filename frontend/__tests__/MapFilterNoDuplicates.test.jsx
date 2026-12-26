@@ -11,12 +11,15 @@
  * bar, and the sheet's zero line are each driven and read back.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, renderHook, fireEvent, act } from "@testing-library/react";
+import { screen, renderHook, fireEvent, act } from "@testing-library/react";
+import { renderWithTopBar } from "./helpers/top-bar";
 
 import FilterChipsBar from "@/app/[locale]/map/components/FilterChipsBar";
 import MapBottomSheet from "@/components/MapBottomSheet";
 import { useMapFilters } from "@/app/[locale]/map/state/useMapFilters";
 import { CATEGORY_CHIPS, SERVICE_CHIP_KEYS, TOGGLE_CHIPS } from "@/lib/map-chips";
+
+const render = renderWithTopBar("/map");
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, values) =>
@@ -102,19 +105,19 @@ describe("FilterChipsBar — service filter on", () => {
   // MEH-2500: both service chips lit used to read «סינון · 2» — two filters
   // that looked hidden in the sheet but were the two chips beside the button.
   it("both service chips on, nothing else → «סינון» carries no count", () => {
-    render(<FilterChipsBar {...props} />);
-    expect(screen.getByTestId("map-filters-button").textContent).not.toMatch(/\d/);
+    render(<FilterChipsBar {...props} singleRow />);
+    expect(screen.getByTestId("header-filters-button").textContent).not.toMatch(/\d/);
   });
 
   it("a sheet-only filter on → the count is that filter alone, services not added", () => {
     render(
       <FilterChipsBar
-        {...props}
+        {...props} singleRow
         chipState={{ ...props.chipState, vegan: true }}
         activeFilterTags={[{ kind: "toggle", key: "vegan", label: "טבעוני" }]}
       />,
     );
-    expect(screen.getByTestId("map-filters-button").textContent).toMatch(/· 1$/);
+    expect(screen.getByTestId("header-filters-button").textContent).toMatch(/1$/);
   });
 });
 
