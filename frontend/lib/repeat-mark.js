@@ -40,6 +40,11 @@ export function forgetGift() {
 }
 onSignOut(forgetGift);
 
+/** Clearing the box on the form ends the mark; typing in it does not. @param {boolean} on */
+export function keepGiftMark(on) {
+  if (!on) forgetGift();
+}
+
 /** Whether this business's order sheet opens as a gift. @param {string} producerId */
 export function opensAsGift(producerId) {
   return giftAt === producerId;

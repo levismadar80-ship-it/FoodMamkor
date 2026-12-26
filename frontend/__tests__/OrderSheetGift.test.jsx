@@ -33,7 +33,7 @@ const MENU = {
 };
 const wrap = (/** @type {any} */ node) => render(<NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">{node}</NextIntlClientProvider>);
 const sheet = () => wrap(<OrderSheet producer={{ id: PRODUCER }} menu={MENU} picks={{ [BREAD]: 2 }} onClose={() => {}} />);
-const go = (/** @type {string} */ way) => fireEvent.click(screen.getByTestId("order-sheet-fulfilment").querySelector(`[data-value="${way}"]`));
+const go = (/** @type {string} */ way) => fireEvent.click(within(screen.getByTestId("order-sheet-fulfilment")).getByRole("radio", { name: he.producer.detail.order_sheet[way] }));
 const type = (/** @type {string} */ field, /** @type {string} */ value) => fireEvent.change(screen.getByTestId(`order-sheet-${field}`), { target: { value } });
 const sentOrder = () => vi.mocked(api.post).mock.calls.find(([url]) => url === "/product-orders")?.[1];
 
@@ -206,7 +206,7 @@ describe("what the business reads", () => {
     wrap(<OrderDayRow order={ORDER} />);
     const row = within(screen.getByTestId("order-day-row"));
     expect(row.getByTestId("order-day-call")).toHaveAttribute("href", "tel:+972529876543");
-    expect(screen.getByTestId("order-day-row").querySelector("span.font-semibold")).toHaveTextContent("נועה כהן");
+    expect(row.getByText("נועה כהן")).toHaveClass("font-semibold");
     expect(row.queryByTestId("order-day-to-pay")).toBeNull();
     expect(row.getByTestId("order-gift")).toHaveTextContent("לא לגבות במסירה");
   });
